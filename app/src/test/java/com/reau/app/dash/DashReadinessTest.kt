@@ -133,9 +133,11 @@ class DashReadinessTest {
         assertTrue("the wait ends with the auth", "while (!authConfirmed &&" in loop)
         assertTrue("a greeting is not sent after the auth was confirmed", "if (!authConfirmed && (onNotice || due))" in loop)
         assertTrue("the key seen is told to the rule", "val keySeen = auth?.keySeen == true" in loop && "greeting.due(sinceLast, keySeen)" in loop)
-        assertTrue("the 10 s mark is dropped with the key seen", "if (keySeen) resendOnNotice = false" in loop)
-        assertTrue("the 10 s mark waits for the 2 s", "val onNotice = resendOnNotice && greeting.spaced(sinceLast)" in loop)
-        assertTrue("and counts as one of the fourteen", "if (onNotice) greeting.sentAsked()" in loop)
+        assertTrue("the 10 s mark has its own rule", "val onNotice = noticeGreeting(greeting, keySeen, sinceLast)" in loop)
+        val notice = session.substringAfter("private fun noticeGreeting(").substringBefore("return onNotice")
+        assertTrue("the 10 s mark is dropped with the key seen", "if (keySeen) resendOnNotice = false" in notice)
+        assertTrue("the 10 s mark waits for the 2 s", "val onNotice = resendOnNotice && greeting.spaced(sinceLast)" in notice)
+        assertTrue("and counts as one of the fourteen", "resendOnNotice = false\n            greeting.sentAsked()" in notice)
         assertFalse("the dash's age is not given to the pace any more", "greeting.due(first" in loop)
     }
 

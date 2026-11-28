@@ -56,7 +56,9 @@ class BlackBoxIsWiredTest {
 
     @Test
     fun `a new socket starts the ring over and the Wi-Fi events go to the same one`() {
-        val open = session.between("sock.stats = stats", "onBindResult?.invoke(network, false)")
+        // 0.4.1: the records of a new link are started over in one function, called where the session opens its sockets.
+        assertTrue(session.between("sock.stats = stats", "onBindResult?.invoke(network, false)").contains("freshRecorders()"))
+        val open = session.between("private fun freshRecorders() {", "private suspend fun openSockets(")
         assertTrue(open, "stats.blackBox.clear()" in open)
         assertTrue(open, open.indexOf("stats.blackBox.clear()") < open.indexOf("DashHeard.box = stats.blackBox"))
         assertTrue("a new link writes the detail of its own first event (0.4.1)", "DashHeard.releaseDetail()" in open)

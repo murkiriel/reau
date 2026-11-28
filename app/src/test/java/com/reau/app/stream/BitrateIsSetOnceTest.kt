@@ -106,12 +106,17 @@ class BitrateIsSetOnceTest {
     }
 
     @Test
-    fun `only the start of the stream builds the action, the poll has no bitrate in it`() {
-        assertEquals("the one place that makes the action", 1, Regex("""Action\.SetBitrate\(""").findAll(source).count())
+    fun `only the start of the stream builds the action, the poll has no bitrate in it but profile B's own, behind its switch`() {
+        // 0.4.1 (28/11/2026): the one other place is profile B's own bitrate ("Vídeo mais leve no perfil B"), which does nothing without it (LighterProfileBTest).
+        assertEquals("the two places that make the action", 2, Regex("""Action\.SetBitrate\(""").findAll(source).count())
+        val lighter = source.between("private fun bitrateChange(): List<Action> {", "val fps: Int get()")
+        assertTrue(lighter, lighter.trimStart().startsWith("if (profileBBitrateBps == null || bitrateBps == 0) return emptyList()"))
+        assertTrue(lighter, "Action.SetBitrate(wanted)" in lighter)
         val start = source.between("fun start(nowMs: Long): List<Action> {", "/** A keyframe was asked for by someone else")
         assertEquals(1, Regex("""startBitrate\(\)""").findAll(start).count())
         val poll = source.between("fun onPoll(p: Poll): List<Action> {", "The frames and bytes sent in the last second")
         assertFalse(poll, poll.contains("SetBitrate") || poll.contains("startBitrate") || poll.contains("bitrateBps ="))
+        assertEquals("the poll asks only profile B's own", 1, Regex("""bitrateChange\(\)""").findAll(poll).count())
     }
 
     private companion object {

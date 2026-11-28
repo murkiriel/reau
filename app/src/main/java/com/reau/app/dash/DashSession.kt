@@ -1108,6 +1108,22 @@ class DashSession(
      * after a failure already said through [fail] (the ports in use), or for a session connect() has replaced
      * meanwhile, whose sockets are closed again at once.
      */
+    /**
+     * A new link's records of what went to the dash and came from it, all started over and handed to the Wi-Fi manager ([DashHeard]): the packet trail, the send tail,
+     * the fine detail of 15 s and the flight recorder; and the link's first event writes its own detail ([DashHeard.claimDetail]).
+     */
+    private fun freshRecorders() {
+        stats.trail.clear()
+        stats.sendTail.clear()
+        stats.fine.clear()
+        DashHeard.trail = stats.trail
+        DashHeard.tail = stats.sendTail
+        DashHeard.fine = stats.fine
+        stats.blackBox.clear()
+        DashHeard.box = stats.blackBox
+        DashHeard.releaseDetail()
+    }
+
     @Suppress("TooGenericExceptionCaught") // any failure to open the sockets but a port in use goes to the one try through the local address, or on as it was
     private suspend fun openSockets(mine: Int, ssid: String, network: android.net.Network?): DashSocket? {
         localTried = false
@@ -1131,17 +1147,8 @@ class DashSession(
                 socket = sock
                 sock.stats = stats
                 stats.pacer = sock.pacer
-                stats.trail.clear()
-                stats.sendTail.clear()
-                stats.fine.clear()
                 socketsOpenedMs = MonotonicClock.nowMs()
-                DashHeard.trail = stats.trail
-                DashHeard.tail = stats.sendTail
-                DashHeard.fine = stats.fine
-                stats.blackBox.clear()
-                DashHeard.box = stats.blackBox
-                // A new link: its first event writes its own detail ([DashHeard.claimDetail]).
-                DashHeard.releaseDetail()
+                freshRecorders()
                 // The refusal that the local address went around is not a bind that worked: the count of refusals is not started over.
                 if (!localTried) onBindResult?.invoke(network, false)
                 linkNetwork = network
@@ -1204,6 +1211,20 @@ class DashSession(
             com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.couldNotOpenLine(e.javaClass.simpleName))
             null
         }
+    }
+
+    /**
+     * Whether the greeting asked by the dash's 10 s mark ([resendOnNotice]) goes now: dropped once the key was seen, and never closer than 2 s to the last burst
+     * ([DashReadiness.Greeting.spaced]); the one that goes clears the ask and counts as one of the greetings.
+     */
+    private fun noticeGreeting(greeting: DashReadiness.Greeting, keySeen: Boolean, sinceLast: Long): Boolean {
+        if (keySeen) resendOnNotice = false
+        val onNotice = resendOnNotice && greeting.spaced(sinceLast)
+        if (onNotice) {
+            resendOnNotice = false
+            greeting.sentAsked()
+        }
+        return onNotice
     }
 
     /**
@@ -1288,12 +1309,9 @@ class DashSession(
             // deadline, and when the dash's own 10 s mark comes with no key (the dash has just turned its clock), as soon as 2 s have gone since the last burst
             // (0.4.1: never two bursts closer than that). The request of the 10 s mark is taken (cleared) when it goes; with the key offered meanwhile there is nothing to ask for.
             val keySeen = auth?.keySeen == true
-            if (keySeen) resendOnNotice = false
             val sinceLast = now - lastBurstMs
-            val onNotice = resendOnNotice && greeting.spaced(sinceLast)
-            if (onNotice) resendOnNotice = false
+            val onNotice = noticeGreeting(greeting, keySeen, sinceLast)
             val due = !onNotice && greeting.due(sinceLast, keySeen)
-            if (onNotice) greeting.sentAsked()
             if (!authConfirmed && (onNotice || due)) {
                 resends++
                 lastBurstMs = now

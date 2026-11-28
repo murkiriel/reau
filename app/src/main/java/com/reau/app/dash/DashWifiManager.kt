@@ -854,7 +854,8 @@ class DashWifiManager(
         runCatching {
             val box = DashHeard.box
             if (box != null && DashHeard.claimDetail(now)) {
-                BlackBoxReport.lines("the Wi-Fi was lost", box.snapshot(), box.nowUs()).forEach { com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, it) }
+                val lines = BlackBoxReport.lines("the Wi-Fi was lost", box.snapshot(), box.nowUs())
+                lines.forEach { com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, it) }
             }
         }
         // The next connection of this projection is compared with the channel this one had (kept if it is not known now).
