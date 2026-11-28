@@ -6823,6 +6823,13 @@ MUTATIONS += [
      "सिर्फ़ वीडियो नियमित है। यह अगले प्रोजेक्शन से लागू होता है।</string>", ["ExperimentalMarkTest"]),
     ("junção 0.4.1 Bloqueio: o toque no diálogo do servidor de rede não reinicia a contagem", MAIN + "ui/WebOnDialog.kt",
      "        modifier = Modifier.countsAsTouch(),\n", "", ["IdleTouchIsWiredTest"]),
+    ("junção 0.4.1 Encaixe: a hora de chegada vai crua ao cartão (cada piscada é uma mudança para o envio na mudança)", MAIN + "dash/DashSession.kt",
+     "val shownEta = arrival.arrival(etaHHMM, nowMs)", "val shownEta = etaHHMM", ["DashSessionSendOnChangeJoinTest", "SendOnChangeJoinIsWiredTest"]),
+    ("junção 0.4.1 Encaixe: a partida (e a retomada) não acende o modo de bloqueio", MAIN + "service/ProjectionService.kt",
+     "            screenKeeper.sync()\n            lookAtTheDevice()\n", "            lookAtTheDevice()\n", ["SendOnChangeJoinIsWiredTest"]),
+    ("junção 0.4.1 Encaixe: o cartão de música passa por fora do filtro", MAIN + "dash/DashSession.kt",
+     "change.attempt(DashStats.sentKey(packet) ?: SendOnChange.MUSIC, packet) { runCatching { sock.send(packet) }.getOrDefault(false) }",
+     "runCatching { sock.send(packet) }", ["DashSessionSendOnChangeJoinTest", "SendOnChangeJoinIsWiredTest"]),
 ]
 
 def command_for(classes):
