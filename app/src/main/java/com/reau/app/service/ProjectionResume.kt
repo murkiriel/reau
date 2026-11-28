@@ -17,6 +17,12 @@ import android.os.Build
  * is waited for in vain ([com.reau.app.settings.REauSettings.noDashStopMinutes] would end it, 5 to 20 minutes later). And why 3 in 30 minutes
  * ([MAX_ATTEMPTS], [WINDOW_MS]): a process that is killed again and again within minutes of coming back is a phone that does not want REau running; the third
  * resume is the last, and the rider is left with the notice of the system closing REau ([com.reau.app.data.SystemClosedRide]).
+ *
+ * Only the QUICK deaths spend that limit (the owner's decision of 28/11/2026): a resume that stood for [LONG_STAND_MS] or more with the dash connected did its job, and
+ * is taken out of the count ([stoodLong]; [ProjectionResumeBook] does it the moment the time is reached). A phone that ends REau every five minutes or so of screen off
+ * (measured on a realme) is then resumed for the whole ride, while one that kills it within seconds of each return still stops at the third. The rest of the rules is as
+ * it was: the dash seen in the last two minutes ([DASH_GONE_MAX_MS]) and the half hour of silence ([MAX_IDLE_MS]). On a phone whose system ends REau with a force stop
+ * (seen on a Xiaomi) none of this helps: the resume cannot come back at all, and there is nothing the code can do about it.
  */
 object ProjectionResume {
     /** The longest the mark may have gone without a sign of life, to be resumed. */
@@ -34,6 +40,19 @@ object ProjectionResume {
      * that goes on; a dash gone for longer is a bike that is off.
      */
     const val DASH_GONE_MAX_MS = 2 * 60_000L
+
+    /** A resume that stood this long with the dash connected is not a quick death: it no longer counts toward [MAX_ATTEMPTS]. */
+    const val LONG_STAND_MS = 5 * 60_000L
+
+    /** The longest step between two looks at the dash that is counted as time connected (the looks come every 5 s; a longer gap is a process that was held, counted as nothing). */
+    const val STAND_STEP_MAX_MS = 30_000L
+
+    /** Whether a resume that has had the dash connected for [dashUpMs] since it began stood long enough to leave the count. */
+    fun stoodLong(dashUpMs: Long): Boolean = dashUpMs >= LONG_STAND_MS
+
+    /** The line of the ride log when a resume leaves the count. */
+    fun stoodLine(): String =
+        "resume: this one stood ${LONG_STAND_MS / MS_PER_MINUTE} min with the dash connected, so it no longer counts toward the limit of $MAX_ATTEMPTS (only the quick deaths do)"
 
     /** How often the mark's instant is renewed while the projection runs (the service looks at the phone every 5 s; the disk is written once a minute). */
     const val BEAT_EVERY_MS = 60_000L

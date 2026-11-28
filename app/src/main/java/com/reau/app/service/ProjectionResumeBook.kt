@@ -25,6 +25,12 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
     // never more than that minute late on the disk).
     @Volatile private var lastDashUpMs = 0L
 
+    // This process is a resume whose instant is still in the count: the time it has had the dash connected, and the last look that found it so (0: not at the last look).
+    @Volatile private var counted = false
+    private var standMs = 0L
+    private var lastUpLookMs = 0L
+    @Volatile private var stoodNow = false
+
     /** The rider switched the projection on at [nowMs]: a new mark, with no resumes counted. [card]: in the card mode. */
     fun begin(nowMs: Long, card: Boolean) {
         prefs.edit {
@@ -38,6 +44,8 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
         }
         lastBeatMs = nowMs
         lastDashUpMs = nowMs
+        counted = false
+        stoodNow = false
     }
 
     /**
@@ -49,6 +57,7 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
     fun beat(nowMs: Long, dashUp: Boolean): Boolean {
         if (!prefs.contains(SEEN)) return false
         if (dashUp) lastDashUpMs = nowMs
+        stand(nowMs, dashUp)
         if (nowMs - lastBeatMs in 0 until ProjectionResume.BEAT_EVERY_MS) return false
         prefs.edit {
             putLong(SEEN, nowMs)
@@ -72,7 +81,37 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
         }
         lastBeatMs = nowMs
         lastDashUpMs = nowMs
+        // This process's resume is the newest instant of the count, until it has stood long enough ([stand]).
+        counted = resumedAtMs.isNotEmpty()
+        standMs = 0L
+        lastUpLookMs = 0L
+        stoodNow = false
     }
+
+    /**
+     * The time this process's resume has had the dash connected, look by look: two looks in a row with the dash up add the time between them (a gap over
+     * [ProjectionResume.STAND_STEP_MAX_MS] adds nothing: the process was held). The moment it reaches [ProjectionResume.LONG_STAND_MS] the resume leaves the count: its
+     * instant, the newest, is taken out of the kept list at once (`commit`: the system may end the process a second later, and a resume that did stand must not be counted
+     * against the next one). Only the quick deaths spend the limit.
+     */
+    private fun stand(nowMs: Long, dashUp: Boolean) {
+        if (!counted) return
+        if (!dashUp) {
+            lastUpLookMs = 0L
+            return
+        }
+        val step = nowMs - lastUpLookMs
+        if (lastUpLookMs > 0L && step in 0..ProjectionResume.STAND_STEP_MAX_MS) standMs += step
+        lastUpLookMs = nowMs
+        if (!ProjectionResume.stoodLong(standMs)) return
+        counted = false
+        val left = prefs.getString(RESUMED, null).orEmpty().split(",").mapNotNull { it.toLongOrNull() }.dropLast(1)
+        prefs.edit(commit = true) { if (left.isEmpty()) remove(RESUMED) else putString(RESUMED, left.joinToString(",")) }
+        stoodNow = true
+    }
+
+    /** Whether this process's resume has just left the count (true once, for the log's line). */
+    fun takeStood(): Boolean = stoodNow.also { stoodNow = false }
 
     /**
      * The rider took the app off the recent apps at [nowMs]; kept only when a mark is there. `commit`, not `apply` (26/11/2026): a maker's manager may end the process
@@ -111,6 +150,8 @@ internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
         prefs.edit(commit = true) { clear() }
         lastBeatMs = 0L
         lastDashUpMs = 0L
+        counted = false
+        stoodNow = false
     }
 
     companion object {

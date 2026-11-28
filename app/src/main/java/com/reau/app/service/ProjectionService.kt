@@ -853,6 +853,8 @@ class ProjectionService : Service() {
             runCatching {
                 // The sign of life the resume's mark is renewed with, once a minute at most (ProjectionResumeBook).
                 resumeBook.beat(System.currentTimeMillis(), dashUp = ProjectionResume.dashUp(controller.state.dash))
+                // A resume that stood 5 min with the dash connected leaves the count of the limit (only the quick deaths spend it): said once.
+                if (resumeBook.takeStood()) logResume(ProjectionResume.stoodLine())
                 val state = reader.read()
                 standby.offer(reader.appStandby())
                 summary.offer(

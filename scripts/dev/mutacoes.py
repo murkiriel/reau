@@ -6931,6 +6931,35 @@ MUTATIONS += [
 ]
 
 
+# 0.4.1, decisão do dono de 28/11 (item B): só as mortes rápidas gastam o teto de 3 retomadas; a que ficou 5 min de pé com o painel conectado sai da conta.
+MUTATIONS += [
+    ("etapa4/B1 Retomada: exatamente 5 min com o painel ainda é morte rápida", MAIN + "service/ProjectionResume.kt",
+     "fun stoodLong(dashUpMs: Long): Boolean = dashUpMs >= LONG_STAND_MS", "fun stoodLong(dashUpMs: Long): Boolean = dashUpMs > LONG_STAND_MS", ["ProjectionResumeBookTest"]),
+    ("etapa4/B2 Retomada: o tempo de pé vira 10 min", MAIN + "service/ProjectionResume.kt",
+     "const val LONG_STAND_MS = 5 * 60_000L", "const val LONG_STAND_MS = 10 * 60_000L", ["ProjectionResumeBookTest"]),
+    ("etapa4/B3 Retomada: o batimento não conta o tempo com o painel", MAIN + "service/ProjectionResumeBook.kt",
+     "        stand(nowMs, dashUp)\n", "", ["ProjectionResumeBookTest"]),
+    ("etapa4/B4 Retomada: quem sai da conta é a retomada mais antiga, não a deste processo", MAIN + "service/ProjectionResumeBook.kt",
+     ".mapNotNull { it.toLongOrNull() }.dropLast(1)", ".mapNotNull { it.toLongOrNull() }.drop(1)", ["ProjectionResumeBookTest"]),
+    ("etapa4/B5 Retomada: o processo parado por minutos conta como tempo conectado", MAIN + "service/ProjectionResumeBook.kt",
+     "step in 0..ProjectionResume.STAND_STEP_MAX_MS", "step >= 0", ["ProjectionResumeBookTest"]),
+    ("etapa4/B6 Retomada: a olhada sem o painel não quebra o trecho", MAIN + "service/ProjectionResumeBook.kt",
+     "            lastUpLookMs = 0L\n            return\n", "            return\n", ["ProjectionResumeBookTest"]),
+    ("etapa4/B7 Retomada: a retomada deste processo nunca entra na conta do tempo de pé", MAIN + "service/ProjectionResumeBook.kt",
+     "counted = resumedAtMs.isNotEmpty()", "counted = false", ["ProjectionResumeBookTest"]),
+    ("etapa4/B8 Retomada: a saída da conta fica só na memória por um instante (apply)", MAIN + "service/ProjectionResumeBook.kt",
+     "prefs.edit(commit = true) { if (left.isEmpty()) remove(RESUMED)", "prefs.edit { if (left.isEmpty()) remove(RESUMED)", ["ProjectionResumeBookTest"]),
+    ("etapa4/B9 Retomada: a saída da conta é dita a cada olhada", MAIN + "service/ProjectionResumeBook.kt",
+     "fun takeStood(): Boolean = stoodNow.also { stoodNow = false }", "fun takeStood(): Boolean = stoodNow", ["ProjectionResumeBookTest"]),
+    ("etapa4/B10 Retomada: o serviço não diz no registro que a retomada saiu da conta", MAIN + "service/ProjectionService.kt",
+     "                if (resumeBook.takeStood()) logResume(ProjectionResume.stoodLine())\n", "", ["ProjectionResumeBookTest"]),
+    ("etapa4/B11 Retomada: a retomada some da conta já na primeira olhada", MAIN + "service/ProjectionResumeBook.kt",
+     "        if (!ProjectionResume.stoodLong(standMs)) return\n        counted = false\n", "        counted = false\n", ["ProjectionResumeBookTest"]),
+    ("etapa4/B12 Retomada: a partida da retomada deixa de acender a tela que já estava apagada", MAIN + "service/ScreenKeeper.kt",
+     "        if (edge.off) screenOff(ScreenKeepPolicy.REASON_START)\n", "", ["ResumeScreenTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
