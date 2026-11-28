@@ -32,6 +32,9 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **El tiempo de "encode" de la línea `video fps` ya no salta un tic entero hasta el final de la sesión** cuando Android descarta cuadros en la entrada del codificador: cada salida se empareja por el tiempo del cuadro.
 - **"Salir de navegación"** en la leyenda en español (19 letras, el límite de la leyenda).
 - **El título "Retomar solo (experimental)" cabe en dos líneas en Ajustes** (antes "Retomar si el sistema cierra REau (experimental)", que ocupaba tres o cuatro junto a la etiqueta "EN VIVO"); la línea de abajo sigue diciendo de qué se trata.
+- **El registro solo dice "señal débil" y "acerca el teléfono" cuando la señal de verdad está débil** (−75 dBm o menos). Un tablero que respondió y casi dejó de mandar paquetes con buena señal ahora se dice como eso: el tablero se calló de su lado, y no es la distancia ni el nombre.
+- **La caída del Wi-Fi del tablero ya no cuenta como "vigía de RX" en el resumen del viaje:** el silencio que viene después de que el Wi-Fi cae (el encendido apagado al llegar, por ejemplo) sale en el registro como la pérdida del Wi-Fi y queda fuera de `watchdogs=`.
+- **La línea `slow frame` sale una vez por cuadro** (salía dos o tres veces en el mismo milisegundo), y las repeticiones ya no gastan las cinco líneas del minuto.
 
 ### Eliminado
 - **La ráfaga de autenticación de 1 s** de la 0.4.0 (ver Cambiado).

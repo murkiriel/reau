@@ -79,12 +79,37 @@ object FrameJank {
         }
     }
 
+    /**
+     * One line for one frame: the phones of the pilots (and every log since) wrote the same slow frame two or three times in the same millisecond (28/11/2026: `slow
+     * frame: 369 ms during cold start` three times at the very first frame of a process), because Android hands the same frame's metrics to the listener more than once.
+     * A frame is known by its vsync time and its duration; the last [REMEMBERED] are kept, so a repeat that comes after another frame's is still caught. Asked before
+     * the [Limiter], so the repeats do not use up the five lines of the minute either.
+     */
+    class Once {
+        private val seen = ArrayDeque<Pair<Long, Long>>()
+
+        /** Whether the frame of [vsyncNs] that took [totalMs] is told for the first time. */
+        @Synchronized
+        fun first(vsyncNs: Long, totalMs: Long): Boolean {
+            val frame = vsyncNs to totalMs
+            if (frame in seen) return false
+            seen.addLast(frame)
+            if (seen.size > REMEMBERED) seen.removeFirst()
+            return true
+        }
+
+        companion object {
+            const val REMEMBERED = 8
+        }
+    }
+
     /** Starts watching [activity]'s window; [resumedAtMs] gives the monotonic moment of its last resume (0 = never). */
     fun watch(activity: Activity, startedAtMs: Long, resumedAtMs: () -> Long) {
         val limiter = Limiter()
+        val once = Once()
         activity.window.addOnFrameMetricsAvailableListener({ _, metrics, _ ->
             val total = metrics.getMetric(FrameMetrics.TOTAL_DURATION) / NS_PER_MS
-            if (slow(total) && limiter.allow(total)) {
+            if (slow(total) && once.first(metrics.getMetric(FrameMetrics.INTENDED_VSYNC_TIMESTAMP), total) && limiter.allow(total)) {
                 val now = MonotonicClock.nowMs()
                 val resumed = resumedAtMs().let { if (it == 0L) -1L else now - it }
                 RideDiagnostics.log("ui", line(total, phaseOf(now - startedAtMs, resumed, settingsOpen)))

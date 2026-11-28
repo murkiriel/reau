@@ -161,5 +161,22 @@ internal object DashHeard {
 
     fun forget() {
         atMs = 0L
+        wifiLostAtMs = 0L
     }
+
+    // When the Wi-Fi of the dash was lost (the manager's `link lost`), 0 while it is there: a new link starts with it there.
+    @Volatile private var wifiLostAtMs = 0L
+
+    /** The Wi-Fi of the dash was lost at [nowMs] (the Wi-Fi manager, which hears it from Android): a silence of the dash from here on is this loss's. */
+    fun wifiLost(nowMs: Long) {
+        wifiLostAtMs = nowMs.coerceAtLeast(1L)
+    }
+
+    /** A new link to the dash: its Wi-Fi is there again. */
+    fun wifiBack() {
+        wifiLostAtMs = 0L
+    }
+
+    /** How long before [nowMs] the Wi-Fi of the dash was lost, or null while it is there. */
+    fun wifiLostAgoMs(nowMs: Long): Long? = wifiLostAtMs.takeIf { it > 0 }?.let { (nowMs - it).coerceAtLeast(0) }
 }

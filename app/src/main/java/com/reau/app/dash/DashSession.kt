@@ -1122,6 +1122,7 @@ class DashSession(
         stats.blackBox.clear()
         DashHeard.box = stats.blackBox
         DashHeard.releaseDetail()
+        DashHeard.wifiBack()
     }
 
     @Suppress("TooGenericExceptionCaught") // any failure to open the sockets but a port in use goes to the one try through the local address, or on as it was
@@ -1680,13 +1681,19 @@ class DashSession(
                 val heartbeatsSinceRx = sentSinceRx.tick(lastRxMs)
                 if (rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)) {
                     val silent = (MonotonicClock.nowMs() - lastRxMs) / 1000
+                    // The Wi-Fi itself was lost a moment ago (the manager said so): the silence is the Wi-Fi's loss, told as that and not counted as a watchdog.
+                    val wifiLostAgoMs = DashHeard.wifiLostAgoMs(MonotonicClock.nowMs())
                     Log.w(TAG, "RX watchdog: no dash packets for ${silent}s — link lost")
-                    com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
+                    if (silenceIsTheWatchdogs(wifiLostAgoMs)) {
+                        com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
+                    } else {
+                        com.reau.app.data.RideDiagnostics.warn("link", wifiLossSilenceLine(silent, wifiLostAgoMs ?: 0L))
+                    }
                     // The flight recorder first: a silence's detail is the black box's, and the fine tail then stays out of it ([DashHeard.claimDetail]).
                     logBlackBox("the RX watchdog fired", silent)
                     logLinkAtFailure()
                     probePanel(silent)
-                    com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
+                    if (silenceIsTheWatchdogs(wifiLostAgoMs)) com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
                     noteSilentEnd(silent, dashSpoke = true, mine)
                     fail("Dash stopped responding — connection lost", mine)
                     break
@@ -2057,6 +2064,21 @@ class DashSession(
          * It used to wait for the 10 s mark or 15 s (the first-ack watchdog) to be armed, so a dash that fell silent right after
          * the stream began took 15 s to be noticed. A dash that never spoke is the first-ack watchdog's.
          */
+        /**
+         * Whether a silence past the RX watchdog's limit is the watchdog's own event (the dash silent with the phone still on its Wi-Fi), which is counted in the summary
+         * (`watchdogs=`, `dash-rx`) and written as `RX watchdog`. With the Wi-Fi of the dash lost before it ([wifiLostAgoMs], from [DashHeard.wifiLostAgoMs]) the silence is
+         * only what follows that loss: the session ends the same way, but it is no watchdog (the ride of 27/11/2026 ended at the destination with the ignition off, and the
+         * summary said `watchdogs=3` for 2 silences with the Wi-Fi joined).
+         */
+        internal fun silenceIsTheWatchdogs(wifiLostAgoMs: Long?): Boolean = wifiLostAgoMs == null
+
+        /** The ride log's line for a silence that came after the Wi-Fi was lost: what it is, and that it is not counted. */
+        internal fun wifiLossSilenceLine(silentS: Long, wifiLostAgoMs: Long): String =
+            String.format(
+                java.util.Locale.US, "dash silent %ds after the Wi-Fi of the dash was lost %.1f s before: the Wi-Fi's loss, not an RX watchdog (not counted in watchdogs=)",
+                silentS, wifiLostAgoMs / 1_000.0,
+            )
+
         internal fun rxSilenceFails(
             state: DashState,
             lastRxMs: Long,
@@ -2096,16 +2118,22 @@ class DashSession(
         internal const val DIGITAL_HINT = "If it keeps happening, check that the dash is set to Appearance > Screen type > Digital."
 
         /**
-         * The link was weak while the key exchange ran out: the signal at [WEAK_SIGNAL_DBM] or under, or fewer than [FEW_PACKETS] packets in the
-         * wait ([packets]; a dash within reach sends its heartbeat every second and its telemetry besides, 14 or more in 5 s in the logs).
+         * The link was weak while the key exchange ran out: the signal read at [WEAK_SIGNAL_DBM] or under. Only the signal says it (28/11/2026): few packets with a good
+         * signal are not a weak link ([quietDash]), and a rider with the phone in his pocket, a metre from the dash, was told to "move the phone closer" at -54 dBm.
          */
-        internal fun weakLink(rssiDbm: Int?, packets: Int): Boolean =
-            (rssiDbm != null && rssiDbm <= WEAK_SIGNAL_DBM) || packets < FEW_PACKETS
+        internal fun weakLink(rssiDbm: Int?): Boolean = rssiDbm != null && rssiDbm <= WEAK_SIGNAL_DBM
+
+        /**
+         * The dash answered and then nearly stopped: fewer than [FEW_PACKETS] packets in the wait ([packets]; a dash within reach sends its heartbeat every second and
+         * its telemetry besides, 14 or more in 5 s in the logs), on a link that is NOT weak ([weakLink]: the signal is good, or was not read). The distance is not blamed.
+         */
+        internal fun quietDash(rssiDbm: Int?, packets: Int): Boolean = !weakLink(rssiDbm) && packets < FEW_PACKETS
 
         /**
          * Why the wait for the dash's key (07 01 01) ran out. A dash that answered and still did not accept points at the SSID or the screen type
          * only on a link that was good: ride log of 05/11/2026 07:13:21, -80 dBm and 3 packets in 15 s, told the rider to check the name of a dash that
-         * was on and right ([rssiDbm], [packets] and [waitedMs] say how weak the link was; the defaults say nothing, as before).
+         * was on and right ([rssiDbm], [packets] and [waitedMs] say how weak the link was; the defaults say nothing, as before). "The link is weak" and "move the phone
+         * closer" are said only with a signal that IS weak; a dash that nearly stopped on a good signal is told as that ([quietDash]).
          */
         @Suppress("LongParameterList") // the facts of one verdict
         internal fun authTimeoutReason(
@@ -2118,13 +2146,17 @@ class DashSession(
             packets: Int = Int.MAX_VALUE,
             waitedMs: Long = AUTH_TIMEOUT,
         ): String = when {
-            heardFromDash && weakLink(rssiDbm, packets) ->
+            heardFromDash && weakLink(rssiDbm) ->
                 "Auth timed out — the dash answered but the link is weak (" +
                     listOfNotNull(
                         rssiDbm?.let { "$it dBm" },
                         if (packets < FEW_PACKETS) "$packets packets in ${waitedMs / 1_000} s" else null,
                     ).joinToString(", ") +
                     "): the dash is probably too far from the phone or something is in between, not a wrong name. Move the phone closer to the dash."
+            heardFromDash && quietDash(rssiDbm, packets) ->
+                "Auth timed out — the dash answered but then sent almost nothing ($packets packets in ${waitedMs / 1_000} s, " +
+                    (rssiDbm?.let { "with a good signal, $it dBm" } ?: "signal not read") +
+                    "): the dash went quiet on its side, which is not the distance and not a wrong name. REau tries again by itself."
             heardFromDash && !keySeen ->
                 "Auth timed out — the dash answered but never sent its key (07 00 / 07 03), " +
                     "even after the burst was sent again $resends times" +
@@ -2170,7 +2202,7 @@ class DashSession(
         /** A link at this signal or weaker is a dash too far away ([weakLink]). */
         internal const val WEAK_SIGNAL_DBM = -75
 
-        /** Fewer packets than this from the dash in the whole wait for the key is a link too weak to carry the exchange ([weakLink]). */
+        /** Fewer packets than this from the dash in the whole wait for the key is a dash that nearly stopped ([quietDash]); on a weak signal the line says the count too. */
         internal const val FEW_PACKETS = 10
         /** Packets in a row whose handling threw before the session is failed (each one is dropped and the loop goes on). */
         internal const val RX_EXCEPTIONS_BEFORE_FAIL = 20

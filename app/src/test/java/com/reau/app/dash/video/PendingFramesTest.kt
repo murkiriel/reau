@@ -93,6 +93,56 @@ class PendingFramesTest {
         assertEquals(PendingFrames.Stats(frames = 6, late = 0, latencySumNs = 6 * 20 * ms), p.takeStats())
     }
 
+    /**
+     * The Xiaomi pilot's ride of 28/11/2026, with no phone call: 15 s after the stream began Android skipped 30 frames and then dropped five in a row on the way into the
+     * encoder (`Dropping frame that's going backward in time`, their times going BACK). With the frames matched by their place in the line every output from there to the end
+     * of the ride read `encode=260-550 ms late=6-21` (the session's mean came out 335 ms against 11 ms the day before). Matched by the frame's own time, the five
+     * leave nothing behind: every later frame is measured as it was, for the rest of the session.
+     */
+    @Test
+    fun `five frames dropped at the start for going backward in time leave the measure right for the rest of the session`() {
+        val p = PendingFrames()
+        val tick = 250L
+        val out = mutableListOf<PendingFrames.Emitted>()
+        var now = 0L
+        // The stream's first 15 s at 4 fps: every frame answered in 12 ms.
+        var pts = 0L
+        repeat(60) {
+            p.submitted(framePtsMs = pts, nowNs = now * ms)
+            out += p.emitted((now + 12) * ms, pts)
+            pts += tick
+            now += tick
+        }
+        assertEquals(PendingFrames.Stats(frames = 60, late = 0, latencySumNs = 60 * 12 * ms), p.takeStats())
+        // Five frames whose times go backward (the compositor's clock stepped back after the skip): handed to the encoder's input, dropped there, never an output.
+        val back = pts - 2_000
+        for (i in 0 until 5) {
+            p.submitted(framePtsMs = back + i * 10 + 3, nowNs = now * ms)
+            now += tick
+        }
+        // The rest of the ride: 15 minutes of frames, each answered in 12 ms.
+        out.clear()
+        val rest = 15 * 60 * 4
+        val sent = mutableListOf<Long>()
+        repeat(rest) {
+            p.submitted(framePtsMs = pts, nowNs = now * ms)
+            sent += pts
+            out += p.emitted((now + 12) * ms, pts)
+            pts += tick
+            now += tick
+        }
+        assertEquals("every frame leaves with its own time", sent, out.map { it.ptsMs })
+        assertEquals("none is late", 0, out.count { it.late })
+        val stats = p.takeStats()
+        assertEquals("the five dropped were handed in, and are not counted as frames that came out", rest + 5, stats.submitted)
+        assertEquals(PendingFrames.Stats(frames = rest, late = 0, latencySumNs = rest * 12 * ms), stats)
+        assertEquals("12 ms a frame, not a tick more", 12 * ms, stats.latencySumNs / stats.frames)
+        // And the window after that one has nothing left of them either.
+        p.submitted(framePtsMs = pts, nowNs = now * ms)
+        assertEquals(PendingFrames.Emitted(pts, late = false), p.emitted((now + 12) * ms, pts))
+        assertEquals(PendingFrames.Stats(frames = 1, late = 0, latencySumNs = 12 * ms), p.takeStats())
+    }
+
     @Test
     fun `the time of the frames that come out only goes up`() {
         val p = PendingFrames()

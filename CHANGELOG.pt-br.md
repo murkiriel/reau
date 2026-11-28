@@ -33,6 +33,9 @@ aparecem).
 - **O tempo de "encode" da linha `video fps` não salta mais um tique inteiro até o fim da sessão** quando o Android descarta quadros na entrada do codificador: cada saída é casada pelo tempo do quadro.
 - **"Salir de navegación"** na legenda em espanhol (19 letras, o limite da legenda).
 - **O título "Retomar sozinho (experimental)" cabe em duas linhas nos Ajustes** (antes "Retomar se o sistema fechar o REau (experimental)", que ocupava três ou quatro ao lado da etiqueta "NA HORA"); a linha de baixo continua dizendo do que se trata.
+- **O registro só diz "sinal fraco" e "aproxime o celular" quando o sinal está fraco de fato** (−75 dBm ou menos). Um painel que respondeu e quase parou de mandar pacotes com o sinal bom agora é dito como isso: o painel calou do lado dele, e não é a distância nem o nome.
+- **A queda do Wi-Fi do painel não conta mais como "vigia de RX" no resumo da viagem:** o silêncio que vem depois de o Wi-Fi cair (a ignição desligada na chegada, por exemplo) sai no registro como a perda do Wi-Fi e fica fora do `watchdogs=`.
+- **A linha `slow frame` sai uma vez por quadro** (saía duas ou três vezes no mesmo milissegundo), e as repetições não gastam mais as cinco linhas do minuto.
 
 ### Removido
 - **A rajada de autenticação de 1 s** da 0.4.0 (veja Alterado).

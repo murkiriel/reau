@@ -32,6 +32,9 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The "encode" time of the `video fps` line no longer jumps by a whole tick until the end of the session** when Android drops frames at the encoder's input: each output is matched by the frame's time.
 - **"Salir de navegación"** in the Spanish legend (19 letters, the legend's limit).
 - **The title "Resume by itself (experimental)" fits in two lines in Settings** (it was "Resume if the system closes REau (experimental)", which took three or four beside the "LIVE" chip); the line under it still says what it is about.
+- **The log only says "the link is weak" and "move the phone closer" when the signal really is weak** (−75 dBm or under). A dash that answered and then nearly stopped sending on a good signal is now told as that: the dash went quiet on its side, which is neither the distance nor the name.
+- **Losing the dash's Wi-Fi no longer counts as an "RX watchdog" in the ride's summary:** the silence that follows the Wi-Fi going (the ignition off at the destination, for one) is written as the Wi-Fi's loss and stays out of `watchdogs=`.
+- **The `slow frame` line is written once a frame** (it came two or three times in the same millisecond), and the repeats no longer use up the five lines of the minute.
 
 ### Removed
 - **The 1 s authentication burst** of 0.4.0 (see Changed).

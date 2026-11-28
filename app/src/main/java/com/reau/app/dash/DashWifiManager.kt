@@ -836,6 +836,8 @@ class DashWifiManager(
         Log.w(TAG, "WiFi link lost — reconnecting in ${RECONNECT_DELAY}ms")
         val now = MonotonicClock.nowMs()
         absence.lost(now)
+        // The session is told through what the two share: a silence of the dash after this is the Wi-Fi's loss, not an RX watchdog.
+        DashHeard.wifiLost(now)
         ImageGap.clock.lost(now, DashHeard.agoMs(now))
         stuck.lost(now, dashSpoke = DashHeard.agoMs(now) != null)
         SilentDash.shared.reset() // the network fell: a dash that is gone is not a silent one
