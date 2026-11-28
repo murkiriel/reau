@@ -157,6 +157,7 @@ class LighterProfileBTest {
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun LighterProfileBSwitch(").substringBefore("/** 2 ms")
         assertTrue(row, "R.string.lighter_profile_b_title, R.string.lighter_profile_b_sub, R.string.lighter_profile_b, s.lighterProfileB, \"lighter_profile_b\") {" in row)
         assertFalse("it does not apply at once", "now = true" in row)
+        assertTrue("it changes its own setting: $row", "change(s.copy(lighterProfileB = it))" in row)
         assertTrue(File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().contains("{ LighterProfileBSwitch(s, change) },"))
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
