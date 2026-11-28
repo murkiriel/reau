@@ -77,6 +77,36 @@ class VideoEncoderSettingTest {
     }
 
     @Test
+    fun `in a debug build the rider's choice is the encoder in force, all the way to the stream`() {
+        assertEquals(VideoEncoder.SOFTWARE, software.videoEncoderInUse(debugBuild = true))
+        assertEquals(VideoEncoder.SOFTWARE, software.sanitized(debugBuild = true).videoEncoder)
+        assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software, debugBuild = true).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = true))
+    }
+
+    @Test
+    fun `in a release the encoder in force is always the phone's own, even with the software one stored by an older build`() {
+        // The owner's decision of 28/11/2026: the choice is a tool of the dev build. A phone that stored SOFTWARE with the 0.4.0 or with a debug build keeps the key, and nothing reads it.
+        assertEquals(VideoEncoder.PHONE, software.videoEncoderInUse(debugBuild = false))
+        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = false))
+        assertEquals("what the store, the screen and the log read", VideoEncoder.PHONE, software.sanitized(debugBuild = false).videoEncoder)
+        assertEquals("what the stream is built with", VideoEncoder.PHONE, VideoLoop.Settings().withRider(software, debugBuild = false).videoEncoder)
+        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "SOFTWARE").apply() }
+        val read = SettingsStore(stored).load()
+        assertEquals("the stored name is still read as it is (a debug build's rule)", VideoEncoder.SOFTWARE, read.videoEncoder)
+        assertEquals(VideoEncoder.PHONE, read.sanitized(debugBuild = false).videoEncoder)
+        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(read.sanitized(debugBuild = false)))
+        assertEquals("nothing else of the stream changes with the build", VideoLoop.Settings().withRider(REauSettings(), debugBuild = true), VideoLoop.Settings().withRider(software, debugBuild = false))
+    }
+
+    @Test
+    fun `the row is in the settings' list only in a debug build`() {
+        assertTrue(com.reau.app.ui.videoEncoderRow(REauSettings(), {}, debugBuild = true) != null)
+        assertEquals(null, com.reau.app.ui.videoEncoderRow(REauSettings(), {}, debugBuild = false))
+        assertEquals("with the software one stored too", null, com.reau.app.ui.videoEncoderRow(software, {}, debugBuild = false))
+    }
+
+    @Test
     fun `its comment says the phone's own by default and that it counts from the next stream`() {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         val doc = source.substringBefore("val videoEncoder: VideoEncoder = VideoEncoder.PHONE,").substringAfterLast("/**")
@@ -87,7 +117,8 @@ class VideoEncoderSettingTest {
     @Test
     fun `the choice is on the settings screen, after the packets one, with no now chip because it counts from the next stream`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, screen.indexOf("{ PacePackets(s, change) },") in 0 until screen.indexOf("{ VideoEncoderChoice(s, change) },"))
+        assertTrue(screen, screen.indexOf("{ PacePackets(s, change) },") in 0 until screen.indexOf("videoEncoderRow(s, change),"))
+        assertFalse("the row enters the list only through the question of the build", "{ VideoEncoderChoice(s, change) }" in screen)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun VideoEncoderChoice(")
         assertTrue(row, "VideoEncoder.entries.map { stringResource(names.getValue(it)) to \"video_encoder_\${it.name}\" }," in row)
         assertTrue(row, "{ change(s.copy(videoEncoder = VideoEncoder.entries[it])) }," in row)

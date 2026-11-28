@@ -6423,7 +6423,7 @@ MUTATIONS += [
     ("teste-A/5 Codificador: o ajuste do piloto não chega ao codificador do vídeo", MAIN + "stream/VideoLoop.kt",
      "        created.preference = settings.videoEncoder\n", "", ["VideoEncoderChoiceTest"]),
     ("teste-A/6 Codificador: o vídeo novo não toma a escolha dos ajustes do piloto", MAIN + "stream/VideoLoop.kt",
-     "            videoEncoder = rider.videoEncoder,\n", "", ["VideoEncoderSettingTest", "VideoEncoderChoiceTest"]),
+     "            videoEncoder = rider.videoEncoderInUse(debugBuild),\n", "", ["VideoEncoderSettingTest", "VideoEncoderChoiceTest"]),
     ("teste-A/7 Resumo do vídeo: o quadro-chave médio divide pelos quadros e não pelos quadros-chave", MAIN + "stream/StreamShape.kt",
      "val keyBytesAvg = if (keyframes > 0) keyBytesSum / keyframes else 0L", "val keyBytesAvg = if (keyframes > 0) keyBytesSum / frames else 0L", ["StreamShapeTest"]),
     ("teste-A/8 Resumo do vídeo: o pior segundo conta o quadro que saiu exatamente 1 s antes", MAIN + "stream/StreamShape.kt",
@@ -6829,6 +6829,25 @@ MUTATIONS += [
      "change.attempt(DashStats.sentKey(packet) ?: SendOnChange.MUSIC, packet) { runCatching { sock.send(packet) }.getOrDefault(false) }",
      "runCatching { sock.send(packet) }", ["DashSessionSendOnChangeJoinTest", "SendOnChangeJoinIsWiredTest"]),
 ]
+
+# 0.4.1, decisão do dono de 28/11 (item D): o codificador de vídeo trocável só na build debug; na release vale sempre o do celular e a linha some dos Ajustes.
+MUTATIONS += [
+    ("etapa4/D1 Codificador: na release vale o que estiver gravado", MAIN + "settings/REauSettings.kt",
+     "if (debugBuild) videoEncoder else VideoEncoder.PHONE", "videoEncoder", ["VideoEncoderSettingTest"]),
+    ("etapa4/D2 Codificador: na debug a escolha do piloto é ignorada", MAIN + "settings/REauSettings.kt",
+     "if (debugBuild) videoEncoder else VideoEncoder.PHONE", "VideoEncoder.PHONE", ["VideoEncoderSettingTest"]),
+    ("etapa4/D3 Codificador: o sanitized da release deixa o de software gravado passar", MAIN + "settings/REauSettings.kt",
+     "            videoEncoder = videoEncoderInUse(debugBuild),\n", "", ["VideoEncoderSettingTest"]),
+    ("etapa4/D4 Codificador: o vídeo novo da release toma o gravado", MAIN + "stream/VideoLoop.kt",
+     "videoEncoder = rider.videoEncoderInUse(debugBuild),", "videoEncoder = rider.videoEncoder,", ["VideoEncoderSettingTest"]),
+    ("etapa4/D5 Codificador: a linha do ajuste aparece na release", MAIN + "ui/SettingsNoDashStop.kt",
+     "if (debugBuild) ({ VideoEncoderChoice(s, change) }) else null", "({ VideoEncoderChoice(s, change) })", ["VideoEncoderSettingTest"]),
+    ("etapa4/D6 Codificador: a linha do ajuste some também da debug", MAIN + "ui/SettingsNoDashStop.kt",
+     "if (debugBuild) ({ VideoEncoderChoice(s, change) }) else null", "null", ["VideoEncoderSettingTest"]),
+    ("etapa4/D7 Codificador: a lista dos Ajustes põe a linha sem perguntar pela build", MAIN + "ui/SettingsScreen.kt",
+     "        videoEncoderRow(s, change),\n", "        { VideoEncoderChoice(s, change) },\n", ["VideoEncoderSettingTest"]),
+]
+
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found

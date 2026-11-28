@@ -191,7 +191,7 @@ private fun MapGroup(s: REauSettings, change: (REauSettings) -> Unit) {
  */
 @Composable
 private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOf(
+    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOfNotNull<@Composable () -> Unit>(
         // The phone's real battery, GPS and signal.
         {
             SettingSwitch(
@@ -246,7 +246,8 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         // 2 ms between any two packets to the dash (video and commands); read when the session opens its sockets, so it counts from the next projection.
         { PacePackets(s, change) },
         // The video's encoder, an experimental test (26/11/2026): the phone's own or Android's software one; read when the video opens, so it counts from the next stream.
-        { VideoEncoderChoice(s, change) },
+        // In a debug build only (28/11/2026): a release has no such row.
+        videoEncoderRow(s, change),
         // The keyframe held near 50 kB by lowering the bitrate; read when the stream's encoder is built, so it counts from the next stream.
         { KeyframeCapSwitch(s, change) },
         // Only what changed goes to the dash; read when the session opens its sockets, so it counts from the next projection.

@@ -113,14 +113,15 @@ internal class VideoLoop(
     ) {
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
-         * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same.
+         * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same. The encoder is the rider's choice only in a debug
+         * build ([debugBuild]): a release always takes the phone's own ([REauSettings.videoEncoderInUse]).
          */
-        fun withRider(rider: REauSettings): Settings = copy(
+        fun withRider(rider: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Settings = copy(
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
             bitrateMode = rider.bitrateMode,
-            videoEncoder = rider.videoEncoder,
+            videoEncoder = rider.videoEncoderInUse(debugBuild),
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,

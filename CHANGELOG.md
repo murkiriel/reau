@@ -25,6 +25,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 ### Changed
 - **The authentication with the dash is back at the pace of 0.3.x, to send fewer packets to a dash that is starting.** The 1 s burst of 0.4.0 for a dash just switched on is gone: while the dash is not ready the request goes again every 2 s (up to 14 times), once at the moment it becomes ready, and every 3 s after that; the dash's 10 s mark is as it was. The dash's age counter wraps at 256 s, so a dash on for longer than that looks just switched on and gets the 2 s pace and the longer wait, as in 0.3.x; the ride log says when that may be the case.
 - **The dash's maneuver bubble was measured again:** center (79, 228) and radius 68, in the screen mask and in the place of the info ring.
+- **"Video encoder (experimental)" is now in the development build only.** In the published version the option is gone from Settings and the video is always made by the phone's encoder, even when an earlier version left the software one stored.
 
 ### Fixed
 - **The commands to the dash leave in the order of their sequence number** (with the 2 ms spacing, a command could pass one waiting for its turn).

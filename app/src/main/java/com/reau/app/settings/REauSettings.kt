@@ -122,7 +122,8 @@ data class REauSettings(
     /**
      * The experimental test of the video's encoder (the owner's decision of 26/11/2026): [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as
      * always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant bitrate and tends to make smaller keyframes (the test will show); the phone's own when it lists none.
-     * The phone's own by default. Read when the video opens, so a change counts from the next stream, never live.
+     * The phone's own by default. Read when the video opens, so a change counts from the next stream, never live. A debug build's choice only (the owner's decision of
+     * 28/11/2026): what a release uses is [videoEncoderInUse], the phone's own whatever is stored here.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
@@ -320,6 +321,12 @@ data class REauSettings(
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
+    /**
+     * The encoder in force: the rider's choice ([videoEncoder]) in a debug build, where the row is; in a release always the phone's own, even with a value an older
+     * build (or a debug one) left stored. The owner's decision of 28/11/2026: the test of the encoder is a tool of the dev build, not a setting of the app.
+     */
+    fun videoEncoderInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoEncoder = if (debugBuild) videoEncoder else VideoEncoder.PHONE
+
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
 
@@ -464,6 +471,8 @@ data class REauSettings(
             // The test card is a debug build's too, and its pace is one of the offered.
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
+            // The choice of the encoder is a debug build's as well: a release reads, logs and stores the phone's own.
+            videoEncoder = videoEncoderInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,
