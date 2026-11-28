@@ -37,7 +37,7 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     @Synchronized
     fun onKeyframe(bytes: Int): Change? {
         if (!enabled || bytes <= 0) return null
-        val over = bytes >= capBytes
+        val over = bytes > capBytes
         when {
             over -> {
                 wanted = max(FLOOR, wanted * OVERSHOOT_AIM * capBytes / bytes)
