@@ -33,7 +33,7 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
     }
 }
 
-/** The keyframe held near 48 kB by regulating the bitrate; on by default, read when the stream's encoder is built, so it counts from the next stream (no "now" chip). */
+/** The keyframe held near 50 kB by regulating the bitrate; on by default, read when the stream's encoder is built, so it counts from the next stream (no "now" chip). */
 @Composable
 internal fun KeyframeCapSwitch(s: REauSettings, change: (REauSettings) -> Unit) {
     SettingSwitch(R.string.keyframe_cap_title, R.string.keyframe_cap_sub, R.string.keyframe_cap, s.keyframeCap, "keyframe_cap") {

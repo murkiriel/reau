@@ -486,7 +486,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
         private const val KEY_NO_DASH_STOP_MINUTES = "no_dash_stop_minutes"
         /** "Espaçar os pacotes" (25/11/2026): 2 ms between any two packets to the dash; on unless the rider turned it off. */
         private const val KEY_PACE_PACKETS = "pace_packets"
-        /** "Teto do quadro-chave" (28/11/2026): the keyframe held near 48 kB by lowering the bitrate; on unless the rider turned it off. */
+        /** "Teto do quadro-chave" (28/11/2026): the keyframe held near 50 kB by lowering the bitrate; on unless the rider turned it off. */
         private const val KEY_KEYFRAME_CAP = "keyframe_cap"
         /** "Mandar ao painel só o que mudou" (28/11/2026): the commands go on change, not on timers; on unless the rider turned it off. */
         private const val KEY_SEND_ON_CHANGE = "send_on_change"

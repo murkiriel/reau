@@ -114,7 +114,7 @@ class LighterProfileBTest {
     @Test
     fun `the keyframe's regulator scales B's 200 kbps as it scales A's, the base of B is 200`() {
         val cap = KeyframeCap(enabled = true)
-        cap.onKeyframe(60_000) // a keyframe of 60 kB over the 48 kB cap: the factor goes to 0.72
+        cap.onKeyframe(62_500) // a keyframe of 62.5 kB over the 50 kB cap: the factor goes to 0.72
         assertEquals(0.72, cap.factor, 1e-9)
         assertEquals("B, asked for 200 kbps, gets 200 x the factor", 144_000, cap.effective(DashConfig.PROFILE_REDUCED_LIGHT_BPS))
         assertEquals("A, the same factor on its 400", 288_000, cap.effective(DashConfig.PROFILE_FULL_BPS))

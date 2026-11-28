@@ -37,7 +37,7 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     @Synchronized
     fun onKeyframe(bytes: Int): Change? {
         if (!enabled || bytes <= 0) return null
-        val over = bytes > capBytes
+        val over = bytes >= capBytes
         when {
             over -> {
                 wanted = max(FLOOR, wanted * OVERSHOOT_AIM * capBytes / bytes)
@@ -59,8 +59,8 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     fun text(): String = String.format(java.util.Locale.US, "idrcap=%.2f", factor)
 
     companion object {
-        /** The cap, in bytes of a keyframe that goes to the dash (48 kB: the owner's decision of 28/11/2026). */
-        const val CAP_BYTES = 48_000
+        /** The cap, in bytes of a keyframe that goes to the dash (50 kB: the owner's decision of 28/11/2026, up from the 48 kB of the same morning). */
+        const val CAP_BYTES = 50_000
 
         /** The factor never goes under this: the picture would be worth nothing under 40 % of the bitrate the rider's profile asks for. */
         const val FLOOR = 0.4

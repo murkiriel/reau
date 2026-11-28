@@ -80,7 +80,7 @@ class KeyframeCapSettingTest {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         val doc = source.substringBefore("val keyframeCap: Boolean = true,").substringAfterLast("/**")
         assertTrue(doc, "On by default" in doc)
-        assertTrue(doc, "48 kB" in doc)
+        assertTrue(doc, "50 kB" in doc)
     }
 
     @Test
@@ -94,13 +94,13 @@ class KeyframeCapSettingTest {
     }
 
     @Test
-    fun `the texts are in the three languages, say the 48 kB and that it is on by default`() {
+    fun `the texts are in the three languages, say the 50 kB and that it is on by default`() {
         assertEquals("Cap the keyframe size for the dash (experimental)", string("values", "keyframe_cap_title"))
         assertEquals("Teto do quadro-chave para o painel (experimental)", string("values-pt", "keyframe_cap_title"))
         assertEquals("Tope del cuadro clave para el tablero (experimental)", string("values-es", "keyframe_cap_title"))
         for (folder in listOf("values", "values-pt", "values-es")) {
-            assertTrue("$folder: the 48 kB in the long text", "48 kB" in string(folder, "keyframe_cap"))
-            assertTrue("$folder: the 48 kB in the sub line", "48 kB" in string(folder, "keyframe_cap_sub"))
+            assertTrue("$folder: the 50 kB in the long text", "50 kB" in string(folder, "keyframe_cap"))
+            assertTrue("$folder: the 50 kB in the sub line", "50 kB" in string(folder, "keyframe_cap_sub"))
         }
         assertTrue(
             "On by default" in string("values", "keyframe_cap") && "Vem ligado" in string("values-pt", "keyframe_cap") &&

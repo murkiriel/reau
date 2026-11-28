@@ -6553,9 +6553,9 @@ MUTATIONS += [
 ]
 
 
-# O teto do quadro-chave (48 kB) do painel, regulado pelo bitrate (0.3.100): o regulador puro, a fiação no codificador e no laço da viagem, o ajuste e seus textos.
+# O teto do quadro-chave (50 kB) do painel, regulado pelo bitrate (0.3.100): o regulador puro, a fiação no codificador e no laço da viagem, o ajuste e seus textos.
 MUTATIONS += [
-    ('Teto do quadro-chave: um quadro-chave de exatamente 48 kB já passa do teto', MAIN + "dash/video/KeyframeCap.kt",
+    ('Teto do quadro-chave: um quadro-chave de exatamente 50 kB já passa do teto', MAIN + "dash/video/KeyframeCap.kt",
      'val over = bytes > capBytes', 'val over = bytes >= capBytes', ['KeyframeCapTest']),
     ('Teto do quadro-chave: a redução mira o próprio teto, sem a folga de um décimo', MAIN + "dash/video/KeyframeCap.kt",
      'const val OVERSHOOT_AIM = 0.9', 'const val OVERSHOOT_AIM = 1.0', ['KeyframeCapTest']),
@@ -6591,8 +6591,8 @@ MUTATIONS += [
      'it == NAL_SPS || it == NAL_PPS', 'it == NAL_SPS', ['KeyframeCapTest']),
     ('Teto do quadro-chave: a linha do registro troca o motivo', MAIN + "dash/video/KeyframeCap.kt",
      'if (change.overCap) {\n                "IDR of', 'if (!change.overCap) {\n                "IDR of', ['KeyframeCapTest']),
-    ('Teto do quadro-chave: o teto de 48 kB vira 50 kB', MAIN + "dash/video/KeyframeCap.kt",
-     'const val CAP_BYTES = 48_000', 'const val CAP_BYTES = 50_000', ['KeyframeCapTest']),
+    ('Teto do quadro-chave: o teto de 50 kB volta aos 48 kB', MAIN + "dash/video/KeyframeCap.kt",
+     'const val CAP_BYTES = 50_000', 'const val CAP_BYTES = 48_000', ['KeyframeCapTest']),
     ('Teto do quadro-chave: três calmos viram dois', MAIN + "dash/video/KeyframeCap.kt",
      'const val CALM_KEYFRAMES = 3', 'const val CALM_KEYFRAMES = 2', ['KeyframeCapTest']),
     ('Teto do quadro-chave: a histerese vira dez pontos', MAIN + "dash/video/KeyframeCap.kt",
@@ -6642,9 +6642,9 @@ MUTATIONS += [
     ('Teto do quadro-chave: o título em inglês perde o (experimental)', "app/src/main/res/values/strings.xml",
      'Cap the keyframe size for the dash (experimental)</string>', 'Cap the keyframe size for the dash</string>', ['ExperimentalMarkTest', 'KeyframeCapSettingTest']),
     ('Teto do quadro-chave: o texto longo em espanhol perde a frase de que é uma prueba', "app/src/main/res/values-es/strings.xml",
-     '<string name="keyframe_cap">El tablero decodifica el video por software en un procesador débil, y un cuadro clave grande es el pico de trabajo y de tráfico que puede trabar su red. Cuando un cuadro clave pasa de 48 kB, REau baja el bitrate que pide al codificador para que los siguientes salgan más chicos, y lo devuelve poco a poco cuando vuelven a quedar por debajo; en un teléfono cuyos cuadros clave ya quedan por debajo de eso no cambia nada, y vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>', '<string name="keyframe_cap">El tablero decodifica el video por software en un procesador débil, y un cuadro clave grande es el pico de trabajo y de tráfico que puede trabar su red. Cuando un cuadro clave pasa de 48 kB, REau baja el bitrate que pide al codificador para que los siguientes salgan más chicos, y lo devuelve poco a poco cuando vuelven a quedar por debajo; en un teléfono cuyos cuadros clave ya quedan por debajo de eso no cambia nada, y vale desde la próxima proyección. Viene activado,.</string>', ['ExperimentalMarkTest']),
-    ('Teto do quadro-chave: o texto longo em português não diz os 48 kB', "app/src/main/res/values-pt/strings.xml",
-     'Quando um quadro-chave passa de 48 kB, o REau', 'Quando um quadro-chave passa do teto, o REau', ['KeyframeCapSettingTest']),
+     '<string name="keyframe_cap">El tablero decodifica el video por software en un procesador débil, y un cuadro clave grande es el pico de trabajo y de tráfico que puede trabar su red. Cuando un cuadro clave pasa de 50 kB, REau baja el bitrate que pide al codificador para que los siguientes salgan más chicos, y lo devuelve poco a poco cuando vuelven a quedar por debajo; en un teléfono cuyos cuadros clave ya quedan por debajo de eso no cambia nada, y vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>', '<string name="keyframe_cap">El tablero decodifica el video por software en un procesador débil, y un cuadro clave grande es el pico de trabajo y de tráfico que puede trabar su red. Cuando un cuadro clave pasa de 50 kB, REau baja el bitrate que pide al codificador para que los siguientes salgan más chicos, y lo devuelve poco a poco cuando vuelven a quedar por debajo; en un teléfono cuyos cuadros clave ya quedan por debajo de eso no cambia nada, y vale desde la próxima proyección. Viene activado,.</string>', ['ExperimentalMarkTest']),
+    ('Teto do quadro-chave: o texto longo em português não diz os 50 kB', "app/src/main/res/values-pt/strings.xml",
+     'Quando um quadro-chave passa de 50 kB, o REau', 'Quando um quadro-chave passa do teto, o REau', ['KeyframeCapSettingTest']),
 ]
 
 # 28/11/2026: "Mandar ao painel só o que mudou" (SendOnChange): só o vídeo é periódico; o resto vai na mudança e de novo a cada enlace.

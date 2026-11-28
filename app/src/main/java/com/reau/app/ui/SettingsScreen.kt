@@ -247,7 +247,7 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         { PacePackets(s, change) },
         // The video's encoder, an experimental test (26/11/2026): the phone's own or Android's software one; read when the video opens, so it counts from the next stream.
         { VideoEncoderChoice(s, change) },
-        // The keyframe held near 48 kB by lowering the bitrate; read when the stream's encoder is built, so it counts from the next stream.
+        // The keyframe held near 50 kB by lowering the bitrate; read when the stream's encoder is built, so it counts from the next stream.
         { KeyframeCapSwitch(s, change) },
         // Only what changed goes to the dash; read when the session opens its sockets, so it counts from the next projection.
         { SendOnChangeSwitch(s, change) },
