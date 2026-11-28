@@ -59,6 +59,7 @@ class BlackBoxIsWiredTest {
         val open = session.between("sock.stats = stats", "onBindResult?.invoke(network, false)")
         assertTrue(open, "stats.blackBox.clear()" in open)
         assertTrue(open, open.indexOf("stats.blackBox.clear()") < open.indexOf("DashHeard.box = stats.blackBox"))
+        assertTrue("a new link writes the detail of its own first event (0.4.1)", "DashHeard.releaseDetail()" in open)
         val log = system.between("fun log(line: String) {", "}")
         assertTrue(log, "com.reau.app.dash.DashHeard.box?.event(line)" in log)
         assertTrue("every system line, the supplicant's, the networks' and the bike's, goes through it", "RideDiagnostics.log(TAG, line)" in log)
