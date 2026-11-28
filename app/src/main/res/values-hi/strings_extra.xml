@@ -35,14 +35,14 @@
     <string name="credit_role_noaa">सूरज की स्थिति के समीकरण (सूरज के हिसाब से थीम)</string>
     <string name="credit_role_open_meteo">मौसम और हवा की गुणवत्ता का डेटा</string>
     <string name="credit_role_jmuxer">ब्राउज़र में वीडियो चलाता है (वेब सर्वर पेज)</string>
-    <string name="credit_holder_opencfmoto">© 2026 Alexandru and contributors</string>
-    <string name="credit_holder_headunit_revived">© andreknieriem and the headunit lineage</string>
-    <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano and contributors</string>
-    <string name="credit_holder_headqlink">© Michael A. Reid and the open-headunit authors</string>
-    <string name="credit_holder_open_dash">© 2026 Subtle Sayak and contributors</string>
-    <string name="credit_holder_kotlin">© JetBrains and Kotlin contributors</string>
-    <string name="credit_name_androidx">AndroidX and Jetpack Compose</string>
-    <string name="credit_name_kotlin">Kotlin and kotlinx-coroutines</string>
+    <string name="credit_holder_opencfmoto">© 2026 Alexandru और योगदानकर्ता</string>
+    <string name="credit_holder_headunit_revived">© andreknieriem और headunit वंश</string>
+    <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano और योगदानकर्ता</string>
+    <string name="credit_holder_headqlink">© Michael A. Reid और open-headunit के लेखक</string>
+    <string name="credit_holder_open_dash">© 2026 Subtle Sayak और योगदानकर्ता</string>
+    <string name="credit_holder_kotlin">© JetBrains और Kotlin के योगदानकर्ता</string>
+    <string name="credit_name_androidx">AndroidX और Jetpack Compose</string>
+    <string name="credit_name_kotlin">Kotlin और kotlinx-coroutines</string>
     <!-- The sixteen points of the compass, as in English: drawn small on the dash ring. -->
     <string-array name="wind_points">
         <item>N</item>

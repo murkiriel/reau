@@ -3,9 +3,9 @@
 <!-- Debug builds only (src/debug). -->
 <resources>
     <string name="debug_warn_title">चेतावनियाँ आज़माएँ</string>
-    <string name="debug_warn_sub">हर बटन असली सूचना भेजता है। आवाज़ जाँचें, स्क्रीन बंद होने पर और जेब में रखकर कंपन जाँचें, और चैनल भी देखें।</string>
+    <string name="debug_warn_sub">हर बटन असली सूचना भेजता है। आवाज़ जाँचें, स्क्रीन बंद होने पर और जेब में रखकर वाइब्रेशन जाँचें, और चैनल भी देखें।</string>
     <string name="debug_warn_dash_stuck">डैश अटका</string>
-    <string name="debug_warn_phone_hot">फ़ोन गरम</string>
+    <string name="debug_warn_phone_hot">फ़ोन गर्म</string>
     <string name="debug_warn_no_dash">डैश गया, प्रोजेक्शन रुका</string>
     <string name="debug_warn_channel">अलर्ट चैनल खोलें</string>
     <string name="debug_fault_title">खराबियाँ आज़माएँ</string>
@@ -36,7 +36,7 @@
     <string name="debug_brand_realme">realme जैसा</string>
     <string name="debug_brand_vivo">vivo जैसा</string>
     <string name="debug_brand_huawei">Huawei जैसा</string>
-    <string name="debug_brand_again_title">ज़िंदा रखने वाला कार्ड</string>
-    <string name="debug_brand_again_sub">सूचना का जवाब भुला देता है, ताकि कार्ड मुख्य स्क्रीन पर लौट आए (इसके लिए Xiaomi या realme ब्रांड चाहिए, नकली या असली)। Xiaomi के रूप में नकली Motorola पर ऑटोस्टार्ट बटन निर्माता की दोनों स्क्रीन पर विफल होकर ऐप के विवरण पर आ जाता है: यानी श्रृंखला ठीक चल रही है, और लॉग यही कहता है।</string>
+    <string name="debug_brand_again_title">चालू रखने वाला कार्ड</string>
+    <string name="debug_brand_again_sub">सूचना का जवाब भुला देता है, ताकि कार्ड मुख्य स्क्रीन पर लौट आए (इसके लिए Xiaomi या realme ब्रांड चाहिए, नकली या असली)। Xiaomi के रूप में नकली Motorola पर ऑटोस्टार्ट बटन निर्माता की दोनों स्क्रीन पर विफल होकर ऐप जानकारी पर आ जाता है: यानी श्रृंखला ठीक चल रही है, और लॉग यही कहता है।</string>
     <string name="debug_brand_again">कार्ड फिर दिखाएँ</string>
 </resources>
