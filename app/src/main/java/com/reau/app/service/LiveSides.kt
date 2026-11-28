@@ -667,6 +667,8 @@ internal class LiveSides(
             if (setup.settings != null) MainThreadWatch.begin()
         }
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
+        // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
+        session.onProjectionPaused = ::projectionPaused
         // The weather for the dash: looked at every minute, fetched at most every quarter of an hour, and after a failure with a growing wait (WeatherBackoff).
         scope.launch {
             while (isActive) {
@@ -1012,8 +1014,32 @@ internal class LiveSides(
             return
         }
         session.startStreaming()
+        // The rider left the navigation on the dash and no new guidance has come: this link has no video either (the session says so in the log).
+        if (!videoWanted(session.projectionPaused)) return loops.stop()
         // Any loop left over is stopped before the new one is built (the slot never holds two).
         loops.start { live.newLoop() }
+    }
+
+    /**
+     * The projection to the dash stopped by the rider's exit from the navigation ([paused]) or opened again by a new guidance: the video loop is STOPPED, its encoder
+     * let go (not left running with its output thrown away: a stopped loop spends no encoder, no processor and no battery for a picture nobody sees, for as long as the
+     * rider leaves it so), and a new loop is started when it opens again, which is a new stream: SPS, PPS and a keyframe first, as the dash needs after any pause. The
+     * compositor and Android Auto's session are not touched, so the picture is there for the new encoder at once. A loop is only started with the dash streaming.
+     */
+    private fun projectionPaused(paused: Boolean) {
+        if (paused) {
+            loops.stop()
+            RideDiagnostics.log("projection", "video to the dash stopped: the rider left the navigation on the dash (the encoder is let go)")
+        } else if (videoRestarts(paused, started, session.state.value)) {
+            RideDiagnostics.log("projection", "video to the dash starts again: a new guidance (a new stream, a keyframe first)")
+            // Off the thread that brought the guidance (Android Auto's): building an encoder takes a moment. If the rider left the navigation again meanwhile, the loop
+            // that was built is stopped (the session lets no video through then anyway).
+            scope.launch(Dispatchers.IO) {
+                if (session.projectionPaused) return@launch
+                loops.start { live.newLoop() }
+                if (session.projectionPaused) loops.stop()
+            }
+        }
     }
 
     override fun stopVideo() = loops.stop()
@@ -1284,8 +1310,15 @@ internal class LiveSides(
         }
     }
 
-    private companion object {
-        val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
+    internal companion object {
+        private val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
+
+        /** Whether a link that starts to stream gets a video loop: not while the projection is stopped by the rider's exit from the navigation. */
+        internal fun videoWanted(projectionPaused: Boolean): Boolean = !projectionPaused
+
+        /** Whether the end of the pause starts a video loop: only with a compositor ([started]) and the dash streaming (with no link the next one starts its own). */
+        internal fun videoRestarts(paused: Boolean, started: Boolean, state: com.reau.app.dash.DashState): Boolean =
+            !paused && started && state == com.reau.app.dash.DashState.STREAMING
     }
 }
 

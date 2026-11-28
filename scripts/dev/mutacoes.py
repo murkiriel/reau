@@ -6494,18 +6494,14 @@ MUTATIONS += [
      "        guiding = false\n        if (held && inactiveSinceMs == null)", "        if (held && inactiveSinceMs == null)", ["RouteHoldTest"]),
     ("Sair da navegação 27/11: a retenção não lembra que a guiagem começou (active sem retenção não marca)", MAIN + "dash/RouteHold.kt",
      "        guiding = true\n        if (!held) return@synchronized false", "        if (!held) return@synchronized false", ["RouteHoldTest"]),
-    ("Sair da navegação 27/11: o registro diz que o 06 05 AA saiu mesmo quando o envio falhou", MAIN + "dash/DashSession.kt",
-     'val navOff = if (sent) "nav off sent" else "nav off NOT sent (send failed)"', 'val navOff = if (true) "nav off sent" else "nav off NOT sent (send failed)"',
+    ("Sair da navegação 27/11: o registro diz enviado mesmo quando o envio falhou", MAIN + "dash/DashSession.kt",
+     '(if (sent) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)")', '(if (true) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)")',
      ["DashSessionExitNavigationTest"]),
     ("Sair da navegação 27/11: o envio que falhou não deixa a retenção ligada", MAIN + "dash/RouteHold.kt",
      "        held = true\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()", "        held = false\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()",
      ["RouteHoldTest", "DashSessionExitNavigationTest"]),
-    ("Sair da navegação 27/11: o disconnect deixa a retenção ligada", MAIN + "dash/DashSession.kt",
-     "        nav = null\n        routeHold.reset()\n", "        nav = null\n", ["DashSessionExitNavigationTest"]),
-    ("Sair da navegação 27/11: o enterNavMode deixa a retenção do enlace anterior", MAIN + "dash/DashSession.kt",
-     "        routeHold.reset() // a new link enters the navigation: nothing held from the one before\n", "", ["DashSessionExitNavigationTest"]),
-    ("Sair da navegação 27/11: o disconnect não diz à retenção que a guiagem acabou", MAIN + "dash/DashSession.kt",
-     "        routeHold.inactive(MonotonicClock.nowMs()) // no guidance any more", "        // no guidance any more", ["DashSessionExitNavigationTest"]),
+    ("Sair da navegação 27/11: o disconnect sem parada deixa a guiagem antiga na retenção", MAIN + "dash/DashSession.kt",
+     "            routeHold.inactive(MonotonicClock.nowMs()) // no guidance any more", "            // no guidance any more", ["DashSessionExitNavigationTest"]),
 ]
 
 
@@ -6957,6 +6953,49 @@ MUTATIONS += [
      "        if (!ProjectionResume.stoodLong(standMs)) return\n        counted = false\n", "        counted = false\n", ["ProjectionResumeBookTest"]),
     ("etapa4/B12 Retomada: a partida da retomada deixa de acender a tela que já estava apagada", MAIN + "service/ScreenKeeper.kt",
      "        if (edge.off) screenOff(ScreenKeepPolicy.REASON_START)\n", "", ["ResumeScreenTest"]),
+]
+
+
+# 0.4.1, decisão do dono de 28/11 (item A): no "sim" do painel para "Sair da navegação?" a projeção PARA (06 05 AA e 05 56 AA, sem sinal, sem cartão, sem vídeo)
+# e só uma guiagem nova a reabre; os vigias não tomam a parada por falha e um enlace novo a respeita.
+MUTATIONS += [
+    ("etapa4/A1 Sair da navegação: o 05 56 AA não é mandado", MAIN + "dash/DashSession.kt",
+     "            val projectionOff = sock.send(DashCommands.projectionStop())\n", "            val projectionOff = true\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A2 Sair da navegação: o sinal 05 56 55 continua saindo com a projeção parada", MAIN + "dash/DashSession.kt",
+     "routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }",
+     "if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat()", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A3 Sair da navegação: o vídeo continua passando pela sessão", MAIN + "dash/DashSession.kt",
+     "        if (routeHold.isHeld) return\n        socket?.sendRtp(packet)\n", "        socket?.sendRtp(packet)\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A4 Sair da navegação: quem faz o vídeo não é avisado da parada", MAIN + "dash/DashSession.kt",
+     "        runCatching { onProjectionPaused?.invoke(true) }\n", "", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A5 Sair da navegação: quem faz o vídeo não é avisado da reabertura", MAIN + "dash/DashSession.kt",
+     "        runCatching { onProjectionPaused?.invoke(false) }\n", "", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A6 Sair da navegação: a guiagem nova não reafirma o 05 56 55", MAIN + "dash/DashSession.kt",
+     "                change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag) }\n                sendLiveCard(sock)\n", "                sendLiveCard(sock)\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A8 Sair da navegação: o enlace novo entra na navegação mesmo com a projeção parada", MAIN + "dash/DashSession.kt",
+     "        if (routeHold.isHeld) {\n            linkEnteredPaused = true\n", "        if (false) {\n            linkEnteredPaused = true\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A9 Sair da navegação: o fim do enlace solta a parada", MAIN + "dash/DashSession.kt",
+     "        if (!routeHold.isHeld) {\n            routeHold.reset()\n", "        if (true) {\n            routeHold.reset()\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A10 Sair da navegação: o enlace novo parado não diz de novo o 05 56 AA", MAIN + "dash/DashSession.kt",
+     "            sock.send(DashCommands.exitProjectionIdle()); delay(40)\n            sock.send(DashCommands.projectionStop())\n", "            sock.send(DashCommands.exitProjectionIdle()); delay(40)\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A11 Sair da navegação: a guiagem nova num enlace que subiu parado não faz a entrada na navegação", MAIN + "dash/DashSession.kt",
+     "            if (enter) scope.launch(Dispatchers.IO) { runCatching { enterNavMode(sock) } }\n", "", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A12 Sair da navegação: a queda do enlace com a projeção parada conta como tempo sem imagem", MAIN + "dash/ImageGap.kt",
+     "if (!everStreamed || lostAtMs != 0L || paused) return", "if (!everStreamed || lostAtMs != 0L) return", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A13 Sair da navegação: a projeção nova herda a parada no relógio da imagem", MAIN + "dash/ImageGap.kt",
+     "        paused = false\n        closedMs = 0L\n", "        closedMs = 0L\n", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A14 Sair da navegação: a reabertura não devolve o relógio da imagem", MAIN + "dash/DashSession.kt",
+     "        ImageGap.clock.pausedByRider(false)\n", "", ["DashSessionExitNavigationTest"]),
+    ("etapa4/A15 Sair da navegação: o enlace que começa a transmitir ganha um laço de vídeo mesmo parado", MAIN + "service/LiveSides.kt",
+     "internal fun videoWanted(projectionPaused: Boolean): Boolean = !projectionPaused", "internal fun videoWanted(projectionPaused: Boolean): Boolean = true", ["ExitNavigationVideoTest"]),
+    ("etapa4/A16 Sair da navegação: a partida do vídeo não pergunta pela parada", MAIN + "service/LiveSides.kt",
+     "        if (!videoWanted(session.projectionPaused)) return loops.stop()\n", "", ["ExitNavigationVideoTest"]),
+    ("etapa4/A17 Sair da navegação: o fim da parada sobe um laço sem o painel transmitindo", MAIN + "service/LiveSides.kt",
+     "!paused && started && state == com.reau.app.dash.DashState.STREAMING", "!paused && started", ["ExitNavigationVideoTest"]),
+    ("etapa4/A18 Sair da navegação: a parada não para o laço de vídeo (o codificador segue rodando)", MAIN + "service/LiveSides.kt",
+     "        if (paused) {\n            loops.stop()\n", "        if (paused) {\n", ["ExitNavigationVideoTest"]),
+    ("etapa4/A19 Sair da navegação: a sessão não é ligada a quem para o vídeo", MAIN + "service/LiveSides.kt",
+     "        session.onProjectionPaused = ::projectionPaused\n", "", ["ExitNavigationVideoTest"]),
 ]
 
 

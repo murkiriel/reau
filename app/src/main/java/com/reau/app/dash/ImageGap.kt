@@ -26,7 +26,7 @@ internal class ImageGapClock {
     /** The image stopped: the Wi-Fi was lost or the session failed at [nowMs], the dash last heard [heardAgoMs] before (null: not known). The first of a gap counts. */
     @Synchronized
     fun lost(nowMs: Long, heardAgoMs: Long?) {
-        if (!everStreamed || lostAtMs != 0L) return
+        if (!everStreamed || lostAtMs != 0L || paused) return
         lostAtMs = (nowMs - (heardAgoMs ?: 0L)).coerceAtLeast(1L)
     }
 
@@ -56,9 +56,23 @@ internal class ImageGapClock {
         return "image back: ${seconds(total)} without it since the last dash packet before the loss; with the dash on: $withDash"
     }
 
+    // The rider stopped the projection himself (his yes to the dash's "Exit navigation?"): there is no picture to lose until a new guidance opens it again.
+    private var paused = false
+
+    /**
+     * The projection was stopped by the rider's exit from the navigation ([on]) or opened again by a new guidance: while it is stopped the dash shows its own screen
+     * because the rider asked, so a link lost meanwhile opens no gap, and the stopped time is never "no image". A gap that was already open when he stopped it goes on
+     * to be counted until the stream is back, as before.
+     */
+    @Synchronized
+    fun pausedByRider(on: Boolean) {
+        paused = on
+    }
+
     /** A new projection starts over. */
     @Synchronized
     fun forget() {
+        paused = false
         closedMs = 0L
         everStreamed = false
         lostAtMs = 0L

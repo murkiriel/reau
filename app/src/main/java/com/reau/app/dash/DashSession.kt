@@ -259,10 +259,23 @@ class DashSession(
     @Volatile private var nav: NavFigures? = null
 
     /**
-     * The route card and the nav packet held back after the rider said yes to the dash's own "Exit navigation?" ([exitNavigationConfirmed]), until
-     * a new guidance starts ([RouteHold]). Internal so a test reads it.
+     * The projection to the dash stopped after the rider said yes to the dash's own "Exit navigation?" ([exitNavigationConfirmed]), until a new guidance starts
+     * ([RouteHold]): while it is held nothing that would bring the dash back to the navigation goes (the projection flag 05 56 = 0x55, the route card and the nav
+     * packet with their 06 05 = 0x55, the video). It is the projection's, not the link's: a dash that drops and comes back finds it as it was. Internal so a test reads it.
      */
     internal val routeHold = RouteHold()
+
+    /** Whether the projection to the dash is stopped by the rider's exit from the navigation, waiting for a new guidance. */
+    val projectionPaused: Boolean get() = routeHold.isHeld
+
+    /**
+     * Told when the projection to the dash stops by the rider's exit (true) and when a new guidance opens it again (false), outside every lock: whoever makes the
+     * video stops it and starts it again (a new stream, which begins with a keyframe).
+     */
+    @Volatile var onProjectionPaused: ((Boolean) -> Unit)? = null
+
+    // This link came up with the projection stopped, so its entry into the navigation was not made: the new guidance makes it.
+    @Volatile private var linkEnteredPaused = false
 
     /** For the tests: the figures the cards are made from now. */
     internal val navNow: NavFigures? get() = nav
@@ -443,11 +456,8 @@ class DashSession(
         val left = arrival.remaining(remainingSeconds, nowMs).takeIf { it >= 0 }
             ?: clock?.let { AaManeuvers.remainingFromEta(shownEta.orEmpty(), it) } ?: DashCommands.REMAINING_OMIT
         nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver)
-        // After the dash's own exit the card stays held while Android Auto goes on with the same guidance; a new one lets it go, at once.
-        if (routeHold.active(nowMs)) {
-            com.reau.app.data.RideDiagnostics.log("dash", "route card resumed: new guidance")
-            sendTitleNow()
-        }
+        // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
+        if (routeHold.active(nowMs)) reopenProjection()
     }
 
     /** What the time left and the arrival time of the guidance in course were shown as, so a flicker of one minute does not reach the dash. */
@@ -837,20 +847,65 @@ class DashSession(
     }
 
     /**
-     * The rider said yes to the dash's own "Exit navigation?" (it sends 0x12 only then): the navigation is turned off on the dash with "projection idle"
-     * (06 05 = 0xAA, [DashCommands.exitProjectionIdle]) after the 06 80 answer, and the route card and the nav packet are held back until a new guidance
-     * ([RouteHold]): they carry 06 05 = 0x55, which puts the dash back in the navigation. The rest of what goes to the
-     * dash, the video included, goes on. Android Auto is told nothing.
+     * The rider said yes to the dash's own "Exit navigation?" (it sends 0x12 only then): the projection to the dash STOPS, as the maker's app does (the owner's
+     * decision of 28/11/2026; measured in the dash's behaviour). After the 06 80 answer go "navigation off" (06 05 = 0xAA, [DashCommands.exitProjectionIdle]) and
+     * "projection off" (05 56 = 0xAA, [DashCommands.projectionStop]), and from then on nothing that would bring the dash back: no projection flag, no route card and no
+     * nav packet (both carry 06 05 = 0x55; none is sent empty either, they simply stop), and no video ([sendRtp] lets nothing through and [onProjectionPaused] has the
+     * stream stopped). The dash, with no flag and no video, shows its own screen; it does not come back by itself and there is no time limit.
+     *
+     * What goes on: the session with the dash (its telemetry and its buttons come as before, the status, the time, the music and the call cards go), and Android
+     * Auto's own session, which is told nothing (the sound, the music and a call are untouched). No watch takes the missing video for a failure: the RX watchdog hears
+     * the dash, the video's own watch counts failed sends and none is made, the first-ack watch of a link that comes up stopped is told not to wait for a frame, and
+     * the time without the picture is not counted ([ImageGapClock.pausedByRider]).
+     *
+     * Only a NEW guidance opens it again ([RouteHold], [reopenProjection]): the first guidance after an exit made with none, or one that starts after Android Auto
+     * has been without guidance for [RouteHold.NEW_GUIDANCE_AFTER_MS]. The route that was active at the exit goes on in Android Auto (REau tells it nothing), and its
+     * updates, and a recalculation (a gap of 1 to 7 s), are the SAME guidance: they open nothing. A change of destination that Android Auto makes without ever being
+     * 10 s without guidance reads as a recalculation and opens nothing either (Android Auto does not say the destination to REau). A button of the dash does not open
+     * it, and neither does a drop and a new link ([enterNavMode]).
      */
     internal fun exitNavigationConfirmed(sock: DashSocket) {
         // The hold knows by itself whether Android Auto's guidance is active, under its own lock (not `nav != null` read before it).
-        val sent = routeHold.hold { sock.send(DashCommands.exitProjectionIdle()) }
-        // The dash left the navigation (06 05 = 0xAA): the card and the nav packet that bring it back are new to it, even if they say what they said before.
+        val sent = routeHold.hold {
+            val navOff = sock.send(DashCommands.exitProjectionIdle())
+            val projectionOff = sock.send(DashCommands.projectionStop())
+            navOff && projectionOff
+        }
+        // The dash left the projection: the flag, the card and the nav packet that bring it back are new to it, even if they say what they said before.
+        change.forget(SendOnChange.PROJECTION)
         change.forget(SendOnChange.ROUTE_CARD)
         change.forget(SendOnChange.NAV)
-        // The hold is on either way: with the "nav off" lost the dash stays in the navigation, but a card sent now would only keep it there.
-        val navOff = if (sent) "nav off sent" else "nav off NOT sent (send failed)"
-        com.reau.app.data.RideDiagnostics.log("dash", "exit navigation confirmed on the dash: $navOff, route card held until a new guidance")
+        ImageGap.clock.pausedByRider(true)
+        // The hold is on either way: with the two commands lost the dash stays in the navigation until its own time runs out, but anything sent now would only keep it there.
+        com.reau.app.data.RideDiagnostics.log("dash", exitLine(sent))
+        runCatching { onProjectionPaused?.invoke(true) }
+    }
+
+    /**
+     * A new guidance came with the projection stopped by the rider's exit: the hold is over (the caller's [RouteHold.active] ended it) and the projection opens again.
+     * The flag 05 56 = 0x55, the route card (with its 06 05 = 0x55) and the nav packet go at once, whatever they said before, and the video starts again as a new
+     * stream, a keyframe first ([onProjectionPaused]). On a link that came up stopped, the entry into the navigation it skipped is made now. With no link at this
+     * moment there is nothing to send: the next one enters the navigation as any link does.
+     */
+    private fun reopenProjection() {
+        com.reau.app.data.RideDiagnostics.log("dash", REOPENED_LINE)
+        ImageGap.clock.pausedByRider(false)
+        change.forget(SendOnChange.PROJECTION)
+        change.forget(SendOnChange.ROUTE_CARD)
+        change.forget(SendOnChange.NAV)
+        val sock = socket
+        if (sock != null && _state.value == DashState.STREAMING) {
+            val enter = linkEnteredPaused
+            linkEnteredPaused = false
+            if (enter) scope.launch(Dispatchers.IO) { runCatching { enterNavMode(sock) } }
+            runCatching {
+                val flag = DashCommands.projectionFrame()
+                change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag) }
+                sendLiveCard(sock)
+                sendNavPacket(sock)
+            }
+        }
+        runCatching { onProjectionPaused?.invoke(false) }
     }
 
     /** The route card sent now with the title it has now (the echo, or what it was). Nothing is sent out of the streaming. */
@@ -965,6 +1020,8 @@ class DashSession(
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
         if (clockNoticeBeforeStream) aliveWithoutAck = true
+        // The projection is stopped by the rider's exit: no frame goes on this link, so none is waited for (the RX watchdog watches the dash).
+        if (routeHold.isHeld) aliveWithoutAck = true
         coverPending = coverSlices != null // a stream is new to the dash: the picture again
         com.reau.app.data.RideDiagnostics.log("session", "→ STREAMING")
         TimeToPicture.marks.streaming(MonotonicClock.nowMs())
@@ -978,7 +1035,11 @@ class DashSession(
         launchCards()
     }
 
-    fun sendRtp(packet: ByteArray) { socket?.sendRtp(packet) }
+    /** A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here). */
+    fun sendRtp(packet: ByteArray) {
+        if (routeHold.isHeld) return
+        socket?.sendRtp(packet)
+    }
 
     /**
      * The Wi-Fi manager has the dash's network up, and it is [now]. When this session's sockets were opened on another one ([opened]; the
@@ -1030,8 +1091,12 @@ class DashSession(
         echo.drop(); songEcho.cancel()
         cardTitleOverride = null
         nav = null
-        routeHold.reset()
-        routeHold.inactive(MonotonicClock.nowMs()) // no guidance any more: the next one is new, as for a hold that starts later
+        // The rider's exit from the navigation is the projection's, not the link's: a link that ends with the projection stopped leaves it stopped, and leaves what the
+        // hold knows of Android Auto's guidance as it is (the same route going on after the dash is back must not read as a new one).
+        if (!routeHold.isHeld) {
+            routeHold.reset()
+            routeHold.inactive(MonotonicClock.nowMs()) // no guidance any more: the next one is new, as for a hold that starts later
+        }
         // The one session of the process outlives the link: the next link must not start from the figures held back before it (26/11/2026).
         arrival.reset()
         forgetLastManeuver()
@@ -1397,7 +1462,16 @@ class DashSession(
      *   → navStart once → route-card confirmation.
      */
     private suspend fun enterNavMode(sock: DashSocket) {
-        routeHold.reset() // a new link enters the navigation: nothing held from the one before
+        // A new link with the projection stopped by the rider's exit respects it: the dash is told "off" again and is not taken into the navigation (no 05 56 = 0x55,
+        // no card) until a new guidance ([reopenProjection] makes this entry then).
+        if (routeHold.isHeld) {
+            linkEnteredPaused = true
+            sock.send(DashCommands.exitProjectionIdle()); delay(40)
+            sock.send(DashCommands.projectionStop())
+            com.reau.app.data.RideDiagnostics.log("dash", PAUSED_LINK_LINE)
+            return
+        }
+        linkEnteredPaused = false
         sock.send(DashCommands.navContext()); delay(40)
         sock.send(DashCommands.emptyLists()); delay(40)
 
@@ -1867,7 +1941,8 @@ class DashSession(
                 val slid = quietBeforeRoutine()
                 // The projection flag (05 56 = 0x55): 4 Hz as it was, or a latch said once and again after each new link (switch "send only what changed").
                 val flag = DashCommands.projectionFrame()
-                if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat()
+                // Not while the projection is stopped by the rider's exit: neither the 4 Hz flag nor the reaffirmation of every 30 s may say "projecting" then.
+                routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }
                 delay((PROJ_HB_MS - slid).coerceAtLeast(1L))
             }
         }
@@ -2078,6 +2153,18 @@ class DashSession(
                 java.util.Locale.US, "dash silent %ds after the Wi-Fi of the dash was lost %.1f s before: the Wi-Fi's loss, not an RX watchdog (not counted in watchdogs=)",
                 silentS, wifiLostAgoMs / 1_000.0,
             )
+
+        /** The ride log's line of the rider's exit from the navigation: what was done, and whether the two commands reached the wire ([sent]). */
+        internal fun exitLine(sent: Boolean): String =
+            "exit navigation: projection stopped (like the maker's app): " +
+                (if (sent) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)") +
+                ", no flag, no card and no video until a new guidance"
+
+        /** The ride log's line when a new guidance opens the projection again. */
+        internal const val REOPENED_LINE = "projection reopened by new guidance: 05 56 55, the route card and the video (a keyframe first) go again"
+
+        /** The ride log's line of a link that comes up with the projection stopped. */
+        internal const val PAUSED_LINK_LINE = "new link with the projection stopped by the rider's exit: 06 05 AA and 05 56 AA said again, no navigation entry until a new guidance"
 
         internal fun rxSilenceFails(
             state: DashState,
