@@ -520,7 +520,7 @@ class DashWifiManager(
     private fun screenWords(): String = screenWordsOf(context)
 
     /** Log only: what the last Wi-Fi scan says of the dash, and how old that sighting is. */
-    private fun lastScanEvidence(): String = scan.evidence(pendingSsid, pendingPrefix, network)
+    private fun lastScanEvidence(): String = scan.evidence(pendingSsid, pendingPrefix, network).also { DashHeard.box?.event(it) }
 
     /** How long the request about to go out waits: more for a network the rider has not approved yet (DashJoin). */
     private fun chooseTimeout(): Int {
@@ -849,8 +849,14 @@ class DashWifiManager(
         // What was going out in the seconds before the silence: RTP per second, the biggest burst, the last keyframe and command.
         DashHeard.tail?.reportOnce("the Wi-Fi was lost", notes.facts?.let { "on this network for ${(now - it.upAtMs).coerceAtLeast(0) / MS_PER_SECOND} s" })
             ?.let { com.reau.app.data.RideDiagnostics.log("wifi", it) }
-        // And the detail of the last 15 s: each frame, each command's code and size (never what it said); a log never takes the projection down.
-        runCatching { DashHeard.fine?.reportOnce("the Wi-Fi was lost")?.forEach { com.reau.app.data.RideDiagnostics.log("wifi", it) } }
+        // And the detail of the event, once ([DashHeard.claimDetail]): the Wi-Fi's loss is a silence of the dash, so it is the flight recorder's (each datagram in
+        // microseconds, the Wi-Fi's own events among them; never what a packet said), and the watchdog and the failure that follow do not write it again. A log never takes the projection down.
+        runCatching {
+            val box = DashHeard.box
+            if (box != null && DashHeard.claimDetail(now)) {
+                BlackBoxReport.lines("the Wi-Fi was lost", box.snapshot(), box.nowUs()).forEach { com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, it) }
+            }
+        }
         // The next connection of this projection is compared with the channel this one had (kept if it is not known now).
         notes.lost()
         com.reau.app.service.SystemEvents.log(com.reau.app.service.SystemEvents.bikeNetwork(false))

@@ -27,6 +27,8 @@ internal fun WebOnDialog(onCancel: () -> Unit, onTurnOn: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     AlertDialog(
         onDismissRequest = onCancel,
+        // A touch here restarts the idle count of REau's lock mode (a dialog is a window of its own, which the activity does not hear).
+        modifier = Modifier.countsAsTouch(),
         icon = { MsIcon(R.drawable.ic_ms_error, 28.dp, StatusKind.CONNECTING.color()) },
         title = {
             Text(stringResource(R.string.web_on_dialog_title), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("web_on_title"))

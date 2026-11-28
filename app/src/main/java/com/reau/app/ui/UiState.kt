@@ -37,6 +37,8 @@ data class MainUiState(
     val systemClosedAtMs: Long? = null,
     /** The one notice before the first ride, on a Xiaomi or realme phone, is due ([com.reau.app.data.KeepAliveNotice]). */
     val keepAliveDue: Boolean = false,
+    /** The switch "Modo de bloqueio do REau (teste)": it shows the button "Bloquear a tela" (with the dash ready). */
+    val lockModeOn: Boolean = false,
 ) {
     /** Whether Android Auto is installed; when not, its buttons lead to the store instead of to its settings. */
     val androidAutoInstalled: Boolean get() = androidAutoVersion != null
@@ -95,6 +97,8 @@ data class MainExtras(
     val onDismissSystemClosed: () -> Unit = {},
     /** The one notice before the first ride: "Entendi" (the other button, "Ver os passos", is [onOpenKeepAlive]). */
     val onDismissKeepAliveAdvice: () -> Unit = {},
+    /** "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window at the minimum; only shown with the projection on. */
+    val onLockScreen: () -> Unit = {},
 )
 
 /** What the settings screen shows of the dash pairing. */

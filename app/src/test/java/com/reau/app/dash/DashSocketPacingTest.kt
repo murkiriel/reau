@@ -105,6 +105,42 @@ class DashSocketPacingTest {
         assertTrue(DashSocket(ctrlDest = loopback, rtpDest = loopback, pacePackets = true).also { socket = it }.pacer.enabled)
     }
 
+    /** A socket whose pacer and black box read the same test clock, so the black box's notes can be compared with the pacer's slots. */
+    private fun openWithBlackBox(): Pair<DashSocket, BlackBox> {
+        val box = BlackBox(clockNs = { clock.get() })
+        return open().also { it.stats = DashStats(blackBox = box) } to box
+    }
+
+    @Test
+    fun `the black box notes a video packet at the moment of its send, after the pacer's wait, and the wait is not the send call's duration`() {
+        val (s, box) = openWithBlackBox()
+        s.sendRtp(rtp)
+        s.sendRtp(rtp)
+        val snap = box.snapshot()
+        assertEquals(2, snap.count)
+        assertEquals("the first leaves at once", 0L, snap.atUs[0])
+        assertEquals("the second is noted at its slot, 2 ms later", 2_000L, snap.atUs[1])
+        assertEquals("the wait is not counted as the time the send call took", 0L, snap.sendUs(1))
+    }
+
+    @Test
+    fun `the black box notes a command after the pacer's wait, with the commands and the video in one timeline`() {
+        val (s, box) = openWithBlackBox()
+        s.send(command)
+        s.sendRtp(rtp)
+        s.send(command)
+        assertEquals(listOf(0L, 2_000L, 4_000L), box.snapshot().atUs.toList())
+    }
+
+    @Test
+    fun `a packet that did not leave is not noted by the black box, the pacer's wait or not`() {
+        val (s, box) = openWithBlackBox()
+        s.close()
+        s.send(command)
+        s.sendRtp(rtp)
+        assertEquals(0, box.snapshot().count)
+    }
+
     private fun text(path: String) = File("src/main/java/com/reau/app/$path").readText()
 
     /** What reached [dash] so far (read until it is quiet for a moment); a packet that has not left the phone is not in it. */
@@ -163,6 +199,45 @@ class DashSocketPacingTest {
         val (heardInTheWait, otherFinished) = waitOfTheSecond { it.sendRtp(rtp) }
         assertEquals("only the first packet had left when the second waited", 1, heardInTheWait)
         assertTrue("a send from another thread goes through while the second waits (no lock held)", otherFinished)
+    }
+
+    /** The rolling seq byte of each K1G packet [dash] heard, in the order they arrived (the byte after the 4-byte magic `K1G `). */
+    private fun seqsHeard(dash: DatagramSocket): List<Int> {
+        val seqs = ArrayList<Int>()
+        val buffer = ByteArray(2_048)
+        dash.soTimeout = HEARD_QUIET_MS
+        while (true) {
+            val p = DatagramPacket(buffer, buffer.size)
+            try {
+                dash.receive(p)
+            } catch (_: SocketTimeoutException) {
+                return seqs
+            }
+            val bytes = buffer.copyOf(p.length)
+            val k = (0..bytes.size - 4).first { i -> bytes[i] == 'K'.code.toByte() && bytes[i + 1] == '1'.code.toByte() && bytes[i + 2] == 'G'.code.toByte() && bytes[i + 3] == ' '.code.toByte() }
+            seqs += bytes[k + 4].toInt() and 0xFF
+        }
+    }
+
+    @Test
+    fun `the commands leave in the order of their seq, a later command that passes one waiting for its slot taking the next seq`() {
+        val dash = DatagramSocket(InetSocketAddress(InetAddress.getLoopbackAddress(), 0)).also { fakeDash = it }
+        val dashAddress = InetSocketAddress(InetAddress.getLoopbackAddress(), dash.localPort)
+        var inTheWait = false
+        lateinit var s: DashSocket
+        val flag = com.reau.app.dash.protocol.DashCommands.projectionFrame()
+        val pacer = SendPacer(true, nanoTime = { clock.get() }, waitUntil = { deadline ->
+            clock.set(maxOf(clock.get(), deadline))
+            // In the wait of the second command, another one is sent from another thread and leaves first (its own wait comes back here and is not looked at).
+            if (!inTheWait) {
+                inTheWait = true
+                thread { s.send(flag) }.join(OTHER_THREAD_MS)
+            }
+        })
+        s = DashSocket(ctrlDest = dashAddress, rtpDest = dashAddress, pacer = pacer).also { socket = it }
+        s.send(flag)
+        s.send(flag)
+        assertEquals("on the wire in the order of their seq", listOf(0, 1, 2), seqsHeard(dash))
     }
 
     @Test

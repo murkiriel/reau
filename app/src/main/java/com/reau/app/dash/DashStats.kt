@@ -15,7 +15,14 @@ import java.util.TreeMap
  * the time since the dash last spoke. [windowLine] gives one `dash-stats` line per window and starts the next; the
  * totals go on. Counts and codes only: no payload, nothing personal.
  */
-class DashStats(private val onFirst: (String) -> Unit = {}) {
+class DashStats(
+    /**
+     * The flight recorder: the last datagrams in both directions with the phone's clock in microseconds, kept always, for the lines written when the dash goes silent
+     * ([BlackBoxReport]); given by a test that wants its own clock (first, so `DashStats { ... }` still reads as the [onFirst] lambda).
+     */
+    val blackBox: BlackBox = BlackBox(),
+    private val onFirst: (String) -> Unit = {},
+) {
     data class Totals(val tx: Long, val rx: Long, val acks: Long, val buttons: Long, val telemetry: Long, val txFailed: Long)
 
     private class Counts {
@@ -79,8 +86,9 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
     /** One heartbeat sent (status or projection). */
     fun heartbeat() = both { heartbeats++ }
 
-    /** A packet from the dash, at [nowMs], as [K1GPacket.parseIncoming] read it (once, for the session too). */
-    fun received(tlvs: List<Tlv>, nowMs: Long) {
+    /** A packet from the dash of [size] bytes, at [nowMs], as [K1GPacket.parseIncoming] read it (once, for the session too). */
+    fun received(tlvs: List<Tlv>, nowMs: Long, size: Int = 0) {
+        blackBox.rx(size, tlvs)
         val news = ArrayList<String>()
         synchronized(lock) {
             lastRxMs = nowMs

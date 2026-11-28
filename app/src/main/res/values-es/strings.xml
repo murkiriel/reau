@@ -301,6 +301,12 @@
     <string name="video_encoder_phone">Del teléfono</string>
     <string name="video_encoder_software">Software de Android</string>
     <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero. Esta prueba usa en su lugar el codificador de software de Android, que debe mantener la tasa estable y suele hacer cuadros clave más pequeños, con más uso del procesador; si el teléfono no tiene uno, se queda el suyo. Vale desde la próxima vez que se abra el video; es una prueba y puede salir en una próxima versión.</string>
+    <string name="keyframe_cap_title">Tope del cuadro clave para el tablero (experimental)</string>
+    <string name="keyframe_cap_sub">Baja el bitrate cuando un cuadro clave pasa de 48 kB</string>
+    <string name="keyframe_cap">El tablero decodifica el video por software en un procesador débil, y un cuadro clave grande es el pico de trabajo y de tráfico que puede trabar su red. Cuando un cuadro clave pasa de 48 kB, REau baja el bitrate que pide al codificador para que los siguientes salgan más chicos, y lo devuelve poco a poco cuando vuelven a quedar por debajo; en un teléfono cuyos cuadros clave ya quedan por debajo de eso no cambia nada, y vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
+    <string name="send_on_change_title">Mandar al tablero solo lo que cambió (experimental)</string>
+    <string name="send_on_change_sub">Comandos solo cuando cambian; solo el video es periódico</string>
+    <string name="send_on_change">El tablero guarda el último valor que recibe, así que REau manda los comandos (estado, tarjeta de ruta, música, llamada, hora) solo cuando cambian, y las señales de proyección y de navegación una vez, en vez de cada segundo o cuatro veces por segundo, y repite cada 30 s lo que no cambió; solo el video es periódico. Vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>
@@ -967,7 +973,7 @@
     <string name="battery_pill_level">Batería %1$d %%</string>
     <string name="battery_pill_hint">Conecta el cargador</string>
     <string name="echo_media_mode">Modo multimedia</string>
-    <string name="echo_exit_navigation">Salir navegación</string>
+    <string name="echo_exit_navigation">Salir de navegación</string>
     <string name="action_echo_title">Nombre de la acción en el tablero</string>
     <string name="action_echo_sub">Muestra qué hizo cada toque del joystick</string>
     <string name="action_echo">Cada toque del joystick que hace algo muestra el nombre corto de la acción (Canción siguiente, Atrás, Contestar) durante 1,5 segundos en el título de la franja dorada del tablero, donde va el nombre de la calle, y luego el título vuelve. Con un joystick de manillar que no es preciso, ves en el tablero lo que el toque realmente hizo; un toque que no hace nada no muestra nada. Activado por defecto; el cambio se aplica de inmediato.</string>
@@ -1016,4 +1022,20 @@
     <string name="warn_keepalive_title">Mantén REau activa en este teléfono</string>
     <string name="warn_keepalive">El fabricante de tu teléfono puede cerrar REau en medio de un viaje. Unos ajustes, hechos una vez, reducen esa probabilidad. Míralos antes del próximo viaje.</string>
     <string name="keepalive_open_failed">No se pudo abrir los ajustes del teléfono. Abre Ajustes, luego Apps, luego REau, y sigue los pasos desde ahí.</string>
+    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
+    <string name="group_screen_keep">Teléfono bloqueado</string>
+    <string name="lock_mode_title">Modo de bloqueo de REau (prueba)</string>
+    <string name="lock_mode_sub">Muestra el botón Bloquear la pantalla, enciende la pantalla cuando se apaga y muestra REau sobre el bloqueo. Gasta más batería</string>
+    <string name="lock_mode_info">Encendido, el botón “Bloquear la pantalla” aparece en la pantalla principal (con el tablero listo) y, con REau al frente, la pantalla entra en el bloqueo de REau en vez de apagarse sola, sin pedir el PIN. Si se apaga igual (el botón de encendido), REau la vuelve a encender y aparece sobre el bloqueo, si estaba al frente; en el bolsillo, el sensor de proximidad apaga la pantalla sin bloquear el teléfono. Es una prueba: viene encendido, gasta más batería y solo vale con la proyección encendida.</string>
+    <string name="screen_keep_lock_projecting">Proyectando en el tablero</string>
+    <string name="screen_keep_lock_swipe">Toca para desbloquear</string>
+    <string name="screen_keep_lock_pause">Apagar la pantalla en este viaje</string>
+    <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
+    <string name="action_lock_screen">Bloquear la pantalla</string>
+    <string name="lock_projecting">Proyectando en el tablero</string>
+    <string name="lock_stop_first">Detén la moto antes de desbloquear</string>
+    <string name="lock_slide">Desliza para desbloquear</string>
+    <string name="lock_card_panel">Tablero</string>
+    <string name="lock_card_projection">Proyección</string>
+    <string name="lock_card_battery">Batería</string>
 </resources>

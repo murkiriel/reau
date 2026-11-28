@@ -126,6 +126,19 @@ data class REauSettings(
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
+     * The keyframe's size is held near 48 kB ([com.reau.app.dash.video.KeyframeCap]; the owner's decision of 28/11/2026): the dash decodes H.264 in software on a weak processor and a big keyframe is the
+     * peak of its work and of its traffic. A keyframe already made is never cut; when one goes over the cap, the bitrate the encoder is asked for is scaled down for the next ones and given back
+     * as they stay well under. On by default; off, the encoder gets exactly the bitrate it is asked for, as before. Read when the stream's encoder is built, so a change counts from the next stream.
+     */
+    val keyframeCap: Boolean = true,
+    /**
+     * Only what changed goes to the dash (the owner's decision of 28/11/2026): the video is the one periodic send of a projection and keeps it alive; the projection and navigation flags
+     * (05 56, 06 05) are said once and again after each new link, the status (battery, volumes, call, weather, heading), the route card, the nav packet and the music and call cards
+     * when their content changes, the time when its minute does, and the bike's data is asked for once in the session. The dash holds the last value of each until it is replaced. On by default; off,
+     * everything goes on its old timers (4 Hz, 1 Hz, every 30 s, every 15 min). Read when the session opens its sockets ([com.reau.app.service.LiveSides]), so a change counts from the next projection.
+     */
+    val sendOnChange: Boolean = true,
+    /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).
      */
@@ -284,6 +297,13 @@ data class REauSettings(
      * Off, the announcement is the one it always was (a car).
      */
     val announceMotorcycle: Boolean = true,
+    /**
+     * "Modo de bloqueio do REau (teste)", only in the 0.3.9x test builds, on by default since 0.3.100 (the owner's decision of 28/11/2026; it was off from 0.3.96 to 0.3.99): one switch for the whole function. On, it shows the main screen's button
+     * "Bloquear a tela", turns the screen on again, for 10 s, when the display goes off during the projection (so that the phone's own task killer, realme or Xiaomi, never
+     * finds "screen off and app in the background", [com.reau.app.service.ScreenKeeper]) and shows REau's own screen over the lock screen when it lights ([com.reau.app.ui.LockOverHost],
+     * only if REau was in front). A phone that stored it off before 0.3.100 gets it on once ([SettingsStore]). Read at each screen-off and at each look at the main screen, so a change counts at once.
+     */
+    val lockMode: Boolean = true,
     /**
      * Once a day, with the internet on, REau asks GitHub (the same single request as the "Check now" button, [com.reau.app.update.ReleaseCheck]) whether a newer version is
      * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). Nothing is downloaded or installed. On by default; off cancels the daily job.

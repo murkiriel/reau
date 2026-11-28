@@ -39,7 +39,6 @@ import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.BridgeCard
 import com.reau.app.ui.components.BridgeSide
 import com.reau.app.ui.components.ComponentLogic
-import com.reau.app.ui.components.GhostButton
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PrimaryPowerButton
@@ -116,12 +115,7 @@ fun MainScreen(
                         },
                         stopping = p.stopping,
                     )
-                    if (p.phase == Phase.STOPPED && !p.stopping) {
-                        GhostButton(
-                            R.drawable.ic_ms_image, stringResource(R.string.action_card), "card", extras.onCard,
-                            Modifier.align(Alignment.CenterHorizontally),
-                        )
-                    }
+                    ModeButtons(p, state.lockModeOn, extras)
                     GroupLabel(null, stringResource(R.string.shortcuts_label))
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
                     FootLines(state)

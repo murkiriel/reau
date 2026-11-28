@@ -312,6 +312,12 @@
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
+    <string name="keyframe_cap_title">Cap the keyframe size for the dash (experimental)</string>
+    <string name="keyframe_cap_sub">Lowers the bitrate when a keyframe goes over 48 kB</string>
+    <string name="keyframe_cap">The dash decodes the video in software on a weak processor, and a big keyframe is the peak of work and traffic that may stall its network. When a keyframe goes over 48 kB, REau lowers the bitrate it asks of the encoder so the next ones come out smaller, and gives it back little by little when they fall under again; on a phone whose keyframes already stay under that nothing changes, and it counts from the next projection. On by default, but it is a test and may be removed in a later version.</string>
+    <string name="send_on_change_title">Send the dash only what changed (experimental)</string>
+    <string name="send_on_change_sub">Commands only when they change; only the video is periodic</string>
+    <string name="send_on_change">The dash keeps the last value it is given, so REau sends its commands (status, route card, music, call, time) only when they change, and the projection and navigation flags once, instead of every second or four times a second, and says again every 30 s what did not change; only the video is periodic. It counts from the next projection. On by default, but it is a test and may be removed in a later version.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>
@@ -1026,4 +1032,20 @@
     <string name="warn_keepalive_title">Keep REau running on this phone</string>
     <string name="warn_keepalive">Your phone’s maker may close REau in the middle of a ride. A few settings, done once, lower the chance of that. See them before the next ride.</string>
     <string name="keepalive_open_failed">Could not open the phone’s settings. Open Settings, then Apps, then REau, and follow the steps from there.</string>
+    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
+    <string name="group_screen_keep">Locked phone</string>
+    <string name="lock_mode_title">REau lock mode (test)</string>
+    <string name="lock_mode_sub">Shows the Lock the screen button, lights the screen when it goes off and shows REau over the lock screen. Uses more battery</string>
+    <string name="lock_mode_info">On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off by itself, with no PIN asked. If it goes off anyway (the power button), REau lights it again and shows over the lock screen, if it was in front; in a pocket, the proximity sensor turns the screen off without locking the phone. It is a test: it comes on, uses more battery and only works with the projection on.</string>
+    <string name="screen_keep_lock_projecting">Projecting to the dash</string>
+    <string name="screen_keep_lock_swipe">Tap to unlock</string>
+    <string name="screen_keep_lock_pause">Turn the screen off for this ride</string>
+    <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
+    <string name="action_lock_screen">Lock the screen</string>
+    <string name="lock_projecting">Projecting to the dash</string>
+    <string name="lock_stop_first">Stop the bike before unlocking</string>
+    <string name="lock_slide">Slide to unlock</string>
+    <string name="lock_card_panel">Dash</string>
+    <string name="lock_card_projection">Projection</string>
+    <string name="lock_card_battery">Battery</string>
 </resources>

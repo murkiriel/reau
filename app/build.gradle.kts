@@ -7,22 +7,23 @@ plugins {
     jacoco
 }
 
-// Semantic version 0.y.z: versionName is "0.4.0" on a release build and "0.4.0-dev+yy.MM.dd-HH.mm" on a debug build, whose
+// Semantic version 0.y.z: versionName is "0.4.1" on a release build and "0.4.1-dev+yy.MM.dd-HH.mm" on a debug build, whose
 // timestamp tells one debug build from another.
 //
 // versionCode of a RELEASE is fixed in this file, so that two builds of one commit give the same APK (it used to be the minutes of the
 // clock). The scheme: 30_000_000 + major * 1_000_000 + minor * 10_000 + patch * 100, which leaves 99 numbers for a rebuild of the same
 // version, and 99 as the limit of minor and patch. The base 30_000_000 is above 29_887_215, the highest versionCode ever published (0.2.0,
 // when it was the minutes), because Android only installs over an app whose versionCode is lower; so 0.3.0 is 30_030_000, 0.3.1 is
-// 30_030_100, 0.4.0 is 30_040_000, 1.0.0 is 31_000_000. Changing the version means changing the two lines below together:
+// 30_030_100, 0.4.0 is 30_040_000, 0.4.1 is 30_040_100, 1.0.0 is 31_000_000. The pilots' test builds on top of 0.3.1 (0.3.90 to
+// 0.3.99 by the formula, and 0.3.100, the one name outside it, 30_039_910) are all below 0.4.0, so 0.4.1 installs over every one of them. Changing the version means changing the two lines below together:
 // VersionCodeSchemeTest checks that they agree, that the number grows and that it stays above the published ones.
 // versionCode of a DEBUG build is the release code + 99, the top of the 99 numbers kept for a rebuild of the version: above the release of the
-// same version (the debug installs over 0.4.0) and below the next one (0.4.1, 30_040_100, installs over the debug). It used to be the minutes
+// same version (the debug installs over 0.4.1) and below the next one (0.4.2, 30_040_200, installs over the debug). It used to be the minutes
 // since the Unix epoch, which passed the releases in February 2027 (0.3.1 on the 5th, 0.4.0 around the 12th), and from then on a debug build
 // installed blocked every release signed with the same key. Debug builds of one version share the code (Android reinstalls over an equal
 // versionCode; the time stamp of the build stays in the versionName).
-val appVersionName = "0.4.0"
-val releaseVersionCode = 30_040_000
+val appVersionName = "0.4.1"
+val releaseVersionCode = 30_040_100
 val buildTimestamp: String = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yy.MM.dd-HH.mm"))
 val debugVersionCode = releaseVersionCode + 99
 // The commit the APK was built from, for the ride log header; "?" outside a git checkout (so a check of the published APK needs a clone with

@@ -17,6 +17,7 @@ object SettingsInUse {
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays", "noDashStopMinutes", "resumeAfterKill", "pacePackets", "videoEncoder",
+        "keyframeCap", "sendOnChange",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
@@ -25,6 +26,7 @@ object SettingsInUse {
         "maneuverRing", "webView", "webTouch", "webAudio",
         "videoFrame",
         "announceMotorcycle",
+        "lockMode",
     )
 
     /** Left out on purpose: the fine placement of the picture and the numbers on it (said when they change), and the joystick's text. */

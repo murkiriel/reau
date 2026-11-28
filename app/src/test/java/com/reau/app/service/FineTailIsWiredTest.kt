@@ -31,16 +31,19 @@ class FineTailIsWiredTest {
         val log = session.between("private fun logTrail(why: String)", "/** One dash-stats line every")
         assertTrue(log.contains("stats.trail.report(why, now)"))
         assertTrue(log.contains("stats.sendTail.reportOnce(why, open)"))
-        assertTrue(log.contains("runCatching { stats.fine.reportOnce(why).forEach { com.reau.app.data.RideDiagnostics.log(\"link\", it) } }"))
+        assertTrue(log.contains("if (DashHeard.claimDetail(now)) runCatching { stats.fine.reportOnce(why).forEach { com.reau.app.data.RideDiagnostics.log(\"link\", it) } }"))
         assertTrue("both of the session's causes go through that function", session.contains("logTrail(\"a watchdog fired\")") && session.contains("logTrail(\"the session failed\")"))
     }
 
     @Test
-    fun `the loss of the Wi-Fi writes it with the send tail, before the network is forgotten, inside runCatching`() {
+    fun `the loss of the Wi-Fi writes the flight recorder, not the fine tail, after the send tail and before the network is forgotten, inside runCatching`() {
+        // 0.4.1: the loss of the Wi-Fi is a silence of the dash, whose detail is the black box's (0.3.100); one detail per event (DashHeard.claimDetail).
         val lost = wifi.between("private fun bikeLost()", "private fun watchAfterLoss()")
-        assertTrue(lost.contains("runCatching { DashHeard.fine?.reportOnce(\"the Wi-Fi was lost\")?.forEach { com.reau.app.data.RideDiagnostics.log(\"wifi\", it) } }"))
-        assertTrue(lost.indexOf("DashHeard.tail?.reportOnce(") < lost.indexOf("DashHeard.fine?.reportOnce("))
-        assertTrue(lost.indexOf("DashHeard.fine?.reportOnce(") < lost.indexOf("notes.lost()"))
+        assertFalse("the fine tail is not written here any more", lost.contains("DashHeard.fine?.reportOnce("))
+        val box = lost.between("val box = DashHeard.box", "notes.lost()")
+        assertTrue(box, "if (box != null && DashHeard.claimDetail(now))" in box)
+        assertTrue(box, "BlackBoxReport.lines(\"the Wi-Fi was lost\", box.snapshot(), box.nowUs())" in box)
+        assertTrue(lost.indexOf("DashHeard.tail?.reportOnce(") < lost.indexOf("DashHeard.claimDetail(now)"))
     }
 
     // 26/11/2026: what the session's stats and the session itself do with a TLV and a frame, and with a new socket, is proved by what they keep (FineTailTest: "the session's

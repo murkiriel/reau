@@ -341,6 +341,8 @@ internal class LiveSides(
         readings = setup.readings,
         // The speed the navigation gives, beside the changes of the dash's 09 08 in the ride log.
         speedProvider = { navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()) },
+        // The switch "Mandar ao painel só o que mudou", read each time the session opens its sockets (the retries of a ride follow it).
+        sendOnChange = { runCatching { SettingsStore.open(appContext).load().sendOnChange }.getOrDefault(true) },
         // The phone's network to the dash still known to Android (a lost one has no capabilities): what tells a silent dash from a gone one (SilentDash).
         networkUp = { network ->
             network != null && runCatching {

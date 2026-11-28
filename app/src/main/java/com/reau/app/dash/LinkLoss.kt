@@ -118,8 +118,36 @@ internal object DashHeard {
     /** What the session sent in its last seconds ([SendTail]), written next to the trail when the Wi-Fi is lost. */
     @Volatile var tail: SendTail? = null
 
-    /** The detail of the last 15 s ([FineTail]), written with the tail. */
+    /** The detail of the last 15 s ([FineTail]), written with the tail when a failure is not a silence ([claimDetail]). */
     @Volatile var fine: FineTail? = null
+
+    /** The session's [BlackBox], where the phone's Wi-Fi events ([com.reau.app.service.SystemEvents]) are kept next to the datagrams; null before the first session. */
+    @Volatile var box: BlackBox? = null
+
+    // When the detail of an event was last written ([claimDetail]); far in the past at first and after each new link.
+    @Volatile private var detailAtMs = Long.MIN_VALUE / 2
+
+    /**
+     * Whether the detail of an event is to be written now (0.4.1, the 0.3.100's flight recorder and 0.4.0's fine tail of 15 s in one branch): ONE dump per event, the
+     * one that tells it best. A silence of the dash (the RX watchdog, the failure that follows it, the Wi-Fi lost) writes the [BlackBox] (each datagram in
+     * microseconds, the Wi-Fi's events among them); a failure that is not a silence writes the [FineTail]. Whoever writes first takes the event: the other asks
+     * within [DETAIL_ONCE_MS] and is told no, so the Wi-Fi's loss, the watchdog and the failure of one silence write the detail once.
+     */
+    @Synchronized
+    fun claimDetail(nowMs: Long): Boolean {
+        if (nowMs - detailAtMs in 0 until DETAIL_ONCE_MS) return false
+        detailAtMs = nowMs
+        return true
+    }
+
+    /** A new link: its first event writes its own detail. */
+    @Synchronized
+    fun releaseDetail() {
+        detailAtMs = Long.MIN_VALUE / 2
+    }
+
+    /** How long one event's detail holds the others back: the fine tail's own once ([FineTail.ONCE_S]). */
+    const val DETAIL_ONCE_MS = FineTail.ONCE_S * 1_000L
 
     @Volatile var atMs = 0L
         private set

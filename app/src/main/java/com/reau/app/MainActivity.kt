@@ -221,6 +221,15 @@ class MainActivity : ComponentActivity() {
 
     /** The phone is a Xiaomi or a realme (a family with steps of its own): the only phones the one notice before the first ride is for. */
     private val keepAliveEligible: Boolean get() = com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())
+    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen, as the maker's own app does (LockOverHost).
+    private val lockOver = com.reau.app.ui.LockOverHost(this)
+
+    // "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window itself (ScreenLockMode).
+    private val keepOn = com.reau.app.ui.KeepScreenOn(this)
+    private val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn) { lockOver.over }
+
+    // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
+    private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -279,7 +288,11 @@ class MainActivity : ComponentActivity() {
             // Nothing of the app is reachable until the rider has accepted the current terms of use.
             val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
             var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
-            androidx.compose.runtime.CompositionLocalProvider(com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings)) {
+            // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
+                com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
+            ) {
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
@@ -413,6 +426,7 @@ class MainActivity : ComponentActivity() {
             alertRoute = alertRoute,
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
+            lockModeOn = settings.lockMode,
         )
 
     /**
@@ -459,6 +473,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
+        onLockScreen = { lockMode.enter() },
     )
 
     /** What follows a change in the settings: the log, the Wi-Fi suggestion, a running refit. */
@@ -478,7 +493,10 @@ class MainActivity : ComponentActivity() {
         if (after.logKeepDays != before.logKeepDays) thread(name = "log-age") { RideDiagnostics.applyKeepDays(after.logKeepDays) }
         // A running projection takes a new fit at once, to adjust it looking at the dash; so does every video
         // setting (LiveTuning).
-        val refit = LiveTuning.steps(before, after).isNotEmpty()
+        val refit = LiveTuning.steps(before, after).isNotEmpty() ||
+            // "Modo de bloqueio do REau": a running projection takes the switch at once.
+            after.lockMode != before.lockMode
+        idleWatch.setSwitch(after.lockMode)
         if (after.useLocation != before.useLocation) {
             // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it.
             learnSunPlace(this, then = { if (refit) ProjectionService.refit(this) })
@@ -545,9 +563,38 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // After onCreate's setContent: the layer of the lock screen is added on top of the screens (ScreenLockMode).
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        lockOver.attach()
+        lockMode.attach()
+        idleWatch.attach()
+    }
+
     override fun onPause() {
         onScreen = false
+        lockOver.paused()
+        idleWatch.resumed(false)
+        lockMode.paused()
         super.onPause()
+    }
+
+    // The window losing or getting the focus while the lock mode is on (the notification shade, a system dialog, a call) goes to the log.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        lockMode.focusChanged(hasFocus)
+    }
+
+    // Any touch of the rider on the window restarts the idle count.
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        idleWatch.touched()
+    }
+
+    // The app leaving the front (Home, another app, the screen going off) ends the lock mode.
+    override fun onStop() {
+        lockMode.stopped()
+        super.onStop()
     }
 
     override fun onResume() = com.reau.app.util.StartupTiming.timed("MainActivity.onResume") {
@@ -557,6 +604,9 @@ class MainActivity : ComponentActivity() {
 
     private fun resume() {
         onScreen = true
+        lockOver.resumed()
+        idleWatch.resumed(true)
+        lockMode.resumed()
         resumedAtMs = com.reau.app.util.MonotonicClock.nowMs()
         if (leftForAaSettingsAtMs != 0L) {
             val away = (android.os.SystemClock.elapsedRealtime() - leftForAaSettingsAtMs) / 1_000

@@ -65,6 +65,7 @@ class SettingsScreenNowTest {
         Row("resume_after_kill", "Retomar se o sistema fechar o REau (experimental)", "Resume if the system closes REau (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
+        Row("lock_mode", "Modo de bloqueio do REau (teste)", "REau lock mode (test)"),
     )
 
     /** The rows that wait for the next start, are fixed, or are not settings at all (their buttons): no chip. */
@@ -73,7 +74,7 @@ class SettingsScreenNowTest {
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
         "open_joystick", "card_now", "view_logs", "share", "delete",
-        "announce_motorcycle", "pace_packets", "video_encoder",
+        "announce_motorcycle", "pace_packets", "video_encoder", "keyframe_cap", "send_on_change",
     )
 
     private data class Row(val tag: String, val titlePt: String, val titleEn: String)

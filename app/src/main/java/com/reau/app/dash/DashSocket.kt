@@ -161,10 +161,12 @@ class DashSocket(
     /**
      * Sends [packets] one after another with nothing between them but the wire: the statistics and the logs of all of them come after the
      * last. For the answer to a button, where every millisecond before the ring changes is seen by the rider (the log's lock is shared with
-     * the video and Android Auto threads, which write all the time).
+     * the video and Android Auto threads, which write all the time). True when every one of them reached the wire.
      */
-    fun sendBatch(packets: List<ByteArray>) {
-        packets.mapNotNull(::wire).forEach(::afterWire)
+    fun sendBatch(packets: List<ByteArray>): Boolean {
+        val wired = packets.mapNotNull(::wire)
+        wired.forEach(::afterWire)
+        return wired.size == packets.size
     }
 
     /** What the session's first lines say about the pacing of the packets: whether it is on, and the gap. */
@@ -183,18 +185,23 @@ class DashSocket(
         }
         // Every PROBE_EVERY-th call of a suppressed link falls through and actually hits the socket, so a
         // recovered link is detected on its own instead of staying suppressed forever.
+        // Before the send and in no lock: the pacer's timeline is shared with the video, and each caller waits alone for its own slot (25/11/2026). The black box
+        // note comes after the send ([wire]'s end), so what it notes is the moment of the send, after this wait. The rolling seq is taken AFTER the wait, so the
+        // packets leave in the order of their seq (taken before, a command that waited its 2 ms let a later one, with the next seq, leave first).
+        pacer.pace()
         val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())
         // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never
         // crash the app — the session will fail and reconnect.
-        return try {
-            // Before the send and in no lock: the pacer's timeline is shared with the video, and each caller waits alone for its own slot (25/11/2026).
-            pacer.pace()
+        val sent = try {
             txSocket.send(DatagramPacket(pkt, pkt.size, ctrlDest.address, ctrlDest.port))
-            pkt
+            true
         } catch (e: Exception) {
             sendFailed(e)
-            null
+            false
         }
+        if (!sent) return null
+        stats?.blackBox?.command(pkt) // the flight recorder, after the send and outside its try: a note must never be taken for a failed send
+        return pkt
     }
 
     /** True when this call of a suppressed link is not the probe and is not sent; the counters move together, under the lock. */
@@ -279,9 +286,13 @@ class DashSocket(
             if (rtpProbeCounter % PROBE_EVERY != 0) { rtpSuppressedTotal++; return }
         }
         try {
-            // The same timeline as the commands' ([wire]): the two sockets leave through one radio, so 2 ms between any two packets (25/11/2026).
+            // The same timeline as the commands' ([wire]): the two sockets leave through one radio, so 2 ms between any two packets (25/11/2026). Before the black box's clock
+            // is read, so the wait is not counted as the send call's duration and the time noted is the send's.
             pacer.pace()
+            val box = stats?.blackBox
+            val startUs = box?.nowUs() ?: 0L
             rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))
+            box?.rtp(data, startUs)
             stats?.sendTail?.rtp(data.size)
             rtpStall.sent()
             if (rtpFailStreak > 0) {
