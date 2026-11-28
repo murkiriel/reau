@@ -23,7 +23,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **"Lighter video in profile B (experimental)", on by default:** profile B (half the pace, away from a maneuver or at speed) asks for 200 kbps instead of A's bitrate, which does not change. The ride log says B's bitrate in force. Off, everything is as in 0.4.0.
 
 ### Changed
-- **The authentication with the dash repeats its request every 2 s again, for every dash.** The 1 s burst of 0.4.0 for a dash just switched on and the 3 s pace once it was ready are gone: the interval is always 2 s, as in 0.3.x. The dash's age counter wraps at 256 s and made a dash on for long look just switched on; it no longer picks the pace.
+- **The authentication with the dash is back at the pace of 0.3.x, to send fewer packets to a dash that is starting.** The 1 s burst of 0.4.0 for a dash just switched on is gone: while the dash is not ready the request goes again every 2 s (up to 14 times), once at the moment it becomes ready, and every 3 s after that; the dash's 10 s mark is as it was. The dash's age counter wraps at 256 s, so a dash on for longer than that looks just switched on and gets the 2 s pace and the longer wait, as in 0.3.x; the ride log says when that may be the case.
 - **The dash's maneuver bubble was measured again:** center (79, 228) and radius 68, in the screen mask and in the place of the info ring.
 
 ### Fixed

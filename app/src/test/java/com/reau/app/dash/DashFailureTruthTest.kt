@@ -93,12 +93,12 @@ class DashFailureTruthTest {
     // ── the key that never comes (20:24:02 on 19/10/2026: 15 s waiting, then a new attempt got the key in 50 ms) ───
 
     @Test
-    fun `the burst goes out again only when the dash has not offered its key for two seconds`() {
-        assertFalse(DashSession.burstDue(sinceLastBurstMs = 1_999, keySeen = false, resends = 0))
-        assertTrue(DashSession.burstDue(sinceLastBurstMs = 2_000, keySeen = false, resends = 0))
+    fun `the burst goes out again only when the dash has not offered its key for three seconds`() {
+        assertFalse(DashSession.burstDue(sinceLastBurstMs = 2_999, keySeen = false, resends = 0))
+        assertTrue(DashSession.burstDue(sinceLastBurstMs = 3_000, keySeen = false, resends = 0))
         assertFalse("the dash is already in the key exchange", DashSession.burstDue(sinceLastBurstMs = 9_000, keySeen = true, resends = 0))
-        assertTrue(DashSession.burstDue(sinceLastBurstMs = 2_000, keySeen = false, resends = DashSession.MAX_BURST_RESENDS - 1))
-        assertFalse("the resends stop at the deadline", DashSession.burstDue(sinceLastBurstMs = 2_000, keySeen = false, resends = DashSession.MAX_BURST_RESENDS))
+        assertTrue(DashSession.burstDue(sinceLastBurstMs = 3_000, keySeen = false, resends = DashSession.MAX_BURST_RESENDS - 1))
+        assertFalse("the resends stop at the deadline", DashSession.burstDue(sinceLastBurstMs = 3_000, keySeen = false, resends = DashSession.MAX_BURST_RESENDS))
     }
 
     @Test
@@ -117,8 +117,8 @@ class DashFailureTruthTest {
     // ── the greeting the dash ignores (12:00:34 on 20/10/2026: the key came only with the second connect(), 17 s after the first) ──
 
     @Test
-    fun `the burst is sent again every 2 seconds up to the deadline of 15 s, 2 4 6 8 10 12 and 14 seconds`() {
-        assertEquals("as many as fit in the longest wait (30 s), the deadline ending it before", 14, DashSession.MAX_BURST_RESENDS)
+    fun `the burst is sent again every 3 seconds up to the deadline, 3 6 9 and 12 seconds`() {
+        assertEquals(4, DashSession.MAX_BURST_RESENDS)
         var resends = 0
         val at = mutableListOf<Long>()
         var last = 0L
@@ -129,8 +129,8 @@ class DashFailureTruthTest {
                 at += ms
             }
         }
-        assertEquals((1..7).map { it * 2_000L }, at)
-        assertFalse("and stops when the key shows", DashSession.burstDue(2_000, keySeen = true, resends = 2))
+        assertEquals(listOf(3_000L, 6_000L, 9_000L, 12_000L), at)
+        assertFalse("and stops when the key shows", DashSession.burstDue(3_000, keySeen = true, resends = 2))
     }
 
     @Test

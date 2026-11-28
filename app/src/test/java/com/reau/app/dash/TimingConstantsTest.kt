@@ -40,17 +40,16 @@ class TimingConstantsTest {
     }
 
     @Test
-    fun `the greeting waits two seconds for the dash's key before it is sent again, as in 0_3_x`() {
-        assertEquals(2_000L, defaults.keyPatienceMs)
-        assertEquals(false, DashSession.burstDue(1_999, keySeen = false, resends = 0))
-        assertEquals(true, DashSession.burstDue(2_000, keySeen = false, resends = 0))
+    fun `the greeting waits three seconds for the dash's key before it is sent again`() {
+        assertEquals(3_000L, defaults.keyPatienceMs)
+        assertEquals(false, DashSession.burstDue(2_999, keySeen = false, resends = 0))
+        assertEquals(true, DashSession.burstDue(3_000, keySeen = false, resends = 0))
     }
 
     @Test
-    fun `every dash, ready or not, is greeted again every two seconds, up to fourteen times`() {
+    fun `a dash that is not ready yet is greeted again every two seconds, up to fourteen times`() {
         assertEquals(false, DashReadiness.resendDue(1_999, keySeen = false, resends = 0))
         assertEquals(true, DashReadiness.resendDue(2_000, keySeen = false, resends = 13))
         assertEquals(false, DashReadiness.resendDue(2_000, keySeen = false, resends = 14))
-        assertEquals("the session's rule and the readiness' are one", DashReadiness.MAX_RESENDS, DashSession.MAX_BURST_RESENDS)
     }
 }

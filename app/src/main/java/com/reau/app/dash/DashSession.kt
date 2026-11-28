@@ -1213,29 +1213,15 @@ class DashSession(
         }
     }
 
-    /**
-     * Whether the greeting asked by the dash's 10 s mark ([resendOnNotice]) goes now: dropped once the key was seen, and never closer than 2 s to the last burst
-     * ([DashReadiness.Greeting.spaced]); the one that goes clears the ask and counts as one of the greetings.
-     */
-    private fun noticeGreeting(greeting: DashReadiness.Greeting, keySeen: Boolean, sinceLast: Long): Boolean {
-        if (keySeen) resendOnNotice = false
-        val onNotice = resendOnNotice && greeting.spaced(sinceLast)
-        if (onNotice) {
-            resendOnNotice = false
-            greeting.sentAsked()
+    /** The line of the log for a greeting sent again, by what made it go: the dash's 10 s mark, the dash becoming ready, its age while not ready, or the patient pace. */
+    private fun resendLine(onNotice: Boolean, greeting: DashReadiness.Greeting, first: Int?, now: Long, resends: Int): String = when {
+        onNotice -> "the dash's 10 s mark came with no RSA pubkey — burst sent again now ($resends)"
+        greeting.readyMoment -> "the dash is ready now (heartbeat ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
+        greeting.notReady(first, firstHeartbeatAtMs, now) -> {
+            val age = DashReadiness.counterAt(checkNotNull(first), firstHeartbeatAtMs, now)
+            "the dash is only $age s old (ready from ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
         }
-        return onNotice
-    }
-
-    /**
-     * The line of the log for a greeting sent again, by what made it go: the dash's 10 s mark, or the pace of 2 s (the same for every dash since 0.4.1; the dash's age by its
-     * counter is said when it is under [DashReadiness.READY_COUNT], since the counter wraps at 256 and the age may be a wrap).
-     */
-    private fun resendLine(onNotice: Boolean, first: Int?, now: Long, resends: Int): String {
-        if (onNotice) return "the dash's 10 s mark came with no RSA pubkey — burst sent again now ($resends)"
-        val age = first?.let { DashReadiness.counterAt(it, firstHeartbeatAtMs, now) }?.takeIf { it < DashReadiness.READY_COUNT }
-        val young = age?.let { ", the dash's counter says $it s (a young dash or one past the wrap at 256 s: the same pace)" }.orEmpty()
-        return "no RSA pubkey ${timing.keyPatienceMs}ms after the last burst — burst sent again ($resends/$MAX_BURST_RESENDS$young)"
+        else -> "no RSA pubkey ${timing.keyPatienceMs}ms after the last burst — burst sent again (${greeting.patientSent}/$MAX_BURST_RESENDS)"
     }
 
     /**
@@ -1302,20 +1288,19 @@ class DashSession(
             val now = MonotonicClock.nowMs()
             // A line of the log must never end the wait: what fails here counts as "not given up".
             if (localTried && runCatching { localRouteGaveUp(mine, now) }.getOrDefault(false)) return false
-            // The greeting goes again every 2 s whatever the dash's age (0.4.1, [DashReadiness.Greeting]); its counter only stretches the time to authenticate.
+            // The dash's heartbeat counter says how long it has been on: until it is ready the greeting goes every 2 s ([DashReadiness.WAIT_RESEND_MS], 0.3.x's pace again since 0.4.1), and again when
+            // it becomes ready ([DashReadiness.Greeting]).
             val first = firstHeartbeat.takeIf { it >= 0 }
             // Seen at 20:24:02 on 19/10/2026 and 12:00:34 on 20/10/2026: the dash answered with its telemetry but never sent its key,
-            // and the key came only with a new attempt (50 ms, 17 s after the first burst). So the burst is sent again every 2 s up to the
-            // deadline, and when the dash's own 10 s mark comes with no key (the dash has just turned its clock), as soon as 2 s have gone since the last burst
-            // (0.4.1: never two bursts closer than that). The request of the 10 s mark is taken (cleared) when it goes; with the key offered meanwhile there is nothing to ask for.
-            val keySeen = auth?.keySeen == true
-            val sinceLast = now - lastBurstMs
-            val onNotice = noticeGreeting(greeting, keySeen, sinceLast)
-            val due = !onNotice && greeting.due(sinceLast, keySeen)
+            // and the key came only with a new attempt (50 ms, 17 s after the first burst). So the burst is sent again every 3 s up to the
+            // deadline, and at once when the dash's own 10 s mark comes with no key (the dash has just turned its clock).
+            // The request of the 10 s mark is taken (cleared) here; with the key offered meanwhile there is nothing to ask for.
+            val onNotice = resendOnNotice.also { if (it) resendOnNotice = false } && auth?.keySeen != true
+            val due = greeting.due(first, firstHeartbeatAtMs, now, now - lastBurstMs, auth?.keySeen == true)
             if (!authConfirmed && (onNotice || due)) {
                 resends++
                 lastBurstMs = now
-                com.reau.app.data.RideDiagnostics.log("auth", resendLine(onNotice, first, now, resends))
+                com.reau.app.data.RideDiagnostics.log("auth", resendLine(onNotice, greeting, first, now, resends))
                 sendInitialBurst(sock)
             }
         }
@@ -2093,7 +2078,7 @@ class DashSession(
         internal fun connectLine(ssid: String, network: Any?): String =
             "connect() — ssid='${DashSsid.maskSsid(ssid)}' network=$network"
 
-        /** The pace of the greeting, which [DashReadiness.Greeting] applies in the loop: every 2 s for every dash; kept as its own rule for the tests. */
+        /** The patient pace of the greeting once the dash is ready, which [DashReadiness.Greeting] applies in the loop; kept as its own rule for the tests. */
         internal fun burstDue(sinceLastBurstMs: Long, keySeen: Boolean, resends: Int): Boolean =
             !keySeen && resends < MAX_BURST_RESENDS && sinceLastBurstMs >= KEY_PATIENCE_MS
 
@@ -2189,10 +2174,10 @@ class DashSession(
         internal const val FEW_PACKETS = 10
         /** Packets in a row whose handling threw before the session is failed (each one is dropped and the loop goes on). */
         internal const val RX_EXCEPTIONS_BEFORE_FAIL = 20
-        /** How long the dash may take to offer its key after a burst before the burst is sent again ([DashReadiness.RESEND_MS], 2 s for every dash since 0.4.1), and how many times. */
-        internal const val KEY_PATIENCE_MS = DashReadiness.RESEND_MS
+        /** How long the dash may take to offer its key after a burst before the burst is sent again, and how many times. */
+        internal const val KEY_PATIENCE_MS = 3_000L
         private const val MICROS_PER_MILLI = 1_000L
-        internal const val MAX_BURST_RESENDS = DashReadiness.MAX_RESENDS
+        internal const val MAX_BURST_RESENDS = (AUTH_TIMEOUT / KEY_PATIENCE_MS).toInt() - 1
         private const val BURST_PAUSE   = 20L
         // Projection control keep-alive (a TLV, NOT the video). Now that the video cadence is
         // motion-adaptive (250 ms active / 500 ms idle), this is a STEADY keep-alive pinned

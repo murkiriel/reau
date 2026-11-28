@@ -24,7 +24,7 @@ aparecem).
 - **"Vídeo mais leve no perfil B (experimental)", ligado por padrão:** o perfil B (metade do ritmo, longe da manobra ou em velocidade) pede 200 kbps em vez do bitrate do A, que não muda. O registro diz o bitrate do B em vigor. Desligado, tudo como na 0.4.0.
 
 ### Alterado
-- **A autenticação com o painel volta a repetir o pedido a cada 2 s, para todo painel.** Sai a rajada de 1 s da 0.4.0 para o painel recém-ligado e o passo de 3 s depois de pronto: o intervalo é sempre 2 s, como na 0.3.x. O contador de idade do painel dá a volta em 256 s e fazia um painel ligado há muito parecer recém-ligado; ele não escolhe mais o ritmo.
+- **A autenticação com o painel volta ao ritmo da 0.3.x, para mandar menos pacotes a um painel que está ligando.** Sai a rajada de 1 s da 0.4.0 para o painel recém-ligado: enquanto ele não está pronto o pedido vai de novo a cada 2 s (até 14 vezes), uma vez no instante em que fica pronto, e a cada 3 s depois disso; a marca de 10 s do painel continua como era. O contador de idade do painel dá a volta em 256 s, então um painel ligado há mais tempo que isso parece recém-ligado e recebe o passo de 2 s e a espera maior, como na 0.3.x; o registro diz quando pode ser esse o caso.
 - **A bolha de manobras do painel foi medida de novo:** centro (79, 228) e raio 68, na máscara da tela e no lugar do anel de informações.
 
 ### Corrigido

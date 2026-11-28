@@ -65,91 +65,83 @@ class DashReadinessTest {
     }
 
     @Test
-    fun `the greeting goes again every 2 s, until the key shows, at most 14 times`() {
+    fun `while the dash is not ready the greeting goes again every 2 s, until the key shows`() {
         assertFalse(DashReadiness.resendDue(1_999, keySeen = false, resends = 0))
         assertTrue(DashReadiness.resendDue(2_000, keySeen = false, resends = 0))
         assertFalse("the key is there", DashReadiness.resendDue(10_000, keySeen = true, resends = 0))
-        assertTrue(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_RESENDS - 1))
-        assertFalse(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_RESENDS))
-        assertEquals(2_000L, DashReadiness.RESEND_MS)
-        assertEquals("as many as fit in the longest wait, less the first", 14, DashReadiness.MAX_RESENDS)
-    }
-
-    /** The intervals between the greetings of [went], the first counted from the entry (0). */
-    private fun intervals(went: List<Long>) = (listOf(0L) + went).zipWithNext { a, b -> b - a }
-
-    @Test
-    fun `0_4_1, the interval between two bursts is 2 s for every dash, young, ready, past the wrap or of unknown age`() {
-        // 0.4.0 greeted a young dash every 1 s (C4-2), once more at the moment it became ready, then every 3 s. Since 28/11/2026 the age plays no part in the pace.
-        for (first in listOf(0, 5, 12, 17, 22, 25, 26, 32, 40, 255, null)) {
-            val went = greetings(first)
-            assertTrue("age $first: some greeting went", went.isNotEmpty())
-            assertEquals("age $first: $went", setOf(2_000L), intervals(went).toSet())
-        }
+        assertTrue(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_WAIT_RESENDS - 1))
+        assertFalse(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_WAIT_RESENDS))
     }
 
     @Test
-    fun `a dash read as young because its counter wrapped at 256 is greeted as one that is ready, every 2 s`() {
-        // A dash on for 270 s says 14 (270 - 256): before 0.4.1 it got the 1 s burst of a dash just switched on.
-        val wrapped = 270 % 256
-        assertFalse("it still reads young", DashReadiness.ready(wrapped, 0, 0))
-        val asReady = greetings(32, untilMs = 15_000)
-        assertEquals("the same greetings as a ready dash over the same 15 s", asReady, greetings(wrapped, untilMs = 15_000))
-        assertEquals((1..7).map { it * 2_000L }, asReady)
+    fun `0_4_1, the pace is the one of 0_3_x again, 2 s and fourteen greetings while the dash is not ready, not the 1 s of 0_4_0`() {
+        assertEquals(2_000L, DashReadiness.WAIT_RESEND_MS)
+        assertEquals(14, DashReadiness.MAX_WAIT_RESENDS)
+        // The longest wait there is: a dash first seen at 0 s is ready at 26 s; its greetings while it waits go at 2 s ... 24 s, twelve of them, half of what 0.4.0 sent.
+        val waiting = greetings(0).filter { it < DashReadiness.READY_COUNT * 1_000L }
+        assertEquals((1..12).map { it * 2_000L }, waiting)
+        assertTrue(waiting.size <= DashReadiness.MAX_WAIT_RESENDS)
+    }
+
+    @Test
+    fun `a dash 5 s old is greeted every 2 s until it is ready at 21 s, once more at that moment, then every 3 s`() {
+        val went = greetings(5)
+        assertEquals((1..10).map { it * 2_000L }, went.filter { it < 21_000 })
+        assertTrue("the greeting of the moment it is ready, 1 s after the last one: $went", 21_000L in went)
+        assertEquals(listOf(24_000L, 27_000L, 30_000L), went.filter { it > 21_000 })
+    }
+
+    @Test
+    fun `a dash on for 256 s or more reads as a young one and gets the 2 s pace and the longer wait, known and accepted as in 0_3_x`() {
+        val wrapped = 270 % 256 // on for 270 s, its counter says 14
+        assertFalse(DashReadiness.ready(wrapped, 0, 0))
+        assertEquals("greeted as the young dash it looks like", greetings(14), greetings(wrapped))
+        assertEquals((1..5).map { it * 2_000L }, greetings(wrapped).filter { it < 12_000 })
+        assertEquals("and waited for longer: ready 12 s in, so 27 s", 27_000L, DashReadiness.deadlineMs(0, wrapped, 0))
+        assertTrue("the ride log says it may be a wrap", DashReadiness.ageLine(wrapped).contains("wraps at 256"))
     }
 
     @Test
     fun `once the key was seen nothing is greeted again, at any age of the dash`() {
-        val greeting = DashReadiness.Greeting()
-        for (t in 100L..40_000L step 100) assertFalse("at $t ms", greeting.due(sinceLastBurstMs = t, keySeen = true))
-        assertEquals(0, greeting.total)
+        for (first in listOf(0, 5, 12, 25, 26, 40, null)) {
+            val greeting = DashReadiness.Greeting(patientEveryMs = 3_000, patientMax = 4)
+            for (t in 100L..40_000L step 100) {
+                assertFalse("age $first at $t ms", greeting.due(first, 0, t, sinceLastBurstMs = t, keySeen = true))
+            }
+        }
     }
 
     @Test
     fun `the greetings stop at the first moment the key shows, in the middle of the wait`() {
-        val greeting = DashReadiness.Greeting()
+        val greeting = DashReadiness.Greeting(patientEveryMs = 3_000, patientMax = 4)
         var last = 0L
         val went = mutableListOf<Long>()
         for (t in 100L..30_000L step 100) {
             val keySeen = t >= 6_500 // the dash answers after the third resent greeting
-            if (greeting.due(t - last, keySeen)) { went += t; last = t }
+            if (greeting.due(5, 0, t, t - last, keySeen)) { went += t; last = t }
         }
         assertEquals(listOf(2_000L, 4_000L, 6_000L), went)
     }
 
     @Test
-    fun `a greeting asked by the dash's 10 s mark waits for the 2 s since the last one and counts as one of the fourteen`() {
-        val greeting = DashReadiness.Greeting()
-        assertFalse("1.9 s after the last burst: not yet", greeting.spaced(1_999))
-        assertTrue(greeting.spaced(2_000))
-        repeat(DashReadiness.MAX_RESENDS) { greeting.sentAsked() }
-        assertFalse("the fourteen are spent", greeting.due(5_000, keySeen = false))
-    }
-
-    @Test
-    fun `the loop of the session sends no greeting once the auth is confirmed or the key was seen, and none closer than 2 s to the last`() {
+    fun `the loop of the session sends no greeting once the auth is confirmed or the key was seen`() {
         val session = File("src/main/java/com/reau/app/dash/DashSession.kt").readText()
         val loop = session.substringAfter("val greeting = DashReadiness.Greeting(").substringBefore("if (!authConfirmed) {")
         assertTrue("the wait ends with the auth", "while (!authConfirmed &&" in loop)
         assertTrue("a greeting is not sent after the auth was confirmed", "if (!authConfirmed && (onNotice || due))" in loop)
-        assertTrue("the key seen is told to the rule", "val keySeen = auth?.keySeen == true" in loop && "greeting.due(sinceLast, keySeen)" in loop)
-        assertTrue("the 10 s mark has its own rule", "val onNotice = noticeGreeting(greeting, keySeen, sinceLast)" in loop)
-        val notice = session.substringAfter("private fun noticeGreeting(").substringBefore("return onNotice")
-        assertTrue("the 10 s mark is dropped with the key seen", "if (keySeen) resendOnNotice = false" in notice)
-        assertTrue("the 10 s mark waits for the 2 s", "val onNotice = resendOnNotice && greeting.spaced(sinceLast)" in notice)
-        assertTrue("and counts as one of the fourteen", "resendOnNotice = false\n            greeting.sentAsked()" in notice)
-        assertFalse("the dash's age is not given to the pace any more", "greeting.due(first" in loop)
+        assertTrue("the key seen is told to the rule", "auth?.keySeen == true)" in loop && "greeting.due(first, firstHeartbeatAtMs, now, now - lastBurstMs, auth?.keySeen == true)" in loop)
+        assertTrue("the 10 s mark does not ask either with the key seen", "&& auth?.keySeen != true" in loop)
     }
 
-    /** The greetings of one entry, 100 ms at a time, as the loop of DashSession drives them, until the deadline the dash's age gives; the moments (ms) they went. */
+    /** The greetings of one entry, 100 ms at a time, as the loop of DashSession drives them; the moments (ms) they went. */
     private fun greetings(first: Int?, untilMs: Long = DashReadiness.deadlineMs(0, first, 0)): List<Long> {
-        val greeting = DashReadiness.Greeting()
+        val greeting = DashReadiness.Greeting(patientEveryMs = 3_000, patientMax = 4)
         val went = mutableListOf<Long>()
         var last = 0L
         var t = 0L
         while (t < untilMs) {
             t += 100
-            if (greeting.due(t - last, keySeen = false)) {
+            if (greeting.due(first, 0, t, t - last, keySeen = false)) {
                 went += t
                 last = t
             }
@@ -158,16 +150,42 @@ class DashReadinessTest {
     }
 
     @Test
-    fun `a dash with a counter of 12 is greeted every 2 s up to its stretched deadline of 29 s, with no extra greeting when it becomes ready`() {
+    fun `a dash with a counter of 12 is greeted every 2 s while it is not ready and once more the moment it is ready at 14 s`() {
         val went = greetings(12)
-        assertEquals((1..14).map { it * 2_000L }, went)
-        assertFalse("no greeting at the moment it is ready (14 s is one of the 2 s anyway, 15 s is not)", 15_000L in went)
+        assertEquals(listOf(2_000L, 4_000L, 6_000L, 8_000L, 10_000L, 12_000L), went.filter { it < 14_000 })
+        assertTrue("the greeting right when it is ready: $went", 14_000L in went)
+        // then the patient pace from there, every 3 s; the greeting of the moment it became ready is the first of its four
+        assertEquals(listOf(17_000L, 20_000L, 23_000L), went.filter { it > 14_000 })
     }
 
     @Test
-    fun `a dash already ready is greeted every 2 s from the entry until the 15 s are over`() {
-        assertEquals((1..7).map { it * 2_000L }, greetings(32))
-        assertEquals("a dash whose counter was not seen: the same", (1..7).map { it * 2_000L }, greetings(null))
+    fun `the first run of this rule ran out of greetings just when the dash became ready`() {
+        // 6 greetings had gone by 12 s; the old counting (all of them against the patient cap) left none after the dash was ready
+        val went = greetings(12)
+        assertTrue("at least one greeting after 14 s: $went", went.any { it >= 14_000 })
+    }
+
+    @Test
+    fun `a dash already ready is greeted at the old pace from the entry, 3 s and four times`() {
+        assertEquals(listOf(3_000L, 6_000L, 9_000L, 12_000L), greetings(32, untilMs = 15_000))
+        assertEquals("a dash whose counter was not seen: the same", listOf(3_000L, 6_000L, 9_000L, 12_000L), greetings(null, untilMs = 15_000))
+    }
+
+    @Test
+    fun `the greeting of the moment the dash is ready says so, and the patient count starts from there`() {
+        val greeting = DashReadiness.Greeting(3_000, 4)
+        var last = 0L
+        val moments = mutableListOf<Long>()
+        var patient = 0
+        for (now in 100L..30_000L step 100) {
+            if (greeting.due(12, 0, now, now - last, keySeen = false)) {
+                last = now
+                if (greeting.readyMoment) moments += now else if (now > 14_000) patient = greeting.patientSent
+            }
+        }
+        assertEquals("only one greeting is the one of the moment: $moments", listOf(14_000L), moments)
+        assertEquals("the one of the moment is the first of the four patient ones; the waiting ones do not count", 4, patient)
+        assertTrue(greeting.total > greeting.patientSent)
     }
 
     @Test
@@ -176,10 +194,17 @@ class DashReadinessTest {
         // From the log of 20/10/2026 (the high byte stays 0): 0xE9, then 0x07 thirty seconds later.
         assertEquals(0xE9, DashReadiness.counterOf(prefix + byteArrayOf(0x00, 0xE9.toByte())))
         assertEquals(0x07, DashReadiness.counterOf(prefix + byteArrayOf(0x00, 0x07)))
-        assertFalse("a dash on for 256 s or more reads young: known, and since 0.4.1 it costs only a longer wait, never a faster greeting", DashReadiness.ready(0x07, 0, 0))
+        assertFalse("a dash on for 256 s or more reads young: known, and costs only greetings", DashReadiness.ready(0x07, 0, 0))
         assertTrue(DashReadiness.ageLine(7).contains("wraps at 256"))
         assertFalse("a counter from 26 up is not doubted", DashReadiness.ageLine(30).contains("wraps"))
         assertEquals("dash heartbeat age 17 s at the first packet (the counter wraps at 256: it may also be a dash on for 256 s or more)", DashReadiness.ageLine(17))
+    }
+
+    @Test
+    fun `once the key is there nothing is sent`() {
+        val greeting = DashReadiness.Greeting(3_000, 4)
+        assertFalse(greeting.due(12, 0, 5_000, 5_000, keySeen = true))
+        assertFalse(greeting.due(12, 0, 15_000, 15_000, keySeen = true))
     }
 
     @Test

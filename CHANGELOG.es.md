@@ -23,7 +23,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **"Video más liviano en el perfil B (experimental)", encendido por defecto:** el perfil B (la mitad del ritmo, lejos de la maniobra o a velocidad) pide 200 kbps en lugar de la tasa del A, que no cambia. El registro dice la tasa del B en vigor. Apagado, todo como en la 0.4.0.
 
 ### Cambiado
-- **La autenticación con el tablero vuelve a repetir el pedido cada 2 s, para todo tablero.** Sale la ráfaga de 1 s de la 0.4.0 para el tablero recién encendido y el paso de 3 s una vez listo: el intervalo es siempre 2 s, como en la 0.3.x. El contador de edad del tablero da la vuelta a los 256 s y hacía que un tablero encendido hace mucho pareciera recién encendido; ya no elige el ritmo.
+- **La autenticación con el tablero vuelve al ritmo de la 0.3.x, para mandar menos paquetes a un tablero que está encendiendo.** Sale la ráfaga de 1 s de la 0.4.0 para el tablero recién encendido: mientras no está listo el pedido va de nuevo cada 2 s (hasta 14 veces), una vez en el instante en que queda listo, y cada 3 s después; la marca de 10 s del tablero sigue como era. El contador de edad del tablero da la vuelta a los 256 s, así que un tablero encendido hace más que eso parece recién encendido y recibe el paso de 2 s y la espera más larga, como en la 0.3.x; el registro dice cuándo puede ser ese el caso.
 - **La burbuja de maniobras del tablero se midió de nuevo:** centro (79, 228) y radio 68, en la máscara de la pantalla y en el lugar del anillo de información.
 
 ### Corregido
