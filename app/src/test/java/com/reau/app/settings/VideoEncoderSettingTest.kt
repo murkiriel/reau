@@ -80,7 +80,7 @@ class VideoEncoderSettingTest {
     fun `in a debug build the rider's choice is the encoder in force, all the way to the stream`() {
         assertEquals(VideoEncoder.SOFTWARE, software.videoEncoderInUse(debugBuild = true))
         assertEquals(VideoEncoder.SOFTWARE, software.sanitized(debugBuild = true).videoEncoder)
-        assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software, debugBuild = true).videoEncoder)
+        assertEquals("the tests run as a debug build", VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
         assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = true))
     }
 
@@ -90,13 +90,15 @@ class VideoEncoderSettingTest {
         assertEquals(VideoEncoder.PHONE, software.videoEncoderInUse(debugBuild = false))
         assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = false))
         assertEquals("what the store, the screen and the log read", VideoEncoder.PHONE, software.sanitized(debugBuild = false).videoEncoder)
-        assertEquals("what the stream is built with", VideoEncoder.PHONE, VideoLoop.Settings().withRider(software, debugBuild = false).videoEncoder)
+        assertEquals("what the stream is built with: the settings a release hands it", VideoEncoder.PHONE, VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)).videoEncoder)
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue("and the stream asks for the encoder in force, never for the stored field", "videoEncoder = rider.videoEncoderInUse()," in loop && "rider.videoEncoder," !in loop)
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "SOFTWARE").apply() }
         val read = SettingsStore(stored).load()
         assertEquals("the stored name is still read as it is (a debug build's rule)", VideoEncoder.SOFTWARE, read.videoEncoder)
         assertEquals(VideoEncoder.PHONE, read.sanitized(debugBuild = false).videoEncoder)
         assertTrue("videoEncoder=PHONE" in SettingsInUse.line(read.sanitized(debugBuild = false)))
-        assertEquals("nothing else of the stream changes with the build", VideoLoop.Settings().withRider(REauSettings(), debugBuild = true), VideoLoop.Settings().withRider(software, debugBuild = false))
+        assertEquals("nothing else of the stream changes with the build", VideoLoop.Settings().withRider(REauSettings()), VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)))
     }
 
     @Test
