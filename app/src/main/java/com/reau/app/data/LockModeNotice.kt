@@ -146,6 +146,11 @@ object LockModeNotice {
         openedInThisProcess = false
     }
 
+    /** For the screen's own test: [kind] is the notice due now (null: none), as [opened] or [autoOn] would hand it. */
+    internal fun testOnlyShow(kind: Kind?) {
+        now.value = kind
+    }
+
     /** What is kept on the phone. */
     @Suppress("TooManyFunctions") // one small function per fact kept; splitting them would only scatter the same keys
     internal class Book(private val prefs: SharedPreferences) {

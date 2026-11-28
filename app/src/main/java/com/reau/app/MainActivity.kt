@@ -499,9 +499,13 @@ class MainActivity : ComponentActivity() {
     /** The one notice of REau's lock mode as a dialog, when one is due and the terms are accepted ([shown]); [turnOn] and [openSteps] are what its buttons ask for. */
     @androidx.compose.runtime.Composable
     private fun LockNoticeHost(shown: Boolean, turnOn: () -> Unit, openSteps: () -> Unit) {
-        val kind = com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle().value?.takeIf { shown } ?: return
-        val listed = com.reau.app.ui.KeepAliveGuide.lockListed()
-        com.reau.app.ui.LockModeNoticeDialog(kind, listed) { action -> lockNoticeAnswered(kind, action, turnOn, openSteps) }
+        // No early return here either (see ScreenLockScreen): the dialog is one branch of an `if`, composed or not.
+        val pending by com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle()
+        val kind = pending
+        if (shown && kind != null) {
+            val listed = remember { com.reau.app.ui.KeepAliveGuide.lockListed() }
+            com.reau.app.ui.LockModeNoticeDialog(kind, listed) { action -> lockNoticeAnswered(kind, action, turnOn, openSteps) }
+        }
     }
 
     /**

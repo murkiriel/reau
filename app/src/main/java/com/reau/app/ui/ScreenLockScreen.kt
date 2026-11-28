@@ -106,6 +106,9 @@ private val TRACK_OUTLINE = 2.dp
  * on, and only there) bring it back at once, for another 30 s. It comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
  * While the pocket's plan B is in ([ScreenLockMode.pocketDark]) none of it is drawn: the screen is absolute black and every touch is swallowed, the track's too.
+ * The two are branches of `if`s, NEVER an early return out of the content: on the emulator, whose light sensor reads 0 lux, the plan B went in 5 s after the lock,
+ * the content returned half way (`return@REauTheme`), and the composition's slot table was found broken when the activity was destroyed (ArrayIndexOutOfBounds in
+ * its dispose, 28/11/2026).
  */
 @Composable
 internal fun ScreenLockScreen(mode: ScreenLockMode) {
@@ -129,9 +132,9 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
     }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
     REauTheme(dark = true) {
-        // The pocket's plan B: absolute black, nothing drawn, and no touch reaches anything (not even the count of the touches).
-        if (mode.pocketDark) return@REauTheme PocketBlack()
-        Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {
+        // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
+        if (mode.pocketDark) PocketBlack()
+        if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {
             Column(
                 Modifier.fillMaxSize().padding(top = 40.dp),
                 verticalArrangement = Arrangement.SpaceBetween,

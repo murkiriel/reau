@@ -199,7 +199,7 @@ class LockModeNoticeTest {
         assertTrue("LaunchedEffect(touched) { if (touched > 0) reload() }" in activity.between("private fun FollowLockAutoOn(", "\n    }\n"))
         assertEquals("one dialog, in one place", 1, activity.split("com.reau.app.ui.LockModeNoticeDialog(").size - 1)
         assertTrue("never before the terms", "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in activity)
-        assertTrue(".value?.takeIf { shown } ?: return" in activity.between("private fun LockNoticeHost(", "\n    }\n"))
+        assertTrue("if (shown && kind != null) {" in activity.between("private fun LockNoticeHost(", "\n    }\n"))
         val answered = activity.between("private fun lockNoticeAnswered(", "\n    }\n")
         assertTrue("kept before the switch goes on", answered.indexOf("LockModeNotice.answered(this, kind, turnOn = on)") in 0 until answered.indexOf("if (on) turnOn()"))
         assertTrue(answered, "if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()" in answered)

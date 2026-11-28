@@ -93,7 +93,7 @@ class LockScreenOfficialTest {
         assertFalse(ScreenLock.hitsThumb(79f, 32f, 32f, 32f, 28f, slop))
         assertFalse("without it, the same touch misses", ScreenLock.hitsThumb(77f, 32f, 32f, 32f, 28f, 4f))
         // Only the track answers a touch: the screen around it swallows them all, as before.
-        assertTrue("Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack)" in screen)
+        assertTrue("if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack)" in screen)
     }
 
     @Test
@@ -113,7 +113,9 @@ class LockScreenOfficialTest {
     @Test
     fun `while the plan B is in the screen is absolute black with nothing drawn, and no touch reaches the track or the count of touches`() {
         val screen = source("ui/ScreenLockScreen.kt")
-        assertTrue("before anything of the screen is drawn", screen.indexOf("if (mode.pocketDark) return@REauTheme PocketBlack()") in 0 until screen.indexOf("Surface(Modifier.fillMaxSize()"))
+        val content = screen.between("REauTheme(dark = true) {", "Column(")
+        assertTrue(content, "if (mode.pocketDark) PocketBlack()" in content)
+        assertTrue("the rest of the screen only out of it", "if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {" in content)
         val dark = screen.between("private fun PocketBlack() {", "\n}\n")
         assertTrue(dark, "Box(Modifier.fillMaxSize().background(LockBlack).swallowTouches {}" in dark && "Text(" !in dark)
         assertTrue("internal val LockBlack = Color(0xFF000000)" in screen)
@@ -140,18 +142,52 @@ class LockScreenOfficialTest {
         assertTrue(over, "light.stop()" in over && "pocket.ended()" in over && "pocketDark = false" in over)
     }
 
+    @Test
+    fun `no screen of the lock mode leaves a composition half way, which broke its slot table when the activity was destroyed`() {
+        // 28/11/2026, on the emulator (its light sensor reads 0 lux, so the plan B went in 5 s after every lock): `return@REauTheme PocketBlack()` in the middle of
+        // the lock screen's content, and `?: return` in the notice's host, and MainActivity's destruction threw ArrayIndexOutOfBounds from the composition's dispose.
+        val code = { path: String -> source(path).lines().filterNot { it.trimStart().startsWith("//") || it.trimStart().startsWith("*") }.joinToString("\n") }
+        val screen = code("ui/ScreenLockScreen.kt")
+        assertFalse("return@REauTheme" in screen || "return@Surface" in screen || "return@Column" in screen)
+        val host = code("MainActivity.kt").between("private fun LockNoticeHost(", "\n    }\n")
+        assertFalse(host, "return" in host)
+        assertTrue(host, "if (shown && kind != null) {" in host)
+        val follow = code("MainActivity.kt").between("private fun FollowLockAutoOn(", "\n    }\n")
+        assertFalse(follow, "return" in follow)
+        val dialog = code("ui/LockModeNoticeLook.kt").substringAfter("internal fun LockModeNoticeDialog(")
+        assertFalse(dialog, "return " in dialog || "return@" in dialog)
+    }
+
+    @Test
+    fun `the state the screens read is written on the main thread only, by listeners and runnables of the main handler`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        assertTrue("the light sensor's listener is registered on the main handler", "private val light = LightHold(activity, main)" in mode)
+        assertTrue("sensors.registerListener(reader, sensor, SensorManager.SENSOR_DELAY_NORMAL, main)" in source("ui/LightHold.kt"))
+        assertTrue("so is the proximity's", "private val proximity = ProximityHold(activity, main)" in mode)
+        assertTrue("and the display's", "manager.registerDisplayListener(listener, main)" in mode)
+        assertTrue("the look that time asks for is posted to it", "main.postDelayed(pocketLook" in mode && "private val main = Handler(Looper.getMainLooper())" in mode)
+        // The two states are written in these places alone, all reached from the above, from the screen's own touch or from the activity's lifecycle.
+        assertEquals("the plan B's change, its end, and the test's own hook", 3, mode.split("pocketDark = ").size - 1)
+        assertEquals("the proximity uncovered and the light back", 2, mode.split("litCount++").size - 1)
+        // The notice and the settings touched behind the screen are flows (safe from any thread); the activity's own settings are written in a LaunchedEffect.
+        val notice = source("data/LockModeNotice.kt")
+        assertTrue("private val now = MutableStateFlow<Kind?>(null)" in notice && "private val touched = MutableStateFlow(0)" in notice)
+        assertFalse("no Compose state in it", "mutableStateOf" in notice)
+        assertTrue("androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }" in source("MainActivity.kt"))
+    }
+
     // -- what the sensors say of themselves ----------------------------------------------------------------------------------------------------
 
     @Test
     fun `each sensor is described in the log when it is registered, so a made-up proximity sensor shows`() {
-        val info = ScreenLockLog.SensorInfo("Elliptic Proximity (virtual)", "Elliptic Labs", 8, "android.sensor.proximity", 5.0f, wakeUp = true, reportingMode = 1)
+        val info = ScreenLockLog.SensorInfo("Virtual Proximity Sensor", "Example Vendor", 8, "android.sensor.proximity", 5.0f, wakeUp = true, reportingMode = 1)
         assertEquals(
-            "sensor proximity info: name='Elliptic Proximity (virtual)' vendor='Elliptic Labs' type=8 (android.sensor.proximity) maximumRange=5.0 " +
+            "sensor proximity info: name='Virtual Proximity Sensor' vendor='Example Vendor' type=8 (android.sensor.proximity) maximumRange=5.0 " +
                 "isWakeUpSensor=true reportingMode=on-change",
             ScreenLockLog.sensorInfoLine("proximity", info),
         )
-        val light = ScreenLockLog.SensorInfo("tcs3701 Ambient Light", "ams", 5, "android.sensor.light", 65_535f, wakeUp = false, reportingMode = 0)
-        assertTrue(ScreenLockLog.sensorInfoLine("light", light).startsWith("sensor light info: name='tcs3701 Ambient Light' vendor='ams' type=5 (android.sensor.light)"))
+        val light = ScreenLockLog.SensorInfo("Ambient Light Sensor", "Example Vendor", 5, "android.sensor.light", 65_535f, wakeUp = false, reportingMode = 0)
+        assertTrue(ScreenLockLog.sensorInfoLine("light", light).startsWith("sensor light info: name='Ambient Light Sensor' vendor='Example Vendor' type=5 (android.sensor.light)"))
         assertTrue(ScreenLockLog.sensorInfoLine("light", light).endsWith("isWakeUpSensor=false reportingMode=continuous"))
         assertEquals(listOf("continuous", "on-change", "one-shot", "special-trigger", "mode9"), listOf(0, 1, 2, 3, 9).map(ScreenLockLog::reportingName))
         assertTrue("log(ScreenLockLog.sensorInfoLine(\"proximity\", ScreenLockLog.SensorInfo.of(sensor)))" in source("ui/ProximityHold.kt"))

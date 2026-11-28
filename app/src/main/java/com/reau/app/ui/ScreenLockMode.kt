@@ -83,6 +83,12 @@ internal class ScreenLockMode(
     var pocketDark by mutableStateOf(false)
         private set
 
+    /** For the screen's own test: the plan B in or out, as the light sensor would put it. Main thread, like every write of this state. */
+    @androidx.annotation.VisibleForTesting
+    internal fun testOnlyPocketDark(on: Boolean) {
+        pocketDark = on
+    }
+
     /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. */
     var litCount by androidx.compose.runtime.mutableIntStateOf(0)
         private set
