@@ -49,6 +49,14 @@ internal fun SendOnChangeSwitch(s: REauSettings, change: (REauSettings) -> Unit)
     }
 }
 
+/** Profile B at its own 200 kbps; on by default, read when the stream starts, so it counts from the next stream (no "now" chip). */
+@Composable
+internal fun LighterProfileBSwitch(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(R.string.lighter_profile_b_title, R.string.lighter_profile_b_sub, R.string.lighter_profile_b, s.lighterProfileB, "lighter_profile_b") {
+        change(s.copy(lighterProfileB = it))
+    }
+}
+
 /** 2 ms between any two packets to the dash (video and commands); on by default, read when the sockets open, so it counts from the next projection (no "now" chip). */
 @Composable
 internal fun PacePackets(s: REauSettings, change: (REauSettings) -> Unit) {

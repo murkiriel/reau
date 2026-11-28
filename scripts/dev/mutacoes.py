@@ -4998,7 +4998,7 @@ MUTATIONS += [
     ("P32G governador: o perfil A roda no ritmo do B", MAIN + "stream/StreamGovernor.kt",
      "QualityTier.FULL -> fullFps", "QualityTier.FULL -> profileBFps(fullFps)", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G governador: o texto do início diz o B com a metade do bitrate", MAIN + "stream/StreamGovernor.kt",
-     "fps / ${activeBitrateBps / 1000} kbps\"\n", "fps / ${activeBitrateBps / 2000} kbps\"\n", ["PaceGovernorTest"]),
+     "private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps", "private val profileBBps: Int get() = profileBBitrateBps ?: (activeBitrateBps / 2)", ["PaceGovernorTest"]),
     ("P32G partida: a partida em meio ritmo some", MAIN + "stream/StreamGovernor.kt",
      "DashCompositor.Pace(if (firstFrameConfirmed) activeMs else idleMs, idleMs, clockSlowPercent)", "DashCompositor.Pace(activeMs, idleMs, clockSlowPercent)", ["PaceGovernorTest", "StreamGovernorTest"]),
     ("P32G partida: a partida no ritmo cheio e depois em meio ritmo", MAIN + "stream/StreamGovernor.kt",
@@ -5052,7 +5052,7 @@ MUTATIONS += [
     ("P32G registro: a linha dos ajustes esquece a imagem", MAIN + "settings/SettingsInUse.kt",
      '"videoFrame",\n', '\n', ["SettingsInUseTest", "FixedVideoStoreTest"]),
     ("P32G laço: o laço não leva as telas leves ao governador", MAIN + "stream/VideoLoop.kt",
-     "            lightScreenFps = settings.lightScreenFps,\n", "", ["FixedVideoStoreTest", "LightScreenTest"]),
+     "            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,\n", "            profileBBitrateBps = settings.profileBBps,\n", ["FixedVideoStoreTest", "LightScreenTest"]),
     ("P32G laço: a configuração do laço não leva a imagem do ajuste", MAIN + "stream/VideoLoop.kt",
      "            frame = rider.frameSize,\n", "            frame = DashConfig.FULL_FRAME,\n", ["FixedVideoStoreTest", "PictureSizeTest"]),
     ("P32G laço: a linha de início usa a carga de 6 fps", MAIN + "stream/VideoLoop.kt",
@@ -6774,6 +6774,45 @@ MUTATIONS += [
      "        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n        pacer.pace()\n", ["DashSocketPacingTest"]),
 ]
 
+
+# 0.4.1 (28/11/2026, a decisão do dono): o perfil B a 200 kbps atrás da chave "Vídeo mais leve no perfil B (experimental)", ligada por padrão; desligada, o governador é o da 0.4.0.
+MUTATIONS += [
+    ("perfilB/0.4.1 DashConfig: o B leve volta aos 400 kbps do A", MAIN + "dash/DashConfig.kt",
+     "const val PROFILE_REDUCED_LIGHT_BPS = 200_000", "const val PROFILE_REDUCED_LIGHT_BPS = 400_000", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 DashConfig: o B leve vira 250 kbps", MAIN + "dash/DashConfig.kt",
+     "const val PROFILE_REDUCED_LIGHT_BPS = 200_000", "const val PROFILE_REDUCED_LIGHT_BPS = 250_000", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 REauSettings: a chave vem desligada", MAIN + "settings/REauSettings.kt",
+     "    val lighterProfileB: Boolean = true,", "    val lighterProfileB: Boolean = false,", ["LighterProfileBTest", "SettingsInUseTest"]),
+    ("perfilB/0.4.1 SettingsStore: sem nada guardado a chave lê desligada", MAIN + "settings/SettingsStore.kt",
+     "lighterProfileB = prefs.getBoolean(KEY_LIGHTER_PROFILE_B, defaults.lighterProfileB),", "lighterProfileB = prefs.getBoolean(KEY_LIGHTER_PROFILE_B, false),", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 SettingsStore: a escolha não é guardada", MAIN + "settings/SettingsStore.kt",
+     "            putBoolean(KEY_LIGHTER_PROFILE_B, s.lighterProfileB)\n", "", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 SettingsInUse: a linha de ajustes do registro não diz a chave", MAIN + "settings/SettingsInUse.kt",
+     '"keyframeCap", "sendOnChange", "lighterProfileB",', '"keyframeCap", "sendOnChange",', ["LighterProfileBTest", "SettingsInUseTest"]),
+    ("perfilB/0.4.1 VideoLoop: o B leve vale mesmo com a chave desligada", MAIN + "stream/VideoLoop.kt",
+     "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS.takeIf { rider.lighterProfileB },", "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 VideoLoop: o governador não recebe o bitrate do B", MAIN + "stream/VideoLoop.kt",
+     "lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,", "lightScreenFps = settings.lightScreenFps,", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 StreamGovernor: a mudança de bitrate do B nunca é pedida", MAIN + "stream/StreamGovernor.kt",
+     "        actions += bitrateChange()\n", "", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 StreamGovernor: a tela leve dentro do B fica com o bitrate do B", MAIN + "stream/StreamGovernor.kt",
+     "private fun wantedBitrateBps(): Int = if (paceKind() == PaceBitrateLog.Kind.B) profileBBps else activeBitrateBps",
+     "private fun wantedBitrateBps(): Int = if (navTier == QualityTier.REDUCED) profileBBps else activeBitrateBps", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 StreamGovernor: o registro não diz o bitrate em vigor", MAIN + "stream/StreamGovernor.kt",
+     'return listOf(Action.Log("bitrate ${before / 1000} -> ${wanted / 1000} kbps ($which)"), Action.SetBitrate(wanted))', "return listOf(Action.SetBitrate(wanted))", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 StreamGovernor: a linha de início diz o bitrate do A para o B", MAIN + "stream/StreamGovernor.kt",
+     "${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps", "${profileBFps(fullFps)} fps / ${activeBitrateBps / 1000} kbps", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 StreamGovernor: o encoder refeito no B volta aos 400", MAIN + "stream/StreamGovernor.kt",
+     "        bitrateBps = wanted\n", "", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 Ajustes: a chave muda outro ajuste", MAIN + "ui/SettingsNoDashStop.kt",
+     "change(s.copy(lighterProfileB = it))", "change(s.copy(sendOnChange = it))", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 Ajustes: a chave sai da tela", MAIN + "ui/SettingsScreen.kt",
+     "        { LighterProfileBSwitch(s, change) },\n", "", ["LighterProfileBTest"]),
+    ("perfilB/0.4.1 Textos: o título em português perde o (experimental)", "app/src/main/res/values-pt/strings.xml",
+     "Vídeo mais leve no perfil B (experimental)</string>", "Vídeo mais leve no perfil B</string>", ["LighterProfileBTest", "ExperimentalMarkTest"]),
+    ("perfilB/0.4.1 Textos: o hindi perde o prayogik", "app/src/main/res/values-hi/strings.xml",
+     "प्रोफ़ाइल B में हल्का वीडियो (प्रायोगिक)</string>", "प्रोफ़ाइल B में हल्का वीडियो</string>", ["LighterProfileBTest", "ExperimentalMarkTest"]),
+]
 
 # 0.4.1 (28/11/2026), a junção: o hindi das linhas da 0.3.100, o toque do diálogo novo da 0.4.0 no bloqueio por inatividade.
 MUTATIONS += [

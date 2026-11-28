@@ -139,6 +139,12 @@ data class REauSettings(
      */
     val sendOnChange: Boolean = true,
     /**
+     * Profile B (the navigation's reduced tier, half of A's pace) at its own 200 kbps ([com.reau.app.dash.DashConfig.PROFILE_REDUCED_LIGHT_BPS]; the owner's decision of 28/11/2026),
+     * instead of A's bitrate: lighter for the dash and the Wi-Fi where the picture moves least. Experimental, on by default; off, B keeps A's bitrate as before. The keyframe's
+     * regulator ([keyframeCap]) scales B's 200 kbps as it scales A's. Read when the stream starts ([com.reau.app.stream.VideoLoop.Settings.withRider]), so a change counts from the next stream.
+     */
+    val lighterProfileB: Boolean = true,
+    /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).
      */

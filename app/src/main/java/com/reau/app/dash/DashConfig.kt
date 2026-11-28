@@ -36,6 +36,12 @@ object DashConfig {
     const val PROFILE_KEYFRAME_SEC = 1
 
     /**
+     * Profile B's bitrate with "Vídeo mais leve no perfil B (experimental)" on ([com.reau.app.settings.REauSettings.lighterProfileB], the owner's decision of 28/11/2026):
+     * 200 kbps in B, where it is otherwise the same as A's. A keeps its own; the keyframe's regulator ([com.reau.app.dash.video.KeyframeCap]) scales this one in B.
+     */
+    const val PROFILE_REDUCED_LIGHT_BPS = 200_000
+
+    /**
      * The other pace the rider can pick ([com.reau.app.settings.VideoPace.ORIGINAL], 20/11/2026): profile A at 4 fps and profile B, its exact half, at 2 fps,
      * with the same 400 kbps ceiling, 528x304 picture and 1 s keyframe. Lighter for the dash and for the Wi-Fi than [PROFILE_FULL_FPS] and [PROFILE_REDUCED_FPS].
      */

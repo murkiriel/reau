@@ -307,6 +307,9 @@
     <string name="send_on_change_title">Mandar al tablero solo lo que cambió (experimental)</string>
     <string name="send_on_change_sub">Comandos solo cuando cambian; solo el video es periódico</string>
     <string name="send_on_change">El tablero guarda el último valor que recibe, así que REau manda los comandos (estado, tarjeta de ruta, música, llamada, hora) solo cuando cambian, y las señales de proyección y de navegación una vez, en vez de cada segundo o cuatro veces por segundo, y repite cada 30 s lo que no cambió; solo el video es periódico. Vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
+    <string name="lighter_profile_b_title">Video más liviano en el perfil B (experimental)</string>
+    <string name="lighter_profile_b_sub">Perfil B (la mitad del ritmo) a 200 kbps en lugar de la tasa del perfil A</string>
+    <string name="lighter_profile_b">El perfil B es el ritmo más lento que REau usa lejos de una maniobra o a velocidad, la mitad del perfil A; con esto encendido, el B también recibe un video más liviano, 200 kbps en lugar de la tasa del A, menos trabajo para el tablero y para el Wi-Fi donde la imagen cambia menos, y el A no cambia. Vale desde la próxima proyección. Encendido por defecto, pero es una prueba y puede salir en una próxima versión.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>

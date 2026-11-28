@@ -108,6 +108,8 @@ internal class VideoLoop(
         val frame: DashConfig.FrameSize = DashConfig.FULL_FRAME,
         /** The regulator of the keyframe's size ([KeyframeCap], [REauSettings.keyframeCap]): off, the encoder gets exactly the bitrate it is asked for. */
         val keyframeCap: Boolean = true,
+        /** Profile B's own bitrate ([REauSettings.lighterProfileB], 0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS]); null: B keeps A's bitrate, as before. */
+        val profileBBps: Int? = null,
     ) {
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
@@ -123,6 +125,7 @@ internal class VideoLoop(
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
             keyframeCap = rider.keyframeCap,
+            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS.takeIf { rider.lighterProfileB },
         )
 
         /**
@@ -167,7 +170,7 @@ internal class VideoLoop(
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-            lightScreenFps = settings.lightScreenFps,
+            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()

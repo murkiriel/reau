@@ -251,6 +251,8 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         { KeyframeCapSwitch(s, change) },
         // Only what changed goes to the dash; read when the session opens its sockets, so it counts from the next projection.
         { SendOnChangeSwitch(s, change) },
+        // Profile B at its own 200 kbps (0.4.1, experimental); read when the stream starts, so it counts from the next stream.
+        { LighterProfileBSwitch(s, change) },
         // The notices said in the headset: off by default; read at each phrase, so it counts at once.
         {
             SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, "spoken_alerts", now = true) {

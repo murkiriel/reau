@@ -239,6 +239,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
             videoEncoder = enumOr(prefs.getString(KEY_VIDEO_ENCODER, null), defaults.videoEncoder),
             keyframeCap = prefs.getBoolean(KEY_KEYFRAME_CAP, defaults.keyframeCap),
             sendOnChange = prefs.getBoolean(KEY_SEND_ON_CHANGE, defaults.sendOnChange),
+            lighterProfileB = prefs.getBoolean(KEY_LIGHTER_PROFILE_B, defaults.lighterProfileB),
             answerCalls = prefs.getBoolean(KEY_ANSWER_CALLS, defaults.answerCalls),
             phoneTouch = prefs.getBoolean(KEY_PHONE_TOUCH, defaults.phoneTouch),
             dashMusic = prefs.getBoolean(KEY_DASH_MUSIC, defaults.dashMusic),
@@ -355,6 +356,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_KEYFRAME_CAP, s.keyframeCap)
             putBoolean(KEY_SEND_ON_CHANGE, s.sendOnChange)
+            putBoolean(KEY_LIGHTER_PROFILE_B, s.lighterProfileB)
             putBoolean(KEY_ANSWER_CALLS, s.answerCalls)
             putBoolean(KEY_PHONE_TOUCH, s.phoneTouch)
             putBoolean(KEY_DASH_MUSIC, s.dashMusic)
@@ -488,6 +490,8 @@ class SettingsStore(private val prefs: SharedPreferences) {
         private const val KEY_KEYFRAME_CAP = "keyframe_cap"
         /** "Mandar ao painel só o que mudou" (28/11/2026): the commands go on change, not on timers; on unless the rider turned it off. */
         private const val KEY_SEND_ON_CHANGE = "send_on_change"
+        /** "Vídeo mais leve no perfil B" (28/11/2026): profile B at 200 kbps; on unless the rider turned it off. */
+        private const val KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
         private const val KEY_ANSWER_CALLS = "answer_calls"
         private const val KEY_PHONE_TOUCH = "phone_touch"
         private const val KEY_DASH_MUSIC = "dash_music"
