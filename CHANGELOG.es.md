@@ -11,6 +11,33 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 
 ## [Unreleased]
 
+## [0.4.1]
+
+> **La 0.4.1 junta la 0.4.0 (la sección de abajo, que no se publicó sola) con la serie de pruebas de los pilotos 0.3.90 a 0.3.100**, y trae dos decisiones del dueño del 28/11/2026. La fecha entra en la publicación.
+
+### Agregado
+- **Modo de bloqueo de REau (prueba), encendido por defecto** (viene de la serie de pilotos; **aún en prueba en la moto**). Con el tablero listo, el botón "Bloquear la pantalla" pone la pantalla oscura de REau al frente (reloj, tablero, proyección y batería), con la pantalla encendida al mínimo, y se sale deslizando el pulgar por el riel. Con REau al frente y el tablero listo, la pantalla no se apaga sola: entra en ese bloqueo, y Android no pide el PIN; un toque, también dentro de un diálogo o de una hoja, reinicia la cuenta. Si la pantalla se apaga igual (el botón de encendido), REau la vuelve a encender y aparece sobre la pantalla de bloqueo de Android. En el bolsillo, el sensor de proximidad apaga la pantalla sin bloquear el teléfono. Quien tenía el interruptor guardado como apagado lo encuentra encendido una vez; desde ahí la elección es tuya, en Ajustes. El registro dice cuándo el teléfono se bloqueó de verdad y por qué, y qué hizo el bloqueo.
+- **El registro dice lo que REau le mandó al tablero en los 10 s antes de que callara** (la caja negra de la serie de pilotos): los datagramas en los dos sentidos con el reloj en microsegundos, solo el tamaño y las claves, nunca el contenido, escritos una vez bajo `[blackbox]` cuando el tablero calla o se cae su Wi-Fi. En la 0.4.0 un silencio escribía el detalle de 15 s; ahora un evento escribe un solo detalle: la caja negra en un silencio, el detalle de 15 s en una falla que no es silencio.
+- **"Tope del cuadro clave para el tablero (experimental)", encendido por defecto:** cuando un cuadro clave pasa de 48 kB, REau baja la tasa que le pide al codificador para que los siguientes salgan más chicos, y la devuelve de a poco; vale para el codificador del teléfono y para el de software.
+- **"Mandar al tablero solo lo que cambió (experimental)", encendido por defecto:** solo el video es periódico; el estado, la tarjeta de ruta, el paquete de navegación, la música, la llamada y la hora van cuando cambian, todo de nuevo en cada conexión y lo que no cambió cada 30 s. La hora de llegada y el tiempo restante que ya no parpadean (0.4.0) no mandan nada por cada parpadeo que retienen.
+- **"Video más liviano en el perfil B (experimental)", encendido por defecto:** el perfil B (la mitad del ritmo, lejos de la maniobra o a velocidad) pide 200 kbps en lugar de la tasa del A, que no cambia. El registro dice la tasa del B en vigor. Apagado, todo como en la 0.4.0.
+
+### Cambiado
+- **La autenticación con el tablero vuelve a repetir el pedido cada 2 s, para todo tablero.** Sale la ráfaga de 1 s de la 0.4.0 para el tablero recién encendido y el paso de 3 s una vez listo: el intervalo es siempre 2 s, como en la 0.3.x. El contador de edad del tablero da la vuelta a los 256 s y hacía que un tablero encendido hace mucho pareciera recién encendido; ya no elige el ritmo.
+- **La burbuja de maniobras del tablero se midió de nuevo:** centro (79, 228) y radio 68, en la máscara de la pantalla y en el lugar del anillo de información.
+
+### Corregido
+- **Los comandos al tablero salen en el orden de su número de secuencia** (con el espaciado de 2 ms, un comando podía pasar delante de otro que esperaba su turno).
+- **El tiempo de "encode" de la línea `video fps` ya no salta un tic entero hasta el final de la sesión** cuando Android descarta cuadros en la entrada del codificador: cada salida se empareja por el tiempo del cuadro.
+- **"Salir de navegación"** en la leyenda en español (19 letras, el límite de la leyenda).
+
+### Eliminado
+- **La ráfaga de autenticación de 1 s** de la 0.4.0 (ver Cambiado).
+
+## [0.4.0]
+
+> No se publicó sola: viene entera en la 0.4.1.
+
 ### Añadido
 - **Un aviso de batería baja, en el teléfono y en el tablero** (**aún sin probar en la moto**): con la proyección encendida y la batería en 10% o menos, sin cargador, REau envía una notificación una vez por viaje, y el tablero muestra una píldora, "Batería N %" y "Conecta el cargador": 1 minuto en pantalla, 1 minuto fuera, una y otra vez, hasta que conectes el cargador, la batería pase del 10% o la proyección termine. Una llamada o la tarjeta de volumen va primero; sin el tablero conectado, la cuenta lo espera. Nació de un viaje en que el teléfono pasó de 12% a 4% en 2 minutos sin aviso.
 - **Xiaomi, Redmi, POCO, realme, OPPO y OnePlus: una tarjeta con los pasos de tu marca, y "REau volvió." en el auricular**: tras el primer emparejamiento con el tablero, una tarjeta en la pantalla principal lleva a los pasos de "Mantener REau vivo" de la marca, hasta que respondas (vuelve después de que el sistema cierre REau, sin repetir el aviso que ya existe). La página da el consejo según esté activada o no la exención de batería y, en Xiaomi, tiene un botón que abre el Inicio automático (con otros caminos si el teléfono no tiene esa pantalla). Cuando la proyección vuelve sola, el auricular dice "REau volvió." si la voz está activada.

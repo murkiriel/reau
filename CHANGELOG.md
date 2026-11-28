@@ -11,6 +11,33 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 
 ## [Unreleased]
 
+## [0.4.1]
+
+> **0.4.1 joins 0.4.0 (the section below, never published on its own) with the pilots' test series 0.3.90 to 0.3.100**, and brings two decisions of the owner of 28/11/2026. The date goes in at publication.
+
+### Added
+- **REau lock mode (test), on by default** (from the pilots' series; **still being tried on the bike**). With the dash ready, the "Lock the screen" button puts REau's dark screen in front (clock, dash, projection and battery), with the screen lit at its lowest, and it ends by sliding the thumb along the track. With REau in front and the dash ready, the screen does not turn off by itself: it goes into that lock, and Android asks for no PIN; a touch, also inside a dialog or a sheet, restarts the count. If the screen goes off anyway (the power button), REau lights it again and shows over Android's lock screen. In a pocket, the proximity sensor turns the screen off without locking the phone. A phone that had the switch stored off finds it on once; from then on the choice is yours, in Settings. The ride log says when the phone was really locked and why, and what the lock did.
+- **The ride log says what REau sent the dash in the 10 s before it went silent** (the pilots' flight recorder): the datagrams both ways with the clock in microseconds, only the size and the keys, never the content, written once under `[blackbox]` when the dash goes silent or its Wi-Fi drops. In 0.4.0 a silence wrote the 15 s detail; now one event writes one detail: the flight recorder for a silence, the 15 s detail for a failure that is not one.
+- **"Cap the keyframe size for the dash (experimental)", on by default:** when a keyframe goes over 48 kB, REau lowers the bitrate it asks of the encoder so the next ones come out smaller, and gives it back little by little; for the phone's encoder and for the software one alike.
+- **"Send the dash only what changed (experimental)", on by default:** only the video is periodic; the status, the route card, the nav packet, the music, the call and the time go when they change, everything again on each connection and what did not change every 30 s. The arrival time and the time left that no longer flicker (0.4.0) send nothing for each flicker they hold.
+- **"Lighter video in profile B (experimental)", on by default:** profile B (half the pace, away from a maneuver or at speed) asks for 200 kbps instead of A's bitrate, which does not change. The ride log says B's bitrate in force. Off, everything is as in 0.4.0.
+
+### Changed
+- **The authentication with the dash repeats its request every 2 s again, for every dash.** The 1 s burst of 0.4.0 for a dash just switched on and the 3 s pace once it was ready are gone: the interval is always 2 s, as in 0.3.x. The dash's age counter wraps at 256 s and made a dash on for long look just switched on; it no longer picks the pace.
+- **The dash's maneuver bubble was measured again:** center (79, 228) and radius 68, in the screen mask and in the place of the info ring.
+
+### Fixed
+- **The commands to the dash leave in the order of their sequence number** (with the 2 ms spacing, a command could pass one waiting for its turn).
+- **The "encode" time of the `video fps` line no longer jumps by a whole tick until the end of the session** when Android drops frames at the encoder's input: each output is matched by the frame's time.
+- **"Salir de navegación"** in the Spanish legend (19 letters, the legend's limit).
+
+### Removed
+- **The 1 s authentication burst** of 0.4.0 (see Changed).
+
+## [0.4.0]
+
+> Never published on its own: it comes whole in 0.4.1.
+
 ### Added
 - **A low-battery warning, on the phone and on the dash** (**not yet tried on the bike**): with the projection on and the battery at 10% or less and no charger, REau sends a notification once per ride, and the dash shows a pill, "Battery N%" and "Plug in the charger": 1 minute on the screen, 1 minute off, again and again, until you plug the charger in, the battery goes above 10% or the projection ends. A call or the volume card goes first; with no dash connected the count waits for it. It came from a ride in which the phone went from 12% to 4% in 2 minutes with no warning.
 - **Xiaomi, Redmi, POCO, realme, OPPO and OnePlus: one card with the steps of your brand, and "REau is back." in the earphone**: after the first pairing with the dash, a card on the main screen leads to the "Keep REau running" steps of the brand, until you answer it (it comes back after the system closes REau, without repeating the notice that already exists). The page gives the advice by whether the battery exemption is on and, on Xiaomi, has a button that opens Autostart (with other ways if the phone does not have it). When the projection comes back by itself, the earphone says "REau is back." if the voice is on.

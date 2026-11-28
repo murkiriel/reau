@@ -12,6 +12,33 @@ aparecem).
 
 ## [Unreleased]
 
+## [0.4.1]
+
+> **A 0.4.1 junta a 0.4.0 (a seção abaixo, que não foi publicada sozinha) com a série de testes dos pilotos 0.3.90 a 0.3.100**, e traz duas decisões do dono de 28/11/2026. A data entra na publicação.
+
+### Adicionado
+- **Modo de bloqueio do REau (teste), ligado por padrão** (vem da série de pilotos; **ainda em teste na moto**). Com o painel pronto, o botão "Bloquear a tela" põe a tela escura do REau na frente (relógio, painel, projeção e bateria), com a tela acesa no mínimo, e sai arrastando o polegar pelo trilho. Com o REau na frente e o painel pronto, a tela não apaga sozinha: entra nesse bloqueio, e o Android não pede o PIN; um toque, também dentro de um diálogo ou de uma folha, reinicia a contagem. Se a tela apagar mesmo assim (o botão de ligar), o REau a acende de novo e aparece sobre a tela de bloqueio do Android. No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Quem tinha a chave guardada como desligada a encontra ligada uma vez; dali em diante a escolha é sua, em Ajustes. O registro diz quando o celular foi trancado de verdade e por quê, e o que o bloqueio fez.
+- **O registro diz o que o REau mandou ao painel nos 10 s antes de ele calar** (a caixa-preta da série de pilotos): os datagramas dos dois sentidos com o relógio em microssegundos, só o tamanho e as chaves, nunca o conteúdo, escritos uma vez sob `[blackbox]` quando o painel cala ou o Wi-Fi do painel cai. Na 0.4.0 um silêncio escrevia o detalhe de 15 s; agora um evento escreve um detalhe só: a caixa-preta num silêncio, o detalhe de 15 s numa falha que não é silêncio.
+- **"Teto do quadro-chave para o painel (experimental)", ligado por padrão:** quando um quadro-chave passa de 48 kB, o REau baixa o bitrate pedido ao codificador para os próximos saírem menores, e devolve aos poucos; vale para o codificador do celular e para o de software.
+- **"Mandar ao painel só o que mudou (experimental)", ligado por padrão:** só o vídeo é periódico; o estado, o cartão de rota, o pacote de navegação, a música, a chamada e a hora vão quando mudam, tudo de novo a cada conexão e o que não mudou a cada 30 s. A hora de chegada e o tempo restante já sem piscar (0.4.0) não mandam nada a cada piscada que seguram.
+- **"Vídeo mais leve no perfil B (experimental)", ligado por padrão:** o perfil B (metade do ritmo, longe da manobra ou em velocidade) pede 200 kbps em vez do bitrate do A, que não muda. O registro diz o bitrate do B em vigor. Desligado, tudo como na 0.4.0.
+
+### Alterado
+- **A autenticação com o painel volta a repetir o pedido a cada 2 s, para todo painel.** Sai a rajada de 1 s da 0.4.0 para o painel recém-ligado e o passo de 3 s depois de pronto: o intervalo é sempre 2 s, como na 0.3.x. O contador de idade do painel dá a volta em 256 s e fazia um painel ligado há muito parecer recém-ligado; ele não escolhe mais o ritmo.
+- **A bolha de manobras do painel foi medida de novo:** centro (79, 228) e raio 68, na máscara da tela e no lugar do anel de informações.
+
+### Corrigido
+- **Os comandos ao painel saem na ordem do seu número de sequência** (com o espaçamento de 2 ms, um comando podia passar na frente de outro que esperava a vez).
+- **O tempo de "encode" da linha `video fps` não salta mais um tique inteiro até o fim da sessão** quando o Android descarta quadros na entrada do codificador: cada saída é casada pelo tempo do quadro.
+- **"Salir de navegación"** na legenda em espanhol (19 letras, o limite da legenda).
+
+### Removido
+- **A rajada de autenticação de 1 s** da 0.4.0 (veja Alterado).
+
+## [0.4.0]
+
+> Não publicada sozinha: vem inteira na 0.4.1.
+
 ### Adicionado
 - **Um aviso de bateria fraca, no celular e no painel** (**ainda não testado na moto**): com a projeção ligada e a bateria em 10% ou menos, sem carregador, o REau manda uma notificação uma vez por viagem, e o painel mostra uma pílula, "Bateria N %" e "Ligue o carregador": 1 minuto na tela, 1 minuto fora, de novo e de novo, até você ligar o carregador, a bateria passar de 10% ou a projeção acabar. Uma chamada ou o cartão de volume passa na frente; sem o painel conectado, a contagem espera por ele. Nasceu de uma viagem em que o celular foi de 12% a 4% em 2 minutos sem aviso.
 - **Xiaomi, Redmi, POCO, realme, OPPO e OnePlus: um cartão com os passos da sua marca, e "O REau voltou." no fone**: depois do primeiro pareamento com o painel, um cartão na tela principal leva aos passos de "Manter o REau vivo" da marca, até você responder (ele volta depois de o sistema fechar o REau, sem repetir o aviso que já existe). A página dá o conselho conforme a isenção de bateria esteja ligada ou não e, na Xiaomi, tem um botão que abre a Inicialização automática (com outros caminhos se o celular não tiver essa tela). Quando a projeção volta sozinha, o fone diz "O REau voltou." se a voz estiver ligada.
