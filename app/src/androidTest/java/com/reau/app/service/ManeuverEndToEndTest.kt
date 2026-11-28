@@ -139,7 +139,11 @@ class ManeuverEndToEndTest {
         val mark = maneuvers().size
         Thread.sleep(3_000)
         val after = maneuvers().drop(mark)
-        assertTrue("route cards still go out", after.isNotEmpty())
+        // The dash holds the last card it got: with "send only what changed" (the default since 0.3.100) nothing new goes once the card with no route went, so the
+        // old "route cards still go out" in these 3 s does not hold; what is proven is that the last card at the dash is the one with no route, and nothing else came
+        // after it. (This line was left as it was when the other three tests of the class were brought to the send on change; the test stopped before it until
+        // 28/11/2026, at the distances it expected in metres on an emulator set to miles.)
+        assertEquals("the last card at the dash is the one with no route: ${maneuvers()}", IDLE, maneuvers().lastOrNull())
         assertTrue("with the guidance over, only the card with no route (the arrival pin): $after", after.all { it == IDLE })
     }
 
