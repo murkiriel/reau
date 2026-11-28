@@ -998,6 +998,8 @@
     <string name="keepalive_honest">Estes passos diminuem a chance, mas não garantem: cada fabricante de celular tem as suas regras, e uma atualização pode mudá-las.</string>
     <string name="keepalive_brand_xiaomi">Xiaomi, Redmi e POCO (HyperOS ou MIUI)</string>
     <string name="keepalive_brand_oppo">realme, OPPO e OnePlus (realme UI, ColorOS ou OxygenOS)</string>
+    <string name="keepalive_brand_vivo">vivo e iQOO</string>
+    <string name="keepalive_brand_huawei">Huawei e Honor</string>
     <string name="keepalive_brand_other">O seu celular</string>
     <string name="keepalive_step_lock">Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.</string>
     <string name="keepalive_step_xiaomi_battery">Abra as informações do app do REau, toque em Economia de bateria e escolha \"Sem restrições\".</string>

@@ -1009,6 +1009,8 @@
     <string name="keepalive_honest">These steps lower the chance but do not guarantee it: each phone maker has its own rules, and an update can change them.</string>
     <string name="keepalive_brand_xiaomi">Xiaomi, Redmi and POCO (HyperOS or MIUI)</string>
     <string name="keepalive_brand_oppo">realme, OPPO and OnePlus (realme UI, ColorOS or OxygenOS)</string>
+    <string name="keepalive_brand_vivo">vivo and iQOO</string>
+    <string name="keepalive_brand_huawei">Huawei and Honor</string>
     <string name="keepalive_brand_other">Your phone</string>
     <string name="keepalive_step_lock">Lock REau in the recent apps: open the recent apps, press and hold REau’s card and tap the padlock.</string>
     <string name="keepalive_step_xiaomi_battery">Open REau’s app info, tap Battery saver and choose \"No restrictions\".</string>

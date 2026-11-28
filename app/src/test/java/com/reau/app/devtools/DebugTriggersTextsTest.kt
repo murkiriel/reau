@@ -29,7 +29,7 @@ class DebugTriggersTextsTest {
         "debug_arrow_title", "debug_arrow_sub_off", "debug_arrow_sub_idle", "debug_arrow_sending", "debug_arrow_previous", "debug_arrow_next",
         "debug_arrow_stop", "debug_arrow_unnamed", "debug_arrow_hidden",
         "debug_street_title", "debug_street_sub_off", "debug_street_sub_idle", "debug_street_sub_sending", "debug_street_send", "debug_street_stop",
-        "debug_brand_title", "debug_brand_sub", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme",
+        "debug_brand_title", "debug_brand_sub", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei",
         "debug_brand_again_title", "debug_brand_again_sub", "debug_brand_again",
     )
 
@@ -94,7 +94,7 @@ class DebugTriggersTextsTest {
             "debug_fault_focus", "debug_fault", "debug_arrow_previous", "debug_arrow_next", "debug_arrow_stop", "debug_arrow", "debug_arrow_off", "debug_street_send", "debug_street_stop", "debug_street", "debug_street_off",
         )) assertTrue(tag, text.contains("\"$tag\""))
         val brand = File(root, "debug/java/com/reau/app/devtools/BrandFakeRows.kt").readText()
-        for (tag in listOf("debug_brand", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_again", "debug_brand_card")) assertTrue(tag, brand.contains("\"$tag\""))
+        for (tag in listOf("debug_brand", "debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei", "debug_brand_again", "debug_brand_card")) assertTrue(tag, brand.contains("\"$tag\""))
     }
 
     @Test

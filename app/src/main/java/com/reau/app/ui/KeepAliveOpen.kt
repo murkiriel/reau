@@ -44,7 +44,7 @@ object KeepAliveOpen {
                 Alternative(Way.PERMISSIONS, Target.Component(MIUI_SECURITY, MIUI_PERMISSIONS, MIUI_PACKAGE_EXTRA)),
                 details,
             )
-            KeepAliveGuide.Brand.OPPO, KeepAliveGuide.Brand.OTHER -> listOf(details)
+            KeepAliveGuide.Brand.OPPO, KeepAliveGuide.Brand.VIVO, KeepAliveGuide.Brand.HUAWEI, KeepAliveGuide.Brand.OTHER -> listOf(details)
         }
     }
 

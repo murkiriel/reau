@@ -953,6 +953,8 @@
     <string name="keepalive_honest">ये क़दम संभावना घटाते हैं, पक्का नहीं करते: हर फ़ोन निर्माता के अपने नियम होते हैं, और अपडेट उन्हें बदल सकता है।</string>
     <string name="keepalive_brand_xiaomi">Xiaomi, Redmi और POCO (HyperOS या MIUI)</string>
     <string name="keepalive_brand_oppo">realme, OPPO और OnePlus (realme UI, ColorOS या OxygenOS)</string>
+    <string name="keepalive_brand_vivo">vivo और iQOO</string>
+    <string name="keepalive_brand_huawei">Huawei और Honor</string>
     <string name="keepalive_brand_other">आपका फ़ोन</string>
     <string name="keepalive_step_lock">REau को हाल के ऐप्स में लॉक करें: हाल के ऐप्स खोलें, REau के कार्ड को दबाए रखें और ताले के निशान पर टैप करें।</string>
     <string name="keepalive_step_xiaomi_battery">REau की ऐप जानकारी खोलें, बैटरी सेवर पर टैप करें और \"कोई प्रतिबंध नहीं\" चुनें।</string>

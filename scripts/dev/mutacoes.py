@@ -6849,6 +6849,34 @@ MUTATIONS += [
 ]
 
 
+# 0.4.1, pedido do dono de 28/11 (item G): a marca fingida da build debug fica gravada e volta na partida do processo; o seletor segue as famílias da lista do modo de bloqueio.
+DEBUG_DEVTOOLS = "app/src/debug/java/com/reau/app/devtools/"
+MUTATIONS += [
+    ("etapa4/G1 Marca fingida: a escolha não é gravada", DEBUG_DEVTOOLS + "BrandFake.kt",
+     "        store?.write(next)\n", "", ["BrandFakeTest"]),
+    ("etapa4/G2 Marca fingida: a marca real deixa o valor gravado", DEBUG_DEVTOOLS + "BrandFake.kt",
+     "if (choice == Choice.REAL) remove(KEY) else putString(KEY, choice.name)", "putString(KEY, choice.name)", ["BrandFakeTest"]),
+    ("etapa4/G3 Marca fingida: o processo novo não lê o que ficou gravado", DEBUG_DEVTOOLS + "BrandFake.kt",
+     "        chosen.value = from.read()\n", "", ["BrandFakeTest"]),
+    ("etapa4/G4 Marca fingida: o processo novo lê mas não guarda onde gravar a próxima", DEBUG_DEVTOOLS + "BrandFake.kt",
+     "        store = from\n", "", ["BrandFakeTest"]),
+    ("etapa4/G5 Marca fingida: um nome gravado que não é escolha vira Xiaomi", DEBUG_DEVTOOLS + "BrandFake.kt",
+     "Choice.entries.firstOrNull { it.name == name } } ?: Choice.REAL", "Choice.entries.firstOrNull { it.name == name } } ?: Choice.XIAOMI", ["BrandFakeTest"]),
+    ("etapa4/G6 Marca fingida: o vivo fingido vira Huawei", DEBUG_DEVTOOLS + "BrandFake.kt",
+     'VIVO("vivo")', 'VIVO("huawei")', ["BrandFakeTest"]),
+    ("etapa4/G7 Marca fingida: a partida do processo não restaura a marca", "app/src/debug/java/com/reau/app/debug/BrandFakeStarter.kt",
+     "        context?.let { runCatching { BrandFake.restore(BrandFake.Store.open(it)) } }\n", "", ["BrandFakeTest"]),
+    ("etapa4/G8 Marca fingida: a linha de cada sessão só sai para a marca que tem lista de passos", MAIN + "data/KeepAliveChecklist.kt",
+     "        com.reau.app.devtools.BrandFake.logWhenActive()\n        if (!eligible) return\n", "        if (!eligible) return\n        com.reau.app.devtools.BrandFake.logWhenActive()\n", ["BrandFakeTest"]),
+    ("etapa4/G9 Marcas: o iQOO não é da família vivo", MAIN + "ui/KeepAliveGuide.kt",
+     'private val VIVO = setOf("vivo", "iqoo")', 'private val VIVO = setOf("vivo")', ["KeepAliveGuideTest"]),
+    ("etapa4/G10 Marcas: o Honor não é da família Huawei", MAIN + "ui/KeepAliveGuide.kt",
+     'private val HUAWEI = setOf("huawei", "honor")', 'private val HUAWEI = setOf("huawei")', ["KeepAliveGuideTest"]),
+    ("etapa4/G11 Marcas: o vivo cai na família Huawei", MAIN + "ui/KeepAliveGuide.kt",
+     "names.any { it in VIVO } -> Brand.VIVO", "names.any { it in VIVO } -> Brand.HUAWEI", ["KeepAliveGuideTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

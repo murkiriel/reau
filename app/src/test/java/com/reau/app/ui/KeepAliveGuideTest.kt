@@ -57,9 +57,31 @@ class KeepAliveGuideTest {
 
     @Test
     fun `any other maker gets the general steps`() {
-        for (maker in listOf("samsung" to "samsung", "Google" to "google", "motorola" to "motorola", "vivo" to "vivo", "HUAWEI" to "HONOR", "TCL" to "alcatel")) {
+        for (maker in listOf("samsung" to "samsung", "Google" to "google", "motorola" to "motorola", "TCL" to "alcatel", "Sony" to "sony")) {
             assertEquals(maker.toString(), Brand.OTHER, KeepAliveGuide.brandOf(maker.first, maker.second))
         }
+    }
+
+    @Test
+    fun `vivo and iQOO, Huawei and Honor are families of their own since 28-11-2026, by the maker or by the brand, with the general steps and no ticks`() {
+        assertEquals(Brand.VIVO, KeepAliveGuide.brandOf("vivo", "vivo"))
+        assertEquals("an iQOO phone says vivo as its maker", Brand.VIVO, KeepAliveGuide.brandOf("vivo", "iQOO"))
+        assertEquals(Brand.VIVO, KeepAliveGuide.brandOf("unknown", " IQOO "))
+        assertEquals(Brand.HUAWEI, KeepAliveGuide.brandOf("HUAWEI", "HUAWEI"))
+        assertEquals("a Honor phone of before the split says Huawei as its maker", Brand.HUAWEI, KeepAliveGuide.brandOf("HUAWEI", "HONOR"))
+        assertEquals(Brand.HUAWEI, KeepAliveGuide.brandOf("HONOR", "honor"))
+        for (family in listOf(Brand.VIVO, Brand.HUAWEI)) {
+            assertEquals(family.name, KeepAliveGuide.steps(Brand.OTHER), KeepAliveGuide.steps(family))
+            assertEquals(family.name, emptyList<com.reau.app.data.KeepAliveChecklist.Item>(), KeepAliveGuide.items(family))
+            assertEquals("the button goes to Android's own page alone", 1, KeepAliveOpen.chain(family).size)
+        }
+        assertEquals("keepalive_brand_vivo", idName(KeepAliveGuide.title(Brand.VIVO)))
+        assertEquals("keepalive_brand_huawei", idName(KeepAliveGuide.title(Brand.HUAWEI)))
+        for (folder in folders) {
+            assertTrue(folder, text(folder, "keepalive_brand_vivo")!!.let { "vivo" in it && "iQOO" in it })
+            assertTrue(folder, text(folder, "keepalive_brand_huawei")!!.let { "Huawei" in it && "Honor" in it })
+        }
+        assertEquals("the five families", listOf(Brand.XIAOMI, Brand.OPPO, Brand.VIVO, Brand.HUAWEI, Brand.OTHER), Brand.entries)
     }
 
     // -- the steps ----------------------------------------------------------------------------------------------------------------

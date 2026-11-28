@@ -13,11 +13,16 @@ import com.reau.app.data.KeepAliveChecklist.Item
  * ([KeepAliveOpen]: the components of the maker are there, kept out of this file).
  */
 object KeepAliveGuide {
-    /** The families of makers that have their own steps; any other maker gets the general ones. */
-    enum class Brand { XIAOMI, OPPO, OTHER }
+    /**
+     * The families of makers REau knows by name; any other maker (Samsung, Google, Motorola...) is [OTHER]. [XIAOMI] and [OPPO] have steps of their own; [VIVO] (vivo and
+     * iQOO) and [HUAWEI] (Huawei and Honor) are named since 28/11/2026 because their systems also close an app with the screen off, and get the general steps.
+     */
+    enum class Brand { XIAOMI, OPPO, VIVO, HUAWEI, OTHER }
 
     private val XIAOMI = setOf("xiaomi", "redmi", "poco")
     private val OPPO = setOf("oppo", "realme", "oneplus")
+    private val VIVO = setOf("vivo", "iqoo")
+    private val HUAWEI = setOf("huawei", "honor")
 
     /**
      * The family of the phone from `Build.MANUFACTURER` and `Build.BRAND` (either one naming it is enough: a POCO phone has the maker Xiaomi and the brand
@@ -28,18 +33,20 @@ object KeepAliveGuide {
         return when {
             names.any { it in XIAOMI } -> Brand.XIAOMI
             names.any { it in OPPO } -> Brand.OPPO
+            names.any { it in VIVO } -> Brand.VIVO
+            names.any { it in HUAWEI } -> Brand.HUAWEI
             else -> Brand.OTHER
         }
     }
 
     /** Whether the maker's family has a notice of its own before the first ride (the two with steps of their own; any other phone is left as it was). */
-    fun hasNotice(brand: Brand): Boolean = brand != Brand.OTHER
+    fun hasNotice(brand: Brand): Boolean = brand == Brand.XIAOMI || brand == Brand.OPPO
 
     /** What the rider may tick for the family, in the order of the steps; empty for another maker (it has no list). */
     fun items(brand: Brand): List<Item> = when (brand) {
         Brand.XIAOMI -> listOf(Item.AUTOSTART, Item.BATTERY, Item.LOCK)
         Brand.OPPO -> listOf(Item.AUTOSTART, Item.BACKGROUND, Item.LOCK)
-        Brand.OTHER -> emptyList()
+        Brand.VIVO, Brand.HUAWEI, Brand.OTHER -> emptyList()
     }
 
     /** The words of one tick. */
@@ -74,6 +81,8 @@ object KeepAliveGuide {
     fun title(brand: Brand): Int = when (brand) {
         Brand.XIAOMI -> R.string.keepalive_brand_xiaomi
         Brand.OPPO -> R.string.keepalive_brand_oppo
+        Brand.VIVO -> R.string.keepalive_brand_vivo
+        Brand.HUAWEI -> R.string.keepalive_brand_huawei
         Brand.OTHER -> R.string.keepalive_brand_other
     }
 
@@ -83,6 +92,6 @@ object KeepAliveGuide {
             R.string.keepalive_step_lock, R.string.keepalive_step_xiaomi_battery, R.string.keepalive_step_autostart, R.string.keepalive_step_xiaomi_performance,
         )
         Brand.OPPO -> listOf(R.string.keepalive_step_lock, R.string.keepalive_step_oppo_battery, R.string.keepalive_step_oppo_autostart)
-        Brand.OTHER -> listOf(R.string.keepalive_step_other_battery, R.string.keepalive_step_other_lock)
+        Brand.VIVO, Brand.HUAWEI, Brand.OTHER -> listOf(R.string.keepalive_step_other_battery, R.string.keepalive_step_other_lock)
     }
 }

@@ -30,6 +30,7 @@ class KeepAliveNoticeTest {
         assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("OnePlus", "OnePlus")))
         for (maker in listOf("samsung", "Google", "motorola", "vivo", "HUAWEI")) assertFalse(maker, KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf(maker, maker)))
         assertFalse(KeepAliveGuide.hasNotice(Brand.OTHER))
+        assertFalse("named since 28/11/2026, with no steps of their own", KeepAliveGuide.hasNotice(Brand.VIVO) || KeepAliveGuide.hasNotice(Brand.HUAWEI))
         assertFalse("another maker is never due, whatever else is true", due(eligible = false))
         assertFalse(due(eligible = false, lastClosed = closedAt))
     }

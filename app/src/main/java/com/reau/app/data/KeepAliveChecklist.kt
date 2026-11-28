@@ -35,9 +35,10 @@ object KeepAliveChecklist {
      * nothing ticked it says so with the question marks, which is also worth knowing.
      */
     fun logAtStart(context: Context, eligible: Boolean) {
-        if (!eligible) return
         // A debug build with the brand faked says so first (26/11/2026), so the line of the ticks below is never taken for a real Xiaomi's; nothing in a release.
+        // Said for every faked brand, with a list of ticks or not (28/11/2026: the fake is kept across restarts, and each session's log must say it).
         com.reau.app.devtools.BrandFake.logWhenActive()
+        if (!eligible) return
         RideDiagnostics.log("settings", line(answers(context)))
     }
 

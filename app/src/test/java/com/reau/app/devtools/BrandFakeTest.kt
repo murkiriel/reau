@@ -75,6 +75,93 @@ class BrandFakeTest {
     }
 
     @Test
+    fun `the row offers one brand of each family of the lock mode's list, and each reads its own family`() {
+        // 28/11/2026: Xiaomi stands for Redmi and POCO, realme for OPPO and OnePlus, vivo for iQOO, Huawei for Honor.
+        val families = mapOf(Choice.XIAOMI to Brand.XIAOMI, Choice.REALME to Brand.OPPO, Choice.VIVO to Brand.VIVO, Choice.HUAWEI to Brand.HUAWEI)
+        assertEquals("every choice but the real one", Choice.entries.toSet() - Choice.REAL, families.keys)
+        for ((choice, family) in families) {
+            BrandFake.choose(choice)
+            assertEquals(choice.name, family, onMotorola())
+        }
+        assertEquals("the four families of the list, one choice each", 4, families.values.toSet().size)
+        assertEquals("vivo", Choice.VIVO.maker)
+        assertEquals("huawei", Choice.HUAWEI.maker)
+    }
+
+    // -- kept across processes (28/11/2026) --------------------------------------------------------------------------------------------
+
+    /** A new process: nothing in memory, then what the starter does before the application. */
+    private fun newProcess(prefs: FakePrefs) {
+        BrandFake.reset()
+        assertNull("a new process starts with the real brand in memory", BrandFake.maker())
+        BrandFake.restore(BrandFake.Store(prefs))
+    }
+
+    @Test
+    fun `the faked brand survives a new process, read back from the debug build's own preferences`() {
+        val prefs = FakePrefs()
+        BrandFake.restore(BrandFake.Store(prefs))
+        assertEquals("nothing stored: the real brand", Choice.REAL, BrandFake.choice.value)
+        BrandFake.choose(Choice.XIAOMI)
+        assertEquals(mapOf<String, Any?>("brand_fake" to "XIAOMI"), prefs.map)
+        newProcess(prefs)
+        assertEquals(Choice.XIAOMI, BrandFake.choice.value)
+        assertEquals("xiaomi", BrandFake.maker())
+        assertEquals("what the app reads on the owner's Motorola after the restart", Brand.XIAOMI, onMotorola())
+        newProcess(prefs)
+        assertEquals("and after another one (a reboot of the phone)", Brand.XIAOMI, onMotorola())
+        BrandFake.choose(Choice.HUAWEI)
+        newProcess(prefs)
+        assertEquals(Brand.HUAWEI, onMotorola())
+    }
+
+    @Test
+    fun `picking the real brand takes the stored value away, and the next process reads the real brand`() {
+        val prefs = FakePrefs()
+        BrandFake.restore(BrandFake.Store(prefs))
+        BrandFake.choose(Choice.REALME)
+        assertEquals("REALME", prefs.map["brand_fake"])
+        BrandFake.choose(Choice.REAL)
+        assertEquals("nothing is left stored", emptyMap<String, Any?>(), prefs.map)
+        newProcess(prefs)
+        assertEquals(Choice.REAL, BrandFake.choice.value)
+        assertEquals(Brand.OTHER, onMotorola())
+    }
+
+    @Test
+    fun `a stored name that is no choice reads the real brand, and restoring writes no line`() {
+        val prefs = FakePrefs().also { it.edit().putString("brand_fake", "NOKIA").apply() }
+        newProcess(prefs)
+        assertEquals(Choice.REAL, BrandFake.choice.value)
+        prefs.edit().putString("brand_fake", "VIVO").apply()
+        newProcess(prefs)
+        assertEquals(Brand.VIVO, onMotorola())
+        assertEquals("the restore itself says nothing: the log is not open when the process starts", emptyList<String>(), told())
+        BrandFake.logWhenActive()
+        assertTrue("each session says it", "keepalive: brand faked as vivo (debug)" in told().last())
+    }
+
+    @Test
+    fun `the stored file is the debug build's own, read when the main process starts, and the release has none of it`() {
+        assertEquals("reau_debug_brand", BrandFake.Store.NAME)
+        val manifest = File("src/debug/AndroidManifest.xml").readText()
+        assertTrue(manifest, "android:name=\".debug.BrandFakeStarter\"" in manifest && "android:exported=\"false\"" in manifest.substringAfter("BrandFakeStarter"))
+        val starter = File("src/debug/java/com/reau/app/debug/BrandFakeStarter.kt").readText()
+        assertTrue(starter, "BrandFake.restore(BrandFake.Store.open(it))" in starter.substringAfter("override fun onCreate()").substringBefore("override fun query"))
+        assertFalse("the main manifest has no such provider", "BrandFakeStarter" in File("src/main/AndroidManifest.xml").readText())
+        assertFalse(File("src/release/java/com/reau/app/debug").exists())
+        val stub = File("src/release/java/com/reau/app/devtools/BrandFake.kt").readText()
+        assertFalse("the release stores nothing", "SharedPreferences" in stub || "reau_debug_brand" in stub || "restore" in stub)
+        for (f in File("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }) assertFalse(f.name, "reau_debug_brand" in f.readText() || "BrandFakeStarter" in f.readText())
+    }
+
+    @Test
+    fun `a faked brand is said at the start of every projection, whether the family has ticks or not`() {
+        val start = between(File("src/main/java/com/reau/app/data/KeepAliveChecklist.kt").readText(), "fun logAtStart(", "\n    }\n")
+        assertTrue(start, start.indexOf("BrandFake.logWhenActive()") in 0 until start.indexOf("if (!eligible) return"))
+    }
+
+    @Test
     fun `the fake wins over the phone's own brand, and the real choice gives it back`() {
         BrandFake.choose(Choice.REALME)
         assertEquals(Brand.OPPO, KeepAliveGuide.brandFor("Xiaomi", "Redmi", BrandFake.maker()))
@@ -169,8 +256,9 @@ class BrandFakeTest {
         val again = between(rows, "internal fun showCardAgain(", "\n    }\n")
         assertTrue(again, "KeepAliveNotice.Book.open(context).forget()" in again && "KeepAliveNotice.refresh(context, eligible())" in again)
         assertTrue("the eligibility is the one the activity reads", "KeepAliveGuide.hasNotice(KeepAliveGuide.current())" in rows)
-        assertTrue("the three options, in the order of the choices", rows.indexOf("debug_brand_real") < rows.indexOf("debug_brand_xiaomi") && rows.indexOf("debug_brand_xiaomi") < rows.indexOf("debug_brand_realme"))
-        assertEquals(listOf(Choice.REAL, Choice.XIAOMI, Choice.REALME), Choice.entries)
+        val order = listOf("debug_brand_real", "debug_brand_xiaomi", "debug_brand_realme", "debug_brand_vivo", "debug_brand_huawei").map { rows.indexOf("\"$it\"") }
+        assertTrue("the five options, in the order of the choices: $order", order.all { it >= 0 } && order == order.sorted())
+        assertEquals(listOf(Choice.REAL, Choice.XIAOMI, Choice.REALME, Choice.VIVO, Choice.HUAWEI), Choice.entries)
     }
 
     @Test
