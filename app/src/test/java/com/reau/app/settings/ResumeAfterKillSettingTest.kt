@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The switch "Retomar se o sistema fechar o REau" ([REauSettings.resumeAfterKill]), plan 34 item 4: on by default, kept on its own key, in the ride log's settings line,
+ * The switch "Retomar sozinho" (before 28/11/2026 "Retomar se o sistema fechar o REau": shortened to fit beside the chip) ([REauSettings.resumeAfterKill]), plan 34 item 4: on by default, kept on its own key, in the ride log's settings line,
  * read by the service when the system restarts it (nothing to restart for a change), on the settings screen in the four languages. What it does is
  * [com.reau.app.service.ProjectionResumeTest]'s.
  */
@@ -82,10 +82,17 @@ class ResumeAfterKillSettingTest {
     fun `the texts are in the four languages, say the limit and the force stop, and say it is on by default`() {
         fun string(folder: String, name: String, file: String = "strings") =
             Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/$file.xml").readText())!!.groupValues[1]
-        assertEquals("Resume if the system closes REau (experimental)", string("values", "resume_after_kill_title"))
-        assertEquals("Retomar se o sistema fechar o REau (experimental)", string("values-pt", "resume_after_kill_title"))
-        assertEquals("Retomar si el sistema cierra REau (experimental)", string("values-es", "resume_after_kill_title"))
+        assertEquals("Resume by itself (experimental)", string("values", "resume_after_kill_title"))
+        assertEquals("Retomar sozinho (experimental)", string("values-pt", "resume_after_kill_title"))
+        assertEquals("Retomar solo (experimental)", string("values-es", "resume_after_kill_title"))
         assertTrue(string("values-hi", "resume_after_kill_title").endsWith("(प्रायोगिक)"))
+        // 28/11/2026: the row carries the "NA HORA" chip, which leaves the title about 19 letters a line on a 360 dp phone; the longer title took 3 lines in English and 4 in
+        // Portuguese (SettingsScreenNowTest on the emulator). What comes before the bracket fits one line, the bracket the second; the line under the title says the rest.
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            val title = string(folder, "resume_after_kill_title")
+            assertTrue("$folder: $title", title.substringBeforeLast(" (").length <= 16)
+            assertTrue("$folder: the line under the title still says what it is about", string(folder, "resume_after_kill_sub").contains("REau"))
+        }
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val long = string(folder, "resume_after_kill")
             assertTrue("$folder: the limit", "3" in long && "30" in long)

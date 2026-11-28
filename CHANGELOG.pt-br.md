@@ -32,6 +32,7 @@ aparecem).
 - **Os comandos ao painel saem na ordem do seu número de sequência** (com o espaçamento de 2 ms, um comando podia passar na frente de outro que esperava a vez).
 - **O tempo de "encode" da linha `video fps` não salta mais um tique inteiro até o fim da sessão** quando o Android descarta quadros na entrada do codificador: cada saída é casada pelo tempo do quadro.
 - **"Salir de navegación"** na legenda em espanhol (19 letras, o limite da legenda).
+- **O título "Retomar sozinho (experimental)" cabe em duas linhas nos Ajustes** (antes "Retomar se o sistema fechar o REau (experimental)", que ocupava três ou quatro ao lado da etiqueta "NA HORA"); a linha de baixo continua dizendo do que se trata.
 
 ### Removido
 - **A rajada de autenticação de 1 s** da 0.4.0 (veja Alterado).

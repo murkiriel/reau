@@ -73,6 +73,16 @@ class ProjectionEndToEndTest {
         val noDash = testName.methodName.startsWith("withNoDashYet")
         val touch = testName.methodName.startsWith("withThePhoneTouchOn") || noDash
         val oldCeiling = testName.methodName.startsWith("aFrameRateCeiling")
+        // A projection another test class left running keeps ITS sides (a start on a running service is taken by them): the first test of this class then waited 40 s for
+        // a stream its fakes never got (28/11/2026: "androidAuto=SERVER_OFF, dash=OFF, dashRetries=1", which is what the phone's own sides say on an emulator, and no test
+        // of this class asks for). So nothing of a projection may be left before this one starts.
+        if (ProjectionService.projection.value.phase != Phase.STOPPED || serviceRunning()) {
+            ProjectionService.stop(context)
+            await("the projection of a test before this one stopped", 15_000) { ProjectionService.projection.value.phase == Phase.STOPPED }
+            await("the service of a test before this one gone", 15_000) { !serviceRunning() }
+        }
+        // The screen Android Auto shows is told by the picture and kept for the process: this test's projection starts with none known.
+        com.reau.app.aa.AaScreens.watch.reset()
         ProjectionService.sidesFactory = { ctx, report ->
             LiveSides(
                 ctx, report,
@@ -171,7 +181,12 @@ class ProjectionEndToEndTest {
         await("enough frames for Android Auto's picture to be in them", 15_000) { dash.firstUnits.size >= 30 }
         val chunks = dash.firstUnits.mapIndexed { i, unit -> H264TestDecoder.Chunk(unit, i * 62L) }
         val picture = H264TestDecoder().decode(chunks).last()
-        PictureCheck.assertShows(picture, FIT)
+        // The fit follows the screen Android Auto shows, told by the picture alone (FitFollower): a picture taken for a navigation app gets the navigation's crop, any other
+        // the apps' fit. The test pattern is no real screen, so what is proven is that the picture is where the settings put it FOR the screen REau took it for (the test
+        // expected the apps' fit always, and the picture filling the frame was the navigation's default crop).
+        val screen = com.reau.app.aa.AaScreens.watch.screen.value
+        val expected = if (screen == com.reau.app.aa.AaScreen.NAV) SettingsStore.open(context).load().navMapping else FIT
+        PictureCheck.assertShows(picture, expected)
     }
 
     @Test

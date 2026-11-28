@@ -23,7 +23,7 @@ class ExperimentalMarkTest {
         assertTrue(ExperimentalMark.marks("Protocolo 1.7 do Android Auto (teste)", null))
         assertTrue(ExperimentalMark.marks("SPS de baixa latência (teste)", ""))
         assertTrue("any case", ExperimentalMark.marks("EXPERIMENTAL", null))
-        assertTrue("in the title, in brackets", ExperimentalMark.marks("Retomar se o sistema fechar o REau (experimental)", null))
+        assertTrue("in the title, in brackets", ExperimentalMark.marks("Retomar sozinho (experimental)", null))
     }
 
     @Test

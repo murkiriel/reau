@@ -112,12 +112,21 @@ class ManeuverEndToEndTest {
         send(FakeNavigation.status(active = true))
         send(FakeNavigation.state(NavigationType.TURN_NORMAL_LEFT, road = "Rua Augusta"))
         send(FakeNavigation.position(toManeuverM = 250, toDestinationM = 3_200))
-        await("turn left, 250 m, 3.2 km at the dash", 10_000) {
-            navPackets().any { p -> p[0].value.single() == 0x14.toByte() && u16(p[1]) == 250 && u16(p[3]) == 32 }
+        // The fake dash never says its unit, so the phone's region decides (NavUnits): metres and tenths of a kilometre, or feet and tenths of a mile on a phone set to
+        // the United States, which is what the emulator is (the test expected the metric figures there, and the packet with 820 ft and 2.0 mi was never the one it waited for).
+        val imperial = com.reau.app.dash.nav.NavUnits.imperial(null, com.reau.app.dash.nav.NavUnits.phoneRegion(context))
+        val (toTurn, toTurnUnit) = com.reau.app.dash.nav.AaManeuvers.distance(250, imperial)
+        val (toEnd, toEndUnit) = com.reau.app.dash.nav.AaManeuvers.distance(3_200, imperial)
+        await("turn left, 250 m, 3.2 km at the dash (as $toTurn and $toEnd, imperial=$imperial)", 10_000) {
+            navPackets().any { p -> p[0].value.single() == 0x14.toByte() && u16(p[1]) == toTurn && u16(p[3]) == toEnd }
         }
         val turn = navPackets().last { it[0].value.single() == 0x14.toByte() }
-        assertEquals("metres", 0x30, turn[2].value.single().toInt() and 0xFF)
-        assertEquals("tenths of a kilometre", 0x10, turn[4].value.single().toInt() and 0xFF)
+        assertEquals("the unit of the distance to the turn", toTurnUnit, turn[2].value.single().toInt() and 0xFF)
+        assertEquals("the unit of the distance left", toEndUnit, turn[4].value.single().toInt() and 0xFF)
+        if (!imperial) {
+            assertEquals("metres", 0x30, toTurnUnit)
+            assertEquals("tenths of a kilometre", 0x10, toEndUnit)
+        }
 
         send(FakeNavigation.state(NavigationType.ROUNDABOUT_ENTER_AND_EXIT_CCW, exit = 2))
         await("roundabout, exit 2", 10_000) { navPackets().any { it[0].value.single() == 0x33.toByte() } }

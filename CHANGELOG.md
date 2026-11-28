@@ -31,6 +31,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The commands to the dash leave in the order of their sequence number** (with the 2 ms spacing, a command could pass one waiting for its turn).
 - **The "encode" time of the `video fps` line no longer jumps by a whole tick until the end of the session** when Android drops frames at the encoder's input: each output is matched by the frame's time.
 - **"Salir de navegación"** in the Spanish legend (19 letters, the legend's limit).
+- **The title "Resume by itself (experimental)" fits in two lines in Settings** (it was "Resume if the system closes REau (experimental)", which took three or four beside the "LIVE" chip); the line under it still says what it is about.
 
 ### Removed
 - **The 1 s authentication burst** of 0.4.0 (see Changed).

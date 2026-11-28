@@ -308,9 +308,11 @@ class AndroidAutoScreenFitTest {
     fun theTouchTargetsOfTheFitAreAtLeast48Dp() {
         val targets = listOf(
             "fit_reset", "density_180", "density_200", "density_220", "move_x_minus", "move_x_plus10",
-            "move_y_minus", "move_y_plus10", "fit_tab_nav", "fit_tab_apps", "fit_WHOLE_VISIBLE", "fit_CROP", "aa_screen_mask_switch",
+            "move_y_minus", "move_y_plus10", "fit_tab_nav", "fit_tab_apps", "fit_WHOLE_VISIBLE", "fit_CROP",
         )
         for (tag in targets) compose.onNodeWithTag(tag).performScrollTo().assertHeightIsAtLeast(48.dp)
+        // The mask's chip is in the top bar, which does not scroll (there is nothing to scroll to: it is always there).
+        compose.onNodeWithTag("aa_screen_mask_switch").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
         // The DPI is three segments now (180, 200, 220), not a counter.
         for (tag in listOf("density_180", "density_220", "move_x_minus", "move_x_plus")) compose.onNodeWithTag(tag).performScrollTo().assertWidthIsAtLeast(48.dp)
         tap("fit_reset")

@@ -31,6 +31,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **Los comandos al tablero salen en el orden de su número de secuencia** (con el espaciado de 2 ms, un comando podía pasar delante de otro que esperaba su turno).
 - **El tiempo de "encode" de la línea `video fps` ya no salta un tic entero hasta el final de la sesión** cuando Android descarta cuadros en la entrada del codificador: cada salida se empareja por el tiempo del cuadro.
 - **"Salir de navegación"** en la leyenda en español (19 letras, el límite de la leyenda).
+- **El título "Retomar solo (experimental)" cabe en dos líneas en Ajustes** (antes "Retomar si el sistema cierra REau (experimental)", que ocupaba tres o cuatro junto a la etiqueta "EN VIVO"); la línea de abajo sigue diciendo de qué se trata.
 
 ### Eliminado
 - **La ráfaga de autenticación de 1 s** de la 0.4.0 (ver Cambiado).

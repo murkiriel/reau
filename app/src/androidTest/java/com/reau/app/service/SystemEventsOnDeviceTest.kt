@@ -71,6 +71,10 @@ class SystemEventsOnDeviceTest {
         return newest.readText().substringAfterLast(marker, "")
     }
 
+    /** The level Android's sticky battery broadcast carries now, which is where REau reads it. */
+    private fun stickyBatteryLevel(): Int? =
+        context.registerReceiver(null, android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED))?.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+
     private fun awaitLineWhere(what: String, timeoutMs: Long = 15_000, matches: (String) -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
@@ -99,10 +103,16 @@ class SystemEventsOnDeviceTest {
 
     @Test
     fun theChargerOutAndInAndTheLowBattery() {
+        // A known start, whatever the test before left: out and in again, so the charger coming in forgets a low battery already said ("said once until it charges").
+        shell("dumpsys battery unplug")
         shell("dumpsys battery set ac 1")
+        // The level goes down ON the charger, where Android sends no "battery low", and only then the charger goes out: Android sends the low battery at the unplug, with the
+        // level already in its sticky broadcast. Set after the unplug (as this test did), the line was written from the level of before ("battery low at 100%" on the
+        // emulator, 28/11/2026): Android sends "battery low" before it publishes the new level, and REau reads the level when the broadcast comes.
+        shell("dumpsys battery set level 4")
+        await("the level of 4% in Android's battery broadcast") { stickyBatteryLevel() == 4 }
         shell("dumpsys battery unplug")
         awaitLine("charger out")
-        shell("dumpsys battery set level 4")
         // The line carries the level (and the battery saver's mark when Android lets REau read it).
         awaitLineWhere("battery low at 4%") { it.contains("[system] battery low at 4%") }
         // Back to full: Android sends "battery okay" only above its low mark plus a margin, and on a phone with the battery
