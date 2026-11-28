@@ -53,7 +53,7 @@ class BrandFakeTest {
         assertEquals(Choice.REAL, BrandFake.choice.value)
         assertNull(BrandFake.maker())
         assertEquals(Brand.OTHER, onMotorola())
-        assertFalse(KeepAliveGuide.hasNotice(onMotorola()))
+        assertFalse(KeepAliveGuide.hasSteps(onMotorola()))
     }
 
     @Test
@@ -61,7 +61,7 @@ class BrandFakeTest {
         BrandFake.choose(Choice.XIAOMI)
         assertEquals("xiaomi", BrandFake.maker())
         assertEquals(Brand.XIAOMI, onMotorola())
-        assertTrue(KeepAliveGuide.hasNotice(onMotorola()))
+        assertTrue(KeepAliveGuide.hasSteps(onMotorola()))
         assertEquals(KeepAliveGuide.steps(Brand.XIAOMI), KeepAliveGuide.steps(onMotorola()))
         assertEquals(KeepAliveGuide.items(Brand.XIAOMI), KeepAliveGuide.items(onMotorola()))
     }
@@ -71,7 +71,7 @@ class BrandFakeTest {
         BrandFake.choose(Choice.REALME)
         assertEquals("realme", BrandFake.maker())
         assertEquals(Brand.OPPO, onMotorola())
-        assertTrue(KeepAliveGuide.hasNotice(onMotorola()))
+        assertTrue(KeepAliveGuide.hasSteps(onMotorola()))
     }
 
     @Test
@@ -173,13 +173,14 @@ class BrandFakeTest {
     @Test
     fun `the card's other rules hold with a fake brand, the pairing and the answer and a closing after it`() {
         BrandFake.choose(Choice.XIAOMI)
-        val eligible = KeepAliveGuide.hasNotice(onMotorola())
+        // The card's own rule, with the family's steps standing for its eligibility (since 0.4.1 no family has the card: the lock mode's notice took its place).
+        val eligible = KeepAliveGuide.hasSteps(onMotorola())
         assertFalse("not paired with the dash", KeepAliveNotice.due(eligible, paired = false, answeredAtMs = 0L, lastClosedMs = 0L, answeredClosedMs = 0L))
         assertTrue("paired and not answered", KeepAliveNotice.due(eligible, paired = true, answeredAtMs = 0L, lastClosedMs = 0L, answeredClosedMs = 0L))
         assertFalse("answered", KeepAliveNotice.due(eligible, paired = true, answeredAtMs = 1_000L, lastClosedMs = 0L, answeredClosedMs = 0L))
         assertTrue("the system closed REau after the answer", KeepAliveNotice.due(eligible, paired = true, answeredAtMs = 1_000L, lastClosedMs = 5_000L, answeredClosedMs = 0L))
         BrandFake.choose(Choice.REAL)
-        assertFalse("the real Motorola again: never due", KeepAliveNotice.due(KeepAliveGuide.hasNotice(onMotorola()), paired = true, answeredAtMs = 0L, lastClosedMs = 0L, answeredClosedMs = 0L))
+        assertFalse("the real Motorola again: never due", KeepAliveNotice.due(KeepAliveGuide.hasSteps(onMotorola()), paired = true, answeredAtMs = 0L, lastClosedMs = 0L, answeredClosedMs = 0L))
     }
 
     @Test

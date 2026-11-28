@@ -3,6 +3,8 @@ package com.reau.app.ui
 import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -86,11 +88,24 @@ private val LockDetail = Marfim.copy(alpha = 0.40f)
 private val LockOutline = OuroSuave.copy(alpha = 0.15f)
 
 /**
+ * The thumb and its track are the one exception to "everything is dim" (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
+ * see where to drag, dragged beside the track five times and left by the power button). They have a colour and an alpha of their own, as strong as the screen gives:
+ * the thumb a full ivory disc, the track a full ivory outline twice as thick, its words nearly as strong. They are small, so the lit area stays small.
+ */
+internal val LockThumb = Marfim
+internal val LockTrack = Marfim.copy(alpha = 0.90f)
+internal val LockTrackText = Marfim.copy(alpha = 0.85f)
+private val TRACK_OUTLINE = 2.dp
+
+/**
  * The screen of the "Bloquear a tela" mode (0.3.95, in the style of the 0.4.0 prototype's lock screen): a small "REau", the time and the date, the seal "Projetando no
  * painel", a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the
  * round thumb. Absolute black ground ([LockBlack]), dim texts, no animation but the thumb's own. Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of
- * the track and let go, leaves the mode. The window's brightness goes to the minimum after [ScreenLockMode.DIM_AFTER_MS] ([ScreenLock.BrightnessRule]): a touch on the track
- * (anywhere along the strip the thumb runs on, and only there) brings it back at once, and it goes down again 5 s after the last touch on the track. It comes back to normal when this leaves the screen.
+ * the track and let go, leaves the mode. The window's brightness is the phone's own when the lock begins and goes to the minimum [ScreenLockMode.DIM_AFTER_MS] (30 s)
+ * later ([ScreenLock.BrightnessRule]): the screen lit again out of a pocket ([ScreenLockMode.litCount]) and a touch on the track (anywhere along the strip the thumb runs
+ * on, and only there) bring it back at once, for another 30 s. It comes back to normal when this leaves the screen. One small line says not to use the power button.
+ *
+ * While the pocket's plan B is in ([ScreenLockMode.pocketDark]) none of it is drawn: the screen is absolute black and every touch is swallowed, the track's too.
  */
 @Composable
 internal fun ScreenLockScreen(mode: ScreenLockMode) {
@@ -103,9 +118,20 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
         delay(rule.msUntilDim(SystemClock.elapsedRealtime()))
         mode.dim(true)
     }
+    // Lit again out of a pocket (the proximity uncovered, or the light back after the plan B): the phone's own brightness, and the 30 s begin again, each time.
+    val lit = mode.litCount
+    LaunchedEffect(lit) {
+        if (lit > 0) {
+            why = ScreenLockLog.BRIGHT_POCKET
+            rule.lit(SystemClock.elapsedRealtime())
+            touches++
+        }
+    }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
     REauTheme(dark = true) {
-        Surface(Modifier.fillMaxSize().swallowTouches(), color = LockBlack) {
+        // The pocket's plan B: absolute black, nothing drawn, and no touch reaches anything (not even the count of the touches).
+        if (mode.pocketDark) return@REauTheme PocketBlack()
+        Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {
             Column(
                 Modifier.fillMaxSize().padding(top = 40.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
@@ -121,6 +147,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                         stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = LockDetail,
                         textAlign = TextAlign.Center,
                     )
+                    LockHint()
                 }
                 // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
                 val bottom = maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)
@@ -144,6 +171,23 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
             }
         }
     }
+}
+
+/** The pocket's plan B on the screen: absolute black, nothing drawn, and every touch swallowed, with no one told of it. */
+@Composable
+private fun PocketBlack() {
+    Box(Modifier.fillMaxSize().background(LockBlack).swallowTouches {}.testTag("lock_pocket_dark"))
+}
+
+/** One small line, taking nothing away: the power button ends the lock (and on some phones is what lets the system close REau). */
+@Composable
+private fun LockHint() {
+    Text(
+        stringResource(R.string.lock_hint_power), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LockDetail,
+        textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+        // One line at the smallest size the app writes in: it may run wider than the card's column (into its margins), never onto a second line.
+        modifier = Modifier.wrapContentWidth(unbounded = true).testTag("lock_hint_power"),
+    )
 }
 
 /** The small "REau", the time, the date and the seal. */
@@ -227,10 +271,18 @@ private fun LockCard() {
 @Composable
 private fun panelText(p: Projection): String = stringResource(ScreenText.dash(p))
 
-/** A touch anywhere does nothing: it is taken here, so it never reaches the screens under this one. */
-private fun Modifier.swallowTouches(): Modifier = pointerInput(Unit) {
+/**
+ * A touch anywhere does nothing: it is taken here, so it never reaches the screens under this one. [onDown] is told each finger that goes down, wherever it lands
+ * (the track's own included, which this sees after it): the pocket's plan B counts a touched phone as one that is in a hand.
+ */
+private fun Modifier.swallowTouches(onDown: () -> Unit): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
-        while (true) awaitPointerEvent().changes.forEach { it.consume() }
+        while (true) {
+            awaitPointerEvent().changes.forEach {
+                if (it.pressed && !it.previousPressed) onDown()
+                it.consume()
+            }
+        }
     }
 }
 
@@ -255,12 +307,15 @@ private fun SlideTrack(
     val travel = (widthPx - thumbPx - 2 * padPx).coerceAtLeast(0f)
     Box(
         modifier.fillMaxWidth().height(THUMB + PAD * 2).systemGestureExclusion().clip(CircleShape)
-            .border(1.dp, LockOutline, CircleShape).onSizeChanged { widthPx = it.width.toFloat() }
+            .border(TRACK_OUTLINE, LockTrack, CircleShape).onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(travel) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     down.consume()
-                    val onThumb = ScreenLock.hitsThumb(down.position.x, down.position.y, padPx + thumbPx / 2, size.height / 2f, thumbPx / 2, padPx)
+                    // A little wider than the disc itself ([ScreenLock.THUMB_SLOP]): a gloved thumb that lands just beside it still takes it.
+                    val onThumb = ScreenLock.hitsThumb(
+                        down.position.x, down.position.y, padPx + thumbPx / 2, size.height / 2f, thumbPx / 2, padPx + thumbPx / 2 * ScreenLock.THUMB_SLOP,
+                    )
                     // Any touch that lands on the track, along its whole strip, brings the brightness back.
                     onTouch()
                     var dx = 0f
@@ -292,10 +347,10 @@ private fun SlideTrack(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.lock_slide), style = MaterialTheme.typography.bodyMedium, color = LockDetail)
+        Text(stringResource(R.string.lock_slide), style = MaterialTheme.typography.bodyMedium, color = LockTrackText)
         Box(
             Modifier.align(Alignment.CenterStart).offset { IntOffset((padPx + dragPx).roundToInt(), 0) }.size(THUMB).clip(CircleShape)
-                .background(LockLabel),
+                .background(LockThumb).testTag("lock_thumb"),
             contentAlignment = Alignment.Center,
         ) {
             MsIcon(R.drawable.ic_ms_chevron_right, 28.dp, LockBlack)

@@ -127,7 +127,7 @@ class KeepAliveNoticeIsWiredTest {
     @Test
     fun `the page shows the list and the advice only for the two families, and the Autostart button only for Xiaomi`() {
         val screen = source("ui/KeepAliveScreen.kt")
-        val ticks = screen.between("if (KeepAliveGuide.hasNotice(brand)) {", "keepalive_honest")
+        val ticks = screen.between("if (KeepAliveGuide.hasSteps(brand)) {", "keepalive_honest")
         assertTrue(ticks, "KeepAliveGuide.batteryAdvice(batteryExempt)" in ticks && "Checklist(brand, answers, onAnswer, shape)" in ticks)
         val button = screen.between("if (brand == KeepAliveGuide.Brand.XIAOMI) {", "keepalive_open_app_info")
         assertTrue(button, "CardAction(stringResource(R.string.keepalive_open_autostart), \"keepalive_open_autostart\", onOpenAutostart)" in button)
@@ -148,7 +148,7 @@ class KeepAliveNoticeIsWiredTest {
     fun `the service writes the rider's line at the start of each projection, inside a runCatching and only for the two families`() {
         val prepare = source("service/ProjectionService.kt").between("override fun prepare(): String? {", "marks.reset()")
         assertTrue(prepare, "runCatching {\n                val brand = com.reau.app.ui.KeepAliveGuide.current()" in prepare)
-        assertTrue(prepare, "com.reau.app.data.KeepAliveChecklist.logAtStart(this@ProjectionService, com.reau.app.ui.KeepAliveGuide.hasNotice(brand))" in prepare)
+        assertTrue(prepare, "com.reau.app.data.KeepAliveChecklist.logAtStart(this@ProjectionService, com.reau.app.ui.KeepAliveGuide.hasSteps(brand))" in prepare)
         assertTrue("after the settings line, so the reader finds both in the projection", prepare.indexOf("SettingsInUse.line(inUse)") < prepare.indexOf("KeepAliveChecklist.logAtStart"))
         val checklist = source("data/KeepAliveChecklist.kt")
         assertTrue(checklist.between("fun logAtStart(", "/** What is kept"), "if (!eligible) return" in checklist)

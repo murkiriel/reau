@@ -15,7 +15,11 @@ private class OwnFitKeys(
 
 /** Keeps [REauSettings] in the app's preferences. What is saved and what is loaded is always sanitized. */
 @Suppress("TooManyFunctions") // load, save and the small once-only conservative-video step; splitting them would only scatter the keys
-class SettingsStore(private val prefs: SharedPreferences) {
+class SettingsStore(
+    private val prefs: SharedPreferences,
+    /** Whether the phone is of the list of makers where REau's lock mode comes on from the factory ([com.reau.app.ui.KeepAliveGuide.lockListed]); a test passes its own. */
+    private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
+) {
 
     fun load(): REauSettings {
         conservativeVideoOnce()
@@ -62,15 +66,16 @@ class SettingsStore(private val prefs: SharedPreferences) {
     }
 
     /**
-     * The REau lock mode came on by default in 0.3.100, but every save of the settings writes every key, so a phone that opened the settings in
-     * 0.3.96 to 0.3.99 has `lock_mode_on=false` stored without ever choosing it and would stay off. The first run of 0.3.100 turns it on once on a
-     * phone that has settings stored; from then on the mark is stored with everything else ([save]) and the rider's choice, on or off, is kept.
-     * A new install (nothing stored) is left alone: the default is already on.
+     * The lock mode's default depends on the phone's maker since 0.4.1 ([REauSettings.lockModeDefault]: on for the makers of the list, off for the others). A phone
+     * that already made its choice keeps it: the mark below is stored since 0.3.100 with every save, so wherever it is the stored value is the rider's, on or off.
+     * A phone with settings stored and no mark never chose (every save writes every key, so a build before 0.3.100 left `lock_mode_on=false` there without asking, and
+     * one before the function left nothing): it gets the maker's default once, and the mark. A new install (nothing stored) reads the maker's default until its first
+     * save, which stores it with the mark.
      */
     private fun lockModeOnce() {
         if (prefs.contains(KEY_LOCK_MODE_0_3_100) || prefs.all.isEmpty()) return
         prefs.edit {
-            putBoolean(KEY_LOCK_MODE, true)
+            putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
         }
     }
@@ -285,7 +290,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
             webTouch = prefs.getBoolean(KEY_WEB_TOUCH, defaults.webTouch),
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
             announceMotorcycle = prefs.getBoolean(KEY_ANNOUNCE_MOTORCYCLE, defaults.announceMotorcycle),
-            lockMode = prefs.getBoolean(KEY_LOCK_MODE, defaults.lockMode),
+            lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
         ).sanitized()
     }

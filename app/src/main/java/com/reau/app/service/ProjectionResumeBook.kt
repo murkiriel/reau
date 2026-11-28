@@ -17,6 +17,7 @@ import androidx.core.content.edit
  * It also keeps that the low-battery notice was already given in this ride ([batteryTold]): the mark outlives a death by the system, so the projection resumed after it
  * does not tell the rider again (the owner asked for "once per trip", 26/11/2026); the Desligar erases it with the mark and a new Ligar starts without it.
  */
+@Suppress("TooManyFunctions") // one small function per fact of the mark; splitting them would only scatter the same keys
 internal class ProjectionResumeBook(private val prefs: SharedPreferences) {
     // When the mark's instant was last written by this process; the worker's beats read and write it.
     @Volatile private var lastBeatMs = 0L

@@ -80,6 +80,8 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     NowStrip()
+                    // The first setting of the screen since 0.4.1: REau's lock mode, an official feature now (it was the last, in red, in the test builds).
+                    ScreenKeepGroup(settings, change)
                     LanguageGroup(actions.onLanguage)
                     MapGroup(settings, change)
                     OnDashGroup(settings, change)
@@ -87,7 +89,6 @@ fun SettingsScreen(
                     VideoProfilesGroup(settings, change)
                     CardGroup(settings, change, actions.onPickCardImage)
                     AndroidAutoGroup(settings, change)
-                    ScreenKeepGroup(settings, change)
                     DebugGroup(settings, change, actions, say)
                     UpdateGroup(settings, change)
                 }

@@ -1,0 +1,197 @@
+package com.reau.app.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+import com.reau.app.settings.SettingsStore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/**
+ * The ONE notice of REau's lock mode (0.4.1, the owner's decisions of 28/11/2026), which takes the place of the notice of 0.4.0 for Xiaomi and realme phones: there
+ * are never two. It says how the lock mode works (tap Lock, pocket the phone and ride; drag to leave) and, on the phones whose makers close an app with the screen
+ * off (the list: [com.reau.app.ui.KeepAliveGuide.lockListed]), points to the maker's steps the app already has. Three cases ([Kind]), one at a time ([pick]):
+ *
+ * - [Kind.AUTO_ON], on any phone: the system closed REau during a projection with the screen off, so the lock mode was turned on by itself ([autoOn]); told once.
+ * - [Kind.HOW]: how it works, once. On a phone of the list the mode comes on from the factory and this is shown at the first opening; on any other phone it is
+ *   shown when the rider turns the switch on ([turnedOn]).
+ * - [Kind.SUGGEST], on a phone of the list whose rider turned the mode off: turning it on is recommended, with "Turn on now" and "Not now", at most
+ *   [MAX_SUGGESTIONS] times in all (a count kept on the phone, one per opening of the app at most), and never again once the mode is on.
+ *
+ * The rules are pure; what is kept ([Book]) is whether "how it works" was shown, the count of the suggestions, and what the automatic turning on did and was told.
+ */
+object LockModeNotice {
+    enum class Kind { HOW, SUGGEST, AUTO_ON }
+
+    /** The most times the suggestion to turn the mode on is shown, in all. */
+    const val MAX_SUGGESTIONS = 3
+
+    /** What [pick] reads: the phone is of the list, the switch as it is, and what the book keeps. */
+    data class Facts(val listed: Boolean, val lockMode: Boolean, val howShown: Boolean, val suggestions: Int, val autoOnPending: Boolean)
+
+    /** The notice to show when the app opens, or none. */
+    fun pick(f: Facts): Kind? = when {
+        f.autoOnPending -> Kind.AUTO_ON
+        f.listed && f.lockMode && !f.howShown -> Kind.HOW
+        f.listed && !f.lockMode && f.suggestions < MAX_SUGGESTIONS -> Kind.SUGGEST
+        else -> null
+    }
+
+    /** The rider turned the switch on in the settings: how it works, if it was never shown (on any phone). */
+    fun turnedOn(howShown: Boolean): Kind? = if (howShown) null else Kind.HOW
+
+    /**
+     * Whether a past [exit] turns the lock mode on by itself: the switch is off ([lockMode]), the rider did not turn it off after an earlier automatic turning on
+     * ([declined]), the exit is newer than the last one looked at ([handledUpTo]), the system ended the process during a projection (not a crash, not the rider:
+     * [SystemClosedRide.decide]) and, by what the process said of itself as it died ([ProcessStateSummary.facts]), the projection was on and the screen was off.
+     * An exit with no summary (another build's) says nothing of the screen, and turns nothing on.
+     */
+    fun autoOnFor(exit: PastExit, lockMode: Boolean, declined: Boolean, handledUpTo: Long, nowMs: Long): Boolean {
+        if (lockMode || declined || exit.timestampMs <= handledUpTo) return false
+        if (!SystemClosedRide.decide(exit.reason, exit.importance, exit.description, exit.timestampMs, nowMs)) return false
+        val facts = ProcessStateSummary.facts(exit.stateSummary) ?: return false
+        return facts.projecting && facts.screenOff
+    }
+
+    /** The ride log's line of the automatic turning on, with Android's reason of the exit. */
+    fun autoOnLine(reason: Int): String = "lock mode auto-on after system kill (${ExitReasons.reasonName(reason)})"
+
+    /** The ride log's line when the rider turns the mode off after it was turned on by itself. */
+    const val DECLINED_LINE = "lock mode turned off by the rider after the auto-on: it will not be turned on by itself again"
+
+    // -- what the screen reads -----------------------------------------------------------------------------------------------------------
+
+    private val now = MutableStateFlow<Kind?>(null)
+
+    /** The notice the app shows now, or null. */
+    val pending: StateFlow<Kind?> get() = now
+
+    private val touched = MutableStateFlow(0)
+
+    /** Counts the times the settings were changed here, behind the screen's back (the automatic turning on): the screen reads the settings again at each. */
+    val settingsTouched: StateFlow<Int> get() = touched
+
+    @Volatile private var openedInThisProcess = false
+
+    /**
+     * The app opened (once for a process): the notice due, if any, goes to [pending]; a suggestion is counted as shown here. [listed] and [lockMode] as they are now.
+     */
+    fun opened(context: Context, listed: Boolean, lockMode: Boolean) {
+        if (openedInThisProcess) return
+        openedInThisProcess = true
+        val book = Book.open(context)
+        val kind = pick(Facts(listed, lockMode, book.howShown(), book.suggestions(), book.autoOnPending())) ?: return
+        if (kind == Kind.SUGGEST) book.suggested()
+        now.value = kind
+        val count = if (kind == Kind.SUGGEST) " (${book.suggestions()} of $MAX_SUGGESTIONS)" else ""
+        runCatching { RideDiagnostics.log("ui", "lock mode notice shown: ${kind.name.lowercase()}$count") }
+    }
+
+    /**
+     * The rider answered the notice [kind]: it goes, and "how it works" counts as shown (every kind says it). [turnOn]: "Turn on now" of the suggestion, which the
+     * caller then does in the settings; it is kept before that, so the switch going on does not show the same words again.
+     */
+    fun answered(context: Context, kind: Kind, turnOn: Boolean = false) {
+        val book = Book.open(context)
+        if (kind != Kind.SUGGEST || turnOn) book.howWasShown()
+        if (kind == Kind.AUTO_ON) book.autoOnTold()
+        now.value = null
+        val how = if (kind != Kind.SUGGEST) "" else if (turnOn) " (turn on now)" else " (not now)"
+        runCatching { RideDiagnostics.log("ui", "lock mode notice answered: ${kind.name.lowercase()}$how") }
+    }
+
+    /**
+     * The rider changed the switch in the settings, from [before] to [after]. Turned on: how it works, once ([turnedOn]). Turned off after the mode was turned on by
+     * itself: kept, so it is never turned on by itself again ([DECLINED_LINE]), and a notice of it still waiting goes.
+     */
+    fun switched(context: Context, before: Boolean, after: Boolean) {
+        if (before == after) return
+        val book = Book.open(context)
+        if (after) {
+            turnedOn(book.howShown())?.let { now.value = it }
+            if (now.value == Kind.SUGGEST) now.value = null
+        } else if (book.autoOnAt() > 0L && !book.declined()) {
+            book.decline()
+            if (now.value == Kind.AUTO_ON) now.value = null
+            runCatching { RideDiagnostics.log("ui", DECLINED_LINE) }
+        }
+    }
+
+    /**
+     * Looks at the past [exits] (the exit history, read at every opening of the app and at every start of a projection, a resume's included): the newest one that
+     * [autoOnFor] takes turns the lock mode on in the settings, is kept and written in the ride log, and its notice waits in [pending]. Every exit seen is marked as
+     * looked at, so none is judged twice. True when the mode was turned on.
+     */
+    @Suppress("ReturnCount") // nothing new to look at first, then no exit that asks for it, each its own early answer
+    fun autoOn(context: Context, exits: List<PastExit>, nowMs: Long): Boolean {
+        val book = Book.open(context)
+        val handled = book.handledUpTo()
+        val newest = exits.maxOfOrNull { it.timestampMs }?.takeIf { it > handled } ?: return false
+        val store = SettingsStore.open(context)
+        val settings = store.load()
+        val exit = exits.filter { autoOnFor(it, settings.lockMode, book.declined(), handled, nowMs) }.maxByOrNull { it.timestampMs }
+        book.handled(newest)
+        if (exit == null) return false
+        store.save(settings.copy(lockMode = true))
+        book.autoOnAt(exit.timestampMs)
+        now.value = Kind.AUTO_ON
+        touched.value += 1
+        runCatching { RideDiagnostics.log("ui", autoOnLine(exit.reason)) }
+        return true
+    }
+
+    /** For the tests: nothing shown, as in a new process. */
+    internal fun testOnlyReset() {
+        now.value = null
+        openedInThisProcess = false
+    }
+
+    /** What is kept on the phone. */
+    @Suppress("TooManyFunctions") // one small function per fact kept; splitting them would only scatter the same keys
+    internal class Book(private val prefs: SharedPreferences) {
+        fun howShown(): Boolean = prefs.getBoolean(HOW, false)
+
+        fun howWasShown() = prefs.edit { putBoolean(HOW, true) }
+
+        fun suggestions(): Int = prefs.getInt(SUGGESTED, 0)
+
+        fun suggested() = prefs.edit { putInt(SUGGESTED, suggestions() + 1) }
+
+        /** The time of the exit that turned the mode on by itself (0: it never was). */
+        fun autoOnAt(): Long = prefs.getLong(AUTO_AT, 0L)
+
+        fun autoOnPending(): Boolean = prefs.getBoolean(AUTO_PENDING, false)
+
+        /** `commit`: it is written as a process starts after a death by the system, and the system may end this one too within seconds. */
+        fun autoOnAt(exitMs: Long) = prefs.edit(commit = true) {
+            putLong(AUTO_AT, exitMs)
+            putBoolean(AUTO_PENDING, true)
+        }
+
+        fun autoOnTold() = prefs.edit { putBoolean(AUTO_PENDING, false) }
+
+        fun declined(): Boolean = prefs.getBoolean(DECLINED, false)
+
+        fun decline() = prefs.edit(commit = true) {
+            putBoolean(DECLINED, true)
+            putBoolean(AUTO_PENDING, false)
+        }
+
+        /** The time of the newest exit already looked at. */
+        fun handledUpTo(): Long = prefs.getLong(HANDLED, 0L)
+
+        fun handled(exitMs: Long) = prefs.edit(commit = true) { putLong(HANDLED, exitMs) }
+
+        companion object {
+            private const val NAME = "reau_lock_notice"
+            private const val HOW = "how_shown"
+            private const val SUGGESTED = "suggested"
+            private const val AUTO_AT = "auto_on_at"
+            private const val AUTO_PENDING = "auto_on_pending"
+            private const val DECLINED = "auto_on_declined"
+            private const val HANDLED = "exits_handled_up_to"
+
+            fun open(context: Context) = Book((context.applicationContext ?: context).getSharedPreferences(NAME, Context.MODE_PRIVATE))
+        }
+    }
+}

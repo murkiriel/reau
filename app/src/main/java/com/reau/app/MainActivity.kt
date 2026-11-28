@@ -243,6 +243,11 @@ class MainActivity : ComponentActivity() {
         // file (SystemClosedRide.lastNotedAt), so it goes in the same IO coroutine, after the load: on the main thread it would take the disk back (review of 26/11/2026, C4).
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching { com.reau.app.data.SystemClosedRide.load(applicationContext) }
+            // The one notice of REau's lock mode, due or not as the app opens (once for a process): how it works on a phone of the makers' list, or the suggestion to turn it on.
+            runCatching {
+                val lockModeOn = SettingsStore.open(applicationContext).load().lockMode
+                com.reau.app.data.LockModeNotice.opened(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockModeOn)
+            }
             runCatching { com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible) }
         }
         setContent {
@@ -280,6 +285,12 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
 
             val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+            // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
+            // so the screen shows the switch on and a later save does not write it off again.
+            FollowLockAutoOn {
+                settings = store.load()
+                idleWatch.setSwitch(settings.lockMode)
+            }
             val reload = { settings = store.load(); pairing = pairingStore.toUi() }
             // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
             androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settings = store.load() }
@@ -293,6 +304,8 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
                 com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
             ) {
+            // The one notice of REau's lock mode, over whatever screen is open (never before the terms are accepted).
+            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
@@ -476,6 +489,34 @@ class MainActivity : ComponentActivity() {
         onLockScreen = { lockMode.enter() },
     )
 
+    /** Runs [reload] each time the lock mode was turned on behind the screen ([com.reau.app.data.LockModeNotice.settingsTouched]): the settings are read again. */
+    @androidx.compose.runtime.Composable
+    private fun FollowLockAutoOn(reload: () -> Unit) {
+        val touched by com.reau.app.data.LockModeNotice.settingsTouched.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }
+    }
+
+    /** The one notice of REau's lock mode as a dialog, when one is due and the terms are accepted ([shown]); [turnOn] and [openSteps] are what its buttons ask for. */
+    @androidx.compose.runtime.Composable
+    private fun LockNoticeHost(shown: Boolean, turnOn: () -> Unit, openSteps: () -> Unit) {
+        val kind = com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle().value?.takeIf { shown } ?: return
+        val listed = com.reau.app.ui.KeepAliveGuide.lockListed()
+        com.reau.app.ui.LockModeNoticeDialog(kind, listed) { action -> lockNoticeAnswered(kind, action, turnOn, openSteps) }
+    }
+
+    /**
+     * The rider answered the lock mode's notice [kind] with [action]: kept first ([com.reau.app.data.LockModeNotice.answered]), so that the switch going on by "Turn on
+     * now" ([turnOn]) does not show the same words again, and the maker's steps opened when asked ([openSteps]).
+     */
+    private fun lockNoticeAnswered(
+        kind: com.reau.app.data.LockModeNotice.Kind, action: com.reau.app.ui.LockModeNoticeLook.Action, turnOn: () -> Unit, openSteps: () -> Unit,
+    ) {
+        val on = action == com.reau.app.ui.LockModeNoticeLook.Action.TURN_ON
+        com.reau.app.data.LockModeNotice.answered(this, kind, turnOn = on)
+        if (on) turnOn()
+        if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()
+    }
+
     /** What follows a change in the settings: the log, the Wi-Fi suggestion, a running refit. */
     @Suppress("CyclomaticComplexMethod") // one branch per field or case of the format it reads or writes
     private fun settingsChanged(before: REauSettings, after: REauSettings) {
@@ -497,6 +538,8 @@ class MainActivity : ComponentActivity() {
             // "Modo de bloqueio do REau": a running projection takes the switch at once.
             after.lockMode != before.lockMode
         idleWatch.setSwitch(after.lockMode)
+        // The lock mode's notice follows the switch: how it works the first time it is turned on, and a turning off after the automatic turning on is kept.
+        runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode) }
         if (after.useLocation != before.useLocation) {
             // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it.
             learnSunPlace(this, then = { if (refit) ProjectionService.refit(this) })

@@ -12,6 +12,8 @@ import com.reau.app.data.KeepAliveChecklist.Item
  * Since 26/11/2026 (A3 of the Xiaomi and realme plan) the page also has what the rider says he did ([items]) and, on Xiaomi, a button to the Autostart screen
  * ([KeepAliveOpen]: the components of the maker are there, kept out of this file).
  */
+// One small question per fact of a family (its steps, its ticks, its page, the lock mode's list): splitting them would only scatter the same table.
+@Suppress("TooManyFunctions")
 object KeepAliveGuide {
     /**
      * The families of makers REau knows by name; any other maker (Samsung, Google, Motorola...) is [OTHER]. [XIAOMI] and [OPPO] have steps of their own; [VIVO] (vivo and
@@ -39,8 +41,22 @@ object KeepAliveGuide {
         }
     }
 
-    /** Whether the maker's family has a notice of its own before the first ride (the two with steps of their own; any other phone is left as it was). */
-    fun hasNotice(brand: Brand): Boolean = brand == Brand.XIAOMI || brand == Brand.OPPO
+    /**
+     * Whether the family has a notice of its own on the main screen before the first ride: NONE since 0.4.1. The one notice of 0.4.0 for Xiaomi and realme phones was
+     * replaced by the lock mode's ([com.reau.app.data.LockModeNotice]), which says how the mode works and leads to these same steps; two notices never show.
+     */
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant") // kept as the one question the card's rule asks, so the card and its tests stay as they were
+    fun hasNotice(brand: Brand): Boolean = false
+
+    /** Whether the family has steps and ticks of its own on the page (the two the page was written for; any other gets the general steps and no ticks). */
+    fun hasSteps(brand: Brand): Boolean = brand == Brand.XIAOMI || brand == Brand.OPPO
+
+    /**
+     * Whether the phone is of the list of makers whose system closes an app with the screen off during a ride (the owner's list of 28/11/2026: Xiaomi, Redmi, POCO,
+     * realme, OPPO, OnePlus, vivo, iQOO, Huawei and Honor; Samsung is not in it): there REau's lock mode comes ON from the factory, and its notice shows at the first
+     * opening. Read from the maker and the brand, whatever the case, the debug build's faked brand exactly as a real one ([current]).
+     */
+    fun lockListed(brand: Brand = current()): Boolean = brand != Brand.OTHER
 
     /** What the rider may tick for the family, in the order of the steps; empty for another maker (it has no list). */
     fun items(brand: Brand): List<Item> = when (brand) {

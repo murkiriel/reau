@@ -1758,11 +1758,7 @@ class DashSession(
                     // The Wi-Fi itself was lost a moment ago (the manager said so): the silence is the Wi-Fi's loss, told as that and not counted as a watchdog.
                     val wifiLostAgoMs = DashHeard.wifiLostAgoMs(MonotonicClock.nowMs())
                     Log.w(TAG, "RX watchdog: no dash packets for ${silent}s — link lost")
-                    if (silenceIsTheWatchdogs(wifiLostAgoMs)) {
-                        com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
-                    } else {
-                        com.reau.app.data.RideDiagnostics.warn("link", wifiLossSilenceLine(silent, wifiLostAgoMs ?: 0L))
-                    }
+                    logSilence(silent, wifiLostAgoMs)
                     // The flight recorder first: a silence's detail is the black box's, and the fine tail then stays out of it ([DashHeard.claimDetail]).
                     logBlackBox("the RX watchdog fired", silent)
                     logLinkAtFailure()
@@ -1806,6 +1802,15 @@ class DashSession(
                 }
                 delay((timing.watchdogTickMs - slid).coerceAtLeast(1L))
             }
+        }
+    }
+
+    /** The line of a silence past the RX watchdog's limit: the watchdog's own, or, with the Wi-Fi lost before it, the Wi-Fi's loss ([silenceIsTheWatchdogs]). */
+    private fun logSilence(silent: Long, wifiLostAgoMs: Long?) {
+        if (silenceIsTheWatchdogs(wifiLostAgoMs)) {
+            com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
+        } else {
+            com.reau.app.data.RideDiagnostics.warn("link", wifiLossSilenceLine(silent, wifiLostAgoMs ?: 0L))
         }
     }
 
@@ -2150,7 +2155,8 @@ class DashSession(
         /** The ride log's line for a silence that came after the Wi-Fi was lost: what it is, and that it is not counted. */
         internal fun wifiLossSilenceLine(silentS: Long, wifiLostAgoMs: Long): String =
             String.format(
-                java.util.Locale.US, "dash silent %ds after the Wi-Fi of the dash was lost %.1f s before: the Wi-Fi's loss, not an RX watchdog (not counted in watchdogs=)",
+                java.util.Locale.US,
+                "dash silent %ds after the Wi-Fi of the dash was lost %.1f s before: the Wi-Fi's loss, not an RX watchdog (not counted in watchdogs=)",
                 silentS, wifiLostAgoMs / 1_000.0,
             )
 
@@ -2164,7 +2170,8 @@ class DashSession(
         internal const val REOPENED_LINE = "projection reopened by new guidance: 05 56 55, the route card and the video (a keyframe first) go again"
 
         /** The ride log's line of a link that comes up with the projection stopped. */
-        internal const val PAUSED_LINK_LINE = "new link with the projection stopped by the rider's exit: 06 05 AA and 05 56 AA said again, no navigation entry until a new guidance"
+        internal const val PAUSED_LINK_LINE =
+            "new link with the projection stopped by the rider's exit: 06 05 AA and 05 56 AA said again, no navigation entry until a new guidance"
 
         internal fun rxSilenceFails(
             state: DashState,

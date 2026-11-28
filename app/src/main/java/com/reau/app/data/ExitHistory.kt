@@ -35,6 +35,8 @@ object ExitHistory {
         }) { RideDiagnostics.log("exit", it) }
         // The system closing REau in the middle of a ride (a maker's battery manager): the main screen tells the rider, once ([SystemClosedRide]).
         runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis()) }
+        // The same death with the screen off turns REau's lock mode on by itself, on any phone, and the rider is told once ([LockModeNotice.autoOn]).
+        runCatching { LockModeNotice.autoOn(context, byExit.keys.toList(), System.currentTimeMillis()) }
     }
 
     /**

@@ -65,7 +65,7 @@ class SettingsScreenNowTest {
         Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
-        Row("lock_mode", "Modo de bloqueio do REau (teste)", "REau lock mode (test)"),
+        Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),
     )
 
     /** The rows that wait for the next start, are fixed, or are not settings at all (their buttons): no chip. */

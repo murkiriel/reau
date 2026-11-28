@@ -53,8 +53,15 @@ internal object ScreenLock {
         hypot(x - centerX, y - centerY) <= radiusPx + slopPx
 
     /**
-     * The brightness of the lock screen: down to the minimum [dimAfterMs] after the screen began and after the last touch ON THE TRACK (the narrow strip the thumb runs on,
-     * anywhere along it). A touch outside the track does not bring it back (the screen swallows those touches, they say nothing). Times are of one clock, in ms.
+     * How much wider than the thumb's own circle the touch that takes it may land, as a share of its radius (0.4.1): a rider with a glove, in the sun, missed the thumb
+     * and dragged beside it. Half a radius more all around; the rule that only the track answers a touch is as it was (the thumb is on it).
+     */
+    const val THUMB_SLOP = 0.5f
+
+    /**
+     * The brightness of the lock screen (0.4.1): the phone's own when the lock begins, the minimum (1 %) [dimAfterMs] later, and the phone's own again, for another
+     * [dimAfterMs], each time the screen is lit again out of a pocket ([lit]) and at each touch ON THE TRACK (the narrow strip the thumb runs on, anywhere along it). A touch
+     * outside the track does not bring it back (the screen swallows those touches, they say nothing). Times are of one clock, in ms, handed in.
      */
     class BrightnessRule(private val dimAfterMs: Long, startMs: Long) {
         companion object {
@@ -78,6 +85,14 @@ internal object ScreenLock {
             if (nowMs - brightSince < MOVE_REFRESH_MS) return false
             brightSince = nowMs
             return true
+        }
+
+        /**
+         * The screen was lit again at [nowMs] out of a pocket (the proximity sensor uncovered, or the light back): the phone's own brightness, and the count to the minimum
+         * begins again, each time.
+         */
+        fun lit(nowMs: Long) {
+            brightSince = nowMs
         }
 
         /** Whether the brightness is at the minimum at [nowMs]. */

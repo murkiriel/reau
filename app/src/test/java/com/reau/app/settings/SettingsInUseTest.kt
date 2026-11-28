@@ -33,7 +33,7 @@ class SettingsInUseTest {
                 "answerCalls=true phoneTouch=true dashMusic=true dashCaller=true aaNewProtocol=true " +
                 "gemini=true actionEcho=true joystickLegend=false volumeCard=true callCard=true clearAaFocus=true dashMask=true spokenAlerts=false " +
                 "statsOverlay=false buttonOverlay=false fpsTestCard=false fpsTestCardFps=6 dashPhoneStatus=true dashAlbumArt=true maneuverRing=false dashWeather=true infoRing=true infoRingData=2047 infoRingCarousel=true infoRingSeconds=7 infoRingInPlace=false infoTitle=true webView=false webTouch=false webAudio=PHONE " +
-                "videoFrame=528x304 announceMotorcycle=true lockMode=true",
+                "videoFrame=528x304 announceMotorcycle=true lockMode=false",
             SettingsInUse.line(REauSettings()),
         )
     }

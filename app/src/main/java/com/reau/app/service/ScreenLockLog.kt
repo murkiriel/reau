@@ -6,6 +6,7 @@ package com.reau.app.service
  * pressed in vain, REau losing the focus or the front, the proximity sensor, and the summary at the way out. States, numbers and times only. The state lines (the lock screen, the
  * display, the snapshot) are [LockLog]'s.
  */
+@Suppress("TooManyFunctions") // one small function per line of the log; splitting them would only scatter the same thing
 internal object ScreenLockLog {
     /** At most one line of a kind (a touch on the track, Back) in this long; the line says how many there were so far, and the summary says the total. */
     const val GROUP_MS = 2_000L
@@ -100,6 +101,41 @@ internal object ScreenLockLog {
 
     /** The sensor listener was registered (said once per registration): `sensor proximity registered max=5.0`. */
     fun sensorRegisteredLine(maxRange: Float) = "sensor proximity registered max=$maxRange"
+
+    /**
+     * What a sensor says of itself, written when it is registered (28/11/2026): whether a phone's proximity sensor is a real one or one made up from other readings
+     * shows in its name, its vendor and its type's own name, so each rider's log says which his phone has. Nothing of the phone or the rider is in it.
+     */
+    data class SensorInfo(
+        val name: String, val vendor: String, val type: Int, val typeName: String, val maximumRange: Float, val wakeUp: Boolean, val reportingMode: Int,
+    ) {
+        companion object {
+            fun of(sensor: android.hardware.Sensor) = SensorInfo(
+                sensor.name.orEmpty(), sensor.vendor.orEmpty(), sensor.type, sensor.stringType.orEmpty(), sensor.maximumRange,
+                sensor.isWakeUpSensor, sensor.reportingMode,
+            )
+        }
+    }
+
+    /** `Sensor.REPORTING_MODE_*` as a word. */
+    fun reportingName(mode: Int): String = when (mode) {
+        0 -> "continuous"
+        1 -> "on-change"
+        2 -> "one-shot"
+        3 -> "special-trigger"
+        else -> "mode$mode"
+    }
+
+    /** The line of a sensor's own description: `sensor proximity info: name='…' vendor='…' type=8 (android.sensor.proximity) maximumRange=5.0 isWakeUpSensor=true reportingMode=on-change`. */
+    fun sensorInfoLine(kind: String, info: SensorInfo): String =
+        "sensor $kind info: name='${info.name}' vendor='${info.vendor}' type=${info.type} (${info.typeName}) maximumRange=${info.maximumRange} " +
+            "isWakeUpSensor=${info.wakeUp} reportingMode=${reportingName(info.reportingMode)}"
+
+    /** What brought the brightness back when the screen was lit again out of a pocket (the proximity uncovered, or the light back). */
+    const val BRIGHT_POCKET = "pocket"
+
+    /** What took the brightness down when the pocket's plan B went in. */
+    const val DIM_POCKET = "pocket-dark"
 
     /** The numbers of one lock mode, for the line it leaves with. Times in milliseconds are said in whole seconds. */
     data class Summary(

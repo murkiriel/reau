@@ -1,0 +1,227 @@
+package com.reau.app.service
+
+import com.reau.app.data.LockModeNotice.Kind
+import com.reau.app.ui.LockModeNoticeLook
+import com.reau.app.ui.LockModeNoticeLook.Action
+import com.reau.app.ui.ScreenLockMode
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * REau's lock screen as an official feature (0.4.1): the brightness (the phone's own at the lock, 1 % after 30 s, the phone's own again each time the screen is lit
+ * out of a pocket), the thumb and the track that are always seen, the short line about the power button, the black screen of the pocket's plan B, what each sensor
+ * says of itself in the log, and the words and buttons of the one notice.
+ */
+class LockScreenOfficialTest {
+    private val main = "src/main/java/com/reau/app/"
+    private fun source(path: String) = File(main + path).readText()
+    private fun String.between(a: String, b: String): String {
+        assertTrue("the anchor is gone: $a", contains(a))
+        return substringAfter(a).substringBefore(b)
+    }
+
+    private fun string(folder: String, name: String) =
+        Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())?.groupValues?.get(1)
+            ?: error("$folder has no $name")
+
+    // -- the brightness -------------------------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `at the lock the brightness is the phone's own, and it is at the minimum 30 seconds later, not one before`() {
+        val locked = 1_000_000L
+        val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, locked)
+        assertFalse("0 s", rule.dimmed(locked))
+        assertFalse("29 s", rule.dimmed(locked + 29_000))
+        assertFalse("29.999 s", rule.dimmed(locked + 29_999))
+        assertTrue("30 s", rule.dimmed(locked + 30_000))
+        assertTrue(rule.dimmed(locked + 600_000))
+        assertEquals(30_000L, rule.msUntilDim(locked))
+        assertEquals(1_000L, rule.msUntilDim(locked + 29_000))
+        assertEquals(0L, rule.msUntilDim(locked + 45_000))
+        assertEquals("the time has a name", 30_000L, ScreenLockMode.DIM_AFTER_MS)
+    }
+
+    @Test
+    fun `taken out of the pocket the brightness is the phone's own again and the 30 seconds begin again, each time`() {
+        val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, 0)
+        assertTrue(rule.dimmed(100_000))
+        rule.lit(100_000)
+        assertFalse("at the moment the screen is lit", rule.dimmed(100_000))
+        assertFalse(rule.dimmed(129_000))
+        assertTrue(rule.dimmed(130_000))
+        rule.lit(500_000)
+        assertFalse("the second time too", rule.dimmed(529_999))
+        assertTrue(rule.dimmed(530_000))
+        assertEquals(30_000L, rule.msUntilDim(500_000))
+    }
+
+    @Test
+    fun `the screen gives the brightness back when the mode says the screen was lit, and the mode says it for the proximity and for the light`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        val lit = screen.between("val lit = mode.litCount", "DisposableEffect(Unit)")
+        assertTrue(lit, "LaunchedEffect(lit) {" in lit && "rule.lit(SystemClock.elapsedRealtime())" in lit && "touches++" in lit && "ScreenLockLog.BRIGHT_POCKET" in lit)
+        val window = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
+        val order = listOf("mode.dim(false, why)", "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))", "mode.dim(true)").map { window.indexOf(it) }
+        assertTrue("the phone's own brightness first, the minimum after the wait: $order", order.all { it >= 0 } && order == order.sorted())
+        assertTrue("the rule counts from the lock, with the named time", "ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime())" in screen)
+        val mode = source("ui/ScreenLockMode.kt")
+        assertTrue("the display on again after the proximity had it off", "if (displayOff) litCount++" in mode.between("if (change.off) {", "proximityEdge.on()?.let(::log)"))
+        assertTrue("the light back after the plan B", "is com.reau.app.service.PocketDark.Change.Light -> litCount++" in mode)
+        assertTrue("the minimum is 1 %", "private const val DIMMEST = 0.01f" in mode)
+        val dim = mode.between("fun dim(on: Boolean, reason: String? = null) {", "\n    }\n")
+        assertTrue("the phone's own brightness is no override of the window's", "if (on) DIMMEST else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE" in dim)
+    }
+
+    // -- the thumb, the track and the short line --------------------------------------------------------------------------------------------
+
+    @Test
+    fun `the thumb and its track have a colour of their own, as strong as the screen gives, and the touch that takes the thumb may land a little beside it`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue(screen, "internal val LockThumb = Marfim\n" in screen)
+        assertTrue(screen, "internal val LockTrack = Marfim.copy(alpha = 0.90f)" in screen && "internal val LockTrackText = Marfim.copy(alpha = 0.85f)" in screen)
+        val track = screen.between("private fun SlideTrack(", "private val THUMB = 56.dp")
+        assertTrue(track, ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track && ".background(LockThumb)" in track && "color = LockTrackText" in track)
+        assertFalse("none of the dim colours is left on them", "LockOutline, CircleShape" in track || ".background(LockLabel)" in track)
+        assertTrue(track, "padPx + thumbPx / 2 * ScreenLock.THUMB_SLOP" in track)
+        assertEquals(0.5f, ScreenLock.THUMB_SLOP, 0f)
+        // A thumb of 28 px of radius at (32, 32): with the slop of half a radius and the pad, a touch 45 px from its centre takes it, one 47 px away does not.
+        val slop = 4f + 28f * ScreenLock.THUMB_SLOP
+        assertTrue(ScreenLock.hitsThumb(77f, 32f, 32f, 32f, 28f, slop))
+        assertFalse(ScreenLock.hitsThumb(79f, 32f, 32f, 32f, 28f, slop))
+        assertFalse("without it, the same touch misses", ScreenLock.hitsThumb(77f, 32f, 32f, 32f, 28f, 4f))
+        // Only the track answers a touch: the screen around it swallows them all, as before.
+        assertTrue("Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack)" in screen)
+    }
+
+    @Test
+    fun `one small line says not to use the power button, in the four languages, and takes nothing away`() {
+        assertEquals("Não use o botão de bloqueio. Guarde no bolso e pilote.", string("values-pt", "lock_hint_power"))
+        assertEquals("Don’t use the power button. Pocket it and ride.", string("values", "lock_hint_power"))
+        assertEquals("No uses el botón de bloqueo. Guárdalo y conduce.", string("values-es", "lock_hint_power"))
+        assertTrue(string("values-hi", "lock_hint_power").let { it.isNotBlank() && it.length <= 60 && it != string("values", "lock_hint_power") })
+        val screen = source("ui/ScreenLockScreen.kt")
+        val line = screen.between("stringResource(R.string.lock_hint_power)", "modifier = Modifier.testTag(\"lock_hint_power\")")
+        assertTrue(line, "maxLines = 1" in line && "softWrap = false" in line && "fontSize = 12.sp" in line)
+        for (kept in listOf("LockHeader()", "LockCard()", "R.string.lock_stop_first", "LockHint()", "SlideTrack(")) assertTrue(kept, kept in screen)
+    }
+
+    // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `while the plan B is in the screen is absolute black with nothing drawn, and no touch reaches the track or the count of touches`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue("before anything of the screen is drawn", screen.indexOf("if (mode.pocketDark) return@REauTheme PocketBlack()") in 0 until screen.indexOf("Surface(Modifier.fillMaxSize()"))
+        val dark = screen.between("private fun PocketBlack() {", "\n}\n")
+        assertTrue(dark, "Box(Modifier.fillMaxSize().background(LockBlack).swallowTouches {}" in dark && "Text(" !in dark)
+        assertTrue("internal val LockBlack = Color(0xFF000000)" in screen)
+        val mode = source("ui/ScreenLockMode.kt")
+        val touched = mode.between("fun touched() {", "\n    }\n")
+        assertTrue(touched, "if (!active || pocketDark) return" in touched && "pocket.touch(SystemClock.elapsedRealtime())" in touched)
+        val changed = mode.between("private fun pocketChanged(", "\n    }\n")
+        assertTrue(changed, "is com.reau.app.service.PocketDark.Change.In -> dim(true, ScreenLockLog.DIM_POCKET)" in changed)
+        assertTrue("each change goes to the ride log", "log(change.line)" in changed)
+        assertTrue("the sensor only speaks when the light changes, so the look is asked for", "pocket.msUntilLook(SystemClock.elapsedRealtime())?.let { main.postDelayed(pocketLook" in changed)
+    }
+
+    @Test
+    fun `the light is heard only with the lock screen in front, the power button holds the plan B off, and the proximity is read with it`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        assertTrue("light.onLux = { lux -> pocketChanged(pocket.light(lux, SystemClock.elapsedRealtime(), ProximityLock.near)) }" in mode)
+        assertTrue(mode.between("fun enter(entry: ScreenLock.Entry", "fun resumed()").contains("if (front()) light.start()"))
+        assertTrue(mode.between("fun resumed() {", "private fun pocketChanged(").contains("if (active) light.start()"))
+        assertTrue(mode.between("fun paused() {", "private fun front()").contains("pocketOver()"))
+        val exit = mode.between("fun exit(reason: ScreenLock.Exit) {", "proximityEdge.on()")
+        assertTrue(exit, "if (reason == ScreenLock.Exit.SCREENOFF) log(pocket.powerButton(SystemClock.elapsedRealtime()).line)" in exit)
+        assertTrue(exit, exit.indexOf("pocket.powerButton(") < exit.indexOf("pocketOver()"))
+        val over = mode.between("private fun pocketOver() {", "\n    }\n")
+        assertTrue(over, "light.stop()" in over && "pocket.ended()" in over && "pocketDark = false" in over)
+    }
+
+    // -- what the sensors say of themselves ----------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `each sensor is described in the log when it is registered, so a made-up proximity sensor shows`() {
+        val info = ScreenLockLog.SensorInfo("Elliptic Proximity (virtual)", "Elliptic Labs", 8, "android.sensor.proximity", 5.0f, wakeUp = true, reportingMode = 1)
+        assertEquals(
+            "sensor proximity info: name='Elliptic Proximity (virtual)' vendor='Elliptic Labs' type=8 (android.sensor.proximity) maximumRange=5.0 " +
+                "isWakeUpSensor=true reportingMode=on-change",
+            ScreenLockLog.sensorInfoLine("proximity", info),
+        )
+        val light = ScreenLockLog.SensorInfo("tcs3701 Ambient Light", "ams", 5, "android.sensor.light", 65_535f, wakeUp = false, reportingMode = 0)
+        assertTrue(ScreenLockLog.sensorInfoLine("light", light).startsWith("sensor light info: name='tcs3701 Ambient Light' vendor='ams' type=5 (android.sensor.light)"))
+        assertTrue(ScreenLockLog.sensorInfoLine("light", light).endsWith("isWakeUpSensor=false reportingMode=continuous"))
+        assertEquals(listOf("continuous", "on-change", "one-shot", "special-trigger", "mode9"), listOf(0, 1, 2, 3, 9).map(ScreenLockLog::reportingName))
+        assertTrue("log(ScreenLockLog.sensorInfoLine(\"proximity\", ScreenLockLog.SensorInfo.of(sensor)))" in source("ui/ProximityHold.kt"))
+        assertTrue("log(ScreenLockLog.sensorInfoLine(\"light\", ScreenLockLog.SensorInfo.of(sensor)))" in source("ui/LightHold.kt"))
+        val of = source("service/ScreenLockLog.kt").between("fun of(sensor: android.hardware.Sensor) = SensorInfo(", ")\n")
+        for (field in listOf("sensor.name", "sensor.vendor", "sensor.type", "sensor.maximumRange", "sensor.isWakeUpSensor", "sensor.reportingMode")) assertTrue(field, field in of)
+    }
+
+    // -- the one notice ------------------------------------------------------------------------------------------------------------------------
+
+    private fun names(ids: List<Int>): List<String> {
+        val byId = com.reau.app.R.string::class.java.declaredFields.filter { it.type == Int::class.javaPrimitiveType }.associate { it.getInt(null) to it.name }
+        return ids.map { byId.getValue(it) }
+    }
+
+    @Test
+    fun `every kind of the notice says how the mode works, and a phone of the list is pointed to the maker's steps`() {
+        for (kind in Kind.entries) {
+            for (listed in listOf(true, false)) {
+                val texts = names(LockModeNoticeLook.texts(kind, listed).second)
+                assertTrue("$kind/$listed: $texts", "lock_notice_how" in texts)
+                assertEquals("$kind/$listed", listed, "lock_notice_brand" in texts)
+            }
+        }
+        assertEquals(listOf("lock_notice_how", "lock_notice_brand"), names(LockModeNoticeLook.texts(Kind.HOW, true).second))
+        assertEquals(listOf("lock_notice_suggest", "lock_notice_how"), names(LockModeNoticeLook.texts(Kind.SUGGEST, false).second))
+        // After a death: the system closed REau, so the mode was turned on, how it works now, and that it can be turned off in the settings.
+        assertEquals(listOf("lock_notice_auto", "lock_notice_how", "lock_notice_auto_off"), names(LockModeNoticeLook.texts(Kind.AUTO_ON, false).second))
+        assertEquals(listOf("lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title"), names(Kind.entries.map { LockModeNoticeLook.texts(it, true).first }))
+    }
+
+    @Test
+    fun `the suggestion asks Turn on now or Not now, and the others are understood, with the maker's steps on a phone of the list`() {
+        assertEquals(listOf(Action.TURN_ON, Action.NOT_NOW), LockModeNoticeLook.buttons(Kind.SUGGEST, listed = true))
+        assertEquals(listOf(Action.OK, Action.STEPS), LockModeNoticeLook.buttons(Kind.HOW, listed = true))
+        assertEquals(listOf(Action.OK), LockModeNoticeLook.buttons(Kind.HOW, listed = false))
+        assertEquals(listOf(Action.OK), LockModeNoticeLook.buttons(Kind.AUTO_ON, listed = false))
+        assertEquals(listOf(Action.OK, Action.STEPS), LockModeNoticeLook.buttons(Kind.AUTO_ON, listed = true))
+        assertEquals(listOf("lock_notice_ok", "lock_notice_turn_on", "lock_notice_not_now", "lock_notice_steps"), names(Action.entries.map(LockModeNoticeLook::label)))
+        assertEquals("Ligar agora", string("values-pt", "lock_notice_turn_on"))
+        assertEquals("Agora não", string("values-pt", "lock_notice_not_now"))
+    }
+
+    @Test
+    fun `the words of the notice are in the four languages and say tap Lock, pocket, ride and drag to leave`() {
+        val all = listOf(
+            "lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title", "lock_notice_how", "lock_notice_brand", "lock_notice_suggest", "lock_notice_auto",
+            "lock_notice_auto_off", "lock_notice_ok", "lock_notice_steps", "lock_notice_turn_on", "lock_notice_not_now",
+        )
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) for (name in all) assertTrue("$folder/$name", string(folder, name).isNotBlank())
+        val how = string("values-pt", "lock_notice_how")
+        for (said in listOf("Bloquear a tela", "bolso", "pilote", "arraste", "botão de bloqueio")) assertTrue(said, said in how)
+        val auto = string("values-pt", "lock_notice_auto")
+        assertTrue(auto, "O sistema do celular fechou o REau durante a viagem" in auto && "foi ligado" in auto)
+        assertTrue("Ajustes" in string("values-pt", "lock_notice_auto_off"))
+        assertTrue("bateria" in string("values-pt", "lock_notice_brand") && "início automático" in string("values-pt", "lock_notice_brand"))
+    }
+
+    @Test
+    fun `the notice of 0-4-0 for Xiaomi and realme phones is gone from the main screen, so two never show, and their steps and ticks stay on the page`() {
+        for (brand in com.reau.app.ui.KeepAliveGuide.Brand.entries) {
+            assertFalse(brand.name, com.reau.app.ui.KeepAliveGuide.hasNotice(brand))
+            assertFalse("so the card is never due", com.reau.app.data.KeepAliveNotice.due(com.reau.app.ui.KeepAliveGuide.hasNotice(brand), true, 0L, 5_000L, 0L))
+        }
+        assertTrue(com.reau.app.ui.KeepAliveGuide.hasSteps(com.reau.app.ui.KeepAliveGuide.Brand.XIAOMI) && com.reau.app.ui.KeepAliveGuide.hasSteps(com.reau.app.ui.KeepAliveGuide.Brand.OPPO))
+        assertFalse(com.reau.app.ui.KeepAliveGuide.hasSteps(com.reau.app.ui.KeepAliveGuide.Brand.VIVO) || com.reau.app.ui.KeepAliveGuide.hasSteps(com.reau.app.ui.KeepAliveGuide.Brand.OTHER))
+        assertTrue("if (KeepAliveGuide.hasSteps(brand)) {" in source("ui/KeepAliveScreen.kt"))
+        assertTrue(
+            "the notice's button opens that same page",
+            "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
+        )
+    }
+}

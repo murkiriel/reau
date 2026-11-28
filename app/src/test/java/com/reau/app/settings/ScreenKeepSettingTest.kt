@@ -9,16 +9,22 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The one switch "Modo de bloqueio do REau (teste)" of the 0.3.96 test build: on by default since 0.3.100 (the owner's decision of 28/11/2026; it was off from 0.3.96 to 0.3.99), kept under a key of its own (what the 0.3.9x builds saved of the three
- * earlier choices is never read), logged, and in the settings screen in the three languages.
+ * The one switch "Modo de bloqueio do REau" (a test of the 0.3.96 build, official since 0.4.1): its default depends on the phone's maker since 0.4.1 (on for the makers
+ * of the list, as these tests' phone is; LockModeDefaultTest has the other makers), kept under a key of its own (what the 0.3.9x builds saved of the three earlier
+ * choices is never read), logged, and in the settings screen in the three languages.
  */
 class ScreenKeepSettingTest {
+    /** The store of a phone of the makers' list (a Xiaomi, a realme...), where the mode comes on from the factory. */
+    @Suppress("TestFunctionName") // reads as the constructor it stands for
+    private fun SettingsStore(prefs: android.content.SharedPreferences) = SettingsStore(prefs, lockListed = { true })
+
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
     fun `the switch comes on on a new install and with nothing stored`() {
-        for (s in listOf(REauSettings(), SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load(), REauSettings().sanitized())) assertTrue(s.lockMode)
+        assertTrue(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().lockMode)
+        assertTrue("sanitizing does not take it away either", REauSettings(lockMode = true).sanitized().lockMode)
         assertFalse("sanitizing does not take the rider's choice away", REauSettings(lockMode = false).sanitized().lockMode)
     }
 
@@ -56,13 +62,13 @@ class ScreenKeepSettingTest {
     }
 
     @Test
-    fun `the comment and the three info texts say it is on by default`() {
+    fun `the comment says the default follows the maker, and the three info texts say what it is for`() {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-        val doc = source.substringBefore("val lockMode: Boolean = true,").substringAfterLast("/**")
-        assertTrue(doc, "on by default since 0.3.100" in doc)
-        assertTrue("It is a test: it comes on," in string("values", "lock_mode_info"))
-        assertTrue("É um teste: vem ligado," in string("values-pt", "lock_mode_info"))
-        assertTrue("Es una prueba: viene encendido," in string("values-es", "lock_mode_info"))
+        val doc = source.substringBefore("val lockMode: Boolean = false,").substringAfterLast("/**")
+        assertTrue(doc, "on for the makers of the list, off for the others; 0.3.100 had it on for all" in doc)
+        assertTrue("keeps the phone’s system from closing REau in the middle of a ride" in string("values", "lock_mode_info"))
+        assertTrue("para o sistema do celular não fechar o REau no meio da viagem" in string("values-pt", "lock_mode_info"))
+        assertTrue("para que el sistema del teléfono no cierre REau en medio del viaje" in string("values-es", "lock_mode_info"))
     }
 
     @Test
@@ -90,9 +96,9 @@ class ScreenKeepSettingTest {
 
     @Test
     fun `the settings line of the ride log says the value and the change is said`() {
-        assertTrue(" lockMode=true" in SettingsInUse.line(REauSettings()))
+        assertTrue(" lockMode=true" in SettingsInUse.line(REauSettings(lockMode = true)))
         assertTrue("lockMode=false" in SettingsInUse.line(REauSettings(lockMode = false)))
-        assertEquals(listOf("lockMode: true -> false"), REauSettings().changesTo(REauSettings(lockMode = false)))
+        assertEquals(listOf("lockMode: true -> false"), REauSettings(lockMode = true).changesTo(REauSettings(lockMode = false)))
         assertTrue("lockMode" in SettingsInUse.LOGGED)
     }
 
@@ -107,9 +113,9 @@ class ScreenKeepSettingTest {
     }
 
     @Test
-    fun `the switch is called a test in Portuguese, so its row is red, and says what it does in a short line`() {
-        assertEquals("Modo de bloqueio do REau (teste)", string("values-pt", "lock_mode_title"))
-        assertTrue(ExperimentalMark.marks(string("values-pt", "lock_mode_title"), string("values-pt", "lock_mode_sub")))
+    fun `the switch is no test any more, so its row is not red, and says what it does in a short line`() {
+        assertEquals("Modo de bloqueio do REau", string("values-pt", "lock_mode_title"))
+        assertFalse(ExperimentalMark.marks(string("values-pt", "lock_mode_title"), string("values-pt", "lock_mode_sub")))
         assertEquals(
             "Mostra o botão Bloquear a tela, acende a tela quando ela apaga e mostra o REau sobre o bloqueio. Gasta mais bateria",
             string("values-pt", "lock_mode_sub"),

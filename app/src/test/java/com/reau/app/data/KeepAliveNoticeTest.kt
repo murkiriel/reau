@@ -22,15 +22,16 @@ class KeepAliveNoticeTest {
     // -- the maker -----------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `only the two families with steps of their own have a notice, any other phone is left as it was`() {
-        assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("Xiaomi", "Redmi")))
-        assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("Xiaomi", "POCO")))
-        assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("realme", "realme")))
-        assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("OPPO", "OPPO")))
-        assertTrue(KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf("OnePlus", "OnePlus")))
-        for (maker in listOf("samsung", "Google", "motorola", "vivo", "HUAWEI")) assertFalse(maker, KeepAliveGuide.hasNotice(KeepAliveGuide.brandOf(maker, maker)))
-        assertFalse(KeepAliveGuide.hasNotice(Brand.OTHER))
-        assertFalse("named since 28/11/2026, with no steps of their own", KeepAliveGuide.hasNotice(Brand.VIVO) || KeepAliveGuide.hasNotice(Brand.HUAWEI))
+    fun `only the two families of 0-4-0 have steps of their own, and since 0-4-1 no family has this card, the lock mode's notice took its place`() {
+        assertTrue(KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf("Xiaomi", "Redmi")))
+        assertTrue(KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf("Xiaomi", "POCO")))
+        assertTrue(KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf("realme", "realme")))
+        assertTrue(KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf("OPPO", "OPPO")))
+        assertTrue(KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf("OnePlus", "OnePlus")))
+        for (maker in listOf("samsung", "Google", "motorola", "vivo", "HUAWEI")) assertFalse(maker, KeepAliveGuide.hasSteps(KeepAliveGuide.brandOf(maker, maker)))
+        assertFalse(KeepAliveGuide.hasSteps(Brand.OTHER))
+        assertFalse("named since 28/11/2026, with no steps of their own", KeepAliveGuide.hasSteps(Brand.VIVO) || KeepAliveGuide.hasSteps(Brand.HUAWEI))
+        for (brand in Brand.entries) assertFalse("${brand.name}: two notices never show", KeepAliveGuide.hasNotice(brand))
         assertFalse("another maker is never due, whatever else is true", due(eligible = false))
         assertFalse(due(eligible = false, lastClosed = closedAt))
     }

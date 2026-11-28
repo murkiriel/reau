@@ -79,7 +79,7 @@ class ProximityIsWiredTest {
         assertTrue(listen, "sensor == null -> false.also { log(LockLog.unavailableLine(\"proximity sensor\")) }" in listen)
         val register = hold.between("private fun register(", "private fun stopListening()")
         assertTrue(register, "if (!sensors.registerListener(reader, sensor, SensorManager.SENSOR_DELAY_NORMAL, main)) {\n            log(LockLog.unavailableLine(\"proximity sensor listener\"))\n            return false" in register)
-        assertTrue("a registered listener is true", "listener = reader\n        log(ScreenLockLog.sensorRegisteredLine(sensor.maximumRange))\n        return true" in register)
+        assertTrue("a registered listener is true", "listener = reader\n        log(ScreenLockLog.sensorRegisteredLine(sensor.maximumRange))\n" in register && register.trimEnd().endsWith("return true\n    }"))
         val acquire = hold.between("fun acquire(reason: String)", "fun release(")
         assertTrue(acquire, "val listening = listen()" in acquire && "if (!listening) release(ScreenLock.PROXIMITY_NO_SENSOR)" in acquire)
         assertTrue("it is let go after the lock is taken and said", acquire.indexOf("ProximityLock.hold(") < acquire.indexOf("if (!listening) release(") && acquire.indexOf("log(ScreenLock.proximityLine(true, reason))") < acquire.indexOf("if (!listening) release("))
@@ -211,7 +211,8 @@ class ProximityIsWiredTest {
 
     @Test
     fun `the text of the switch says the pocket, in the three languages`() {
-        for ((folder, words) in listOf("values" to "proximity sensor turns the screen off without locking", "values-pt" to "sensor de proximidade apaga a tela sem trancar", "values-es" to "sensor de proximidad apaga la pantalla sin bloquear")) {
+        for ((folder, words) in // 0.4.1: the pocket is the proximity sensor OR the light (the plan B), so the text says what the rider sees, not which sensor did it.
+        listOf("values" to "in a pocket the screen goes off or black without locking the phone", "values-pt" to "no bolso, a tela apaga ou fica preta sem trancar o celular", "values-es" to "en el bolsillo, la pantalla se apaga o queda negra sin bloquear el teléfono")) {
             val text = Regex("""<string name="lock_mode_info">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
             assertTrue("$folder: $text", words in text)
         }

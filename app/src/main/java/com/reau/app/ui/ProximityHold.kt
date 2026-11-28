@@ -130,6 +130,8 @@ internal class ProximityHold(
         }
         listener = reader
         log(ScreenLockLog.sensorRegisteredLine(sensor.maximumRange))
+        // What the sensor says of itself: a made-up proximity sensor shows in its name, vendor and type (28/11/2026).
+        runCatching { log(ScreenLockLog.sensorInfoLine("proximity", ScreenLockLog.SensorInfo.of(sensor))) }
         return true
     }
 

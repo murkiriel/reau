@@ -24,6 +24,7 @@ import android.os.Build
  * it was: the dash seen in the last two minutes ([DASH_GONE_MAX_MS]) and the half hour of silence ([MAX_IDLE_MS]). On a phone whose system ends REau with a force stop
  * (seen on a Xiaomi) none of this helps: the resume cannot come back at all, and there is nothing the code can do about it.
  */
+@Suppress("TooManyFunctions") // one small rule or line per case of the resume; splitting them would only scatter the same thing
 object ProjectionResume {
     /** The longest the mark may have gone without a sign of life, to be resumed. */
     const val MAX_IDLE_MS = 30 * 60_000L
@@ -52,7 +53,8 @@ object ProjectionResume {
 
     /** The line of the ride log when a resume leaves the count. */
     fun stoodLine(): String =
-        "resume: this one stood ${LONG_STAND_MS / MS_PER_MINUTE} min with the dash connected, so it no longer counts toward the limit of $MAX_ATTEMPTS (only the quick deaths do)"
+        "resume: this one stood ${LONG_STAND_MS / MS_PER_MINUTE} min with the dash connected, " +
+            "so it no longer counts toward the limit of $MAX_ATTEMPTS (only the quick deaths do)"
 
     /** How often the mark's instant is renewed while the projection runs (the service looks at the phone every 5 s; the disk is written once a minute). */
     const val BEAT_EVERY_MS = 60_000L

@@ -82,7 +82,7 @@ fun KeepAliveScreen(
                     )
                     KeepAliveGuide.steps(brand).forEachIndexed { i, step -> Step(i + 1, stringResource(step)) }
                 }
-                if (KeepAliveGuide.hasNotice(brand)) {
+                if (KeepAliveGuide.hasSteps(brand)) {
                     Text(
                         stringResource(KeepAliveGuide.batteryAdvice(batteryExempt)), style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.testTag("keepalive_battery_advice"),

@@ -66,7 +66,8 @@ class ExperimentalMarkTest {
             "resume_after_kill_title", "pace_packets_title", "video_encoder_title", "keyframe_cap_title", "send_on_change_title", "lighter_profile_b_title",
         )
         for (folder in listOf("values", "values-es", "values-hi")) assertEquals(folder, experimental, redNames(folder))
-        assertEquals(experimental + "lock_mode_title", redNames("values-pt"))
+        // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
+        assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
         assertFalse("the motorcycle row is a normal one", ExperimentalMark.marks(text("announce_motorcycle_title"), text("announce_motorcycle_sub")))
         // A row becomes red again only by saying so in its own text (a new experiment); the ring's line does not.

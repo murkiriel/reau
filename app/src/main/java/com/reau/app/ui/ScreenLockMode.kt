@@ -74,6 +74,19 @@ internal class ScreenLockMode(
     private val proximity = ProximityHold(activity, main)
     private val proximityEdge = ScreenLock.ProximityEdge()
 
+    // The pocket's plan B: the light sensor, heard only while the lock screen is in front, and the rule that reads it ([PocketDark]).
+    private val light = LightHold(activity, main)
+    private val pocket = com.reau.app.service.PocketDark()
+    private val pocketLook = Runnable { pocketChanged(pocket.look(SystemClock.elapsedRealtime(), ProximityLock.near)) }
+
+    /** Whether the pocket's plan B is in: the lock screen is absolute black and takes no touch ([PocketDark]). The screen reads it. */
+    var pocketDark by mutableStateOf(false)
+        private set
+
+    /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. */
+    var litCount by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
     /** The default display is not on now, since when (the clock of [SystemClock.elapsedRealtime]), as the display listener last saw it. */
     private var displayOff = false
     private var offSinceMs = 0L
@@ -89,10 +102,12 @@ internal class ScreenLockMode(
             ProjectionService.projection.collect { if (it.phase == Phase.STOPPED) exit(ScreenLock.Exit.PROJECTION) }
         }
         proximity.onSensorChange = ::lookAtTheDisplay
+        light.onLux = { lux -> pocketChanged(pocket.light(lux, SystemClock.elapsedRealtime(), ProximityLock.near)) }
         // The last way out: whatever happened to the mode, a destroyed activity never keeps the lock.
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 main.removeCallbacks(offCheck)
+                pocketOver()
                 proximity.release(ScreenLock.PROXIMITY_DESTROY)
                 // A destroyed activity does not leave the state lines running with its window.
                 ScreenWatch.end(ScreenWatch.SOURCE_LOCK)
@@ -132,6 +147,7 @@ internal class ScreenLockMode(
             .onFailure { log(LockLog.warnLine("listening to the screen going off", it)) }
         // Last, with the display listener already up: the first display change the lock causes is heard.
         if (front()) proximity.acquire(ScreenLock.PROXIMITY_ENTER)
+        if (front()) light.start()
         // The lock screen and the minute's snapshot are written from now (the snapshot reads this window).
         ScreenWatch.window = ::windowReading
         ScreenWatch.begin(activity, ScreenWatch.SOURCE_LOCK)
@@ -142,6 +158,41 @@ internal class ScreenLockMode(
     fun resumed() {
         lifecycleSeen(ScreenLockLog.RESUMED)
         if (active) proximity.acquire(ScreenLock.PROXIMITY_RESUME)
+        if (active) light.start()
+    }
+
+    /**
+     * The pocket's plan B changed ([change]; null: nothing did): the screen follows [pocketDark], the brightness goes to the minimum going in and the phone's own comes
+     * back with the light, and the line goes to the ride log. Whatever it was, the next look is asked for when the dark will have lasted long enough (the sensor only
+     * speaks when the light changes).
+     */
+    private fun pocketChanged(change: com.reau.app.service.PocketDark.Change?) {
+        main.removeCallbacks(pocketLook)
+        if (change != null && active) {
+            log(change.line)
+            pocketDark = pocket.dark
+            when (change) {
+                is com.reau.app.service.PocketDark.Change.In -> dim(true, ScreenLockLog.DIM_POCKET)
+                is com.reau.app.service.PocketDark.Change.Light -> litCount++
+                is com.reau.app.service.PocketDark.Change.Power -> Unit
+            }
+        }
+        if (active) pocket.msUntilLook(SystemClock.elapsedRealtime())?.let { main.postDelayed(pocketLook, it + POCKET_LOOK_SLACK_MS) }
+    }
+
+    /** A touch on the lock screen (anywhere): a phone that is being touched is in a hand, not in a pocket. Nothing while the plan B is in. */
+    fun touched() {
+        if (!active || pocketDark) return
+        pocket.touch(SystemClock.elapsedRealtime())
+        pocketChanged(null)
+    }
+
+    /** The light sensor and the plan B end with the lock screen (or with it leaving the front); the power button's hold stays. */
+    private fun pocketOver() {
+        main.removeCallbacks(pocketLook)
+        light.stop()
+        pocket.ended()
+        pocketDark = false
     }
 
     /** The window got or lost the focus (the notification shade, a system dialog, a call); said while the mode is on, with the time it was lost when it is back. */
@@ -162,6 +213,7 @@ internal class ScreenLockMode(
         lifecycleSeen(ScreenLockLog.PAUSED)
         main.removeCallbacks(offCheck)
         proximity.release(ScreenLock.PROXIMITY_PAUSE)
+        pocketOver()
     }
 
     private fun front(): Boolean = activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
@@ -185,6 +237,9 @@ internal class ScreenLockMode(
         // First of all, so nothing below can leave it held. Leaving by the end of the projection (maybe in a pocket) waits for the sensor to be uncovered; the others light the display.
         main.removeCallbacks(offCheck)
         proximity.release(reason.logName, waitForFar = reason == ScreenLock.Exit.PROJECTION)
+        // The power button (the one way the screen goes off for real with the lock on) always gives the screen back, and holds the pocket's plan B off for a minute.
+        if (reason == ScreenLock.Exit.SCREENOFF) log(pocket.powerButton(SystemClock.elapsedRealtime()).line)
+        pocketOver()
         proximityEdge.on()
         counters.proximityOn(SystemClock.elapsedRealtime())
         displayOff = false
@@ -264,6 +319,8 @@ internal class ScreenLockMode(
                     displayOff = true
                     lookAtTheDisplay()
                 } else {
+                    // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the 30 s to the minimum begin again.
+                    if (displayOff) litCount++
                     displayOff = false
                     main.removeCallbacks(offCheck)
                     proximityEdge.on()?.let(::log)
@@ -308,8 +365,15 @@ internal class ScreenLockMode(
     private fun log(line: String) = RideDiagnostics.log(ScreenLock.TAG, line)
 
     companion object {
-        /** With no touch for this long the window's brightness goes to the minimum. */
-        const val DIM_AFTER_MS = 5_000L
+        /**
+         * How long the lock screen stays at the phone's own brightness before the window's goes to the minimum, 1 % (0.4.1, the owner's decision of 28/11/2026): 30 s
+         * from the lock, and 30 s again each time the screen is lit out of a pocket or the track is touched. It was 5 s in the test builds, which left a rider who had
+         * just locked, or just taken the phone out, with a screen he could not see in the sun.
+         */
+        const val DIM_AFTER_MS = 30_000L
+
+        /** Added to the wait for the pocket's next look, so it is surely past the moment. */
+        private const val POCKET_LOOK_SLACK_MS = 50L
         private const val DIMMEST = 0.01f
         private const val SOURCE = "lock"
 

@@ -9,7 +9,8 @@ import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.SwitchRow
 
 /**
- * "Modo de bloqueio do REau (teste)": ONE switch for the whole function, off by default (the word "teste" turns its row red, [ExperimentalMark]). On, it shows the button
+ * "Modo de bloqueio do REau": ONE switch for the whole function, the FIRST setting of the screen and an official feature since 0.4.1 (no "(teste)" in its name and no
+ * red letters any more, in the four languages). Its default depends on the phone's maker ([com.reau.app.settings.REauSettings.lockModeDefault]). On, it shows the button
  * "Bloquear a tela" on the main screen, lights the screen again when it goes off, and shows REau over the lock screen when it lights. Read at each use, so it counts at once.
  */
 @Composable

@@ -708,7 +708,7 @@ class ProjectionService : Service() {
             // What the rider says he did on phones of the two makers with their own steps (26/11/2026): his word, not a reading; nothing on any other phone.
             runCatching {
                 val brand = com.reau.app.ui.KeepAliveGuide.current()
-                com.reau.app.data.KeepAliveChecklist.logAtStart(this@ProjectionService, com.reau.app.ui.KeepAliveGuide.hasNotice(brand))
+                com.reau.app.data.KeepAliveChecklist.logAtStart(this@ProjectionService, com.reau.app.ui.KeepAliveGuide.hasSteps(brand))
             }
             marks.reset()
             // A new summary for this projection, written when it is switched off.

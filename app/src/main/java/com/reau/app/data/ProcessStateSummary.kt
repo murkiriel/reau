@@ -57,6 +57,15 @@ object ProcessStateSummary {
 
     private fun bit(value: Boolean) = if (value) "1" else "0"
 
+    /** The two facts of a summary that the lock mode's automatic turning on reads: the projection was on, and the screen was off (known and off) when the process died. */
+    data class Facts(val projecting: Boolean, val screenOff: Boolean)
+
+    /** [summary] as [Facts]; null when it is not this format (another build, or none), which says nothing rather than guess. A screen not known (`?`) is not "off". */
+    fun facts(summary: String?): Facts? {
+        val g = summary?.let { SHAPE.matchEntire(it) }?.groupValues ?: return null
+        return Facts(projecting = g[1] == "1", screenOff = g[3] != "-" && g[3] != "?")
+    }
+
     /**
      * What [summary] (the bytes Android gave back as text, or null with none) says, for the `exit` line of a death at [deathMs]: `projecting=yes dash=up screen=off off-for=301s
      * attempt=2 battery=65% charging=no`. A summary that is not this format (another build, or none) gives null: the line says nothing of it rather than guess. The time the

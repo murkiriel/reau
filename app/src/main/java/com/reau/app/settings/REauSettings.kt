@@ -25,6 +25,7 @@ import com.reau.app.video.StatsOverlay
  * REau's own pace; the reduced profile is half of it), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
  * None of it is a choice: [sanitized] sets it whatever an older build stored.
  */
+@Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
 data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
     val marginW: Int = 0,
@@ -305,12 +306,14 @@ data class REauSettings(
      */
     val announceMotorcycle: Boolean = true,
     /**
-     * "Modo de bloqueio do REau (teste)", only in the 0.3.9x test builds, on by default since 0.3.100 (the owner's decision of 28/11/2026; it was off from 0.3.96 to 0.3.99): one switch for the whole function. On, it shows the main screen's button
+     * "Modo de bloqueio do REau", an official feature since 0.4.1 (it was a test of the 0.3.9x builds): one switch for the whole function. Its default depends on the phone's
+     * maker since 0.4.1 ([lockModeDefault]: on for the makers of the list, off for the others; 0.3.100 had it on for all), which the store applies when nothing was chosen
+     * ([SettingsStore]); the value here is the one of a phone that is not of the list. On, it shows the main screen's button
      * "Bloquear a tela", turns the screen on again, for 10 s, when the display goes off during the projection (so that the phone's own task killer, realme or Xiaomi, never
      * finds "screen off and app in the background", [com.reau.app.service.ScreenKeeper]) and shows REau's own screen over the lock screen when it lights ([com.reau.app.ui.LockOverHost],
      * only if REau was in front). A phone that stored it off before 0.3.100 gets it on once ([SettingsStore]). Read at each screen-off and at each look at the main screen, so a change counts at once.
      */
-    val lockMode: Boolean = true,
+    val lockMode: Boolean = false,
     /**
      * Once a day, with the internet on, REau asks GitHub (the same single request as the "Check now" button, [com.reau.app.update.ReleaseCheck]) whether a newer version is
      * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). Nothing is downloaded or installed. On by default; off cancels the daily job.
@@ -525,6 +528,12 @@ data class REauSettings(
     }
 
     companion object {
+        /**
+         * The lock mode's default by the phone's maker (the owner's decision of 28/11/2026): on when the phone is of the list of makers whose system closes an app with
+         * the screen off ([listed], [com.reau.app.ui.KeepAliveGuide.lockListed]), off on any other (Samsung, Google, Motorola...).
+         */
+        fun lockModeDefault(listed: Boolean): Boolean = listed
+
         /**
          * The pace a fresh install starts with: Original (A 4 fps / B 2). On 21/11/2026 the dash froze on the bike right after a burst of keyframes; the cause is probably the load on the
          * dash and there is no definitive fix yet, so the factory pace is the lighter one while REau's (6/3) stays one tap away. Only the default: a pace the rider saved is kept.
