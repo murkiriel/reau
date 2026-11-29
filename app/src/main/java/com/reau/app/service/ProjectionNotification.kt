@@ -27,6 +27,10 @@ object ProjectionNotification {
     private const val ID_DASH_TAKEN = 5307
     private const val ID_DASH_SILENT = 5308
     private const val ID_BATTERY_LOW = 5309
+    private const val ID_AA_REPAIR = 5310
+
+    /** The extra of the intent that opens [MainActivity] and, from there, Android Auto's settings: the tap on the notice of the guided repair. */
+    const val EXTRA_OPEN_AA_SETTINGS = "com.reau.app.OPEN_AA_SETTINGS"
     private const val CHANNEL_ID = "reau_projection"
 
     /** The channel of the notices that must be heard with the phone's screen off in a pocket: high importance, sound and vibration. */
@@ -41,6 +45,7 @@ object ProjectionNotification {
         Headline.CONNECTING -> R.string.notif_title_connecting to (if (card) R.string.notif_text_connecting_wallpaper else R.string.notif_text_connecting)
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.notif_title_server_off to R.string.notif_text_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.notif_title_unresponsive to R.string.notif_text_unresponsive
+        Headline.ANDROID_AUTO_REPAIR -> R.string.notif_title_aa_repair to R.string.notif_text_aa_repair
         Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> R.string.notif_title_closing_previous to R.string.notif_text_closing_previous
         Headline.ANDROID_AUTO_NOT_CALLING -> R.string.notif_title_not_calling to R.string.notif_text_not_calling
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.notif_title_no_video to R.string.notif_text_no_video
@@ -73,7 +78,8 @@ object ProjectionNotification {
     /** Ouro on the happy path; Atenção while the dash is tried again; Erro while something waits for the rider. */
     fun colorFor(headline: Headline): Int = when (headline) {
         Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> WARNING
-        Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_NOT_CALLING, Headline.ANDROID_AUTO_NO_VIDEO,
+        Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
+        Headline.ANDROID_AUTO_NO_VIDEO,
         Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF -> ERROR
         else -> GOLD
     }
@@ -104,7 +110,8 @@ object ProjectionNotification {
 
     fun build(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false): Notification {
         val (title, text) = contentFor(headline, card)
-        val open = PendingIntent.getActivity(
+        // The notice of the guided repair opens Android Auto's settings by the app (the rider's way back is then noted, to dial at once); the others open the app.
+        val open = if (headline == Headline.ANDROID_AUTO_REPAIR) openAaSettings(context) else PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
         )
         val stop = PendingIntent.getService(
@@ -178,6 +185,40 @@ object ProjectionNotification {
     fun refreshAlertChannel(context: Context) {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (manager.getNotificationChannel(ALERT_CHANNEL_ID) != null) createAlertChannel(context)
+    }
+
+    /** The tap that opens the app, which then opens Android Auto's settings ([EXTRA_OPEN_AA_SETTINGS]); the same intent for the ongoing notice and the alert. */
+    private fun openAaSettings(context: Context): PendingIntent = PendingIntent.getActivity(
+        context, 4,
+        Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP).putExtra(EXTRA_OPEN_AA_SETTINGS, true),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+    /**
+     * Told once, in the alert channel so it is heard with the screen off in a pocket, when Android Auto's server stays mute after a change of the USB (two
+     * negotiations in a row: [com.reau.app.aa.GuidedRepair]): what to tap, in Android Auto's own menu. The tap opens Android Auto's settings. [clearAaRepair] takes it
+     * away when Android Auto answers or the projection ends.
+     */
+    fun showAaRepair(context: Context) {
+        createAlertChannel(context)
+        val text = context.getString(R.string.notif_text_aa_repair)
+        val notification = Notification.Builder(context, ALERT_CHANNEL_ID)
+            .setContentTitle(context.getString(R.string.notif_title_aa_repair))
+            .setContentText(text)
+            .setStyle(Notification.BigTextStyle().bigText(text))
+            .setSmallIcon(R.drawable.ic_stat_reau)
+            .setCategory(Notification.CATEGORY_ERROR)
+            .setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setColor(ERROR)
+            .setContentIntent(openAaSettings(context))
+            .setAutoCancel(true)
+            .build()
+        context.getSystemService(NotificationManager::class.java).notify(ID_AA_REPAIR, notification)
+    }
+
+    /** Android Auto answered (or the projection is off): the notice of [showAaRepair] goes. */
+    fun clearAaRepair(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ID_AA_REPAIR)
     }
 
     /**

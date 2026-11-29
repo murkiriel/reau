@@ -105,7 +105,7 @@ class LockScreenOfficialTest {
         val screen = source("ui/ScreenLockScreen.kt")
         val line = screen.between("stringResource(R.string.lock_hint_power)", "modifier = Modifier.testTag(\"lock_hint_power\")")
         assertTrue(line, "maxLines = 1" in line && "softWrap = false" in line && "fontSize = 12.sp" in line)
-        for (kept in listOf("LockHeader()", "LockCard()", "R.string.lock_stop_first", "LockHint()", "SlideTrack(")) assertTrue(kept, kept in screen)
+        for (kept in listOf("LockHeader(mode)", "LockCard()", "R.string.lock_stop_first", "LockHint()", "SlideTrack(")) assertTrue(kept, kept in screen)
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------

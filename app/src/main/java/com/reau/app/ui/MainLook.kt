@@ -15,7 +15,7 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO,
+        REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO,
         BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED, SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
 
@@ -54,6 +54,7 @@ object MainLook {
         Headline.CARD -> R.string.sub_card
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.sub_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.sub_unresponsive
+        Headline.ANDROID_AUTO_REPAIR -> R.string.sub_aa_repair
         Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> R.string.sub_closing_previous
         Headline.ANDROID_AUTO_NOT_CALLING -> R.string.sub_not_calling
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.sub_no_video
@@ -75,8 +76,10 @@ object MainLook {
         vpn: Boolean = false,
         locationOff: Boolean = false,
     ): List<Warning> = listOfNotNull(
+        // First: the guided repair says the exact steps, and the "not responding" card of the negotiation after it would say the same twice.
+        Warning.REPAIR.takeIf { p.repairAlarm },
         Warning.SERVER_OFF.takeIf { p.androidAuto == AaLinkState.SERVER_OFF },
-        Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE },
+        Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm },
         Warning.CLOSING_PREVIOUS.takeIf { p.androidAuto == AaLinkState.CLOSING_PREVIOUS },
         Warning.NOT_CALLING.takeIf { p.androidAuto == AaLinkState.NOT_CALLING },
         Warning.NO_VIDEO.takeIf { p.headline == Headline.ANDROID_AUTO_NO_VIDEO },

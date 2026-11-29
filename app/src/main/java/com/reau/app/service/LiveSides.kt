@@ -615,6 +615,8 @@ internal class LiveSides(
             // when they are announced, and the phone's speaker is only made with the first sound that is to play on it.
             // Android Auto's session open with no picture: the screen and the notification say so (the dash is black).
             options = options.copy(onVideoSilent = { silent -> report(ProjectionEvent.AndroidAutoVideo(silent)) })
+            // Two negotiations in a row left unanswered after a USB change: the rider is asked to stop and start Android Auto's server by hand (GuidedRepair).
+            options = options.copy(onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) })
             // The decoder draws into the compositor: when the compositor is the one stuck, the decoder's silence is not its own fault.
             options = options.copy(downstreamBusyMs = compositor::busyMs)
             options = options.copy(onAudio = { pcm ->

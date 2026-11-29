@@ -141,7 +141,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                LockHeader()
+                LockHeader(mode)
                 Column(
                     Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -216,9 +216,9 @@ private fun LockHint() {
     )
 }
 
-/** The small "REau", the time, the date and the seal. */
+/** The small "REau", the time, the date and the seal, and under them the one line of the guided repair while it is up ([RepairNotice]). */
 @Composable
-private fun LockHeader() {
+private fun LockHeader(mode: ScreenLockMode) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { DateFormat.getTimeFormat(context) }
@@ -238,6 +238,7 @@ private fun LockHeader() {
         Text(format.format(now), style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = LockClock)
         Text(dateFormat.format(now), style = MaterialTheme.typography.bodyMedium, color = LockLabel)
         Seal()
+        RepairNotice(mode)
     }
 }
 

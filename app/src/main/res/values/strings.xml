@@ -1066,4 +1066,13 @@
     <string name="lock_card_panel">Dash</string>
     <string name="lock_card_projection">Projection</string>
     <string name="lock_card_battery">Battery</string>
+
+    <!-- 0.4.1: Android Auto mute after a change of the USB: the guided repair. -->
+    <string name="notif_title_aa_repair">Android Auto froze</string>
+    <string name="notif_text_aa_repair">Android Auto stopped answering after the USB changed. Tap here, then ⋮ → Stop head unit server and ⋮ → Start head unit server.</string>
+    <string name="headline_android_auto_repair">Android Auto froze: restart its server</string>
+    <string name="sub_aa_repair">Open its settings and stop, then start, its head unit server in the ⋮ menu</string>
+    <string name="warn_aa_repair_title">Android Auto froze</string>
+    <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau connects again by itself.</string>
+    <string name="lock_aa_repair">Android Auto froze. Stop the bike and unlock to fix it.</string>
 </resources>

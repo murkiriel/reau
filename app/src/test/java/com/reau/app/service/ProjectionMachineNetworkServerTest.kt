@@ -2,6 +2,7 @@ package com.reau.app.service
 
 import com.reau.app.aa.AaLinkState
 import com.reau.app.service.ProjectionEffect.RetryDashIn
+import com.reau.app.service.ProjectionEffect.StartAndroidAuto
 import com.reau.app.service.ProjectionEffect.StartDash
 import com.reau.app.service.ProjectionEffect.StopDash
 import com.reau.app.service.ProjectionEffect.StopVideo
@@ -44,9 +45,10 @@ class ProjectionMachineNetworkServerTest {
 
     @Test
     fun `a projection begins looking for the dash, with the network server off`() {
-        running()
+        on(Start)
+        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
         assertFalse(state.networkServer)
-        assertEquals(listOf(StartDash), on(AndroidAutoChanged(AaLinkState.ACTIVE)))
+        assertEquals(DashLink.CONNECTING, state.dash)
     }
 
     @Test
@@ -108,12 +110,12 @@ class ProjectionMachineNetworkServerTest {
     }
 
     @Test
-    fun `switched off with Android Auto not up, the dash waits for it as at the start`() {
+    fun `switched off with Android Auto not up, the dash is looked for at once all the same`() {
         running()
         on(NetworkServer(true))
-        assertTrue(on(NetworkServer(false)).isEmpty())
-        assertEquals(DashLink.OFF, state.dash)
-        assertEquals(listOf(StartDash), on(AndroidAutoChanged(AaLinkState.ACTIVE)))
+        assertEquals(listOf(StartDash), on(NetworkServer(false)))
+        assertEquals(DashLink.CONNECTING, state.dash)
+        assertTrue(on(AndroidAutoChanged(AaLinkState.ACTIVE)).isEmpty())
     }
 
     @Test
@@ -143,8 +145,8 @@ class ProjectionMachineNetworkServerTest {
         on(Stop)
         on(ProjectionEvent.StopDone)
         assertFalse(state.networkServer)
-        running()
-        assertEquals(listOf(StartDash), on(AndroidAutoChanged(AaLinkState.ACTIVE)))
+        on(Start)
+        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
     }
 
     @Test

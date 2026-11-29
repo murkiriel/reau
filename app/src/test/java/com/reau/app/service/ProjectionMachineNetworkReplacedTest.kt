@@ -112,14 +112,14 @@ class ProjectionMachineNetworkReplacedTest {
     }
 
     @Test
-    fun `with Android Auto down the dash waits for it instead of being started, replaced network or not`() {
+    fun `with Android Auto down the replaced network is tried at once all the same (the dash no longer waits for Android Auto)`() {
         streaming()
         on(BikeNetworkAvailable, 26_894L)
         on(AndroidAutoChanged(AaLinkState.DROPPED), 26_895L)
         val effects = on(DashChanged(DashLink.DROPPED), 26_902L)
-        assertTrue(effects.none { it == StartDash })
-        assertEquals(DashLink.OFF, state.dash)
-        assertTrue(effects.any { it is RetryDashIn })
+        assertTrue(effects.any { it == StartDash })
+        assertEquals(DashLink.CONNECTING, state.dash)
+        assertTrue(effects.none { it is RetryDashIn })
     }
 
     @Test

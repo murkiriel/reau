@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * What the receiver does when a session ends, in its link with the USB (C15 of the pending list: only an instrumented test could reach it): an end that
- * follows a change of the USB is said, dialled again at once and tells the music to wait for the next session; any other end waits as always; and the
+ * follows a change of the USB is said, dialled again after the port has settled (3 s from the change) and tells the music to wait for the next session; any other end waits as always; and the
  * third unanswered handshake in a row is not a drop at all. The clock is a counter, as in [UsbSessionEndTest].
  */
 class SessionEndTest {
@@ -26,14 +26,14 @@ class SessionEndTest {
         mutableListOf<Long>().also { slept -> ending.pauseAfterDrop(normalMs) { slept += it } }
 
     @Test
-    fun `an answered session that ended with the USB is said, tells the music, and the next dial waits no time`() {
+    fun `an answered session that ended with the USB is said, tells the music, and the next dial waits for the port to settle`() {
         usb.changed()
         now += 47
         val ending = settle(HandshakeStreak(), handshook = true)
         assertNotNull(ending)
         assertEquals(listOf(UsbSessionEnd.line(47)), said)
         assertEquals(listOf(true), music)
-        assertEquals("no pause at all", emptyList<Long>(), pauses(ending!!))
+        assertEquals("the rest of the 3 s from the change", listOf(2_953L), pauses(ending!!))
     }
 
     @Test
@@ -52,7 +52,7 @@ class SessionEndTest {
         val ending = settle(streak, handshook = false)
         assertEquals("not the music's business: nothing was playing through a session that never answered", emptyList<Boolean>(), music)
         assertEquals(listOf(UsbSessionEnd.line(30)), said)
-        assertEquals(emptyList<Long>(), pauses(ending!!))
+        assertEquals(listOf(2_970L), pauses(ending!!))
         assertEquals(1, streak.inARow)
         now += 10
         assertEquals("one change explains one end", listOf(1_000L), pauses(settle(streak, handshook = false)!!))

@@ -22,7 +22,9 @@ import java.util.Locale
  * - the light coming back takes it out by itself: [EXIT_LUX] or more, or, at night, a reading that rises clearly over what the pocket read ([RELATIVE_FACTOR] times the
  *   lowest reading since the dark began plus [RELATIVE_MARGIN_LUX], and over [ENTER_LUX]): taking the phone out of the pocket in the street at night is 4 to 8 lux, never 10;
  * - a long swipe on the black screen ([swipe], see [PocketSwipe]) takes it out and holds it off for [SUSPEND_MS], whatever the light: the way out that never depends on a sensor;
- * - between the marks nothing changes (hysteresis), so a reading that wobbles around one of them does not make the screen blink.
+ * - between the marks nothing changes (hysteresis), so a reading that wobbles around one of them does not make the screen blink;
+ * - a notice that needs the rider's eyes ([notice]: Android Auto stopped answering and the steps to repair it are on the screen, 0.4.1) takes it out and keeps it out for
+ *   as long as the notice is up, whatever the light says: a black screen is where it could not be read.
  *
  * The marks: a pocket, a bag or a closed tank bag read 0 to 1 lux; a dim room 30 to 50; a lit street at night 5 to 20 under the lamps; a garage with its light on over
  * 50; a tunnel with its lamps 20 or more. [ENTER_LUX] of 3 is under all of them but the pocket and an unlit road at night; [EXIT_LUX] of 10 is over what a pocket
@@ -97,6 +99,17 @@ internal class PocketDark(
             )
         }
 
+        /** It went out because a notice for the rider came up ([wasIn]: it was in), and stays out while the notice is up. */
+        class Notice(wasIn: Boolean) : Change {
+            override val line = if (wasIn) {
+                "pocket plan B off: a notice for the rider is up (Android Auto needs a hand); held off while it lasts"
+            } else {
+                "pocket plan B held off: a notice for the rider is up (Android Auto needs a hand)"
+            }
+            // Lit either way: the phone's own brightness comes back for the rider to read it.
+            override val lit = true
+        }
+
         /** Whether the screen is lit again by this change, so the phone's own brightness comes back. */
         val lit: Boolean get() = false
     }
@@ -113,6 +126,9 @@ internal class PocketDark(
     private var inSinceMs = 0L
     private var suspendedUntilMs = Long.MIN_VALUE
     private var lastNear: Boolean? = null
+
+    /** A notice for the rider is up: the plan B does not go in meanwhile ([notice]). */
+    private var noticeUp = false
 
     /** The light sensor read [value] lux at [nowMs]; [proximityNear] is the proximity sensor's reading (null: not known). The change it makes, if any. */
     fun light(value: Float, nowMs: Long, proximityNear: Boolean?): Change? {
@@ -187,6 +203,7 @@ internal class PocketDark(
         val since = darkSinceMs
         val value = lux
         return when {
+            noticeUp -> null
             dark || since == null || value == null -> null
             nowMs < suspendedUntilMs || nowMs - since < enterAfterMs -> null
             else -> {
@@ -232,6 +249,22 @@ internal class PocketDark(
         suspendedUntilMs = nowMs + suspendMs
         darkSinceMs = nowMs
         return change(inMs)
+    }
+
+    /**
+     * A notice that must be read ([on]: the guided repair of Android Auto) came or went at [nowMs]. Up: the plan B goes out if it was in, and stays out while it lasts
+     * (the change says it; null when the state did not change). Gone: the dark is counted again from now, as after the power button.
+     */
+    fun notice(on: Boolean, nowMs: Long): Change? {
+        if (on == noticeUp) return null
+        noticeUp = on
+        if (!on) {
+            if (darkSinceMs != null) darkSinceMs = nowMs
+            return null
+        }
+        val wasIn = dark
+        if (wasIn) dark = false
+        return Change.Notice(wasIn)
     }
 
     /** The lock mode ended (or the app left the front): nothing is in and nothing is counted; the hold stays. */

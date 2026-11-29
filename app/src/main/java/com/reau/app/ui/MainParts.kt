@@ -28,6 +28,7 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
     val warn = StatusKind.CONNECTING
     when (warning) {
         Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, state.aaUpdatedServerOff, onOpenAndroidAutoSettings)
+        Warning.REPAIR -> RepairWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
         Warning.UNRESPONSIVE -> UnresponsiveWarning()
         Warning.CLOSING_PREVIOUS -> WarningCard(
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_closing_previous_title),
@@ -97,6 +98,15 @@ private fun AlertWarning(warning: Warning, route: AlertRoute.Route, onOpenAlertS
 /** "Permitir os avisos" when the button asks for the permission; the settings' words when it opens a page. */
 internal fun alertActionLabel(route: AlertRoute.Route): Int =
     if (route == AlertRoute.Route.ASK_PERMISSION) R.string.action_allow_alerts else R.string.action_open_alert_settings
+
+/** The guided repair's card: what to tap in Android Auto's own menu after a USB change left its server mute, with the way to its settings. */
+@Composable
+private fun RepairWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
+    WarningCard(
+        StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_aa_repair_title), stringResource(R.string.aa_repair_warning),
+        null, CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings), tag = "aa_repair_warning",
+    )
+}
 
 /** The "Android Auto does not answer" card: how to restart its server, in Android Auto's own menu. */
 @Composable

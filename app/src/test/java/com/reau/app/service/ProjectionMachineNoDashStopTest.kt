@@ -16,7 +16,6 @@ import com.reau.app.service.ProjectionEvent.Prepared
 import com.reau.app.service.ProjectionEvent.Start
 import com.reau.app.service.ProjectionEvent.Stop
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -146,23 +145,23 @@ class ProjectionMachineNoDashStopTest {
     fun `a dash gone while Android Auto is down too still stops the projection after twenty minutes (26 10 2026 review)`() {
         runningWithDashGoneAt(0L)
         on(AndroidAutoChanged(AaLinkState.SERVER_OFF), 1_000L)
-        val waiting = on(DashRetryDue, 2_000L)
-        assertEquals("no dash tried without Android Auto, but a retry is still planned", 1, waiting.count { it is RetryDashIn })
-        assertFalse(StartDash in waiting)
-        assertEquals(DashLink.OFF, state.dash)
-        // still down, a minute later and so on
-        assertTrue(on(DashRetryDue, 600_000L).any { it is RetryDashIn })
+        // 0.4.1: the dash is tried whether Android Auto is up or not; each failed try plans the next, and the clock of the absence goes on.
+        assertEquals(listOf(StartDash), on(DashRetryDue, 2_000L))
+        assertEquals(1, on(DashChanged(DashLink.DROPPED), 2_500L).count { it is RetryDashIn })
+        // still down, ten minutes later and so on
+        assertEquals(listOf(StartDash), on(DashRetryDue, 600_000L))
+        assertEquals(1, on(DashChanged(DashLink.DROPPED), 600_500L).count { it is RetryDashIn })
         val effects = on(DashRetryDue, ProjectionMachine.NO_DASH_STOP_MS)
         assertEquals(listOf(NotifyNoDash(ProjectionMachine.NO_DASH_STOP_MS), StopAndroidAuto, StopDash, Release, FinishStop), effects)
         assertEquals(Phase.STOPPED, state.phase)
     }
 
     @Test
-    fun `Android Auto coming back while the dash waits for it tries the dash, and the count of its absence goes on`() {
+    fun `Android Auto coming back while the dash is being tried starts nothing, and the count of its absence goes on`() {
         runningWithDashGoneAt(0L)
         on(AndroidAutoChanged(AaLinkState.SERVER_OFF), 1_000L)
         on(DashRetryDue, 2_000L)
-        assertEquals(listOf(StartDash), on(AndroidAutoChanged(AaLinkState.ACTIVE), 3_000L))
+        assertTrue(on(AndroidAutoChanged(AaLinkState.ACTIVE), 3_000L).isEmpty())
         assertEquals(0L, state.dashGoneAtMs)
     }
 }

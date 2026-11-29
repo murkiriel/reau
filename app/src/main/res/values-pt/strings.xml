@@ -1055,4 +1055,13 @@
     <string name="lock_card_panel">Painel</string>
     <string name="lock_card_projection">Projeção</string>
     <string name="lock_card_battery">Bateria</string>
+
+    <!-- 0.4.1: Android Auto mudo depois de uma troca de USB: o reparo guiado. -->
+    <string name="notif_title_aa_repair">O Android Auto travou</string>
+    <string name="notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unidade principal e ⋮ → Iniciar servidor da unidade principal.</string>
+    <string name="headline_android_auto_repair">Android Auto travou: reinicie o servidor dele</string>
+    <string name="sub_aa_repair">Abra as configurações dele e pare, depois inicie, o servidor da unidade principal no menu ⋮</string>
+    <string name="warn_aa_repair_title">O Android Auto travou</string>
+    <string name="aa_repair_warning">O Android Auto parou de responder depois da troca de USB (o cabo ou o carregador). Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unidade principal\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau conecta de novo sozinho.</string>
+    <string name="lock_aa_repair">O Android Auto travou. Pare a moto e desbloqueie para consertar.</string>
 </resources>

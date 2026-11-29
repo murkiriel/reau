@@ -338,3 +338,71 @@ class PocketDarkTest {
         assertEquals(5_000L, PocketDark.ENTER_AFTER_MS)
     }
 }
+
+/** The notice that must be read (0.4.1: Android Auto needs the rider's hands) and the pocket's black screen. */
+class PocketDarkNoticeTest {
+    private val far: Boolean? = false
+
+    private fun inTheDark(): PocketDark = PocketDark().also { p ->
+        var at = 0L
+        while (at <= 5_000) {
+            p.light(0.5f, at, far)
+            at += 500
+        }
+        assertTrue(p.dark)
+    }
+
+    @Test
+    fun `a notice takes the black screen out and the screen is lit again`() {
+        val p = inTheDark()
+        val change = p.notice(true, 6_000)
+        assertTrue(change is PocketDark.Change.Notice)
+        assertFalse(p.dark)
+        assertTrue("the phone's own brightness comes back", change!!.lit)
+        assertEquals("pocket plan B off: a notice for the rider is up (Android Auto needs a hand); held off while it lasts", change.line)
+    }
+
+    @Test
+    fun `while the notice is up the dark never goes in again, however long and however dark`() {
+        val p = PocketDark()
+        p.notice(true, 0)
+        var at = 0L
+        while (at < 120_000) {
+            assertNull("at $at", p.light(0f, at, far))
+            assertNull(p.look(at, far))
+            at += 500
+        }
+        assertFalse(p.dark)
+    }
+
+    @Test
+    fun `when the notice goes the dark is counted from that moment, and then it goes in`() {
+        val p = PocketDark()
+        p.notice(true, 0)
+        p.light(0f, 1_000, far)
+        assertNull(p.notice(false, 60_000))
+        assertNull("not at once: five seconds of dark after it", p.light(0f, 62_000, far))
+        assertNull(p.light(0f, 64_999, far))
+        assertTrue(p.light(0f, 65_000, far) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `a notice that comes with the plan B out says it held it off, lit the same, and the same state says nothing twice`() {
+        val p = PocketDark()
+        val change = p.notice(true, 0)!!
+        assertEquals("pocket plan B held off: a notice for the rider is up (Android Auto needs a hand)", change.line)
+        assertTrue(change.lit)
+        assertNull(p.notice(true, 1_000))
+        assertNull("it was not up", PocketDark().notice(false, 0))
+    }
+
+    @Test
+    fun `the end of the lock mode keeps the notice, which is the projection's and not the mode's`() {
+        val p = PocketDark()
+        p.notice(true, 0)
+        p.ended()
+        p.light(0f, 1_000, far)
+        assertNull(p.light(0f, 10_000, far))
+        assertFalse(p.dark)
+    }
+}

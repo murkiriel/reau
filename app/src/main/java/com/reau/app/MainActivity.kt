@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
         lifecycle.addObserver(dashSearch)
         if (savedInstanceState == null) quickStart(intent)
+        openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
         // The one notice before the first ride on a Xiaomi or realme phone (KeepAliveNotice): due or not, as of now; read again at each return to the screen. It reads the SAME
@@ -575,6 +576,19 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         quickStart(intent)
+        openSettingsFromNotice(intent)
+    }
+
+    /**
+     * The tap on the notice of the guided repair ([ProjectionNotification.showAaRepair], or the ongoing one with that headline) opens the app with an extra that asks for
+     * Android Auto's settings: opened here, by the same way as the button of the card, so the rider's way back is noted and the receiver dials at once when he is back.
+     * Handled once: the extra is taken off, so a recreation of the activity does not open the settings again.
+     */
+    private fun openSettingsFromNotice(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false) != true) return
+        intent.removeExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS)
+        RideDiagnostics.log("ui", "the rider tapped the notice of the guided repair: Android Auto's settings are opened")
+        openAndroidAutoSettings()
     }
 
     private fun quickStart(intent: Intent?) {

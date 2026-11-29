@@ -776,6 +776,7 @@ class ProjectionService : Service() {
             ProjectionNotification.clearBatteryLow(this@ProjectionService)
             // The Wi-Fi notice goes with the projection, and the voice lets its engine and the audio focus go (a next projection starts clean).
             ProjectionNotification.clearWifiOff(this@ProjectionService)
+            ProjectionNotification.clearAaRepair(this@ProjectionService)
             // The notices about the dash that stay for the rider to read go with the projection.
             com.reau.app.dash.SilentDash.shared.reset()
             if (taken.end()) ProjectionNotification.clearDashTaken(this@ProjectionService)
@@ -969,6 +970,14 @@ class ProjectionService : Service() {
                 }
                 StateAlerts.Alert.WIFI_OFF_CLEAR -> ProjectionNotification.clearWifiOff(this)
                 StateAlerts.Alert.DASH_BACK -> RiderVoice.speak(VoiceCue.DASH_BACK)
+                StateAlerts.Alert.AA_REPAIR_SHOW -> {
+                    log(
+                        "projection: Android Auto stays mute after the USB changed: the rider is asked to stop and start its head unit server " +
+                            "(alert channel; the tap opens its settings)",
+                    )
+                    ProjectionNotification.showAaRepair(this)
+                }
+                StateAlerts.Alert.AA_REPAIR_CLEAR -> ProjectionNotification.clearAaRepair(this)
             }
         }
         // Another app holding the dash's port: told once for the episode, in the alert channel, and taken away when REau connects ([TakenNotice]).

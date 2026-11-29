@@ -1009,4 +1009,13 @@
     <string name="lock_card_panel">डैश</string>
     <string name="lock_card_projection">प्रोजेक्शन</string>
     <string name="lock_card_battery">बैटरी</string>
+
+    <!-- 0.4.1: Android Auto mudo depois de uma troca de USB, o reparo guiado (tradução sem revisão de falante nativo, 29/11/2026). -->
+    <string name="notif_title_aa_repair">Android Auto अटक गया</string>
+    <string name="notif_text_aa_repair">USB बदलने के बाद Android Auto ने जवाब देना बंद कर दिया। यहाँ टैप करें, फिर ⋮ → हेड यूनिट सर्वर रोकें और ⋮ → हेड यूनिट सर्वर शुरू करें।</string>
+    <string name="headline_android_auto_repair">Android Auto अटक गया: इसका सर्वर दोबारा शुरू करें</string>
+    <string name="sub_aa_repair">इसकी सेटिंग्स खोलें और ⋮ मेनू में हेड यूनिट सर्वर रोकें, फिर शुरू करें</string>
+    <string name="warn_aa_repair_title">Android Auto अटक गया</string>
+    <string name="aa_repair_warning">USB बदलने के बाद (केबल या चार्जर) Android Auto ने जवाब देना बंद कर दिया। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\" (\"Exit developer mode\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर जुड़ जाता है।</string>
+    <string name="lock_aa_repair">Android Auto अटक गया। बाइक रोकें और ठीक करने के लिए अनलॉक करें।</string>
 </resources>

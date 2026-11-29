@@ -15,6 +15,11 @@ package com.reau.app.aa
  * twice in a projection: once before the first dial, if [due], and once, whatever the clock says, after a negotiation that got no answer at all
  * ([muteNegotiation]); both come right before a dial ([dialing]), which then follows at once.
  *
+ * Not for a USB end (0.4.1): when [usbExplains] says a change of the phone's USB is behind the end or the mute, no wake is made. Android Auto closes its
+ * session at each USB change and, with the version of 28/11/2026, its server can then stay mute; the settings opened by the wake cured none of the two
+ * mutes it was tried on (the rider's stop and start of the head unit server cured four of four), so for those the receiver waits for the USB to settle
+ * ([UsbSessionEnd]) and asks the rider for that repair ([GuidedRepair]). The wake stays for what no USB change explains: the freeze by Android above.
+ *
  * [enabled] is read at each decision (a call-in Android Auto, 17.3 and older, is not dialled, so it is not woken). [wake] opens Android Auto's settings, [pause] waits [waitMs] and [say] writes the ride log.
  */
 internal class AaWake(
@@ -23,6 +28,7 @@ internal class AaWake(
     private val pause: (Long) -> Unit,
     private val say: (String) -> Unit,
     private val waitMs: Long = WAIT_MS,
+    private val usbExplains: (endedAtMs: Long?) -> Boolean = { false },
 ) {
     private var firstDial = true
     private var muteLeft = true
@@ -46,17 +52,33 @@ internal class AaWake(
         val first = firstDial
         firstDial = false
         if (!enabled()) return
-        val why = when {
-            first && due(nowMs, endedAtMs) ->
-                "before the first dial of this projection: the last session ended ${ago(nowMs, endedAtMs)} ago, inside the window " +
-                    "in which Android has frozen Android Auto (restricted battery)"
-            muteSeen && muteLeft -> {
-                muteLeft = false
-                muteSeen = false
-                "after a negotiation that got no answer from Android Auto (it may be frozen by Android); last session end: ${endedAgo(nowMs, endedAtMs)}"
-            }
-            else -> return
+        when (val why = reasonToWake(first, nowMs, endedAtMs)) {
+            null -> Unit
+            USB_EXPLAINS -> say(NOT_WAKING_FOR_USB)
+            else -> wakeFor(why)
         }
+    }
+
+    /** Why the dial that begins now is preceded by a wake: the words for the log, [USB_EXPLAINS] when the USB explains it and no wake is made, null when none is due. */
+    private fun reasonToWake(first: Boolean, nowMs: Long, endedAtMs: Long?): String? = when {
+        first && due(nowMs, endedAtMs) && usbExplains(endedAtMs) -> USB_EXPLAINS
+        first && due(nowMs, endedAtMs) ->
+            "before the first dial of this projection: the last session ended ${ago(nowMs, endedAtMs)} ago, inside the window " +
+                "in which Android has frozen Android Auto (restricted battery)"
+        muteSeen && muteLeft && usbExplains(endedAtMs) -> {
+            // The mute is the USB's: the wake stays for a mute that nothing explains.
+            muteSeen = false
+            USB_EXPLAINS
+        }
+        muteSeen && muteLeft -> {
+            muteLeft = false
+            muteSeen = false
+            "after a negotiation that got no answer from Android Auto (it may be frozen by Android); last session end: ${endedAgo(nowMs, endedAtMs)}"
+        }
+        else -> null
+    }
+
+    private fun wakeFor(why: String) {
         say("waking Android Auto $why; its settings open and the dial waits $waitMs ms")
         // A wake that fails is no reason not to dial: the dial is what the projection is for.
         runCatching { wake() }.onFailure { say("the wake failed (${it.javaClass.simpleName}); the dial goes on") }
@@ -78,6 +100,12 @@ internal class AaWake(
         const val WAIT_MS = 700L
 
         private const val MS_PER_SECOND = 1_000L
+        private const val USB_EXPLAINS = "usb"
+
+        /** What the log says when the wake is held back: a change of the USB explains the end or the mute, and the wake cured none of the two of 28/11/2026. */
+        const val NOT_WAKING_FOR_USB =
+            "not waking Android Auto: the USB changed around the end of its session, and opening its settings has not cured a mute that follows that " +
+                "(the repair is the rider's: stop and start its head unit server)"
 
         /**
          * Whether a dial at [nowMs] is inside the window after the end at [endedAtMs]: more than [SETTLE_MS] and less than [WINDOW_MS] since

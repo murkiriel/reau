@@ -10,8 +10,7 @@ import com.reau.app.aa.AaLinkState
  */
 internal object ProjectionNetworkRule {
     /**
-     * The network server switched [on] or off. Off: the dash is looked for again if Android Auto is up, else when it comes up. The
-     * card mode has no network server; while preparing, the choice is only kept.
+     * The network server switched [on] or off. Off: the dash is looked for again. The card mode has no network server; while preparing, the choice is only kept.
      */
     fun switched(state: Projection, on: Boolean): Step = when {
         state.phase == Phase.STOPPED || state.card || on == state.networkServer -> Step(state, emptyList())
@@ -23,9 +22,8 @@ internal object ProjectionNetworkRule {
                 ProjectionEffect.StopDash.takeIf { state.dash != DashLink.OFF },
             ),
         )
-        state.androidAuto == AaLinkState.ACTIVE ->
-            Step(state.copy(networkServer = false, dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
-        else -> Step(state.copy(networkServer = false), emptyList())
+        // Off: the dash is looked for at once, whether Android Auto is up or not (it no longer waits for it).
+        else -> Step(state.copy(networkServer = false, dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
     }
 
     /** Android Auto's side changed to [aa]: its session up with the dash waiting for it starts the dash, unless the network server is on. */

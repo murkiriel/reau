@@ -101,13 +101,13 @@ class ProjectionMachineBikeNetworkTest {
     }
 
     @Test
-    fun `with Android Auto down the dash waits for it instead of being started`() {
+    fun `with Android Auto down the dash is started all the same (the dash no longer waits for it)`() {
         running()
         on(DashChanged(DashLink.DROPPED))
         on(AndroidAutoChanged(AaLinkState.DROPPED))
         val effects = on(BikeNetworkAvailable)
-        assertEquals(listOf(CancelDashRetry), effects)
-        assertEquals(DashLink.OFF, state.dash)
+        assertEquals(listOf(CancelDashRetry, ProjectionEffect.StartDash), effects)
+        assertEquals(DashLink.CONNECTING, state.dash)
     }
 
     /**

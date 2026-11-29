@@ -83,6 +83,19 @@ internal class ScreenLockMode(
     var pocketDark by mutableStateOf(false)
         private set
 
+    /**
+     * Whether the notice of the guided repair of Android Auto is up ([com.reau.app.service.Projection.repairAlarm]): the lock screen says it in a line, and the pocket's plan B
+     * stays out while it is, for the black screen is where the rider could not read it ([PocketDark.notice]). The screen reads it.
+     */
+    var repairNotice by mutableStateOf(false)
+        private set
+
+    private fun repairNoticeChanged(up: Boolean) {
+        if (up == repairNotice) return
+        repairNotice = up
+        pocketChanged(pocket.notice(up, SystemClock.elapsedRealtime()))
+    }
+
     /** For the screen's own test: the plan B in or out, as the light sensor would put it. Main thread, like every write of this state. */
     @androidx.annotation.VisibleForTesting
     internal fun testOnlyPocketDark(on: Boolean) {
@@ -105,7 +118,10 @@ internal class ScreenLockMode(
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         activity.lifecycleScope.launch {
-            ProjectionService.projection.collect { if (it.phase == Phase.STOPPED) exit(ScreenLock.Exit.PROJECTION) }
+            ProjectionService.projection.collect {
+                if (it.phase == Phase.STOPPED) exit(ScreenLock.Exit.PROJECTION)
+                repairNoticeChanged(it.repairAlarm)
+            }
         }
         proximity.onSensorChange = {
             lookAtTheDisplay()

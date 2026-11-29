@@ -83,6 +83,8 @@ internal class AaReceiver(
         /** Between tries while Android Auto accepts and does not answer, so the tries are spaced. */
         val unresponsiveRedialMs: Long = 5_000,
         val dialTimeoutMs: Int = 800,
+        /** The longest wait between dials while Android Auto accepts and does not answer ([DialPace]: 5 s, 10 s, 20 s, then this). */
+        val unresponsiveCapMs: Long = DialPace.CAP_MS,
         /** How often a session writes its `aa-stats` line. */
         val statsEveryMs: Long = STATS_EVERY_MS,
         /** How long a dial waits after Android Auto was woken ([AaWake]). */
@@ -131,6 +133,11 @@ internal class AaReceiver(
         val usb: UsbSessionEnd = UsbSessionEnd.shared,
         /** What waking Android Auto does ([AaWake]); null: its settings are opened, as when the head unit server is off. */
         val wake: (() -> Unit)? = null,
+        /**
+         * The rider is asked to stop and start Android Auto's head unit server by hand (true), or no longer (false): two negotiations in a row that Android Auto
+         * never answered after a change of the USB ([GuidedRepair]). null: nobody is told.
+         */
+        val onRepair: ((Boolean) -> Unit)? = null,
     )
 
     private val port = options.port
@@ -149,6 +156,13 @@ internal class AaReceiver(
     private val usb = options.usb
     private val musicResume = MusicResume({ SystemClock.elapsedRealtime() })
     private val wake = options.wake ?: ::openAndroidAutoSettings
+    private val onRepair = options.onRepair
+
+    // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
+    private val mutes = MuteTracker(usb, timing.unresponsiveRedialMs, timing.unresponsiveCapMs)
+    private var dials = 0
+    private var lastSocketClosedAtMs: Long? = null
+    private var waitedForUsbMs = 0L
 
     @Volatile var state: AaLinkState = AaLinkState.IDLE
         private set
@@ -360,10 +374,15 @@ internal class AaReceiver(
         val waking = AaWake(
             enabled = { callIn == null }, wake = wake, pause = { Thread.sleep(it) }, say = ::logReceiver,
             waitMs = timing.wakeWaitMs,
+            // Not for what a change of the USB explains: opening Android Auto's settings cured none of the two mutes of 28/11/2026 that it was tried on.
+            usbExplains = mutes::usbExplains,
         )
+        // A change of the USB cuts the wait between dials short: the next dial is a clean one, after the port has settled.
+        val onUsbChange: () -> Unit = { poke.release() }
+        usb.listen(onUsbChange)
         try {
             waitAfterTheLastStop()
-            while (isCurrent(mine)) {
+            while (isCurrent(mine) && settledForDial(mine)) {
                 val socket = waking.dialing({ SystemClock.elapsedRealtime() }, { AaRestartGap.lastEndedAtMs }) { nextSocket(mine, tries = refused.count) }
                 if (socket == null) {
                     refused.refused(android.os.SystemClock.elapsedRealtime())
@@ -376,8 +395,18 @@ internal class AaReceiver(
         } catch (_: InterruptedException) {
             // stop() woke the loop
         } finally {
+            usb.unlisten(onUsbChange)
             closeListener()
         }
+    }
+
+    /**
+     * No dial before the USB has been quiet for [UsbSessionEnd.SETTLE_MS] (the dial at 150 ms of 0.4.0 met Android Auto tearing the old session down); only a
+     * receiver that dials. Whether this loop is still the current one after the wait.
+     */
+    private fun settledForDial(mine: Int): Boolean {
+        if (callIn == null) waitedForUsbMs = usb.awaitSettled({ Thread.sleep(it) }, ::logReceiver)
+        return isCurrent(mine)
     }
 
     /** One dialled connection: its state report, and the session on it. */
@@ -396,12 +425,36 @@ internal class AaReceiver(
             ),
         )
         val acceptedAt = SystemClock.elapsedRealtime()
+        dials++
+        dialAcceptedAtMs = acceptedAt
+        AaLog.i(DialLog.accepted(dials, usb.sinceLastChangeMs(), waitedForUsbMs, lastSocketClosedAtMs?.let { acceptedAt - it }))
         val result = runSession(mine, socket)
+        val closedAt = SystemClock.elapsedRealtime()
+        lastSocketClosedAtMs = closedAt
         // A negotiation Android Auto never answered: the next dial is preceded by one wake, once in a projection (it may be frozen by Android).
         if (result == Handshake.MUTE) waking.muteNegotiation()
         // And what REau can read of Android Auto at that moment goes to the log, one line for each (not for a stop that cut the handshake short).
         if (result == Handshake.MUTE && isCurrent(mine)) reportMute(unanswered.inARow + 1, acceptedAt)
-        afterSession(mine, unanswered, handshook = result == Handshake.DONE)
+        // Two mutes in a row after a USB change: the rider is asked to stop and start the server by hand (GuidedRepair).
+        if (result == Handshake.MUTE && isCurrent(mine)) repairChanged(mutes.muted())
+        afterSession(mine, unanswered, handshook = result == Handshake.DONE, mute = result == Handshake.MUTE, heldMs = closedAt - acceptedAt)
+    }
+
+    /** When the dial of the session now running was accepted (the dialling thread's own), for the line of the answer. */
+    private var dialAcceptedAtMs = 0L
+
+    /** The rider is asked for the repair ([changed] true) or no longer (false): said in the log and to the service. */
+    private fun repairChanged(changed: Boolean?) {
+        if (changed == null) return
+        logReceiver(
+            if (changed) {
+                "Android Auto stays mute after the USB changed (${GuidedRepair.THRESHOLD} negotiations in a row): " +
+                    "the rider is asked to stop and start its head unit server by hand"
+            } else {
+                "the request to repair Android Auto by hand is over"
+            },
+        )
+        onRepair?.invoke(changed)
     }
 
     /** The [AaProcessState] line for the [inARow]-th handshake in a row that Android Auto left unanswered; its connection was accepted at [acceptedAt]. */
@@ -444,6 +497,8 @@ internal class AaReceiver(
         val socket = dial(logFailure = firstTry(tries))
         if (socket == null) {
             report(mine, AaLinkState.SERVER_OFF)
+            // The server is off, not stuck: that is another notice, and nothing is left to repair by hand.
+            repairChanged(mutes.refused())
             // The server that was closing a session is gone: no doubt about a session left to count.
             AaRestartGap.portRefused()
             pause(timing.redialMs)
@@ -488,7 +543,7 @@ internal class AaReceiver(
     }
 
     /** After a session: dropped and dialled again soon, or, from the third unanswered handshake, unresponsive. */
-    private fun afterSession(mine: Int, unanswered: HandshakeStreak, handshook: Boolean) {
+    private fun afterSession(mine: Int, unanswered: HandshakeStreak, handshook: Boolean, mute: Boolean, heldMs: Long) {
         // Stopped: no dial again, so no wait for it (the second before dialling again used to hold the Desligar,
         // the stop's interrupt swallowed by the video decoder waiting on its own thread).
         if (!isCurrent(mine)) return
@@ -496,6 +551,11 @@ internal class AaReceiver(
         val drop = SessionEnd.settle(usb, unanswered, handshook, say = { AaLog.i(it) }, musicEnded = { musicResume.sessionEnded(it, playingAtEnd) })
         if (drop != null) {
             report(mine, AaLinkState.DROPPED)
+            // After a USB end the first dial waits for the port to settle; the line says how long, to measure it on the bike.
+            drop.sinceMs?.let {
+                logReceiver("waiting ${drop.waitAfterDropMs(timing.afterDropMs)} ms before the first dial after the USB end (the USB changed $it ms before it)")
+            }
+            if (mute) logReceiver(DialLog.mute(dials, heldMs, unanswered.inARow, mutes.fromUsb, drop.waitAfterDropMs(timing.afterDropMs)))
             drop.pauseAfterDrop(timing.afterDropMs) { Thread.sleep(it) }
             return
         }
@@ -527,13 +587,20 @@ internal class AaReceiver(
             )
         }
         report(mine, kind)
-        pause(timing.unresponsiveRedialMs)
+        // Android Auto stuck (not the wait for the previous session to close, which clears by itself): the dials are spaced, 5, 10, 20, then 30 s, each with no socket open.
+        val wait = mutes.slowWaitMs(kind, timing.unresponsiveRedialMs)
+        if (mute) logReceiver(DialLog.mute(dials, heldMs, unanswered.inARow, mutes.fromUsb, wait))
+        // The rider back from Android Auto's settings, or the USB changed: the pace starts again.
+        if (pause(wait)) {
+            mutes.hurry()
+            logReceiver(DialLog.hurried("the rider is back from Android Auto's settings or the USB changed"))
+        }
     }
 
-    /** Waits [ms] between dials, or less if [dialSoon] pokes; a poke from before the wait does not count. */
-    private fun pause(ms: Long) {
+    /** Waits [ms] between dials, or less if [dialSoon] pokes; a poke from before the wait does not count. True when a poke cut it short. */
+    private fun pause(ms: Long): Boolean {
         poke.drainPermits()
-        poke.tryAcquire(ms, TimeUnit.MILLISECONDS)
+        return poke.tryAcquire(ms, TimeUnit.MILLISECONDS)
     }
 
     private fun dial(logFailure: Boolean): Socket? {
@@ -592,6 +659,9 @@ internal class AaReceiver(
             // Answered: a later process (this one killed mid-session) has no old stop to count a window from.
             AaRestartGap.answered(context)
             answered = true
+            // The time to the answer, for the ride's proof of which wait works; nothing is left to repair, the pace and the origin of mutes start again.
+            AaLog.i(DialLog.answered(dials, SystemClock.elapsedRealtime() - dialAcceptedAtMs, usb.sinceLastChangeMs()))
+            repairChanged(mutes.answered())
             sink.setSurface(videoSurface)
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
