@@ -6,6 +6,7 @@ import android.util.Log
 import com.reau.app.dash.nav.AaManeuvers
 import com.reau.app.dash.nav.ArrivalSmoother
 import com.reau.app.dash.nav.DashManeuverGlyphs
+import com.reau.app.dash.nav.NextManeuverGate
 import com.reau.app.dash.protocol.DashCommands
 import com.reau.app.util.Dbg
 import com.reau.app.dash.protocol.K1GPacket
@@ -258,9 +259,14 @@ class DashSession(
         /** The real time left and the maneuver after the next (always on). */
         val remaining: Long,
         val next: Int,
+        /** Whether the maneuver after the next is to show now, with its hysteresis ([NextManeuverGate]); decided once, where the figures are made. */
+        val nextOn: Boolean = false,
     )
 
     @Volatile private var nav: NavFigures? = null
+
+    /** Whether the maneuver after the next showed at the last figures of this route ([NextManeuverGate]); false at the start of each route. */
+    @Volatile private var nextOn = false
 
     /**
      * The projection to the dash stopped after the rider said yes to the dash's own "Exit navigation?" ([exitNavigationConfirmed]), until a new guidance starts
@@ -466,7 +472,9 @@ class DashSession(
         // one flickered by a minute (review of 26/11/2026, A1), and the two figures of the card must agree.
         val left = arrival.remaining(remainingSeconds, nowMs).takeIf { it >= 0 }
             ?: clock?.let { AaManeuvers.remainingFromEta(shownEta.orEmpty(), it) } ?: DashCommands.REMAINING_OMIT
-        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver)
+        // The maneuver after the next shows from 500 m of the turn and goes only 30 m past it ([NextManeuverGate]): the state is this route's, reset with it.
+        nextOn = NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)
+        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn)
         // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
         if (routeHold.active(nowMs)) reopenProjection()
         // The wait ended by the step: the card and the packet go now, with the maneuver, not at the next second.
@@ -508,6 +516,7 @@ class DashSession(
     private fun forgetLastManeuver() {
         lastVisibleManeuver = null
         keepingManeuver = false
+        nextOn = false
         firstStep.reset()
     }
 
@@ -980,12 +989,10 @@ class DashSession(
     }
 
     /**
-     * The maneuver after the next (05 03): shown only from 100 m of the turn (the proximity bar below 5), 0xFF otherwise.
+     * The maneuver after the next (05 03): shown from 500 m of the turn (the proximity bar below 5) and kept until 30 m past it ([NextManeuverGate], decided in
+     * [updateNavInfo]), 0xFF otherwise.
      */
-    private fun nextShown(n: NavFigures): Int = when {
-        proximityBar(n) >= FAR_BAR -> DashCommands.NEXT_MANEUVER_NONE
-        else -> n.next
-    }
+    private fun nextShown(n: NavFigures): Int = if (n.nextOn) n.next else DashCommands.NEXT_MANEUVER_NONE
 
     /** The proximity bar (05 0C) for the distance to the turn, in metres whatever the unit the dash shows. */
     private fun proximityBar(n: NavFigures): Int {
@@ -2333,8 +2340,6 @@ class DashSession(
         /** The dash's zoom (0x13, 0x14) and recentre (0x15) codes. */
         private val ZOOM_CODES = setOf(0x13, 0x14, 0x15)
 
-        /** The proximity bar from which the turn is more than 100 m away (5 and 6). */
-        private const val FAR_BAR = 5
         private const val NS_PER_MS = 1_000_000L
 
         private const val TAG           = "DashSession"

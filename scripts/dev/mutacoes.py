@@ -7439,6 +7439,28 @@ MUTATIONS += [
      "fun due(nowMs: Long): Boolean = !over && sinceMs != NONE", "fun due(nowMs: Long): Boolean = sinceMs != NONE", ["FirstStepWaitTest"]),
 ]
 
+# 0.4.1, decisão do dono de 29/11 (item 1 da lista puxada da 0.4.2): a histerese de 30 m da 2ª manobra, para todos.
+MUTATIONS += [
+    ("itens042/1a Histerese da 2ª manobra: aparece só depois dos 500 m, não nos 500", MAIN + "dash/nav/NextManeuverGate.kt",
+     "else meters <= LIMIT_M", "else meters < LIMIT_M", ["NextManeuverGateTest", "DashSessionRouteExtrasTest"]),
+    ("itens042/1b Histerese da 2ª manobra: some já nos 530 m e não depois deles", MAIN + "dash/nav/NextManeuverGate.kt",
+     "meters <= LIMIT_M + MARGIN_M", "meters < LIMIT_M + MARGIN_M", ["NextManeuverGateTest", "DashSessionRouteExtrasTest"]),
+    ("itens042/1c Histerese da 2ª manobra: sem memória, some nos 501 m", MAIN + "dash/nav/NextManeuverGate.kt",
+     "if (wasShown) meters <= LIMIT_M + MARGIN_M else meters <= LIMIT_M", "meters <= LIMIT_M", ["NextManeuverGateTest", "DashSessionRouteExtrasTest"]),
+    ("itens042/1d Histerese da 2ª manobra: depois de ligada nunca mais desliga", MAIN + "dash/nav/NextManeuverGate.kt",
+     "if (wasShown) meters <= LIMIT_M + MARGIN_M else", "if (wasShown) true else", ["NextManeuverGateTest", "DashSessionRouteExtrasTest"]),
+    ("itens042/1e Histerese da 2ª manobra: a margem passa de 30 m", MAIN + "dash/nav/NextManeuverGate.kt",
+     "const val MARGIN_M = 30", "const val MARGIN_M = 60", ["NextManeuverGateTest", "DashSessionRouteExtrasTest"]),
+    ("itens042/1f Histerese da 2ª manobra: a rota nova herda o estado da anterior", MAIN + "dash/DashSession.kt",
+     "        nextOn = false\n        firstStep.reset()", "        firstStep.reset()", ["DashSessionRouteExtrasTest"]),
+    ("itens042/1g Histerese da 2ª manobra: o estado não é guardado entre as posições", MAIN + "dash/DashSession.kt",
+     "NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)", "NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), false)", ["DashSessionRouteExtrasTest"]),
+    ("itens042/1h Histerese da 2ª manobra: o cartão ignora a decisão e põe sempre a manobra", MAIN + "dash/DashSession.kt",
+     "if (n.nextOn) n.next else DashCommands.NEXT_MANEUVER_NONE", "n.next", ["DashSessionRouteExtrasTest"]),
+    ("itens042/1i Histerese da 2ª manobra: a distância em km é lida como metros", MAIN + "dash/DashSession.kt",
+     "NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)", "NextManeuverGate.shown(primaryDist, nextOn)", ["DashSessionRouteExtrasTest"]),
+]
+
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
