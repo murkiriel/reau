@@ -7389,6 +7389,30 @@ MUTATIONS += [
 ]
 
 
+# 0.4.1, the cards of the entry into the navigation carry the glyph the live card would send (ride of 28/11/2026: the arrival pin for ~1.8 s at every reconnection).
+MUTATIONS += [
+    ('0.4.1/V1 Cartões da entrada: com a navegação viva voltam ao alfinete do modelo', MAIN + "dash/DashSession.kt",
+     "            n != null -> guidingRouteCard(n, destinationName, projectionOn)\n", "            n != null -> DashCommands.routeCard(destinationName, projectionOn)\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V2 Cartões da entrada: com o anel desligado e sem navegação voltam ao alfinete do modelo', MAIN + "dash/DashSession.kt",
+     "            !ringOn -> DashCommands.standbyRouteCard(destinationName, projectionOn)\n", "            !ringOn -> DashCommands.routeCard(destinationName, projectionOn)\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V3 Cartões da entrada: sem navegação e com o anel ligado vão com o anel escondido', MAIN + "dash/DashSession.kt",
+     "            else -> DashCommands.routeCard(destinationName, projectionOn)\n", "            else -> DashCommands.standbyRouteCard(destinationName, projectionOn)\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V4 Cartões da entrada: os quatro primeiros ignoram o glifo vivo', MAIN + "dash/DashSession.kt",
+     "            sock.send(entryRouteCard(projectionOn = false))\n", "            sock.send(DashCommands.routeCard(destinationName, projectionOn = false))\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V5 Cartões da entrada: o de confirmação ignora o glifo vivo', MAIN + "dash/DashSession.kt",
+     "        sock.send(entryRouteCard(projectionOn = true))\n", "        sock.send(DashCommands.routeCard(destinationName, projectionOn = true))\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V6 Cartões da entrada: os quatro primeiros saem com a projeção ligada', MAIN + "dash/DashSession.kt",
+     "            sock.send(entryRouteCard(projectionOn = false))\n", "            sock.send(entryRouteCard(projectionOn = true))\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V7 Cartões da entrada: o título vira a rua da guiagem', MAIN + "dash/DashSession.kt",
+     "            n != null -> guidingRouteCard(n, destinationName, projectionOn)\n", "            n != null -> guidingRouteCard(n, n.road.ifBlank { destinationName }, projectionOn)\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V8 Cartão da guiagem: sem o glifo da manobra', MAIN + "dash/DashSession.kt",
+     "        title, projectionOn,\n        maneuver = ringGlyph(n),\n", "        title, projectionOn,\n        maneuver = null,\n", ["DashSessionEntryCardsTest"]),
+    ('0.4.1/V9 Cartão da guiagem: sem as distâncias', MAIN + "dash/DashSession.kt",
+     "        primaryUnit = n.primaryUnit,\n        totalDist = n.totalDist,\n        totalUnit = n.totalUnit,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n    )\n\n    /**\n     * A card of the entry",
+     "        primaryUnit = null,\n        totalDist = null,\n        totalUnit = null,\n        etaHHMM = n.eta,\n        decimalComma = decimalComma(),\n        remainingSeconds = n.remaining,\n        nextManeuver = nextShown(n),\n        proximity = proximityBar(n),\n    )\n\n    /**\n     * A card of the entry", ["DashSessionEntryCardsTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

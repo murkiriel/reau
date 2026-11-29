@@ -755,20 +755,37 @@ class DashSession(
         if (echoNow != null) infoTitle.hold()
         val echoed = echoNow ?: infoTitle.page(n?.let { DashCommands.navMeters(it.primaryDist, it.primaryUnit) }, titlePagesShown)
         cardTitleOverride = echoed
-        return if (n != null) DashCommands.routeCard(
-            // The action's name or the page for a moment, else the street while guiding, else REau.
-            echoed ?: n.road.ifBlank { destinationName }, projectionOn,
-            maneuver = ringGlyph(n),
-            primaryUnit = n.primaryUnit,
-            totalDist = n.totalDist,
-            totalUnit = n.totalUnit,
-            etaHHMM = n.eta,
-            decimalComma = decimalComma(),
-            remainingSeconds = n.remaining,
-            nextManeuver = nextShown(n),
-            proximity = proximityBar(n),
-        )
+        // The action's name or the page for a moment, else the street while guiding, else REau.
+        return if (n != null) guidingRouteCard(n, echoed ?: n.road.ifBlank { destinationName }, projectionOn)
         else DashCommands.idleRouteCard(if (ringOn) idleCard else DashIdleCard.HIDDEN, echoed ?: destinationName, projectionOn, clockHHMM())
+    }
+
+    /** The route card of a guidance in course: its glyph (what [ringGlyph] says), its distances, its times; the one rule of the live card and of the cards of [enterNavMode]. */
+    private fun guidingRouteCard(n: NavFigures, title: String, projectionOn: Boolean): ByteArray = DashCommands.routeCard(
+        title, projectionOn,
+        maneuver = ringGlyph(n),
+        primaryUnit = n.primaryUnit,
+        totalDist = n.totalDist,
+        totalUnit = n.totalUnit,
+        etaHHMM = n.eta,
+        decimalComma = decimalComma(),
+        remainingSeconds = n.remaining,
+        nextManeuver = nextShown(n),
+        proximity = proximityBar(n),
+    )
+
+    /**
+     * A card of the entry into the navigation ([enterNavMode]) with what the live card would send at that instant, so the dash is never shown the template's
+     * arrival pin (0x3C) between a new link and the first live card (measured on the dash's behaviour: ~1.8 s of pin at every reconnection with a guidance in
+     * course): the guidance's maneuver while guiding, the hidden bubble with the ring off, else the template as ever. The title stays the destination's.
+     */
+    private fun entryRouteCard(projectionOn: Boolean): ByteArray {
+        val n = shownNav()
+        return when {
+            n != null -> guidingRouteCard(n, destinationName, projectionOn)
+            !ringOn -> DashCommands.standbyRouteCard(destinationName, projectionOn)
+            else -> DashCommands.routeCard(destinationName, projectionOn)
+        }
     }
 
     /**
@@ -1476,13 +1493,13 @@ class DashSession(
         sock.send(DashCommands.emptyLists()); delay(40)
 
         repeat(4) {
-            sock.send(DashCommands.routeCard(destinationName, projectionOn = false))
+            sock.send(entryRouteCard(projectionOn = false))
             delay(if (it < 1) 100 else 500)
         }
         sock.send(DashCommands.projectionFrame()); delay(60)
         sock.send(DashCommands.navPlaceholder()); delay(10)
         sock.send(DashCommands.navStart()); delay(40)                 // start of navigation, ONCE
-        sock.send(DashCommands.routeCard(destinationName, projectionOn = true))
+        sock.send(entryRouteCard(projectionOn = true))
         if (zoomLabel) sock.send(DashCommands.zoomIcons()) // the "-" and "+" by the dash's ZOOM, at a route's start
         Log.i(TAG, "Nav mode kick sent")
     }

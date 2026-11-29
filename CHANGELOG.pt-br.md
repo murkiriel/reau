@@ -37,6 +37,7 @@ aparecem).
 - **"Sair da navegação" no painel agora para a projeção, como o app da fabricante faz.** No "sim" do painel o REau desliga a navegação e a projeção nele e para de mandar o vídeo, o cartão de rota e a manobra: o painel volta à tela dele e fica nela, sem prazo. Só uma guiagem nova do Android Auto (uma rota que começa, ou uma que começa depois de 10 s sem guiagem) reabre a projeção, com o vídeo começando por um quadro-chave; a rota que já estava ativa, um recálculo, os botões do painel e uma queda com reconexão não reabrem. O Android Auto continua como estava, com o som, a música e as chamadas, e esse tempo não conta como "sem imagem" nem dispara os vigias do painel.
 
 ### Corrigido
+- **O anel não mostra mais o alfinete de chegada por uns 1,8 s a cada reconexão do painel durante uma navegação**: os cartões da entrada na navegação levam agora a manobra (ou o anel escondido, com o anel desligado) que o cartão vivo mandaria naquele instante, na mesma ordem e com os mesmos tempos.
 - **Os comandos ao painel saem na ordem do seu número de sequência** (com o espaçamento de 2 ms, um comando podia passar na frente de outro que esperava a vez).
 - **O tempo de "encode" da linha `video fps` não salta mais um tique inteiro até o fim da sessão** quando o Android descarta quadros na entrada do codificador: cada saída é casada pelo tempo do quadro.
 - **"Salir de navegación"** na legenda em espanhol (19 letras, o limite da legenda).
