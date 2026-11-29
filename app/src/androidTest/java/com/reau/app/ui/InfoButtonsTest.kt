@@ -104,7 +104,7 @@ class InfoButtonsTest {
         o("card_now"),
         o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("resume_after_kill"), o("pace_packets"), o("video_encoder"),
         o("keyframe_cap"), o("send_on_change"), o("lighter_profile_b"), o("video_pace"), o("driving_side"),
-        o("lock_mode"),
+        o("lock_mode"), o("analog_stops_video"),
     )
 
     private val settingsWithout = listOf(

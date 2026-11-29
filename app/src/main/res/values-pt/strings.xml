@@ -307,7 +307,7 @@
     <string name="video_encoder_phone">Do celular</string>
     <string name="video_encoder_software">Software do Android</string>
     <string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel. Este teste usa no lugar o codificador de software do Android, que deve manter a taxa estável e costuma fazer quadros-chave menores, com mais uso do processador; se o celular não tiver um, fica o dele. Vale a partir da próxima vez que o vídeo abrir; é um teste e pode sair numa próxima versão.</string>
-    <string name="analog_stops_video_title">Sem vídeo na tela analógica do painel (desenvolvimento)</string>
+    <string name="analog_stops_video_title">Painel analógico sem vídeo</string>
     <string name="analog_stops_video_sub">Para o vídeo enquanto o painel mostra só os instrumentos</string>
     <string name="analog_stops_video">Quando o painel está na tela analógica, a dos instrumentos sozinhos, o REau para de fazer o vídeo e tira o foco de vídeo do Android Auto para ele parar de desenhar; a ligação com o painel, os botões, o anel e os cartões continuam. Quando o painel volta ao digital, o foco volta e um vídeo novo começa com um quadro-chave. Uma ferramenta da build de desenvolvimento, para provar na moto; a versão publicada não a tem.</string>
     <string name="keyframe_cap_title">Teto do quadro-chave para o painel (experimental)</string>

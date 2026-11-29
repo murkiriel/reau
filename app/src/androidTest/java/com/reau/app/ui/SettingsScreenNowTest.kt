@@ -66,6 +66,7 @@ class SettingsScreenNowTest {
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
         Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),
+        Row("analog_stops_video", "Painel analógico sem vídeo", "Analog dash: no video"),
     )
 
     /** The rows that wait for the next start, are fixed, or are not settings at all (their buttons): no chip. */

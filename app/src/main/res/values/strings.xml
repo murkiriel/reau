@@ -319,7 +319,7 @@
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
-    <string name="analog_stops_video_title">No video on the dash’s analog screen (development)</string>
+    <string name="analog_stops_video_title">Analog dash: no video</string>
     <string name="analog_stops_video_sub">Stops the video while the dash shows only the instruments</string>
     <string name="analog_stops_video">When the dash is on its analog screen, the one with the instruments alone, REau stops making the video and takes Android Auto’s video focus away so it stops drawing; the dash’s link, its buttons, the ring and the cards go on. When the dash is digital again the focus comes back and a new stream starts with a keyframe. A tool of the development build to prove on the bike; the published version does not have it.</string>
     <string name="keyframe_cap_title">Cap the keyframe size for the dash (experimental)</string>
