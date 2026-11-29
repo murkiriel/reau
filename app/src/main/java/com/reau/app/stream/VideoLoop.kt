@@ -149,6 +149,9 @@ internal class VideoLoop(
     private var lastThermal = 0
     private var lastWithheldAskMs: Long? = null
 
+    // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
+    private val trail = VideoStateTrail()
+
     // One regulator for the whole stream, shared by every encoder it builds (a rebuilt one goes on from the factor the first learned); made by [start] from the setting.
     private var keyframeCap = KeyframeCap(enabled = false)
 
@@ -250,6 +253,10 @@ internal class VideoLoop(
         log("stream restart ($reason): keyframe requested, output held until it comes")
     }
 
+    /** How the video was in the last seconds, for the ride log's line of the recovery tool (a debug build's). */
+    @Synchronized
+    fun videoState(): String = trail.text(SystemClock.elapsedRealtime())
+
     @Synchronized
     fun stop() {
         val ending = governor ?: return
@@ -304,6 +311,7 @@ internal class VideoLoop(
             compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)
             compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
             val polledAtMs = SystemClock.elapsedRealtime()
+            trail.add(polledAtMs, g.paceLabel, counts.frames, counts.bytes, counts.keyBytesMax)
             apply(
                 g.onPoll(
                     StreamGovernor.Poll(

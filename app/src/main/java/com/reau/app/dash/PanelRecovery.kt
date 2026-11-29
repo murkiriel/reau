@@ -1,0 +1,193 @@
+package com.reau.app.dash
+
+import com.reau.app.data.RideDiagnostics
+import java.util.concurrent.atomic.AtomicBoolean
+
+/**
+ * "Recover the dash's picture", a debug build's tool (the owner's decision of 29/11/2026; nothing of it runs in a release): when the dash's picture froze while the
+ * maneuvers went on (a pilot's report of 28/11: the decode of the dash stuck, its own ring still moving), the rider presses it and the session does, in this order,
+ *
+ *  1. "projection off" (05 56 = 0xAA) and, for the seconds that follow, nothing that would bring the dash back (no flag, card, nav packet or video);
+ *  2. a wait of [OFF_WAIT_MS], what the maker's own app waits;
+ *  3. "projection on" (05 56 = 0x55);
+ *  4. with the navigation on, the navigation latch (06 05 = 0x55) and the route card as it is now, with the live maneuver ([DashSession.recoveryRouteCard]);
+ *  5. a wait of [KEYFRAME_WAIT_MS];
+ *  6. the video again as a NEW stream, which opens with SPS, PPS and a keyframe and lets no other frame out before it ([com.reau.app.stream.RtpOutput]), and then the
+ *     normal frames.
+ *
+ * The video is stopped before step 1 and started at step 6, so no frame (least of all a P-frame, which the dash could not decode) goes out in between. Whether the dash
+ * takes the picture back is unknown (the estimate is 30 to 40 %): that is what the tool is to measure. Each press writes one line to the ride log (the time, the state of
+ * the video in the seconds before, the steps), and the rider is asked afterwards, in a notification, whether the picture came back; the answer goes to the log as
+ * "returned", "not returned" or "no answer". A second press within [REPEAT_WINDOW_MS] of the last one counts as "not returned" for it.
+ *
+ * While a sequence runs a press does nothing. Time, waiting and the dash are passed in ([Io], [wait], [nowMs]), so a JVM test runs it with no real second spent.
+ */
+internal class PanelRecovery(
+    private val io: Io,
+    private val wait: suspend (Long) -> Unit,
+    private val nowMs: () -> Long,
+    /** Whether this is a debug build: in a release a press is [Outcome.UNAVAILABLE] and touches nothing. */
+    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    private val log: (String) -> Unit = { RideDiagnostics.log("recover", it) },
+) {
+    /** The dash, the video and the rider, as the sequence needs them. */
+    @Suppress("TooManyFunctions") // one small question or command each; the test's fakes implement them one by one
+    interface Io {
+        /** The dash is receiving and the rider's exit does not hold the projection. */
+        fun ready(): Boolean
+
+        /** Android Auto's navigation is on the dash now. */
+        fun navigating(): Boolean
+
+        /** How the video was in the last seconds (profile, pace, bitrate, keyframes), for the log. */
+        fun videoState(): String
+
+        /** The time of day for the log line (hours, minutes, seconds; nothing that names the dash or the network). */
+        fun wallClock(): String
+
+        /** Stops the video: no frame of the old stream goes out from now on. */
+        fun pauseVideo()
+
+        /** 05 56 = 0xAA, and the hold of the cards from here until [projectionOn]. False: not sent. */
+        fun projectionOff(): Boolean
+
+        /** The hold ends and 05 56 = 0x55 goes. False: not sent. */
+        fun projectionOn(): Boolean
+
+        /** 06 05 = 0x55. False: not sent. */
+        fun navigationOn(): Boolean
+
+        /** The route card as it is now, with the live maneuver. False: not sent. */
+        fun routeCard(): Boolean
+
+        /** A new video stream: SPS, PPS and a keyframe first, then the normal frames. */
+        fun resumeVideo()
+
+        /** Whatever the sequence held is let go (always called at its end, whatever happened). */
+        fun release()
+
+        /** Asks the rider "did the picture come back?" (a notification with Yes and No). */
+        fun ask()
+
+        /** Takes that question away. */
+        fun dismissQuestion()
+    }
+
+    /** What a press came to. */
+    enum class Outcome { UNAVAILABLE, BUSY, NOT_READY, DONE }
+
+    /** The rider's word for a press, as the log writes it. */
+    enum class Result(val word: String) { RETURNED("returned"), NOT_RETURNED("not returned"), NO_ANSWER("no answer") }
+
+    private class Pending(val pressedAtMs: Long, val wall: String)
+
+    private val running = AtomicBoolean(false)
+    private val lock = Any()
+    private var pending: Pending? = null
+
+    /** A press of the button. Runs the whole sequence (about 2.2 s) before it returns; does nothing while another runs. */
+    suspend fun press(): Outcome {
+        if (!debugBuild) return Outcome.UNAVAILABLE
+        if (!running.compareAndSet(false, true)) return Outcome.BUSY
+        try {
+            return sequence()
+        } finally {
+            running.set(false)
+        }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // whatever a step throws must not leave the video stopped or the cards held: the cleanup is in the finally
+    private suspend fun sequence(): Outcome {
+        val pressedAtMs = nowMs()
+        val wall = io.wallClock()
+        if (!io.ready()) {
+            log("picture recovery at $wall: not run, the dash is not receiving or the rider left the navigation on it")
+            return Outcome.NOT_READY
+        }
+        settleBefore(pressedAtMs)
+        val before = io.videoState()
+        val navigating = io.navigating()
+        val steps = ArrayList<String>()
+        var videoStopped = false
+        var finished = false
+        try {
+            io.pauseVideo()
+            videoStopped = true
+            steps += "video held"
+            steps += step("05 56=AA", io.projectionOff())
+            wait(OFF_WAIT_MS)
+            steps += "wait $OFF_WAIT_MS ms"
+            steps += step("05 56=55", io.projectionOn())
+            if (navigating) {
+                steps += step("06 05=55", io.navigationOn())
+                steps += step("route card", io.routeCard())
+            } else {
+                steps += "no navigation: no 06 05=55, no route card"
+            }
+            wait(KEYFRAME_WAIT_MS)
+            steps += "wait $KEYFRAME_WAIT_MS ms"
+            io.resumeVideo()
+            videoStopped = false
+            steps += "video restarted (SPS, PPS and keyframe first, then the frames)"
+            finished = true
+        } finally {
+            io.release()
+            if (videoStopped) io.resumeVideo()
+            val end = if (finished) "" else "; INTERRUPTED, video restarted"
+            log("picture recovery at $wall: video before: $before; steps: ${steps.joinToString(", ")}$end")
+        }
+        synchronized(lock) { pending = Pending(pressedAtMs, wall) }
+        io.ask()
+        return Outcome.DONE
+    }
+
+    private fun step(name: String, sent: Boolean) = if (sent) "$name sent" else "$name NOT SENT"
+
+    /** A press closes the question of the one before it: within [REPEAT_WINDOW_MS] the picture did not come back; later, the rider never said. */
+    private fun settleBefore(nowMs: Long) {
+        val last = synchronized(lock) { pending.also { pending = null } } ?: return
+        io.dismissQuestion()
+        val again = nowMs - last.pressedAtMs <= REPEAT_WINDOW_MS
+        if (again) writeResult(last, Result.NOT_RETURNED, "pressed again within ${REPEAT_WINDOW_MS / MS_PER_S} s")
+        else writeResult(last, Result.NO_ANSWER, "never answered")
+    }
+
+    /** The rider's answer to "did the picture come back?"; nothing is asked while no question is pending. */
+    fun answer(returned: Boolean) {
+        val last = synchronized(lock) { pending.also { pending = null } } ?: return
+        io.dismissQuestion()
+        writeResult(last, if (returned) Result.RETURNED else Result.NOT_RETURNED, "answered")
+    }
+
+    /** The projection ended with the question unanswered: "no answer". */
+    fun projectionEnded() {
+        val last = synchronized(lock) { pending.also { pending = null } } ?: return
+        io.dismissQuestion()
+        writeResult(last, Result.NO_ANSWER, "the projection ended")
+    }
+
+    private fun writeResult(last: Pending, result: Result, why: String) {
+        log("picture recovery of ${last.wall}: result=${result.word} ($why)")
+    }
+
+    companion object {
+        /** The tool of this build: none in a release (nothing is built, so nothing runs), the real one in a debug build. */
+        fun forBuild(
+            io: Io,
+            wait: suspend (Long) -> Unit,
+            nowMs: () -> Long,
+            debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+            log: (String) -> Unit = { RideDiagnostics.log("recover", it) },
+        ): PanelRecovery? = if (debugBuild) PanelRecovery(io, wait, nowMs, debugBuild, log) else null
+
+        /** The wait between "projection off" and "projection on": what the maker's own app waits. */
+        const val OFF_WAIT_MS = 2_000L
+
+        /** The wait between the navigation's cards and the keyframe (100 to 200 ms). */
+        const val KEYFRAME_WAIT_MS = 150L
+
+        /** A press within this of the last one says the last did not work. */
+        const val REPEAT_WINDOW_MS = 60_000L
+        private const val MS_PER_S = 1_000L
+    }
+}

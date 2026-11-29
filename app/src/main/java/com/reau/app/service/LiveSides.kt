@@ -922,6 +922,49 @@ internal class LiveSides(
 
     override fun freezeRecording(mark: Int): Boolean = receiver?.freezeRecording(mark) ?: false
 
+    // ── "Recover the dash's picture", a debug build's tool ([com.reau.app.dash.PanelRecovery]): none in a release, where nothing of it is built ────────────
+
+    private val recovery = com.reau.app.dash.PanelRecovery.forBuild(RecoveryIo(), { kotlinx.coroutines.delay(it) }, com.reau.app.util.MonotonicClock::nowMs)
+
+    /** The dash, the video and the rider's notification, as the tool's sequence asks for them. */
+    private inner class RecoveryIo : com.reau.app.dash.PanelRecovery.Io {
+        override fun ready() = session.recoveryReady()
+        override fun navigating() = session.recoveryNavigating()
+        override fun videoState() = loops.loop?.videoState() ?: "no video loop running"
+        override fun wallClock(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+
+        // The loop is stopped, not held: its encoder is let go and the new one opens the new stream with SPS, PPS and a keyframe, as after any pause ([projectionPaused]).
+        override fun pauseVideo() = loops.stop()
+        override fun projectionOff() = session.recoveryProjectionOff()
+        override fun projectionOn() = session.recoveryProjectionOn()
+        override fun navigationOn() = session.recoveryNavigationOn()
+        override fun routeCard() = session.recoveryRouteCard()
+        override fun resumeVideo() {
+            if (videoRestarts(session.projectionPaused, started, session.state.value)) loops.start { live.newLoop() }
+        }
+        override fun release() = session.recoveryEnd()
+        override fun ask() = ProjectionNotification.showPictureQuestion(appContext)
+        override fun dismissQuestion() = ProjectionNotification.cancelPictureQuestion(appContext)
+    }
+
+    override fun recoverPanelPicture(): Boolean {
+        val tool = recovery ?: return false
+        scope.launch {
+            try {
+                tool.press()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                RideDiagnostics.warn("recover", "the picture recovery failed: $e")
+            }
+        }
+        return true
+    }
+
+    override fun answerPanelPicture(returned: Boolean) {
+        recovery?.answer(returned)
+    }
+
     override val dashVisible: Boolean get() = linkUp.dashVisible
 
     /**
@@ -1136,6 +1179,8 @@ internal class LiveSides(
                 "image gap" to { com.reau.app.dash.ImageGap.clock.forget() },
                 "time to picture" to { com.reau.app.dash.TimeToPicture.marks.forget() },
                 "battery pill" to { batteryPill.drop() },
+                // A question of the debug build's recovery tool still open ends here as "no answer" (before the scope is cancelled).
+                "recovery" to { recovery?.projectionEnded() },
                 "scope" to { scope.cancel() },
                 "compositor" to { compositor.release() },
             ),

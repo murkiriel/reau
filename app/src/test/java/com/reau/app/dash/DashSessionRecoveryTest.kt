@@ -1,0 +1,172 @@
+package com.reau.app.dash
+
+import com.reau.app.dash.protocol.DashCommands
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * What the dash session does for "Recover the dash's picture" ([PanelRecovery]), on the wire: the same commands "Exit navigation" and the entry into the navigation send
+ * (05 56 = 0xAA, 05 56 = 0x55, 06 05 = 0x55, the route card with the live maneuver), and while the projection is off nothing that would bring the dash back goes, though
+ * Android Auto goes on with its guidance. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as [DashSessionExitNavigationTest] does.
+ */
+class DashSessionRecoveryTest {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private var session: DashSession? = null
+    private var fakeDash: FakeDashPeer? = null
+
+    @After
+    fun tearDown() {
+        session?.disconnect()
+        scope.cancel()
+        fakeDash?.close()
+    }
+
+    private fun await(what: String, timeoutMs: Long = 8_000, until: () -> Boolean) {
+        val end = System.nanoTime() + timeoutMs * 1_000_000L
+        while (!until()) {
+            assertTrue("timed out waiting for $what (state ${session?.state?.value})", System.nanoTime() < end)
+            Thread.sleep(10)
+        }
+    }
+
+    private fun streaming(onChange: Boolean = false): Pair<DashSession, FakeDashPeer> {
+        ImageGap.clock.forget()
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+        val s = DashSession(
+            scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) }, sendOnChange = { onChange },
+        ).also { session = it }
+        s.connect("DashFake")
+        await("the session to be ready") { s.state.value == DashState.READY || s.state.value == DashState.ERROR }
+        assertEquals(DashState.READY, s.state.value)
+        s.startStreaming()
+        fake.ackIdrFrame()
+        await("the dash's ack") { s.firstFrameConfirmed }
+        scope.launch {
+            while (isActive) {
+                fake.ackPFrame()
+                delay(300)
+            }
+        }
+        return s to fake
+    }
+
+    private fun guide(s: DashSession) = s.updateNavInfo(0x14, 80, DashCommands.NAV_UNIT_METERS, 32, DashCommands.NAV_UNIT_KM_TENTHS)
+
+    private fun value(tlv: com.reau.app.dash.protocol.Tlv) = tlv.value.singleOrNull()?.toInt()?.and(0xFF)
+
+    private fun flagOn(fake: FakeDashPeer) = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
+    private fun flagOff(fake: FakeDashPeer) = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+    private fun latchOn(fake: FakeDashPeer) = fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
+
+    /** Everything that would bring the dash back to the projection: the flag, the cards' and the packets' 06 05 = 0x55, a maneuver. */
+    private fun bringsBack(fake: FakeDashPeer) = flagOn(fake) + latchOn(fake) + fake.countOf(0x05, 0x02)
+
+    @Test
+    fun `projection off sends 05 56 AA and holds the flag, the card and the nav packet until projection on, though Android Auto goes on`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the flag and the card") { flagOn(fake) >= 2 && latchOn(fake) >= 2 }
+        assertTrue(s.recoveryReady())
+        assertTrue(s.recoveryNavigating())
+        val off = flagOff(fake)
+        assertTrue("projection off was sent", s.recoveryProjectionOff())
+        await("05 56 AA on the wire") { flagOff(fake) == off + 1 }
+        val back = bringsBack(fake)
+        val until = System.nanoTime() + 2_200_000_000L
+        while (System.nanoTime() < until) {
+            guide(s)
+            Thread.sleep(50)
+        }
+        assertEquals("nothing that brings the dash back while the projection is off", back, bringsBack(fake))
+        assertFalse("it is not the rider's exit: the session is not paused", s.projectionPaused)
+        assertTrue("projection on was sent", s.recoveryProjectionOn())
+        await("05 56 55 on the wire") { flagOn(fake) > 0 && bringsBack(fake) > back }
+        assertTrue(s.recoveryRouteCard())
+        assertTrue(s.recoveryNavigationOn())
+        await("the card with the live maneuver") { fake.received.any { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 } }
+        // The hold is over: the periodic card and packet go again by themselves.
+        val latch = latchOn(fake)
+        await("the periodic card after projection on") { latchOn(fake) >= latch + 2 }
+    }
+
+    @Test
+    fun `the order on the wire is 05 56 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
+        val (s, fake) = streaming(onChange = true)
+        guide(s)
+        await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        // With send-on-change the dash is not told again what it already has: the recovery makes it forget, so each step really goes.
+        val start = fake.received.size
+        assertTrue(s.recoveryProjectionOff())
+        assertTrue(s.recoveryProjectionOn())
+        assertTrue(s.recoveryNavigationOn())
+        assertTrue(s.recoveryRouteCard())
+        await("the four steps") {
+            val tail = fake.received.drop(start)
+            tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 2
+        }
+        val tail = fake.received.drop(start)
+        val off = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+        val on = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
+        val latch = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
+        val maneuver = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
+        assertTrue("projection off, projection on, the latch, the card: $off, $on, $latch, $maneuver", off in 0 until on && on < latch && latch < maneuver)
+    }
+
+    @Test
+    fun `with no navigation the session says so, and with no link or with the rider's exit it is not ready`() {
+        val (s, fake) = streaming()
+        assertFalse("no guidance", s.recoveryNavigating())
+        assertTrue(s.recoveryReady())
+        guide(s)
+        await("the card") { latchOn(fake) >= 2 }
+        fake.pressButton(0x12)
+        await("the rider's exit holds the projection") { s.projectionPaused }
+        assertFalse("the rider's exit is the projection already off", s.recoveryReady())
+        assertFalse("and the recovery's projection off does not run over it", s.recoveryProjectionOff())
+        val fresh = DashSession(scope)
+        assertFalse("no link", fresh.recoveryReady())
+        assertFalse(fresh.recoveryProjectionOff())
+        assertFalse(fresh.recoveryProjectionOn())
+        assertFalse(fresh.recoveryNavigationOn())
+        assertFalse(fresh.recoveryRouteCard())
+    }
+
+    @Test
+    fun `projection on and the route card go at once even when the dash already has what they say`() {
+        val (s, fake) = streaming(onChange = true)
+        guide(s)
+        await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        // With send-on-change the same flag and the same card are not said again: these two are, whatever the dash had.
+        val flags = flagOn(fake)
+        assertTrue("projection on goes though the dash has it", s.recoveryProjectionOn())
+        await("05 56 55 again") { flagOn(fake) > flags }
+        val latches = latchOn(fake)
+        assertTrue("the route card goes though the dash has it", s.recoveryRouteCard())
+        await("the card again") { latchOn(fake) > latches }
+    }
+
+    @Test
+    fun `the route card goes after the periodic one has said the same`() {
+        val (s, fake) = streaming(onChange = true)
+        guide(s)
+        await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        assertTrue(s.recoveryProjectionOff())
+        assertTrue(s.recoveryProjectionOn())
+        // The hold is over: the periodic loops say the flag and the card again, and the dash has them. The recovery's own card still goes.
+        val latches = latchOn(fake)
+        await("the periodic card after projection on") { latchOn(fake) > latches }
+        val before = latchOn(fake)
+        assertTrue(s.recoveryRouteCard())
+        await("the recovery's card") { latchOn(fake) > before }
+    }
+}

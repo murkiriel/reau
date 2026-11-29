@@ -155,4 +155,40 @@ class RouteHoldTest {
         assertTrue(card())
         assertFalse("nothing is waiting for a guidance any more", hold.active(1_000))
     }
+
+    @Test
+    fun `the recovery of the picture holds the card from its projection off to its projection on, and ends by itself`() {
+        assertFalse(hold.isRecovering)
+        assertTrue(hold.recoveryBegin { sent += "projection off"; true })
+        assertTrue(hold.isRecovering)
+        assertFalse("the card does not go while the picture is recovered", card())
+        assertFalse("the recovery is not the rider's exit: nothing is held in that sense", hold.isHeld)
+        hold.recoveryEnd()
+        assertFalse(hold.isRecovering)
+        assertTrue(card())
+        assertEquals(listOf("projection off", "card"), sent)
+    }
+
+    @Test
+    fun `the recovery does nothing while the rider's exit holds the projection`() {
+        hold.active(0)
+        hold.hold { true }
+        assertFalse(hold.recoveryBegin { sent += "projection off"; true })
+        assertFalse(hold.isRecovering)
+        assertEquals("the projection off of the recovery never ran", emptyList<String>(), sent)
+    }
+
+    @Test
+    fun `a link that ends lets the recovery's hold go`() {
+        hold.recoveryBegin { true }
+        hold.reset()
+        assertFalse(hold.isRecovering)
+        assertTrue(card())
+    }
+
+    @Test
+    fun `the recovery's hold, ended with none on, is harmless`() {
+        hold.recoveryEnd()
+        assertTrue(card())
+    }
 }

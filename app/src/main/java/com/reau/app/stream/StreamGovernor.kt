@@ -198,6 +198,9 @@ internal class StreamGovernor(
         else -> PaceBitrateLog.Kind.A
     }
 
+    /** The pace the stream is at now, in one word (A, B, light or test): the profile the log of the recovery tool says. */
+    val paceLabel: String get() = paceKind().label
+
     /** The log's line of the end of the stream: the average bitrate of each pace over the whole stream; null while none has any time. */
     fun paceSummary(): String? = paceLog.line()
 

@@ -65,6 +65,15 @@ interface ProjectionSides {
     fun freezeRecording(mark: Int): Boolean = false
 
     /**
+     * "Recover the dash's picture" ([com.reau.app.dash.PanelRecovery]), a debug build's tool: the sequence starts and this returns at once (it runs for about 2 s on its own
+     * thread). False: it did not start (a release, or sides with no dash to act on).
+     */
+    fun recoverPanelPicture(): Boolean = false
+
+    /** The rider's answer to "did the picture come back?" of that tool; the end of the projection with no answer is [release]'s. */
+    fun answerPanelPicture(returned: Boolean) = Unit
+
+    /**
      * The battery is at [pct] percent with no charger ([BatteryLowWatch]): the dash's video alternates the pill of the low battery, a minute on and a minute out, after a call
      * or the volume card if one shows (the owner's decision of 26/11/2026; it was 5 s once). Asked at each look while it holds: the first starts the alternation, the next ones
      * only change the level in its words. True when the pill was taken; false when these sides have no video to show it on.
@@ -121,6 +130,11 @@ class ProjectionService : Service() {
         const val ACTION_START_CARD = "com.reau.app.PROJECTION_START_CARD"
         const val ACTION_REFIT = "com.reau.app.PROJECTION_REFIT"
         const val ACTION_MARK = "com.reau.app.PROJECTION_MARK"
+
+        /** The debug build's "Recover the dash's picture" and the two answers to its question ([PanelRecoveryUi]). */
+        const val ACTION_RECOVER = "com.reau.app.PROJECTION_RECOVER"
+        const val ACTION_RECOVER_YES = "com.reau.app.PROJECTION_RECOVER_YES"
+        const val ACTION_RECOVER_NO = "com.reau.app.PROJECTION_RECOVER_NO"
         private val START_ACTIONS = setOf(ACTION_START, ACTION_START_CARD)
 
         /** The tag of both locks, as `dumpsys power` and `dumpsys wifi` show it. */
@@ -336,6 +350,24 @@ class ProjectionService : Service() {
     private val marks = RiderMarks()
 
     /** What the notification says after a mark (the service's context: the language the rider chose); null before the first. */
+    /**
+     * A command of the debug build's tool "Recover the dash's picture" (a button of the screen or of the notification, or an answer to its question). A release ignores all
+     * three; a debug build takes them while the projection runs. The service stops itself only when the projection is stopped and so there is nothing to act on.
+     */
+    private fun recoverCommand(action: String, startId: Int) {
+        val stopped = controller.state.phase == Phase.STOPPED
+        when {
+            !PanelRecoveryUi.enabled() -> if (stopped) stopSelf(startId)
+            action == ACTION_RECOVER ->
+                if (PanelRecoveryUi.commandApplies(controller.state.phase)) sides?.recoverPanelPicture() else if (stopped) stopSelf(startId)
+            else -> {
+                sides?.answerPanelPicture(action == ACTION_RECOVER_YES)
+                ProjectionNotification.cancelPictureQuestion(this)
+                if (stopped) stopSelf(startId)
+            }
+        }
+    }
+
     private fun markNote(): String? = marks.markedAt?.let { getString(R.string.notif_mark_done, marks.count, it) }
         ?: resumedAttempt.takeIf { it > 0 }?.let { getString(R.string.notif_resumed) }
 
@@ -447,6 +479,9 @@ class ProjectionService : Service() {
                     keepMark(sides, marks, System.currentTimeMillis(), ::log)
                     ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, card = controller.state.card)
                 }
+            }
+            ACTION_RECOVER, ACTION_RECOVER_YES, ACTION_RECOVER_NO -> worker.execute {
+                recoverCommand(action, startId)
             }
             ACTION_REFIT -> worker.execute {
                 if (refitApplies(controller.state.phase)) {

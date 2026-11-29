@@ -3,6 +3,8 @@ package com.reau.app.ui
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -11,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
+import com.reau.app.service.PanelRecoveryUi
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ScreenLock
@@ -34,4 +37,22 @@ internal fun ColumnScope.ModeButtons(p: Projection, lockModeOn: Boolean, extras:
             Modifier.fillMaxWidth().height(56.dp).testTag("lock_screen"), iconSize = 26.dp, textSize = 18.sp, lineHeight = 22.sp,
         )
     }
+    RecoverPicture(p, extras)
+}
+
+/**
+ * "Recover the dash's picture", a debug build's tool ([com.reau.app.dash.PanelRecovery]): with the projection running and the dash ready, a small button and the line of what
+ * to try, in order. A release never shows either ([PanelRecoveryUi.buttonShown]).
+ */
+@Composable
+private fun ColumnScope.RecoverPicture(p: Projection, extras: MainExtras, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
+    if (!PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)) return
+    GhostButton(
+        R.drawable.ic_ms_restart_alt, stringResource(R.string.recover_button), "recover_picture", extras.onRecoverPicture,
+        Modifier.align(Alignment.CenterHorizontally),
+    )
+    Text(
+        stringResource(R.string.recover_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.align(Alignment.CenterHorizontally).testTag("recover_hint"),
+    )
 }

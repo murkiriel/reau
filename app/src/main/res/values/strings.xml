@@ -63,6 +63,13 @@
     <string name="notif_text_stopping_now">Letting go of Android Auto and the dash</string>
     <string name="notif_action_stop">Turn off</string>
     <string name="notif_action_mark">Mark</string>
+    <string name="notif_action_recover">Recover picture</string>
+    <string name="recover_button">Recover the dash\'s picture</string>
+    <string name="recover_hint">Try Recover; if the picture does not come back, turn the projection off and on; if it still does not, turn the bike off.</string>
+    <string name="recover_question_title">Did the picture come back?</string>
+    <string name="recover_question_text">Answer when you can. Try Recover; if the picture does not come back, turn the projection off and on; if it still does not, turn the bike off.</string>
+    <string name="recover_yes">Yes</string>
+    <string name="recover_no">No</string>
     <string name="share_logs_title">Share REau logs</string>
     <string name="share_logs_none">No logs to share yet</string>
     <string name="share_logs_no_space">Not enough free space on the phone to prepare the logs</string>

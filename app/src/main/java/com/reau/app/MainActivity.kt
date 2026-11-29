@@ -488,7 +488,16 @@ class MainActivity : ComponentActivity() {
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
         onLockScreen = { lockMode.enter() },
+        onRecoverPicture = { recoverPicture() },
     )
+
+    /** The debug build's "Recover the dash's picture": the service runs the sequence (a release has no button, and the service ignores the command too). */
+    private fun recoverPicture() {
+        if (!com.reau.app.BuildConfig.DEBUG) return
+        val recover = Intent(this, com.reau.app.service.ProjectionService::class.java).setAction(com.reau.app.service.ProjectionService.ACTION_RECOVER)
+        runCatching { startService(recover) }
+            .onFailure { com.reau.app.data.RideDiagnostics.log("recover", "the press did not reach the service: ${it.message}") }
+    }
 
     /** Runs [reload] each time the lock mode was turned on behind the screen ([com.reau.app.data.LockModeNotice.settingsTouched]): the settings are read again. */
     @androidx.compose.runtime.Composable

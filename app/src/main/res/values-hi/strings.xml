@@ -61,6 +61,13 @@
     <string name="notif_text_stopping_now">Android Auto और डैश को छोड़ रहा है</string>
     <string name="notif_action_stop">बंद करें</string>
     <string name="notif_action_mark">निशान लगाएँ</string>
+    <string name="notif_action_recover">तस्वीर वापस लाएँ</string>
+    <string name="recover_button">डैश की तस्वीर वापस लाएँ</string>
+    <string name="recover_hint">“वापस लाएँ” आज़माएँ; अगर तस्वीर न लौटे तो प्रोजेक्शन बंद करके फिर चालू करें; फिर भी न लौटे तो बाइक बंद करें।</string>
+    <string name="recover_question_title">क्या तस्वीर लौट आई?</string>
+    <string name="recover_question_text">जब हो सके तब जवाब दें। “वापस लाएँ” आज़माएँ; अगर तस्वीर न लौटे तो प्रोजेक्शन बंद करके फिर चालू करें; फिर भी न लौटे तो बाइक बंद करें।</string>
+    <string name="recover_yes">हाँ</string>
+    <string name="recover_no">नहीं</string>
     <string name="share_logs_title">REau लॉग साझा करें</string>
     <string name="share_logs_none">साझा करने के लिए अभी कोई लॉग नहीं है</string>
     <string name="share_logs_no_space">लॉग तैयार करने के लिए फ़ोन में जगह कम है</string>

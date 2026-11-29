@@ -28,6 +28,7 @@ object ProjectionNotification {
     private const val ID_DASH_SILENT = 5308
     private const val ID_BATTERY_LOW = 5309
     private const val ID_AA_REPAIR = 5310
+    private const val ID_PICTURE_QUESTION = 5311
 
     /** The extra of the intent that opens [MainActivity] and, from there, Android Auto's settings: the tap on the notice of the guided repair. */
     const val EXTRA_OPEN_AA_SETTINGS = "com.reau.app.OPEN_AA_SETTINGS"
@@ -132,6 +133,13 @@ object ProjectionNotification {
             .addAction(Notification.Action.Builder(null, context.getString(R.string.notif_action_mark), mark).build())
             .setSubText(subText)
             .apply {
+                // A debug build's tool, while the dash receives the picture: "Recover the dash's picture". A release never has this action.
+                if (PanelRecoveryUi.actionShown(headline, card)) {
+                    val recover = serviceIntent(context, 3, ProjectionService.ACTION_RECOVER)
+                    addAction(Notification.Action.Builder(null, context.getString(R.string.notif_action_recover), recover).build())
+                }
+            }
+            .apply {
                 // Android 12 and later may hold a foreground service's notification back for a moment after the service starts: this one is
                 // the rider's only sign that the projection is on, so it is asked to be shown at once.
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -143,6 +151,39 @@ object ProjectionNotification {
                 }
             }
             .build()
+    }
+
+    private fun serviceIntent(context: Context, code: Int, action: String): PendingIntent =
+        PendingIntent.getService(context, code, Intent(context, ProjectionService::class.java).setAction(action), PendingIntent.FLAG_IMMUTABLE)
+
+    /**
+     * The question after a press of "Recover the dash's picture" (a debug build's tool): "Did the picture come back?", with Yes and No, answered when the rider can.
+     * Quiet (the projection's low channel), not ongoing, and the rider can leave it: that is "no answer". The pilot's words are the best effort of the tool.
+     */
+    fun showPictureQuestion(context: Context) {
+        if (!com.reau.app.BuildConfig.DEBUG) return
+        createChannel(context)
+        val text = context.getString(R.string.recover_question_text)
+        val yes = Notification.Action.Builder(null, context.getString(R.string.recover_yes), answer(context, 4, ProjectionService.ACTION_RECOVER_YES)).build()
+        val no = Notification.Action.Builder(null, context.getString(R.string.recover_no), answer(context, 5, ProjectionService.ACTION_RECOVER_NO)).build()
+        context.getSystemService(NotificationManager::class.java).notify(
+            ID_PICTURE_QUESTION,
+            Notification.Builder(context, CHANNEL_ID)
+                .setContentTitle(context.getString(R.string.recover_question_title))
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setSmallIcon(R.drawable.ic_stat_reau)
+                .addAction(yes)
+                .addAction(no)
+                .build(),
+        )
+    }
+
+    private fun answer(context: Context, code: Int, action: String) = serviceIntent(context, code, action)
+
+    /** Takes the question away (answered, asked again, or the projection ended). */
+    fun cancelPictureQuestion(context: Context) {
+        context.getSystemService(NotificationManager::class.java).cancel(ID_PICTURE_QUESTION)
     }
 
     /** Told once, apart from the ongoing one (which goes with the service): the projection stopped because the dash stayed gone. */

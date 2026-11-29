@@ -99,6 +99,8 @@ data class MainExtras(
     val onDismissKeepAliveAdvice: () -> Unit = {},
     /** "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window at the minimum; only shown with the projection on. */
     val onLockScreen: () -> Unit = {},
+    /** "Recuperar imagem do painel" (a debug build's tool, [com.reau.app.dash.PanelRecovery]): the button is only shown in a debug build, with the projection streaming. */
+    val onRecoverPicture: () -> Unit = {},
 )
 
 /** What the settings screen shows of the dash pairing. */

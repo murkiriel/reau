@@ -30,6 +30,10 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
     private var endsOnActive = false
     private var inactiveSinceMs: Long? = null
 
+    // The dash's picture is being recovered (a debug build's tool, [PanelRecovery]): for the seconds between "projection off" and "projection on" nothing that would bring the
+    // dash back goes, as with a hold, but it is not the rider's exit: it ends by itself ([recoveryEnd]) and Android Auto's guidance has no say in it.
+    private var recovering = false
+
     /** Whether the card and the packet are held now. */
     val isHeld: Boolean get() = synchronized(lock) { held }
 
@@ -44,12 +48,29 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
         send()
     }
 
-    /** Runs [send] unless the hold is on; true when it ran. */
+    /** Runs [send] unless the hold is on, or the picture is being recovered; true when it ran. */
     fun sendUnlessHeld(send: () -> Unit): Boolean = synchronized(lock) {
-        if (held) return@synchronized false
+        if (held || recovering) return@synchronized false
         send()
         true
     }
+
+    /**
+     * The recovery of the dash's picture begins: the card and the packet are held back and [send] (the "projection off") runs in the same step, under the lock, so a card made a
+     * moment before never reaches the wire after it. True when [send] says it went (the hold is on either way). Not when the rider's exit holds the projection already: false, and
+     * [send] does not run (there is nothing to recover from a projection that is off).
+     */
+    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(lock) {
+        if (held) return@synchronized false
+        recovering = true
+        send()
+    }
+
+    /** The recovery's hold ends (at the "projection on", or when the recovery ends any way): the card and the packet go again. Safe to call with none on. */
+    fun recoveryEnd() = synchronized(lock) { recovering = false }
+
+    /** Whether the picture is being recovered now. */
+    val isRecovering: Boolean get() = synchronized(lock) { recovering }
 
     /** Android Auto's guidance is inactive at [nowMs] (a status "inactive", a stop, the end of the session): the time without one starts counting while held. */
     fun inactive(nowMs: Long) = synchronized(lock) {
@@ -77,6 +98,7 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
     /** The end of the link: the next one starts with nothing held (what Android Auto's guidance is stays as it is: [inactive] says it ended). */
     fun reset() = synchronized(lock) {
         held = false
+        recovering = false
         endsOnActive = false
         inactiveSinceMs = null
     }

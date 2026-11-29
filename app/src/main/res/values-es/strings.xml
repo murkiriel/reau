@@ -63,6 +63,13 @@
     <string name="notif_text_stopping_now">Soltando Android Auto y el tablero</string>
     <string name="notif_action_stop">Apagar</string>
     <string name="notif_action_mark">Marcar</string>
+    <string name="notif_action_recover">Recuperar imagen</string>
+    <string name="recover_button">Recuperar la imagen del tablero</string>
+    <string name="recover_hint">Intenta Recuperar; si no vuelve, apaga y enciende la proyección; si sigue igual, apaga la moto.</string>
+    <string name="recover_question_title">¿Volvió la imagen?</string>
+    <string name="recover_question_text">Responde cuando puedas. Intenta Recuperar; si no vuelve, apaga y enciende la proyección; si sigue igual, apaga la moto.</string>
+    <string name="recover_yes">Sí</string>
+    <string name="recover_no">No</string>
     <string name="share_logs_title">Compartir los registros de REau</string>
     <string name="share_logs_none">Aún no hay registros para compartir</string>
     <string name="share_logs_no_space">No hay espacio libre suficiente en el teléfono para preparar los registros</string>

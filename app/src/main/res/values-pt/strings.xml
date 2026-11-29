@@ -63,6 +63,13 @@
     <string name="notif_text_stopping_now">Soltando o Android Auto e o painel</string>
     <string name="notif_action_stop">Desligar</string>
     <string name="notif_action_mark">Marcar</string>
+    <string name="notif_action_recover">Recuperar imagem</string>
+    <string name="recover_button">Recuperar imagem do painel</string>
+    <string name="recover_hint">Tente Recuperar; se não voltar, desligue e ligue a projeção; se continuar, desligue a moto.</string>
+    <string name="recover_question_title">A imagem voltou?</string>
+    <string name="recover_question_text">Responda quando puder. Tente Recuperar; se não voltar, desligue e ligue a projeção; se continuar, desligue a moto.</string>
+    <string name="recover_yes">Sim</string>
+    <string name="recover_no">Não</string>
     <string name="share_logs_title">Compartilhar registros do REau</string>
     <string name="share_logs_none">Ainda não há registros para compartilhar</string>
     <string name="share_logs_no_space">Sem espaço livre no celular para preparar os registros</string>
