@@ -7753,6 +7753,17 @@ MUTATIONS += [
 ]
 
 
+# The review of the 10 commits after d6dfc5f (29/11/2026): what it found and fixed, each with a test that failed before.
+MUTATIONS += [
+    ("revisao/V1 Plano B do bolso: com o aviso de reparo no ar, a tela pede para olhar de novo a cada 50 ms", MAIN + "service/PocketDark.kt",
+     "        if (dark || noticeUp) return null\n", "        if (dark) return null\n", ["PocketDarkNoticeTest"]),
+    ("revisao/V2 USB: a cópia do estado que o sistema entrega ao registrar o receptor conta como troca de USB", MAIN + "service/SystemEvents.kt",
+     "        !initialSticky && (action == USB_STATE", "        (action == USB_STATE", ["SystemEventsTest"]),
+    ("revisao/V3 USB: o receptor não diz à regra que o broadcast é a cópia do registro", MAIN + "service/SystemEvents.kt",
+     "changesTheUsb(intent.action.orEmpty(), initialSticky = isInitialStickyBroadcast)", "changesTheUsb(intent.action.orEmpty())", ["SystemEventsTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
