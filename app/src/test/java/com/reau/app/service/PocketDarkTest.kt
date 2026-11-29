@@ -387,6 +387,20 @@ class PocketDarkNoticeTest {
     }
 
     @Test
+    fun `while the notice is up there is nothing to look at again, so the lock screen does not wake every 50 ms in the pocket`() {
+        val p = PocketDark()
+        p.notice(true, 0)
+        p.light(0f, 1_000, far)
+        // The dark has been counted for 19 s and the notice holds the plan B off: a "look again in 0 ms" would be posted again and again by the screen.
+        assertNull(p.msUntilLook(20_000))
+        assertNull(p.look(20_000, far))
+        assertNull("still nothing to look at", p.msUntilLook(20_050))
+        // The notice goes: the count starts again from then and the screen is told when to look.
+        p.notice(false, 60_000)
+        assertEquals(5_000L, p.msUntilLook(60_000))
+    }
+
+    @Test
     fun `a notice that comes with the plan B out says it held it off, lit the same, and the same state says nothing twice`() {
         val p = PocketDark()
         val change = p.notice(true, 0)!!

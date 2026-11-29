@@ -217,7 +217,9 @@ internal class PocketDark(
     /** How long from [nowMs] until [look] may say yes, or null with no dark being counted: when to look again. */
     fun msUntilLook(nowMs: Long): Long? {
         val since = darkSinceMs ?: return null
-        if (dark) return null
+        // A notice up holds the plan B off whatever the clock says ([enter]): there is nothing to look at, and a 0 here would have the screen post the look again every
+        // few milliseconds for as long as the notice lasts (the phone in a pocket, the repair not made).
+        if (dark || noticeUp) return null
         return maxOf(since + enterAfterMs, suspendedUntilMs).minus(nowMs).coerceAtLeast(0L)
     }
 
