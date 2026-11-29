@@ -186,7 +186,8 @@ class ProximityIsWiredTest {
         val listener = mode.between("val listener = object : DisplayManager.DisplayListener", "displayListener = listener")
         assertTrue(listener, "lookAtTheDisplay()" in listener && "proximityEdge.on()?.let(::log)" in listener)
         assertFalse("the listener no longer ends the mode by itself", "if (change.off) exit(" in listener)
-        assertTrue("a sensor change looks again", "proximity.onSensorChange = ::lookAtTheDisplay" in mode)
+        val onChange = mode.between("proximity.onSensorChange = {", "light.onLux")
+        assertTrue("a sensor change looks again, and tells the pocket's plan B", "lookAtTheDisplay()" in onChange && "pocket.proximity(ProximityLock.near, SystemClock.elapsedRealtime())" in onChange)
         // 0.3.99: the receiver also tells the state lines of the screen event (ScreenWatch), then ends the mode as before.
         val receiver = mode.between("override fun onReceive(context: Context, intent: Intent) {", "screenOff = off")
         assertTrue("the broadcast is a real off by its nature", "ScreenWatch.screenEvent(intent.action)" in receiver && "exit(ScreenLock.Exit.SCREENOFF)" in receiver)

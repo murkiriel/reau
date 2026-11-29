@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.data.PhoneNow
+import com.reau.app.service.PocketSwipe
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.service.ScreenLock
@@ -133,7 +134,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
     REauTheme(dark = true) {
         // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
-        if (mode.pocketDark) PocketBlack()
+        if (mode.pocketDark) PocketBlack(mode)
         if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {
             Column(
                 Modifier.fillMaxSize().padding(top = 40.dp),
@@ -176,10 +177,32 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
     }
 }
 
-/** The pocket's plan B on the screen: absolute black, nothing drawn, and every touch swallowed, with no one told of it. */
+/**
+ * The pocket's plan B on the screen: absolute black, nothing drawn, and every touch swallowed and counted for nothing but one thing: a long straight swipe of one finger
+ * ([PocketSwipe]) takes the plan B out ([ScreenLockMode.pocketSwiped]), so the rider can always get the screen back with his hand, in the dark, with no sensor to agree.
+ */
 @Composable
-private fun PocketBlack() {
-    Box(Modifier.fillMaxSize().background(LockBlack).swallowTouches {}.testTag("lock_pocket_dark"))
+private fun PocketBlack(mode: ScreenLockMode) {
+    val swipe = remember { PocketSwipe() }
+    Box(Modifier.fillMaxSize().background(LockBlack).pocketSwipe(swipe, mode::pocketSwiped).testTag("lock_pocket_dark"))
+}
+
+/** Swallows every touch and tells [onSwiped] once when [swipe] says the finger went the long way. */
+private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            val changes = awaitPointerEvent().changes
+            val down = changes.filter { it.pressed }
+            val first = down.firstOrNull()
+            when {
+                first == null -> swipe.end()
+                !swipe.following && changes.any { it.pressed && !it.previousPressed } && down.size == 1 ->
+                    swipe.begin(first.position.x, first.position.y, first.uptimeMillis, size.width.toFloat())
+                swipe.move(first.position.x, first.position.y, first.uptimeMillis, down.size) -> onSwiped()
+            }
+            changes.forEach { it.consume() }
+        }
+    }
 }
 
 /** One small line, taking nothing away: the power button ends the lock (and on some phones is what lets the system close REau). */

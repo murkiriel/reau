@@ -97,7 +97,6 @@ class PocketDarkTest {
         p.readings(0f, from = 0, forMs = 5_000)
         assertTrue(p.dark)
         assertNull("3 lux: not light yet", p.light(3f, 7_000, far))
-        assertNull("9.9 lux: the cloth moving", p.light(9.9f, 7_500, far))
         assertTrue(p.dark)
         val out = p.light(10f, 8_000, far)
         assertTrue(out is PocketDark.Change.Light)
@@ -108,6 +107,163 @@ class PocketDarkTest {
         assertFalse(p.dark)
         assertEquals(3f, PocketDark.ENTER_LUX, 0f)
         assertEquals(10f, PocketDark.EXIT_LUX, 0f)
+    }
+
+    @Test
+    fun `at night the light never reaches ten lux, so it goes out when it rises clearly over what the pocket read`() {
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertTrue(p.dark)
+        assertNull("3 lux is still the pocket's mark", p.light(3f, 6_000, far))
+        // The street at night, the phone just out of the pocket: 4 lux from a floor of 0.
+        val out = p.light(4f, 7_000, far)
+        assertTrue(out is PocketDark.Change.Rise)
+        assertEquals("pocket plan B off: light rose (4.0 lux over 0.0 lux in the dark) after 2.0 s", out!!.line)
+        assertTrue(out.lit)
+        assertFalse(p.dark)
+        assertEquals(2f, PocketDark.RELATIVE_FACTOR, 0f)
+        assertEquals(3f, PocketDark.RELATIVE_MARGIN_LUX, 0f)
+    }
+
+    @Test
+    fun `the rise is counted from the lowest reading of the dark, twice it and a margin, with the marks as hysteresis`() {
+        val p = PocketDark()
+        p.light(1f, 0, far)
+        p.light(2f, 1_000, far)
+        p.look(5_000, far)
+        assertTrue(p.dark)
+        // The floor is 1 lux: the way out is 2 x 1 + 3 = 5 lux.
+        assertNull(p.light(4.9f, 6_000, far))
+        assertNull("the floor goes on being the lowest, 0.5", p.light(0.5f, 6_500, far))
+        assertNull("2 x 0.5 + 3 = 4: 3.9 is not yet", p.light(3.9f, 7_000, far))
+        assertTrue(p.light(4f, 7_500, far) is PocketDark.Change.Rise)
+        assertFalse(p.dark)
+        // Out at 4 lux: it is over the entry mark, so the dark is not counted and it does not come back in by itself.
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(4f, from = 8_000, forMs = 30_000))
+        assertFalse(p.dark)
+    }
+
+    @Test
+    fun `a sensor that reads two lux in the pocket does not take it out at four`() {
+        val p = PocketDark()
+        p.readings(2f, from = 0, forMs = 5_000)
+        assertTrue(p.dark)
+        assertNull("2 x 2 + 3 = 7", p.light(6.9f, 6_000, far))
+        assertTrue(p.light(7f, 6_500, far) is PocketDark.Change.Rise)
+    }
+
+    @Test
+    fun `the phone taken out of the pocket after minutes of dark with the proximity near is never black in the hand`() {
+        // The registered case (28/11/2026, 18:55 to 19:03): the proximity lock had the display off, near, with 0 lux for 489 s; the proximity then said far.
+        val p = PocketDark()
+        val near: Boolean? = true
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 0, forMs = 490_000, proximityNear = near))
+        assertFalse("not counted while near", p.dark)
+        assertNull("nothing to look at again while near", p.msUntilLook(490_000))
+        // A dark that was being counted is let go as soon as the proximity says near (no look is asked for).
+        val q = PocketDark()
+        q.light(0f, 0, far)
+        assertEquals(5_000L, q.msUntilLook(0))
+        assertNull(q.proximity(true, 1_000))
+        assertNull(q.msUntilLook(1_000))
+        // Out of the pocket: far, 0 lux, in the rider's hand.
+        val out = p.light(0f, 490_000, proximityNear = false)
+        assertTrue(out is PocketDark.Change.Uncovered)
+        assertEquals("pocket dark count restarted: proximity uncovered, out of the pocket; held off for 15 s", out!!.line)
+        assertTrue(out.lit)
+        assertFalse(p.dark)
+        // At 0 lux for 5, 10 and 14.9 s: still the normal lock screen.
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 490_500, forMs = 14_000))
+        assertFalse(p.dark)
+        assertNull(p.look(504_900, false))
+        assertFalse(p.dark)
+        // Only the hold over, and untouched: it is a table or a pocket for all the rule knows.
+        assertTrue(p.look(505_000, false) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `out of the pocket with a little light, 0 to 5 lux, the screen is not black either, and a touch keeps it that way`() {
+        for (lux in listOf(0f, 1f, 2.5f, 3f, 4f, 5f)) {
+            val p = PocketDark()
+            p.readings(0f, from = 0, forMs = 120_000, proximityNear = true)
+            p.light(lux, 120_000, proximityNear = false)
+            assertEquals("at $lux lux", emptyList<PocketDark.Change>(), p.readings(lux, from = 120_500, forMs = 14_000))
+            assertFalse("at $lux lux", p.dark)
+        }
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 60_000, proximityNear = true)
+        p.light(0f, 60_000, proximityNear = false)
+        p.touch(74_000)
+        assertNull("a touch near the end of the hold starts the five seconds again", p.look(78_900, false))
+        assertTrue(p.look(79_000, false) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `the proximity going to far with the plan B in takes it out, even if the light says nothing`() {
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertTrue(p.dark)
+        assertNull("near with it in: the proximity lock has the display off, nothing changes", p.proximity(true, 6_000))
+        assertTrue(p.dark)
+        val out = p.proximity(false, 20_000)
+        assertTrue(out is PocketDark.Change.Uncovered)
+        assertEquals("pocket plan B off: proximity uncovered, out of the pocket, after 15.0 s; the dark is counted again after 15 s", out!!.line)
+        assertFalse(p.dark)
+        assertNull("far again, nothing more", p.proximity(false, 21_000))
+        assertEquals(15_000L, PocketDark.REARM_MS)
+    }
+
+    @Test
+    fun `a sensor that always says far, the Xiaomi's, goes in after five seconds of dark with no touch, as before`() {
+        val p = PocketDark()
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 0, forMs = 4_500))
+        assertTrue(p.light(0f, 5_000, proximityNear = false) is PocketDark.Change.In)
+        assertTrue(p.dark)
+        // And with a sensor that never said anything.
+        val unknown = PocketDark()
+        unknown.readings(0f, from = 0, forMs = 5_000, proximityNear = null)
+        assertTrue(unknown.dark)
+    }
+
+    @Test
+    fun `the long swipe takes it out whatever the light says, and holds it off for a minute`() {
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertTrue(p.dark)
+        assertNull("a swipe with the plan B out is only a touch", PocketDark().swipe(1_000))
+        val out = p.swipe(30_000)
+        assertTrue(out is PocketDark.Change.Swipe)
+        assertEquals("pocket plan B off: long swipe after 25.0 s, suspended for 60 s", out!!.line)
+        assertTrue(out.lit)
+        assertFalse(p.dark)
+        // Still pitch dark, the rider at night with the phone in his hand: nothing for a minute.
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 30_500, forMs = 59_000))
+        assertNull(p.look(89_900, far))
+        assertTrue(p.look(90_000, far) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `leaving the front with the plan B in holds it off for a minute, and with nothing in it says nothing`() {
+        val p = PocketDark()
+        assertNull(p.left(1_000))
+        p.readings(0f, from = 0, forMs = 5_000)
+        val out = p.left(20_000)
+        assertTrue(out is PocketDark.Change.Left)
+        assertEquals("pocket plan B off: the lock screen left the front after 15.0 s in, suspended for 60 s", out!!.line)
+        assertFalse(p.dark)
+        p.ended()
+        // The lock screen is in front again, in the dark, 10 s later.
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 30_000, forMs = 49_500))
+        assertTrue(p.look(80_000, far) is PocketDark.Change.In)
+    }
+
+    @Test
+    fun `every way out of the plan B that lights the screen says so, and the power button's own is the display's`() {
+        val p = PocketDark()
+        p.readings(0f, from = 0, forMs = 5_000)
+        assertFalse("the power button turns the display off", p.powerButton(6_000).lit)
+        assertTrue(PocketDark.Change.Light(12f, 1L).lit)
+        assertFalse(PocketDark.Change.In(0f, 1L).lit)
     }
 
     @Test
@@ -148,8 +304,9 @@ class PocketDarkTest {
         val p = PocketDark()
         assertEquals(emptyList<PocketDark.Change>(), p.readings(0f, from = 0, forMs = 20_000, proximityNear = true))
         assertFalse(p.dark)
-        // The Xiaomi's sensor: "near" while stopped, "far" once the bike moves, the phone in the pocket all along.
-        assertTrue(p.light(0f, 21_000, proximityNear = false) is PocketDark.Change.In)
+        // A sensor that says "near" and then "far" is taken for a phone taken out: the dark is counted again after the hold (see the test of that).
+        assertTrue(p.light(0f, 21_000, proximityNear = false) is PocketDark.Change.Uncovered)
+        assertFalse(p.dark)
         val unknown = PocketDark()
         unknown.readings(0f, from = 0, forMs = 5_000, proximityNear = null)
         assertTrue("a sensor that said nothing is not near", unknown.dark)

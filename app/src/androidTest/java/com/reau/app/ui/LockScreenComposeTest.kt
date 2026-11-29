@@ -4,6 +4,9 @@ import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipeRight
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
@@ -63,5 +66,17 @@ class LockScreenComposeTest {
         dark(true)
         compose.activityRule.scenario.recreate()
         compose.waitForIdle()
+    }
+
+    @Test
+    fun aLongSwipeAndATapOnThePlanBsBlackScreenAreTakenWithNoError() {
+        // The mode is not active here (the swipe's way out needs it), so the screen stays black: what is tried is that the gesture's tracking and the swallowing of the
+        // touches run in the composition with no error. The way out itself is in the unit tests (PocketDark, PocketSwipe).
+        show()
+        dark(true)
+        compose.onNodeWithTag("lock_pocket_dark").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("lock_pocket_dark").performTouchInput { click() }
+        compose.onNodeWithTag("lock_pocket_dark").assertIsDisplayed()
     }
 }

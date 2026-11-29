@@ -107,7 +107,11 @@ internal class ScreenLockMode(
         activity.lifecycleScope.launch {
             ProjectionService.projection.collect { if (it.phase == Phase.STOPPED) exit(ScreenLock.Exit.PROJECTION) }
         }
-        proximity.onSensorChange = ::lookAtTheDisplay
+        proximity.onSensorChange = {
+            lookAtTheDisplay()
+            // Near to far is "out of the pocket": the plan B goes out and the dark is counted again from now ([PocketDark.proximity]).
+            pocketChanged(pocket.proximity(ProximityLock.near, SystemClock.elapsedRealtime()))
+        }
         light.onLux = { lux -> pocketChanged(pocket.light(lux, SystemClock.elapsedRealtime(), ProximityLock.near)) }
         // The last way out: whatever happened to the mode, a destroyed activity never keeps the lock.
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
@@ -177,11 +181,9 @@ internal class ScreenLockMode(
         if (change != null && active) {
             log(change.line)
             pocketDark = pocket.dark
-            when (change) {
-                is com.reau.app.service.PocketDark.Change.In -> dim(true, ScreenLockLog.DIM_POCKET)
-                is com.reau.app.service.PocketDark.Change.Light -> litCount++
-                is com.reau.app.service.PocketDark.Change.Power -> Unit
-            }
+            if (change is com.reau.app.service.PocketDark.Change.In) dim(true, ScreenLockLog.DIM_POCKET)
+            // Every way out that lights the screen (the light, the proximity, the swipe) gives the phone's own brightness back.
+            if (change.lit) litCount++
         }
         if (active) pocket.msUntilLook(SystemClock.elapsedRealtime())?.let { main.postDelayed(pocketLook, it + POCKET_LOOK_SLACK_MS) }
     }
@@ -191,6 +193,12 @@ internal class ScreenLockMode(
         if (!active || pocketDark) return
         pocket.touch(SystemClock.elapsedRealtime())
         pocketChanged(null)
+    }
+
+    /** The long swipe on the plan B's black screen ([com.reau.app.service.PocketSwipe]): the plan B goes out and is held off, whatever the light says. */
+    fun pocketSwiped() {
+        if (!active || !pocketDark) return
+        pocketChanged(pocket.swipe(SystemClock.elapsedRealtime()))
     }
 
     /** The light sensor and the plan B end with the lock screen (or with it leaving the front); the power button's hold stays. */
@@ -219,6 +227,8 @@ internal class ScreenLockMode(
         lifecycleSeen(ScreenLockLog.PAUSED)
         main.removeCallbacks(offCheck)
         proximity.release(ScreenLock.PROXIMITY_PAUSE)
+        // Left with the plan B in (a gesture, the recents, a call): the rider is using the phone, so it is held off, like the power button's.
+        if (active) pocket.left(SystemClock.elapsedRealtime())?.let { log(it.line) }
         pocketOver()
     }
 
