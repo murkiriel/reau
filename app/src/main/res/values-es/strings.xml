@@ -1040,8 +1040,8 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
     <string name="group_screen_keep">Teléfono bloqueado</string>
     <string name="lock_mode_title">Modo de bloqueo de REau</string>
-    <string name="lock_mode_sub">Muestra el botón Bloquear la pantalla, enciende la pantalla cuando se apaga y muestra REau sobre el bloqueo. Gasta más batería</string>
-    <string name="lock_mode_info">Encendido, el botón “Bloquear la pantalla” aparece en la pantalla principal (con el tablero listo) y, con REau al frente, la pantalla entra en el bloqueo de REau en vez de apagarse sola, sin pedir el PIN. Si se apaga igual (el botón de encendido), REau la vuelve a encender y aparece sobre el bloqueo, si estaba al frente; en el bolsillo, la pantalla se apaga o queda negra sin bloquear el teléfono. Sirve para que el sistema del teléfono no cierre REau en medio del viaje; gasta más batería y solo vale con la proyección encendida.</string>
+    <string name="lock_mode_sub">Muestra el botón Bloquear la pantalla, enciende la pantalla cuando se apaga y muestra REau sobre el bloqueo. Puede gastar más batería</string>
+    <string name="lock_mode_info">Encendido, el botón “Bloquear la pantalla” aparece en la pantalla principal (con el tablero listo) y, con REau al frente, la pantalla entra en el bloqueo de REau en vez de apagarse sola, sin pedir el PIN. Si se apaga igual (el botón de encendido), REau la vuelve a encender y aparece sobre el bloqueo, si estaba al frente; en el bolsillo, la pantalla se apaga o queda negra sin bloquear el teléfono. Sirve para que el sistema del teléfono no cierre REau en medio del viaje; puede gastar más batería y solo vale con la proyección encendida.</string>
     <string name="lock_hint_power">No uses el botón de bloqueo. Guárdalo y conduce.</string>
     <string name="lock_notice_title">Modo de bloqueo de REau</string>
     <string name="lock_notice_suggest_title">Enciende el modo de bloqueo de REau</string>

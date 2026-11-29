@@ -117,7 +117,7 @@ class ScreenKeepSettingTest {
         assertEquals("Modo de bloqueio do REau", string("values-pt", "lock_mode_title"))
         assertFalse(ExperimentalMark.marks(string("values-pt", "lock_mode_title"), string("values-pt", "lock_mode_sub")))
         assertEquals(
-            "Mostra o botão Bloquear a tela, acende a tela quando ela apaga e mostra o REau sobre o bloqueio. Gasta mais bateria",
+            "Mostra o botão Bloquear a tela, acende a tela quando ela apaga e mostra o REau sobre o bloqueio. Pode gastar mais bateria",
             string("values-pt", "lock_mode_sub"),
         )
     }

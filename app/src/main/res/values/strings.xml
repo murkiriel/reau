@@ -1050,8 +1050,8 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
     <string name="group_screen_keep">Locked phone</string>
     <string name="lock_mode_title">REau lock mode</string>
-    <string name="lock_mode_sub">Shows the Lock the screen button, lights the screen when it goes off and shows REau over the lock screen. Uses more battery</string>
-    <string name="lock_mode_info">On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off by itself, with no PIN asked. If it goes off anyway (the power button), REau lights it again and shows over the lock screen, if it was in front; in a pocket the screen goes off or black without locking the phone. It keeps the phone’s system from closing REau in the middle of a ride; it uses more battery and only works with the projection on.</string>
+    <string name="lock_mode_sub">Shows the Lock the screen button, lights the screen when it goes off and shows REau over the lock screen. May use more battery</string>
+    <string name="lock_mode_info">On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off by itself, with no PIN asked. If it goes off anyway (the power button), REau lights it again and shows over the lock screen, if it was in front; in a pocket the screen goes off or black without locking the phone. It keeps the phone’s system from closing REau in the middle of a ride; it may use more battery and only works with the projection on.</string>
     <string name="lock_hint_power">Don’t use the power button. Pocket it and ride.</string>
     <string name="lock_notice_title">REau lock mode</string>
     <string name="lock_notice_suggest_title">Turn REau lock mode on</string>
