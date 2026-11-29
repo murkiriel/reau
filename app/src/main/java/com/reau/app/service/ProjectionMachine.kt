@@ -91,6 +91,11 @@ data class Projection(
     val stopping: Boolean = false,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
+    /**
+     * When the bike's Wi-Fi was said to be up while the dash was ready (a network that came under a live session: the session is lost a moment later,
+     * as it was bound to the one that went), or null. Read by the drop that follows ([ProjectionMachine.NETWORK_REPLACED_MS]).
+     */
+    val bikeNetworkAtMs: Long? = null,
 ) {
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
@@ -366,7 +371,15 @@ object ProjectionMachine {
                 val attempt = state.dashRetries + 1
                 val goneAt = state.dashGoneAtMs ?: nowMs
                 val wait = dashRetryDelayMs(attempt, goneMs = nowMs - goneAt)
-                Step(state.copy(dash = link, dashRetries = attempt, dashGoneAtMs = goneAt), stopVideo + ProjectionEffect.RetryDashIn(wait))
+                if (link == DashLink.DROPPED && networkReplaced(state, nowMs)) {
+                    // The dash's Wi-Fi is already up again, as another network, and the session was only bound to the one that went: it is tried now, not
+                    // after the wait (ride log of 28/11/2026: the network was back 8 ms before the session failed and the wait of 2 s followed). The
+                    // count of tries is not advanced, so that if this one fails too the wait is the first one as before.
+                    val now = tryDash(state.copy(dash = link, dashGoneAtMs = goneAt, bikeNetworkAtMs = null), nowMs)
+                    Step(now.state, stopVideo + now.effects)
+                } else {
+                    Step(state.copy(dash = link, dashRetries = attempt, dashGoneAtMs = goneAt), stopVideo + ProjectionEffect.RetryDashIn(wait))
+                }
             }
             // No full name: not tried again by itself, since each try by the prefix opens Android's network picker.
             else -> Step(state.copy(dash = link), stopVideo)
@@ -418,6 +431,8 @@ object ProjectionMachine {
      * all is none of this event's business.
      */
     private fun bikeNetworkAvailable(state: Projection, nowMs: Long): Step {
+        // A network up under a live session: said, for the drop that follows it (the session is lost as it fails to send on the network that went).
+        if (state.phase == Phase.RUNNING && state.dash == DashLink.READY) return Step(state.copy(bikeNetworkAtMs = nowMs), emptyList())
         if (state.phase != Phase.RUNNING || state.dash != DashLink.DROPPED) return Step(state, emptyList())
         val due = tryDash(state.copy(dashRetries = 0, dashGoneAtMs = null), nowMs)
         return Step(
@@ -437,6 +452,15 @@ object ProjectionMachine {
         else -> Step(state, emptyList())
     }
 
+    /**
+     * The ready dash drops right after the bike's Wi-Fi came up as a network ([Projection.bikeNetworkAtMs], within [NETWORK_REPLACED_MS]): the session
+     * was lost because its network was replaced, and the new one is up. (A ready dash is always the first of its run of tries: READY starts the count over.)
+     */
+    private fun networkReplaced(state: Projection, nowMs: Long): Boolean {
+        val at = state.bikeNetworkAtMs ?: return false
+        return state.dash == DashLink.READY && nowMs - at in 0..NETWORK_REPLACED_MS
+    }
+
     /** The dash was seen in the scan while it waits for its retry: the wait is cut and it is tried now (the retries and the gone-since stay). */
     private fun dashSighted(state: Projection, nowMs: Long): Step {
         if (state.phase != Phase.RUNNING || state.dash != DashLink.DROPPED) return Step(state, emptyList())
@@ -446,4 +470,10 @@ object ProjectionMachine {
 
     // 2 s doubled four times is past the ceiling already.
     private const val MAX_DOUBLINGS = 4
+
+    /**
+     * How soon before the drop of a ready dash the bike's Wi-Fi must have come up for the drop to be the session of a network that was replaced. The
+     * log had 8 ms, and a session's first video is two seconds in: a ready dash that drops after more than this had its network for long.
+     */
+    const val NETWORK_REPLACED_MS = 1_500L
 }

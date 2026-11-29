@@ -83,8 +83,10 @@ class ProjectionMachineBikeNetworkTest {
 
         on(DashChanged(DashLink.READY))
         val ready = state
-        assertTrue(on(BikeNetworkAvailable).isEmpty())
-        assertEquals(ready, state)
+        assertTrue(on(BikeNetworkAvailable, nowMs = 5_000L).isEmpty())
+        // Only the stamp for the drop that may follow (ProjectionMachineNetworkReplacedTest); nothing else is touched.
+        assertEquals(ready.copy(bikeNetworkAtMs = 5_000L), state)
+        state = state.copy(bikeNetworkAtMs = null)
 
         on(DashChanged(DashLink.TAKEN))
         val taken = state

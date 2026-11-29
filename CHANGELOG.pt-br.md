@@ -44,6 +44,7 @@ aparecem).
 - **O registro só diz "sinal fraco" e "aproxime o celular" quando o sinal está fraco de fato** (−75 dBm ou menos). Um painel que respondeu e quase parou de mandar pacotes com o sinal bom agora é dito como isso: o painel calou do lado dele, e não é a distância nem o nome.
 - **A queda do Wi-Fi do painel não conta mais como "vigia de RX" no resumo da viagem:** o silêncio que vem depois de o Wi-Fi cair (a ignição desligada na chegada, por exemplo) sai no registro como a perda do Wi-Fi e fica fora do `watchdogs=`.
 - **A linha `slow frame` sai uma vez por quadro** (saía duas ou três vezes no mesmo milissegundo), e as repetições não gastam mais as cinco linhas do minuto.
+- **Quando o celular já tinha ligado sozinho ao Wi-Fi do painel ("Entrar sozinho no Wi-Fi"), o Android não derruba mais essa conexão 20 s depois para ligar de novo.** O tratador de pedidos do próprio Android mantinha o pedido do REau aberto, procurando por ele, e ligou o painel de novo na primeira varredura que o achou, o que custava uns 5 s sem imagem. Agora o REau mantém essa rede com um vigia e solta o pedido, só quando a entrada dos ajustes de Wi-Fi do celular que fez a ligação é mais velha que as que os pedidos criaram (a prova de que a ligação foi do celular), e nunca pede a rede de novo por isso. Se o sistema ainda assim ligar de novo, o registro da viagem diz, e a sessão é tentada na hora na rede nova, não depois de 2 s.
 
 ### Removido
 - **A rajada de autenticação de 1 s** da 0.4.0 (veja Alterado).
