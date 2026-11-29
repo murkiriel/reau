@@ -7413,6 +7413,33 @@ MUTATIONS += [
 ]
 
 
+# 0.4.1, the first card of a route waits up to 300 ms for the first step (ride of 28/11/2026, 18:54:40: 0.33 s of straight arrow before the right turn).
+MUTATIONS += [
+    ('0.4.1/W1 Primeiro passo: o cartão da rota não espera', MAIN + "dash/DashSession.kt",
+     "        if (firstStep.waiting(clockMs())) return // the first step of the route has 300 ms to come ([FirstStepWait])\n", "", ["DashSessionFirstStepTest"]),
+    ('0.4.1/W2 Primeiro passo: o pacote de navegação não espera', MAIN + "dash/DashSession.kt",
+     "        if (firstStep.waiting(clockMs())) return // as the card: the first step of the route has 300 ms to come\n", "", ["DashSessionFirstStepTest"]),
+    ('0.4.1/W3 Primeiro passo: o passo que chega não manda o cartão na hora', MAIN + "dash/DashSession.kt",
+     "        if (stepCame) sendLiveNow()\n", "", ["DashSessionFirstStepTest"]),
+    ('0.4.1/W4 Primeiro passo: o fim da espera sem passo não manda a reta na hora', MAIN + "dash/DashSession.kt",
+     "            if (firstStep.due(clockMs())) sendLiveNow()\n", "", ["DashSessionFirstStepTest"]),
+    ('0.4.1/W6 Primeiro passo: uma rota nova não espera de novo', MAIN + "dash/DashSession.kt",
+     "        keepingManeuver = false\n        firstStep.reset()\n", "        keepingManeuver = false\n", ["DashSessionFirstStepTest"]),
+    ('0.4.1/W9 Primeiro passo: a espera é de 301 ms', MAIN + "dash/FirstStepWait.kt",
+     "const val WAIT_MS = 300L", "const val WAIT_MS = 301L", ["FirstStepWaitTest"]),
+    ('0.4.1/W10 Primeiro passo: a espera acaba um milissegundo depois', MAIN + "dash/FirstStepWait.kt",
+     "fun waiting(nowMs: Long): Boolean = !over && sinceMs != NONE && nowMs - sinceMs < WAIT_MS", "fun waiting(nowMs: Long): Boolean = !over && sinceMs != NONE && nowMs - sinceMs <= WAIT_MS", ["FirstStepWaitTest"]),
+    ('0.4.1/W11 Primeiro passo: o segundo estado sem passo recomeça a espera', MAIN + "dash/FirstStepWait.kt",
+     "        if (over || sinceMs != NONE) return false\n", "        if (over) return false\n", ["FirstStepWaitTest"]),
+    ('0.4.1/W12 Primeiro passo: depois do passo uma espera pode recomeçar na mesma rota', MAIN + "dash/FirstStepWait.kt",
+     "        val wasWaiting = waiting(nowMs)\n        over = true\n", "        val wasWaiting = waiting(nowMs)\n", ["FirstStepWaitTest"]),
+    ('0.4.1/W13 Primeiro passo: o fim da rota não zera a espera', MAIN + "dash/FirstStepWait.kt",
+     "        sinceMs = NONE\n        over = false\n    }", "        over = false\n    }", ["FirstStepWaitTest"]),
+    ('0.4.1/W14 Primeiro passo: a reta devida sai também depois do passo', MAIN + "dash/FirstStepWait.kt",
+     "fun due(nowMs: Long): Boolean = !over && sinceMs != NONE", "fun due(nowMs: Long): Boolean = sinceMs != NONE", ["FirstStepWaitTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

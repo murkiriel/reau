@@ -86,6 +86,8 @@ class DashSession(
      * ride follows it. Off (the default here, what every test gets): everything goes on its timers as it always did. On: only the video is periodic ([SendOnChange]).
      */
     private val sendOnChange: () -> Boolean = { false },
+    /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
+    private val clockMs: () -> Long = MonotonicClock::nowMs,
 ) {
     /**
      * The waits of a session: [keyPatienceMs] for the dash's key before the greeting goes again, [rxWatchdogMs] of silence before the
@@ -101,6 +103,8 @@ class DashSession(
         val localProofMs: Long = LocalAddressRetry.PROOF_MS,
         /** With "send only what changed" on, how long a command that did not change is held as sent before it goes again ([SendOnChange.refreshMs]). */
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,
+        /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */
+        val routeCardMs: Long = ROUTE_CARD_MS,
     )
 
     /** What the dash was told in this session and has not forgotten: the commands go only when it changes ([SendOnChange]); everything with the switch off. */
@@ -428,10 +432,17 @@ class DashSession(
         maneuver: Int, primaryDist: Int, primaryUnit: Int,
         totalDist: Int, totalUnit: Int, etaHHMM: String? = null, road: String = "",
         remainingSeconds: Long = DashCommands.REMAINING_OMIT, nextManeuver: Int = DashCommands.NEXT_MANEUVER_NONE,
-        nowMs: Long = MonotonicClock.nowMs(),
+        nowMs: Long = clockMs(),
         clock: java.time.LocalTime? = null,
     ) {
         val shown = ringManeuver(maneuver, lastVisibleManeuver)
+        // At the start of a route, with nothing drawable yet, the first card waits up to 300 ms for the first step ([FirstStepWait]); a step that comes in time ends it.
+        var stepCame = false
+        if (shown != maneuver && lastVisibleManeuver == null) {
+            if (firstStep.noStep(nowMs)) scheduleFirstStepDue()
+        } else {
+            stepCame = firstStep.step(nowMs)
+        }
         if (shown != maneuver) {
             if (!keepingManeuver) {
                 // Expected at the start of a guidance: Android Auto says "active" a few tens of ms before its first step
@@ -458,6 +469,25 @@ class DashSession(
         nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver)
         // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
         if (routeHold.active(nowMs)) reopenProjection()
+        // The wait ended by the step: the card and the packet go now, with the maneuver, not at the next second.
+        if (stepCame) sendLiveNow()
+    }
+
+    /** The wait for the first step of a route: the cards and the nav packet are held back for up to 300 ms at its start. */
+    private val firstStep = FirstStepWait()
+
+    /** When the wait is over with no step (Waze, no turn ahead) the straight arrow goes at once, not at the next second. */
+    private fun scheduleFirstStepDue() {
+        scope.launch(Dispatchers.IO) {
+            delay(FirstStepWait.WAIT_MS)
+            if (firstStep.due(clockMs())) sendLiveNow()
+        }
+    }
+
+    /** The route card and the nav packet now, if the dash is streaming and its projection not stopped by the rider ([routeHold]). */
+    private fun sendLiveNow() {
+        if (_state.value != DashState.STREAMING) return
+        socket?.let { sock -> runCatching { routeHold.sendUnlessHeld { sendLiveCard(sock); sendNavPacket(sock) } } }
     }
 
     /** What the time left and the arrival time of the guidance in course were shown as, so a flicker of one minute does not reach the dash. */
@@ -478,6 +508,7 @@ class DashSession(
     private fun forgetLastManeuver() {
         lastVisibleManeuver = null
         keepingManeuver = false
+        firstStep.reset()
     }
 
     /**
@@ -943,6 +974,7 @@ class DashSession(
 
     /** The live route card, sent when it differs from the one the dash has (06 05 = 0x55, the "navigating" latch, rides in it); always, with the switch off. */
     private fun sendLiveCard(sock: DashSocket) {
+        if (firstStep.waiting(clockMs())) return // the first step of the route has 300 ms to come ([FirstStepWait])
         val card = liveRouteCard(projectionOn = true)
         change.attempt(SendOnChange.ROUTE_CARD, card) { sock.send(card) }
     }
@@ -1976,7 +2008,7 @@ class DashSession(
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendLiveCard(sock) } }
-                delay((ROUTE_CARD_MS - slid).coerceAtLeast(1L))
+                delay((timing.routeCardMs - slid).coerceAtLeast(1L))
             }
         }
     }
@@ -1987,7 +2019,7 @@ class DashSession(
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendNavPacket(sock) } }
-                delay((ROUTE_CARD_MS - slid).coerceAtLeast(1L))
+                delay((timing.routeCardMs - slid).coerceAtLeast(1L))
             }
         }
     }
@@ -1997,6 +2029,7 @@ class DashSession(
      * forgotten, so the next guidance's first packet goes whatever it says.
      */
     private fun sendNavPacket(sock: DashSocket) {
+        if (firstStep.waiting(clockMs())) return // as the card: the first step of the route has 300 ms to come
         val packet = navPacketNow()
         if (packet == null) {
             change.forget(SendOnChange.NAV)
