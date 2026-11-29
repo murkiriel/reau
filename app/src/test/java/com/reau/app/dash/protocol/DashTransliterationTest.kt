@@ -250,7 +250,7 @@ class DashTransliterationTest {
     @Test
     fun `a new session of the dash lets the line be told again`() {
         val session = source("dash/DashSession.kt")
-        val reset = between(session, "firstFrame.reset()", "launchReceiveLoop(")
+        val reset = between(session, "beginAuthState(network)", "launchReceiveLoop(")
         assertTrue(reset, "DashTransliteration.newSession(scope)" in reset)
     }
 }

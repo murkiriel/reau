@@ -173,17 +173,14 @@ class DashSession(
 
     // Packets from the dash since this session opened: what tells a weak link from a dash that did not accept ([authTimeoutReason]).
     @Volatile private var rxPackets = 0
-    // One-shot: the first time the dash reports it DECODED our video (09 06 55). If this never
-    // appears in the ride log, the dash never accepted the stream — the likely "Timeout!" cause.
+    // One-shot: the dash's 09 06 55 while streaming, taken as "the dash is showing the stream" (the pace and the first-ack watch wait for it). Not a proof of a decoded
+    // frame: it is a pair 5 to 10 s into the stream, measured in the dash's behaviour. If it never comes, the dash never took the stream — the likely "Timeout!" cause.
     @Volatile private var loggedFirstAck = false
-    // The line of the instant the dash first confirmed a frame of the stream, once per session (plan 35, 25/11/2026).
-    private val firstFrame = FirstFrameMark()
-    // Running count of 09 06 55 + 09 04 55 decode acks — the only dash-side signal of frames it
-    // actually decoded. Read as deltas per window by the stream governor (the `dash=` of its 5 s line).
-    private val decodeAcks = java.util.concurrent.atomic.AtomicLong(0)
-    val decodedFrameCount: Long get() = decodeAcks.get()
+    // No notice of the dash is the receipt of a decoded frame (09 04 55 is "stop the video", 09 06 55 comes 5 to 10 s into the stream, both measured in the dash's behaviour),
+    // so nothing counts frames the dash decoded: the 5 s line of the stream has no `dash=` and the line of the stats has `acks=0`. It stays here for the day a real receipt is known.
+    val decodedFrameCount: Long get() = 0L
 
-    /** True once the dash has confirmed decoding a frame of THIS stream (09 06 55). The frame loop keeps the
+    /** True once the dash has sent its 09 06 55 in THIS stream (taken as showing it; see [loggedFirstAck]). The frame loop keeps the
      *  still-map pace until then — see DashLogic.fullRate. */
     val firstFrameConfirmed: Boolean get() = loggedFirstAck || aliveWithoutAck
 
@@ -243,8 +240,9 @@ class DashSession(
      */
     var onBindResult: ((network: android.net.Network?, refused: Boolean) -> Unit)? = null
 
-    private var notices0904 = 0
     private var notices0906 = 0
+    // The dash's 09 04 (and any 09 06 that is not 55) told in the ride log, in every build; per connection.
+    private val panelNotices = PanelNoticeWatch()
 
     // The title of the card with no route: always REau (a card per app was written and never wired; taken out 27/10/2026).
     private val destinationName: String = DEFAULT_DESTINATION
@@ -1357,7 +1355,6 @@ class DashSession(
                 authRetries = 0
                 beginAuthState(network)
                 loggedFirstAck = false
-                firstFrame.reset()
                 // A new session says again, once, that a text was written in the Latin alphabet for the dash (26/11/2026), and warms ICU up on the IO pool, not on the
                 // thread that reads Android Auto (review of 26/11/2026, S1).
                 com.reau.app.dash.protocol.DashTransliteration.newSession(scope)
@@ -1365,8 +1362,8 @@ class DashSession(
                 streamingStartMs = 0L
                 lastRxMs = 0L
                 rxPackets = 0
-                notices0904 = 0
                 notices0906 = 0
+                panelNotices.reset()
                 // RX loop MUST be running before the burst (early pubkey + no ICMP).
                 launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
@@ -1555,17 +1552,6 @@ class DashSession(
         return first
     }
 
-    /**
-     * The dash said it decoded a frame ([notice]): the first of the session that comes while streaming is written with the time since `→ STREAMING` (the reader
-     * had only the 5 s windows), and, after a resume by the system, with the time since the system ended the process ([ResumeClock]).
-     */
-    private fun noteFirstFrame(notice: String) {
-        val now = MonotonicClock.nowMs()
-        val ms = firstFrame.ack(_state.value, streamingStartMs, now) ?: return
-        com.reau.app.data.RideDiagnostics.log("dash", FirstFrameMark.line(ms, notice))
-        com.reau.app.data.ResumeClock.shared.confirmed(now)?.let { com.reau.app.data.RideDiagnostics.log("projection", it) }
-    }
-
     /** The dash's first heartbeat of the session: its counter (how long the dash has been on), kept for [DashReadiness]. */
     private fun noteHeartbeat(value: ByteArray) {
         val counter = DashReadiness.counterOf(value) ?: return
@@ -1737,29 +1723,36 @@ class DashSession(
                 }
                 continue
             }
-            // ── 09 06 55: per-IDR frame-decoded notify → mandatory reply ──
+            // ── 09 06 55: the dash's pair 5 to 10 s into the stream (measured in its behaviour), answered 06 11. It is not the receipt of a decoded frame: no counter
+            // of frames takes it, and the line of the first frame is not written for it. It still stands for "the dash is showing the stream" in the pace and the first-ack watch. ──
             if (tlv.type == 0x09 && tlv.sub == 0x06 &&
-                tlv.value.firstOrNull()?.toInt() == 0x55
+                PanelNoticeWatch.isFiftyFive(tlv.value)
             ) {
                 if (noteClockNotice(_state.value)) {
                     com.reau.app.data.RideDiagnostics.log("dash", clockNoticeLine(clockNoticeAfterMs))
                 }
-                if (!loggedFirstAck && confirmsFirstFrame(_state.value)) loggedFirstAck = true
-                decodeAcks.incrementAndGet()
+                if (!loggedFirstAck && confirmsFirstFrame(_state.value)) {
+                    loggedFirstAck = true
+                    // The picture is taken as up: the resume that waits for it ([com.reau.app.data.ResumeClock]) is told, as before; no line says "first frame" any more.
+                    val now = MonotonicClock.nowMs()
+                    com.reau.app.data.ResumeClock.shared.confirmed(now)?.let { com.reau.app.data.RideDiagnostics.log("projection", it) }
+                }
                 noticeLine("09 06 55", ++notices0906, "answered with 06 11")
                 sock.send(DashCommands.frameDecodedIdr())
-                noteFirstFrame("09 06 55")
                 continue
             }
-            // ── 09 04 55: P-frame decoded → reply ──
-            if (tlv.type == 0x09 && tlv.sub == 0x04 &&
-                tlv.value.firstOrNull()?.toInt() == 0x55
-            ) {
-                decodeAcks.incrementAndGet()
-                noticeLine("09 04 55", ++notices0904, "answered with 06 12")
-                sock.send(DashCommands.frameDecodedP())
-                noteFirstFrame("09 04 55")
-                continue
+            // ── 09 06 with another value: a line with the value; the packet goes on with the telemetry as before. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x06) {
+                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.unknownIdr(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
+            }
+            // ── 09 04: the dash asks the phone to stop the video (09 04 55, in a pair 0.4 to 0.6 s apart): one line per notice, REau answers 06 12 and goes on with the video
+            // as it always did. Another value is told with its value and goes on with the telemetry. It is not the receipt of a decoded frame. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x04) {
+                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.stopVideo(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
+                if (PanelNoticeWatch.isFiftyFive(tlv.value)) {
+                    sock.send(DashCommands.frameDecodedP())
+                    continue
+                }
             }
             // ── 09 00: button / joystick event → echo ack + hand it on ──
             if (tlv.type == 0x09 && tlv.sub == 0x00 && tlv.value.isNotEmpty()) {
@@ -1840,17 +1833,21 @@ class DashSession(
     }
 
     /**
-     * One line per 09 04 55 / 09 06 55 that arrives: which notice, how many so far in this session, how long
-     * into the stream, in which state, and what REau did about it. The 09 06 55 come in pairs, the first about 8 s into the
-     * stream (the first keyframe shown); the 09 04 55 are rare.
+     * One line per 09 06 55 that arrives: how many so far in this session, how long into the stream, in which state, and what REau did about it. They come in pairs,
+     * the first 5 to 10 s into the stream. (The 09 04 have their own lines, [PanelNoticeWatch].)
      */
     private fun noticeLine(name: String, n: Int, did: String) {
+        com.reau.app.data.RideDiagnostics.log("dash", "notice $name #$n, ${noticeWhere()}: $did")
+    }
+
+    /** "7.4 s into the stream, STREAMING": when a notice of the dash came. */
+    private fun noticeWhere(): String {
         val into = if (streamingStartMs > 0L) {
             "%.1f s into the stream".format(java.util.Locale.US, (MonotonicClock.nowMs() - streamingStartMs) / 1000.0)
         } else {
             "not streaming"
         }
-        com.reau.app.data.RideDiagnostics.log("dash", "notice $name #$n, $into, ${_state.value}: $did")
+        return "$into, ${_state.value}"
     }
 
     /**

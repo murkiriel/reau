@@ -10,7 +10,7 @@ import java.util.TreeMap
  * What REau and the dash exchanged, counted at [DashSocket] (every control packet goes through it; a received one
  * where the session reads it, from the same list).
  * Sent packets by their first TLV (a packet is one command, a heartbeat carries several TLVs), received TLVs by kind:
- * decode acks (09 06 or 09 04 carrying 55), buttons (09 00) and telemetry (0C, 0F), each button code and telemetry
+ * buttons (09 00) and telemetry (0C, 0F), each button code and telemetry
  * kind also told once through [onFirst]; the heartbeats, counted by the session's loops; failed and suppressed sends;
  * the time since the dash last spoke. [windowLine] gives one `dash-stats` line per window and starts the next; the
  * totals go on. Counts and codes only: no payload, nothing personal.
@@ -28,7 +28,8 @@ class DashStats(
     private class Counts {
         val tx = TreeMap<String, Long>()
         val rx = TreeMap<String, Long>()
-        var acks = 0L
+        // No notice of the dash is the receipt of a decoded frame (09 04 55 asks to stop the video, 09 06 55 is a pair 5 to 10 s into the stream): nothing is counted, the field stays in the line.
+        val acks = 0L
         var buttons = 0L
         var telemetry = 0L
         var heartbeats = 0L
@@ -103,14 +104,9 @@ class DashStats(
         news.forEach { onFirst("dash-stats first $it") }
     }
 
-    /** Counts [tlv] as an ack, a button or telemetry; the button code or telemetry kind if it is the first of it. */
+    /** Counts [tlv] as a button or telemetry; the button code or telemetry kind if it is the first of it. */
     private fun classify(tlv: Tlv): String? {
-        val isAck = tlv.type == ACK && (tlv.sub == ACK_IDR || tlv.sub == ACK_P) && tlv.value.firstOrNull() == ACK_VALUE
         val kind = when {
-            isAck -> {
-                both { acks++ }
-                null
-            }
             tlv.type == ACK && tlv.sub == BUTTON && tlv.value.isNotEmpty() -> {
                 both { buttons++ }
                 "button 0x%02X".format(Locale.US, tlv.value.last().toInt() and BYTE)
@@ -150,10 +146,7 @@ class DashStats(
         const val MS_PER_S = 1000.0
         const val BYTE = 0xFF
         const val ACK = 0x09
-        const val ACK_IDR = 0x06
-        const val ACK_P = 0x04
         const val BUTTON = 0x00
-        const val ACK_VALUE: Byte = 0x55
         const val TELEMETRY_DASH = 0x0C
         const val TELEMETRY_SECURE = 0x0F
         private val TELEMETRY_FAMILIES = setOf("0C", "0F")

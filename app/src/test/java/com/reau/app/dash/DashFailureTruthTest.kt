@@ -55,7 +55,7 @@ class DashFailureTruthTest {
     fun `a keyframe notice before any video does not confirm the first frame`() {
         session.dispatchIncoming(idrAck, sock)
         assertFalse("not streaming: nothing was sent to be decoded", session.firstFrameConfirmed)
-        assertEquals("still counted as an ack, as before", 1L, session.decodedFrameCount)
+        assertEquals("not counted as a decoded frame either", 0L, session.decodedFrameCount)
     }
 
     @Test
