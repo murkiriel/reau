@@ -129,7 +129,7 @@ internal class PocketDark(
             if (darkSinceMs == null) darkSinceMs = nowMs
             floorLux = minOf(floorLux ?: value, value)
         }
-        return uncovered ?: look(nowMs, proximityNear)
+        return uncovered ?: enter(nowMs)
     }
 
     /** The plan B is in and the light read [value]: out when it is light ([EXIT_LUX]) or has risen clearly over the pocket's own floor (the night's way out). */
@@ -181,14 +181,14 @@ internal class PocketDark(
      * proximity says near (the proximity lock has the display off then, and that is the pocket's first plan), and not while a hold lasts (the power button's, the swipe's,
      * the proximity's uncovering).
      */
-    fun look(nowMs: Long, proximityNear: Boolean?): Change? {
-        val uncovered = track(proximityNear, nowMs)
+    fun look(nowMs: Long, proximityNear: Boolean?): Change? = track(proximityNear, nowMs) ?: enter(nowMs)
+
+    private fun enter(nowMs: Long): Change? {
         val since = darkSinceMs
         val value = lux
         return when {
-            uncovered != null -> uncovered
             dark || since == null || value == null -> null
-            proximityNear == true || nowMs < suspendedUntilMs || nowMs - since < enterAfterMs -> null
+            nowMs < suspendedUntilMs || nowMs - since < enterAfterMs -> null
             else -> {
                 dark = true
                 inSinceMs = nowMs

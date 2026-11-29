@@ -132,15 +132,25 @@ class PocketDarkTest {
         p.light(2f, 1_000, far)
         p.look(5_000, far)
         assertTrue(p.dark)
-        // The floor is 1 lux: the way out is 2 x 1 + 3 = 5 lux.
+        // The floor is 1 lux, not the last reading of 2: the way out is 2 x 1 + 3 = 5 lux.
         assertNull(p.light(4.9f, 6_000, far))
-        assertNull("the floor goes on being the lowest, 0.5", p.light(0.5f, 6_500, far))
+        assertTrue(p.light(5f, 6_500, far) is PocketDark.Change.Rise)
+        assertFalse(p.dark)
+        // Out at 5 lux: it is over the entry mark, so the dark is not counted and it does not come back in by itself.
+        assertEquals(emptyList<PocketDark.Change>(), p.readings(5f, from = 8_000, forMs = 30_000))
+        assertFalse(p.dark)
+    }
+
+    @Test
+    fun `a lower reading with the plan B in lowers the floor, and the next rise is counted from it`() {
+        val p = PocketDark()
+        p.light(1f, 0, far)
+        p.look(5_000, far)
+        assertTrue(p.dark)
+        assertNull(p.light(0.5f, 6_500, far))
         assertNull("2 x 0.5 + 3 = 4: 3.9 is not yet", p.light(3.9f, 7_000, far))
+        assertNull("back to 1: the floor stays 0.5", p.light(1f, 7_200, far))
         assertTrue(p.light(4f, 7_500, far) is PocketDark.Change.Rise)
-        assertFalse(p.dark)
-        // Out at 4 lux: it is over the entry mark, so the dark is not counted and it does not come back in by itself.
-        assertEquals(emptyList<PocketDark.Change>(), p.readings(4f, from = 8_000, forMs = 30_000))
-        assertFalse(p.dark)
     }
 
     @Test
@@ -166,6 +176,8 @@ class PocketDarkTest {
         assertEquals(5_000L, q.msUntilLook(0))
         assertNull(q.proximity(true, 1_000))
         assertNull(q.msUntilLook(1_000))
+        assertNull("the five seconds are long past, but the proximity says near", q.look(60_000, true))
+        assertFalse(q.dark)
         // Out of the pocket: far, 0 lux, in the rider's hand.
         val out = p.light(0f, 490_000, proximityNear = false)
         assertTrue(out is PocketDark.Change.Uncovered)
