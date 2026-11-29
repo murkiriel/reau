@@ -73,7 +73,7 @@ object SystemEvents {
                 val saver = runCatching { power.isPowerSaveMode }.getOrNull()
                 com.reau.app.data.PhoneNow.heard(intent.action.orEmpty(), dozing)
                 // Android Auto closes its sessions at every change of the USB: the receiver is told, to say it and to dial again at once.
-                if (changesTheUsb(intent.action.orEmpty()) { plugged(app) }) UsbSessionEnd.shared.changed()
+                if (changesTheUsb(intent.action.orEmpty(), initialSticky = isInitialStickyBroadcast) { plugged(app) }) UsbSessionEnd.shared.changed()
                 when (val action = intent.action.orEmpty()) {
                     PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> log(toggles.doze(dozing))
                     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> log(toggles.saver(saver))
@@ -122,9 +122,14 @@ object SystemEvents {
         }
     }
 
-    /** Whether this broadcast is a change of the USB: its data link ([USB_STATE]), or a charger that is plugged in as a USB one. */
-    internal fun changesTheUsb(action: String, plugged: () -> Int?): Boolean =
-        action == USB_STATE || action == Intent.ACTION_POWER_CONNECTED && plugSuffix(action, plugged()) == " (usb)"
+    /**
+     * Whether this broadcast is a change of the USB: its data link ([USB_STATE]), or a charger that is plugged in as a USB one. Not the copy of the state that the
+     * system hands a receiver the moment it is registered ([initialSticky]: [USB_STATE] is sticky, and the ride log of 28/11/2026 has it 42 ms after the process began):
+     * that is where the USB IS, not a change of it, and counting it made every cold start wait for the port to settle, take the mutes that followed for the USB's
+     * and hold back the wake of Android Auto that the system's freeze calls for.
+     */
+    internal fun changesTheUsb(action: String, initialSticky: Boolean = false, plugged: () -> Int?): Boolean =
+        !initialSticky && (action == USB_STATE || action == Intent.ACTION_POWER_CONNECTED && plugSuffix(action, plugged()) == " (usb)")
 
     /**
      * The line for the USB data link: `usb connected, configured, adb`, from the extras of the broadcast (each a flag, true when on):
