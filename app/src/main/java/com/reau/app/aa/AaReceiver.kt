@@ -249,6 +249,15 @@ internal class AaReceiver(
      */
     fun freezeRecording(mark: Int): Boolean = MarkFreezer.keep(freezer, sentRecorder, freezeIo, mark)
 
+    /**
+     * The debug build's nudge for a frozen map ([AaNudge]): Android Auto's video focus is taken away and given back and a keyframe is asked for, through the transport's own
+     * gate ([AapTransport.triggerFocusCycleRecovery]). Nothing without a session.
+     */
+    fun nudgeVideoFocus() {
+        val transport = session ?: return AaLog.i("no Android Auto session: nudge not sent")
+        transport.triggerFocusCycleRecovery()
+    }
+
     /** A key or a wheel step for Android Auto (the dash's joystick); nothing without a session. */
     fun sendInput(command: AaCommand) {
         val transport = session ?: return AaLog.i("no Android Auto session: $command not sent")

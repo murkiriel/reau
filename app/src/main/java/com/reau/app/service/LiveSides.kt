@@ -373,6 +373,9 @@ internal class LiveSides(
 
     // The running video loop, behind the rule of who may put one there: a new pace comes from another thread than the panel's session (LoopSlot).
     private val loops = LoopSlot<VideoLoop> { it.stop() }
+
+    // The nudge for Android Auto's frozen map, also a debug build's: none in a release ([com.reau.app.aa.AaNudge]); a new projection is a new trip, with its three nudges.
+    private val aaNudge = com.reau.app.aa.AaNudge.forBuild(nudge = { receiver?.nudgeVideoFocus() })
     private val appContext = context.applicationContext
 
     // The bike's speed for the stream's log, from Android Auto's route.
@@ -1104,7 +1107,8 @@ internal class LiveSides(
             statsFeed.app(com.reau.app.video.StatsOverlay.reading(nowUnits - units, nowBytes - bytes, now - at))
             statsFeed.speed(navSpeed.displayKmhAt(now))
             // A picture that looks alive and is not: the bike moves on the route's speed and Android Auto sends nothing new.
-            stale.check(now, nowUnits, navSpeed.kmhAt(now))?.let { isStale ->
+            val kmh = navSpeed.kmhAt(now)
+            stale.check(now, nowUnits, kmh)?.let { isStale ->
                 val staleFor = com.reau.app.aa.StaleImage.STALE_AFTER_MS / 1000
                 RideDiagnostics.log(
                     "projection",
@@ -1115,6 +1119,8 @@ internal class LiveSides(
                 showBadge()
                 report(ProjectionEvent.AndroidAutoImageStale(isStale))
             }
+            // A debug build's nudge for the frozen map, with the maneuvers still advancing (none in a release: it is not built).
+            aaNudge?.tick(now, stale.isStale, kmh, navSpeed.advancedWithin(now, com.reau.app.aa.AaNudge.ADVANCING_MS), nowUnits)
             units = nowUnits
             bytes = nowBytes
             at = now

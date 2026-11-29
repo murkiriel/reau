@@ -7561,6 +7561,49 @@ MUTATIONS += [
      'if (PanelRecoveryUi.actionShown(headline, card)) addAction(', 'if (true) addAction(', ["PanelRecoveryUiTest"]),
 ]
 
+# 0.4.1, decisão do dono de 29/11 (item 3 da lista puxada da 0.4.2): a cutucada no Android Auto com o mapa parado, só na build debug.
+MUTATIONS += [
+    ("itens042/3a Cutucada no AA: a moto parada também cutuca (limite de 15 km/h)", MAIN + "aa/AaNudge.kt",
+     'kmh >= StaleImage.MOVING_KMH', 'kmh >= 0.0', ["AaNudgeTest"]),
+    ("itens042/3b Cutucada no AA: sem velocidade conhecida cutuca", MAIN + "aa/AaNudge.kt",
+     'kmh != null && kmh >= StaleImage.MOVING_KMH', '(kmh == null || kmh >= StaleImage.MOVING_KMH)', ["AaNudgeTest"]),
+    ("itens042/3c Cutucada no AA: com as manobras paradas cutuca", MAIN + "aa/AaNudge.kt",
+     'stale && riding(kmh) && maneuversAdvancing', 'stale && riding(kmh)', ["AaNudgeTest"]),
+    ("itens042/3d Cutucada no AA: com o mapa vivo cutuca", MAIN + "aa/AaNudge.kt",
+     'stale && riding(kmh) && maneuversAdvancing', 'riding(kmh) && maneuversAdvancing', ["AaNudgeTest"]),
+    ("itens042/3e Cutucada no AA: a cutucada seguinte vem antes dos 60 s", MAIN + "aa/AaNudge.kt",
+     'last != null && nowMs - last < MIN_GAP_MS -> Unit', 'last != null && nowMs - last < MIN_GAP_MS - 1 -> Unit', ["AaNudgeTest"]),
+    ("itens042/3f Cutucada no AA: sem espaço entre as cutucadas", MAIN + "aa/AaNudge.kt",
+     '            last != null && nowMs - last < MIN_GAP_MS -> Unit\n', '', ["AaNudgeTest"]),
+    ("itens042/3g Cutucada no AA: o limite de 3 por viagem passa a 4", MAIN + "aa/AaNudge.kt",
+     'const val MAX_PER_TRIP = 3', 'const val MAX_PER_TRIP = 4', ["AaNudgeTest"]),
+    ("itens042/3h Cutucada no AA: o limite por viagem não é aplicado", MAIN + "aa/AaNudge.kt",
+     'count >= MAX_PER_TRIP -> sayLimit()', 'false -> sayLimit()', ["AaNudgeTest"]),
+    ("itens042/3i Cutucada no AA: a volta é medida com 10 s e não com 5", MAIN + "aa/AaNudge.kt",
+     'const val BACK_WITHIN_MS = 5_000L', 'const val BACK_WITHIN_MS = 10_000L', ["AaNudgeTest"]),
+    ("itens042/3j Cutucada no AA: um quadro novo tardio conta como volta", MAIN + "aa/AaNudge.kt",
+     'if (pictures > sent.pictures && elapsed <= BACK_WITHIN_MS) {', 'if (pictures > sent.pictures) {', ["AaNudgeTest"]),
+    ("itens042/3k Cutucada no AA: a falta de volta não é registrada", MAIN + "aa/AaNudge.kt",
+     '} else if (elapsed >= BACK_WITHIN_MS) {', '} else if (false) {', ["AaNudgeTest"]),
+    ("itens042/3l Cutucada no AA: a cutucada não aciona o ciclo de foco", MAIN + "aa/AaNudge.kt",
+     '        nudge()\n    }', '    }', ["AaNudgeTest"]),
+    ("itens042/3m Cutucada no AA: a release cutuca", MAIN + "aa/AaNudge.kt",
+     '        if (!debugBuild) return\n        measure', '        measure', ["AaNudgeTest"]),
+    ("itens042/3n Cutucada no AA: a release constrói a ferramenta", MAIN + "aa/AaNudge.kt",
+     'if (debugBuild) AaNudge(nudge, log, debugBuild) else null', 'AaNudge(nudge, log, debugBuild)', ["AaNudgeTest"]),
+    ("itens042/3p Cutucada no AA: o limite da viagem é dito a cada olhada", MAIN + "aa/AaNudge.kt",
+     '        limitSaid = true\n', '', ["AaNudgeTest"]),
+    ("itens042/3q Cutucada no AA: os lados não passam pela fábrica da build", MAIN + "service/LiveSides.kt",
+     'com.reau.app.aa.AaNudge.forBuild(nudge', 'com.reau.app.aa.AaNudge(nudge', ["AaNudgeTest"]),
+    ("itens042/3s Cutucada no AA: a cutucada não vai pelo ciclo de foco com o portão", MAIN + "aa/AaReceiver.kt",
+     '        transport.triggerFocusCycleRecovery()\n    }\n\n    /** A key or a wheel step', '    }\n\n    /** A key or a wheel step', ["AaNudgeTest"]),
+    ("itens042/3t Cutucada no AA: as manobras avançam mesmo com a distância parada", MAIN + "stream/NavSpeed.kt",
+     'return nowMs - last.atMs <= windowMs', 'return true', ["NavSpeedTest"]),
+    ("itens042/3u Cutucada no AA: as manobras avançam fora da janela", MAIN + "stream/NavSpeed.kt",
+     'return nowMs - last.atMs <= windowMs', 'return nowMs - last.atMs < windowMs', ["NavSpeedTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
