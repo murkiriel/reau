@@ -321,9 +321,16 @@ class DashSession(
     // With the switch off: the ring shown in the dash's map mode (so its sides keep coming) and hidden in its media mode.
     private val ringByPress = RingByPress()
     // A call, ringing or going on, always shows it: with the ring hidden the dash stops passing the map mode's joystick on, and the joystick is
-    // what answers and ends the call ([callerName] is set while Android Auto says there is one).
+    // what answers and ends the call ([callerName] is set while Android Auto says there is one). So does the dash's analog screen ([analogDash]).
     private val ringOn: Boolean
-        get() = callerName != null || maneuverCircleEnabled || ringByPress.shown
+        get() = callerName != null || maneuverCircleEnabled || ringByPress.shown || analogDash
+
+    /**
+     * The dash shows its analog screen now (its `09 07`, measured in the dash's behaviour): the instruments and the maneuver ring alone, no video, so the ring is the only guide the rider
+     * has and it is always on the glass, in every build, whatever the switch, the joystick and the screen of Android Auto say. Not the debug tool's switch either ([com.reau.app.service.AnalogHold]).
+     * With the dash digital again, or its connection begun over or ended ([resetPanelScreen]), the rider's choice rules again as before.
+     */
+    private val analogDash: Boolean get() = panelScreen.current == PanelScreen.ANALOG
 
     /**
      * With the info ring on in the settings ([ringCycleOn]), the dash's down button in its map mode ([RingCycle]) shows it and hides it; the
@@ -351,7 +358,7 @@ class DashSession(
 
     /**
      * Whether the dash's maneuver ring is on the glass now: the rider's switch, or with it off the joystick's and the screen's choice,
-     * or a call. The info ring on the right shows and hides by this same answer.
+     * or a call, or the dash's analog screen. The info ring on the right shows and hides by this same answer.
      */
     val ringVisible: Boolean get() = ringOn
 
@@ -1528,6 +1535,19 @@ class DashSession(
         resentOnNotice = false
     }
 
+    /**
+     * The dash's screen changed and with it, perhaps, the ring ([analogDash]): the analog screen puts it on the glass, the digital one gives it back to the rider's choice, so the card and the
+     * nav packet go at once, not at the next second, and the ride log and the debug text say it. Nothing when the ring was already as it is now (the switch is on, a call goes on...).
+     * True when the ring changed.
+     */
+    internal fun ringAfterPanelScreen(before: Boolean): Boolean {
+        if (ringOn == before) return false
+        com.reau.app.data.RideDiagnostics.log("dash", if (ringOn) "ring shown for the analog dash" else "ring back to the rider's choice (digital dash)")
+        onRingChange?.invoke(com.reau.app.video.ButtonText.ringNote(ringOn, if (ringOn) "dash analog" else "dash digital"))
+        sendLiveNow()
+        return true
+    }
+
     /** A connection begins over or ends: nothing is known of the dash's screen, and the owner is told so (it lets go of what it held for an analog dash). */
     private fun resetPanelScreen() {
         panelScreen.reset()
@@ -1820,8 +1840,11 @@ class DashSession(
             // the receive loop. ──
             if (tlv.type == 0x09 && tlv.sub == 0x07 && tlv.value.size == 1) {
                 runCatching {
+                    val ringBefore = ringOn
                     panelScreen.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs())?.let { change ->
                         com.reau.app.data.RideDiagnostics.log("dash", change.line)
+                        // The ring first: a failure of the owner of the video below must not leave the dash without it.
+                        runCatching { ringAfterPanelScreen(ringBefore) }
                         change.screen?.let { onPanelScreen?.invoke(it) }
                     }
                 }

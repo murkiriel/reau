@@ -768,7 +768,7 @@
     <string name="dash_album_art">Sends the album art to the dash’s music card (a small image, 75 by 75). It only shows with \"Now playing\" on and a song playing. Applies right away (the art shows at the next song or card update).</string>
     <string name="ring_title">Maneuver ring</string>
     <string name="ring_sub">Off, the ring goes away and the dash looks cleaner</string>
-    <string name="dash_ring">The dash’s own ring that shows the turn, off by default so the dash looks cleaner. Off, REau hides it everywhere except Waze and Google Maps, and while it is hidden the dash sends no map-mode joystick buttons: no zoom, and the down button cannot show or hide the info ring. The middle button (in Waze or Google Maps), the Android Auto screen or a call brings the ring back; applies right away.</string>
+    <string name="dash_ring">The dash’s own ring that shows the turn, off by default so the dash looks cleaner. Off, REau hides it everywhere except Waze and Google Maps, and while it is hidden the dash sends no map-mode joystick buttons: no zoom, and the down button cannot show or hide the info ring. The middle button (in Waze or Google Maps), the Android Auto screen or a call brings the ring back; in the dash’s analog mode it always shows; applies right away.</string>
 
     <string name="bike_group_wifi">Dash Wi-Fi</string>
     <string name="bike_last_read_title">Last reading</string>

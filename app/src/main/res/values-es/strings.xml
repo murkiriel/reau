@@ -758,7 +758,7 @@
     <string name="dash_album_art">Envía la carátula del álbum a la tarjeta de música del tablero (una imagen pequeña, de 75 por 75). Solo se muestra con \"Reproduciendo ahora\" activado y una canción sonando. Se aplica de inmediato (la carátula aparece en la siguiente canción o actualización de la tarjeta).</string>
     <string name="ring_title">Anillo de maniobras</string>
     <string name="ring_sub">Apagado, el anillo desaparece y el tablero queda más limpio</string>
-    <string name="dash_ring">El anillo propio del tablero que muestra el giro, apagado por defecto para que el tablero se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps, y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; se aplica de inmediato.</string>
+    <string name="dash_ring">El anillo propio del tablero que muestra el giro, apagado por defecto para que el tablero se vea más limpio. Apagado, REau lo oculta en todas las pantallas salvo Waze y Google Maps, y mientras está oculto el tablero no envía los botones del joystick del modo mapa: sin zoom, y el botón abajo no muestra ni oculta el anillo de información. El botón central (en Waze o Google Maps), la pantalla de Android Auto o una llamada traen el anillo de vuelta; en el modo analógico del tablero, aparece siempre; se aplica de inmediato.</string>
 
     <string name="bike_group_wifi">Wi-Fi del tablero</string>
     <string name="bike_last_read_title">Última lectura</string>

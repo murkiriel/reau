@@ -33,7 +33,8 @@ internal class PanelScreenWatch {
     /** What a reading came to: the screen it says (null: an unknown value) and the line for the ride log. */
     class Change(val screen: PanelScreen?, val line: String)
 
-    private var last: PanelScreen? = null
+    // Written by the thread that reads the dash, read by the ones that make the cards (the ring follows the analog screen).
+    @Volatile private var last: PanelScreen? = null
     private var sinceMs = 0L
     private val unknownSaid = HashSet<Int>()
 

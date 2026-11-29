@@ -253,7 +253,8 @@ data class REauSettings(
     /**
      * The dash's own maneuver ring: off by default (the dash is cleaner). Off, REau sends the code that hides it (0xFF) while guiding and
      * with no route ([com.reau.app.dash.DashSession.maneuverCircleEnabled]), except in Waze and Google Maps; with the ring hidden the dash
-     * stops passing the map mode's buttons on ([com.reau.app.dash.DashIdleCard]).
+     * stops passing the map mode's buttons on ([com.reau.app.dash.DashIdleCard]). Whatever this says, the ring is always shown while the dash is on its analog
+     * screen (its `09 07`, measured in the dash's behaviour): there is no video then and the ring is the rider's only guide.
      */
     val maneuverRing: Boolean = false,
     /**

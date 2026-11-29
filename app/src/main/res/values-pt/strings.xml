@@ -757,7 +757,7 @@
     <string name="dash_album_art">Manda a capa do álbum para o cartão de música do painel (uma imagem pequena, de 75 por 75). Só aparece com \"Música tocando\" ligada e uma música tocando. Vale na hora (a capa aparece na próxima música ou atualização do cartão).</string>
     <string name="ring_title">Anel de manobras</string>
     <string name="ring_sub">Desligado, o anel some e o painel fica mais limpo</string>
-    <string name="dash_ring">O anel do próprio painel que mostra a curva, desligado por padrão para o painel ficar mais limpo. Desligado, o REau o esconde em todas as telas menos o Waze e o Google Maps, e enquanto ele está escondido o painel não manda os botões do joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; vale na hora.</string>
+    <string name="dash_ring">O anel do próprio painel que mostra a curva, desligado por padrão para o painel ficar mais limpo. Desligado, o REau o esconde em todas as telas menos o Waze e o Google Maps, e enquanto ele está escondido o painel não manda os botões do joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; no modo analógico do painel, ele aparece sempre; vale na hora.</string>
 
     <string name="bike_group_wifi">Wi-Fi do painel</string>
     <string name="bike_last_read_title">Última leitura</string>
