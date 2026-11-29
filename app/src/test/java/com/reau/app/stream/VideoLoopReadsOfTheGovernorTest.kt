@@ -44,7 +44,7 @@ class VideoLoopReadsOfTheGovernorTest {
         assertEquals("what is declared as a StreamGovernor", setOf("governor", "g"), named)
         assertEquals("the governor is made in one place", 1, Regex("""\bStreamGovernor\(""").findAll(code).count())
         assertTrue("and it is `g`", Regex("""val g = StreamGovernor\(""").containsMatchIn(code))
-        assertEquals("every other `g` comes from the field", 2, Regex("""val g = governor \?: return""").findAll(code).count())
+        assertEquals("every other `g` comes from the field", 3, Regex("""val g = governor \?: return""").findAll(code).count())
     }
 
     @Test

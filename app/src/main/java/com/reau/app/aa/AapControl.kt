@@ -51,8 +51,11 @@ internal class AapControlMedia(
                     aapTransport.wasUserExit = true
                     aapTransport.stop()
                 } else if (focusRequest.mode == Media.VideoFocusMode.VIDEO_FOCUS_PROJECTED) {
-                    AaLog.i("Video Focus PROJECTED received. Replying with VideoFocusEvent GAIN.")
-                    aapTransport.send(VideoFocusEvent(gain = true, unsolicited = false))
+                    if (aapTransport.mayGrantVideoFocus("Video Focus PROJECTED request")) {
+                        AaLog.i("Video Focus PROJECTED received. Replying with VideoFocusEvent GAIN.")
+                        aapTransport.send(VideoFocusEvent(gain = true, unsolicited = false))
+                        aapTransport.onFocusBack?.invoke("Android Auto asked for the projection")
+                    }
                 }
                 return 0
             }
@@ -115,8 +118,10 @@ internal class AapControlMedia(
         if (channel == Channel.ID_VID) {
             // Headless: no projection Activity to broadcast to — grant video focus directly so
             // the phone starts streaming H.264 into our (always-ready) encoder surface.
-            AaLog.i("Video channel set up → sending VideoFocus GAIN")
-            aapTransport.send(VideoFocusEvent(gain = true, unsolicited = true))
+            if (aapTransport.mayGrantVideoFocus("Video channel setup")) {
+                AaLog.i("Video channel set up → sending VideoFocus GAIN")
+                aapTransport.send(VideoFocusEvent(gain = true, unsolicited = true))
+            }
         }
         return 0
     }

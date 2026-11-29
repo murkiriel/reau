@@ -23,8 +23,9 @@ class ExitNavigationVideoTest {
     fun `a link that starts to stream gets a video loop unless the projection is stopped by the rider's exit`() {
         assertTrue(LiveSides.videoWanted(projectionPaused = false))
         assertFalse(LiveSides.videoWanted(projectionPaused = true))
+        assertFalse("nor while the dash shows its analog screen with the video held", LiveSides.videoWanted(projectionPaused = false, analogHeld = true))
         val start = sides.between("override fun startVideo() {", "override fun stopVideo()")
-        val order = listOf("session.startStreaming()", "if (!videoWanted(session.projectionPaused)) return loops.stop()", "loops.start { live.newLoop() }").map { start.indexOf(it) }
+        val order = listOf("session.startStreaming()", "if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()", "loops.start { live.newLoop() }").map { start.indexOf(it) }
         assertTrue("the session streams (its watches and its cards go on), then the question, then the loop: $order", order.all { it >= 0 } && order == order.sorted())
     }
 
@@ -33,6 +34,7 @@ class ExitNavigationVideoTest {
         assertTrue(LiveSides.videoRestarts(paused = false, started = true, state = DashState.STREAMING))
         assertFalse("still stopped", LiveSides.videoRestarts(paused = true, started = true, state = DashState.STREAMING))
         assertFalse("no compositor", LiveSides.videoRestarts(paused = false, started = false, state = DashState.STREAMING))
+        assertFalse("the dash is analog", LiveSides.videoRestarts(paused = false, started = true, state = DashState.STREAMING, analogHeld = true))
         for (state in DashState.entries - DashState.STREAMING) {
             assertFalse("${state.name}: the next link starts its own loop", LiveSides.videoRestarts(paused = false, started = true, state = state))
         }
@@ -41,10 +43,10 @@ class ExitNavigationVideoTest {
     @Test
     fun `the exit stops the loop, which lets the encoder go, and the new guidance starts a new one, a new stream`() {
         val paused = sides.between("private fun projectionPaused(paused: Boolean) {", "\n    }\n")
-        assertTrue(paused, paused.indexOf("loops.stop()") in 0 until paused.indexOf("} else if (videoRestarts(paused, started, session.state.value)) {"))
+        assertTrue(paused, paused.indexOf("loops.stop()") in 0 until paused.indexOf("} else if (videoRestarts(paused, started, session.state.value, analogHold.holding)) {"))
         val again = paused.substringAfter("} else if (videoRestarts(")
         assertTrue(again, "loops.start { live.newLoop() }" in again)
-        assertTrue("a rider who leaves again while the encoder is built gets no loop", again.indexOf("if (session.projectionPaused) return@launch") in 0 until again.indexOf("loops.start {"))
+        assertTrue("a rider who leaves again while the encoder is built gets no loop", again.indexOf("if (session.projectionPaused || analogHold.holding) return@launch") in 0 until again.indexOf("loops.start {"))
         assertTrue(again, again.indexOf("if (session.projectionPaused) loops.stop()") > again.indexOf("loops.start {"))
         assertTrue("the session tells it", "session.onProjectionPaused = ::projectionPaused" in sides)
         // A stopped loop releases its encoder, and a started one builds a fresh encoder and a fresh output that lets nothing through before a keyframe.

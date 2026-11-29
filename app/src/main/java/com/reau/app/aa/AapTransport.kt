@@ -84,6 +84,39 @@ class AapTransport(
     private val keyframeGate = KeyframeCycleGate()
     private val focusTiming = FocusCycleTiming()
 
+    private val focusHold = VideoFocusHold()
+
+    /**
+     * Android Auto's video focus is held away on purpose: the dash shows its analog screen and REau makes no video for it ([com.reau.app.service.AnalogHold], a debug build's tool; false in a
+     * release, always). While it is set no gain is sent (not for Android Auto's own request, not at the video channel's setup, not by a keyframe cycle), and a keyframe cycle is not made.
+     */
+    internal val videoFocusHeld: Boolean get() = focusHold.held
+
+    /** The video focus came back to Android Auto (told with the reason, for the log): whoever asks the encoder for a quick keyframe hangs here. Null: nobody. */
+    @Volatile internal var onFocusBack: ((String) -> Unit)? = null
+
+    /** Takes the video focus away from Android Auto (it stops drawing) and keeps it away until [releaseVideoFocus]. */
+    internal fun holdVideoFocus() {
+        if (!focusHold.hold()) return
+        AaLog.i("AapTransport: video focus taken away and held (the dash shows its analog screen)")
+        send(VideoFocusEvent(gain = false, unsolicited = false))
+    }
+
+    /** Gives the video focus back to Android Auto (it draws again and sends a keyframe). */
+    internal fun releaseVideoFocus() {
+        if (!focusHold.release()) return
+        AaLog.i("AapTransport: video focus given back")
+        send(VideoFocusEvent(gain = true, unsolicited = true))
+        onFocusBack?.invoke("the analog screen ended")
+    }
+
+    /** Whether a gain may go to Android Auto now; with the focus held away the line says why not. */
+    internal fun mayGrantVideoFocus(what: String): Boolean {
+        if (focusHold.mayGrant()) return true
+        AaLog.i("AapTransport: $what not granted, the video focus is held away (the dash shows its analog screen)")
+        return false
+    }
+
     /**
      * Whether the cycle must wait because the compositor the picture goes to is stuck (a keyframe is no use to a consumer that
      * cannot show it). Set by the session; read with every request and tick.
@@ -95,6 +128,8 @@ class AapTransport(
      * that has to wait is kept and goes out from [keyframeTick].
      */
     internal fun triggerFocusCycleRecovery() {
+        // A picture that Android Auto was told not to draw is no broken picture: no cycle (the cycle would give the focus back).
+        if (videoFocusHeld) return AaLog.i("AapTransport: keyframe cycle not made, the video focus is held away (the dash shows its analog screen)")
         val now = SystemClock.elapsedRealtime()
         when (val verdict = keyframeGate.request(now, keyframeBlocked())) {
             KeyframeCycleGate.Verdict.GO -> cycleVideoFocus()
@@ -115,7 +150,7 @@ class AapTransport(
             triggerFocusCycleRecovery()
         }
         focusTiming.overdue(SystemClock.elapsedRealtime())?.let { AaLog.w("AapTransport: $it") }
-        if (keyframeGate.takePending(SystemClock.elapsedRealtime(), keyframeBlocked())) {
+        if (!videoFocusHeld && keyframeGate.takePending(SystemClock.elapsedRealtime(), keyframeBlocked())) {
             AaLog.i("AapTransport: the keyframe request that waited goes out")
             cycleVideoFocus()
         }
@@ -131,7 +166,11 @@ class AapTransport(
         send(VideoFocusEvent(gain = false, unsolicited = false))
         // The gain goes out on the send thread, not the main one: a main thread held up (a slow frame, the cold start) would leave Android Auto without focus.
         sendHandler?.postDelayed({
-            if (isAlive) send(VideoFocusEvent(gain = true, unsolicited = true))
+            // The dash went analog in the gap: the focus stays away.
+            if (isAlive && !videoFocusHeld) {
+                send(VideoFocusEvent(gain = true, unsolicited = true))
+                onFocusBack?.invoke("a keyframe cycle")
+            }
         }, gapMs)
     }
 

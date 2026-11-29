@@ -147,6 +147,24 @@ class DashSession(
     // The engine, as the dash's 0C26 says it (log only); one state per connection ([beginAuthState] resets it).
     private val engine = EngineWatch()
 
+    // The dash's 09 07, which screen it shows (analog or digital, measured in its behaviour): the ride log says when it changes, in every build; per connection.
+    private val panelScreen = PanelScreenWatch()
+
+    /**
+     * Told at each change of the dash's screen (its `09 07`), with null when a connection begins over or ends (nothing is known of the new one yet), from the thread that reads the dash:
+     * the owner decides what to do with the video ([com.reau.app.service.AnalogHold], a debug build's tool). The ride log's line is written either way.
+     */
+    @Volatile internal var onPanelScreen: ((PanelScreen?) -> Unit)? = null
+
+    /**
+     * REau makes no video for the dash because it shows its analog screen ([com.reau.app.service.AnalogHold]): no watch counts the missing picture a fault. The first-ack watch is told
+     * not to wait for a frame ([aliveWithoutAck]), as it is on a link that comes up with the projection stopped by the rider's exit; it stays so until the next connection, so the stream
+     * that starts again afterwards does not wait for a first ack either. Only the start is told: giving the video back ([on] false) changes nothing.
+     */
+    internal fun videoWithheldByPanel(on: Boolean) {
+        if (on) aliveWithoutAck = true
+    }
+
     // The dash's 09 08, as the study of 22/11/2026 guesses it ("in gear?"): the ride log says when it changes, nothing else uses it; per connection.
     private val gearGuess = GearGuessWatch()
     private var resentOnNotice = false
@@ -1195,6 +1213,7 @@ class DashSession(
         echo.drop(); songEcho.cancel()
         cardTitleOverride = null
         nav = null
+        resetPanelScreen()
         // The rider's exit from the navigation is the projection's, not the link's: a link that ends with the projection stopped leaves it stopped, and leaves what the
         // hold knows of Android Auto's guidance as it is (the same route going on after the dash is back must not read as a new one).
         if (!routeHold.isHeld) {
@@ -1506,9 +1525,16 @@ class DashSession(
         firstHeartbeat = -1
         engine.reset()
         gearGuess.reset()
+        resetPanelScreen()
         clockNoticeBeforeStream = linkNotice.knownOn(network ?: NO_NETWORK)
         resendOnNotice = false
         resentOnNotice = false
+    }
+
+    /** A connection begins over or ends: nothing is known of the dash's screen, and the owner is told so (it lets go of what it held for an analog dash). */
+    private fun resetPanelScreen() {
+        panelScreen.reset()
+        runCatching { onPanelScreen?.invoke(null) }
     }
 
     /**
@@ -1795,6 +1821,16 @@ class DashSession(
                 runCatching {
                     gearGuess.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs(), speedProvider())
                         ?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
+                }
+            }
+            // ── 09 07: the dash's screen, analog (55) or digital (AA); the line of the ride log in every build, and the owner told. It falls through to the telemetry. A failure of it never ends
+            // the receive loop. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x07 && tlv.value.size == 1) {
+                runCatching {
+                    panelScreen.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs())?.let { change ->
+                        com.reau.app.data.RideDiagnostics.log("dash", change.line)
+                        change.screen?.let { onPanelScreen?.invoke(it) }
+                    }
                 }
             }
             // Every OTHER incoming event goes on with the telemetry (not in full to logcat; the detailed log's

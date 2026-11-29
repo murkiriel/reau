@@ -319,6 +319,9 @@
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
+    <string name="analog_stops_video_title">No video on the dash’s analog screen (development)</string>
+    <string name="analog_stops_video_sub">Stops the video while the dash shows only the instruments</string>
+    <string name="analog_stops_video">When the dash is on its analog screen, the one with the instruments alone, REau stops making the video and takes Android Auto’s video focus away so it stops drawing; the dash’s link, its buttons, the ring and the cards go on. When the dash is digital again the focus comes back and a new stream starts with a keyframe. A tool of the development build to prove on the bike; the published version does not have it.</string>
     <string name="keyframe_cap_title">Cap the keyframe size for the dash (experimental)</string>
     <string name="keyframe_cap_sub">Lowers the bitrate when a keyframe goes over 50 kB</string>
     <string name="keyframe_cap">The dash decodes the video in software on a weak processor, and a big keyframe is the peak of work and traffic that may stall its network. When a keyframe goes over 50 kB, REau lowers the bitrate it asks of the encoder so the next ones come out smaller, and gives it back little by little when they fall under again; on a phone whose keyframes already stay under that nothing changes, and it counts from the next projection. On by default, but it is a test and may be removed in a later version.</string>

@@ -37,6 +37,18 @@ class StaleImage(private val staleAfterMs: Long = STALE_AFTER_MS, private val mo
         return stale
     }
 
+    /**
+     * The dash shows its analog screen and Android Auto's video focus is taken away ([com.reau.app.service.AnalogHold]): Android Auto draws nothing, which is no stuck picture. The silence
+     * counts from the later of the last picture and the moment the bike began to move, and the move starts over here, so the first look after the focus comes back finds no old silence and
+     * waits its [staleAfterMs] again. True when the picture was told stuck and is told so no more.
+     */
+    fun pause(): Boolean {
+        val was = isStale
+        isStale = false
+        movingSinceMs = -1
+        return was
+    }
+
     companion object {
         /** No new picture for this long, moving: Android Auto's map is drawn again within a second at that speed. */
         const val STALE_AFTER_MS = 15_000L

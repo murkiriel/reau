@@ -48,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
@@ -376,6 +377,48 @@ internal class LiveSides(
 
     // The nudge for Android Auto's frozen map, also a debug build's: none in a release ([com.reau.app.aa.AaNudge]); a new projection is a new trip, with its three nudges.
     private val aaNudge = com.reau.app.aa.AaNudge.forBuild(nudge = { receiver?.nudgeVideoFocus() })
+
+    // The dash's analog screen (its 09 07), a debug build's tool ([AnalogHold]; the line of the change is written in every build, by the session): while the dash shows only its instruments the video
+    // loop is stopped and Android Auto's video focus is taken away. [analogSignal] has what is wanted done by one coroutine, one thing at a time: the dash's reading comes on the thread that reads it.
+    private val analogSignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val analogHold = AnalogHold(
+        switchOn = { tuned?.analogStopsVideoInUse() == true },
+        log = { RideDiagnostics.log("projection", it) },
+        changed = { analogSignal.trySend(Unit) },
+    )
+
+    // The quick keyframe when the video focus comes back to Android Auto, also a debug build's: none in a release ([com.reau.app.stream.FocusReturnKeyframe]).
+    private val focusReturn = com.reau.app.stream.FocusReturnKeyframe.forBuild {
+        com.reau.app.stream.FocusReturnKeyframe(
+            after = { delayMs, action -> scope.launch { delay(delayMs); action() } },
+            ask = { loops.loop?.requestKeyframe("video focus back") == true },
+            held = { analogHold.holding },
+            nowMs = { android.os.SystemClock.elapsedRealtime() },
+        )
+    }
+
+    private val analogActuator = object : AnalogHold.Actuator {
+        override fun setFocusHeld(held: Boolean) {
+            receiver?.holdVideoFocus(held)
+            // No watch of the session or of the picture counts the missing video a fault while it is held.
+            session.videoWithheldByPanel(held)
+            com.reau.app.dash.ImageGap.clock.analogHold(held)
+            if (held) focusReturn?.forget()
+        }
+
+        override fun videoRunning() = loops.loop != null
+        override fun videoMayStart() = videoRestarts(session.projectionPaused, started, session.state.value)
+
+        override fun stopLoop() {
+            loops.stop()
+            RideDiagnostics.log("projection", "video to the dash stopped: the dash shows its analog screen (the encoder is let go)")
+        }
+
+        override fun startLoop() {
+            RideDiagnostics.log("projection", "video to the dash starts again: the dash is digital (a new stream, a keyframe first)")
+            loops.start { live.newLoop() }
+        }
+    }
     private val appContext = context.applicationContext
 
     // The bike's speed for the stream's log, from Android Auto's route.
@@ -674,6 +717,14 @@ internal class LiveSides(
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
         // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
         session.onProjectionPaused = ::projectionPaused
+        // The dash's analog screen holds the video and Android Auto's focus (a debug build's tool); what is wanted is done one thing at a time.
+        session.onPanelScreen = analogHold::onScreen
+        receiver?.onVideoFocusBack = { why -> focusReturn?.focusBack(why) }
+        scope.launch {
+            analogSignal.consumeEach {
+                runCatching { analogHold.reconcile(analogActuator) }.onFailure { RideDiagnostics.warn("projection", "the analog screen's hold failed: $it") }
+            }
+        }
         // The weather for the dash: looked at every minute, fetched at most every quarter of an hour, and after a failure with a growing wait (WeatherBackoff).
         scope.launch {
             while (isActive) {
@@ -931,7 +982,8 @@ internal class LiveSides(
 
     /** The dash, the video and the rider's notification, as the tool's sequence asks for them. */
     private inner class RecoveryIo : com.reau.app.dash.PanelRecovery.Io {
-        override fun ready() = session.recoveryReady()
+        // Not while the dash shows its analog screen with the video held: the tool would start a stream the dash does not show.
+        override fun ready() = session.recoveryReady() && !analogHold.holding
         override fun navigating() = session.recoveryNavigating()
         override fun videoState() = loops.loop?.videoState() ?: "no video loop running"
         override fun wallClock(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
@@ -943,7 +995,7 @@ internal class LiveSides(
         override fun navigationOn() = session.recoveryNavigationOn()
         override fun routeCard() = session.recoveryRouteCard()
         override fun resumeVideo() {
-            if (videoRestarts(session.projectionPaused, started, session.state.value)) loops.start { live.newLoop() }
+            if (videoRestarts(session.projectionPaused, started, session.state.value, analogHold.holding)) loops.start { live.newLoop() }
         }
         override fun release() = session.recoveryEnd()
         override fun ask() = ProjectionNotification.showPictureQuestion(appContext)
@@ -1063,9 +1115,12 @@ internal class LiveSides(
         }
         session.startStreaming()
         // The rider left the navigation on the dash and no new guidance has come: this link has no video either (the session says so in the log).
-        if (!videoWanted(session.projectionPaused)) return loops.stop()
+        // The dash shows its analog screen: no video either (the hold starts the stream when the dash is digital again).
+        if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()
         // Any loop left over is stopped before the new one is built (the slot never holds two).
         loops.start { live.newLoop() }
+        // The dash may have gone analog while the loop was being built: the hold looks again.
+        analogSignal.trySend(Unit)
     }
 
     /**
@@ -1078,14 +1133,15 @@ internal class LiveSides(
         if (paused) {
             loops.stop()
             RideDiagnostics.log("projection", "video to the dash stopped: the rider left the navigation on the dash (the encoder is let go)")
-        } else if (videoRestarts(paused, started, session.state.value)) {
+        } else if (videoRestarts(paused, started, session.state.value, analogHold.holding)) {
             RideDiagnostics.log("projection", "video to the dash starts again: a new guidance (a new stream, a keyframe first)")
             // Off the thread that brought the guidance (Android Auto's): building an encoder takes a moment. If the rider left the navigation again meanwhile, the loop
             // that was built is stopped (the session lets no video through then anyway).
             scope.launch(Dispatchers.IO) {
-                if (session.projectionPaused) return@launch
+                if (session.projectionPaused || analogHold.holding) return@launch
                 loops.start { live.newLoop() }
                 if (session.projectionPaused) loops.stop()
+                analogSignal.trySend(Unit)
             }
         }
     }
@@ -1108,6 +1164,20 @@ internal class LiveSides(
             statsFeed.speed(navSpeed.displayKmhAt(now))
             // A picture that looks alive and is not: the bike moves on the route's speed and Android Auto sends nothing new.
             val kmh = navSpeed.kmhAt(now)
+            // The dash shows its analog screen and Android Auto was told to draw nothing: a picture that does not move is no stuck picture, and no nudge is made (nor waited for).
+            if (analogHold.holding) {
+                if (stale.pause()) {
+                    RideDiagnostics.log("projection", "Android Auto's picture is no longer watched: the dash shows its analog screen")
+                    badgeStale = false
+                    showBadge()
+                    report(ProjectionEvent.AndroidAutoImageStale(false))
+                }
+                aaNudge?.pause()
+                units = nowUnits
+                bytes = nowBytes
+                at = now
+                continue
+            }
             stale.check(now, nowUnits, kmh)?.let { isStale ->
                 val staleFor = com.reau.app.aa.StaleImage.STALE_AFTER_MS / 1000
                 RideDiagnostics.log(
@@ -1243,6 +1313,8 @@ internal class LiveSides(
             val before = tuned
             if (setup.card != null || !started || before == null) return remap(fitOf(settings))
             tuned = settings
+            // The debug switch of the analog screen counts at once (a dash already analog is held, or let go).
+            if (before.analogStopsVideo != settings.analogStopsVideo) analogHold.settingChanged()
             val steps = LiveTuning.steps(before, settings)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
             if (LiveTuning.Step.REFIT in steps) remap(fitOf(settings))
@@ -1352,6 +1424,8 @@ internal class LiveSides(
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },
+                // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; debug build only).
+                onKeyframeOut = { focusReturn?.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
             )
             if (fresh.start()) {
                 followFallback(fresh.frame)
@@ -1367,11 +1441,14 @@ internal class LiveSides(
         private val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
 
         /** Whether a link that starts to stream gets a video loop: not while the projection is stopped by the rider's exit from the navigation. */
-        internal fun videoWanted(projectionPaused: Boolean): Boolean = !projectionPaused
+        internal fun videoWanted(projectionPaused: Boolean, analogHeld: Boolean = false): Boolean = !projectionPaused && !analogHeld
 
-        /** Whether the end of the pause starts a video loop: only with a compositor ([started]) and the dash streaming (with no link the next one starts its own). */
-        internal fun videoRestarts(paused: Boolean, started: Boolean, state: com.reau.app.dash.DashState): Boolean =
-            !paused && started && state == com.reau.app.dash.DashState.STREAMING
+        /**
+         * Whether the end of the pause starts a video loop: only with a compositor ([started]) and the dash streaming (with no link the next one starts its own), and not while the
+         * dash shows its analog screen with the video held ([analogHeld]).
+         */
+        internal fun videoRestarts(paused: Boolean, started: Boolean, state: com.reau.app.dash.DashState, analogHeld: Boolean = false): Boolean =
+            !paused && !analogHeld && started && state == com.reau.app.dash.DashState.STREAMING
     }
 }
 

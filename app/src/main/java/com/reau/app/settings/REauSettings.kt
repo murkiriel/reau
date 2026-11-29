@@ -128,6 +128,12 @@ data class REauSettings(
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
+     * With the dash on its analog screen (its `09 07` says 55: the instruments alone, no video) REau stops making the video and takes Android Auto's video focus away, and starts a new
+     * stream when the dash is digital again ([com.reau.app.service.AnalogHold]; the owner's decision of 29/11/2026). A debug build's tool until proved on the bike: on by default there,
+     * and a release neither shows the switch nor acts on it ([analogStopsVideoInUse]).
+     */
+    val analogStopsVideo: Boolean = com.reau.app.BuildConfig.DEBUG,
+    /**
      * The keyframe's size is held near 50 kB ([com.reau.app.dash.video.KeyframeCap]; the owner's decision of 28/11/2026): the dash decodes H.264 in software on a weak processor and a big keyframe is the
      * peak of its work and of its traffic. A keyframe already made is never cut; when one goes over the cap, the bitrate the encoder is asked for is scaled down for the next ones and given back
      * as they stay well under. On by default; off, the encoder gets exactly the bitrate it is asked for, as before. Read when the stream's encoder is built, so a change counts from the next stream.
@@ -330,6 +336,9 @@ data class REauSettings(
      */
     fun videoEncoderInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoEncoder = if (debugBuild) videoEncoder else VideoEncoder.PHONE
 
+    /** Whether the video stops with the dash's analog screen: the switch in a debug build, never in a release, whatever is stored here. */
+    fun analogStopsVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && analogStopsVideo
+
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
 
@@ -476,6 +485,8 @@ data class REauSettings(
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
             // The choice of the encoder is a debug build's as well: a release reads, logs and stores the phone's own.
             videoEncoder = videoEncoderInUse(debugBuild),
+            // The stop of the video in the dash's analog screen is a debug build's tool too.
+            analogStopsVideo = analogStopsVideoInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

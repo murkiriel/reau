@@ -39,6 +39,14 @@ internal class AaNudge(
         if (stale && riding(kmh) && maneuversAdvancing) decide(nowMs, pictures) else limitSaid = false
     }
 
+    /**
+     * The dash shows its analog screen and Android Auto's video focus is taken away ([com.reau.app.service.AnalogHold]): no nudge is made and none is waited for (a picture
+     * that does not come back because Android Auto was told not to draw is no failed nudge). The count of the trip stays.
+     */
+    fun pause() {
+        waiting = null
+    }
+
     private fun riding(kmh: Double?) = kmh != null && kmh >= StaleImage.MOVING_KMH
 
     /** The picture is stuck, the bike moves and the maneuvers advance: the limits of the trip and of the minute decide whether this look nudges. */

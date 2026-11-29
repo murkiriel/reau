@@ -99,7 +99,7 @@ class DashRecoveryIsWiredTest {
         assertTrue(wifi.contains("DashHeard.tail?.reportOnce(\"the Wi-Fi was lost\""))
         assertTrue(session.contains("stats.sendTail.reportOnce(why, open)"))
         assertTrue(live.contains("override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)"))
-        assertTrue(File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("onKeyframe = dash::keyframeSent"))
+        assertTrue(File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("private fun keyframeWentOut(bytes: Int, packets: Int) {\n        dash.keyframeSent(bytes, packets)"))
     }
 
     @Test

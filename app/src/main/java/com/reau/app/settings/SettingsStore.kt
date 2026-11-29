@@ -242,6 +242,7 @@ class SettingsStore(
             pacePackets = prefs.getBoolean(KEY_PACE_PACKETS, defaults.pacePackets),
             // An unknown or missing name is the phone's own encoder.
             videoEncoder = enumOr(prefs.getString(KEY_VIDEO_ENCODER, null), defaults.videoEncoder),
+            analogStopsVideo = prefs.getBoolean(KEY_ANALOG_STOPS_VIDEO, defaults.analogStopsVideo),
             keyframeCap = prefs.getBoolean(KEY_KEYFRAME_CAP, defaults.keyframeCap),
             sendOnChange = prefs.getBoolean(KEY_SEND_ON_CHANGE, defaults.sendOnChange),
             lighterProfileB = prefs.getBoolean(KEY_LIGHTER_PROFILE_B, defaults.lighterProfileB),
@@ -359,6 +360,7 @@ class SettingsStore(
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_PACE_PACKETS, s.pacePackets)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
+            putBoolean(KEY_ANALOG_STOPS_VIDEO, s.analogStopsVideo)
             putBoolean(KEY_KEYFRAME_CAP, s.keyframeCap)
             putBoolean(KEY_SEND_ON_CHANGE, s.sendOnChange)
             putBoolean(KEY_LIGHTER_PROFILE_B, s.lighterProfileB)
@@ -538,6 +540,7 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
+        private const val KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
         private const val OLD_KEY_AA_SLOW_PACE = "aa_slow_pace"
         private const val OLD_KEY_AA_SLOW_PACE_FPS = "aa_slow_pace_fps"
         private const val KEY_AA_NEW_PROTOCOL = "aa_new_protocol"

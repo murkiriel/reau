@@ -26,7 +26,7 @@ internal class ImageGapClock {
     /** The image stopped: the Wi-Fi was lost or the session failed at [nowMs], the dash last heard [heardAgoMs] before (null: not known). The first of a gap counts. */
     @Synchronized
     fun lost(nowMs: Long, heardAgoMs: Long?) {
-        if (!everStreamed || lostAtMs != 0L || paused) return
+        if (!everStreamed || lostAtMs != 0L || stoppedOnPurpose) return
         lostAtMs = (nowMs - (heardAgoMs ?: 0L)).coerceAtLeast(1L)
     }
 
@@ -69,10 +69,23 @@ internal class ImageGapClock {
         paused = on
     }
 
+    // The projection is stopped on purpose, by the rider's exit from the navigation or by the dash's analog screen: no loss of the link opens a gap.
+    private val stoppedOnPurpose: Boolean get() = paused || analog
+
+    // The dash shows its analog screen and REau does not make the video ([com.reau.app.service.AnalogHold], a debug build's tool): the same as a stop the rider asked for.
+    private var analog = false
+
+    /** The dash's analog screen holds the video ([on]) or lets it go again: while it holds, a link lost opens no gap, and the stopped time is never "no image". */
+    @Synchronized
+    fun analogHold(on: Boolean) {
+        analog = on
+    }
+
     /** A new projection starts over. */
     @Synchronized
     fun forget() {
         paused = false
+        analog = false
         closedMs = 0L
         everStreamed = false
         lostAtMs = 0L

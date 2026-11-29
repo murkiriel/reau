@@ -61,6 +61,8 @@ internal class VideoLoop(
      * above the profiles, the light screens and the input burst, under the heat's ceiling only ([ThermalCeiling]).
      */
     private val fpsTest: () -> Int? = { null },
+    /** Told at the moment each keyframe goes out to the dash (the debug build's quick keyframe when the video focus comes back, [FocusReturnKeyframe]); the default says nothing. */
+    private val onKeyframeOut: () -> Unit = {},
 ) {
     /** What the loop needs of the dash session. */
     interface Dash {
@@ -185,7 +187,7 @@ internal class VideoLoop(
         }
         val out = RtpOutput(
             tap = rec?.let { it::write },
-            onKeyframe = dash::keyframeSent,
+            onKeyframe = ::keyframeWentOut,
             onKeyframeStart = dash::keyframeStarting,
             onFrame = dash::frameSent,
             log = log,
@@ -251,6 +253,26 @@ internal class VideoLoop(
         encoder?.requestSyncFrame()
         g.syncRequested(reason, SystemClock.elapsedRealtime())
         log("stream restart ($reason): keyframe requested, output held until it comes")
+    }
+
+    /** A keyframe of [bytes] bytes went out in [packets] RTP packets: the dash session keeps its record, and the owner is told the moment ([onKeyframeOut]). */
+    private fun keyframeWentOut(bytes: Int, packets: Int) {
+        dash.keyframeSent(bytes, packets)
+        onKeyframeOut()
+    }
+
+    /**
+     * A keyframe is asked of the running encoder, with the stream going on (no hold of the output, unlike [restartStream]): the quick keyframe of the debug build when the video focus
+     * comes back ([FocusReturnKeyframe]). False when no stream runs.
+     */
+    @Synchronized
+    fun requestKeyframe(reason: String): Boolean {
+        val g = governor ?: return false
+        val running = encoder ?: return false
+        running.requestSyncFrame()
+        g.syncRequested(reason, SystemClock.elapsedRealtime())
+        log("keyframe requested ($reason)")
+        return true
     }
 
     /** How the video was in the last seconds, for the ride log's line of the recovery tool (a debug build's). */

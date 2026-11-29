@@ -258,6 +258,51 @@ internal class AaReceiver(
         transport.triggerFocusCycleRecovery()
     }
 
+    /**
+     * The video focus is held away from Android Auto on purpose ([held] true: the dash shows its analog screen, [com.reau.app.service.AnalogHold], a debug build's tool) or given back.
+     * Kept for the sessions that begin while it is held (Android Auto came back with the dash still analog): they get no gain. Nothing is sent without a session.
+     */
+    fun holdVideoFocus(held: Boolean) {
+        focusHeld = held
+        val transport = session ?: return AaLog.i("no Android Auto session: video focus ${if (held) "held" else "given back"} for the next one")
+        if (held) transport.holdVideoFocus() else transport.releaseVideoFocus()
+    }
+
+    /** Makes the transport's focus what the receiver says it is now: held away or given back. */
+    private fun followFocusHold(transport: AapTransport) {
+        if (transport.videoFocusHeld == focusHeld) return
+        if (focusHeld) transport.holdVideoFocus() else transport.releaseVideoFocus()
+    }
+
+    /** One look, about once a second, at whether the open session has sent no picture at all ([VideoSilence]); [tell] gets each change. */
+    private fun lookForSilence(transport: AapTransport, silence: VideoSilence, stats: AaStats, tell: (Boolean) -> Unit) {
+        if (silenceOnPurpose(transport, silence, tell)) return
+        silence.check(SystemClock.elapsedRealtime(), stats.totals().units)?.let { silent ->
+            if (silent) {
+                AaLog.w("AaReceiver: the session is open and Android Auto has sent no picture for ${VideoSilence.SILENT_AFTER_MS / 1000} s")
+            } else {
+                AaLog.i("AaReceiver: Android Auto's picture came")
+            }
+            tell(silent)
+        }
+    }
+
+    /**
+     * Android Auto told on purpose to draw nothing (the dash is analog) is no silent Android Auto: with the focus held away the 10 s of [silence] start over, and a silence that was told ends ([tell]
+     * false). True when the focus is held, and the look is over.
+     */
+    private fun silenceOnPurpose(transport: AapTransport, silence: VideoSilence, tell: (Boolean) -> Unit): Boolean {
+        if (!transport.videoFocusHeld) return false
+        if (silence.restart(SystemClock.elapsedRealtime())) tell(false)
+        return true
+    }
+
+    /** Whether the video focus is held away from Android Auto now. */
+    @Volatile private var focusHeld = false
+
+    /** Told with the reason each time the video focus comes back to Android Auto (see [AapTransport.onFocusBack]); null: nobody listens. */
+    @Volatile var onVideoFocusBack: ((String) -> Unit)? = null
+
     /** A key or a wheel step for Android Auto (the dash's joystick); nothing without a session. */
     fun sendInput(command: AaCommand) {
         val transport = session ?: return AaLog.i("no Android Auto session: $command not sent")
@@ -646,6 +691,9 @@ internal class AaReceiver(
         stats.onKeyframe = transport::keyframeArrived
         // No keyframe cycle while the compositor is stuck inside a frame (the cycle waits and goes out when it is free).
         transport.keyframeBlocked = { downstreamBusyMs() >= DecoderStallWatch.DOWNSTREAM_BUSY_MS }
+        transport.onFocusBack = { why -> onVideoFocusBack?.invoke(why) }
+        // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
+        followFocusHold(transport)
         val sink = AaVideoSink(stats, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
@@ -683,6 +731,8 @@ internal class AaReceiver(
             statsLine.scheduleWithFixedDelay(transport::keyframeTick, KEYFRAME_TICK_MS, KEYFRAME_TICK_MS, TimeUnit.MILLISECONDS)
             session = transport
             sentRecorder = recorder
+            // The focus was held or given back between the transport's making and here: the last word is the receiver's.
+            followFocusHold(transport)
             // The session's day/night: if Android Auto has already started the night sensor (with the transport's
             // default, day) the value goes out now; if not, it is what the sensor will start with. Either way a
             // change made meanwhile is not missed.
@@ -691,16 +741,9 @@ internal class AaReceiver(
             // After a USB end, the music that played goes on once the new session is settled.
             if (musicResume.waiting()) statsLine.schedule({ resumeMusic() }, MusicResume.AFTER_OPEN_MS, TimeUnit.MILLISECONDS)
             onVideoSilent?.let { tell ->
-                statsLine.scheduleWithFixedDelay({
-                    silence.check(SystemClock.elapsedRealtime(), stats.totals().units)?.let { silent ->
-                        if (silent) {
-                            AaLog.w("AaReceiver: the session is open and Android Auto has sent no picture for ${VideoSilence.SILENT_AFTER_MS / 1000} s")
-                        } else {
-                            AaLog.i("AaReceiver: Android Auto's picture came")
-                        }
-                        tell(silent)
-                    }
-                }, SILENCE_CHECK_MS, SILENCE_CHECK_MS, TimeUnit.MILLISECONDS)
+                statsLine.scheduleWithFixedDelay(
+                    { lookForSilence(transport, silence, stats, tell) }, SILENCE_CHECK_MS, SILENCE_CHECK_MS, TimeUnit.MILLISECONDS,
+                )
             }
             ended.await()
             AaLog.i("AaReceiver: session ended (clean=${clean.get()}, userExit=${transport.wasUserExit})")
