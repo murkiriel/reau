@@ -221,7 +221,7 @@ class MainActivity : ComponentActivity() {
 
     /** The phone is a Xiaomi or a realme (a family with steps of its own): the only phones the one notice before the first ride is for. */
     private val keepAliveEligible: Boolean get() = com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())
-    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen, as the maker's own app does (LockOverHost).
+    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen (LockOverHost).
     private val lockOver = com.reau.app.ui.LockOverHost(this)
 
     // "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window itself (ScreenLockMode).

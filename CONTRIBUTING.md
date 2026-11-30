@@ -17,8 +17,8 @@ A contribution is an idea, or code under the AGPL-3.0 or a license that combines
 the like), with its origin named: the project, the file, the commit and the license, in the pull request and in the
 header of the copied file. Never paste into an issue, a pull request, a test, a comment or a file:
 
-- anything from the dash manufacturer's app: decompiled or disassembled code, its images, icons, layouts, fonts, texts and
-  translations, its keys, certificates and tokens, its firmware or update files, or screenshots of it;
+- anything from a third-party app or from the dash's firmware: decompiled or disassembled code, images, icons, layouts, fonts,
+  texts and translations, keys, certificates and tokens, firmware or update files, or screenshots of them;
 - code, text or images from a project that has no license (no license means all rights reserved) or whose license does
   not combine with the AGPL-3.0 (for example a non-commercial license, or GPL-2.0-only);
 - anything from a leak, from a private repository, or from a source that asks not to be copied.

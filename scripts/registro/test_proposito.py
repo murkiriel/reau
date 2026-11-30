@@ -17,7 +17,7 @@ from test_ler_registro_17a import arquivo, lido  # noqa: E402
 
 ANALOGICO = lambda hora: linha(hora, "dash", "dash screen: analog (no video)")  # noqa: E731
 DIGITAL = lambda hora, depois="": linha(hora, "dash", "dash screen: digital (video)" + depois)  # noqa: E731
-SAIR = lambda hora: linha(hora, "dash", "exit navigation: projection stopped (like the maker's app): 06 05 AA and 05 56 AA sent, no flag, no card and no video until a new guidance")  # noqa: E731
+SAIR = lambda hora: linha(hora, "dash", "exit navigation: projection stopped: 06 05 AA and 05 56 AA sent, no flag, no card and no video until a new guidance")  # noqa: E731
 SOLTO = lambda hora: linha(hora, "dash", "rider's exit released: recovery button (05 56 55, the route card and the video, a keyframe first, go again)")  # noqa: E731
 ENLACE_PARADO = lambda hora: linha(hora, "dash", "new link with the projection stopped by the rider's exit: 06 05 AA and 05 56 AA said again, no navigation entry until a new guidance")  # noqa: E731
 QUEDA = lambda hora: linha(hora, "wifi", "W: link lost — reconnecting in 4000ms (after 100 s on 2417 MHz; rssi -60, last dash packet 0.0 s before)")  # noqa: E731
@@ -75,6 +75,14 @@ class OsPeriodos(unittest.TestCase):
     def test_o_sair_acaba_na_guiagem_nova(self):
         p = periodos(SAIR("10:01:00.000"), linha("10:01:30.000", "dash", "projection reopened by new guidance: 05 56 55, the route card and the video (a keyframe first) go again"))
         self.assertAlmostEqual(30.0, p[0]["duracao"], places=1)
+
+    def test_o_sair_vale_com_a_linha_nova_e_com_a_antiga_que_tinha_um_trecho_entre_parenteses(self):
+        # os registros de antes da 0.4.1 traziam um trecho entre parênteses depois de `projection stopped`; os de agora vão direto aos dois-pontos. O leitor casa só o começo.
+        antiga = linha("10:01:00.000", "dash", "exit navigation: projection stopped (texto antigo): 06 05 AA and 05 56 AA sent, no flag, no card and no video until a new guidance")
+        for sair in (SAIR("10:01:00.000"), antiga):
+            p = periodos(sair, SOLTO("10:01:40.000"))
+            self.assertEqual([proposito.SAIR_NOME], [x["tipo"] for x in p])
+            self.assertAlmostEqual(40.0, p[0]["duracao"], places=1)
 
     def test_o_sair_da_build_nova_acaba_na_queda_do_enlace(self):
         # 0.4.1 (8da3f45): a parada vale só para o enlace em que foi dita.

@@ -76,7 +76,7 @@ internal class ScreenKeeper(
     }
 
     private fun turnOn() {
-        // The app's activity shows over the lock screen from now on, as the maker's own app does (it is the activity in front when the rider locks the phone).
+        // The app's activity shows over the lock screen from now on (it is the activity in front when the rider locks the phone).
         ScreenKeepFront.arm(true)
         if (receiver != null) return
         val heard = object : BroadcastReceiver() {
@@ -193,7 +193,7 @@ internal class ScreenKeeper(
     }
 
     private fun screenOn() {
-        // The screen is on: nothing to light. The lock is let go at once (the maker's own app does the same), and ON_AFTER_RELEASE keeps the screen
+        // The screen is on: nothing to light. The lock is let go at once, and ON_AFTER_RELEASE keeps the screen
         // on for the phone's own timeout from then, instead of the lock's whole timeout.
         runCatching { lock?.takeIf { it.isHeld }?.release() }.onFailure { log(LockLog.warnLine("wake lock release", it)) }
         retry = false
@@ -274,9 +274,8 @@ internal class ScreenKeeper(
         const val LOCK_TAG = "reau:screen-keep"
 
         /**
-         * A bright screen wake lock that wakes the screen up and keeps it on for the phone's own timeout after the lock is let go (ON_AFTER_RELEASE), as the maker's own
-         * app does: the dim one lit the screen too dark to see it was on. FULL_WAKE_LOCK is deprecated since Android 4.2 (the window's FLAG_KEEP_SCREEN_ON is the advised way),
-         * and it is the only way to light a screen from a service with no window.
+         * A bright screen wake lock that wakes the screen up and keeps it on for the phone's own timeout after the lock is let go (ON_AFTER_RELEASE): the dim one lit the screen too dark to
+         * see it was on. FULL_WAKE_LOCK is deprecated since Android 4.2 (the window's FLAG_KEEP_SCREEN_ON is the advised way), and it is the only way to light a screen from a service with no window.
          */
         @Suppress("DEPRECATION") // FULL_WAKE_LOCK is the only way to light the screen from a service with no window (see above)
         internal const val WAKE_FLAGS = PowerManager.FULL_WAKE_LOCK or PowerManager.ACQUIRE_CAUSES_WAKEUP or PowerManager.ON_AFTER_RELEASE

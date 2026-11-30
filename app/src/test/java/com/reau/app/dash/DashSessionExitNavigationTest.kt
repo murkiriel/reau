@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The rider's yes to the dash's own "Exit navigation?" (its 09 00 0x12): since 28/11/2026 the projection to the dash STOPS, as the maker's app does. REau answers
+ * The rider's yes to the dash's own "Exit navigation?" (its 09 00 0x12): since 28/11/2026 the projection to the dash STOPS. REau answers
  * 06 80 0x12, sends 06 05 = 0xAA and 05 56 = 0xAA, and from then on sends no projection flag (05 56 = 0x55), no route card and no nav packet (both carry 06 05 = 0x55)
  * and no video, until a NEW guidance; the session with the dash goes on (its telemetry, its buttons, the status), no watch takes the stop for a failure. The stop
  * belongs to the link it was said on (owner's decision of 29/11/2026, after a ride on which it outlived 15 links and the dash's power cycle): a link that drops and comes
@@ -117,7 +117,7 @@ class DashSessionExitNavigationTest {
         assertTrue("the 06 80 12 answer, then 06 05 AA, then 05 56 AA: $answer, $navOff, $projectionOff", answer in 0 until navOff && navOff < projectionOff)
         assertTrue(s.routeHold.isHeld && s.projectionPaused)
         await("the video told to stop") { pauses.toList() == listOf(true) }
-        assertTrue(logged().any { it.contains("exit navigation: projection stopped (like the maker's app): 06 05 AA and 05 56 AA sent, no flag, no card and no video until a new guidance") })
+        assertTrue(logged().any { it.contains("exit navigation: projection stopped: 06 05 AA and 05 56 AA sent, no flag, no card and no video until a new guidance") })
     }
 
     @Test
@@ -272,7 +272,7 @@ class DashSessionExitNavigationTest {
             s.exitNavigationConfirmed(sock)
             assertTrue(s.projectionPaused)
             val lines = logged()
-            assertTrue(lines.any { it.contains("exit navigation: projection stopped (like the maker's app): 06 05 AA and 05 56 AA NOT sent (a send failed)") })
+            assertTrue(lines.any { it.contains("exit navigation: projection stopped: 06 05 AA and 05 56 AA NOT sent (a send failed)") })
             assertFalse(lines.any { it.contains("AA sent,") })
             assertEquals(DashSession.exitLine(false).replace("NOT sent (a send failed)", "sent"), DashSession.exitLine(true))
         } finally {
@@ -428,7 +428,7 @@ class DashSessionExitNavigationTest {
 
     @Test
     fun `the lines are the ones the owner asked for`() {
-        assertTrue(DashSession.exitLine(true).startsWith("exit navigation: projection stopped (like the maker's app)"))
+        assertTrue(DashSession.exitLine(true).startsWith("exit navigation: projection stopped"))
         assertTrue(DashSession.REOPENED_LINE.startsWith("projection reopened by new guidance"))
     }
 }

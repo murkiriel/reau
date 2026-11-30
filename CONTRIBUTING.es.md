@@ -17,8 +17,8 @@ Una contribución es una idea, o código bajo la AGPL-3.0 o una licencia compati
 similares), con su origen citado: el proyecto, el archivo, el commit y la licencia, en el pull request y en la
 cabecera del archivo copiado. Nunca pegues en un issue, un pull request, una prueba, un comentario o un archivo:
 
-- nada de la app del fabricante del tablero: código descompilado o desensamblado, sus imágenes, iconos, diseños, fuentes,
-  textos y traducciones, sus claves, certificados y tokens, su firmware o archivos de actualización, ni capturas de pantalla suyas;
+- nada de apps de terceros ni del firmware del tablero: código descompilado o desensamblado, imágenes, iconos, diseños, fuentes,
+  textos y traducciones, claves, certificados y tokens, firmware o archivos de actualización, ni capturas de pantalla de ellos;
 - código, texto o imágenes de un proyecto sin licencia (sin licencia significa todos los derechos reservados) o cuya
   licencia no es compatible con la AGPL-3.0 (por ejemplo una licencia no comercial, o GPL-2.0-only);
 - nada que venga de una filtración, de un repositorio privado o de una fuente que pide que no se copie.

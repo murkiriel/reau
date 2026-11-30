@@ -22,7 +22,7 @@ class ImperialDistanceTest {
     private val mileTenths = DashCommands.NAV_UNIT_MILE_TENTHS
 
     @Test
-    fun `the new unit bytes are the maker's 0x20 and 0x50, the old ones unchanged`() {
+    fun `the new unit bytes are the dash's 0x20 and 0x50, the old ones unchanged`() {
         assertEquals(0x20, mileTenths)
         assertEquals(0x50, feet)
         assertEquals(0x10, DashCommands.NAV_UNIT_KM_TENTHS)

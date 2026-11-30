@@ -59,7 +59,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * The app's own activity's side of "Mostrar o REau sobre o bloqueio" (the 0.3.90 test build), the way the maker's own app does it: nothing is started from the
+ * The app's own activity's side of "Mostrar o REau sobre o bloqueio" (the 0.3.90 test build): nothing is started from the
  * service. While [ScreenKeepFront.armed] the activity has showWhenLocked and turnScreenOn on (so it stays in front of the lock screen and lights the screen when it
  * resumes), and when it is resumed with the phone locked it shows [LockOverScreen] in place of its own screens: the clock, "Projetando no painel" and "Toque
  * para desbloquear", dimmed to the minimum after [DIM_AFTER_MS] with no touch; a touch asks Android to dismiss the lock screen. If the rider was in

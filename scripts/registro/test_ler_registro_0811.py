@@ -55,7 +55,7 @@ def sem_registro(problemas):
 
 
 class QuemUniuOPainel(unittest.TestCase):
-    """O `NOMINATOR_SPECIFIER` é de qualquer app: de quem é a união vem do `uid` (08/11: o app antigo, o app da fabricante e o sistema, não o REau)."""
+    """O `NOMINATOR_SPECIFIER` é de qualquer app: de quem é a união vem do `uid` (08/11: outros apps e o sistema, não o REau)."""
 
     def test_so_a_uniao_do_uid_do_reau_e_problema_a_dos_outros_apps_e_do_sistema_e_aviso(self):
         raiz = coleta(dumpsys(
@@ -67,7 +67,7 @@ class QuemUniuOPainel(unittest.TestCase):
         ), conectividade="NetworkRequest [ REQUEST id=14 RequestorUid: 10185 RequestorPkg: com.android.systemui UnderlyingNetworks: Null] ]\n")
         # the names of the apps come from the Wi-Fi dumpsys itself (when a network is created) and from the connectivity one
         with open(raiz / "sistema/dumpsys-wifi.txt", "a", encoding="utf-8") as f:
-            f.write(nome_de_uid(10223, "com.exemplo.outroapp") + nome_de_uid(10238, "com.exemplo.fabricante"))
+            f.write(nome_de_uid(10223, "com.exemplo.outroapp") + nome_de_uid(10238, "com.exemplo.terceiro"))
         problemas, avisos = achados(raiz)
         unioes = sem_registro(problemas)
         self.assertEqual(1, len(unioes), unioes)
@@ -75,7 +75,7 @@ class QuemUniuOPainel(unittest.TestCase):
         self.assertIn("pedido do REau, uid 10492", unioes[0])
         texto = "\n".join(avisos)
         self.assertEqual(4, len(avisos), avisos)
-        for esperado in ("com.exemplo.outroapp (uid 10223)", "2 uniões, 1 tentativa sem sucesso", "com.exemplo.fabricante (uid 10238)",
+        for esperado in ("com.exemplo.outroapp (uid 10223)", "2 uniões, 1 tentativa sem sucesso", "com.exemplo.terceiro (uid 10238)",
                          "com.android.systemui (uid 10185)", "o sistema do Android (uid 1010)", "rede salva", "não pelo REau"):
             self.assertIn(esperado, texto)
         self.assertNotIn("o REau)", texto.replace("não pelo REau", ""))

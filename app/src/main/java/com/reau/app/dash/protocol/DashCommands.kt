@@ -495,7 +495,7 @@ object DashCommands {
     internal const val METRES_PER_KM_TENTH = 100.0
     internal const val METRES_PER_MILE_TENTH = 160.9344
 
-    /** The factor the app of the bike's maker uses (a foot is 0.3048 m); the 550-foot limit between feet and tenths of a mile is counted with it. */
+    /** The factor of the dash's own distance units (a foot is 0.3048 m); the 550-foot limit between feet and tenths of a mile is counted with it. */
     internal const val FEET_PER_METRE = 3.281
 
     /**

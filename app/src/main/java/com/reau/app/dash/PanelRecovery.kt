@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  * maneuvers went on (a pilot's report of 28/11: the decode of the dash stuck, its own ring still moving), the rider presses it and the session does, in this order,
  *
  *  1. "projection off" (05 56 = 0xAA) and, for the seconds that follow, nothing that would bring the dash back (no flag, card, nav packet or video);
- *  2. a wait of [OFF_WAIT_MS], what the maker's own app waits;
+ *  2. a wait of [OFF_WAIT_MS], the pause the dash needs between the two;
  *  3. "projection on" (05 56 = 0x55);
  *  4. with the navigation on, the navigation latch (06 05 = 0x55) and the route card as it is now, with the live maneuver ([DashSession.recoveryRouteCard]);
  *  5. a wait of [KEYFRAME_WAIT_MS];
@@ -208,7 +208,7 @@ internal class PanelRecovery(
             log: (String) -> Unit = { RideDiagnostics.log("recover", it) },
         ): PanelRecovery? = if (debugBuild) PanelRecovery(io, wait, nowMs, debugBuild, log) else null
 
-        /** The wait between "projection off" and "projection on": what the maker's own app waits. */
+        /** The wait between "projection off" and "projection on": the pause the dash needs between the two. */
         const val OFF_WAIT_MS = 2_000L
 
         /** The wait between the navigation's cards and the keyframe (100 to 200 ms). */

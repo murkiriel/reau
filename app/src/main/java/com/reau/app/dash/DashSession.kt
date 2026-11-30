@@ -926,7 +926,7 @@ class DashSession(
     }
 
     /**
-     * The rider said yes to the dash's own "Exit navigation?" (it sends 0x12 only then): the projection to the dash STOPS, as the maker's app does (the owner's
+     * The rider said yes to the dash's own "Exit navigation?" (it sends 0x12 only then): the projection to the dash STOPS (the owner's
      * decision of 28/11/2026; measured in the dash's behaviour). After the 06 80 answer go "navigation off" (06 05 = 0xAA, [DashCommands.exitProjectionIdle]) and
      * "projection off" (05 56 = 0xAA, [DashCommands.projectionStop]), and from then on nothing that would bring the dash back: no projection flag, no route card and no
      * nav packet (both carry 06 05 = 0x55; none is sent empty either, they simply stop), and no video ([sendRtp] lets nothing through and [onProjectionPaused] has the
@@ -2329,7 +2329,7 @@ class DashSession(
 
         /** The ride log's line of the rider's exit from the navigation: what was done, and whether the two commands reached the wire ([sent]). */
         internal fun exitLine(sent: Boolean): String =
-            "exit navigation: projection stopped (like the maker's app): " +
+            "exit navigation: projection stopped: " +
                 (if (sent) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)") +
                 ", no flag, no card and no video until a new guidance"
 
