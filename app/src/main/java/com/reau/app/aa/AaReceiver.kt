@@ -20,6 +20,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -89,6 +90,8 @@ internal class AaReceiver(
         val statsEveryMs: Long = STATS_EVERY_MS,
         /** How long a dial waits after Android Auto was woken ([AaWake]). */
         val wakeWaitMs: Long = AaWake.WAIT_MS,
+        /** The longest a request for a new session waits for the session in use to finish negotiating ([SessionNegotiation]); 0: none, the session is ended at once. */
+        val negotiationCeilingMs: Long = SessionNegotiation.CEILING_MS,
     )
 
     /**
@@ -227,13 +230,39 @@ internal class AaReceiver(
     /**
      * [config] for the sessions from now on (the density and margins apply without switching off). Android Auto
      * reads them only when a session begins, so the session going on is ended with a bye, as switching off does, and
-     * the next one, dialled at once as after any drop, is told them.
+     * the next one, dialled at once as after any drop, is told them. A session that is still negotiating gets no bye: the end waits
+     * for its first picture, or for the ceiling ([SessionNegotiation]), and many changes meanwhile are one, with the latest values.
      */
     fun reconfigure(config: AaConfig) {
         this.config = config
-        val current = session ?: return
+        negotiation.request()
+    }
+
+    /** The session in use ends with a bye for the latest configuration ([reconfigure]); with no session open, the next one is told it. */
+    private fun endSessionForNewConfig() {
+        val current = session ?: return AaLog.i("AaReceiver: new configuration with no session open: the next one is told it")
+        val config = this.config
         AaLog.i("AaReceiver: new configuration (density ${config.density}, ${config.margins}): a new session")
         current.stop()
+    }
+
+    // Whether the session being made is still negotiating, and the request for a new one that waits for it.
+    private val negotiation = SessionNegotiation(
+        ceilingMs = timing.negotiationCeilingMs, now = { SystemClock.elapsedRealtime() }, later = ::runLater, say = { AaLog.i("AaReceiver: $it") },
+        end = ::endSessionForNewConfig,
+    )
+
+    // The ceiling's timer: one thread, started at the first wait and gone a second after the last.
+    private val timer by lazy {
+        ScheduledThreadPoolExecutor(1) { Thread(it, "aa-negotiation").apply { isDaemon = true } }.apply {
+            setKeepAliveTime(1, TimeUnit.SECONDS)
+            allowCoreThreadTimeOut(true)
+        }
+    }
+
+    private fun runLater(delayMs: Long, action: () -> Unit): () -> Unit {
+        val job = timer.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        return { job.cancel(false) }
     }
 
     // The rider's mark keeps a copy of the session recording (MarkFreezer); the copy runs on a thread of its own, never the read thread's.
@@ -676,6 +705,8 @@ internal class AaReceiver(
     /** Runs one session on [socket] and returns when it has ended: how its handshake went. */
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     private fun runSession(mine: Int, socket: Socket): Handshake {
+        // Negotiating from here, before the configuration is read: a change made after this waits for the first picture, one made before is read just below.
+        negotiation.begin()
         val config = this.config
         val link = SocketAccessoryConnection(socket)
         val transport = AapTransport(context, protocolMinor = config.protocolMinor, versionRequests = config.versionRequests)
@@ -722,7 +753,7 @@ internal class AaReceiver(
             sink.setSurface(videoSurface)
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
-            val reading = AapMessageHandlerType(transport, config, sink::process, onNavigation, microphone, cards, onAudio)
+            val reading = AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio)
             handler = reading
             val counted = AaStatsHandler(stats, reading)
             transport.startReading(if (recorder == null) counted else RecordingHandler(recorder, counted))
@@ -731,6 +762,8 @@ internal class AaReceiver(
             statsLine.scheduleWithFixedDelay(transport::keyframeTick, KEYFRAME_TICK_MS, KEYFRAME_TICK_MS, TimeUnit.MILLISECONDS)
             session = transport
             sentRecorder = recorder
+            // A change that came during the handshake (a session's values are read when it begins): it asks for a new session now, which waits for the picture.
+            if (this.config != config) negotiation.request()
             // The focus was held or given back between the transport's making and here: the last word is the receiver's.
             followFocusHold(transport)
             // The session's day/night: if Android Auto has already started the night sensor (with the transport's
@@ -750,6 +783,7 @@ internal class AaReceiver(
         } finally {
             session = null
             sentRecorder = null
+            negotiation.over()
             microphone?.stop("session ended")
             awaitReadLoopGone(transport)
             statsLine.shutdownNow()
@@ -774,6 +808,22 @@ internal class AaReceiver(
             keepEnd(answered)
         }
         return Handshake.DONE
+    }
+
+    /**
+     * The video path of [transport], told apart for what ends the negotiation: the first picture, once the session is the receiver's ([session]); a picture that comes before
+     * that ends it with the next one. A new session asked for meanwhile goes now ([SessionNegotiation]).
+     */
+    private fun endingNegotiation(transport: AapTransport, sink: AaVideoSink): (AapMessage) -> Boolean {
+        var pictureSeen = false
+        return { message ->
+            sink.process(message).also { isVideo ->
+                if (isVideo && !pictureSeen && session === transport) {
+                    pictureSeen = true
+                    negotiation.settled("the first picture")
+                }
+            }
+        }
     }
 
     /** The new session after a USB end is settled: the music is resumed (PLAY once) or the reason it is not is said. */

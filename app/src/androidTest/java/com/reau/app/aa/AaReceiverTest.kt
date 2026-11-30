@@ -29,6 +29,9 @@ import java.util.concurrent.atomic.AtomicReference
 /** The rider's Desligar: what "quick" means for a receiver whose bye was answered at once. */
 private const val QUICK_STOP_MS = 500L
 private const val LONG_AFTER_DROP_MS = 3_000L
+
+/** The ceiling of the wait for a negotiation in the test that waits for it. */
+private const val NEGOTIATION_CEILING_MS = 1_500L
 private const val SWALLOW_MS = 300L
 private const val READER_JOIN_MS = 2_000L
 
@@ -76,7 +79,8 @@ class AaReceiverTest {
         AaLog.sink = null
     }
 
-    private val quick = AaReceiver.Timing(redialMs = 200, afterDropMs = 100)
+    // No wait for a negotiation: a new configuration ends the session at once, as these tests expect ([SessionNegotiation]).
+    private val quick = AaReceiver.Timing(redialMs = 200, afterDropMs = 100, negotiationCeilingMs = 0)
 
     /** Slow to dial again after a drop: the test has time to change what is listening. */
     private val patient = AaReceiver.Timing(redialMs = 200, afterDropMs = 1_500)
@@ -489,6 +493,27 @@ class AaReceiverTest {
         val video = Control.ServiceDiscoveryResponse.parseFrom(answer.body).servicesList.single { it.id == Channel.ID_VID }
         assertEquals("the new session is told the new density", 240, video.mediaSinkService.videoConfigsList.single().density)
         assertEquals("never idle: the receiver kept going", false, AaLinkState.IDLE in states)
+    }
+
+    @Test
+    fun aNewConfigurationWhileTheSessionNegotiatesWaitsForTheCeilingBeforeTheBye() {
+        // 29/11/2026: a bye in the middle of the negotiation left Android Auto mute for minutes. The peer never sends a picture, so the wait runs to the ceiling.
+        val port = freePort()
+        val first = peerOn(port)
+        val r = receiverOn(port, AaReceiver.Timing(redialMs = 200, afterDropMs = 100, negotiationCeilingMs = NEGOTIATION_CEILING_MS))
+        r.start()
+        awaitState(AaLinkState.ACTIVE)
+
+        val asked = android.os.SystemClock.elapsedRealtime()
+        r.reconfigure(config.copy(density = 240))
+        r.reconfigure(config.copy(density = 260))
+        var byeAt = -1L
+        while (byeAt < 0 && android.os.SystemClock.elapsedRealtime() - asked < NEGOTIATION_CEILING_MS * 3) {
+            val received = first.receive(100) ?: continue
+            if (received.type == Control.ControlMsgType.MESSAGE_BYEBYE_REQUEST_VALUE) byeAt = android.os.SystemClock.elapsedRealtime()
+        }
+        assertTrue("the bye came (states: $states, log: $log)", byeAt >= 0)
+        assertTrue("not at once: ${byeAt - asked} ms", byeAt - asked >= NEGOTIATION_CEILING_MS / 2)
     }
 
     @Test

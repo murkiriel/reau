@@ -7941,6 +7941,45 @@ MUTATIONS += [
 ]
 
 
+# 30/11/2026: a nova sessão do Android Auto espera a negociação da atual (SessionNegotiation).
+MUTATIONS += [
+    ("0.4.1/BB1 Negociação: o pedido de sessão nova no meio da negociação manda o byebye na hora", MAIN + "aa/SessionNegotiation.kt",
+     "if (negotiating && now() - begunAt < ceilingMs) {", "if (false && negotiating && now() - begunAt < ceilingMs) {", ["SessionNegotiationTest"]),
+    ("0.4.1/BB2 Negociação: o teto conta do pedido e não do começo da negociação", MAIN + "aa/SessionNegotiation.kt",
+     "later(ceilingMs - (now() - begunAt)) { ceilingReached() }", "later(ceilingMs) { ceilingReached() }", ["SessionNegotiationTest"]),
+    ("0.4.1/BB3 Negociação: no instante do teto ainda espera", MAIN + "aa/SessionNegotiation.kt",
+     "if (negotiating && now() - begunAt < ceilingMs) {", "if (negotiating && now() - begunAt <= ceilingMs) {", ["SessionNegotiationTest"]),
+    ("0.4.1/BB4 Negociação: cada pedido arma um relógio e conta a espera de novo", MAIN + "aa/SessionNegotiation.kt",
+     "                if (!waiting) {\n                    waiting = true", "                if (true) {\n                    waiting = true", ["SessionNegotiationTest"]),
+    ("0.4.1/BB5 Negociação: a primeira imagem não solta o pedido que esperava", MAIN + "aa/SessionNegotiation.kt",
+     '        say("session change waits for the handshake ($waited ms, over with $why)")\n        end()\n', '        say("session change waits for the handshake ($waited ms, over with $why)")\n', ["SessionNegotiationTest"]),
+    ("0.4.1/BB6 Negociação: o teto não solta o pedido que esperava", MAIN + "aa/SessionNegotiation.kt",
+     '        say("session change waits for the handshake ($waited ms, the ceiling of $ceilingMs ms is reached): it goes on")\n        end()\n',
+     '        say("session change waits for the handshake ($waited ms, the ceiling of $ceilingMs ms is reached): it goes on")\n', ["SessionNegotiationTest"]),
+    ("0.4.1/BB7 Negociação: a sessão que acaba sozinha ainda manda o byebye do pedido que esperava", MAIN + "aa/SessionNegotiation.kt",
+     "the session ended first, the next one has the latest values\")\n", "the session ended first, the next one has the latest values\")\n        end()\n", ["SessionNegotiationTest"]),
+    ("0.4.1/BB8 Negociação: a sessão nova herda o pedido que a anterior deixou esperando", MAIN + "aa/SessionNegotiation.kt",
+     "    fun begin() {\n        dropWaiting()\n", "    fun begin() {\n", ["SessionNegotiationTest"]),
+    ("0.4.1/BB9 Negociação: o relógio do teto não é desarmado quando o pedido é solto", MAIN + "aa/SessionNegotiation.kt",
+     "        waiting = false\n        cancelTimer?.invoke()\n", "        waiting = false\n", ["SessionNegotiationTest"]),
+    ("0.4.1/BB10 Negociação: o teto padrão vira 60 s", MAIN + "aa/SessionNegotiation.kt",
+     "const val CEILING_MS = 5_000L", "const val CEILING_MS = 60_000L", ["SessionNegotiationTest"]),
+    ("0.4.1/BB11 Receptor: a nova configuração manda o byebye direto, sem esperar a negociação", MAIN + "aa/AaReceiver.kt",
+     "        this.config = config\n        negotiation.request()\n", "        this.config = config\n        endSessionForNewConfig()\n", ["SessionNegotiationTest"]),
+    ("0.4.1/BB12 Receptor: a sessão não começa a negociar antes de ler a configuração", MAIN + "aa/AaReceiver.kt",
+     "        negotiation.begin()\n        val config = this.config\n", "        val config = this.config\n        negotiation.begin()\n", ["SessionNegotiationTest"]),
+    ("0.4.1/BB13 Receptor: a primeira imagem não encerra a negociação", MAIN + "aa/AaReceiver.kt",
+     '                    negotiation.settled("the first picture")\n', "", ["SessionNegotiationTest"]),
+    ("0.4.1/BB14 Receptor: a sessão que acaba não encerra a negociação", MAIN + "aa/AaReceiver.kt",
+     "            negotiation.over()\n", "", ["SessionNegotiationTest"]),
+    ("0.4.1/BB15 Receptor: a mudança feita durante o aperto de mãos se perde", MAIN + "aa/AaReceiver.kt",
+     "            if (this.config != config) negotiation.request()\n", "", ["SessionNegotiationTest"]),
+    ("0.4.1/BB16 Receptor: o teto padrão do receptor deixa de ser o da negociação", MAIN + "aa/AaReceiver.kt",
+     "val negotiationCeilingMs: Long = SessionNegotiation.CEILING_MS,", "val negotiationCeilingMs: Long = 0L,", ["SessionNegotiationTest"]),
+]
+
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

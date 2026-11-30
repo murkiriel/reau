@@ -33,6 +33,7 @@ class ThreadCensusTest {
         Entry("aa/AaReceiver.kt", "aa-link", "the Android Auto receive loop, blocking"),
         Entry("aa/AaReceiver.kt", "mark-freeze", "writes the freeze marks off the receive loop"),
         Entry("aa/AaReceiver.kt", "aa-stats", "the statistics line, on a timer"),
+        Entry("aa/AaReceiver.kt", "aa-negotiation", "the ceiling of the wait for a session's negotiation, on a timer"),
         Entry("aa/AaAudioPlayer.kt", "aa-audio-", "one pump per audio stream, blocking AudioTrack writes (the stream's name follows)"),
         Entry("web/ExecutorDelayer.kt", "web-delayer", "the web viewer's delays"),
         Entry("web/WebServer.kt", "web-accept", "the web viewer's accept loop, blocking"),
