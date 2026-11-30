@@ -11,6 +11,10 @@ package com.reau.app.aa
  *
  * [now] is a clock in ms, [later] runs an action after a delay and hands back how to cancel it (an executor in the receiver, a clock in tests), [say] writes the log line and
  * [end] ends the session in use for the new one (it may block: it runs outside the lock).
+ *
+ * The first picture ([settled]) is read by the session's own read thread, and the bye that ends a session from that thread cannot wait for Android Auto's answer (only that thread
+ * could read it: `AapTransport.stop` pauses 150 ms and closes, the blind close after which Android Auto's server was seen to crash). So [settled] never ends the session itself: it hands
+ * [end] to [later], which runs it on another thread, and only if that session is still the one that settled (review of 30/11/2026).
  */
 internal class SessionNegotiation(
     private val ceilingMs: Long = CEILING_MS,
@@ -21,6 +25,9 @@ internal class SessionNegotiation(
 ) {
     private var negotiating = false
     private var begunAt = 0L
+
+    // Changes when a session begins or ends: an end handed to [later] by a session that is gone by the time it runs is not carried out.
+    private var epoch = 0L
 
     // A request is waiting: since when, and how to take back the ceiling's timer.
     private var waiting = false
@@ -33,6 +40,7 @@ internal class SessionNegotiation(
         dropWaiting()
         negotiating = true
         begunAt = now()
+        epoch++
     }
 
     /** A new session is wanted for the latest configuration: ended at once, or after the negotiation (or its ceiling). Many requests while waiting are one. */
@@ -50,21 +58,25 @@ internal class SessionNegotiation(
         end()
     }
 
-    /** The negotiation is over ([why] says how: the first picture came); a request that waited goes now. */
+    /**
+     * The negotiation is over ([why] says how: the first picture came); a request that waited goes now, but on another thread than the caller's (see the class's note): the caller is
+     * the session's read thread.
+     */
     fun settled(why: String) {
-        val waited = synchronized(this) {
+        val (waited, mine) = synchronized(this) {
             if (!negotiating) return
             negotiating = false
-            takeWaited()
-        } ?: return
+            (takeWaited() ?: return) to epoch
+        }
         say("session change waits for the handshake ($waited ms, over with $why)")
-        end()
+        later(0L) { if (synchronized(this) { epoch == mine }) end() }
     }
 
     /** The session is over by itself or by [end]: nothing is negotiating, and a request still waiting is dropped, the next session reading the latest configuration anyway. */
     fun over() {
         val dropped = synchronized(this) {
             negotiating = false
+            epoch++
             takeWaited()
         } ?: return
         say("session change waits for the handshake ($dropped ms): the session ended first, the next one has the latest values")

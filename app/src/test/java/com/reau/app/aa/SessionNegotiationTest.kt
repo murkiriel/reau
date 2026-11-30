@@ -44,6 +44,12 @@ class SessionNegotiationTest {
         ceilingMs = 5_000, now = { clock.now }, later = clock::later, say = { said += it }, end = { byes += clock.now to latest },
     )
 
+    /** The first picture, and the clock's turn for what [SessionNegotiation.settled] handed to another thread (the receiver's own timer thread). */
+    private fun settle() {
+        negotiation.settled("the first picture")
+        clock.advanceTo(clock.now)
+    }
+
     /** A change of setting at [at]: the receiver's own `reconfigure`. */
     private fun change(at: Long, value: Int) {
         clock.advanceTo(at)
@@ -60,7 +66,7 @@ class SessionNegotiationTest {
         change(22_700, 180)
         assertEquals("no bye while it negotiates: $byes", emptyList<Pair<Long, Int>>(), byes)
         clock.advanceTo(23_000)
-        negotiation.settled("the first picture")
+        settle()
         assertEquals("one bye, when the negotiation ends, with the latest values", listOf(23_000L to 180), byes)
         assertEquals(1, said.size)
         assertTrue(said.toString(), "session change waits for the handshake (2900 ms" in said.single())
@@ -73,7 +79,7 @@ class SessionNegotiationTest {
     fun `with the session settled a change ends it at once, as before`() {
         negotiation.begin()
         clock.advanceTo(800)
-        negotiation.settled("the first picture")
+        settle()
         change(30_000, 240)
         assertEquals(listOf(30_000L to 240), byes)
         change(30_010, 250)
@@ -99,7 +105,7 @@ class SessionNegotiationTest {
         assertEquals("5 s after the negotiation began", listOf(15_000L to 220), byes)
         assertTrue(said.toString(), "the ceiling of 5000 ms is reached" in said.single() && "(4500 ms" in said.single())
         // The picture that comes later changes nothing; and a change now is at once.
-        negotiation.settled("the first picture")
+        settle()
         assertEquals(1, byes.size)
         change(16_000, 230)
         assertEquals(listOf(15_000L to 220, 16_000L to 230), byes)
@@ -154,8 +160,8 @@ class SessionNegotiationTest {
     @Test
     fun `the picture with nothing waiting says nothing and ends nothing`() {
         negotiation.begin()
-        negotiation.settled("the first picture")
-        negotiation.settled("the first picture")
+        settle()
+        settle()
         assertEquals(emptyList<Pair<Long, Int>>(), byes)
         assertEquals(emptyList<String>(), said)
     }
@@ -173,6 +179,64 @@ class SessionNegotiationTest {
         latest = 5
         none.request()
         assertEquals(listOf(0L to 5), byes)
+    }
+
+    @Test
+    fun `the first picture does not end the session on the thread that read it`() {
+        // The picture comes on the session's read thread; a bye sent from there cannot wait for Android Auto's answer (AapTransport.stop pauses 150 ms and closes), so the end
+        // must run on another thread. Real threads here: the executor is the receiver's own kind.
+        val timer = java.util.concurrent.ScheduledThreadPoolExecutor(1) { Thread(it, "negotiation-test-timer").apply { isDaemon = true } }
+        try {
+            val endedOn = java.util.concurrent.CompletableFuture<String>()
+            val real = SessionNegotiation(
+                ceilingMs = 5_000, now = { clock.now },
+                later = { ms, action -> val job = timer.schedule(action, ms, java.util.concurrent.TimeUnit.MILLISECONDS); { job.cancel(false) } },
+                say = {}, end = { endedOn.complete(Thread.currentThread().name) },
+            )
+            real.begin()
+            clock.advanceTo(10)
+            real.request()
+            val reader = Thread({ real.settled("the first picture") }, "read-thread-of-the-session")
+            reader.start()
+            reader.join()
+            assertEquals("not on the thread that read the picture", "negotiation-test-timer", endedOn.get(2, java.util.concurrent.TimeUnit.SECONDS))
+        } finally {
+            timer.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `the end handed over by the first picture is not carried out when the session is gone by the time it runs`() {
+        negotiation.begin()
+        change(500, 200)
+        negotiation.settled("the first picture")
+        assertEquals("handed over, not run on the caller", emptyList<Pair<Long, Int>>(), byes)
+        negotiation.over()
+        clock.advanceTo(clock.now)
+        assertEquals("the session ended by itself first: no bye for a session that is gone", emptyList<Pair<Long, Int>>(), byes)
+    }
+
+    @Test
+    fun `the end handed over by the first picture is not carried out against the session that began after it`() {
+        negotiation.begin()
+        change(500, 200)
+        negotiation.settled("the first picture")
+        negotiation.begin()
+        clock.advanceTo(clock.now)
+        assertEquals("the new session is not the one that settled: nothing ends it", emptyList<Pair<Long, Int>>(), byes)
+    }
+
+    @Test
+    fun `the end handed over by the first picture is carried out once, with the latest values`() {
+        negotiation.begin()
+        change(500, 200)
+        change(900, 230)
+        negotiation.settled("the first picture")
+        assertEquals(emptyList<Pair<Long, Int>>(), byes)
+        clock.advanceTo(clock.now)
+        assertEquals(listOf(900L to 230), byes)
+        clock.advanceTo(30_000)
+        assertEquals(1, byes.size)
     }
 
     // -- where it is wired (the receiver needs a Context and Android's clock, so these lines are read from the source) ----------

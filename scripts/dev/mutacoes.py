@@ -7788,6 +7788,18 @@ MUTATIONS += [
      "changesTheUsb(intent.action.orEmpty(), initialSticky = isInitialStickyBroadcast)", "changesTheUsb(intent.action.orEmpty())", ["SystemEventsTest"]),
 ]
 
+# The review of the 10 commits of 0.4.1 (30/11/2026): the first picture is read by the session's read thread, which must not send the bye.
+MUTATIONS += [
+    ("revisao/R1 Negociação: a primeira imagem manda o byebye na thread que leu a imagem", MAIN + "aa/SessionNegotiation.kt",
+     "later(0L) { if (synchronized(this) { epoch == mine }) end() }", "end()", ["SessionNegotiationTest"]),
+    ("revisao/R2 Negociação: o fim entregue pela primeira imagem vale para a sessão que já acabou", MAIN + "aa/SessionNegotiation.kt",
+     "later(0L) { if (synchronized(this) { epoch == mine }) end() }", "later(0L) { end() }", ["SessionNegotiationTest"]),
+    ("revisao/R3 Negociação: o fim da sessão não muda a época", MAIN + "aa/SessionNegotiation.kt",
+     "            negotiating = false\n            epoch++\n", "            negotiating = false\n", ["SessionNegotiationTest"]),
+    ("revisao/R4 Negociação: o começo de uma sessão não muda a época", MAIN + "aa/SessionNegotiation.kt",
+     "        begunAt = now()\n        epoch++\n", "        begunAt = now()\n", ["SessionNegotiationTest"]),
+]
+
 MUTATIONS += [
     # Avisos 0904 / 0906 do painel no registro e fora da conta de quadros (0.4.1, 29/11/2026).
     ("0904/PanelNoticeWatch: o segundo aviso com 1000 ms de intervalo ainda é repetição", MAIN + "dash/PanelNoticeWatch.kt",
@@ -7991,7 +8003,7 @@ MUTATIONS += [
     ("0.4.1/BB4 Negociação: cada pedido arma um relógio e conta a espera de novo", MAIN + "aa/SessionNegotiation.kt",
      "                if (!waiting) {\n                    waiting = true", "                if (true) {\n                    waiting = true", ["SessionNegotiationTest"]),
     ("0.4.1/BB5 Negociação: a primeira imagem não solta o pedido que esperava", MAIN + "aa/SessionNegotiation.kt",
-     '        say("session change waits for the handshake ($waited ms, over with $why)")\n        end()\n', '        say("session change waits for the handshake ($waited ms, over with $why)")\n', ["SessionNegotiationTest"]),
+     "        later(0L) { if (synchronized(this) { epoch == mine }) end() }\n", "", ["SessionNegotiationTest"]),
     ("0.4.1/BB6 Negociação: o teto não solta o pedido que esperava", MAIN + "aa/SessionNegotiation.kt",
      '        say("session change waits for the handshake ($waited ms, the ceiling of $ceilingMs ms is reached): it goes on")\n        end()\n',
      '        say("session change waits for the handshake ($waited ms, the ceiling of $ceilingMs ms is reached): it goes on")\n', ["SessionNegotiationTest"]),
