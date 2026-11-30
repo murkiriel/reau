@@ -112,7 +112,8 @@ class SystemEventsOnDeviceTest {
         shell("dumpsys battery set level 4")
         await("the level of 4% in Android's battery broadcast") { stickyBatteryLevel() == 4 }
         shell("dumpsys battery unplug")
-        awaitLine("charger out")
+        // The line's suffix is what Android's sticky broadcast says is plugged when REau reads it, and at the unplug that broadcast may still say "ac": either line is the unplug.
+        awaitLineWhere("charger out") { it.endsWith("[system] charger out") || it.endsWith("[system] charger out (ac)") }
         // The line carries the level (and the battery saver's mark when Android lets REau read it).
         awaitLineWhere("battery low at 4%") { it.contains("[system] battery low at 4%") }
         // Back to full: Android sends "battery okay" only above its low mark plus a margin, and on a phone with the battery
