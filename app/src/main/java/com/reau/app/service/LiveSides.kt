@@ -1201,7 +1201,8 @@ internal class LiveSides(
     /**
      * A few times a second: Android Auto's session gone for 5 s while the dash is still showing the video puts the "waiting for Android Auto"
      * notice on it, and the first new picture takes it off ([com.reau.app.aa.WaitingForAndroidAuto]; the compositor drops it with that picture
-     * and this loop only tells the log and the state). A shorter drop leaves the last picture on the dash, as before.
+     * and this loop only tells the log and the state). A shorter drop leaves the last picture on the dash, as before. While the dash shows its analog screen and Android
+     * Auto's link is up the missing picture is expected (the focus is held away on a debug build) and nothing is counted ([AnalogHold.analogScreen]).
      */
     private suspend fun kotlinx.coroutines.CoroutineScope.watchWaiting() {
         val waiting = com.reau.app.aa.WaitingForAndroidAuto()
@@ -1210,6 +1211,7 @@ internal class LiveSides(
             val dashShowing = ProjectionMachine.linkOf(session.state.value) == DashLink.READY
             val change = waiting.check(
                 android.os.SystemClock.elapsedRealtime(), receiver?.state == AaLinkState.ACTIVE, dashShowing, com.reau.app.aa.AaVideoMeter.units.get(),
+                analogHold.analogScreen,
             ) ?: continue
             RideDiagnostics.log(
                 "projection",
@@ -1217,6 +1219,7 @@ internal class LiveSides(
                     change ->
                         "Android Auto's session has been gone for ${com.reau.app.aa.WaitingForAndroidAuto.AFTER_MS / 1000} s with the dash connected: " +
                             "the dash says it is waiting for Android Auto"
+                    dashShowing && analogHold.analogScreen -> "Android Auto answers and the dash shows its analog screen: the dash's waiting notice is off"
                     dashShowing -> "Android Auto's picture is back: the dash's waiting notice is off"
                     else -> "the dash is gone: the waiting notice is off"
                 },

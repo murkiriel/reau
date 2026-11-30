@@ -44,7 +44,13 @@ internal class AnalogHold(
         fun startLoop()
     }
 
-    private var screen: PanelScreen? = null
+    @Volatile private var screen: PanelScreen? = null
+
+    /**
+     * The dash shows its analog screen now, whatever the switch and the build say (in a release too, where the video goes on): for the watches that are told apart by it
+     * ([com.reau.app.aa.WaitingForAndroidAuto]). False without a `09 07`.
+     */
+    val analogScreen: Boolean get() = screen == PanelScreen.ANALOG
 
     /** Whether the video to the dash is held now (the dash is analog and the tool is on). */
     @Volatile var holding = false

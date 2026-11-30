@@ -73,6 +73,14 @@ class AnalogHoldIsWiredTest {
     }
 
     @Test
+    fun `the waiting watch is told the dash is analog, with the same word as the log line`() {
+        val waiting = live.between("private suspend fun kotlinx.coroutines.CoroutineScope.watchWaiting() {", "override fun release()")
+        assertTrue(waiting, "analogHold.analogScreen,\n            ) ?: continue" in waiting)
+        assertTrue(waiting, "dashShowing && analogHold.analogScreen -> " in waiting)
+        assertTrue("the screen is read from the dash's 09 07, not from the debug switch", "val analogScreen: Boolean get() = screen == PanelScreen.ANALOG" in File("src/main/java/com/reau/app/service/AnalogHold.kt").readText())
+    }
+
+    @Test
     fun `the focus is held in the transport, and nothing gives it back while it is`() {
         assertTrue(transport.between("internal fun triggerFocusCycleRecovery() {", "val now =").contains("if (videoFocusHeld) return"))
         assertTrue(transport.between("internal fun keyframeTick() {", "cycleVideoFocus()").contains("!videoFocusHeld && keyframeGate.takePending("))

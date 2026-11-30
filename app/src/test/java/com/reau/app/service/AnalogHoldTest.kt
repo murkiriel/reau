@@ -216,6 +216,23 @@ class AnalogHoldTest {
     }
 
     @Test
+    fun `the analog screen is told whatever the switch and the build say, and is none without a 09 07 or once the connection begins over`() {
+        assertFalse("no 09 07 yet", hold().analogScreen)
+        switchOn = false
+        val off = hold()
+        off.onScreen(PanelScreen.ANALOG)
+        assertTrue("the switch off holds nothing, yet the dash is analog", off.analogScreen && !off.holding)
+        val release = hold(debugBuild = false)
+        release.onScreen(PanelScreen.ANALOG)
+        assertTrue("a release holds nothing, yet the dash is analog", release.analogScreen && !release.holding)
+        release.onScreen(PanelScreen.DIGITAL)
+        assertFalse(release.analogScreen)
+        release.onScreen(PanelScreen.ANALOG)
+        release.onScreen(null)
+        assertFalse("a connection that begins over knows nothing of the dash", release.analogScreen)
+    }
+
+    @Test
     fun `a connection that begins over lets everything go`() {
         val hold = hold()
         val phone = Phone().also { it.startLoop() }
