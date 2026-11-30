@@ -1,5 +1,7 @@
 package com.reau.app.dash
 
+import com.reau.app.util.MonotonicClock
+
 /**
  * The route card and the nav packet held back after the rider confirmed "Exit navigation?" on the dash itself (its 0x12): both carry the
  * projection flag 06 05 = 0x55, which puts the dash back in its navigation, so while it is held none of them goes (ride of 26/11/2026: the card
@@ -27,6 +29,9 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
     private val lock = Any()
     private var held = false
 
+    // When the hold started (monotonic ms), for the dash's own 0x0B that comes by itself a moment after the exit ([releaseAfterQuiet]); meaningful only while held.
+    private var heldAtMs = 0L
+
     // Android Auto's guidance is active now (the last of active/inactive), held or not.
     private var guiding = false
 
@@ -45,8 +50,9 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
      * Starts the hold and runs [send] (the "navigation off" to the dash) in the same step; true when [send] says it went (the hold is on either way). Whether the
      * guidance is active is what the hold itself knows ([active] and [inactive]).
      */
-    fun hold(send: () -> Boolean): Boolean = synchronized(lock) {
+    fun hold(nowMs: Long = MonotonicClock.nowMs(), send: () -> Boolean): Boolean = synchronized(lock) {
         held = true
+        heldAtMs = nowMs
         endsOnActive = !guiding
         inactiveSinceMs = null
         send()
@@ -99,6 +105,33 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
         fresh
     }
 
+    /**
+     * The dash's own 0x0B asks to open the navigation at [nowMs] (measured in the dash's behaviour: it sends it by itself about 1.8 s after the exit, with a constant delay, as a clock of
+     * its own and not a finger). Within [quietMs] of the exit (3 s: the delay and its jitter) it is that automatic one and the hold stays ([Release.TooSoon], with how long after the exit it came);
+     * later it is a press and ends the hold as [release] does ([Release.Released]); with nothing held there is nothing to end ([Release.NotHeld]).
+     */
+    fun releaseAfterQuiet(nowMs: Long, quietMs: Long): Release = synchronized(lock) {
+        if (!held) return@synchronized Release.NotHeld
+        val since = (nowMs - heldAtMs).coerceAtLeast(0L)
+        if (since <= quietMs) return@synchronized Release.TooSoon(since)
+        held = false
+        endsOnActive = false
+        inactiveSinceMs = null
+        Release.Released
+    }
+
+    /** What [releaseAfterQuiet] did. */
+    sealed interface Release {
+        /** Nothing was held. */
+        data object NotHeld : Release
+
+        /** The hold is younger than the quiet time: it stays, and the press came [sinceMs] after the exit. */
+        data class TooSoon(val sinceMs: Long) : Release
+
+        /** The hold ended. */
+        data object Released : Release
+    }
+
     /** Ends the hold now (the recovery button's, [PanelRecovery]); true when one was on. What the hold knows of the guidance stays. */
     fun release(): Boolean = synchronized(lock) {
         val was = held
@@ -119,5 +152,8 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
     companion object {
         /** Longer than the longest recalculation seen (7 s, [com.reau.app.aa.NavGuidance.INACTIVE_BY_STATUS]): an inactive guidance that lasts this long was ended, not recalculated. */
         const val NEW_GUIDANCE_AFTER_MS = 10_000L
+
+        /** The dash's own 0x0B that comes by itself about 1.8 s after the exit is ignored up to this long after it (a press of the rider comes later, or is not alone). */
+        const val DASH_OWN_OPEN_QUIET_MS = 3_000L
     }
 }

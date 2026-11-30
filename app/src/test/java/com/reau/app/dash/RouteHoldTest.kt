@@ -19,7 +19,7 @@ class RouteHoldTest {
     /** The exit while Android Auto's guidance is active (it was active at [at]). */
     private fun exitGuiding(at: Long = 0, send: () -> Boolean = { true }) {
         hold.active(at)
-        hold.hold(send)
+        hold.hold(nowMs = at, send = send)
     }
 
     @Test
@@ -212,5 +212,59 @@ class RouteHoldTest {
     fun `the recovery's hold, ended with none on, is harmless`() {
         hold.recoveryEnd()
         assertTrue(card())
+    }
+
+    // The dash's own 0x0B, which it sends by itself about 1.8 s after the exit (a clock of its own, measured in the dash's behaviour): within 3 s of the exit it is ignored.
+
+    private val quiet = RouteHold.DASH_OWN_OPEN_QUIET_MS
+
+    @Test
+    fun `a 0B 1,8 s after the exit is too soon and the hold stays, 5 s after it ends it`() {
+        hold.hold(nowMs = 10_000) { true }
+        assertEquals(RouteHold.Release.TooSoon(1_800), hold.releaseAfterQuiet(11_800, quiet))
+        assertTrue("the ignored 0B left the hold on", hold.isHeld)
+        assertFalse("and the card still does not go", card())
+        assertEquals(RouteHold.Release.Released, hold.releaseAfterQuiet(15_000, quiet))
+        assertFalse(hold.isHeld)
+        assertTrue(card())
+    }
+
+    @Test
+    fun `the quiet time is 3 s counted from the start of the hold, and at exactly 3 s the 0B is still the dash's own`() {
+        assertEquals(3_000L, quiet)
+        hold.hold(nowMs = 0) { true }
+        assertEquals(RouteHold.Release.TooSoon(0), hold.releaseAfterQuiet(0, quiet))
+        assertEquals(RouteHold.Release.TooSoon(3_000), hold.releaseAfterQuiet(3_000, quiet))
+        assertEquals(RouteHold.Release.Released, hold.releaseAfterQuiet(3_001, quiet))
+    }
+
+    @Test
+    fun `with nothing held the 0B has nothing to end`() {
+        assertEquals(RouteHold.Release.NotHeld, hold.releaseAfterQuiet(1_800, quiet))
+        hold.hold(nowMs = 0) { true }
+        hold.release()
+        assertEquals("a hold that ended is no hold", RouteHold.Release.NotHeld, hold.releaseAfterQuiet(9_000, quiet))
+        hold.hold(nowMs = 0) { true }
+        hold.reset()
+        assertEquals("nor one the link's end let go", RouteHold.Release.NotHeld, hold.releaseAfterQuiet(9_000, quiet))
+    }
+
+    @Test
+    fun `a second exit starts the quiet time again from itself`() {
+        hold.hold(nowMs = 0) { true }
+        hold.release()
+        hold.hold(nowMs = 20_000) { true }
+        assertEquals(RouteHold.Release.TooSoon(1_800), hold.releaseAfterQuiet(21_800, quiet))
+    }
+
+    @Test
+    fun `the guidance rule is the same after the quiet release as after any release`() {
+        hold.hold(nowMs = 0) { true }
+        assertEquals(RouteHold.Release.Released, hold.releaseAfterQuiet(5_000, quiet))
+        // Nothing held now: a new guidance has nothing to end, and the next exit's hold knows no old clock.
+        assertFalse(hold.active(6_000))
+        hold.hold(nowMs = 7_000) { true }
+        assertFalse("a guidance that never went inactive is the old one", hold.active(8_000))
+        assertTrue(hold.isHeld)
     }
 }

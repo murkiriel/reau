@@ -6512,8 +6512,8 @@ MUTATIONS += [
      "val fresh = endsOnActive || (since != null && nowMs - since >= newGuidanceAfterMs)", "val fresh = endsOnActive || since != null",
      ["RouteHoldTest", "DashSessionExitNavigationTest"]),
     ("Sair da navegação 26/11: o 0x12 do painel volta a mandar a tecla Voltar ao Android Auto", MAIN + "aa/JoystickMap.kt",
-     'private fun backPress(): Press = Press(emptyList(), listOf("exit navigation',
-     'private fun backPress(): Press = Press(listOf(AaCommand.Key(ServiceDiscoveryResponse.KEY_BACK)), listOf("exit navigation',
+     'private fun backPress(): Press = Press(emptyList(), listOf("the dash\'s 0x12',
+     'private fun backPress(): Press = Press(listOf(AaCommand.Key(ServiceDiscoveryResponse.KEY_BACK)), listOf("the dash\'s 0x12',
      ["JoystickGesturesTest", "JoystickLocksTest"]),
 ]
 
@@ -7892,12 +7892,12 @@ MUTATIONS += [
 MUTATIONS += [
     ("sair29/D1 Sair da navegação: o 0B do painel não é tratado como pedido de abrir a navegação", MAIN + "dash/DashSession.kt",
      "                if ((btn.toInt() and 0xFF) == DASH_OPENS_NAVIGATION) dashAsksForNavigation()\n", "", ["DashSessionExitNavigationTest"]),
-    ("sair29/D2 Sair da navegação: o 0B do painel não solta a parada", MAIN + "dash/DashSession.kt",
-     "    internal fun dashAsksForNavigation(): Boolean {\n        if (!routeHold.release()) return false\n", "    internal fun dashAsksForNavigation(): Boolean {\n        if (!routeHold.isHeld) return false\n", ["DashSessionExitNavigationTest"]),
+    ("sair29/D2 Sair da navegação: o 0B do painel não solta a parada", MAIN + "dash/RouteHold.kt",
+     "        held = false\n        endsOnActive = false\n        inactiveSinceMs = null\n        Release.Released", "        endsOnActive = false\n        inactiveSinceMs = null\n        Release.Released", ["RouteHoldTest"]),
     ("sair29/D3 Sair da navegação: o 0B do painel solta a parada mas não reabre a projeção", MAIN + "dash/DashSession.kt",
-     "        reopenProjection(DASH_OPENED_LINE)\n        return true", "        return true", ["DashSessionExitNavigationTest"]),
+     "                reopenProjection(DASH_OPENED_LINE)\n                true", "                true", ["DashSessionExitNavigationTest"]),
     ("sair29/D4 Sair da navegação: o 0B do painel reabre mesmo sem parada", MAIN + "dash/DashSession.kt",
-     "        if (!routeHold.release()) return false\n        reopenProjection(DASH_OPENED_LINE)", "        routeHold.release()\n        reopenProjection(DASH_OPENED_LINE)", ["DashSessionExitNavigationTest"]),
+     "            RouteHold.Release.NotHeld -> false\n", "            RouteHold.Release.NotHeld -> { reopenProjection(DASH_OPENED_LINE); true }\n", ["DashSessionExitNavigationTest"]),
 ]
 
 
@@ -8081,6 +8081,54 @@ MUTATIONS += [
      "            com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())\n", "", ["AnalogHoldIsWiredTest"]),
 ]
 
+
+# 0.4.1 (30/11/2026): the dash's own 0B after the exit is ignored for 3 s, and its 0x12 is the exit only with the projection on in its map mode.
+MUTATIONS += [
+    ("0.4.1/SB1 0B do painel: o 0B de 1,8 s depois do Sair não é ignorado", MAIN + "dash/RouteHold.kt",
+     "        if (since <= quietMs) return@synchronized Release.TooSoon(since)\n", "", ["RouteHoldTest", "DashSessionExitNavigationTest"]),
+    ("0.4.1/SB2 0B do painel: aos 3 s exatos o 0B já não é do painel", MAIN + "dash/RouteHold.kt",
+     "if (since <= quietMs) return@synchronized", "if (since < quietMs) return@synchronized", ["RouteHoldTest"]),
+    ("0.4.1/SB3 0B do painel: a janela de silêncio cai para 1 s", MAIN + "dash/RouteHold.kt",
+     "const val DASH_OWN_OPEN_QUIET_MS = 3_000L", "const val DASH_OWN_OPEN_QUIET_MS = 1_000L", ["RouteHoldTest", "DashSessionExitNavigationTest"]),
+    ("0.4.1/SB4 0B do painel: a janela de silêncio sobe para 6 s e o 0B de 5 s não reabre", MAIN + "dash/RouteHold.kt",
+     "const val DASH_OWN_OPEN_QUIET_MS = 3_000L", "const val DASH_OWN_OPEN_QUIET_MS = 6_000L", ["RouteHoldTest", "DashSessionExitNavigationTest"]),
+    ("0.4.1/SB5 0B do painel: a hora do Sair não é guardada", MAIN + "dash/RouteHold.kt",
+     "        heldAtMs = nowMs\n", "", ["RouteHoldTest", "DashSessionExitNavigationTest"]),
+    ("0.4.1/SB6 0B do painel: o relógio do Sair começa em zero e não na hora do Sair", MAIN + "dash/RouteHold.kt",
+     "fun hold(nowMs: Long = MonotonicClock.nowMs(), send", "fun hold(nowMs: Long = 0L, send", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB7 0B do painel: o 0B ignorado não deixa linha no registro", MAIN + "dash/DashSession.kt",
+     '                com.reau.app.data.RideDiagnostics.log("dash", dashOwnOpenIgnoredLine(release.sinceMs))\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB8 0B do painel: o 0B ignorado diz que abriu a projeção", MAIN + "dash/DashSession.kt",
+     '                com.reau.app.data.RideDiagnostics.log("dash", dashOwnOpenIgnoredLine(release.sinceMs))\n                false', '                com.reau.app.data.RideDiagnostics.log("dash", dashOwnOpenIgnoredLine(release.sinceMs))\n                true', ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB9 0B do painel: a sessão não usa a janela do Timing", MAIN + "dash/DashSession.kt",
+     "routeHold.releaseAfterQuiet(nowMs, timing.dashOwnOpenQuietMs)", "routeHold.releaseAfterQuiet(nowMs, 0L)", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB10 0x12: o painel fora do mapa com projeção também para a projeção", MAIN + "dash/DashSession.kt",
+     '        if (why != null) {\n            com.reau.app.data.RideDiagnostics.log("dash", backIgnoredLine(why))\n            return false\n        }\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB11 0x12: sem a sessão em STREAMING o 0x12 para a projeção", MAIN + "dash/DashSession.kt",
+     '_state.value != DashState.STREAMING -> "the session is not streaming"', 'false -> "the session is not streaming"', ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB12 0x12: com a projeção já parada o 0x12 manda tudo de novo", MAIN + "dash/DashSession.kt",
+     '            routeHold.isHeld -> "the projection is already stopped by the exit"\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB13 0x12: durante o Recuperar imagem o 0x12 para a projeção", MAIN + "dash/DashSession.kt",
+     '            routeHold.isRecovering -> "the picture is being recovered"\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB14 0x12: no analógico o 0x12 para a projeção", MAIN + "dash/DashSession.kt",
+     '            panelScreen.current == PanelScreen.ANALOG -> "the dash shows its analog screen"\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB15 0x12: no modo música o 0x12 para a projeção", MAIN + "dash/DashSession.kt",
+     '            inMedia -> "the dash is in its media mode"\n', "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB16 0x12: o Voltar da música não devolve o painel ao modo mapa", MAIN + "dash/DashSession.kt",
+     "        if (inMedia) panelMode.leftMedia()\n", "", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB17 0x12: os outros botões não dizem o modo do painel", MAIN + "dash/DashSession.kt",
+     "backFromDash(sock) else panelMode.press(btn.toInt() and 0xFF)", "backFromDash(sock) else Unit", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB18 0x12: o enlace novo não volta ao modo mapa", MAIN + "dash/DashSession.kt",
+     "        panelScreen.reset()\n        panelMode.reset()\n", "        panelScreen.reset()\n", ["DashSessionExitNavigationTest"]),
+    ("0.4.1/SB19 Modo do painel: o botão do meio só leva à música, nunca volta", MAIN + "dash/PanelModeWatch.kt",
+     "JOYSTICK_IN -> current = if (current == Mode.MAP) Mode.MEDIA else Mode.MAP", "JOYSTICK_IN -> current = Mode.MEDIA", ["PanelModeWatchTest", "DashSessionExitNavigationTest"]),
+    ("0.4.1/SB20 Modo do painel: o 0x15 não diz o modo mapa", MAIN + "dash/PanelModeWatch.kt",
+     "val MAP_CODES = setOf(0x13, 0x14, 0x15)", "val MAP_CODES = setOf(0x13, 0x14)", ["PanelModeWatchTest"]),
+    ("0.4.1/SB21 Modo do painel: o 0x0A não diz o modo música", MAIN + "dash/PanelModeWatch.kt",
+     "val MEDIA_CODES = setOf(0x05, 0x06, 0x07, 0x09, 0x0A)", "val MEDIA_CODES = setOf(0x05, 0x06, 0x07, 0x09)", ["PanelModeWatchTest"]),
+    ("0.4.1/SB22 Modo do painel: o painel começa a conexão no modo música", MAIN + "dash/PanelModeWatch.kt",
+     "    var current: Mode = Mode.MAP\n", "    var current: Mode = Mode.MEDIA\n", ["PanelModeWatchTest", "DashSessionExitNavigationTest"]),
+]
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found

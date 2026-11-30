@@ -48,13 +48,18 @@ class DashSessionExitNavigationTest {
 
     private val pauses = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
 
-    private fun streaming(onChange: Boolean = false, reaffirmMs: Long = SendOnChange.REFRESH_MS, beforeConnect: (DashSession) -> Unit = {}): Pair<DashSession, FakeDashPeer> {
+    private fun streaming(
+        onChange: Boolean = false,
+        reaffirmMs: Long = SendOnChange.REFRESH_MS,
+        quietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
+        beforeConnect: (DashSession) -> Unit = {},
+    ): Pair<DashSession, FakeDashPeer> {
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         ImageGap.clock.forget()
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
             scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) }, sendOnChange = { onChange },
-            timing = DashSession.Timing(reaffirmMs = reaffirmMs),
+            timing = DashSession.Timing(reaffirmMs = reaffirmMs, dashOwnOpenQuietMs = quietMs),
         ).also { session = it }
         s.onProjectionPaused = { pauses += it }
         beforeConnect(s)
@@ -338,8 +343,9 @@ class DashSessionExitNavigationTest {
     }
 
     @Test
-    fun `the dash's own 0B after the exit opens the projection again, as a new guidance does, and with nothing stopped it does nothing`() {
-        val (s, fake) = streaming()
+    fun `the dash's 0B, once the quiet time after the exit has passed, opens the projection again, as a new guidance does, and with nothing stopped it does nothing`() {
+        // The quiet time is made short here (0.2 s; exit() waits 0.3 s): the real one, 3 s, is proved further down with the clock told.
+        val (s, fake) = streaming(quietMs = 200)
         guide(s)
         await("the route card") { navOn(fake) >= 2 }
         // Nothing stopped: the button is only a line in the log.
@@ -426,9 +432,213 @@ class DashSessionExitNavigationTest {
         assertEquals("a new projection starts with nothing stopped", 1_000L, clock.totalMs(6_000))
     }
 
+    private fun ignoredBy0B(): List<Int> = logged().mapNotNull { Regex("""dash's own 0B after the exit ignored \((\d+) ms\)""").find(it)?.groupValues?.get(1)?.toInt() }
+
+    @Test
+    fun `the dash's own 0B 1,8 s after the exit is ignored, with the line, and the projection stays stopped`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        val exitedAt = MonotonicClock.nowMs()
+        exit(s, fake)
+        val back = bringsBack(fake)
+        // The one on the wire, a moment after the exit (well within the 3 s)...
+        fake.pressButton(0x0B)
+        await("the line") { ignoredBy0B().isNotEmpty() }
+        // ...and the one the dash's clock sends 1.8 s after it, told with that time.
+        assertFalse(s.dashAsksForNavigation(exitedAt + 1_800))
+        val told = ignoredBy0B()
+        assertEquals(2, told.size)
+        assertTrue("the delay is told, counted from the exit: $told", told.last() in (1_800 - (MonotonicClock.nowMs() - exitedAt))..1_800)
+        Thread.sleep(600)
+        assertTrue(s.projectionPaused && s.routeHold.isHeld)
+        assertEquals("nothing that brings the dash back", back, bringsBack(fake))
+        assertEquals("the video was told to stop once and never to start", listOf(true), pauses.toList())
+        assertFalse(logged().any { it.contains("rider's exit released") || it.contains("projection reopened") })
+        // And it did not renew the clock: a guidance that is new still opens it.
+        val inactiveAt = MonotonicClock.nowMs()
+        s.clearNavInfo(inactiveAt)
+        guide(s, inactiveAt + RouteHold.NEW_GUIDANCE_AFTER_MS)
+        await("the flag and the card again") { bringsBack(fake) >= back + 2 }
+        assertFalse(s.projectionPaused)
+    }
+
+    @Test
+    fun `the dash's 0B 5 s after the exit reopens the projection, as it did, and 2 s after it does not`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        val exitedAt = MonotonicClock.nowMs()
+        exit(s, fake)
+        val flags = projecting(fake)
+        assertFalse("2 s after the exit is still within the quiet time", s.dashAsksForNavigation(exitedAt + 2_000))
+        assertTrue(s.projectionPaused)
+        assertTrue(s.dashAsksForNavigation(exitedAt + 5_000))
+        await("the flag again") { projecting(fake) > flags }
+        assertFalse(s.projectionPaused)
+        assertEquals(listOf(true, false), pauses.toList())
+        assertTrue(logged().any { it.contains("rider's exit released: the dash asked to open the navigation") })
+    }
+
+    @Test
+    fun `a new link's own 0B after the authentication changes nothing, neither a reopening nor any other action, and the press goes on to the joystick as the notice it is`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        // The worst case: the link before ended with the exit said, so the new link is the one that must not look as if the exit were still on.
+        exit(s, fake)
+        s.disconnect()
+        val back = nextLink(s)
+        val joystick = com.reau.app.aa.JoystickMap()
+        val presses = java.util.concurrent.CopyOnWriteArrayList<com.reau.app.aa.JoystickMap.Press>()
+        s.onButton = { presses += joystick.press(it, MonotonicClock.nowMs()) }
+        await("the navigation on the new link") { navOn(back) >= 1 && projecting(back) >= 1 }
+        assertFalse(s.projectionPaused)
+        val ringBefore = s.ringVisible
+        val ups = back.countOf(0x06, 0x80)
+        back.pressButton(0x0B) // 1.8 s after the authentication, from the dash's own clock
+        await("the dash's press answered") { back.countOf(0x06, 0x80) > ups }
+        await("the press reached the joystick") { presses.isNotEmpty() }
+        Thread.sleep(500)
+        assertFalse("nothing is stopped, so nothing is reopened", s.dashAsksForNavigation())
+        assertEquals("the video was told to stop once, at the exit, and never again", listOf(true), pauses.toList())
+        assertFalse(logged().any { it.contains("rider's exit released") || it.contains("projection reopened") || it.contains("0B after the exit") })
+        assertTrue("no key, no scroll, no volume, no call, no zoom, no swap to Android Auto or the phone: ${presses.map { it.sent }}", presses.all { it.sent.isEmpty() })
+        assertTrue(presses.single().lines.toString(), presses.single().lines.any { "notice" in it })
+        assertEquals("no ring change by it", ringBefore, s.ringVisible)
+        assertEquals(DashState.STREAMING, s.state.value)
+    }
+
+    @Test
+    fun `the 0x12 in the map mode with the projection on is the exit, as always`() {
+        val (s, fake) = streaming()
+        fake.pressButton(0x13) // a zoom: the dash is in its map mode
+        fake.pressButton(0x12)
+        await("the projection stopped") { s.projectionPaused }
+        assertTrue(fake.received.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA })
+        assertFalse(logged().any { it.contains("0x12 is not an exit") })
+    }
+
+    @Test
+    fun `the 0x12 in the media mode is the dash's back and stops nothing, and the same 0x12 in the map mode again is the exit`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        val offs = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+        val navOffs = fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA }
+        fake.pressButton(0x05) // the middle of the media mode: music
+        fake.pressButton(0x12)
+        await("the line") { logged().any { it.contains("dash's 0x12 is not an exit from the navigation (the dash is in its media mode): nothing stopped") } }
+        Thread.sleep(300)
+        assertFalse(s.projectionPaused)
+        assertEquals("not a byte of the exit went", offs, fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA })
+        assertEquals(navOffs, fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA })
+        assertTrue("the answer to the press went all the same", fake.received.count { it.type == 0x06 && it.sub == 0x80 && value(it) == 0x12 } >= 1)
+        assertTrue("the video was not told to stop", pauses.isEmpty())
+        // The back left the media mode: the next 0x12 is the exit's yes.
+        fake.pressButton(0x12)
+        await("the projection stopped") { s.projectionPaused }
+    }
+
+    @Test
+    fun `the middle 0x18 takes the dash to the media mode and its 0x12 is no exit, and with the middle pressed again it is`() {
+        val (s, fake) = streaming()
+        fake.pressButton(0x18)
+        fake.pressButton(0x12)
+        await("the line") { logged().any { it.contains("(the dash is in its media mode)") } }
+        assertFalse(s.projectionPaused)
+        // The back left the media mode (the map mode now); the middle again goes to the media mode, and once more brings the map mode back.
+        fake.pressButton(0x18)
+        fake.pressButton(0x18)
+        fake.pressButton(0x12)
+        await("the exit, with the mode switched back") { s.projectionPaused }
+    }
+
+    @Test
+    fun `a new link starts in the dash's map mode, so its 0x12 is the exit whatever mode the link before ended in`() {
+        val (s, fake) = streaming()
+        fake.pressButton(0x05) // the link ends with the dash in its media mode
+        await("the press answered") { fake.countOf(0x06, 0x80) >= 1 }
+        s.disconnect()
+        val back = nextLink(s)
+        await("the navigation on the new link") { navOn(back) >= 1 }
+        back.pressButton(0x12)
+        await("the projection stopped on the new link") { s.projectionPaused }
+        assertFalse(logged().any { it.contains("media mode") })
+    }
+
+    @Test
+    fun `the 0x12 on the dash's analog screen stops nothing`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        val offs = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+        fake.showScreen(0x55)
+        await("the line of the screen") { logged().any { it.contains("dash screen: analog") } }
+        fake.pressButton(0x12)
+        await("the line") { logged().any { it.contains("(the dash shows its analog screen): nothing stopped") } }
+        Thread.sleep(300)
+        assertFalse(s.projectionPaused)
+        assertEquals(offs, fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA })
+        // Back on its digital screen the yes is the exit again.
+        fake.showScreen(0xAA)
+        await("the digital screen") { logged().any { it.contains("dash screen: digital") } }
+        fake.pressButton(0x12)
+        await("the projection stopped") { s.projectionPaused }
+    }
+
+    @Test
+    fun `the 0x12 with the projection already stopped by the exit sends nothing and keeps the first exit's clock`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        val exitedAt = MonotonicClock.nowMs()
+        exit(s, fake)
+        val navOffs = fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA }
+        val projectionOffs = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+        fake.pressButton(0x12)
+        await("the line") { logged().any { it.contains("(the projection is already stopped by the exit): nothing stopped") } }
+        Thread.sleep(300)
+        assertEquals(navOffs, fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA })
+        assertEquals(projectionOffs, fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA })
+        assertEquals("the video was told to stop once", listOf(true), pauses.toList())
+        assertEquals("one exit line, not two", 1, logged().count { it.contains("exit navigation: projection stopped") })
+        // The quiet time still counts from the first exit.
+        assertTrue(s.dashAsksForNavigation(exitedAt + 3_000 + 1_000))
+    }
+
+    @Test
+    fun `the 0x12 with the session not streaming stops nothing`() {
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val loopback = java.net.InetSocketAddress(java.net.InetAddress.getLoopbackAddress(), 9)
+        val sock = DashSocket(ctrlDest = loopback, rtpDest = loopback)
+        try {
+            val s = DashSession(scope).also { session = it } // idle: no link
+            assertFalse(s.backFromDash(sock))
+            assertFalse(s.projectionPaused)
+            assertTrue(logged().any { it.contains("dash's 0x12 is not an exit from the navigation (the session is not streaming): nothing stopped") })
+        } finally {
+            sock.close()
+        }
+    }
+
+    @Test
+    fun `the 0x12 while the picture is being recovered stops nothing`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        assertTrue(s.recoveryProjectionOff())
+        fake.pressButton(0x12)
+        await("the line") { logged().any { it.contains("(the picture is being recovered): nothing stopped") } }
+        assertFalse(s.routeHold.isHeld)
+        assertEquals(emptyList<Boolean>(), pauses.toList())
+        s.recoveryEnd()
+    }
+
     @Test
     fun `the lines are the ones the owner asked for`() {
         assertTrue(DashSession.exitLine(true).startsWith("exit navigation: projection stopped"))
         assertTrue(DashSession.REOPENED_LINE.startsWith("projection reopened by new guidance"))
+        assertEquals("dash's own 0B after the exit ignored (1800 ms)", DashSession.dashOwnOpenIgnoredLine(1_800))
     }
 }

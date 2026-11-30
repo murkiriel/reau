@@ -235,6 +235,9 @@ class FakeDashPeer(
 
     fun pressButton(code: Int) = send(K1GPacket.tlv(0x09, 0x00, 0x00, code))
 
+    /** The dash's own 09 07: the screen it shows now, 0x55 analog (no video) or 0xAA digital. */
+    fun showScreen(value: Int) = send(K1GPacket.tlv(0x09, 0x07, value))
+
     /** Frame-decoded acks, as the real dash sends continuously while streaming (mandatory: the
      *  phone's RX watchdog treats their absence as a dead link). */
     fun ackIdrFrame() = send(K1GPacket.tlv(0x09, 0x06, 0x55))

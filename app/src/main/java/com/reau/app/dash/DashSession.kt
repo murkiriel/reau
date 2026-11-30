@@ -106,6 +106,8 @@ class DashSession(
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,
         /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */
         val routeCardMs: Long = ROUTE_CARD_MS,
+        /** The dash's own 0x0B that comes by itself after the rider's exit is ignored up to this long after it ([RouteHold.releaseAfterQuiet]). */
+        val dashOwnOpenQuietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
     )
 
     /** What the dash was told in this session and has not forgotten: the commands go only when it changes ([SendOnChange]); everything with the switch off. */
@@ -149,6 +151,9 @@ class DashSession(
 
     // The dash's 09 07, which screen it shows (analog or digital, measured in its behaviour): the ride log says when it changes, in every build; per connection.
     private val panelScreen = PanelScreenWatch()
+
+    // Which joystick mode the dash is in, by the codes it sends: the 0x12 is the rider's yes to "Exit navigation?" only in its map mode ([backFromDash]); per connection.
+    private val panelMode = PanelModeWatch()
 
     /**
      * Told at each change of the dash's screen (its `09 07`), with null when a connection begins over or ends (nothing is known of the new one yet), from the thread that reads the dash:
@@ -963,11 +968,50 @@ class DashSession(
     /**
      * The dash's 0x0B (09 00): its joystick asks to open the navigation (measured in the dash's behaviour). With the projection stopped by the rider's exit it opens as a new
      * guidance would ([reopenProjection]: 05 56 = 0x55, the route card with 06 05 = 0x55, the nav packet and the video as a new stream, a keyframe first); with nothing stopped it
-     * does nothing (the button's own line in the ride log is all there is). True when it opened the projection.
+     * does nothing (the button's own line in the ride log is all there is: after the authentication of every link the dash sends one by itself, and a link starts with nothing stopped).
+     *
+     * The dash also sends it BY ITSELF, with a constant delay of about 1.8 s (a clock of its own, not a finger), after some events, the rider's yes to "Exit navigation?" among them
+     * (the ride of 29/11/2026, with no drop of the link between). One that comes within [Timing.dashOwnOpenQuietMs] of the exit is that one: it is ignored, with a line, and the
+     * projection stays stopped; otherwise the exit would be undone at once and the rider could never leave the map. After it, the 0x0B opens as above. [nowMs] is the clock, a test's to
+     * make the delay. True when it opened the projection.
      */
-    internal fun dashAsksForNavigation(): Boolean {
-        if (!routeHold.release()) return false
-        reopenProjection(DASH_OPENED_LINE)
+    internal fun dashAsksForNavigation(nowMs: Long = MonotonicClock.nowMs()): Boolean =
+        when (val release = routeHold.releaseAfterQuiet(nowMs, timing.dashOwnOpenQuietMs)) {
+            RouteHold.Release.NotHeld -> false
+            is RouteHold.Release.TooSoon -> {
+                com.reau.app.data.RideDiagnostics.log("dash", dashOwnOpenIgnoredLine(release.sinceMs))
+                false
+            }
+            RouteHold.Release.Released -> {
+                reopenProjection(DASH_OPENED_LINE)
+                true
+            }
+        }
+
+    /**
+     * The dash's 0x12 (09 00), which means two things that are the same on the wire: in its map mode with the projection on, the rider's yes to its own "Exit navigation?" box (it
+     * sends the 0x12 only on the yes), and, elsewhere, a "back" it may send with no box at all (measured in the dash's behaviour). It is the exit ([exitNavigationConfirmed]) only
+     * when REau is in fact projecting the navigation: the session is STREAMING, the projection is not stopped already by the exit nor being recovered, the dash is not on its analog
+     * screen (it shows no projection there) and not in its media mode ([panelMode]; a 0x12 there is its back out of the media mode). The guidance of Android Auto is not asked: the
+     * box comes in the map mode with the projection on whether Android Auto guides or not, and the exit with none is the owner's decision of 28/11/2026 (the first guidance after it
+     * opens the projection again). Anywhere else the 0x12 stops nothing and the ride log says why; Android Auto is told nothing either way. True when it was the exit.
+     */
+    internal fun backFromDash(sock: DashSocket): Boolean {
+        val inMedia = panelMode.current == PanelModeWatch.Mode.MEDIA
+        val why = when {
+            _state.value != DashState.STREAMING -> "the session is not streaming"
+            routeHold.isHeld -> "the projection is already stopped by the exit"
+            routeHold.isRecovering -> "the picture is being recovered"
+            panelScreen.current == PanelScreen.ANALOG -> "the dash shows its analog screen"
+            inMedia -> "the dash is in its media mode"
+            else -> null
+        }
+        if (inMedia) panelMode.leftMedia()
+        if (why != null) {
+            com.reau.app.data.RideDiagnostics.log("dash", backIgnoredLine(why))
+            return false
+        }
+        exitNavigationConfirmed(sock)
         return true
     }
 
@@ -1566,6 +1610,7 @@ class DashSession(
     /** A connection begins over or ends: nothing is known of the dash's screen, and the owner is told so (it lets go of what it held for an analog dash). */
     private fun resetPanelScreen() {
         panelScreen.reset()
+        panelMode.reset()
         runCatching { onPanelScreen?.invoke(null) }
     }
 
@@ -1792,7 +1837,7 @@ class DashSession(
                 val allWired = sock.sendBatch(batch)
                 if (card != null && change.cardWent(batch.size, answers.size, allWired)) change.sent(SendOnChange.ROUTE_CARD, card)
                 val event = com.reau.app.dash.protocol.DashButtonEvent.fromByte(btn)
-                if (event is com.reau.app.dash.protocol.DashButtonEvent.JoystickBack) exitNavigationConfirmed(sock)
+                if (event is com.reau.app.dash.protocol.DashButtonEvent.JoystickBack) backFromDash(sock) else panelMode.press(btn.toInt() and 0xFF)
                 if ((btn.toInt() and 0xFF) == DASH_OPENS_NAVIGATION) dashAsksForNavigation()
                 if (ringChanged) logRingByPress(btn.toInt() and 0xFF, (System.nanoTime() - readAtNs) / NS_PER_MS)
                 infoSwitchLine?.let { line ->
@@ -2342,6 +2387,12 @@ class DashSession(
         /** The ride log's line when the dash's own button asks for the navigation while the rider's exit holds the projection. */
         internal const val DASH_OPENED_LINE =
             "rider's exit released: the dash asked to open the navigation (05 56 55, the route card and the video, a keyframe first, go again)"
+
+        /** The ride log's line of a 0x0B the dash sent by itself [sinceMs] after the rider's exit: ignored, the projection stays stopped. */
+        internal fun dashOwnOpenIgnoredLine(sinceMs: Long): String = "dash's own 0B after the exit ignored ($sinceMs ms)"
+
+        /** The ride log's line of a 0x12 that is not the rider's exit from the navigation, with the reason ([why]): the projection goes on as it was. */
+        internal fun backIgnoredLine(why: String): String = "dash's 0x12 is not an exit from the navigation ($why): nothing stopped"
 
         /** The ride log's line when the debug build's recovery button ends the rider's exit and opens the projection again. */
         internal const val RECOVERY_RELEASED_LINE =

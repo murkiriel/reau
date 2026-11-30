@@ -51,7 +51,7 @@ class JoystickLocksTest {
     // ── the dash's own back (0x12): the rider's yes to "Exit navigation?", on every page ──────────────────
 
     private val dashBack = DashButtonEvent.JoystickBack(0x12)
-    private val exitLine = listOf("exit navigation confirmed on the dash -> nothing to Android Auto")
+    private val exitLine = listOf("the dash's 0x12 -> nothing to Android Auto")
 
     /** The first back press of a fresh map on [page], with the phone in [call]. */
     private fun firstBack(page: JoystickBindings, call: CallState = CallState.IDLE) =

@@ -159,7 +159,7 @@ class JoystickGesturesTest {
     fun `back, the dash's yes to Exit navigation, sends no key to Android Auto, alone or twice`() {
         val m = JoystickMap()
         for (at in listOf(0L, 500L, 900L, 5_000L)) assertEquals("at $at", emptyList<AaCommand>(), m.press(back, at).sent)
-        assertEquals(listOf("exit navigation confirmed on the dash -> nothing to Android Auto"), JoystickMap().press(back, 0).lines)
+        assertEquals(listOf("the dash's 0x12 -> nothing to Android Auto"), JoystickMap().press(back, 0).lines)
     }
 
     // ── the calls, on the same sides, one tap ──────────────────────────────────────────────────────────────

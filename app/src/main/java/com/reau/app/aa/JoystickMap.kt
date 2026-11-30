@@ -419,10 +419,11 @@ class JoystickMap(
     }
 
     /**
-     * The dash's 0x12: the rider said yes to its "Exit navigation?". Nothing goes to Android Auto (a back key sent with it, and the route card
-     * resent at once, kept the dash in its navigation: ride of 26/11/2026) and no name is echoed; the dash session answers on the dash itself.
+     * The dash's 0x12: the rider's yes to its "Exit navigation?" (in its map mode with the projection on) or its plain back (elsewhere): the dash session tells which
+     * ([com.reau.app.dash.DashSession.backFromDash]). Nothing goes to Android Auto either way (a back key sent with it, and the route card resent at once, kept the dash in
+     * its navigation: ride of 26/11/2026) and no name is echoed; the dash session answers on the dash itself.
      */
-    private fun backPress(): Press = Press(emptyList(), listOf("exit navigation confirmed on the dash -> nothing to Android Auto"))
+    private fun backPress(): Press = Press(emptyList(), listOf("the dash's 0x12 -> nothing to Android Auto"))
 
     /** The calls, above the page: a [Press] when the tap was the call's, null when it goes through the page. */
     private fun callFirst(control: Control, nowMs: Long): Press? {
