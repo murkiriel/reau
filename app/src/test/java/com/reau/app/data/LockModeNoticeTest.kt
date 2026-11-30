@@ -8,6 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 
 /**
@@ -15,15 +16,50 @@ import org.junit.Test
  * automatic turning on after the system closed REau with the screen off, condition by condition.
  */
 class LockModeNoticeTest {
-    private fun facts(listed: Boolean, lockMode: Boolean, howShown: Boolean = false, suggestions: Int = 0, autoOnPending: Boolean = false) =
-        Facts(listed, lockMode, howShown, suggestions, autoOnPending)
+    private fun facts(
+        listed: Boolean, lockMode: Boolean, howCount: Int = 0, suggestions: Int = 0, autoOnPending: Boolean = false, lockUsed: Boolean = false, panelReady: Boolean = false,
+    ) = Facts(listed, lockMode, howCount, suggestions, autoOnPending, lockUsed, panelReady)
+
+    /** A phone's kept book, a process (the notice object's own state as in a new process) and what the screen would show. */
+    private class Phone(val listed: Boolean, var lockMode: Boolean = listed, val book: LockModeNotice.Book = LockModeNotice.Book(FakePrefs())) {
+        /** The app opens: a new process; the notice due at the opening goes to [LockModeNotice.pending]. */
+        fun open() {
+            LockModeNotice.testOnlyReset()
+            LockModeNotice.opened(book, listed, lockMode)
+        }
+
+        /** REau in front with the dash connected and ready (the state of the "Lock the screen" button), seen once more. */
+        fun panel() = LockModeNotice.panelReady(book, listed, lockMode)
+
+        /** What the rider sees now, and answers (it goes). */
+        fun answer(turnOn: Boolean = false): Kind? = LockModeNotice.pending.value?.also { LockModeNotice.answered(book, it, turnOn) }
+
+        fun switch(on: Boolean) {
+            LockModeNotice.switched(book, lockMode, on, listed)
+            lockMode = on
+        }
+    }
+
+    @Before
+    fun fresh() = LockModeNotice.testOnlyReset()
 
     // -- which notice ------------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `on a phone of the list with the mode on, how it works is shown at the first opening, and only once`() {
-        assertEquals(Kind.HOW, LockModeNotice.pick(facts(listed = true, lockMode = true)))
-        assertNull(LockModeNotice.pick(facts(listed = true, lockMode = true, howShown = true)))
+    fun `on a phone of the list with the mode on, how it works is shown with the dash connected, three times in all`() {
+        assertNull("no dash, no notice", LockModeNotice.pick(facts(listed = true, lockMode = true)))
+        assertEquals(Kind.HOW, LockModeNotice.pick(facts(listed = true, lockMode = true, panelReady = true)))
+        assertEquals("the third", Kind.HOW, LockModeNotice.pick(facts(listed = true, lockMode = true, howCount = 2, panelReady = true)))
+        assertNull("not the fourth", LockModeNotice.pick(facts(listed = true, lockMode = true, howCount = 3, panelReady = true)))
+        assertEquals(3, LockModeNotice.MAX_HOW)
+    }
+
+    @Test
+    fun `how it works is shown to nobody who used the lock, on a phone outside the list, or with the mode off`() {
+        assertNull("used the lock", LockModeNotice.pick(facts(listed = true, lockMode = true, lockUsed = true, panelReady = true)))
+        assertNull("another maker", LockModeNotice.pick(facts(listed = false, lockMode = true, panelReady = true)))
+        assertNull("the mode off is the suggestion's", LockModeNotice.pick(facts(listed = true, lockMode = false, howCount = 3, suggestions = 3, panelReady = true)))
+        assertEquals(Kind.SUGGEST, LockModeNotice.pick(facts(listed = true, lockMode = false, panelReady = true)))
     }
 
     @Test
@@ -32,7 +68,7 @@ class LockModeNoticeTest {
         val shown = mutableListOf<Kind?>()
         // Five openings of the app, the rider saying "not now" each time.
         repeat(5) {
-            val kind = LockModeNotice.pick(facts(listed = true, lockMode = false, howShown = book.howShown(), suggestions = book.suggestions()))
+            val kind = LockModeNotice.pick(facts(listed = true, lockMode = false, suggestions = book.suggestions()))
             if (kind == Kind.SUGGEST) book.suggested()
             shown += kind
         }
@@ -45,8 +81,8 @@ class LockModeNoticeTest {
 
     @Test
     fun `the suggestion stops once the mode is on, whatever the count`() {
-        assertNull(LockModeNotice.pick(facts(listed = true, lockMode = true, howShown = true, suggestions = 1)))
-        assertEquals("turned on by another way, never told how it works: that is what shows", Kind.HOW, LockModeNotice.pick(facts(listed = true, lockMode = true, suggestions = 1)))
+        assertNull("with no dash, nothing", LockModeNotice.pick(facts(listed = true, lockMode = true, suggestions = 1)))
+        assertEquals("turned on, with the dash: how it works", Kind.HOW, LockModeNotice.pick(facts(listed = true, lockMode = true, suggestions = 1, panelReady = true)))
     }
 
     @Test
@@ -66,11 +102,147 @@ class LockModeNoticeTest {
     fun `the notice of the automatic turning on comes before the others, on any phone, and there is never more than one`() {
         for (listed in listOf(true, false)) {
             for (lockMode in listOf(true, false)) {
-                assertEquals(Kind.AUTO_ON, LockModeNotice.pick(facts(listed, lockMode, autoOnPending = true)))
+                for (panelReady in listOf(true, false)) assertEquals(Kind.AUTO_ON, LockModeNotice.pick(facts(listed, lockMode, autoOnPending = true, panelReady = panelReady)))
             }
         }
         // One at a time: every combination of the facts gives one kind or none.
         assertEquals(3, Kind.entries.size)
+    }
+
+    // -- the behaviour, as the rider lives it ------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `a phone of the list with the mode on and no dash gets no notice, and nothing is counted`() {
+        val phone = Phone(listed = true)
+        repeat(5) {
+            phone.open()
+            assertNull(LockModeNotice.pending.value)
+        }
+        assertEquals(0, phone.book.howCount())
+    }
+
+    @Test
+    fun `with the dash connected, the first three openings show how it works and the fourth does not`() {
+        val phone = Phone(listed = true)
+        val shown = (1..4).map {
+            phone.open()
+            phone.panel()
+            phone.answer()
+        }
+        assertEquals(listOf(Kind.HOW, Kind.HOW, Kind.HOW, null), shown)
+        assertEquals(3, phone.book.howCount())
+    }
+
+    @Test
+    fun `an opening shows one notice at most, the dash seen again or not`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        phone.panel()
+        assertEquals(Kind.HOW, phone.answer())
+        phone.panel()
+        phone.panel()
+        assertNull("the same opening: only one", LockModeNotice.pending.value)
+        assertEquals(1, phone.book.howCount())
+    }
+
+    @Test
+    fun `a dash that connects with REau in the background is told when REau comes back, with the dash still connected, and not before`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        // The dash was connected in the background: nothing is asked of REau until it is in front (the screen calls panelReady only then).
+        assertNull(LockModeNotice.pending.value)
+        assertEquals(0, phone.book.howCount())
+        // REau back in front, the dash still connected.
+        phone.panel()
+        assertEquals(Kind.HOW, LockModeNotice.pending.value)
+        assertEquals(1, phone.book.howCount())
+    }
+
+    @Test
+    fun `the rider who used the lock is not told again`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        phone.panel()
+        assertEquals(Kind.HOW, phone.answer())
+        LockModeNotice.lockUsed(phone.book)
+        phone.open()
+        phone.panel()
+        assertNull(LockModeNotice.pending.value)
+        assertTrue(phone.book.lockUsed())
+        assertEquals(1, phone.book.howCount())
+    }
+
+    @Test
+    fun `the rider who turned the mode off gets the suggestion, three times, and how it works never again, even with the mode back on`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        phone.panel()
+        assertEquals(Kind.HOW, phone.answer())
+        phone.switch(false)
+        val shown = (1..4).map {
+            phone.open()
+            phone.panel()
+            phone.answer()
+        }
+        assertEquals(listOf(Kind.SUGGEST, Kind.SUGGEST, Kind.SUGGEST, null), shown)
+        phone.switch(true)
+        repeat(3) {
+            phone.open()
+            phone.panel()
+            assertNull("turned on again: how it works is over", LockModeNotice.pending.value)
+        }
+        assertEquals("the count was closed when the mode went off", LockModeNotice.MAX_HOW, phone.book.howCount())
+    }
+
+    @Test
+    fun `the mode turned off and on again in the settings at once does not bring how it works back`() {
+        val phone = Phone(listed = true)
+        phone.open()
+        phone.switch(false)
+        phone.switch(true)
+        assertNull("a phone of the list: only with the dash", LockModeNotice.pending.value)
+        phone.panel()
+        assertNull(LockModeNotice.pending.value)
+    }
+
+    @Test
+    fun `a phone outside the list shows nothing at the opening or with the dash, and how it works once when the switch is turned on`() {
+        val phone = Phone(listed = false)
+        phone.open()
+        phone.panel()
+        assertNull(LockModeNotice.pending.value)
+        phone.switch(true)
+        assertEquals(Kind.HOW, LockModeNotice.pending.value)
+        phone.answer()
+        phone.switch(false)
+        phone.switch(true)
+        assertNull("once", LockModeNotice.pending.value)
+    }
+
+    @Test
+    fun `the notice of the automatic turning on goes first, and the opening that showed it shows no other`() {
+        val phone = Phone(listed = true)
+        phone.book.autoOnAt(died)
+        phone.open()
+        assertEquals(Kind.AUTO_ON, LockModeNotice.pending.value)
+        phone.panel()
+        assertEquals("still the same one", Kind.AUTO_ON, LockModeNotice.pending.value)
+        assertEquals(Kind.AUTO_ON, phone.answer())
+        phone.panel()
+        assertNull("not another in this opening", LockModeNotice.pending.value)
+        assertEquals(0, phone.book.howCount())
+    }
+
+    @Test
+    fun `the suggestion is not changed by how it works, and a phone with the mode off never gets how it works from the dash`() {
+        val phone = Phone(listed = true, lockMode = false)
+        phone.open()
+        assertEquals(Kind.SUGGEST, LockModeNotice.pending.value)
+        assertEquals(1, phone.book.suggestions())
+        phone.answer()
+        phone.panel()
+        assertNull(LockModeNotice.pending.value)
+        assertEquals("the suggestion told how it works: it is over", LockModeNotice.MAX_HOW, phone.book.howCount())
     }
 
     // -- the automatic turning on ---------------------------------------------------------------------------------------------------------
@@ -153,7 +325,7 @@ class LockModeNoticeTest {
         book.autoOnTold()
         book.howWasShown()
         assertFalse("told once", book.autoOnPending())
-        assertNull(LockModeNotice.pick(facts(listed = false, lockMode = true, howShown = book.howShown(), autoOnPending = book.autoOnPending())))
+        assertNull(LockModeNotice.pick(facts(listed = false, lockMode = true, autoOnPending = book.autoOnPending())))
         // The rider turns it off afterwards: kept, and the next death with the screen off turns nothing on.
         book.decline()
         assertTrue(book.declined())
@@ -203,7 +375,7 @@ class LockModeNoticeTest {
         val answered = activity.between("private fun lockNoticeAnswered(", "\n    }\n")
         assertTrue("kept before the switch goes on", answered.indexOf("LockModeNotice.answered(this, kind, turnOn = on)") in 0 until answered.indexOf("if (on) turnOn()"))
         assertTrue(answered, "if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()" in answered)
-        assertTrue("com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode)" in activity.between("private fun settingsChanged(", "private fun saved("))
+        assertTrue("com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode, com.reau.app.ui.KeepAliveGuide.lockListed())" in activity.between("private fun settingsChanged(", "private fun saved("))
         assertTrue("com.reau.app.data.LockModeNotice.opened(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockModeOn)" in activity)
     }
 
@@ -214,10 +386,31 @@ class LockModeNoticeTest {
         assertTrue(answered, "if (kind != Kind.SUGGEST || turnOn) book.howWasShown()" in answered)
         assertTrue(answered, "if (kind == Kind.AUTO_ON) book.autoOnTold()" in answered)
         val switched = notice.between("fun switched(context: Context", "fun autoOn(")
-        assertTrue(switched, "turnedOn(book.howShown())?.let { now.value = it }" in switched)
-        assertTrue(switched, "} else if (book.autoOnAt() > 0L && !book.declined()) {" in switched && "book.decline()" in switched && "DECLINED_LINE" in switched)
-        val opened = notice.between("fun opened(context: Context", "fun answered(")
-        assertTrue("a suggestion is counted when it is shown", "if (kind == Kind.SUGGEST) book.suggested()" in opened)
+        assertTrue(switched, "if (!listed) turnedOn(book.howShown())?.let { now.value = it }" in switched)
+        assertTrue("turning the mode off ends how it works", switched.indexOf("book.howStopped()") in 0 until switched.indexOf("book.decline()"))
+        assertTrue(switched, "if (book.autoOnAt() > 0L && !book.declined()) {" in switched && "book.decline()" in switched && "DECLINED_LINE" in switched)
+        val opened = notice.between("internal fun opened(book: Book", "fun panelReady(context: Context")
+        assertTrue("a suggestion is counted when it is shown", "            book.suggested()\n" in opened)
+        assertTrue("and ends how it works", "book.howStopped()" in opened)
         assertTrue("once for a process", "if (openedInThisProcess) return" in opened)
+        val panel = notice.between("internal fun panelReady(book: Book", "fun lockUsed(context: Context")
+        assertTrue("one notice for an opening", "if (shownInThisProcess || now.value != null) return" in panel)
+        assertTrue("counted when it is shown", "book.howCounted()" in panel && "kind != Kind.HOW" in panel)
+    }
+
+    @Test
+    fun `the screen asks for how it works only with REau in front, the dash ready and the terms accepted, and entering the lock is kept`() {
+        val activity = File(main + "MainActivity.kt").readText()
+        val call = activity.between("FollowLockHow(", "\n")
+        assertTrue(call, "ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)" in call)
+        val ask = activity.between("private fun FollowLockHow(", "\n    }\n")
+        assertTrue(ask, "LaunchedEffect(lockButtonShown, onScreen, termsAccepted)" in ask)
+        assertTrue(ask, "if (lockButtonShown && onScreen && termsAccepted) {" in ask)
+        assertTrue(ask, "Dispatchers.IO" in ask && "LockModeNotice.panelReady(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockMode)" in ask)
+        val enter = File(main + "ui/ScreenLockMode.kt").readText().between("fun enter(entry: ScreenLock.Entry", "val callback")
+        assertTrue(enter, "LockModeNotice.lockUsed(activity.applicationContext)" in enter)
+        assertTrue("the lock was really entered first", enter.indexOf("active = true") in 0 until enter.indexOf("LockModeNotice.lockUsed("))
+        val look = File(main + "ui/LockModeNoticeLook.kt").readText()
+        assertTrue(look, "if (listed) listOf(R.string.lock_notice_how_listed, R.string.lock_notice_brand) else listOf(R.string.lock_notice_how)" in look)
     }
 }

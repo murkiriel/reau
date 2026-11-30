@@ -215,15 +215,39 @@ class LockScreenOfficialTest {
         for (kind in Kind.entries) {
             for (listed in listOf(true, false)) {
                 val texts = names(LockModeNoticeLook.texts(kind, listed).second)
-                assertTrue("$kind/$listed: $texts", "lock_notice_how" in texts)
+                // The one exception: "how it works" on a phone of the list, which has words of its own (the dash connected, what that maker's phones do).
+                val how = if (kind == Kind.HOW && listed) "lock_notice_how_listed" else "lock_notice_how"
+                assertTrue("$kind/$listed: $texts", how in texts)
                 assertEquals("$kind/$listed", listed, "lock_notice_brand" in texts)
             }
         }
-        assertEquals(listOf("lock_notice_how", "lock_notice_brand"), names(LockModeNoticeLook.texts(Kind.HOW, true).second))
+        assertEquals(listOf("lock_notice_how_listed", "lock_notice_brand"), names(LockModeNoticeLook.texts(Kind.HOW, true).second))
+        assertEquals("a phone outside the list keeps the words it had", listOf("lock_notice_how"), names(LockModeNoticeLook.texts(Kind.HOW, false).second))
         assertEquals(listOf("lock_notice_suggest", "lock_notice_how"), names(LockModeNoticeLook.texts(Kind.SUGGEST, false).second))
         // After a death: the system closed REau, so the mode was turned on, how it works now, and that it can be turned off in the settings.
         assertEquals(listOf("lock_notice_auto", "lock_notice_how", "lock_notice_auto_off"), names(LockModeNoticeLook.texts(Kind.AUTO_ON, false).second))
         assertEquals(listOf("lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title"), names(Kind.entries.map { LockModeNoticeLook.texts(it, true).first }))
+    }
+
+    @Test
+    fun `how it works on a phone of the list says why, with the dash connected, in the owner's words and in each language`() {
+        assertEquals(
+            "Celulares desta marca costumam fechar o REau com a tela apagada. Por isso, com o painel conectado, toque em “Bloquear a tela”, guarde o celular e pilote. " +
+                "Para sair, arraste o círculo até o fim. Não use o botão de bloqueio do celular.",
+            string("values-pt", "lock_notice_how_listed"),
+        )
+        assertEquals("Modo de bloqueio do REau", string("values-pt", "lock_notice_title"))
+        // The words of the phones outside the list are not touched.
+        assertTrue(string("values-pt", "lock_notice_how").startsWith("Como funciona: com o painel pronto"))
+        // Each language quotes the button as its own "Lock the screen" says it, with its own quotation marks.
+        for ((folder, button) in mapOf(
+            "values" to "“Lock the screen”", "values-pt" to "“Bloquear a tela”", "values-es" to "“Bloquear la pantalla”", "values-hi" to "“स्क्रीन लॉक करें”",
+        )) {
+            assertTrue(folder, button in string(folder, "lock_notice_how_listed"))
+            assertTrue("$folder says the button of the screen", button.trim('“', '”') == string(folder, "action_lock_screen"))
+        }
+        assertTrue(string("values", "lock_notice_how_listed").startsWith("Phones of this maker tend to close REau with the screen off."))
+        assertTrue(string("values-es", "lock_notice_how_listed").startsWith("Los teléfonos de esta marca suelen cerrar REau con la pantalla apagada."))
     }
 
     @Test

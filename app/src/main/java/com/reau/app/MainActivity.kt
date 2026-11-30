@@ -305,6 +305,8 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
                 com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
             ) {
+            // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
+            FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
             // The one notice of REau's lock mode, over whatever screen is open (never before the terms are accepted).
             LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
@@ -506,6 +508,22 @@ class MainActivity : ComponentActivity() {
         androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }
     }
 
+    /**
+     * Asks the lock mode's notice for "how it works" ([com.reau.app.data.LockModeNotice.panelReady]) when the "Bloquear a tela" button is shown ([lockButtonShown]: the
+     * switch on, the projection running, the dash ready), REau is in front and the terms are accepted. A dash that connected with REau in the background is seen when
+     * REau comes back to the front: [onScreen] is a key of the effect. Off the main thread: the first read of the kept preference is the disk.
+     */
+    @androidx.compose.runtime.Composable
+    private fun FollowLockHow(lockButtonShown: Boolean, termsAccepted: Boolean, lockMode: Boolean) {
+        androidx.compose.runtime.LaunchedEffect(lockButtonShown, onScreen, termsAccepted) {
+            if (lockButtonShown && onScreen && termsAccepted) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { com.reau.app.data.LockModeNotice.panelReady(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockMode) }
+                }
+            }
+        }
+    }
+
     /** The one notice of REau's lock mode as a dialog, when one is due and the terms are accepted ([shown]); [turnOn] and [openSteps] are what its buttons ask for. */
     @androidx.compose.runtime.Composable
     private fun LockNoticeHost(shown: Boolean, turnOn: () -> Unit, openSteps: () -> Unit) {
@@ -553,7 +571,7 @@ class MainActivity : ComponentActivity() {
             after.lockMode != before.lockMode
         idleWatch.setSwitch(after.lockMode)
         // The lock mode's notice follows the switch: how it works the first time it is turned on, and a turning off after the automatic turning on is kept.
-        runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode) }
+        runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode, com.reau.app.ui.KeepAliveGuide.lockListed()) }
         if (after.useLocation != before.useLocation) {
             // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it.
             learnSunPlace(this, then = { if (refit) ProjectionService.refit(this) })

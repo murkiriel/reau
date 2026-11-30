@@ -1057,6 +1057,7 @@
     <string name="lock_notice_suggest_title">Turn REau lock mode on</string>
     <string name="lock_notice_auto_title">REau lock mode was turned on</string>
     <string name="lock_notice_how">How it works: with the dash ready, tap “Lock the screen”, put the phone in your pocket and ride. To leave, drag the circle to the end. Do not use the phone’s power button.</string>
+    <string name="lock_notice_how_listed">Phones of this maker tend to close REau with the screen off. So, with the dash connected, tap “Lock the screen”, put the phone away and ride. To leave, drag the circle to the end. Do not use the phone’s lock button.</string>
     <string name="lock_notice_brand">On this phone the maker’s own steps help too (battery, autostart).</string>
     <string name="lock_notice_suggest">Phones of this maker tend to close apps with the screen off, and REau can be closed in the middle of a ride. Turning REau lock mode on is recommended.</string>
     <string name="lock_notice_auto">The phone’s system closed REau during the ride, with the screen off. So REau lock mode was turned on.</string>

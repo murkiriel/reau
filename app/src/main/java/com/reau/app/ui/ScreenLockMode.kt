@@ -151,6 +151,10 @@ internal class ScreenLockMode(
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
         active = true
+        // The rider knows the lock from now on: "how it works" of the notice is not shown again (kept on the phone, off the main thread).
+        activity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.reau.app.data.LockModeNotice.lockUsed(activity.applicationContext) }
+        }
         keep.want(SOURCE)
         bars(hidden = true)
         // Added now, so it is the last one added: Back goes to it first, and it does nothing but say so once.

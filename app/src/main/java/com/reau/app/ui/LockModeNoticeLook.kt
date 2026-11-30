@@ -18,13 +18,15 @@ import com.reau.app.ui.theme.REauSpace
 
 /**
  * The one notice of REau's lock mode ([com.reau.app.data.LockModeNotice]), as a dialog over whatever screen is open. Every kind says how the mode works (the same
- * words); on a phone of the makers' list it also points to the maker's steps the app already has ([onSteps] opens that page). What each kind adds and asks
- * ([texts], [buttons]) is plain data, so it is tested without a screen.
+ * words, but for "how it works" on a phone of the makers' list, which says the dash is connected and what the maker's phones do); on a phone of the list it also points
+ * to the maker's steps the app already has ([onSteps] opens that page). What each kind adds and asks ([texts], [buttons]) is plain data, so it is tested without a screen.
  */
 internal object LockModeNoticeLook {
     /** The title and the paragraphs of [kind], in order; [listed]: the phone is of the makers' list, so the line of the maker's steps is there. */
     fun texts(kind: Kind, listed: Boolean): Pair<Int, List<Int>> = when (kind) {
-        Kind.HOW -> R.string.lock_notice_title to listOfNotNull(R.string.lock_notice_how, R.string.lock_notice_brand.takeIf { listed })
+        // On a phone of the makers' list the notice is shown with the dash connected, and says so; the others are told when they turn the mode on.
+        Kind.HOW -> R.string.lock_notice_title to
+            if (listed) listOf(R.string.lock_notice_how_listed, R.string.lock_notice_brand) else listOf(R.string.lock_notice_how)
         Kind.SUGGEST -> R.string.lock_notice_suggest_title to
             listOfNotNull(R.string.lock_notice_suggest, R.string.lock_notice_how, R.string.lock_notice_brand.takeIf { listed })
         Kind.AUTO_ON -> R.string.lock_notice_auto_title to

@@ -1047,6 +1047,7 @@
     <string name="lock_notice_suggest_title">Enciende el modo de bloqueo de REau</string>
     <string name="lock_notice_auto_title">Se encendió el modo de bloqueo de REau</string>
     <string name="lock_notice_how">Cómo funciona: con el tablero listo, toca “Bloquear la pantalla”, guarda el teléfono en el bolsillo y conduce. Para salir, arrastra el círculo hasta el final. No uses el botón de bloqueo del teléfono.</string>
+    <string name="lock_notice_how_listed">Los teléfonos de esta marca suelen cerrar REau con la pantalla apagada. Por eso, con el tablero conectado, toca “Bloquear la pantalla”, guarda el teléfono y conduce. Para salir, arrastra el círculo hasta el final. No uses el botón de bloqueo del teléfono.</string>
     <string name="lock_notice_brand">En este teléfono también conviene hacer los pasos del fabricante (batería, inicio automático).</string>
     <string name="lock_notice_suggest">Los teléfonos de este fabricante suelen cerrar apps con la pantalla apagada, y REau puede cerrarse en medio del viaje. Se recomienda encender el modo de bloqueo de REau.</string>
     <string name="lock_notice_auto">El sistema del teléfono cerró REau durante el viaje, con la pantalla apagada. Por eso se encendió el modo de bloqueo de REau.</string>

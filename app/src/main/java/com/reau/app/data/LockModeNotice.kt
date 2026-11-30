@@ -13,26 +13,38 @@ import kotlinx.coroutines.flow.StateFlow
  * off (the list: [com.reau.app.ui.KeepAliveGuide.lockListed]), points to the maker's steps the app already has. Three cases ([Kind]), one at a time ([pick]):
  *
  * - [Kind.AUTO_ON], on any phone: the system closed REau during a projection with the screen off, so the lock mode was turned on by itself ([autoOn]); told once.
- * - [Kind.HOW]: how it works, once. On a phone of the list the mode comes on from the factory and this is shown at the first opening; on any other phone it is
- *   shown when the rider turns the switch on ([turnedOn]).
+ * - [Kind.HOW]: how it works. On a phone of the list the mode comes on from the factory and this is shown only with the dash connected and ready and REau in front
+ *   (the state that shows the "Lock the screen" button, [panelReady]), at most [MAX_HOW] times in all (a count kept on the phone, one per opening of the app at
+ *   most, apart from the suggestion's), and never again once the rider used the lock ([lockUsed]) or turned the mode off. On any other phone it is shown once,
+ *   when the rider turns the switch on ([turnedOn]).
  * - [Kind.SUGGEST], on a phone of the list whose rider turned the mode off: turning it on is recommended, with "Turn on now" and "Not now", at most
  *   [MAX_SUGGESTIONS] times in all (a count kept on the phone, one per opening of the app at most), and never again once the mode is on.
  *
  * The rules are pure; what is kept ([Book]) is whether "how it works" was shown, the count of the suggestions, and what the automatic turning on did and was told.
  */
+@Suppress("TooManyFunctions") // the rules, what the screen reads, one entry per moment of the app, each over the kept book too (for the tests)
 object LockModeNotice {
     enum class Kind { HOW, SUGGEST, AUTO_ON }
 
     /** The most times the suggestion to turn the mode on is shown, in all. */
     const val MAX_SUGGESTIONS = 3
 
-    /** What [pick] reads: the phone is of the list, the switch as it is, and what the book keeps. */
-    data class Facts(val listed: Boolean, val lockMode: Boolean, val howShown: Boolean, val suggestions: Int, val autoOnPending: Boolean)
+    /** The most times "how it works" is shown on a phone of the list, in all (its own count, apart from the suggestion's). */
+    const val MAX_HOW = 3
 
-    /** The notice to show when the app opens, or none. */
+    /**
+     * What [pick] reads: the phone is of the list, the switch as it is, and what the book keeps ([howCount] of "how it works", [suggestions], [autoOnPending],
+     * [lockUsed]: the rider went into the lock at least once). [panelReady]: REau is in front and the dash is connected and ready ([ScreenLock.buttonShown]).
+     */
+    data class Facts(
+        val listed: Boolean, val lockMode: Boolean, val howCount: Int, val suggestions: Int, val autoOnPending: Boolean,
+        val lockUsed: Boolean = false, val panelReady: Boolean = false,
+    )
+
+    /** The notice to show now, or none. */
     fun pick(f: Facts): Kind? = when {
         f.autoOnPending -> Kind.AUTO_ON
-        f.listed && f.lockMode && !f.howShown -> Kind.HOW
+        f.listed && f.lockMode && f.panelReady && !f.lockUsed && f.howCount < MAX_HOW -> Kind.HOW
         f.listed && !f.lockMode && f.suggestions < MAX_SUGGESTIONS -> Kind.SUGGEST
         else -> null
     }
@@ -71,28 +83,67 @@ object LockModeNotice {
     /** Counts the times the settings were changed here, behind the screen's back (the automatic turning on): the screen reads the settings again at each. */
     val settingsTouched: StateFlow<Int> get() = touched
 
-    @Volatile private var openedInThisProcess = false
+    private var openedInThisProcess = false
+
+    /** A notice was shown since this process began: an opening shows one at most, whatever its kind ([opened], [panelReady]). */
+    private var shownInThisProcess = false
 
     /**
      * The app opened (once for a process): the notice due, if any, goes to [pending]; a suggestion is counted as shown here. [listed] and [lockMode] as they are now.
+     * The dash is not connected at this moment, so "how it works" of a phone of the list is not due here: it waits for [panelReady].
      */
-    fun opened(context: Context, listed: Boolean, lockMode: Boolean) {
+    fun opened(context: Context, listed: Boolean, lockMode: Boolean) = opened(Book.open(context), listed, lockMode)
+
+    @Synchronized
+    internal fun opened(book: Book, listed: Boolean, lockMode: Boolean) {
         if (openedInThisProcess) return
         openedInThisProcess = true
-        val book = Book.open(context)
-        val kind = pick(Facts(listed, lockMode, book.howShown(), book.suggestions(), book.autoOnPending())) ?: return
-        if (kind == Kind.SUGGEST) book.suggested()
+        val kind = pick(Facts(listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed())) ?: return
+        if (kind == Kind.SUGGEST) {
+            book.suggested()
+            // A rider who had the mode off is told how it works by the suggestion itself, and is not told again once he turns it on.
+            book.howStopped()
+        }
+        shownInThisProcess = true
         now.value = kind
         val count = if (kind == Kind.SUGGEST) " (${book.suggestions()} of $MAX_SUGGESTIONS)" else ""
         runCatching { RideDiagnostics.log("ui", "lock mode notice shown: ${kind.name.lowercase()}$count") }
     }
 
     /**
+     * REau is in front and the dash is connected and ready ([ScreenLock.buttonShown], the state of the "Lock the screen" button), with the switch [lockMode] as it is:
+     * on a phone of the [listed] makers, "how it works" is due now, if the count and the rider's use of the lock allow it ([pick]). It is counted as shown here, once
+     * for a process, and not when another notice was already shown in it. Called again at each such moment, and a dash that connected with REau in the background
+     * is seen when REau comes back to the front with the dash still connected; with no dash nothing shows and nothing is counted.
+     */
+    fun panelReady(context: Context, listed: Boolean, lockMode: Boolean) = panelReady(Book.open(context), listed, lockMode)
+
+    @Synchronized
+    internal fun panelReady(book: Book, listed: Boolean, lockMode: Boolean) {
+        if (shownInThisProcess || now.value != null) return
+        val kind = pick(Facts(listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed(), panelReady = true))
+        if (kind != Kind.HOW) return
+        book.howCounted()
+        shownInThisProcess = true
+        now.value = kind
+        runCatching { RideDiagnostics.log("ui", "lock mode notice shown: how (${book.howCount()} of $MAX_HOW)") }
+    }
+
+    /**
+     * The rider went into the lock mode ([com.reau.app.ui.ScreenLockMode.enter], by the button or by the idle count): he knows it, so "how it works" is not shown
+     * again on a phone of the list. Kept on the phone.
+     */
+    fun lockUsed(context: Context) = lockUsed(Book.open(context))
+
+    internal fun lockUsed(book: Book) = book.lockWasUsed()
+
+    /**
      * The rider answered the notice [kind]: it goes, and "how it works" counts as shown (every kind says it). [turnOn]: "Turn on now" of the suggestion, which the
      * caller then does in the settings; it is kept before that, so the switch going on does not show the same words again.
      */
-    fun answered(context: Context, kind: Kind, turnOn: Boolean = false) {
-        val book = Book.open(context)
+    fun answered(context: Context, kind: Kind, turnOn: Boolean = false) = answered(Book.open(context), kind, turnOn)
+
+    internal fun answered(book: Book, kind: Kind, turnOn: Boolean = false) {
         if (kind != Kind.SUGGEST || turnOn) book.howWasShown()
         if (kind == Kind.AUTO_ON) book.autoOnTold()
         now.value = null
@@ -101,19 +152,26 @@ object LockModeNotice {
     }
 
     /**
-     * The rider changed the switch in the settings, from [before] to [after]. Turned on: how it works, once ([turnedOn]). Turned off after the mode was turned on by
+     * The rider changed the switch in the settings, from [before] to [after] ([listed]: a phone of the makers' list). Turned on: how it works, once ([turnedOn]), on a
+     * phone that is not of the list. Turned off after the mode was turned on by
      * itself: kept, so it is never turned on by itself again ([DECLINED_LINE]), and a notice of it still waiting goes.
      */
-    fun switched(context: Context, before: Boolean, after: Boolean) {
+    fun switched(context: Context, before: Boolean, after: Boolean, listed: Boolean) = switched(Book.open(context), before, after, listed)
+
+    internal fun switched(book: Book, before: Boolean, after: Boolean, listed: Boolean) {
         if (before == after) return
-        val book = Book.open(context)
         if (after) {
-            turnedOn(book.howShown())?.let { now.value = it }
+            // On a phone of the list "how it works" is only for the dash connected ([panelReady]); the other phones are told at once, once.
+            if (!listed) turnedOn(book.howShown())?.let { now.value = it }
             if (now.value == Kind.SUGGEST) now.value = null
-        } else if (book.autoOnAt() > 0L && !book.declined()) {
-            book.decline()
-            if (now.value == Kind.AUTO_ON) now.value = null
-            runCatching { RideDiagnostics.log("ui", DECLINED_LINE) }
+        } else {
+            // A rider who turns the mode off is not told how it works again (on a phone of the list the suggestion takes over).
+            book.howStopped()
+            if (book.autoOnAt() > 0L && !book.declined()) {
+                book.decline()
+                if (now.value == Kind.AUTO_ON) now.value = null
+                runCatching { RideDiagnostics.log("ui", DECLINED_LINE) }
+            }
         }
     }
 
@@ -144,6 +202,7 @@ object LockModeNotice {
     internal fun testOnlyReset() {
         now.value = null
         openedInThisProcess = false
+        shownInThisProcess = false
     }
 
     /** For the screen's own test: [kind] is the notice due now (null: none), as [opened] or [autoOn] would hand it. */
@@ -157,6 +216,19 @@ object LockModeNotice {
         fun howShown(): Boolean = prefs.getBoolean(HOW, false)
 
         fun howWasShown() = prefs.edit { putBoolean(HOW, true) }
+
+        /** How many times "how it works" was shown on a phone of the list (at [MAX_HOW] it is over, for good). */
+        fun howCount(): Int = prefs.getInt(HOW_COUNT, 0)
+
+        fun howCounted() = prefs.edit { putInt(HOW_COUNT, howCount() + 1) }
+
+        /** "How it works" is over on this phone: the rider turned the mode off, or was suggested to turn it on. */
+        fun howStopped() = prefs.edit { putInt(HOW_COUNT, maxOf(howCount(), MAX_HOW)) }
+
+        /** The rider went into the lock mode at least once. */
+        fun lockUsed(): Boolean = prefs.getBoolean(LOCK_USED, false)
+
+        fun lockWasUsed() = prefs.edit { putBoolean(LOCK_USED, true) }
 
         fun suggestions(): Int = prefs.getInt(SUGGESTED, 0)
 
@@ -190,6 +262,8 @@ object LockModeNotice {
         companion object {
             private const val NAME = "reau_lock_notice"
             private const val HOW = "how_shown"
+            private const val HOW_COUNT = "how_count"
+            private const val LOCK_USED = "lock_used"
             private const val SUGGESTED = "suggested"
             private const val AUTO_AT = "auto_on_at"
             private const val AUTO_PENDING = "auto_on_pending"
