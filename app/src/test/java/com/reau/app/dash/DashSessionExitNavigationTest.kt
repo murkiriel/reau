@@ -18,8 +18,9 @@ import org.junit.Test
 /**
  * The rider's yes to the dash's own "Exit navigation?" (its 09 00 0x12): since 28/11/2026 the projection to the dash STOPS, as the maker's app does. REau answers
  * 06 80 0x12, sends 06 05 = 0xAA and 05 56 = 0xAA, and from then on sends no projection flag (05 56 = 0x55), no route card and no nav packet (both carry 06 05 = 0x55)
- * and no video, until a NEW guidance; the session with the dash goes on (its telemetry, its buttons, the status), no watch takes the stop for a failure, and a link
- * that drops and comes back finds the projection stopped. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as DashSessionCallCardTest does; what
+ * and no video, until a NEW guidance; the session with the dash goes on (its telemetry, its buttons, the status), no watch takes the stop for a failure. The stop
+ * belongs to the link it was said on (owner's decision of 29/11/2026, after a ride on which it outlived 15 links and the dash's power cycle): a link that drops and comes
+ * back enters the navigation as any link does. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as DashSessionCallCardTest does; what
  * is checked is what goes on the wire, and the ride log's lines.
  */
 class DashSessionExitNavigationTest {
@@ -279,50 +280,121 @@ class DashSessionExitNavigationTest {
         }
     }
 
-    @Test
-    fun `a dash that drops and comes back finds the projection stopped, with no flag and no card, until a new guidance`() {
-        val (s, fake) = streaming()
-        guide(s)
-        await("the route card") { navOn(fake) >= 2 }
-        exit(s, fake)
-        // The link ends (the machine closes the session to try again) and a new dash answers the next connection.
-        s.disconnect()
-        assertTrue("the rider's exit is the projection's, not the link's", s.projectionPaused)
-        fake.close()
-        val back = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+    /** A new link of the same session to a new dash (the machine closed the session and a dash answers the next connection): streaming, with its acks. */
+    private fun nextLink(s: DashSession): FakeDashPeer {
+        fakeDash?.close()
+        val next = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         s.connect("DashFake")
         await("the session to be ready again") { s.state.value == DashState.READY || s.state.value == DashState.ERROR }
         assertEquals(DashState.READY, s.state.value)
         s.startStreaming()
         scope.launch {
             while (isActive) {
-                back.ackPFrame()
+                next.ackPFrame()
                 delay(300)
             }
         }
-        // Android Auto goes on with the same route all along, and the video's loop is not there to hand anything.
-        val until = System.nanoTime() + 2_500_000_000L
-        while (System.nanoTime() < until) {
-            guide(s)
-            s.sendRtp(rtp())
-            Thread.sleep(50)
-        }
-        assertEquals("nothing on the new link brings the dash back: ${back.received.map { "%02X%02X".format(it.type, it.sub) }.distinct()}", 0, bringsBack(back))
-        assertEquals(0, back.rtpBytesReceived.get())
-        assertTrue("the new link is told off again", back.received.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && back.received.any { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA })
-        assertEquals("the navigation's start (06 80 0B) is not sent", 0, back.received.count { it.type == 0x06 && it.sub == 0x80 && value(it) == 0x0B })
-        assertEquals(DashState.STREAMING, s.state.value)
+        return next
+    }
+
+    @Test
+    fun `a dash that drops and comes back finds the navigation as on any link, with the flag, the card, the start and the video, and the log says nothing of the exit`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        exit(s, fake)
         assertTrue(s.projectionPaused)
-        assertTrue(logged().any { it.contains("new link with the projection stopped by the rider's exit") })
-        // The new guidance: the entry into the navigation this link skipped is made, and the flag and the card go.
-        val inactiveAt = MonotonicClock.nowMs()
-        s.clearNavInfo(inactiveAt)
-        s.updateNavInfo(0x14, 80, DashCommands.NAV_UNIT_METERS, 32, DashCommands.NAV_UNIT_KM_TENTHS, nowMs = inactiveAt + RouteHold.NEW_GUIDANCE_AFTER_MS)
-        await("the flag, the card and the navigation's start on the new link") {
-            projecting(back) >= 1 && navOn(back) >= 1 && back.received.any { it.type == 0x06 && it.sub == 0x80 && value(it) == 0x0B }
-        }
+        // The link ends (the machine closes the session to try again) and a new dash answers the next connection.
+        s.disconnect()
+        assertFalse("the rider's exit belongs to the link it was said on", s.projectionPaused)
+        assertFalse(s.routeHold.isHeld)
+        // The dash is no longer stopped on purpose: a link lost from here on is time without the picture.
+        ImageGap.clock.lost(MonotonicClock.nowMs(), heardAgoMs = 0)
+        assertTrue(ImageGap.clock.totalMs(MonotonicClock.nowMs() + 1_000) >= 1_000)
+        val back = nextLink(s)
+        await("the navigation's start on the new link") { back.received.any { it.type == 0x06 && it.sub == 0x80 && value(it) == 0x0B } }
+        // Android Auto goes on with the same route all along.
+        guide(s)
+        s.sendRtp(rtp())
+        await("the flag, the card and the video on the new link") { projecting(back) >= 1 && navOn(back) >= 1 && back.rtpBytesReceived.get() > 0 }
         assertFalse(s.projectionPaused)
-        assertEquals(listOf(true, false), pauses.toList())
+        assertEquals(DashState.STREAMING, s.state.value)
+        assertFalse(logged().any { it.contains("new link with the projection stopped") })
+    }
+
+    @Test
+    fun `after an exit the next link sends 05 56 55 and the video with no new guidance to wait for, even when there was none`() {
+        val (s, fake) = streaming()
+        await("the dash's own state") { fake.received.isNotEmpty() }
+        exit(s, fake) // no guidance at the exit: it used to wait for the first one, for ever
+        s.disconnect()
+        val back = nextLink(s)
+        s.sendRtp(rtp())
+        await("05 56 55, the navigation's start and the video, with no guidance at all") {
+            projecting(back) >= 1 && back.received.any { it.type == 0x06 && it.sub == 0x80 && value(it) == 0x0B } && back.rtpBytesReceived.get() > 0
+        }
+        assertEquals("no guidance came", null, s.navNow)
+        assertFalse(s.projectionPaused)
+    }
+
+    @Test
+    fun `the dash's own 0B after the exit opens the projection again, as a new guidance does, and with nothing stopped it does nothing`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        // Nothing stopped: the button is only a line in the log.
+        val before = bringsBack(fake)
+        fake.pressButton(0x0B)
+        Thread.sleep(600)
+        assertFalse(s.projectionPaused)
+        assertTrue("nothing was reopened: ${pauses.toList()}", pauses.isEmpty())
+        assertFalse(logged().any { it.contains("rider's exit released") })
+        assertTrue(bringsBack(fake) >= before) // the periodic card goes on, as ever
+        exit(s, fake)
+        val flags = projecting(fake)
+        val cards = navOn(fake)
+        val mark = fake.received.size
+        fake.pressButton(0x0B)
+        await("the flag and the card again") { projecting(fake) > flags && navOn(fake) > cards }
+        val after = fake.received.drop(mark)
+        val flag = after.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
+        val card = after.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
+        assertTrue("05 56 55 before the card: $flag, $card", flag in 0 until card)
+        assertFalse(s.projectionPaused)
+        assertEquals("the video stopped at the exit and opens again as a new stream", listOf(true, false), pauses.toList())
+        s.sendRtp(rtp())
+        await("the video goes again") { fake.rtpBytesReceived.get() > 0 }
+        assertTrue(logged().any { it.contains("rider's exit released: the dash asked to open the navigation") })
+        // A second 0B does nothing more.
+        val again = pauses.size
+        fake.pressButton(0x0B)
+        Thread.sleep(400)
+        assertEquals(again, pauses.size)
+    }
+
+    @Test
+    fun `the ride of 29-11, the exit, three links that drop, the dash off for minutes, ends with the navigation and the video on the first link`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the route card") { navOn(fake) >= 2 }
+        exit(s, fake)
+        // Three links, each one gone a moment after it came (the dash dropping them), then the dash off: nothing of the exit is left on any of them.
+        var link: FakeDashPeer = fake
+        repeat(3) {
+            s.disconnect()
+            link = nextLink(s)
+            await("the navigation on link ${it + 1}") { navOn(link) >= 1 && projecting(link) >= 1 }
+            assertFalse("link ${it + 1} is not held", s.projectionPaused)
+            Thread.sleep(150)
+        }
+        s.disconnect() // the dash is switched off: no link for a long while
+        assertFalse(s.projectionPaused)
+        val first = nextLink(s) // it comes back
+        guide(s)
+        s.sendRtp(rtp())
+        await("the navigation and the video on the first link after the dash was off") { navOn(first) >= 1 && projecting(first) >= 1 && first.rtpBytesReceived.get() > 0 }
+        assertFalse(s.projectionPaused)
+        assertEquals("the video was told to stop once, at the exit, and never kept stopped by a later link", listOf(true), pauses.toList())
     }
 
     @Test

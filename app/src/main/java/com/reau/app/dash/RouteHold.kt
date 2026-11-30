@@ -6,7 +6,11 @@ package com.reau.app.dash
  * resent 5 ms after the answer kept the dash in the navigation). The rest of what goes to the dash (the status, the music and the call cards,
  * the video) is not touched.
  *
- * It ends when a NEW guidance starts. If the exit came with Android Auto's guidance active, that guidance goes on after the dash's own exit (REau tells
+ * It belongs to ONE link (the owner's decision of 29/11/2026, after the hold outlived 15 links and the dash's power cycle and kept the picture away for 17 minutes): the
+ * end of the link calls [reset], so the next link starts with nothing held. On the link it ends when a NEW guidance starts, or when the rider presses the debug build's
+ * recovery button ([release]).
+ *
+ * The guidance rule: it ends when a NEW guidance starts. If the exit came with Android Auto's guidance active, that guidance goes on after the dash's own exit (REau tells
  * it nothing), so a guidance that never went inactive is the old one: the hold ends when it was inactive for at least [newGuidanceAfterMs] and then is
  * active again. A recalculation reaches REau as an inactive status for 1 to 7 s between two active ones ([com.reau.app.aa.NavGuidance.INACTIVE_BY_STATUS]),
  * which is no new guidance: [newGuidanceAfterMs] is longer than that. If the exit came with NO guidance active, there is no old guidance to tell from a
@@ -93,6 +97,15 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
             endsOnActive = false
         }
         fresh
+    }
+
+    /** Ends the hold now (the recovery button's, [PanelRecovery]); true when one was on. What the hold knows of the guidance stays. */
+    fun release(): Boolean = synchronized(lock) {
+        val was = held
+        held = false
+        endsOnActive = false
+        inactiveSinceMs = null
+        was
     }
 
     /** The end of the link: the next one starts with nothing held (what Android Auto's guidance is stays as it is: [inactive] says it ended). */

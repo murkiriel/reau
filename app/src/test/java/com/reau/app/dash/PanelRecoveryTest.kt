@@ -21,6 +21,7 @@ class PanelRecoveryTest {
     private val lines = mutableListOf<String>()
     private var navigating = true
     private var ready = true
+    private var exitHeld = false
     private var failAt: String? = null
 
     private fun event(what: String) {
@@ -34,6 +35,10 @@ class PanelRecoveryTest {
             return true
         }
         override fun ready() = ready
+        override fun releaseExit(): Boolean {
+            if (exitHeld) event("release exit")
+            return exitHeld.also { exitHeld = false }
+        }
         override fun navigating() = navigating
         override fun videoState() = "profile B, 2.0 fps, 190 kbps over the last 10 s, last keyframes 11200/9800/12100 B"
         override fun wallClock() = "14:23:05"
@@ -250,7 +255,51 @@ class PanelRecoveryTest {
         ready = false
         assertEquals(Outcome.NOT_READY, press())
         assertTrue(events.isEmpty())
-        assertTrue(lines.single(), lines.single().startsWith("picture recovery at 14:23:05: not run"))
+        assertTrue(lines.single(), lines.single().startsWith("picture recovery at 14:23:05: not run, the dash is not receiving"))
+    }
+
+    @Test
+    fun `with the rider's exit holding the projection the press ends the hold, asks the question, and runs no off and on sequence`() {
+        exitHeld = true
+        val r = recovery()
+        assertEquals(Outcome.DONE, press(r))
+        assertEquals("the exit's release, the question; no 05 56=AA, no waits, no video touched", listOf("t=0 release exit", "t=0 ask"), events)
+        assertTrue(lines.single(), lines.single().startsWith("picture recovery at 14:23:05: the rider's exit held the projection; released"))
+        // The next press is the normal sequence (nothing is held any more), and being within a minute of the last it closes that one as "not returned".
+        events.clear(); lines.clear()
+        now += 10_000
+        assertEquals(Outcome.DONE, press(r))
+        assertTrue(lines.first(), lines.first().contains("result=not returned (pressed again within 60 s)"))
+        assertTrue(events.toString(), events.any { it.endsWith("pause video") })
+    }
+
+    @Test
+    fun `two presses that each end the rider's exit close the question of the first as not returned`() {
+        val r = recovery()
+        exitHeld = true
+        press(r)
+        lines.clear(); events.clear()
+        now += 10_000
+        exitHeld = true
+        assertEquals(Outcome.DONE, press(r))
+        assertTrue(lines.toString(), lines.first().contains("result=not returned (pressed again within 60 s)"))
+        assertEquals(listOf("t=10000 release exit", "t=10000 dismiss question", "t=10000 ask"), events)
+    }
+
+    @Test
+    fun `with the rider's exit holding the projection the press is not refused even when the dash is not ready`() {
+        exitHeld = true
+        ready = false
+        assertEquals(Outcome.DONE, press())
+        assertFalse(lines.single().contains("not run"))
+    }
+
+    @Test
+    fun `in a release the press touches nothing, not even the rider's exit`() {
+        exitHeld = true
+        assertEquals(Outcome.UNAVAILABLE, runBlocking { recovery(debugBuild = false).press() })
+        assertTrue(events.isEmpty())
+        assertTrue(exitHeld)
     }
 
     @Test
@@ -284,6 +333,7 @@ class PanelRecoveryTest {
         val untouchable = object : PanelRecovery.Io {
             private fun no(): Nothing = throw AssertionError("a release touched the dash")
             override fun ready() = no()
+            override fun releaseExit() = no()
             override fun navigating() = no()
             override fun videoState() = no()
             override fun wallClock() = no()

@@ -984,6 +984,7 @@ internal class LiveSides(
     private inner class RecoveryIo : com.reau.app.dash.PanelRecovery.Io {
         // Not while the dash shows its analog screen with the video held: the tool would start a stream the dash does not show.
         override fun ready() = session.recoveryReady() && !analogHold.holding
+        override fun releaseExit() = session.recoveryReleaseExit()
         override fun navigating() = session.recoveryNavigating()
         override fun videoState() = loops.loop?.videoState() ?: "no video loop running"
         override fun wallClock(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())

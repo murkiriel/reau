@@ -157,6 +157,28 @@ class RouteHoldTest {
     }
 
     @Test
+    fun `the release ends the hold at once and says whether one was on`() {
+        assertFalse("nothing held, nothing released", hold.release())
+        exitGuiding()
+        assertFalse(card())
+        assertTrue(hold.release())
+        assertFalse(hold.isHeld)
+        assertTrue(card())
+        assertFalse("it ends once", hold.release())
+        assertFalse("the guidance Android Auto goes on with is no new one", hold.active(1_000))
+    }
+
+    @Test
+    fun `the release of an exit made with no guidance leaves nothing waiting for the first guidance`() {
+        hold.hold { true }
+        assertTrue(hold.release())
+        assertFalse(hold.active(1_000))
+        hold.hold { true }
+        assertFalse("a second exit with the guidance active waits for ten seconds again", hold.active(2_000))
+        assertTrue(hold.isHeld)
+    }
+
+    @Test
     fun `the recovery of the picture holds the card from its projection off to its projection on, and ends by itself`() {
         assertFalse(hold.isRecovering)
         assertTrue(hold.recoveryBegin { sent += "projection off"; true })

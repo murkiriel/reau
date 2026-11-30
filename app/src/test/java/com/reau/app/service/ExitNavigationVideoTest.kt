@@ -9,7 +9,7 @@ import org.junit.Test
 
 /**
  * The video's side of the rider's exit from the navigation on the dash (28/11/2026): the loop is stopped and its encoder let go (not left running with its output
- * thrown away), a link that comes up with the projection stopped gets no loop, and a new guidance starts a NEW loop, which is a new stream: a keyframe first. What
+ * thrown away), the next link gets its loop as any link does (the stop ended with the link it was said on, 29/11/2026), and a new guidance starts a NEW loop, which is a new stream: a keyframe first. What
  * goes on the wire is DashSessionExitNavigationTest's; here, who stops and starts the loop.
  */
 class ExitNavigationVideoTest {

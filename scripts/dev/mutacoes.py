@@ -6496,8 +6496,6 @@ MUTATIONS += [
     ("Sair da navegação 27/11: o envio que falhou não deixa a retenção ligada", MAIN + "dash/RouteHold.kt",
      "        held = true\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()", "        held = false\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()",
      ["RouteHoldTest", "DashSessionExitNavigationTest"]),
-    ("Sair da navegação 27/11: o disconnect sem parada deixa a guiagem antiga na retenção", MAIN + "dash/DashSession.kt",
-     "            routeHold.inactive(MonotonicClock.nowMs()) // no guidance any more", "            // no guidance any more", ["DashSessionExitNavigationTest"]),
 ]
 
 
@@ -6971,12 +6969,6 @@ MUTATIONS += [
      "        runCatching { onProjectionPaused?.invoke(false) }\n", "", ["DashSessionExitNavigationTest"]),
     ("etapa4/A6 Sair da navegação: a guiagem nova não reafirma o 05 56 55", MAIN + "dash/DashSession.kt",
      "                change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag) }\n                sendLiveCard(sock)\n", "                sendLiveCard(sock)\n", ["DashSessionExitNavigationTest"]),
-    ("etapa4/A8 Sair da navegação: o enlace novo entra na navegação mesmo com a projeção parada", MAIN + "dash/DashSession.kt",
-     "        if (routeHold.isHeld) {\n            linkEnteredPaused = true\n", "        if (false) {\n            linkEnteredPaused = true\n", ["DashSessionExitNavigationTest"]),
-    ("etapa4/A9 Sair da navegação: o fim do enlace solta a parada", MAIN + "dash/DashSession.kt",
-     "        if (!routeHold.isHeld) {\n            routeHold.reset()\n", "        if (true) {\n            routeHold.reset()\n", ["DashSessionExitNavigationTest"]),
-    ("etapa4/A11 Sair da navegação: a guiagem nova num enlace que subiu parado não faz a entrada na navegação", MAIN + "dash/DashSession.kt",
-     "            if (enter) scope.launch(Dispatchers.IO) { runCatching { enterNavMode(sock) } }\n", "", ["DashSessionExitNavigationTest"]),
     ("etapa4/A12 Sair da navegação: a queda do enlace com a projeção parada conta como tempo sem imagem", MAIN + "dash/ImageGap.kt",
      "private val stoppedOnPurpose: Boolean get() = paused || analog", "private val stoppedOnPurpose: Boolean get() = analog", ["DashSessionExitNavigationTest"]),
     ("etapa4/A13 Sair da navegação: a projeção nova herda a parada no relógio da imagem", MAIN + "dash/ImageGap.kt",
@@ -7496,7 +7488,7 @@ MUTATIONS += [
     ("itens042/2r Recuperar imagem: o aperto seguinte não tira a pergunta anterior", MAIN + "dash/PanelRecovery.kt",
      '        io.dismissQuestion()\n        val again', '        val again', ["PanelRecoveryTest"]),
     ("itens042/2s Recuperar imagem: roda com o painel sem receber", MAIN + "dash/PanelRecovery.kt",
-     '        if (!io.ready()) {', '        if (false) {', ["PanelRecoveryTest"]),
+     '            !io.ready() -> {', '            false -> {', ["PanelRecoveryTest"]),
     ("itens042/2t Recuperar imagem: a linha não diz o estado do vídeo antes", MAIN + "dash/PanelRecovery.kt",
      'video before: $before; steps:', 'video before: ?; steps:', ["PanelRecoveryTest"]),
     ("itens042/2u Recuperar imagem: depois de uma sequência o botão fica preso", MAIN + "dash/PanelRecovery.kt",
@@ -7513,8 +7505,6 @@ MUTATIONS += [
      '        routeHold.recoveryEnd()\n        val sock = socket ?: return false\n        change.forget(SendOnChange.PROJECTION)\n', '        routeHold.recoveryEnd()\n        val sock = socket ?: return false\n', ["DashSessionRecoveryTest"]),
     ("itens042/2A Recuperar imagem: o cartão de rota não esquece o que o painel já tinha", MAIN + "dash/DashSession.kt",
      '        change.forget(SendOnChange.ROUTE_CARD)\n        val card = entryRouteCard(projectionOn = true)', '        val card = entryRouteCard(projectionOn = true)', ["DashSessionRecoveryTest"]),
-    ("itens042/2B Recuperar imagem: a recuperação roda por cima da saída da navegação", MAIN + "dash/DashSession.kt",
-     '_state.value == DashState.STREAMING && !routeHold.isHeld', '_state.value == DashState.STREAMING', ["DashSessionRecoveryTest"]),
     ("itens042/2C Recuperar imagem: o cartão de rota sai com o modelo e não com a manobra viva", MAIN + "dash/DashSession.kt",
      '        val card = entryRouteCard(projectionOn = true)\n        var wired = false\n        change.attempt(SendOnChange.ROUTE_CARD, card)', '        val card = DashCommands.routeCard(destinationName, true)\n        var wired = false\n        change.attempt(SendOnChange.ROUTE_CARD, card)', ["DashSessionRecoveryTest"]),
     ("itens042/2D Recuperar imagem: a espera não segura o cartão periódico", MAIN + "dash/RouteHold.kt",
@@ -7816,6 +7806,47 @@ MUTATIONS += [
      "runCatching { ringAfterPanelScreen(ringBefore) }\n                        change.screen?.let { onPanelScreen?.invoke(it) }", "change.screen?.let { onPanelScreen?.invoke(it) }\n                        runCatching { ringAfterPanelScreen(ringBefore) }", ["DashSessionAnalogRingTest"]),
     ("Anel analógico/DashSession: a conexão nova não zera a tela do painel", MAIN + "dash/DashSession.kt",
      "        panelScreen.reset()\n", "", ["DashSessionAnalogRingTest", "DashSessionPanelScreenTest"]),
+]
+
+# 0.4.1, decisão do dono de 29/11: o "Sair da navegação" é só da tela; a parada vale para o enlace em que foi dita, e o Recuperar imagem a solta.
+MUTATIONS += [
+    ("sair29/A1 Sair da navegação: o disconnect não solta a parada do enlace que acabou", MAIN + "dash/DashSession.kt",
+     "        val wasHeld = routeHold.isHeld\n        routeHold.reset()\n", "        val wasHeld = routeHold.isHeld\n", ["DashSessionExitNavigationTest"]),
+    ("sair29/A2 Sair da navegação: o disconnect de uma parada deixa o tempo parado como \"sem imagem a pedido\"", MAIN + "dash/DashSession.kt",
+     "        if (wasHeld) ImageGap.clock.pausedByRider(false) else routeHold.inactive(MonotonicClock.nowMs())", "        if (wasHeld) Unit else routeHold.inactive(MonotonicClock.nowMs())", ["DashSessionExitNavigationTest"]),
+    ("sair29/A3 Sair da navegação: o disconnect sem parada deixa a guiagem antiga na retenção", MAIN + "dash/DashSession.kt",
+     "        if (wasHeld) ImageGap.clock.pausedByRider(false) else routeHold.inactive(MonotonicClock.nowMs())", "        if (wasHeld) ImageGap.clock.pausedByRider(false)", ["DashSessionExitNavigationTest"]),
+    ("sair29/B1 Recuperar imagem: a parada do Sair volta a recusar o botão", MAIN + "dash/DashSession.kt",
+     "    internal fun recoveryReady(): Boolean = socket != null && _state.value == DashState.STREAMING\n", "    internal fun recoveryReady(): Boolean = socket != null && _state.value == DashState.STREAMING && !routeHold.isHeld\n", ["DashSessionRecoveryTest"]),
+    ("sair29/B2 Recuperar imagem: o botão não solta a parada do Sair", MAIN + "dash/DashSession.kt",
+     "    internal fun recoveryReleaseExit(): Boolean {\n        if (!routeHold.release()) return false\n", "    internal fun recoveryReleaseExit(): Boolean {\n        if (!routeHold.isHeld) return false\n", ["DashSessionRecoveryTest"]),
+    ("sair29/B3 Recuperar imagem: o botão solta a parada mas não reabre a projeção", MAIN + "dash/DashSession.kt",
+     "        reopenProjection(RECOVERY_RELEASED_LINE)\n        return true", "        return true", ["DashSessionRecoveryTest"]),
+    ("sair29/B4 Recuperar imagem: o botão reabre sem dizer a linha do registro", MAIN + "dash/DashSession.kt",
+     "        reopenProjection(RECOVERY_RELEASED_LINE)", "        reopenProjection()", ["DashSessionRecoveryTest"]),
+    ("sair29/B5 Recuperar imagem: a ferramenta não pergunta pela parada do Sair", MAIN + "dash/PanelRecovery.kt",
+     "        if (!io.releaseExit()) return false\n", "        if (true || !io.releaseExit()) return false\n", ["PanelRecoveryTest"]),
+    ("sair29/B6 Recuperar imagem: depois de soltar a parada a pergunta \"A imagem voltou?\" não vem", MAIN + "dash/PanelRecovery.kt",
+     "        synchronized(lock) { pending = Pending(pressedAtMs, wall) }\n        io.ask()\n        return true\n", "        synchronized(lock) { pending = Pending(pressedAtMs, wall) }\n        return true\n", ["PanelRecoveryTest"]),
+    ("sair29/B7 Recuperar imagem: a soltura da parada roda numa release", MAIN + "dash/PanelRecovery.kt",
+     "        if (!debugBuild) return Outcome.UNAVAILABLE\n", "", ["PanelRecoveryTest"]),
+    ("sair29/B8 Recuperar imagem: a soltura não fecha a pergunta da vez anterior", MAIN + "dash/PanelRecovery.kt",
+     "        if (!io.releaseExit()) return false\n        settleBefore(pressedAtMs)\n", "        if (!io.releaseExit()) return false\n", ["PanelRecoveryTest"]),
+    ("sair29/C1 RouteHold: o release não solta a parada", MAIN + "dash/RouteHold.kt",
+     "        val was = held\n        held = false\n", "        val was = held\n", ["RouteHoldTest"]),
+    ("sair29/C2 RouteHold: o release diz que soltou mesmo sem parada", MAIN + "dash/RouteHold.kt",
+     "        inactiveSinceMs = null\n        was\n", "        inactiveSinceMs = null\n        true\n", ["RouteHoldTest"]),
+]
+
+MUTATIONS += [
+    ("sair29/D1 Sair da navegação: o 0B do painel não é tratado como pedido de abrir a navegação", MAIN + "dash/DashSession.kt",
+     "                if ((btn.toInt() and 0xFF) == DASH_OPENS_NAVIGATION) dashAsksForNavigation()\n", "", ["DashSessionExitNavigationTest"]),
+    ("sair29/D2 Sair da navegação: o 0B do painel não solta a parada", MAIN + "dash/DashSession.kt",
+     "    internal fun dashAsksForNavigation(): Boolean {\n        if (!routeHold.release()) return false\n", "    internal fun dashAsksForNavigation(): Boolean {\n        if (!routeHold.isHeld) return false\n", ["DashSessionExitNavigationTest"]),
+    ("sair29/D3 Sair da navegação: o 0B do painel solta a parada mas não reabre a projeção", MAIN + "dash/DashSession.kt",
+     "        reopenProjection(DASH_OPENED_LINE)\n        return true", "        return true", ["DashSessionExitNavigationTest"]),
+    ("sair29/D4 Sair da navegação: o 0B do painel reabre mesmo sem parada", MAIN + "dash/DashSession.kt",
+     "        if (!routeHold.release()) return false\n        reopenProjection(DASH_OPENED_LINE)", "        routeHold.release()\n        reopenProjection(DASH_OPENED_LINE)", ["DashSessionExitNavigationTest"]),
 ]
 
 

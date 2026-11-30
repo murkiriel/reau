@@ -123,7 +123,7 @@ class DashSessionRecoveryTest {
     }
 
     @Test
-    fun `with no navigation the session says so, and with no link or with the rider's exit it is not ready`() {
+    fun `with no navigation the session says so, and with no link it is not ready, and the rider's exit does not refuse it`() {
         val (s, fake) = streaming()
         assertFalse("no guidance", s.recoveryNavigating())
         assertTrue(s.recoveryReady())
@@ -131,14 +131,41 @@ class DashSessionRecoveryTest {
         await("the card") { latchOn(fake) >= 2 }
         fake.pressButton(0x12)
         await("the rider's exit holds the projection") { s.projectionPaused }
-        assertFalse("the rider's exit is the projection already off", s.recoveryReady())
-        assertFalse("and the recovery's projection off does not run over it", s.recoveryProjectionOff())
+        assertTrue("the rider's exit no longer refuses the recovery", s.recoveryReady())
+        assertFalse("but its projection off does not run over a held projection", s.recoveryProjectionOff())
         val fresh = DashSession(scope)
         assertFalse("no link", fresh.recoveryReady())
         assertFalse(fresh.recoveryProjectionOff())
         assertFalse(fresh.recoveryProjectionOn())
         assertFalse(fresh.recoveryNavigationOn())
         assertFalse(fresh.recoveryRouteCard())
+    }
+
+    @Test
+    fun `the recovery after the rider's exit ends the hold and brings the flag, the card and the packet back, with the line in the log`() {
+        val logFile = java.nio.file.Files.createTempFile("recovery-release", ".log").toFile()
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        try {
+            val (s, fake) = streaming()
+            guide(s)
+            await("the flag and the card") { flagOn(fake) >= 2 && latchOn(fake) >= 2 }
+            assertFalse("nothing held: the normal sequence runs", s.recoveryReleaseExit())
+            val told = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
+            s.onProjectionPaused = { told += it }
+            fake.pressButton(0x12)
+            await("the rider's exit holds the projection") { s.projectionPaused }
+            val back = bringsBack(fake)
+            assertTrue(s.recoveryReleaseExit())
+            assertFalse(s.projectionPaused)
+            await("the flag, the card and the packet again") { bringsBack(fake) >= back + 3 }
+            assertEquals("the video was told to stop at the exit and to open again, as a new stream, at the release", listOf(true, false), told.toList())
+            assertFalse("it ends once", s.recoveryReleaseExit())
+            com.reau.app.data.RideDiagnostics.logAndWait("end", "marker", timeoutMs = 10_000)
+            assertTrue(logFile.readLines().any { it.contains("rider's exit released: recovery button") })
+        } finally {
+            com.reau.app.data.RideDiagnostics.testOnlyReset()
+            logFile.delete()
+        }
     }
 
     @Test

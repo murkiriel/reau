@@ -20,6 +20,9 @@ import java.util.concurrent.atomic.AtomicBoolean
  * the video in the seconds before, the steps), and the rider is asked afterwards, in a notification, whether the picture came back; the answer goes to the log as
  * "returned", "not returned" or "no answer". A second press within [REPEAT_WINDOW_MS] of the last one counts as "not returned" for it.
  *
+ * With the rider's exit from the navigation holding the projection on this link ([RouteHold]), the press ends that hold instead and the projection opens again: the same end
+ * a new guidance would make, and the logged line says it ("rider's exit released: recovery button").
+ *
  * While a sequence runs a press does nothing. Time, waiting and the dash are passed in ([Io], [wait], [nowMs]), so a JVM test runs it with no real second spent.
  */
 internal class PanelRecovery(
@@ -33,8 +36,14 @@ internal class PanelRecovery(
     /** The dash, the video and the rider, as the sequence needs them. */
     @Suppress("TooManyFunctions") // one small question or command each; the test's fakes implement them one by one
     interface Io {
-        /** The dash is receiving and the rider's exit does not hold the projection. */
+        /** The dash is receiving. */
         fun ready(): Boolean
+
+        /**
+         * The rider's exit from the navigation holds the projection on this link: it ends and the projection opens again (the flag, the cards, the video as a new stream).
+         * False when nothing was held (the sequence below runs instead).
+         */
+        fun releaseExit(): Boolean
 
         /** Android Auto's navigation is on the dash now. */
         fun navigating(): Boolean
@@ -96,14 +105,23 @@ internal class PanelRecovery(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught") // whatever a step throws must not leave the video stopped or the cards held: the cleanup is in the finally
     private suspend fun sequence(): Outcome {
         val pressedAtMs = nowMs()
         val wall = io.wallClock()
-        if (!io.ready()) {
-            log("picture recovery at $wall: not run, the dash is not receiving or the rider left the navigation on it")
-            return Outcome.NOT_READY
+        // The rider's exit holds the projection (a ride of 29/11/2026: the button refused and the picture stayed away): the button ends the hold and opens the projection again,
+        // which is the recovery itself (it brings the flag, the card and a new stream with a keyframe first); the off and on sequence would only repeat it.
+        return when {
+            releasedExit(pressedAtMs, wall) -> Outcome.DONE
+            !io.ready() -> {
+                log("picture recovery at $wall: not run, the dash is not receiving")
+                Outcome.NOT_READY
+            }
+            else -> offAndOn(pressedAtMs, wall)
         }
+    }
+
+    @Suppress("TooGenericExceptionCaught") // whatever a step throws must not leave the video stopped or the cards held: the cleanup is in the finally
+    private suspend fun offAndOn(pressedAtMs: Long, wall: String): Outcome {
         settleBefore(pressedAtMs)
         val before = io.videoState()
         val navigating = io.navigating()
@@ -139,6 +157,16 @@ internal class PanelRecovery(
         synchronized(lock) { pending = Pending(pressedAtMs, wall) }
         io.ask()
         return Outcome.DONE
+    }
+
+    /** The press ended the rider's exit's hold: the line, the pending question and the question itself, as a sequence's end does. False when nothing was held. */
+    private fun releasedExit(pressedAtMs: Long, wall: String): Boolean {
+        if (!io.releaseExit()) return false
+        settleBefore(pressedAtMs)
+        log("picture recovery at $wall: the rider's exit held the projection; released, the projection opens again (no off and on sequence)")
+        synchronized(lock) { pending = Pending(pressedAtMs, wall) }
+        io.ask()
+        return true
     }
 
     private fun step(name: String, sent: Boolean) = if (sent) "$name sent" else "$name NOT SENT"
