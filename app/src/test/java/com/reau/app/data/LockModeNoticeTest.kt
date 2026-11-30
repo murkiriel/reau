@@ -106,7 +106,7 @@ class LockModeNoticeTest {
             }
         }
         // One at a time: every combination of the facts gives one kind or none.
-        assertEquals(3, Kind.entries.size)
+        assertEquals(4, Kind.entries.size)
     }
 
     // -- the behaviour, as the rider lives it ------------------------------------------------------------------------------------------------
@@ -279,6 +279,7 @@ class LockModeNoticeTest {
         for (reason in listOf(1, 4, 5, 6, 7, 8, 15, 16)) assertFalse("reason $reason", turnsOn(exit(reason = reason)))
         assertFalse("the rider took the app off the recent apps", turnsOn(exit(description = "remove task")))
         assertFalse(turnsOn(exit(description = "SwipeUpClean")))
+        assertFalse("the Xiaomi's cleaning of the recent apps", turnsOn(exit(description = "OneKeyClean")))
         assertFalse("three days and a second old", turnsOn(exit(at = now - SystemClosedRide.MAX_AGE_MS - 1_000)))
     }
 
@@ -412,5 +413,124 @@ class LockModeNoticeTest {
         assertTrue("the lock was really entered first", enter.indexOf("active = true") in 0 until enter.indexOf("LockModeNotice.lockUsed("))
         val look = File(main + "ui/LockModeNoticeLook.kt").readText()
         assertTrue(look, "if (listed) listOf(R.string.lock_notice_how_listed, R.string.lock_notice_brand) else listOf(R.string.lock_notice_how)" in look)
+    }
+
+    // -- the notice of the cleaning of the recent apps (30/11/2026) ------------------------------------------------------------------------
+
+    /** The Xiaomi's cleaning of the recent apps of 29/11/2026: reason 13, a foreground service, "OneKeyClean". */
+    private fun cleaning(at: Long = died, description: String? = "OneKeyClean", importance: Int = 125, reason: Int = 13) = exit(reason, importance, description, at = at)
+
+    private fun Phone.look(exits: List<PastExit>, at: Long = now) = LockModeNotice.cleaned(book, exits, at)
+
+    @Test
+    fun `the cleaning of the recent apps is told at the next opening, once, and not again without a new one`() {
+        val phone = Phone(listed = true)
+        assertTrue("the exit history is read when the process begins", phone.look(listOf(cleaning())))
+        assertEquals(Kind.CLEANED, LockModeNotice.pending.value)
+        phone.open()
+        assertEquals("the cleaning comes before the others", Kind.CLEANED, phone.answer())
+        assertNull(LockModeNotice.pending.value)
+        // The same exit read at every opening and every projection start: nothing more.
+        assertFalse(phone.look(listOf(cleaning())))
+        phone.open()
+        assertNull(LockModeNotice.pending.value)
+        assertFalse(phone.book.cleanedPending())
+        // A new cleaning is a new occurrence.
+        assertTrue(phone.look(listOf(cleaning(), cleaning(at = died + 10_000)), at = now + 20_000))
+        phone.open()
+        assertEquals(Kind.CLEANED, phone.answer())
+    }
+
+    @Test
+    fun `the notice of the cleaning is kept until it is answered, and comes at the opening that follows a process that never showed it`() {
+        val phone = Phone(listed = false, lockMode = false)
+        phone.look(listOf(cleaning()))
+        phone.open() // a new process: the one that read the exit ended before the screen showed it
+        assertEquals(Kind.CLEANED, LockModeNotice.pending.value)
+        assertEquals("a phone outside the list, with the mode off: no other notice came first", 0, phone.book.suggestions())
+        phone.answer()
+        phone.open()
+        assertNull(LockModeNotice.pending.value)
+    }
+
+    @Test
+    fun `the other words of the rider (remove task, swipeupclean) are told the same way, on any phone`() {
+        for (words in listOf("[REMOVE TASK] remove task", "SwipeUpClean", "onekeyclean")) {
+            for (listed in listOf(true, false)) {
+                val phone = Phone(listed)
+                LockModeNotice.testOnlyReset()
+                assertTrue("$words/$listed", phone.look(listOf(cleaning(description = words, reason = 10))))
+                assertEquals("$words/$listed", Kind.CLEANED, LockModeNotice.pending.value)
+            }
+        }
+    }
+
+    @Test
+    fun `a death that is the system's, or an app only cached, or an old exit, tells nothing of the cleaning`() {
+        val phone = Phone(listed = true)
+        assertFalse("reason 13 with no words of the rider's: the system's, as it was", phone.look(listOf(cleaning(description = "o-kill"))))
+        assertFalse(phone.look(listOf(cleaning(description = null, at = died + 1))))
+        assertFalse("cached: nothing was projecting", phone.look(listOf(cleaning(importance = 400, at = died + 2))))
+        assertFalse("three days and a second old", phone.look(listOf(cleaning(at = now - SystemClosedRide.MAX_AGE_MS - 1_000))))
+        assertNull(LockModeNotice.pending.value)
+        assertFalse(phone.book.cleanedPending())
+    }
+
+    @Test
+    fun `the cleaning does not turn the lock mode on, and the exit is not the system's for the lock mode's own look`() {
+        assertFalse(turnsOn(cleaning()))
+    }
+
+    @Test
+    fun `one notice at a time, the one of the automatic turning on first and the cleaning next, before how it works and the suggestion`() {
+        val automatic = facts(listed = true, lockMode = true, autoOnPending = true, panelReady = true).copy(cleanedPending = true)
+        assertEquals(Kind.AUTO_ON, LockModeNotice.pick(automatic))
+        for (listed in listOf(true, false)) for (lockMode in listOf(true, false)) for (panelReady in listOf(true, false)) {
+            assertEquals(Kind.CLEANED, LockModeNotice.pick(facts(listed, lockMode, panelReady = panelReady).copy(cleanedPending = true)))
+        }
+        assertNull(LockModeNotice.pick(facts(listed = false, lockMode = false)))
+    }
+
+    @Test
+    fun `a notice already up is not replaced by the cleaning, which waits for the next opening`() {
+        val phone = Phone(listed = true, lockMode = false)
+        phone.open()
+        assertEquals(Kind.SUGGEST, LockModeNotice.pending.value)
+        assertTrue(phone.look(listOf(cleaning())))
+        assertEquals("the suggestion stays", Kind.SUGGEST, LockModeNotice.pending.value)
+        assertTrue(phone.book.cleanedPending())
+        phone.answer()
+        phone.open()
+        assertEquals("at the next opening", Kind.CLEANED, LockModeNotice.pending.value)
+    }
+
+    @Test
+    fun `the automatic turning on in front of the cleaning, both waiting, shows the first and then the other at the next opening`() {
+        val phone = Phone(listed = true)
+        phone.book.autoOnAt(died)
+        phone.look(listOf(cleaning(at = died + 500)))
+        phone.open()
+        assertEquals(Kind.AUTO_ON, phone.answer())
+        phone.open()
+        assertEquals(Kind.CLEANED, phone.answer())
+    }
+
+    @Test
+    fun `answering the cleaning does not count as how the lock mode works`() {
+        val phone = Phone(listed = true)
+        phone.look(listOf(cleaning()))
+        phone.open()
+        phone.answer()
+        assertFalse(phone.book.howShown())
+        assertEquals(0, phone.book.howCount())
+    }
+
+    @Test
+    fun `the rule reads the exit history at the same two moments as the system's notice, and the buttons lead to the steps`() {
+        val history = File("src/main/java/com/reau/app/data/ExitHistory.kt").readText()
+        assertTrue(history, "runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis()) }" in history)
+        val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        // "Ver os passos" is the STEPS action of the one dialog, which opens the page "Manter o REau vivo" for every kind.
+        assertTrue(activity, "if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()" in activity)
     }
 }

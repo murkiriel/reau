@@ -213,7 +213,8 @@ class LockScreenOfficialTest {
 
     @Test
     fun `every kind of the notice says how the mode works, and a phone of the list is pointed to the maker's steps`() {
-        for (kind in Kind.entries) {
+        // The notice of the cleaning of the recent apps is about something else (the padlock), and has its own test below.
+        for (kind in Kind.entries - Kind.CLEANED) {
             for (listed in listOf(true, false)) {
                 val texts = names(LockModeNoticeLook.texts(kind, listed).second)
                 // The one exception: "how it works" on a phone of the list, which has words of its own (the dash connected, what that maker's phones do).
@@ -227,7 +228,30 @@ class LockScreenOfficialTest {
         assertEquals(listOf("lock_notice_suggest", "lock_notice_how"), names(LockModeNoticeLook.texts(Kind.SUGGEST, false).second))
         // After a death: the system closed REau, so the mode was turned on, how it works now, and that it can be turned off in the settings.
         assertEquals(listOf("lock_notice_auto", "lock_notice_how", "lock_notice_auto_off"), names(LockModeNoticeLook.texts(Kind.AUTO_ON, false).second))
-        assertEquals(listOf("lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title"), names(Kind.entries.map { LockModeNoticeLook.texts(it, true).first }))
+        assertEquals(
+            listOf("lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title", "lock_notice_cleaned_title"),
+            names(Kind.entries.map { LockModeNoticeLook.texts(it, true).first }),
+        )
+    }
+
+    @Test
+    fun `the notice of the cleaning of the recent apps has its own words, the same on every phone, and Ver os passos before Entendi`() {
+        for (listed in listOf(true, false)) {
+            assertEquals(listOf("lock_notice_cleaned"), names(LockModeNoticeLook.texts(Kind.CLEANED, listed).second))
+            assertEquals("the steps are the point, on any phone", listOf(Action.STEPS, Action.OK), LockModeNoticeLook.buttons(Kind.CLEANED, listed))
+        }
+        assertEquals("O REau foi fechado pela limpeza de apps", string("values-pt", "lock_notice_cleaned_title"))
+        assertEquals(
+            "Limpar os apps recentes fecha o REau e derruba a projeção. Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.",
+            string("values-pt", "lock_notice_cleaned"),
+        )
+        assertEquals("Ver os passos", string("values-pt", "lock_notice_steps"))
+        assertEquals("Entendi", string("values-pt", "lock_notice_ok"))
+        // The padlock is said with the words of the page's own step, in each language, and the page the button leads to is the one of the steps.
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            assertTrue(folder, string(folder, "lock_notice_cleaned").endsWith(string(folder, "keepalive_step_lock").substringAfter(": ")))
+            assertTrue(folder, string(folder, "lock_notice_cleaned_title").isNotBlank())
+        }
     }
 
     @Test

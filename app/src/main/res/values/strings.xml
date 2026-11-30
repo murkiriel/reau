@@ -1066,6 +1066,8 @@
     <string name="lock_notice_steps">See the steps</string>
     <string name="lock_notice_turn_on">Turn on now</string>
     <string name="lock_notice_not_now">Not now</string>
+    <string name="lock_notice_cleaned_title">REau was closed by the app cleaner</string>
+    <string name="lock_notice_cleaned">Clearing the recent apps closes REau and drops the projection. Lock REau in the recent apps: open the recent apps, press and hold REau’s card and tap the padlock.</string>
     <string name="screen_keep_lock_projecting">Projecting to the dash</string>
     <string name="screen_keep_lock_swipe">Tap to unlock</string>
     <string name="screen_keep_lock_pause">Turn the screen off for this ride</string>

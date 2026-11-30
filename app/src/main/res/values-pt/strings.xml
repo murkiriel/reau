@@ -1055,6 +1055,8 @@
     <string name="lock_notice_steps">Ver os passos</string>
     <string name="lock_notice_turn_on">Ligar agora</string>
     <string name="lock_notice_not_now">Agora não</string>
+    <string name="lock_notice_cleaned_title">O REau foi fechado pela limpeza de apps</string>
+    <string name="lock_notice_cleaned">Limpar os apps recentes fecha o REau e derruba a projeção. Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.</string>
     <string name="screen_keep_lock_projecting">Projetando no painel</string>
     <string name="screen_keep_lock_swipe">Toque para desbloquear</string>
     <string name="screen_keep_lock_pause">Apagar a tela nesta viagem</string>

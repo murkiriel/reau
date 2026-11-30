@@ -10,9 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * The ONE notice of REau's lock mode (0.4.1, the owner's decisions of 28/11/2026), which takes the place of the notice of 0.4.0 for Xiaomi and realme phones: there
  * are never two. It says how the lock mode works (tap Lock, pocket the phone and ride; drag to leave) and, on the phones whose makers close an app with the screen
- * off (the list: [com.reau.app.ui.KeepAliveGuide.lockListed]), points to the maker's steps the app already has. Three cases ([Kind]), one at a time ([pick]):
+ * off (the list: [com.reau.app.ui.KeepAliveGuide.lockListed]), points to the maker's steps the app already has. Four cases ([Kind]), one at a time ([pick]):
  *
  * - [Kind.AUTO_ON], on any phone: the system closed REau during a projection with the screen off, so the lock mode was turned on by itself ([autoOn]); told once.
+ * - [Kind.CLEANED], on any phone, after [Kind.AUTO_ON] and before the others: the rider's own clearing of the recent apps ("OneKeyClean", "remove task", "swipeupclean")
+ *   ended REau during a projection ([cleaned], 30/11/2026); told once for each such exit, and it points to the padlock in the recent apps. It is not the system's
+ *   work, so it turns no lock mode on and says nothing of the system.
  * - [Kind.HOW]: how it works. On a phone of the list the mode comes on from the factory and this is shown only with the dash connected and ready and REau in front
  *   (the state that shows the "Lock the screen" button, [panelReady]), at most [MAX_HOW] times in all (a count kept on the phone, one per opening of the app at
  *   most, apart from the suggestion's), and never again once the rider used the lock ([lockUsed]) or turned the mode off. On any other phone it is shown once,
@@ -24,7 +27,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 @Suppress("TooManyFunctions") // the rules, what the screen reads, one entry per moment of the app, each over the kept book too (for the tests)
 object LockModeNotice {
-    enum class Kind { HOW, SUGGEST, AUTO_ON }
+    enum class Kind { HOW, SUGGEST, AUTO_ON, CLEANED }
 
     /** The most times the suggestion to turn the mode on is shown, in all. */
     const val MAX_SUGGESTIONS = 3
@@ -34,16 +37,18 @@ object LockModeNotice {
 
     /**
      * What [pick] reads: the phone is of the list, the switch as it is, and what the book keeps ([howCount] of "how it works", [suggestions], [autoOnPending],
-     * [lockUsed]: the rider went into the lock at least once). [panelReady]: REau is in front and the dash is connected and ready ([ScreenLock.buttonShown]).
+     * [lockUsed]: the rider went into the lock at least once, [cleanedPending]: the rider's clearing of the recent apps ended REau and the notice of it is not answered).
+     * [panelReady]: REau is in front and the dash is connected and ready ([ScreenLock.buttonShown]).
      */
     data class Facts(
         val listed: Boolean, val lockMode: Boolean, val howCount: Int, val suggestions: Int, val autoOnPending: Boolean,
-        val lockUsed: Boolean = false, val panelReady: Boolean = false,
+        val lockUsed: Boolean = false, val panelReady: Boolean = false, val cleanedPending: Boolean = false,
     )
 
     /** The notice to show now, or none. */
     fun pick(f: Facts): Kind? = when {
         f.autoOnPending -> Kind.AUTO_ON
+        f.cleanedPending -> Kind.CLEANED
         f.listed && f.lockMode && f.panelReady && !f.lockUsed && f.howCount < MAX_HOW -> Kind.HOW
         f.listed && !f.lockMode && f.suggestions < MAX_SUGGESTIONS -> Kind.SUGGEST
         else -> null
@@ -98,7 +103,9 @@ object LockModeNotice {
     internal fun opened(book: Book, listed: Boolean, lockMode: Boolean) {
         if (openedInThisProcess) return
         openedInThisProcess = true
-        val kind = pick(Facts(listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed())) ?: return
+        val kind = pick(
+            Facts(listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed(), cleanedPending = book.cleanedPending()),
+        ) ?: return
         if (kind == Kind.SUGGEST) {
             book.suggested()
             // A rider who had the mode off is told how it works by the suggestion itself, and is not told again once he turns it on.
@@ -121,7 +128,12 @@ object LockModeNotice {
     @Synchronized
     internal fun panelReady(book: Book, listed: Boolean, lockMode: Boolean) {
         if (shownInThisProcess || now.value != null) return
-        val kind = pick(Facts(listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed(), panelReady = true))
+        val kind = pick(
+            Facts(
+                listed, lockMode, book.howCount(), book.suggestions(), book.autoOnPending(), book.lockUsed(), panelReady = true,
+                cleanedPending = book.cleanedPending(),
+            ),
+        )
         if (kind != Kind.HOW) return
         book.howCounted()
         shownInThisProcess = true
@@ -144,6 +156,13 @@ object LockModeNotice {
     fun answered(context: Context, kind: Kind, turnOn: Boolean = false) = answered(Book.open(context), kind, turnOn)
 
     internal fun answered(book: Book, kind: Kind, turnOn: Boolean = false) {
+        // The notice of the cleaning says nothing of how the lock mode works: it only goes, and that occurrence is not told again.
+        if (kind == Kind.CLEANED) {
+            book.cleanedTold()
+            now.value = null
+            runCatching { RideDiagnostics.log("ui", "lock mode notice answered: cleaned") }
+            return
+        }
         if (kind != Kind.SUGGEST || turnOn) book.howWasShown()
         if (kind == Kind.AUTO_ON) book.autoOnTold()
         now.value = null
@@ -195,6 +214,34 @@ object LockModeNotice {
         now.value = Kind.AUTO_ON
         touched.value += 1
         runCatching { RideDiagnostics.log("ui", autoOnLine(exit.reason)) }
+        return true
+    }
+
+    /** The ride log's line when the rider's clearing of the recent apps ended a projection ([exit] is the one told). */
+    fun cleanedLine(exit: PastExit): String =
+        "the rider's clearing of the recent apps ended REau during the last projection " +
+            "(reason ${ExitReasons.reasonName(exit.reason)} (${exit.reason})): the rider is told"
+
+    /**
+     * Looks at the past [exits] (the exit history, read at every opening of the app and at every start of a projection): the newest one that
+     * [SystemClosedRide.clearedByRider] takes and that came after the last one looked at asks for the notice of the cleaning, kept until the rider answers it
+     * ([Kind.CLEANED]); another notice that is up is not replaced, the notice then comes at the next opening. Every exit seen is marked as looked at, so
+     * none is told twice. True when a notice is due from this look.
+     */
+    fun cleaned(context: Context, exits: List<PastExit>, nowMs: Long): Boolean = cleaned(Book.open(context), exits, nowMs)
+
+    @Suppress("ReturnCount") // nothing new to look at first, then no exit that asks for it, each its own early answer
+    internal fun cleaned(book: Book, exits: List<PastExit>, nowMs: Long): Boolean {
+        val handled = book.cleanedHandledUpTo()
+        val newest = exits.maxOfOrNull { it.timestampMs }?.takeIf { it > handled } ?: return false
+        val exit = exits
+            .filter { it.timestampMs > handled && SystemClosedRide.clearedByRider(it.reason, it.importance, it.description, it.timestampMs, nowMs) }
+            .maxByOrNull { it.timestampMs }
+        book.cleanedHandled(newest)
+        if (exit == null) return false
+        book.cleanedAt(exit.timestampMs)
+        synchronized(this) { if (now.value == null) now.value = Kind.CLEANED }
+        runCatching { RideDiagnostics.log("ui", cleanedLine(exit)) }
         return true
     }
 
@@ -259,6 +306,22 @@ object LockModeNotice {
 
         fun handled(exitMs: Long) = prefs.edit(commit = true) { putLong(HANDLED, exitMs) }
 
+        /** The time of the newest exit already looked at for the notice of the cleaning ([cleaned]); apart from [handledUpTo], which is the lock mode's. */
+        fun cleanedHandledUpTo(): Long = prefs.getLong(CLEANED_HANDLED, 0L)
+
+        fun cleanedHandled(exitMs: Long) = prefs.edit(commit = true) { putLong(CLEANED_HANDLED, exitMs) }
+
+        /** The notice of the cleaning is due and not answered. */
+        fun cleanedPending(): Boolean = prefs.getBoolean(CLEANED_PENDING, false)
+
+        /** `commit`: it is written as a process starts after the rider's clearing, and the system may end this one too within seconds. */
+        fun cleanedAt(exitMs: Long) = prefs.edit(commit = true) {
+            putLong(CLEANED_AT, exitMs)
+            putBoolean(CLEANED_PENDING, true)
+        }
+
+        fun cleanedTold() = prefs.edit { putBoolean(CLEANED_PENDING, false) }
+
         companion object {
             private const val NAME = "reau_lock_notice"
             private const val HOW = "how_shown"
@@ -269,6 +332,9 @@ object LockModeNotice {
             private const val AUTO_PENDING = "auto_on_pending"
             private const val DECLINED = "auto_on_declined"
             private const val HANDLED = "exits_handled_up_to"
+            private const val CLEANED_HANDLED = "cleaned_handled_up_to"
+            private const val CLEANED_PENDING = "cleaned_pending"
+            private const val CLEANED_AT = "cleaned_at"
 
             fun open(context: Context) = Book((context.applicationContext ?: context).getSharedPreferences(NAME, Context.MODE_PRIVATE))
         }

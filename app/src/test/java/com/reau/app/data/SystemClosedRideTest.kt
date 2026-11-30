@@ -95,6 +95,62 @@ class SystemClosedRideTest {
     }
 
     @Test
+    fun `the cleaning of the recent apps of the Xiaomi (OneKeyClean) is the rider's act, not the system's, in any case of letters`() {
+        // 29/11/2026, a Xiaomi with HyperOS: reason other (13), a foreground service, "OneKeyClean". It does not count as the system, so it turns no lock mode on.
+        assertFalse(decide(other, foregroundService, "OneKeyClean"))
+        assertFalse(decide(other, foregroundService, "[UNKNOWN] onekeyclean(2)"))
+        assertFalse(decide(other, foregroundService, "ONEKEYCLEAN"))
+        assertFalse(decide(userRequested, foregroundService, "xxOneKeyCleanxx"))
+    }
+
+    @Test
+    fun `reason 13 with no words of the rider's is the system's, as it was`() {
+        assertTrue(decide(other, foregroundService, "[UNKNOWN] o-kill(6)"))
+        assertTrue(decide(other, foregroundService, "normal_mem_pressure"))
+        assertTrue(decide(other, foregroundService, null))
+    }
+
+    @Test
+    fun `the rider's own clearing with the projection on is its own case, whatever the words' case and the maker`() {
+        fun cleared(reason: Int, importance: Int, description: String?, at: Long = now - 30 * minute) = SystemClosedRide.clearedByRider(reason, importance, description, at, now)
+        assertTrue(cleared(other, foregroundService, "OneKeyClean"))
+        assertTrue(cleared(other, foregroundService, "onekeyclean"))
+        assertTrue(cleared(userRequested, foregroundService, "[REMOVE TASK] remove task"))
+        assertTrue(cleared(userRequested, foregroundService, "SwipeUpClean"))
+        assertTrue(cleared(userRequested, 100, "swipeupclean by launcher"))
+    }
+
+    @Test
+    fun `the clearing is not told when the system did it, or REau was not projecting, or it is old, or it was REau's own exit`() {
+        fun cleared(reason: Int, importance: Int, description: String?, at: Long = now - 30 * minute) = SystemClosedRide.clearedByRider(reason, importance, description, at, now)
+        assertFalse("the system's own words", cleared(other, foregroundService, "[UNKNOWN] o-kill(6)"))
+        assertFalse("no words", cleared(other, foregroundService, null))
+        assertFalse("only cached: the rider dragged an app that was not projecting", cleared(userRequested, cached, "OneKeyClean"))
+        assertFalse(cleared(other, 126, "OneKeyClean"))
+        assertFalse(cleared(other, 0, "OneKeyClean"))
+        assertFalse("the app's own exit", cleared(exitSelf, foregroundService, "OneKeyClean"))
+        assertFalse("a crash", cleared(crash, foregroundService, "OneKeyClean"))
+        assertFalse("older than three days", cleared(other, foregroundService, "OneKeyClean", at = now - SystemClosedRide.MAX_AGE_MS - 1))
+        assertTrue("just inside", cleared(other, foregroundService, "OneKeyClean", at = now - SystemClosedRide.MAX_AGE_MS))
+        assertFalse("in the future", cleared(other, foregroundService, "OneKeyClean", at = now + 1))
+    }
+
+    @Test
+    fun `an exit is either the system's or the rider's clearing, never both and never one of them for the other`() {
+        for (reason in listOf(1, 2, 3, 4, 9, 10, 13, 14)) for (importance in listOf(100, 125, 400)) for (words in listOf(null, "o-kill", "OneKeyClean", "remove task", "swipeupclean")) {
+            val system = SystemClosedRide.decide(reason, importance, words, now - minute, now)
+            val rider = SystemClosedRide.clearedByRider(reason, importance, words, now - minute, now)
+            assertFalse("$reason/$importance/$words", system && rider)
+        }
+    }
+
+    @Test
+    fun `the exit that is the rider's clearing is not picked as the system's`() {
+        val cleaning = exit(now - 5 * minute, other, foregroundService, "OneKeyClean", pid = 8)
+        assertNull(SystemClosedRide.pick(listOf(cleaning), 0L, now))
+    }
+
+    @Test
     fun `no description at all is still told`() {
         assertTrue(decide(other, foregroundService, null))
         assertTrue(decide(other, foregroundService, ""))

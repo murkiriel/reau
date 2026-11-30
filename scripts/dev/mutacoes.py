@@ -5932,7 +5932,7 @@ MUTATIONS += [
     ("p34/5 Sistema fechou o REau: a saída do próprio app (o Desligar) também avisa", MAIN + "data/SystemClosedRide.kt",
      "setOf(2, 3, 9, 10, 11, 12, 13, 14)", "setOf(1, 2, 3, 9, 10, 11, 12, 13, 14)", ["SystemClosedRideTest"]),
     ("p34/5 Sistema fechou o REau: o piloto que tirou o app dos recentes também é avisado", MAIN + "data/SystemClosedRide.kt",
-     'private val BY_THE_RIDER = listOf("remove task", "swipeupclean")', "private val BY_THE_RIDER = emptyList<String>()", ["SystemClosedRideTest"]),
+     'private val BY_THE_RIDER = listOf("remove task", "swipeupclean", "onekeyclean")', "private val BY_THE_RIDER = emptyList<String>()", ["SystemClosedRideTest"]),
     ("p34/5 Sistema fechou o REau: a abertura do app não olha as saídas para avisar", MAIN + "data/ExitHistory.kt",
      "        runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis()) }\n", "", ["SystemClosedRideIsWiredTest"]),
     ("p34/5 Guia: um POCO (marca POCO, fabricante POCO) recebe os passos gerais e não os da Xiaomi", MAIN + "ui/KeepAliveGuide.kt",
@@ -7941,7 +7941,7 @@ MUTATIONS += [
 ]
 
 
-# 30/11/2026: a nova sessão do Android Auto espera a negociação da atual (SessionNegotiation).
+# 30/11/2026: a nova sessão do Android Auto espera a negociação da atual (SessionNegotiation) e o aviso da limpeza de apps (LockModeNotice.Kind.CLEANED).
 MUTATIONS += [
     ("0.4.1/BB1 Negociação: o pedido de sessão nova no meio da negociação manda o byebye na hora", MAIN + "aa/SessionNegotiation.kt",
      "if (negotiating && now() - begunAt < ceilingMs) {", "if (false && negotiating && now() - begunAt < ceilingMs) {", ["SessionNegotiationTest"]),
@@ -7976,6 +7976,36 @@ MUTATIONS += [
      "            if (this.config != config) negotiation.request()\n", "", ["SessionNegotiationTest"]),
     ("0.4.1/BB16 Receptor: o teto padrão do receptor deixa de ser o da negociação", MAIN + "aa/AaReceiver.kt",
      "val negotiationCeilingMs: Long = SessionNegotiation.CEILING_MS,", "val negotiationCeilingMs: Long = 0L,", ["SessionNegotiationTest"]),
+    ("0.4.1/LC1 Limpeza de apps: o OneKeyClean volta a valer como obra do sistema", MAIN + "data/SystemClosedRide.kt",
+     'listOf("remove task", "swipeupclean", "onekeyclean")', 'listOf("remove task", "swipeupclean")', ["SystemClosedRideTest"]),
+    ("0.4.1/LC2 Limpeza de apps: as palavras do piloto só valem em minúsculas", MAIN + "data/SystemClosedRide.kt",
+     "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }",
+     "private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it) == true }", ["SystemClosedRideTest"]),
+    ("0.4.1/LC4 Limpeza de apps: avisa também quando a descrição não é do piloto", MAIN + "data/SystemClosedRide.kt",
+     "endedWhileProjecting(reason, importance, timestampMs, nowMs) && byTheRider(description)",
+     "endedWhileProjecting(reason, importance, timestampMs, nowMs)", ["SystemClosedRideTest"]),
+    ("0.4.1/LC7 Limpeza de apps: o aviso do ligar sozinho fica atrás dele", MAIN + "data/LockModeNotice.kt",
+     "        f.autoOnPending -> Kind.AUTO_ON\n        f.cleanedPending -> Kind.CLEANED\n", "        f.cleanedPending -> Kind.CLEANED\n        f.autoOnPending -> Kind.AUTO_ON\n", ["LockModeNoticeTest"]),
+    ("0.4.1/LC8 Limpeza de apps: o como-funciona passa na frente do aviso da limpeza", MAIN + "data/LockModeNotice.kt",
+     "        f.cleanedPending -> Kind.CLEANED\n", "", ["LockModeNoticeTest"]),
+    ("0.4.1/LC9 Limpeza de apps: responder ao aviso não o encerra", MAIN + "data/LockModeNotice.kt",
+     "            book.cleanedTold()\n", "", ["LockModeNoticeTest"]),
+    ("0.4.1/LC10 Limpeza de apps: a mesma saída é avisada de novo a cada abertura", MAIN + "data/LockModeNotice.kt",
+     "        book.cleanedHandled(newest)\n", "", ["LockModeNoticeTest"]),
+    ("0.4.1/LC11 Limpeza de apps: o aviso não fica guardado até o piloto responder", MAIN + "data/LockModeNotice.kt",
+     "        book.cleanedAt(exit.timestampMs)\n", "", ["LockModeNoticeTest"]),
+    ("0.4.1/LC12 Limpeza de apps: o aviso troca o que já está na tela", MAIN + "data/LockModeNotice.kt",
+     "synchronized(this) { if (now.value == null) now.value = Kind.CLEANED }", "synchronized(this) { now.value = Kind.CLEANED }", ["LockModeNoticeTest"]),
+    ("0.4.1/LC13 Limpeza de apps: a abertura não olha a saída para o aviso", MAIN + "data/ExitHistory.kt",
+     "        runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis()) }\n", "", ["LockModeNoticeTest"]),
+    ("0.4.1/LC14 Limpeza de apps: responder ao aviso conta como o como-funciona visto", MAIN + "data/LockModeNotice.kt",
+     "            book.cleanedTold()\n            now.value = null\n", "            book.cleanedTold()\n            book.howWasShown()\n            now.value = null\n", ["LockModeNoticeTest"]),
+    ("0.4.1/LC15 Limpeza de apps: o aviso inverte os botões (Entendi antes de Ver os passos)", MAIN + "ui/LockModeNoticeLook.kt",
+     "Kind.CLEANED -> listOf(Action.STEPS, Action.OK)", "Kind.CLEANED -> listOf(Action.OK, Action.STEPS)", ["LockScreenOfficialTest"]),
+    ("0.4.1/LC16 Limpeza de apps: os Ver os passos só aparecem nas marcas da lista", MAIN + "ui/LockModeNoticeLook.kt",
+     "Kind.CLEANED -> listOf(Action.STEPS, Action.OK)", "Kind.CLEANED -> listOfNotNull(Action.STEPS.takeIf { listed }, Action.OK)", ["LockScreenOfficialTest"]),
+    ("0.4.1/LC17 Limpeza de apps: o texto do aviso em português perde o cadeado", "app/src/main/res/values-pt/strings.xml",
+     "derruba a projeção. Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.", "derruba a projeção.", ["LockScreenOfficialTest"]),
 ]
 
 

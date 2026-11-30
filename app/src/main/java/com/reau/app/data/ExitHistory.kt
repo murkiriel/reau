@@ -37,6 +37,8 @@ object ExitHistory {
         runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis()) }
         // The same death with the screen off turns REau's lock mode on by itself, on any phone, and the rider is told once ([LockModeNotice.autoOn]).
         runCatching { LockModeNotice.autoOn(context, byExit.keys.toList(), System.currentTimeMillis()) }
+        // The rider's own clearing of the recent apps ("OneKeyClean", "remove task") is not the system's work, and has its notice of its own, once ([LockModeNotice.cleaned]).
+        runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis()) }
     }
 
     /**

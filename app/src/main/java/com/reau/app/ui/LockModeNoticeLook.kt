@@ -31,6 +31,8 @@ internal object LockModeNoticeLook {
             listOfNotNull(R.string.lock_notice_suggest, R.string.lock_notice_how, R.string.lock_notice_brand.takeIf { listed })
         Kind.AUTO_ON -> R.string.lock_notice_auto_title to
             listOfNotNull(R.string.lock_notice_auto, R.string.lock_notice_how, R.string.lock_notice_auto_off, R.string.lock_notice_brand.takeIf { listed })
+        // The rider's clearing of the recent apps ended REau: what happened, and the padlock in the recent apps (the words of the page's own step), on any phone.
+        Kind.CLEANED -> R.string.lock_notice_cleaned_title to listOf(R.string.lock_notice_cleaned)
     }
 
     /** What a button of the notice does. */
@@ -40,6 +42,8 @@ internal object LockModeNoticeLook {
     fun buttons(kind: Kind, listed: Boolean): List<Action> = when (kind) {
         Kind.SUGGEST -> listOf(Action.TURN_ON, Action.NOT_NOW)
         Kind.HOW, Kind.AUTO_ON -> listOfNotNull(Action.OK, Action.STEPS.takeIf { listed })
+        // The steps are the point of this one, on any phone (the page has the padlock for every maker); "Got it" is the quiet answer.
+        Kind.CLEANED -> listOf(Action.STEPS, Action.OK)
     }
 
     fun label(action: Action): Int = when (action) {

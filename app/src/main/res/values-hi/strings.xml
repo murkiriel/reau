@@ -1011,6 +1011,9 @@
     <string name="lock_notice_steps">क़दम देखें</string>
     <string name="lock_notice_turn_on">अभी चालू करें</string>
     <string name="lock_notice_not_now">अभी नहीं</string>
+    <!-- 0.4.1: o aviso da limpeza de apps (tradução sem revisão de falante nativo, 30/11/2026). -->
+    <string name="lock_notice_cleaned_title">REau को ऐप्स की सफ़ाई ने बंद कर दिया</string>
+    <string name="lock_notice_cleaned">हाल के ऐप्स साफ़ करने पर REau बंद हो जाता है और प्रोजेक्शन टूट जाता है। REau को हाल के ऐप्स में लॉक करें: हाल के ऐप्स खोलें, REau के कार्ड को दबाए रखें और ताले के निशान पर टैप करें।</string>
     <string name="screen_keep_lock_projecting">डैश पर प्रोजेक्शन हो रहा है</string>
     <string name="screen_keep_lock_swipe">अनलॉक करने के लिए टैप करें</string>
     <string name="screen_keep_lock_pause">इस सफ़र में स्क्रीन बंद करें</string>

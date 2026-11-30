@@ -19,6 +19,7 @@ import java.util.TimeZone
  * the guide of what lowers the chance of it happening again ([com.reau.app.ui.KeepAliveGuide]). The decision is a pure rule over the exit's numbers; what is
  * kept on the phone is the time of the exit told and the one dismissed.
  */
+@Suppress("TooManyFunctions") // the rules (the system's, the rider's), the time, what is kept and what the screen reads, each small
 object SystemClosedRide {
     /**
      * The reasons that mean the system ended the process from outside (Android's `ApplicationExitInfo.REASON_*`, as numbers like [ExitReasons]): signaled (2),
@@ -31,8 +32,12 @@ object SystemClosedRide {
     /** At most "foreground service": REau was projecting, not sitting cached in the background (the same line as [ExitReasons]). */
     private const val PROJECTING_IMPORTANCE = 125
 
-    /** What Android writes when the rider removed the app from the recent apps: the rider's own act, not the system's. */
-    private val BY_THE_RIDER = listOf("remove task", "swipeupclean")
+    /**
+     * What Android writes when the rider removed the app from the recent apps or cleared them: the rider's own act, not the system's. "onekeyclean" is the cleaning of
+     * Xiaomi's HyperOS (the "clear all" of the recent apps), seen on 29/11/2026 as reason 13 with a foreground service; the notice that points to the padlock in the
+     * recent apps is [com.reau.app.data.LockModeNotice.Kind.CLEANED]'s.
+     */
+    private val BY_THE_RIDER = listOf("remove task", "swipeupclean", "onekeyclean")
 
     /** How old an exit may be to be told: an exit of days ago says nothing useful about this ride. */
     const val MAX_AGE_MS = 3 * 24 * 60 * 60_000L
@@ -44,8 +49,21 @@ object SystemClosedRide {
      * or by itself (reason 1), and neither is told.
      */
     fun decide(reason: Int, importance: Int, description: String?, timestampMs: Long, nowMs: Long): Boolean =
-        reason in BY_THE_SYSTEM && importance in 1..PROJECTING_IMPORTANCE && nowMs - timestampMs in 0..MAX_AGE_MS &&
-            BY_THE_RIDER.none { description?.contains(it, ignoreCase = true) == true }
+        endedWhileProjecting(reason, importance, timestampMs, nowMs) && !byTheRider(description)
+
+    /**
+     * Whether an exit is the rider's own clearing of the recent apps ([BY_THE_RIDER]) that ended REau during a projection: the same exit as [decide] takes, except that
+     * the description says it was the rider's act. It is not the system's work (no card, no lock mode turned on), and it asks for its own notice, which points to the
+     * padlock in the recent apps ([com.reau.app.data.LockModeNotice.Kind.CLEANED]).
+     */
+    fun clearedByRider(reason: Int, importance: Int, description: String?, timestampMs: Long, nowMs: Long): Boolean =
+        endedWhileProjecting(reason, importance, timestampMs, nowMs) && byTheRider(description)
+
+    /** What [decide] and [clearedByRider] share: an exit of a kind the system ends a process with, with the projection on, and not older than [MAX_AGE_MS]. */
+    private fun endedWhileProjecting(reason: Int, importance: Int, timestampMs: Long, nowMs: Long): Boolean =
+        reason in BY_THE_SYSTEM && importance in 1..PROJECTING_IMPORTANCE && nowMs - timestampMs in 0..MAX_AGE_MS
+
+    private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }
 
     /** The newest of [exits] to tell: one [decide] says yes to and that came after [toldUpTo] (the newest time already told or dismissed); null when none. */
     fun pick(exits: List<PastExit>, toldUpTo: Long, nowMs: Long): PastExit? =
