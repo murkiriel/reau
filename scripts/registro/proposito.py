@@ -7,6 +7,8 @@ Dois casos, ambos escolha do piloto na moto:
 - o «Sair da navegação» (`exit navigation: projection stopped`): o painel sai do mapa e mostra a tela dele. Até uma linha `rider's exit released: …` ou `projection reopened by new
   guidance`. Desde a 0.4.1 (8da3f45) a parada vale só para o enlace em que foi dita: o fim do enlace a solta. Nos registros de antes (o aviso `new link with the projection stopped by the
   rider's exit` aparece nele) a parada atravessava os enlaces e ia até o piloto abrir a navegação ou a projeção acabar: foi o que deixou o painel 17 min «sem imagem» na viagem de 29/11.
+  Isso é DEFEITO da build antiga, não escolha do piloto: só o trecho dentro do enlace em que o Sair foi dito é de propósito (`periodos`); o que vem depois da primeira queda dele, com o enlace
+  novo entrando parado, é `presos` e continua contando como «sem imagem», dito com a causa.
 
 Puro: recebe as linhas de uma projeção (qualquer objeto com `hora`, `segundos` e `texto`); não lê arquivo. O relógio é o do registro (a hora do dia): ver `tempo.dif`.
 """
@@ -30,6 +32,7 @@ FIM_DO_ENLACE = ("link lost — reconnecting", "bike network lost", "session fai
 SOBREPOSICAO_MIN_S = 1.0
 ANALOGICO_NOME = "analógico"
 SAIR_NOME = "fora do mapa pelo piloto"
+SAIR_PRESO_NOME = "o Sair ficou preso através das reconexões (defeito da build antiga)"
 
 
 def _fim_do_enlace(x):
@@ -38,11 +41,23 @@ def _fim_do_enlace(x):
 
 def periodos(bloco):
     """Os períodos de imagem de propósito de uma projeção, pela ordem em que começam: [{tipo, inicio (a linha), fim (a linha em que acabou, ou None se foi até o fim da projeção), duracao (s),
-    como (o que o acabou, em palavras)}]. `tipo` é `ANALOGICO_NOME` ou `SAIR_NOME`. Os dois podem se sobrepor (o piloto sai da navegação e o painel vai ao analógico): cada um é o seu."""
-    saida = []
+    como (o que o acabou, em palavras)}]. `tipo` é `ANALOGICO_NOME` ou `SAIR_NOME`. Os dois podem se sobrepor (o piloto sai da navegação e o painel vai ao analógico): cada um é o seu.
+    O «Sair» de propósito é o que vale dentro do enlace em que foi dito, até a primeira queda dele; o que a build antiga ainda segurava depois (o enlace novo entrando parado) é DEFEITO e
+    não está aqui: ver `presos`."""
+    return _varrer(bloco)[0]
+
+
+def presos(bloco):
+    """Os trechos em que o «Sair da navegação» ficou preso através das reconexões (defeito da build antiga, corrigido no 8da3f45): da primeira queda do enlace depois do Sair até o piloto
+    abrir a navegação de novo ou a projeção acabar, e só se o enlace seguinte entrou parado (`new link with the projection stopped…`). Mesmo formato de `periodos`, tipo `SAIR_PRESO_NOME`.
+    Esse tempo NÃO sai do «sem imagem»: o piloto não o quis, e o leitor o conta e o diz."""
+    return _varrer(bloco)[1]
+
+
+def _varrer(bloco):
+    saida, presos_ = [], []
     ultima = bloco[-1] if bloco else None
-    sair_atravessa_enlaces = any(SAIR_ENLACE_PARADO in x.texto for x in bloco)
-    analogico = sair = None
+    analogico = sair = pendente = preso = None
     for x in bloco:
         t = x.texto
         # primeiro o que acaba o período, depois o que começa um (uma linha só faz uma coisa, mas o laço fica simples)
@@ -57,24 +72,35 @@ def periodos(bloco):
             if como:
                 saida.append(_periodo(ANALOGICO_NOME, analogico, x, como))
                 analogico = None
+        solto = any(m in t for m in SAIR_SOLTO)
         if sair is not None:
-            como = None
-            if any(m in t for m in SAIR_SOLTO):
-                como = "o piloto abriu a navegação de novo"
-            elif not sair_atravessa_enlaces and _fim_do_enlace(x):
-                como = "o enlace caiu"
+            como = "o piloto abriu a navegação de novo" if solto else "o enlace caiu" if _fim_do_enlace(x) else None
             if como:
                 saida.append(_periodo(SAIR_NOME, sair, x, como))
                 sair = None
-        if ANALOGICO in t and analogico is None:
-            analogico = x
-        elif SAIR_PAROU in t and sair is None:
+                if not solto:
+                    pendente = x  # a build antiga podia seguir com o Sair no enlace novo: só vale se a linha `new link with the projection stopped` o disser
+        elif pendente is not None or preso is not None:
+            if solto:
+                if preso is not None:
+                    presos_.append(_periodo(SAIR_PRESO_NOME, preso, x, "o piloto abriu a navegação de novo"))
+                pendente = preso = None
+            elif SAIR_ENLACE_PARADO in t and preso is None:
+                preso = pendente
+        if SAIR_PAROU in t and sair is None:
+            if preso is not None:
+                presos_.append(_periodo(SAIR_PRESO_NOME, preso, x, "o piloto saiu da navegação de novo"))
+            pendente = preso = None
             sair = x
+        elif ANALOGICO in t and analogico is None:
+            analogico = x
     if analogico is not None:
         saida.append(_periodo(ANALOGICO_NOME, analogico, None, "a projeção acabou", ultima))
     if sair is not None:
         saida.append(_periodo(SAIR_NOME, sair, None, "a projeção acabou", ultima))
-    return sorted(saida, key=lambda p: bloco.index(p["inicio"]))
+    if preso is not None:
+        presos_.append(_periodo(SAIR_PRESO_NOME, preso, None, "a projeção acabou", ultima))
+    return sorted(saida, key=lambda p: bloco.index(p["inicio"])), presos_
 
 
 def _periodo(tipo, inicio, fim, como, ultima=None):
@@ -120,6 +146,8 @@ def texto_dos_tipos(por_tipo_):
 def texto_do_periodo(p):
     """A linha da linha do tempo, na hora em que o período começa."""
     ate = f"até {p['fim'].hora[:8]}: {p['como']}" if p["fim"] is not None else p["como"]
+    if p["tipo"] == SAIR_PRESO_NOME:
+        return f"sem imagem: {p['tipo']} {tempo.segundos_texto(p['duracao'])} ({ate}): o piloto não conseguia voltar ao mapa; conta como sem imagem"
     if p["tipo"] == ANALOGICO_NOME:
         return (f"painel {p['tipo']} {tempo.segundos_texto(p['duracao'])} ({ate}): sem imagem de propósito, o tempo não conta como sem imagem nem como demora "
                 "para a imagem")

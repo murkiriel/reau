@@ -1389,8 +1389,9 @@ def linha_do_tempo(linhas):
         grupos = _grupos_de_queda(bloco)
         quedas_do_bloco = {id(g[0]): g for g in grupos}
         de_proposito = proposito.periodos(bloco)  # the analog screen and the rider's exit: no picture on purpose, told apart (30/11/2026)
-        comecos = {id(p["inicio"]): p for p in de_proposito}
-        interrupcoes = quedas.interrupcoes(bloco, grupos, de_proposito)
+        presos = proposito.presos(bloco)  # the rider's exit stuck through the reconnections (the old build's defect): told, and it still counts as no picture
+        comecos = {id(p["inicio"]): p for p in de_proposito + presos}
+        interrupcoes = quedas.interrupcoes(bloco, grupos, de_proposito, presos)
         sem_imagem = {id(i["voltou"]): i for i in interrupcoes if i["voltou"] is not None}
         sem_imagem_final = next((i for i in interrupcoes if i["final"]), None)
         ligado_unido = quedas.ligado_unido(bloco, interrupcoes)
@@ -1874,6 +1875,8 @@ def problemas(linhas, caminhos=()):
         saida += [f"{e[0].hora}: laço de espera pelo painel — {e[2]} pedidos de rede em {tempo.duracao_texto(e[1])}"
                   for e in _esperas(bloco) if e[1] >= ESPERA_PROBLEMA_S and _painel_apareceu(e)]
         saida += quedas.problemas_das_interrupcoes(quedas.interrupcoes(bloco, _grupos_de_queda(bloco)))
+        saida += [f"{p['inicio'].hora}: {proposito.SAIR_PRESO_NOME} — {tempo.duracao_texto(p['duracao'])} sem o piloto poder voltar ao mapa ({p['como']}); conta como sem imagem"
+                  for p in proposito.presos(bloco)]
         saida += _laco_de_reconexao(bloco)
         saida += _sem_imagem(bloco) + _buracos(bloco) + _quedas(bloco) + _temperatura(bloco) + _sem_resposta(bloco)
         saida += _painel_travado(bloco) + _eperm_repetido(bloco) + _eperm_espera(bloco)
@@ -2341,6 +2344,10 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     plural = "interrupção" if n == 1 else "interrupções"
     # The last one (the bike switched off, the image never back) is not counted, and the line says so with its size (item 17a: it was left out without a word).
     sem_contar = f"; sem contar a última, de {tempo.duracao_texto(duracao)}, com a moto desligada" if final is not None else ""
+    # The old build's defect (the rider's exit stuck through the reconnections) stays in the figure, and the line says how much of it is that, up to the resumo.
+    presos = [(p, proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)) for p in proposito.presos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
+    if presos:
+        sem_contar += f"; {proposito.SAIR_PRESO_NOME} {tempo.duracao_texto(sum(d for _, d in presos))} (conta)"
     if explicado is not None:
         sem_contar += f"; sem contar {explicado[0]['tipo']} {tempo.duracao_texto(explicado[1])}, que o piloto quis (o resumo do app o somou)"
     # Every interruption that came back was an earlier switch-off of the bike (the dash vanished with a steady Wi-Fi and was back minutes later): said so, not a defect.

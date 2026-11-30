@@ -46,14 +46,17 @@ def _com_o_painel(fim_s, perda_s, idade_s, depois_da_queda_s):
     return (total - max(liga, 0.0), liga if liga > 0 else None)
 
 
-def interrupcoes(bloco, grupos, periodos_=None):
+def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
     """Uma entrada por interrupção da imagem de uma projeção, pela ordem: a queda (`grupos`) até o próximo `→ STREAMING`, ou até o fim da projeção (a última, com a moto
     desligada). As quedas que começam antes de a imagem voltar são a mesma interrupção. Cada uma: {queda, voltou (a linha `→ STREAMING` ou None), total, com_painel (s ou
     None), religou (s depois da queda em que o painel ligou, ou None se ficou ligado), idade (s no primeiro pacote ou None), origem (`app` ou `calculado`), final, bruto (o total
     com o tempo de propósito dentro), proposito ({tipo: s} do que o analógico e o «Sair» cobrem da interrupção; vazio se nada), fora (s de propósito, no total)}. `periodos_`: os de
-    `proposito.periodos(bloco)` (calculados aqui sem eles)."""
+    `proposito.periodos(bloco)` (calculados aqui sem eles); `presos_`: os de `proposito.presos(bloco)`, o «Sair» preso através das reconexões (defeito da build antiga: NÃO sai da conta,
+    só é dito): `preso` é quantos segundos da interrupção caem nele."""
     if periodos_ is None:
         periodos_ = proposito.periodos(bloco)
+    if presos_ is None:
+        presos_ = proposito.presos(bloco)
     saida, fim_anterior = [], None
     for g in grupos:
         inicio = g[0]
@@ -87,6 +90,8 @@ def interrupcoes(bloco, grupos, periodos_=None):
         item["bruto"] = item["total"]
         item["proposito"] = proposito.por_tipo(periodos_, perda, fim.segundos)
         item["fora"] = 0.0
+        preso = proposito.sobreposicao(presos_, perda, fim.segundos)
+        item["preso"] = preso if preso >= proposito.SOBREPOSICAO_MIN_S else 0.0
         if item["proposito"]:  # (only the types that cover at least `SOBREPOSICAO_MIN_S`: a stray fraction of a second is the two clocks, not on purpose)
             do_tipo = [p for p in periodos_ if p["tipo"] in item["proposito"]]
             item["fora"] = min(item["bruto"], proposito.sobreposicao(do_tipo, perda, fim.segundos))
@@ -101,13 +106,14 @@ def texto_da_interrupcao(i):
     """A linha do tempo de uma interrupção: `sem imagem 223,4 s desde a queda das 17:44:06 … (86,5 s com o painel ligado: o painel religou 136,9 s depois da queda)`."""
     hora = i["queda"].hora[:8]
     de_proposito = proposito.texto_dos_tipos(i["proposito"])
+    preso = f"; {proposito.SAIR_PRESO_NOME} {tempo.segundos_texto(i['preso'])}, que continuam contando como sem imagem" if i["preso"] else ""
     if i["final"]:
         fora = f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda" if de_proposito else ""
         if i["unido"] is not None:
             return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel voltou ao Wi-Fi às {i['unido'].hora[:8]} mas a imagem não voltou "
-                    f"(a última interrupção, que o resumo não conta{fora})")
+                    f"(a última interrupção, que o resumo não conta{fora}{preso})")
         return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel não voltou (moto desligada?) "
-                f"(a última interrupção, que o resumo não conta{fora})")
+                f"(a última interrupção, que o resumo não conta{fora}{preso})")
     longa = i["bruto"] >= CONTADOR_VOLTA_S
     if i["com_painel"] is None:
         painel = "tempo com o painel ligado: não sai (sem a idade do painel no primeiro pacote)"
@@ -123,6 +129,7 @@ def texto_da_interrupcao(i):
     if de_proposito:
         # The time without the picture on purpose is told apart, and is not in the figure of `sem imagem`.
         painel += f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda"
+    painel += preso
     return f"sem imagem {tempo.segundos_texto(i['total'])} desde a queda das {hora} ({painel}) [{origem}]"
 
 

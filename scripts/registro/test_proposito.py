@@ -21,6 +21,7 @@ SAIR = lambda hora: linha(hora, "dash", "exit navigation: projection stopped (li
 SOLTO = lambda hora: linha(hora, "dash", "rider's exit released: recovery button (05 56 55, the route card and the video, a keyframe first, go again)")  # noqa: E731
 ENLACE_PARADO = lambda hora: linha(hora, "dash", "new link with the projection stopped by the rider's exit: 06 05 AA and 05 56 AA said again, no navigation entry until a new guidance")  # noqa: E731
 QUEDA = lambda hora: linha(hora, "wifi", "W: link lost — reconnecting in 4000ms (after 100 s on 2417 MHz; rssi -60, last dash packet 0.0 s before)")  # noqa: E731
+QUEDA_ATRAS = lambda hora, atras: linha(hora, "wifi", f"W: link lost — reconnecting in 4000ms (after 100 s on 2417 MHz; rssi -60, last dash packet {atras} s before)")  # noqa: E731
 STREAM = lambda hora: linha(hora, "session", "→ STREAMING")  # noqa: E731
 UNIDO = lambda hora: linha(hora, "wifi", "connected 'RE_****30' in 900ms")  # noqa: E731
 QUADRO = lambda hora, texto: linha(hora, "dash", texto)  # noqa: E731
@@ -81,15 +82,41 @@ class OsPeriodos(unittest.TestCase):
         self.assertAlmostEqual(30.0, p[0]["duracao"], places=1)
         self.assertEqual("o enlace caiu", p[0]["como"])
 
-    def test_o_sair_da_build_antiga_atravessa_os_enlaces_ate_o_fim_da_projecao(self):
-        # a build de antes dizia `new link with the projection stopped…`: a parada ia até o piloto abrir a navegação ou a projeção acabar.
-        p = periodos(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"), ENLACE_PARADO("10:01:40.100"), QUEDA("10:03:00.000"))
-        self.assertIsNone(p[0]["fim"])
-        self.assertAlmostEqual(480.0, p[0]["duracao"], places=1)
+    def test_o_sair_da_build_antiga_e_de_proposito_so_ate_a_primeira_queda_e_depois_e_defeito(self):
+        # a build de antes dizia `new link with the projection stopped…`: a parada atravessava os enlaces até o piloto abrir a navegação ou a projeção acabar. Só o trecho dentro do
+        # enlace em que o Sair foi dito é escolha do piloto; o resto é o defeito, que não sai da conta do sem imagem.
+        b = bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"), ENLACE_PARADO("10:01:40.100"), QUEDA("10:03:00.000"))
+        p = proposito.periodos(b)
+        self.assertEqual([proposito.SAIR_NOME], [x["tipo"] for x in p])
+        self.assertAlmostEqual(30.0, p[0]["duracao"], places=1)
+        self.assertEqual("o enlace caiu", p[0]["como"])
+        presos = proposito.presos(b)
+        self.assertEqual(1, len(presos))
+        self.assertEqual(proposito.SAIR_PRESO_NOME, presos[0]["tipo"])
+        self.assertEqual("10:01:30.000", presos[0]["inicio"].hora)
+        self.assertIsNone(presos[0]["fim"])
+        self.assertAlmostEqual(450.0, presos[0]["duracao"], places=1)  # até as 10:09:00 do registro
 
-    def test_o_sair_da_build_antiga_acaba_na_soltura(self):
-        p = periodos(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:40.100"), QUEDA("10:03:00.000"), SOLTO("10:05:00.000"))
-        self.assertAlmostEqual(240.0, p[0]["duracao"], places=1)
+    def test_o_sair_preso_da_build_antiga_acaba_na_soltura(self):
+        b = bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"), ENLACE_PARADO("10:01:40.100"), SOLTO("10:05:00.000"))
+        self.assertAlmostEqual(30.0, proposito.periodos(b)[0]["duracao"], places=1)
+        presos = proposito.presos(b)
+        self.assertAlmostEqual(210.0, presos[0]["duracao"], places=1)
+        self.assertEqual("o piloto abriu a navegação de novo", presos[0]["como"])
+
+    def test_sem_a_linha_do_enlace_parado_nao_ha_sair_preso(self):
+        # a build nova: o enlace seguinte entra na navegação como qualquer outro.
+        self.assertEqual([], proposito.presos(bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"), QUEDA("10:03:00.000"))))
+
+    def test_a_soltura_antes_do_enlace_parado_nao_deixa_o_preso_pendente(self):
+        self.assertEqual([], proposito.presos(bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), SOLTO("10:01:35.000"), ENLACE_PARADO("10:01:40.100"))))
+
+    def test_um_sair_novo_fecha_o_preso(self):
+        b = bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), ENLACE_PARADO("10:01:40.100"), SAIR("10:04:00.000"))
+        presos = proposito.presos(b)
+        self.assertAlmostEqual(150.0, presos[0]["duracao"], places=1)
+        self.assertEqual("o piloto saiu da navegação de novo", presos[0]["como"])
+        self.assertEqual(2, len(proposito.periodos(b)))
 
     def test_o_analogico_e_o_sair_sao_dois_periodos_que_podem_se_sobrepor(self):
         p = periodos(SAIR("10:01:00.000"), ANALOGICO("10:01:10.000"), DIGITAL("10:01:30.000"), SOLTO("10:02:00.000"))
@@ -130,15 +157,28 @@ class AsInterrupcoes(unittest.TestCase):
     def interrupcoes(self, b):
         return quedas.interrupcoes(b, ler_registro._grupos_de_queda(b))
 
-    def test_a_queda_dentro_do_sair_da_build_antiga_nao_e_sem_imagem(self):
-        b = bloco(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:01.000"), QUEDA("10:02:00.000"), STREAM("10:02:12.000"))
+    def test_o_pedaco_da_queda_dentro_do_sair_de_proposito_nao_e_sem_imagem(self):
+        # o último pacote do painel foi 20 s antes do aviso da queda, ainda dentro do Sair: esses 20 s são do piloto.
+        b = bloco(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"), STREAM("10:02:12.000"))
         i = self.interrupcoes(b)[0]
-        self.assertAlmostEqual(12.0, i["bruto"], places=1)
-        self.assertAlmostEqual(0.0, i["total"], places=1)
+        self.assertAlmostEqual(32.0, i["bruto"], places=1)
+        self.assertAlmostEqual(12.0, i["total"], places=1)
         self.assertEqual([proposito.SAIR_NOME], list(i["proposito"]))
         texto = quedas.texto_da_interrupcao(i)
-        self.assertIn("sem imagem 0,0 s desde a queda das 10:02:00", texto)
-        self.assertIn("fora da conta, de propósito: fora do mapa pelo piloto 12,0 s, de 12,0 s desde a queda", texto)
+        self.assertIn("sem imagem 12,0 s desde a queda das 10:02:00", texto)
+        self.assertIn("fora da conta, de propósito: fora do mapa pelo piloto 20,0 s, de 32,0 s desde a queda", texto)
+
+    def test_a_queda_com_o_sair_preso_da_build_antiga_continua_sem_imagem_e_diz_o_defeito(self):
+        b = bloco(SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:42.000"), ENLACE_PARADO("10:01:42.100"), QUEDA("10:02:00.000"), STREAM("10:02:12.000"))
+        segunda = self.interrupcoes(b)[1]
+        self.assertAlmostEqual(12.0, segunda["total"], places=1)
+        self.assertAlmostEqual(segunda["bruto"], segunda["total"], places=1)
+        self.assertEqual({}, segunda["proposito"])
+        self.assertAlmostEqual(12.0, segunda["preso"], places=1)
+        texto = quedas.texto_da_interrupcao(segunda)
+        self.assertIn("sem imagem 12,0 s desde a queda das 10:02:00", texto)
+        self.assertIn("o Sair ficou preso através das reconexões (defeito da build antiga) 12,0 s, que continuam contando como sem imagem", texto)
+        self.assertAlmostEqual(12.0, self.interrupcoes(b)[0]["preso"], places=1)  # a primeira queda já é do enlace que entrou parado
 
     def test_a_queda_depois_do_sair_da_build_nova_continua_sem_imagem(self):
         # o enlace que caiu ENCERROU a parada: a queda seguinte é uma queda comum.
@@ -157,26 +197,26 @@ class AsInterrupcoes(unittest.TestCase):
         self.assertIn("analógico 20,0 s", quedas.texto_da_interrupcao(i))
 
     def test_o_tempo_com_o_painel_ligado_tambem_perde_o_de_proposito(self):
-        b = bloco(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:01.000"), QUEDA("10:02:00.000"), linha("10:02:20.000", "auth", "dash heartbeat age 90 s at the first packet"),
-                  STREAM("10:02:22.000"))
+        b = bloco(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"), linha("10:02:20.000", "auth", "dash heartbeat age 90 s at the first packet"), STREAM("10:02:22.000"))
         i = self.interrupcoes(b)[0]
-        self.assertAlmostEqual(0.0, i["com_painel"], places=1)
+        self.assertAlmostEqual(42.0, i["bruto"], places=1)
+        self.assertAlmostEqual(22.0, i["com_painel"], places=1)
 
     def test_a_linha_do_app_tambem_perde_o_de_proposito(self):
-        b = bloco(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:01.000"), QUEDA("10:02:00.000"), STREAM("10:02:12.000"),
-                  linha("10:02:12.001", "session", "image back: 12.0 s without it since the last dash packet before the loss; with the dash on: 12.0 s (it stayed on)"))
+        b = bloco(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"), STREAM("10:02:12.000"),
+                  linha("10:02:12.001", "session", "image back: 32.0 s without it since the last dash packet before the loss; with the dash on: 32.0 s (it stayed on)"))
         i = self.interrupcoes(b)[0]
         self.assertEqual("app", i["origem"])
-        self.assertAlmostEqual(0.0, i["total"], places=1)
-        self.assertAlmostEqual(0.0, i["com_painel"], places=1)
+        self.assertAlmostEqual(12.0, i["total"], places=1)
+        self.assertAlmostEqual(12.0, i["com_painel"], places=1)
 
     def test_a_ultima_interrupcao_dentro_do_sair_diz_quanto_e_de_proposito(self):
-        b = bloco(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:01.000"), QUEDA("10:02:00.000"))
+        b = bloco(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"))
         i = self.interrupcoes(b)[0]
         self.assertTrue(i["final"])
         texto = quedas.texto_da_interrupcao(i)
-        self.assertIn("sem imagem desde a queda das 10:02:00 até o fim da projeção (0,0 s)", texto)
-        self.assertIn("fora do mapa pelo piloto", texto)
+        self.assertIn("sem imagem desde a queda das 10:02:00 até o fim da projeção (420,0 s)", texto)
+        self.assertIn("fora do mapa pelo piloto 20,0 s, de 440,0 s desde a queda", texto)
 
     def test_sem_nada_de_proposito_a_interrupcao_e_a_de_sempre(self):
         b = bloco(QUEDA("10:02:00.000"), STREAM("10:02:12.000"))
@@ -189,8 +229,8 @@ class AsInterrupcoes(unittest.TestCase):
 class OCartaoDeChamada(unittest.TestCase):
     def test_a_chamada_durante_o_painel_fora_de_proposito_continua_com_o_painel_fora(self):
         # o painel está sem imagem de verdade (o piloto o tirou do mapa): a chamada que cai nesse tempo diz «com o painel fora» mesmo com o tempo de propósito fora da conta.
-        texto = projecao(SAIR("10:01:00.000"), ENLACE_PARADO("10:01:01.000"), QUEDA("10:02:00.000"),
-                         linha("10:02:03.000", "aa", "[AA] AapCards: call card in a call"), linha("10:02:04.000", "aa", "[AA] AapCards: call card in a call"),
+        texto = projecao(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"),
+                         linha("10:02:05.000", "aa", "[AA] AapCards: call card in a call"), linha("10:02:06.000", "aa", "[AA] AapCards: call card in a call"),
                          linha("10:02:08.000", "aa", "[AA] AapCards: call card cleared"), STREAM("10:02:12.000"))
         linhas = ler_registro.ler([arquivo(texto)])
         avisos = [x for x in ler_registro.avisos_da_leitura([], linhas) if "cartão de chamada" in x]
@@ -292,17 +332,31 @@ class OsProblemas(unittest.TestCase):
     def resumo(self, escuro):
         return linha("10:08:00.000", "projection", f"resumo duration=7m00s streaming=6m00s drops dash=3 aa=0 retries dash=1 watchdogs=0 frames=100 fps avg=5.0 min=2.8 gap max=0.5s dark={escuro} thermal max=none")
 
-    def test_o_dark_do_resumo_que_e_o_sair_da_build_antiga_nao_e_problema(self):
-        meio = (linha("10:01:00.000", "stream", "video loop stop (0 frames held back)"), STREAM("10:01:05.000"), SAIR("10:02:00.000"), ENLACE_PARADO("10:02:30.000"),
+    def test_o_dark_do_resumo_que_e_so_o_sair_de_proposito_nao_e_problema(self):
+        meio = (linha("10:01:00.000", "stream", "video loop stop (0 frames held back)"), STREAM("10:01:05.000"), SAIR("10:02:00.000"),
                 self.resumo("2/6m05s (max 6m00s)"))
         self.assertEqual([], self.problemas(*meio))
 
     def test_o_dark_do_resumo_com_uma_parte_real_diz_o_que_nao_contou(self):
-        meio = (linha("10:00:10.000", "stream", "video loop stop (0 frames held back)"), STREAM("10:00:40.000"), SAIR("10:02:00.000"), ENLACE_PARADO("10:02:30.000"),
+        meio = (linha("10:00:10.000", "stream", "video loop stop (0 frames held back)"), STREAM("10:00:40.000"), SAIR("10:02:00.000"),
                 self.resumo("2/6m30s (max 6m00s)"))
         achados = self.problemas(*meio)
         self.assertEqual(1, len(achados))
         self.assertIn("1 interrupção, 30s no total, a maior de 30s (resumo; sem contar fora do mapa pelo piloto 6 min 00 s, que o piloto quis", achados[0])
+
+    def test_o_dark_do_resumo_com_o_sair_preso_da_build_antiga_continua_problema_e_diz_o_defeito(self):
+        # o Sair preso através das reconexões não foi escolha do piloto: o `dark=` fica inteiro, com a causa dita.
+        meio = (linha("10:01:00.000", "stream", "video loop stop (0 frames held back)"), SAIR("10:01:00.100"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"),
+                ENLACE_PARADO("10:01:40.100"), self.resumo("2/6m59s (max 6m58s)"))
+        achados = [a for a in self.problemas(*meio) if "painel sem imagem —" in a]
+        self.assertEqual(1, len(achados), achados)
+        self.assertIn("2 interrupções, 6m59s no total, a maior de 6m58s (resumo; o Sair ficou preso através das reconexões (defeito da build antiga) 6 min 30 s (conta))", achados[0])
+
+    def test_o_sair_preso_da_build_antiga_e_um_problema_da_leitura(self):
+        meio = (SAIR("10:01:00.000"), QUEDA("10:01:30.000"), STREAM("10:01:40.000"), ENLACE_PARADO("10:01:40.100"), SOLTO("10:05:00.000"))
+        achados = [p for p in ler_registro.problemas(lido(projecao(*meio))) if "Sair ficou preso" in p]
+        self.assertEqual(1, len(achados))
+        self.assertIn("10:01:30.000: o Sair ficou preso através das reconexões (defeito da build antiga) — 3 min 30 s sem o piloto poder voltar ao mapa", achados[0])
 
     def test_o_dark_do_resumo_que_nao_e_o_periodo_de_proposito_continua_problema(self):
         # o Sair de 2 min não é o maior do `dark=` (6 min): o que o resumo diz de maior não é dele e fica como está.
