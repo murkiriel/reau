@@ -516,6 +516,20 @@ class Ler(unittest.TestCase):
         tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
         self.assertIn("painel visível mas recusando", tempo)
 
+    TRAVADO_VISTO = ("W: dash visible and refusing for 121 s since first seen (581 s since the Wi-Fi was lost; 9 tries, -58 dBm) — "
+                     "dash Wi-Fi likely hung; rider told to cycle ignition")
+
+    def test_a_linha_nova_de_painel_travado_conta_do_primeiro_avistamento_e_diz_os_dois_tempos(self):
+        texto = projecao(linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"), linha("10:11:00.000", "wifi", self.TRAVADO_VISTO))
+        p = [x for x in self.problemas(texto) if "painel travado" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("há 121 s desde o primeiro avistamento", p[0])
+        self.assertIn("581 s desde a queda do Wi-Fi", p[0])
+        self.assertIn("9 tentativas", p[0])
+        self.assertIn("ignição", p[0])
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
+        self.assertIn("painel visível mas recusando", tempo)
+
     def recusas(self, *sinais, quando=("10:01:09", "10:01:45", "10:02:30")):
         """A queda de 10:01:00 e, a cada hora de `quando`, um pedido que expirou com o painel na varredura no sinal dado."""
         linhas = [linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"), linha("10:01:00.003", "system", "bike network lost")]

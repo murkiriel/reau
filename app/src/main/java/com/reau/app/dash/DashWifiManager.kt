@@ -1103,7 +1103,7 @@ class DashWifiManager(
         val rssi = seen.orEmpty().filter { matchesPendingSsid(it.ssid, pendingSsid, pendingPrefix) }.maxOfOrNull { it.level }
         com.reau.app.data.RideDiagnostics.warn(
             "wifi",
-            if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi) else DashStuck.line(verdict.absentMs, verdict.tries, rssi),
+            if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi) else DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi),
         )
         StuckMemory.remember(pendingSsid, pendingPrefix, nowMs)
         onDashStuck?.invoke(true)

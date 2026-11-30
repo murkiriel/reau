@@ -86,6 +86,11 @@ class DashRecoveryIsWiredTest {
     }
 
     @Test
+    fun `the log line of the hung dash is given the time since the first sighting and the time since the loss, in that order`() {
+        assertTrue(wifi.between("private fun judgeStuck(", "private fun stuckAtFirstTry(").contains("DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi)"))
+    }
+
+    @Test
     fun `the memory of a hung dash is kept by the manual disconnect and let go when the dash is joined or at the first try`() {
         assertTrue(wifi.between("fun disconnect()", "// ── Internal").contains("clearStuck(forgetVerdict = false)"))
         assertTrue("the join of the callback forgets", wifi.between("override fun onAvailable(", "override fun onCapabilitiesChanged").contains("clearStuck()"))

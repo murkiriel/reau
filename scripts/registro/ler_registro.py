@@ -23,8 +23,8 @@ Uma queda de Wi-Fi que estava firme até sumir de uma vez (sinal bom e parado na
 "painel desligou (moto desligada?)" e não vira problema, a não ser que o painel volte em até 5 min sem ter ligado de novo (aí é o Wi-Fi dele que reiniciou,
 mesmo em outro canal; ver "Desde 24/11/2026"). O fim da viagem também se reconhece pelo sistema: o `reason 3` (o ponto de acesso do painel avisou que estava saindo; não o celular) do logcat do
 sistema ou do dumpsys do Wi-Fi, de 20 s antes a 5 s depois da queda, sem o painel voltar em 5 min, vale como fim de viagem e não como queda (`marcar_fim_de_viagem`); sem log do
-sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible but refusing`
-do app, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
+sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible and refusing` do app, ou
+`dash visible but refusing` nos registros até 29/11/2026, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
 e ligar a ignição resolve. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
 31/10/2026). "Transmitindo sem confirmação do primeiro quadro" só vale para projeção de 10 s ou mais (o painel avisa aos 10 s). As linhas de uma mesma queda são uma queda só; buraco nas linhas de 5 s só com o painel no ar; o calor
 da bateria só conta sem carregador e com a tela ligada; e no fim de cada projeção a linha `vídeo:` (taxa, quadro, quadros-chave,
@@ -225,8 +225,10 @@ EPERM_ESPERA_S = 15
 EPERM_JANELA_S = 10
 EPERM_CORTE_JANELA_S = 5
 EPERM_ESPERA = re.compile(r"projection: the dash is tried again in (\d+)s")
-# The app's line for a dash whose Wi-Fi hung, and (old logs) the unavailable lines that show it.
+# The app's line for a dash whose Wi-Fi hung, and (old logs) the unavailable lines that show it. Since 30/11/2026 the line counts from the first
+# sighting of the dash after the loss and says both times; before, it counted from the loss.
 PAINEL_TRAVADO = re.compile(r"dash visible but refusing for (\d+) s \((\d+) tries")
+PAINEL_TRAVADO_VISTO = re.compile(r"dash visible and refusing for (\d+) s since first seen \((\d+) s since the Wi-Fi was lost; (\d+) tries")
 RECUSA_COM_PAINEL = re.compile(r"unavailable after \d+ms \(mid-session.*?the dash: '[^']*' (-?\d+) dBm \d+ MHz seen (\d+) s ago")
 TRAVADO_SINAL_DBM = -75
 TRAVADO_VISTO_S = 30  # old logs: the sighting of the line may be this old (the app now takes 15 s)
@@ -349,6 +351,7 @@ EVENTOS = [
     ("dash notice 09 06 55", "aviso de 10 s do painel (09 06 55)"),
     ("link lost — reconnecting", "Wi-Fi da moto caiu"),
     ("dash visible but refusing", "painel visível mas recusando (Wi-Fi do painel provavelmente travado; piloto avisado)"),
+    ("dash visible and refusing", "painel visível mas recusando (Wi-Fi do painel provavelmente travado; piloto avisado)"),
     ("send tail before", "o que o app enviava antes do silêncio"),
     # O detalhe fino dos últimos 15 s (cada quadro de vídeo, o código e o tamanho de cada comando; plano 34, item 6): a linha de cabeçalho traz o resumo, as de baixo (`fine tail t-14 s: …`) o detalhe.
     ("fine tail before", "detalhe do app antes do silêncio"),
@@ -2022,10 +2025,17 @@ def _apps_provisorio(bloco):
 def _painel_travado(bloco):
     """O painel que fica na varredura com sinal bom e recusa todos os pedidos de rede, depois de ter falado: o Wi-Fi dele travou
     (01/11/2026, 19:12 a 19:16; o resto do painel funcionava, só a imagem sumiu) e só desligar e ligar a ignição resolve.
-    Com a linha do app (`dash visible but refusing for N s (K tries…)`) é ela que vale; sem ela (registro de antes de 02/11/2026) a
+    Com a linha do app (`dash visible and refusing for N s since first seen (M s since the Wi-Fi was lost; K tries…)`, ou, até 29/11/2026,
+    `dash visible but refusing for M s (K tries…)`, que contava da queda) é ela que vale; sem ela (registro de antes de 02/11/2026) a
     conclusão sai das linhas `unavailable … (mid-session` com o painel na varredura a -75 dBm ou melhor, duas ou mais, passados 30 s da queda."""
     saida = []
     for x in bloco:
+        visto = PAINEL_TRAVADO_VISTO.search(x.texto)
+        if visto:
+            saida.append(f"{x.hora}: painel travado — visível na varredura mas recusando há {visto.group(1)} s desde o primeiro avistamento "
+                         f"({visto.group(2)} s desde a queda do Wi-Fi, {visto.group(3)} tentativas); "
+                         "o Wi-Fi do painel provavelmente travou, só desligar e ligar a ignição resolve")
+            continue
         m = PAINEL_TRAVADO.search(x.texto)
         if m:
             saida.append(f"{x.hora}: painel travado — visível na varredura mas recusando há {m.group(1)} s ({m.group(2)} tentativas); "
