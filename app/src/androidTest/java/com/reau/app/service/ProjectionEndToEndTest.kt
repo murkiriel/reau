@@ -40,7 +40,7 @@ class ProjectionEndToEndTest {
     private val originalSides = ProjectionService.sidesFactory
     private val aaPort = ServerSocket(0).use { it.localPort }
 
-    @Volatile private var dash = FakeDashPeer().apply { autoAck = true }
+    @Volatile private var dash = FakeDashPeer().apply { autoAck = true; beatEverySecond() }
     private var androidAuto = FakeAndroidAutoPeer(listenOn = aaPort)
     private var video = FakeAndroidAutoVideo(androidAuto, units)
 
@@ -94,6 +94,9 @@ class ProjectionEndToEndTest {
                     linkUp = { _, _ -> if (noDash) noDashLinkUp else loopbackLinkUp },
                     // Not the compositor's own default, so the test below can see the setting reach the picture.
                     mapping = FIT,
+                    // The picture of the stream the fit was made for ([PlanSettings.PLAN]'s mapping lies in the 528x304 frame, as the app's own stream is): the Setup's own default is the
+                    // 526x300 fallback, where the saved fit is outside the frame, is refused and leaves the dome filled.
+                    video = com.reau.app.stream.VideoLoop.Settings(frame = com.reau.app.dash.DashConfig.VIDEO_FRAME),
                     // What a change while running is told apart from, as on the phone. The stream's pace is no longer a
                     // choice (the store always gives the fixed 6 fps), so the one test about a stream change starts the
                     // running stream at the old, higher ceiling: the store's value then differs from it.
@@ -121,6 +124,20 @@ class ProjectionEndToEndTest {
         androidAuto.close()
         dash.close()
         ProjectionService.sidesFactory = originalSides
+    }
+
+    /**
+     * The dash goes away and another stands in its place. Both answer to the phone's one fixed port, so the new one starts its heartbeat only once the
+     * phone has seen the old one gone: before that its beats would be taken for the old dash still being there.
+     */
+    private fun swapDash(): FakeDashPeer {
+        val gone = dash
+        val back = FakeDashPeer().apply { autoAck = true }
+        dash = back
+        gone.close()
+        await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash != DashLink.READY }
+        back.beatEverySecond()
+        return back
     }
 
     private fun await(what: String, timeoutMs: Long, condition: () -> Boolean) {
@@ -192,10 +209,7 @@ class ProjectionEndToEndTest {
     @Test
     fun aBikeWiFiThatFailsIsTriedAgainUntilItIsThere() {
         failuresLeft.set(2)
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
 
         await("video at the dash once the Wi-Fi lets it through", 90_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
         assertEquals("both refusals were used up", 0, failuresLeft.get())
@@ -338,10 +352,7 @@ class ProjectionEndToEndTest {
 
     @Test
     fun aDashThatGoesAwayIsConnectedAgainAndTheVideoReopensWithAKeyframe() {
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
 
         await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash == DashLink.DROPPED }
         await("video at the new dash", 60_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
@@ -605,10 +616,7 @@ class ProjectionEndToEndTest {
     @Test
     fun aDashThatGoesAwayAndIsRefusedTwiceIsOneDropAndTwoFailedTriesInTheSummary() {
         failuresLeft.set(2)
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
         await("video at the dash once the Wi-Fi lets it through", 90_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
         assertEquals("both refusals were used up", 0, failuresLeft.get())
         // One log file holds every projection of the process: this one's summary is the one that comes after the others'.

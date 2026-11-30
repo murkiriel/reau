@@ -61,7 +61,12 @@ class DashStatsOnDeviceTest {
         fake.pressButton(0x0A)
         repeat(3) { fake.ackIdrFrame() }
         repeat(5) { fake.ackPFrame() }
-        await("the buttons and acks counted") { session.stats.totals().buttons == 3L && session.stats.totals().acks == 8L }
+        // The 0904/0906 notices are not receipts of a decoded frame since 29/11 (013b85a): they are counted as received, never as acks.
+        await("the buttons and the notices counted") {
+            val t = session.stats.totals()
+            t.buttons == 3L && t.rx == fake.tlvsSent.get().toLong()
+        }
+        assertEquals("a 0904/0906 notice is not an ack", 0L, session.stats.totals().acks)
         await("a periodic dash-stats line with them") { logSinceMarker().contains("total tx=") && logSinceMarker().contains(" buttons=3 ") }
         val log = logSinceMarker()
         assertTrue("the first of each button code: $log", "dash-stats first button 0x09" in log && "dash-stats first button 0x0A" in log)

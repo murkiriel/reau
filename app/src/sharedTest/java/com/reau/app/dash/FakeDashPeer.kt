@@ -189,6 +189,22 @@ class FakeDashPeer(
         }
     }
 
+    /**
+     * The 1 Hz heartbeat (`0101`) the real dash sends the whole time it is on, with no greeting delay ([beYoung] is the dash that has just been switched on). The
+     * session's RX watchdog (4 s) lives on it while the stream is still being set up: on the emulator the compositor's first picture can take longer than that, and a
+     * fake that only answers frames then looks like a dead dash.
+     */
+    fun beatEverySecond() {
+        thread(name = "FakeDashPeer-beat", isDaemon = true) {
+            var counter = 0
+            while (running) {
+                send(K1GPacket.tlv(0x01, 0x01, byteArrayOf(0x4B, 0x31, 0x47, (counter shr 8).toByte(), counter.toByte())))
+                counter++
+                Thread.sleep(1_000)
+            }
+        }
+    }
+
     @Volatile private var youngStartMs = 0L
     @Volatile private var youngFrom = -1
 

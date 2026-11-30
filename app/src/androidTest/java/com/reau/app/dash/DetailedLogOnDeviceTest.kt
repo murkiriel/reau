@@ -54,7 +54,11 @@ class DetailedLogOnDeviceTest {
         session.connect("DashFake")
         await("ready") { session.state.value == DashState.READY }
         repeat(acks) { fake.ackPFrame() }
-        await("the acks counted") { session.stats.totals().acks == acks.toLong() }
+        // The 0904 notices are counted as received, never as acks (013b85a): wait until the session has taken in all that the fake sent.
+        await("the notices counted") {
+            val t = session.stats.totals()
+            t.rx >= acks && t.rx == fake.tlvsSent.get().toLong()
+        }
         RideDiagnostics.logAndWait("test", "end of $marker")
     }
 
