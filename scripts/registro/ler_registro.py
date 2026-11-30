@@ -169,6 +169,7 @@ import gravacoes  # noqa: E402
 import logcat_sistema  # noqa: E402
 import mortes  # noqa: E402
 import olhadas  # noqa: E402
+import proposito  # noqa: E402
 import quedas  # noqa: E402
 import tempo  # noqa: E402
 import thread_principal  # noqa: E402
@@ -1141,7 +1142,7 @@ def _painel_religou(grupo, bloco):
     interrupcao = next(iter(quedas.interrupcoes(bloco, [grupo])), None)
     if interrupcao is None or interrupcao["voltou"] is None:
         return None
-    longa = interrupcao["total"] >= quedas.CONTADOR_VOLTA_S
+    longa = interrupcao["bruto"] >= quedas.CONTADOR_VOLTA_S
     if interrupcao["religou"] is None and not longa:
         return None  # a idade mostra o painel ligado o tempo todo (ou o registro não a traz): só o Wi-Fi caiu e voltou
     return {"voltou": tempo.dif(interrupcao["voltou"].segundos, grupo[0].segundos), "religou": interrupcao["religou"], "minimo": longa}
@@ -1387,7 +1388,9 @@ def linha_do_tempo(linhas):
         termico_antes = None
         grupos = _grupos_de_queda(bloco)
         quedas_do_bloco = {id(g[0]): g for g in grupos}
-        interrupcoes = quedas.interrupcoes(bloco, grupos)
+        de_proposito = proposito.periodos(bloco)  # the analog screen and the rider's exit: no picture on purpose, told apart (30/11/2026)
+        comecos = {id(p["inicio"]): p for p in de_proposito}
+        interrupcoes = quedas.interrupcoes(bloco, grupos, de_proposito)
         sem_imagem = {id(i["voltou"]): i for i in interrupcoes if i["voltou"] is not None}
         sem_imagem_final = next((i for i in interrupcoes if i["final"]), None)
         ligado_unido = quedas.ligado_unido(bloco, interrupcoes)
@@ -1475,6 +1478,11 @@ def linha_do_tempo(linhas):
                         else:
                             saida.append(f"{x.hora}  {diz}: {t[:110]}" if diz.startswith(("vigia", "o app", "auth:")) else f"{x.hora}  {diz}")
                         break
+            if id(x) in comecos:
+                saida.append(f"{x.hora}  {proposito.texto_do_periodo(comecos[id(x)])}")
+            ate_a_imagem = proposito.tempo_ate_a_imagem(x, de_proposito) if x.etiqueta == "dash" else None
+            if ate_a_imagem:
+                saida.append(f"{x.hora}  {ate_a_imagem}")
             if id(x) in sem_imagem:
                 saida.append(f"{x.hora}  {quedas.texto_da_interrupcao(sem_imagem[id(x)])}")
             saida += [f"{x.hora}  {novo}" for novo in _eventos_novos(x, bloco)]
@@ -2111,12 +2119,17 @@ def _sem_imagem(bloco):
     if any(x.texto.startswith("resumo ") and DARK.search(x.texto) for x in bloco):
         return []
     saida, parou = [], None
+    de_proposito = proposito.periodos(bloco)
     for x in bloco:
         if "video loop stop" in x.texto:
             parou = x
         elif "→ STREAMING" in x.texto and parou is not None:
-            if x.segundos - parou.segundos > DARK_PROBLEMA_S:
-                saida.append(f"{x.hora}: painel sem imagem — {x.segundos - parou.segundos:.0f} s entre o vídeo parar ({parou.hora}) e voltar")
+            # The analog screen and the rider's exit stop the video on purpose (30/11/2026): that time is not «sem imagem».
+            fora = proposito.sobreposicao(de_proposito, parou.segundos, x.segundos)
+            liquido = tempo.dif(x.segundos, parou.segundos) - fora
+            if liquido > DARK_PROBLEMA_S:
+                de = f", sem contar {proposito.texto_dos_tipos(proposito.por_tipo(de_proposito, parou.segundos, x.segundos))} de propósito" if fora else ""
+                saida.append(f"{x.hora}: painel sem imagem — {liquido:.0f} s entre o vídeo parar ({parou.hora}) e voltar{de}")
             parou = None
     return saida
 
@@ -2305,12 +2318,31 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
         if abs(maior - duracao) <= 5:
             fechadas = [tempo.dif(v.segundos, p.segundos) for p, v in interrupcoes if v is not None]
             maior = max(fechadas, default=0)
+    # The analog screen and the rider's exit (30/11/2026): the dash was without the picture because the rider asked, and the app's `dark=` of an older build counted it (the exit
+    # that outlived the link: 17 min on 29/11). The longest of the `dark=` that is one of these periods (to within 5 s) is taken out whole; what the log shows of the others is
+    # taken out of the interruptions it sees.
+    de_proposito = [p for p in proposito.periodos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
+    explicado = None
+    for p in sorted(de_proposito, key=lambda q: -q["duracao"]):
+        duracao_p = proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)
+        if duracao_p > DARK_PROBLEMA_S and abs(duracao_p - maior) <= 5:
+            explicado = (p, duracao_p)
+            break
+    if explicado is not None:
+        n -= 1
+        if n < 1:
+            return []
+        total = tempo.duracao_resumo(max(0.0, tempo.duracao_s(total) - explicado[1]))
+        fechadas = [tempo.dif(v.segundos, p.segundos) - proposito.sobreposicao(de_proposito, p.segundos, v.segundos) for p, v in interrupcoes if v is not None]
+        maior = max(fechadas, default=0)
     if maior <= DARK_PROBLEMA_S:
         return []
-    maior_texto = escuro.group(3) if final is None else tempo.duracao_resumo(maior)
+    maior_texto = escuro.group(3) if final is None and explicado is None else tempo.duracao_resumo(maior)
     plural = "interrupção" if n == 1 else "interrupções"
     # The last one (the bike switched off, the image never back) is not counted, and the line says so with its size (item 17a: it was left out without a word).
     sem_contar = f"; sem contar a última, de {tempo.duracao_texto(duracao)}, com a moto desligada" if final is not None else ""
+    if explicado is not None:
+        sem_contar += f"; sem contar {explicado[0]['tipo']} {tempo.duracao_texto(explicado[1])}, que o piloto quis (o resumo do app o somou)"
     # Every interruption that came back was an earlier switch-off of the bike (the dash vanished with a steady Wi-Fi and was back minutes later): said so, not a defect.
     moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"]]) else ""
     return [f"{resumo.hora}: painel sem imagem{moto} — {n} {plural}, {total} no total, a maior de {maior_texto} (resumo{sem_contar})"]
@@ -2547,7 +2579,7 @@ def _cartoes_de_chamada(bloco):
         fim_joystick = next((y for y in meio if y.etiqueta == "call" and y.texto.startswith("end: ")), None)
         if fim_joystick is not None:
             partes.append(f"encerrada pelo joystick {tempo.dec(tempo.dif(fim_joystick.segundos, x.segundos))} s depois")
-        fora = next((i for i in interrupcoes if tempo.dif(x.segundos, i["perda"]) <= i["total"]), None)
+        fora = next((i for i in interrupcoes if tempo.dif(x.segundos, i["perda"]) <= i["bruto"]), None)
         if fora is not None:
             partes.append("com o painel fora (sem imagem)")
         saida.append(f"{x.hora[:8]}: cartão de chamada do Android Auto {'; '.join(partes)}"

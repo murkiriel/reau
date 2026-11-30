@@ -40,6 +40,7 @@ class AnalogHoldIsWiredTest {
         val actuator = live.between("private val analogActuator = object : AnalogHold.Actuator {", "\n    }\n")
         for (part in listOf(
             "receiver?.holdVideoFocus(held)", "session.videoWithheldByPanel(held)", "com.reau.app.dash.ImageGap.clock.analogHold(held)",
+            "com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())",
             "if (held) focusReturn?.forget()", "override fun videoRunning() = loops.loop != null", "videoRestarts(session.projectionPaused, started, session.state.value)",
             "loops.stop()", "loops.start { live.newLoop() }",
         )) {

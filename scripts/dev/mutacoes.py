@@ -8048,6 +8048,27 @@ MUTATIONS += [
 ]
 
 
+MUTATIONS += [
+    ("0.4.1/AN1 Tempo até a imagem: o total conta o analógico segurado", MAIN + "dash/TimeToPicture.kt",
+     "seconds(keyframeMs - start - analogMs)", "seconds(keyframeMs - start)", ["TimeToPictureTest"]),
+    ("0.4.1/AN2 Tempo até a imagem: a etapa conta o analógico segurado", MAIN + "dash/TimeToPicture.kt",
+     "seconds(to - from - analog.within(from, to))", "seconds(to - from)", ["TimeToPictureTest"]),
+    ("0.4.1/AN3 Tempo até a imagem: o analógico que continua depois da linha não vai para a conexão seguinte", MAIN + "dash/TimeToPicture.kt",
+     "        if (stillHeld) analog.hold(true, nowMs)\n", "", ["TimeToPictureTest"]),
+    ("0.4.1/AN4 Tempo até a imagem: recomeçar não esquece o analógico", MAIN + "dash/TimeToPicture.kt",
+     "        analog.clear()\n    }", "    }", ["TimeToPictureTest"]),
+    ("0.4.1/AN5 Tempo até a imagem: o analógico de antes da conexão entra na conta", MAIN + "dash/TimeToPicture.kt",
+     "(it[1].coerceAtMost(toMs) - it[0].coerceAtLeast(fromMs)).coerceAtLeast(0L)", "(it[1].coerceAtMost(toMs) - it[0]).coerceAtLeast(0L)", ["TimeToPictureTest"]),
+    ("0.4.1/AN6 Tempo até a imagem: o analógico ainda segurado no quadro-chave não conta", MAIN + "dash/TimeToPicture.kt",
+     "sinceMs?.let { longArrayOf(it, toMs) }", "sinceMs?.let { longArrayOf(it, it) }", ["TimeToPictureTest"]),
+    ("0.4.1/AN7 Tempo até a imagem: o segundo aviso de analógico recomeça o trecho", MAIN + "dash/TimeToPicture.kt",
+     "if (sinceMs == null) sinceMs = nowMs", "sinceMs = nowMs", ["TimeToPictureTest"]),
+    ("0.4.1/AN8 Tempo até a imagem: a linha não diz quanto do analógico ficou de fora", MAIN + "dash/TimeToPicture.kt",
+     'val paused = if (analogMs > 0L) "; analog screen ${seconds(analogMs)} not counted" else ""', 'val paused = ""', ["TimeToPictureTest"]),
+    ("0.4.1/AN9 Tempo até a imagem: o analógico segurado não chega ao relógio da medida", MAIN + "service/LiveSides.kt",
+     "            com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())\n", "", ["AnalogHoldIsWiredTest"]),
+]
+
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found

@@ -567,11 +567,20 @@ class PainelLigadoUnido(unittest.TestCase):
         t = self.textos(self.bloco(self.VISTO("10:01:00.000", 500), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 90), self.STREAM("10:01:24.200")))
         self.assertIn("unido pelo menos 601,9 s depois de ligar (idade 90 s no primeiro pacote; o painel foi visto ligado 522,1 s antes do pacote", t[0])
 
-    def test_o_painel_visto_que_a_idade_explica_nao_ganha_o_pelo_menos(self):
-        # visto 6 s antes do pedido, 28 s antes do pacote, idade 40 s: cabe, a volta não se prova; sem varredura sem o painel antes, fica só o módulo.
+    def test_o_painel_visto_que_a_idade_explica_nao_ganha_a_volta_provada(self):
+        # visto 6 s antes do pedido, 28 s antes do pacote, idade 40 s: cabe, a volta não se prova; sem varredura sem o painel antes, fica o módulo. Como a idade passa de 26 (a do
+        # `READY_COUNT` do app) e nada prova o painel desligado antes, a leitura é um mínimo (30/11/2026): «pelo menos», sem a frase do painel visto ligado.
         t = self.textos(self.bloco(self.VISTO("10:01:00.000", 6), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 40), self.STREAM("10:01:24.200")))
+        self.assertNotIn("foi visto ligado", t[0])
+        self.assertIn("unido pelo menos 39,9 s depois de ligar (idade 40 s no primeiro pacote; módulo 256 s, sem prova", t[0])
+        self.assertIn("transmitindo pelo menos", t[0])
+
+    def test_a_idade_abaixo_de_26_sem_prova_continua_sem_o_pelo_menos(self):
+        # o app já avisa na linha da idade que um contador baixo pode ser uma volta; o leitor só acrescenta o mínimo de 26 s para cima.
+        t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 25), self.STREAM("10:01:10.000")))
         self.assertNotIn("pelo menos", t[0])
-        self.assertIn("unido 39,9 s depois de ligar (idade 40 s no primeiro pacote; módulo 256 s, sem prova", t[0])
+        t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 26), self.STREAM("10:01:10.000")))
+        self.assertIn("unido pelo menos 25,1 s depois de ligar", t[0])
 
     def test_a_partida_sem_nada_que_mostre_o_painel_antes_diz_modulo_256(self):
         t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 20), self.STREAM("10:01:10.000")))

@@ -6,6 +6,9 @@ O app escreve, desde 08/11/2026, uma linha quando a imagem volta (`image back: 2
 (it came on 136.9 s into the loss)`); sem ela (registro de antes) o tempo sai calculado, da queda (o último pacote do painel, que a linha `link lost` traz) ao `→ STREAMING` seguinte, e o
 tempo com o painel ligado da idade dele no primeiro pacote (`dash heartbeat age N s at the first packet`: o painel ligou N s antes). O contador dá a volta aos 256 s: numa queda mais
 longa o tempo do painel é "pelo menos". O mesmo vale para o "unido X depois de ligar" (`ligado_unido`): ver `_volta_do_contador`.
+
+Desde 30/11/2026 o tempo em que o painel está sem imagem DE PROPÓSITO (analógico; «Sair da navegação»: ver `proposito.py`) sai da conta: o `total` e o `com_painel` de cada interrupção
+não o trazem, e a linha diz quanto foi (`analógico 108,5 s`, `fora do mapa pelo piloto 40,0 s`). O `bruto` é o tempo todo desde a queda: é com ele que se vê se o contador do painel deu a volta.
 """
 import math
 import re
@@ -13,6 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import proposito  # noqa: E402
 import tempo  # noqa: E402
 
 IDADE = re.compile(r"dash heartbeat age (\d+) s at the first packet")
@@ -24,6 +28,9 @@ CONTADOR_VOLTA_S = 256
 COM_PAINEL_LONGO_S = 60.0
 UNIDO = ("connected ", "using already-connected WiFi")
 JANELA_IDADE_S = 30.0
+# A idade do painel (o contador de 8 bits do batimento) a partir da qual uma leitura plausível pode ser o resto de uma volta: `DashReadiness.READY_COUNT` do app. Abaixo dela o próprio app
+# já avisa na linha da idade que o contador pode ter dado a volta; daí para cima nada avisa, e sem prova do painel desligado antes a leitura é só um mínimo.
+LEITURA_PRONTA_S = 26
 # The dash in a scan (`the dash: 'RE_****30' -48 dBm 2452 MHz seen 269 s ago`: the Android saw its Wi-Fi up to then) and the scans that did not find it.
 PAINEL_VISTO = re.compile(r"the dash: '[^']*' -?\d+ dBm \d+ MHz seen (\d+) s ago")
 PAINEL_AUSENTE = ("the dash not among them", "→ not found")
@@ -39,10 +46,14 @@ def _com_o_painel(fim_s, perda_s, idade_s, depois_da_queda_s):
     return (total - max(liga, 0.0), liga if liga > 0 else None)
 
 
-def interrupcoes(bloco, grupos):
+def interrupcoes(bloco, grupos, periodos_=None):
     """Uma entrada por interrupção da imagem de uma projeção, pela ordem: a queda (`grupos`) até o próximo `→ STREAMING`, ou até o fim da projeção (a última, com a moto
     desligada). As quedas que começam antes de a imagem voltar são a mesma interrupção. Cada uma: {queda, voltou (a linha `→ STREAMING` ou None), total, com_painel (s ou
-    None), religou (s depois da queda em que o painel ligou, ou None se ficou ligado), idade (s no primeiro pacote ou None), origem (`app` ou `calculado`), final}."""
+    None), religou (s depois da queda em que o painel ligou, ou None se ficou ligado), idade (s no primeiro pacote ou None), origem (`app` ou `calculado`), final, bruto (o total
+    com o tempo de propósito dentro), proposito ({tipo: s} do que o analógico e o «Sair» cobrem da interrupção; vazio se nada), fora (s de propósito, no total)}. `periodos_`: os de
+    `proposito.periodos(bloco)` (calculados aqui sem eles)."""
+    if periodos_ is None:
+        periodos_ = proposito.periodos(bloco)
     saida, fim_anterior = [], None
     for g in grupos:
         inicio = g[0]
@@ -60,7 +71,7 @@ def interrupcoes(bloco, grupos):
         idade = next(((int(m.group(1)), x) for x in reversed(entre) for m in [IDADE.search(x.texto)] if m), None)
         unido = next((x for x in entre if x.etiqueta == "wifi" and x.texto.startswith(UNIDO)), None)
         item = {"queda": inicio, "voltou": voltou, "final": voltou is None, "total": tempo.dif(fim.segundos, perda), "com_painel": None, "religou": None,
-                "idade": None, "origem": "calculado", "perda": perda, "unido": unido}
+                "idade": None, "origem": "calculado", "perda": perda, "unido": unido, "minimo": False}
         if idade is not None:
             n, linha_idade = idade
             item["idade"] = n
@@ -71,7 +82,17 @@ def interrupcoes(bloco, grupos):
                 item["total"], item["origem"] = float(do_app.group(1)), "app"
                 if do_app.group(3):
                     item["com_painel"] = float(do_app.group(3))
+                    item["minimo"] = bool(do_app.group(2))  # `at least N s`: the counter wrapped, the app says so and the figure is a lower bound
                     item["religou"] = float(do_app.group(5)) if do_app.group(5) else None
+        item["bruto"] = item["total"]
+        item["proposito"] = proposito.por_tipo(periodos_, perda, fim.segundos)
+        item["fora"] = 0.0
+        if item["proposito"]:  # (only the types that cover at least `SOBREPOSICAO_MIN_S`: a stray fraction of a second is the two clocks, not on purpose)
+            do_tipo = [p for p in periodos_ if p["tipo"] in item["proposito"]]
+            item["fora"] = min(item["bruto"], proposito.sobreposicao(do_tipo, perda, fim.segundos))
+            item["total"] = item["bruto"] - item["fora"]
+            if item["com_painel"] is not None:
+                item["com_painel"] = max(0.0, item["com_painel"] - item["fora"])
         saida.append(item)
     return saida
 
@@ -79,23 +100,29 @@ def interrupcoes(bloco, grupos):
 def texto_da_interrupcao(i):
     """A linha do tempo de uma interrupção: `sem imagem 223,4 s desde a queda das 17:44:06 … (86,5 s com o painel ligado: o painel religou 136,9 s depois da queda)`."""
     hora = i["queda"].hora[:8]
+    de_proposito = proposito.texto_dos_tipos(i["proposito"])
     if i["final"]:
+        fora = f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda" if de_proposito else ""
         if i["unido"] is not None:
             return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel voltou ao Wi-Fi às {i['unido'].hora[:8]} mas a imagem não voltou "
-                    "(a última interrupção, que o resumo não conta)")
+                    f"(a última interrupção, que o resumo não conta{fora})")
         return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel não voltou (moto desligada?) "
-                "(a última interrupção, que o resumo não conta)")
-    longa = i["total"] >= CONTADOR_VOLTA_S
+                f"(a última interrupção, que o resumo não conta{fora})")
+    longa = i["bruto"] >= CONTADOR_VOLTA_S
     if i["com_painel"] is None:
         painel = "tempo com o painel ligado: não sai (sem a idade do painel no primeiro pacote)"
     elif i["religou"] is None:
-        painel = f"{tempo.segundos_texto(i['com_painel'])} com o painel ligado: o painel ficou ligado, só o Wi-Fi caiu e voltou"
+        pelo_menos = "pelo menos " if i["minimo"] else ""
+        painel = f"{pelo_menos}{tempo.segundos_texto(i['com_painel'])} com o painel ligado: o painel ficou ligado, só o Wi-Fi caiu e voltou"
     else:
-        pelo_menos = "pelo menos " if longa and i["origem"] == "calculado" else ""
+        pelo_menos = "pelo menos " if (longa and i["origem"] == "calculado") or i["minimo"] else ""
         painel = f"{pelo_menos}{tempo.segundos_texto(i['com_painel'])} com o painel ligado: o painel religou {tempo.segundos_texto(i['religou'])} depois da queda"
         if i["idade"] is not None:
             painel += f" (idade {i['idade']} s no primeiro pacote)"
     origem = "linha do app" if i["origem"] == "app" else "calculado do registro"
+    if de_proposito:
+        # The time without the picture on purpose is told apart, and is not in the figure of `sem imagem`.
+        painel += f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda"
     return f"sem imagem {tempo.segundos_texto(i['total'])} desde a queda das {hora} ({painel}) [{origem}]"
 
 
@@ -182,6 +209,9 @@ def ligado_unido(bloco, interrupcoes_):
                 nota = f"; o painel foi visto ligado {tempo.segundos_texto(visto_s)} antes do pacote e o contador dá a volta aos 256 s"
             elif volta == "possivel":
                 nota = "; módulo 256 s, sem prova do painel desligado antes"
+                if n >= LEITURA_PRONTA_S:
+                    pelo_menos = "pelo menos "
+                    nota += ": a leitura é um mínimo"
         partes = [f"unido {pelo_menos}{tempo.segundos_texto(liga_antes)} depois de ligar (idade {n} s no primeiro pacote{nota})"]
         if streaming is not None:
             partes.append(f"transmitindo {pelo_menos}{tempo.segundos_texto(liga_antes + tempo.dif(streaming.segundos, x.segundos))} depois de ligar")

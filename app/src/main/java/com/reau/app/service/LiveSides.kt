@@ -403,6 +403,8 @@ internal class LiveSides(
             // No watch of the session or of the picture counts the missing video a fault while it is held.
             session.videoWithheldByPanel(held)
             com.reau.app.dash.ImageGap.clock.analogHold(held)
+            // The time held is the rider's choice, not the app's wait: the time to the first picture does not count it.
+            com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())
             if (held) focusReturn?.forget()
         }
 
