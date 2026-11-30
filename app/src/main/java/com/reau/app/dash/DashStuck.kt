@@ -24,7 +24,7 @@ internal object DashStuck {
 
     /**
      * And the dash must have been in the scan, refusing, at least this long **since it was first seen after the loss** (ride log of 29/11/2026:
-     * the dash was out of the scan for 9 min, reappeared at 18:50:53 and refused for 36 s before it joined by itself; counting from the loss gave
+     * the dash was out of the scan for 9 min, then refused for about 100 s (101 s) in the scan before it joined by itself; counting from the loss gave
      * "581 s" and a false alarm). A restarting dash is back in the scan within a minute and joins within about a minute of showing up; 120 s of
      * refusing with the dash in sight is past that.
      */

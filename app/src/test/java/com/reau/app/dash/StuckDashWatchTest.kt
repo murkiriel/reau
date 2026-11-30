@@ -74,15 +74,15 @@ class StuckDashWatchTest {
     }
 
     @Test
-    fun `the log of 29 11 is no alarm, nine minutes out of the scan and then 36 seconds of refusing`() {
+    fun `the log of 29 11 is no alarm, nine minutes out of the scan and then 100 seconds of refusing in sight`() {
         val watch = StuckDashWatch()
         watch.lost(0L, dashSpoke = true)
         // The tries of the long absence, the dash not among the networks: every 14 s for 9 minutes.
         assertTrue(tries(watch, 0L, 14_000L, 38, DashStuck.Sighting.GONE).all { it == null })
-        // 18:50:53 the dash is in the scan, 549 s after the loss; the tries that follow end at 551, 566, 581 s...
-        val tail = listOf(551_000L, 566_000L, 576_000L, 585_000L).map { watch.failedTry(it, DashStuck.Sighting.GOOD) }
-        assertTrue("the three tries are there but 34 s of sight are not 120 s", tail.all { it == null })
-        // The dash joined by itself at 18:52:20, 90 s after the first sighting: the rider was never told.
+        // The dash is in the scan 549 s after the loss; the tries that follow end at 551, 566, 581 s... and the dash goes on refusing for about 100 s before it joins.
+        val tail = listOf(551_000L, 566_000L, 581_000L, 596_000L, 611_000L, 626_000L, 641_000L, 650_000L).map { watch.failedTry(it, DashStuck.Sighting.GOOD) }
+        assertTrue("eight tries are there but 99 s of sight are not 120 s", tail.all { it == null })
+        // The dash joined by itself, 101 s after the first sighting: the rider was never told.
         assertFalse(watch.back())
     }
 
