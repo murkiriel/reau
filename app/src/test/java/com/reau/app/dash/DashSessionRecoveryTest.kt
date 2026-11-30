@@ -191,7 +191,9 @@ class DashSessionRecoveryTest {
         assertTrue(s.recoveryProjectionOn())
         // The hold is over: the periodic loops say the flag and the card again, and the dash has them. The recovery's own card still goes.
         val latches = latchOn(fake)
-        await("the periodic card after projection on") { latchOn(fake) > latches }
+        // The wire count is not enough: the fake counts the card on its own thread before the sender's thread has written "sent" in [SendOnChange], and in that gap the
+        // recovery's card would go for want of anything to remember (it made the 2A mutation survive now and then). The session must hold the card as sent.
+        await("the periodic card after projection on") { latchOn(fake) > latches && s.change.holds(SendOnChange.ROUTE_CARD) }
         val before = latchOn(fake)
         assertTrue(s.recoveryRouteCard())
         await("the recovery's card") { latchOn(fake) > before }
