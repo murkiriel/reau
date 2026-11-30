@@ -61,7 +61,8 @@ class LockScreenOfficialTest {
     @Test
     fun `the screen gives the brightness back when the mode says the screen was lit, and the mode says it for the proximity and for the light`() {
         val screen = source("ui/ScreenLockScreen.kt")
-        val lit = screen.between("val lit = mode.litCount", "DisposableEffect(Unit)")
+        // Ends where the "back in front" effect begins: up to the DisposableEffect the slice held that one's rule.lit and touches++ too, and the pocket's own could go unseen.
+        val lit = screen.between("val lit = mode.litCount", "val frontAtStart")
         assertTrue(lit, "LaunchedEffect(lit) {" in lit && "rule.lit(SystemClock.elapsedRealtime())" in lit && "touches++" in lit && "ScreenLockLog.BRIGHT_POCKET" in lit)
         val window = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
         val order = listOf("mode.dim(false, why)", "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))", "mode.dim(true)").map { window.indexOf(it) }
