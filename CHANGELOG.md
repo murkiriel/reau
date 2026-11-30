@@ -43,6 +43,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The maneuver after the next no longer blinks on the dash when the distance wobbles around 500 m.** It still shows from 500 m of the turn, but it now goes away only when the distance passes 500 m by more than 30 m the other way (a hysteresis); a new route starts with it off.
 - **The ride log now records the dash's stop-the-video notices and no longer counts them as frames.** Each `0904` the dash sends gets a line with its value (the pair of `0904:55` is one line and a "(repeat)"), and a `0906` of another value gets one too; REau answers as before. These notices were being counted as frames the dash decoded, which dirtied `acks=` of the stats line, `dash=` of the video line and the line of the first frame; none counts them now. Nothing REau does with the video changes.
 - **The screen classifier was retrained with new recordings, including a second phone.**
+- **Terms of use: the text about the dash protocol is simpler** (it no longer says anything about the protocol's documentation). It is still version 4: nobody has to accept again.
 
 ### Fixed
 - **"Exit navigation" no longer keeps the dash's picture away after a drop**: on the ride of 29/11 the projection's stop outlived 15 reconnections and 3 minutes with the dash off, and the dash had no picture for 17 minutes (and the "Recover picture" button refused). Now the stop ends with the connection it was said on, a dash that comes back enters the navigation with video on its first link, and in the development build "Recover picture" ends the stop and opens the projection instead of refusing; the dash joystick's request to open the navigation (0900:0B) also opens a projection stopped by the exit.
@@ -396,7 +397,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - The **REau Lite** icon gets the word "Lite" written over it, in white with an outline in the app's background grey, at the bottom right, to tell it from REau in the app list (in the themed icon too).
 
 ### Changed
-- The **terms of use** move to **version 2** (whoever accepted version 1 accepts again): the sentence about the dash protocol now says that the maker neither documents nor supports it and that it was reconstructed by open community projects and by compatibility testing, verified with firmware 11.63.
+- The **terms of use** move to **version 2** (whoever accepted version 1 accepts again): the sentence about the dash protocol now says that it was reconstructed by open community projects and by compatibility testing, verified with firmware 11.63.
 - The **"REau and your data"** notice now says everything that stays on the phone: besides the log and the recordings, the dash's Wi-Fi name and password and what the dash has already reported (encrypted with a key kept by Android) and, if you turn them on, the rounded position and the last weather.
 - The `NOTICE` and the **Credits** screen now say, project by project, what came from each (better-dash, NorthStar, recon-dash, open-dash and the headunit lineage) and that the names mentioned belong to their owners.
 - The texts that spoke of the dash's factory password now say only "the dash's default password", without the number, and the dash Wi-Fi help warns: if more than one dash is nearby, check the name and use **Forget**.

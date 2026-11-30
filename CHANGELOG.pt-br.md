@@ -44,6 +44,7 @@ aparecem).
 - **A manobra depois da próxima não pisca mais no painel quando a distância oscila perto dos 500 m.** Ela continua aparecendo a 500 m da curva, mas agora só some quando a distância passa de 500 m em mais de 30 m no sentido contrário (uma histerese); uma rota nova começa com ela apagada.
 - **O registro agora grava os avisos de "pare o vídeo" do painel e não os conta mais como quadros.** Cada `0904` que o painel manda ganha uma linha com o valor (o par de `0904:55` vira uma linha e um "(repeat)"), e um `0906` de outro valor também; o REau responde como antes. Esses avisos eram contados como quadros decodificados pelo painel e sujavam o `acks=` da linha de estatística, o `dash=` da linha do vídeo e a linha do primeiro quadro; agora nenhum deles os conta. O que o REau faz com o vídeo não muda.
 - **O classificador de telas foi retreinado com gravações novas, incluindo um segundo celular.**
+- **Termos de uso: o texto sobre o protocolo do painel ficou mais simples** (não diz mais nada sobre a documentação do protocolo). Continua a versão 4: ninguém precisa aceitar de novo.
 
 ### Corrigido
 - **"Sair da navegação" não prende mais a imagem do painel depois de uma queda**: na viagem de 29/11 a parada da projeção sobreviveu a 15 reconexões e a 3 minutos de painel desligado, e o painel ficou 17 minutos sem imagem (e o botão "Recuperar imagem" recusava). Agora a parada acaba com a conexão em que foi dita, o painel que volta entra na navegação com vídeo no primeiro link, e na build de desenvolvimento o "Recuperar imagem" solta a parada e reabre a projeção em vez de recusar; o pedido do joystick do painel para abrir a navegação (0900:0B) também reabre a projeção parada pelo "Sair".
@@ -398,7 +399,7 @@ aparecem).
 - O ícone do **REau Lite** ganha a palavra "Lite" escrita por cima, em branco com borda no cinza do fundo do app, no canto inferior direito, para distinguir do REau na lista de apps (também no ícone temático).
 
 ### Alterado
-- Os **termos de uso** passam à **versão 2** (quem tinha aceitado a 1 aceita de novo): a frase sobre o protocolo do painel diz que o fabricante não o documenta nem apoia e que ele foi reconstruído por projetos abertos da comunidade e por testes de compatibilidade, verificada com o firmware 11.63.
+- Os **termos de uso** passam à **versão 2** (quem tinha aceitado a 1 aceita de novo): a frase sobre o protocolo do painel diz que ele foi reconstruído por projetos abertos da comunidade e por testes de compatibilidade, verificada com o firmware 11.63.
 - O aviso **"O REau e os seus dados"** passa a dizer tudo o que fica no celular: além do registro e das gravações, o nome e a senha do Wi-Fi do painel e o que o painel já informou (cifrados com uma chave guardada pelo Android) e, se você ligar, a posição arredondada e o último clima.
 - O `NOTICE` e a tela de **Créditos** passam a dizer, projeto por projeto, o que veio de cada um (better-dash, NorthStar, recon-dash, open-dash e a linhagem do headunit) e que marcas citadas pertencem aos seus donos.
 - Os textos que falavam da senha de fábrica do painel passam a dizer só "senha padrão do painel", sem o número, e a ajuda do Wi-Fi do painel avisa: havendo mais de um painel por perto, confira o nome e use **Esquecer**.

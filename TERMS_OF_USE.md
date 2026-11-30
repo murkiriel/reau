@@ -37,7 +37,7 @@ By tapping "I accept" you state that you have read and understood these terms an
 REau uses features that were not made for this purpose and that nobody supports:
 
 - It presents itself to Android Auto as a car's head unit, using the head unit server of Android Auto's developer mode and third-party reference credentials. This can stop working at any time, after an update of Android Auto, Google Play Services or the phone, and may go against third parties' terms of use.
-- It talks to the dash through a protocol that the maker neither documents nor supports, reconstructed by open community projects and by compatibility testing. Compatibility was verified with the Tripper Dash, firmware 13.10. On another dash or firmware, nothing is guaranteed.
+- It talks to the dash through a protocol reconstructed by open community projects and by compatibility testing. Compatibility was verified with the Tripper Dash, firmware 13.10. On another dash or firmware, nothing is guaranteed.
 - It uses the dash's Wi-Fi network, the microphone (for Gemini, which is on by default), call data and the location (also on by default), each only once you allow its permission.
 
 So using REau may, among other things: drain the battery and heat the phone; change the Wi-Fi network the phone is connected to; interfere with other apps; make the dash behave unexpectedly, freeze, show wrong information or show nothing; affect the warranty or support of the phone, the dash or the motorcycle; and lead third-party companies to limit or suspend accounts, apps or services. You take these risks.
