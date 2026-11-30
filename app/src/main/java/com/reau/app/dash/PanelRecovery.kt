@@ -21,7 +21,8 @@ import java.util.concurrent.atomic.AtomicBoolean
  * "returned", "not returned" or "no answer". A second press within [REPEAT_WINDOW_MS] of the last one counts as "not returned" for it.
  *
  * With the rider's exit from the navigation holding the projection on this link ([RouteHold]), the press ends that hold instead and the projection opens again: the same end
- * a new guidance would make, and the logged line says it ("rider's exit released: recovery button").
+ * a new guidance would make, and the logged line says it ("rider's exit released: recovery button"). Only with the dash ready ([Io.ready]), looked at before anything is let
+ * go: with it not receiving the press is [Outcome.NOT_READY] and the hold stays.
  *
  * While a sequence runs a press does nothing. Time, waiting and the dash are passed in ([Io], [wait], [nowMs]), so a JVM test runs it with no real second spent.
  */
@@ -108,14 +109,16 @@ internal class PanelRecovery(
     private suspend fun sequence(): Outcome {
         val pressedAtMs = nowMs()
         val wall = io.wallClock()
+        // The dash is looked at FIRST (30/11/2026): with it not receiving, or its analog screen held, the press touches nothing, the rider's exit included: letting the hold go
+        // there would give the rider "did the picture come back?" for a projection that could not be opened.
         // The rider's exit holds the projection (a ride of 29/11/2026: the button refused and the picture stayed away): the button ends the hold and opens the projection again,
         // which is the recovery itself (it brings the flag, the card and a new stream with a keyframe first); the off and on sequence would only repeat it.
         return when {
-            releasedExit(pressedAtMs, wall) -> Outcome.DONE
             !io.ready() -> {
                 log("picture recovery at $wall: not run, the dash is not receiving")
                 Outcome.NOT_READY
             }
+            releasedExit(pressedAtMs, wall) -> Outcome.DONE
             else -> offAndOn(pressedAtMs, wall)
         }
     }

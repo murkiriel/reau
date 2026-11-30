@@ -125,7 +125,7 @@ private val TRACK_OUTLINE = 2.dp
  * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (30 s) later the texts fade ([LockInkFaded]) and the brightness goes to the
  * minimum ([ScreenLock.BrightnessRule.faded]), unless the phone is in a pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide).
  * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and a touch on the track (anywhere along the strip the thumb runs on, and only there) bring the normal
- * look back at once, for another 30 s. The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
+ * look back at once, for another 30 s; so does REau coming back to the front with the mode on ([ScreenLockMode.frontCount]). The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
  * While the pocket's plan B is in ([ScreenLockMode.pocketDark]) none of it is drawn: the screen is absolute black and every touch is swallowed, the track's too.
  * The two are branches of `if`s, NEVER an early return out of the content: on the emulator, whose light sensor reads 0 lux, the plan B went in 5 s after the lock,
@@ -155,6 +155,16 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
     LaunchedEffect(lit) {
         if (lit > 0) {
             why = ScreenLockLog.BRIGHT_POCKET
+            rule.lit(SystemClock.elapsedRealtime())
+            touches++
+        }
+    }
+    // Back in front with the mode still on (the notification shade, a system dialog, a call): the same, the brightness, the texts and the 30 s begin again together.
+    val frontAtStart = remember { mode.frontCount }
+    val front = mode.frontCount
+    LaunchedEffect(front) {
+        if (front > frontAtStart) {
+            why = ScreenLockLog.BRIGHT_FRONT
             rule.lit(SystemClock.elapsedRealtime())
             touches++
         }

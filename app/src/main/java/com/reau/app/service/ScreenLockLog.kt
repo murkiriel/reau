@@ -17,6 +17,9 @@ internal object ScreenLockLog {
     const val BRIGHT_DRAG = "drag"
     const val BRIGHT_EXIT = "exit"
 
+    /** REau came back to the front with the mode on: the brightness and the texts are normal again. */
+    const val BRIGHT_FRONT = "front"
+
     /** Why it went down: the time with no touch ran out. */
     const val DIM_IDLE = "idle"
 

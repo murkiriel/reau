@@ -179,7 +179,8 @@ class ScreenLockIsWiredTest {
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("DisposableEffect")
         assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).
-        assertEquals("only the thumb's touch, its moves and the screen lit out of a pocket", 3, Regex("""touches\+\+""").findAll(screen).count())
+        // 30/11/2026: and REau back in front with the mode on (the fourth).
+        assertEquals("only the thumb's touch, its moves, the screen lit out of a pocket and REau back in front", 4, Regex("""touches\+\+""").findAll(screen).count())
         assertFalse("a touch outside the track is no touch for the brightness", "touches++" in screen.substringAfter("private fun Modifier.swallowTouches("))
     }
 

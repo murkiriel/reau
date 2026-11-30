@@ -22,10 +22,12 @@ import kotlinx.coroutines.launch
  * when it runs out REau's lock takes the screen ([ScreenLockMode.enter] by [ScreenLock.Entry.IDLE]) instead of Android turning it off. Anything that stops the conditions
  * (the dash out of "Pronto", the projection off, the switch off, REau out of the front, the lock already on) stops the count and gives the flag back. Main thread.
  */
+@Suppress("TooManyFunctions") // one small entry per thing the activity tells it (switch, front, touch, notice) and one per step of the count
 internal class IdleLockWatch(private val activity: ComponentActivity, private val mode: ScreenLockMode, private val keep: KeepScreenOn) {
     private val main = Handler(Looper.getMainLooper())
     private var switchOn = false
     private var resumed = false
+    private var noticeUp = false
     private var count: IdleLock.Count? = null
     private var expiry: Runnable? = null
 
@@ -51,11 +53,29 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
         evaluate()
     }
 
+    /**
+     * A notice of REau opened over the screen, or was answered (the lock mode's dialog): while it is up the count does not run out (the lock would take the screen under it);
+     * when it goes the count begins again from that moment.
+     */
+    fun noticeUp(up: Boolean) {
+        if (noticeUp == up) return
+        noticeUp = up
+        val running = count ?: return
+        if (up) {
+            running.hold()
+            expiry?.let { main.removeCallbacks(it) }
+            expiry = null
+        } else {
+            running.release(SystemClock.elapsedRealtime())
+            schedule()
+        }
+    }
+
     /** Any touch of the rider on the window (the activity's onUserInteraction): the count begins again. */
     fun touched() {
         val running = count ?: return
         running.touch(SystemClock.elapsedRealtime())
-        schedule()
+        if (!running.held) schedule()
     }
 
     private fun evaluate() {
@@ -69,7 +89,7 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
         val read = runCatching { systemTimeout() }
             .onFailure { RideDiagnostics.log(ScreenLock.TAG, LockLog.warnLine("reading the screen timeout", it)) }
         val timeout = IdleLock.timeoutMs(read.getOrDefault(IdleLock.DEFAULT_SYSTEM_MS))
-        count = IdleLock.Count(timeout, SystemClock.elapsedRealtime())
+        count = IdleLock.Count(timeout, SystemClock.elapsedRealtime()).also { if (noticeUp) it.hold() }
         keep.want(SOURCE)
         RideDiagnostics.log(ScreenLock.TAG, IdleLock.onLine(timeout))
         schedule()
@@ -91,6 +111,7 @@ internal class IdleLockWatch(private val activity: ComponentActivity, private va
     private fun schedule() {
         expiry?.let { main.removeCallbacks(it) }
         val running = count ?: return
+        if (running.held) return
         val next = Runnable { fire() }
         expiry = next
         main.postDelayed(next, running.msUntilExpiry(SystemClock.elapsedRealtime()))

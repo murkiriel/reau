@@ -75,6 +75,19 @@ class LockScreenOfficialTest {
         assertTrue("the phone's own brightness is no override of the window's", "if (on) DIMMEST else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE" in dim)
     }
 
+    @Test
+    fun `REau back in front with the mode on gives the brightness, the texts and the 30 s back together, like the screen lit out of a pocket`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        val front = screen.between("val frontAtStart = remember { mode.frontCount }", "DisposableEffect(Unit)")
+        assertTrue(front, "LaunchedEffect(front) {" in front && "front > frontAtStart" in front)
+        assertTrue(front, "rule.lit(SystemClock.elapsedRealtime())" in front && "touches++" in front && "ScreenLockLog.BRIGHT_FRONT" in front)
+        // touches++ is what puts faded back to false and the brightness back (the window of the effect above it).
+        assertTrue("faded = false" in screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount"))
+        val mode = source("ui/ScreenLockMode.kt")
+        assertTrue("only with the mode on", "if (active) frontCount++" in mode.between("fun resumed() {", "private fun pocketChanged("))
+        assertEquals("the pocket's two ways, unchanged", 2, mode.split("litCount++").size - 1)
+    }
+
     // -- the thumb, the track and the short line --------------------------------------------------------------------------------------------
 
     @Test

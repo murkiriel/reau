@@ -107,6 +107,13 @@ internal class ScreenLockMode(
         private set
 
     /**
+     * Counts the times REau came back to the front with the mode still on ([resumed]: after a notification shade, a system dialog, a call): the screen gives the phone's own
+     * brightness back and its texts their normal look, and the 30 s begin again (30/11/2026), as when it is lit again out of a pocket. Apart from [litCount] to tell them in the log.
+     */
+    var frontCount by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    /**
      * Whether the screen is dark now, out of the rider's sight in a pocket: the display is off (the proximity lock's own off) or the pocket's plan B is in. The screen
      * fades its texts and the brightness only when this is false after the 30 s ([ScreenLock.BrightnessRule.faded]): in a pocket the sensors decide, and the way out of
      * it ([litCount]) gives the normal look back.
@@ -194,6 +201,7 @@ internal class ScreenLockMode(
     /** REau is in front again (the activity's onResume): the mode may have stayed on through an onPause, and the lock is taken again. */
     fun resumed() {
         lifecycleSeen(ScreenLockLog.RESUMED)
+        if (active) frontCount++
         if (active) proximity.acquire(ScreenLock.PROXIMITY_RESUME)
         if (active) light.start()
     }

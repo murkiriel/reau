@@ -7800,6 +7800,46 @@ MUTATIONS += [
      "        begunAt = now()\n        epoch++\n", "        begunAt = now()\n", ["SessionNegotiationTest"]),
 ]
 
+# The four small findings of the review of 30/11/2026 (0.4.1): the notice that was covered, the faded texts, the idle count under a notice, the recovery's exit.
+UI = "app/src/main/java/com/reau/app/ui/"
+MUTATIONS += [
+    ("revisao/P3a Aviso do bloqueio: o 'como funciona' coberto por outro aviso continua contado",
+     MAIN + "data/LockModeNotice.kt", "        if (now.value == Kind.HOW && kind != Kind.HOW) uncountHow(book)\n", "", ["LockModeNoticeTest"]),
+    ("revisao/P3b Aviso do bloqueio: o AUTO_ON do histórico de saídas cobre o 'como funciona' sem devolver a conta",
+     MAIN + "data/LockModeNotice.kt", "synchronized(this) { show(book, Kind.AUTO_ON) }", "now.value = Kind.AUTO_ON", ["LockModeNoticeTest"]),
+    ("revisao/P3c Aviso do bloqueio: a conta fechada de vez volta a abrir quando o aviso é coberto",
+     MAIN + "data/LockModeNotice.kt", "        if (book.howCount() != counted) return\n", "", ["LockModeNoticeTest"]),
+    ("revisao/P3d Aviso do bloqueio: o 'como funciona' não guarda a conta que tomou",
+     MAIN + "data/LockModeNotice.kt", "        howCountedAt = book.howCount()\n", "", ["LockModeNoticeTest"]),
+    ("revisao/P3e Aviso do bloqueio: o 'como funciona' já respondido também é devolvido",
+     MAIN + "data/LockModeNotice.kt", "if (now.value == Kind.HOW && kind != Kind.HOW) uncountHow(book)", "if (kind != Kind.HOW) uncountHow(book)", ["LockModeNoticeTest"]),
+    ("revisao/P5a Tela de bloqueio: a volta à frente não conta",
+     UI + "ScreenLockMode.kt", "        if (active) frontCount++\n", "", ["LockScreenOfficialTest"]),
+    ("revisao/P5b Tela de bloqueio: a volta à frente não reinicia o esmaecimento",
+     UI + "ScreenLockScreen.kt", "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n            touches++\n",
+     "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n", ["LockScreenOfficialTest"]),
+    ("revisao/P5c Tela de bloqueio: a volta à frente não recomeça os 30 s",
+     UI + "ScreenLockScreen.kt", "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n",
+     "            why = ScreenLockLog.BRIGHT_FRONT\n", ["LockScreenOfficialTest"]),
+    ("revisao/P6a Contagem de ociosidade: com um aviso aberto ela ainda vence",
+     MAIN + "service/IdleLock.kt", "fun expired(nowMs: Long): Boolean = !held && msUntilExpiry(nowMs) == 0L", "fun expired(nowMs: Long): Boolean = msUntilExpiry(nowMs) == 0L", ["IdleLockTest"]),
+    ("revisao/P6b Contagem de ociosidade: o aviso que fecha não recomeça a conta",
+     MAIN + "service/IdleLock.kt", "            held = false\n            lastTouchMs = nowMs\n", "            held = false\n", ["IdleLockTest"]),
+    ("revisao/P6c Contagem de ociosidade: o toque num aviso aberto solta a conta",
+     MAIN + "service/IdleLock.kt", "        fun touch(nowMs: Long) {\n            lastTouchMs = nowMs\n", "        fun touch(nowMs: Long) {\n            lastTouchMs = nowMs\n            held = false\n", ["IdleLockTest"]),
+    ("revisao/P6d Contagem de ociosidade: a conta que começa com um aviso aberto não nasce presa",
+     UI + "IdleLockWatch.kt", ".also { if (noticeUp) it.hold() }", "", ["IdleLockIsWiredTest"]),
+    ("revisao/P6e Contagem de ociosidade: a conta presa ainda agenda o vencimento",
+     UI + "IdleLockWatch.kt", "        if (running.held) return\n        val next = Runnable { fire() }", "        val next = Runnable { fire() }", ["IdleLockIsWiredTest"]),
+    ("revisao/P6f Contagem de ociosidade: o aviso aberto não chega à contagem",
+     MAIN + "MainActivity.kt", "            idleWatch.noticeUp(open)\n", "            idleWatch.noticeUp(false)\n", ["IdleLockIsWiredTest"]),
+    ("revisao/P8 Recuperar: solta o Sair antes de olhar se o painel está pronto",
+     MAIN + "dash/PanelRecovery.kt",
+     "            !io.ready() -> {\n                log(\"picture recovery at $wall: not run, the dash is not receiving\")\n                Outcome.NOT_READY\n            }\n            releasedExit(pressedAtMs, wall) -> Outcome.DONE\n",
+     "            releasedExit(pressedAtMs, wall) -> Outcome.DONE\n            !io.ready() -> {\n                log(\"picture recovery at $wall: not run, the dash is not receiving\")\n                Outcome.NOT_READY\n            }\n",
+     ["PanelRecoveryTest"]),
+]
+
 MUTATIONS += [
     # Avisos 0904 / 0906 do painel no registro e fora da conta de quadros (0.4.1, 29/11/2026).
     ("0904/PanelNoticeWatch: o segundo aviso com 1000 ms de intervalo ainda é repetição", MAIN + "dash/PanelNoticeWatch.kt",

@@ -530,6 +530,12 @@ class MainActivity : ComponentActivity() {
         // No early return here either (see ScreenLockScreen): the dialog is one branch of an `if`, composed or not.
         val pending by com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle()
         val kind = pending
+        // A notice on the screen holds the idle count (30/11/2026): were it to run out under the dialog, REau's lock would take the screen and the dialog would stay over the black.
+        val open = shown && kind != null
+        androidx.compose.runtime.DisposableEffect(open) {
+            idleWatch.noticeUp(open)
+            onDispose { idleWatch.noticeUp(false) }
+        }
         if (shown && kind != null) {
             val listed = remember { com.reau.app.ui.KeepAliveGuide.lockListed() }
             com.reau.app.ui.LockModeNoticeDialog(kind, listed) { action -> lockNoticeAnswered(kind, action, turnOn, openSteps) }

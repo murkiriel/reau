@@ -234,6 +234,86 @@ class LockModeNoticeTest {
     }
 
     @Test
+    fun `how it works covered by the notice of the automatic turning on before it was read is not counted, and comes at the next opening`() {
+        val phone = Phone(listed = true)
+        // The dash was ready before the opening's own look: how it works goes up and is counted...
+        LockModeNotice.testOnlyReset()
+        phone.panel()
+        assertEquals(Kind.HOW, LockModeNotice.pending.value)
+        assertEquals(1, phone.book.howCount())
+        // ...and the opening, which reads what the exit history kept, finds the notice of the automatic turning on, which goes over it.
+        phone.book.autoOnAt(died)
+        LockModeNotice.opened(phone.book, phone.listed, phone.lockMode)
+        assertEquals(Kind.AUTO_ON, LockModeNotice.pending.value)
+        assertEquals("how it works was never read: not spent", 0, phone.book.howCount())
+        assertEquals(Kind.AUTO_ON, phone.answer())
+        phone.panel()
+        assertNull("one notice for an opening", LockModeNotice.pending.value)
+        phone.open()
+        phone.panel()
+        assertEquals(Kind.HOW, phone.answer())
+        assertEquals(1, phone.book.howCount())
+    }
+
+    @Test
+    fun `how it works covered by the notice of the cleaning is not counted either`() {
+        val phone = Phone(listed = true)
+        LockModeNotice.testOnlyReset()
+        phone.panel()
+        assertEquals(1, phone.book.howCount())
+        phone.book.cleanedAt(died)
+        LockModeNotice.opened(phone.book, phone.listed, phone.lockMode)
+        assertEquals(Kind.CLEANED, LockModeNotice.pending.value)
+        assertEquals(0, phone.book.howCount())
+    }
+
+    @Test
+    fun `how it works that the rider read stays counted, and one that nothing covered too`() {
+        val phone = Phone(listed = true)
+        LockModeNotice.testOnlyReset()
+        phone.panel()
+        LockModeNotice.opened(phone.book, phone.listed, phone.lockMode)
+        assertEquals("nothing came over it", Kind.HOW, LockModeNotice.pending.value)
+        assertEquals(1, phone.book.howCount())
+        assertEquals(Kind.HOW, phone.answer())
+        assertEquals(1, phone.book.howCount())
+    }
+
+    @Test
+    fun `how it works that was answered is not given back when another notice comes after it`() {
+        val phone = Phone(listed = true)
+        LockModeNotice.testOnlyReset()
+        phone.panel()
+        assertEquals(Kind.HOW, phone.answer())
+        phone.book.autoOnAt(died)
+        LockModeNotice.opened(phone.book, phone.listed, phone.lockMode)
+        assertEquals(Kind.AUTO_ON, LockModeNotice.pending.value)
+        assertEquals("the rider read it", 1, phone.book.howCount())
+    }
+
+    @Test
+    fun `how it works that was closed for good while it was up is not reopened by being covered`() {
+        val phone = Phone(listed = true)
+        LockModeNotice.testOnlyReset()
+        phone.panel()
+        phone.switch(false) // the rider turned the mode off: how it works is over, for good
+        assertEquals(LockModeNotice.MAX_HOW, phone.book.howCount())
+        phone.book.autoOnAt(died)
+        LockModeNotice.opened(phone.book, phone.listed, phone.lockMode)
+        assertEquals(LockModeNotice.MAX_HOW, phone.book.howCount())
+    }
+
+    @Test
+    fun `the exit history's automatic turning on goes over how it works by the same rule`() {
+        val notice = File(main + "data/LockModeNotice.kt").readText()
+        val auto = notice.between("fun autoOn(context: Context", "fun cleanedLine(")
+        assertTrue(auto, "synchronized(this) { show(book, Kind.AUTO_ON) }" in auto)
+        val show = notice.between("private fun show(book: Book, kind: Kind) {", "\n    }\n")
+        assertTrue(show, "if (now.value == Kind.HOW && kind != Kind.HOW) uncountHow(book)" in show)
+        assertTrue("the opening puts its notice by the same function", "show(book, kind)" in notice.between("internal fun opened(book: Book", "fun panelReady(context: Context"))
+    }
+
+    @Test
     fun `the suggestion is not changed by how it works, and a phone with the mode off never gets how it works from the dash`() {
         val phone = Phone(listed = true, lockMode = false)
         phone.open()
@@ -359,7 +439,7 @@ class LockModeNoticeTest {
         val housekeeping = File(main + "service/ProjectionService.kt").readText().between("private fun housekeeping() {", "override fun release()")
         assertTrue("the service reads the switch after the history turned it on", housekeeping.indexOf("ExitHistory.reportPrevious(") in 0 until housekeeping.indexOf("screenKeeper.sync()"))
         val auto = File(main + "data/LockModeNotice.kt").readText().between("fun autoOn(context: Context", "internal fun testOnlyReset()")
-        val order = listOf("store.save(settings.copy(lockMode = true))", "book.autoOnAt(exit.timestampMs)", "now.value = Kind.AUTO_ON", "touched.value += 1", "autoOnLine(exit.reason)").map { auto.indexOf(it) }
+        val order = listOf("store.save(settings.copy(lockMode = true))", "book.autoOnAt(exit.timestampMs)", "show(book, Kind.AUTO_ON)", "touched.value += 1", "autoOnLine(exit.reason)").map { auto.indexOf(it) }
         assertTrue("the switch, the book, the notice, the screen's settings, the log: $order", order.all { it >= 0 } && order == order.sorted())
         assertTrue("every exit seen is marked, so none is judged twice", auto.indexOf("book.handled(newest)") in 0 until auto.indexOf("store.save("))
     }

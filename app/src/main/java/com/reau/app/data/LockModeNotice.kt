@@ -93,6 +93,9 @@ object LockModeNotice {
     /** A notice was shown since this process began: an opening shows one at most, whatever its kind ([opened], [panelReady]). */
     private var shownInThisProcess = false
 
+    /** The count "how it works" took when it went to the screen ([panelReady]), until it is covered ([uncountHow]); an answered one is no longer on the screen, so it is never covered. */
+    private var howCountedAt: Int? = null
+
     /**
      * The app opened (once for a process): the notice due, if any, goes to [pending]; a suggestion is counted as shown here. [listed] and [lockMode] as they are now.
      * The dash is not connected at this moment, so "how it works" of a phone of the list is not due here: it waits for [panelReady].
@@ -112,7 +115,7 @@ object LockModeNotice {
             book.howStopped()
         }
         shownInThisProcess = true
-        now.value = kind
+        show(book, kind)
         val count = if (kind == Kind.SUGGEST) " (${book.suggestions()} of $MAX_SUGGESTIONS)" else ""
         runCatching { RideDiagnostics.log("ui", "lock mode notice shown: ${kind.name.lowercase()}$count") }
     }
@@ -136,9 +139,28 @@ object LockModeNotice {
         )
         if (kind != Kind.HOW) return
         book.howCounted()
+        howCountedAt = book.howCount()
         shownInThisProcess = true
         now.value = kind
         runCatching { RideDiagnostics.log("ui", "lock mode notice shown: how (${book.howCount()} of $MAX_HOW)") }
+    }
+
+    /**
+     * [kind] goes to the screen. "How it works" that is up (shown by [panelReady] before the opening's own look, or before the exit history's) and is covered by another
+     * notice was never read: its count is given back ([uncountHow]), so the three times are three that stayed on the screen (30/11/2026).
+     */
+    private fun show(book: Book, kind: Kind) {
+        if (now.value == Kind.HOW && kind != Kind.HOW) uncountHow(book)
+        now.value = kind
+    }
+
+    /** The "how it works" on the screen was covered with no answer: the count it took goes back, unless the count was changed meanwhile (it was closed for good). */
+    private fun uncountHow(book: Book) {
+        val counted = howCountedAt ?: return
+        howCountedAt = null
+        if (book.howCount() != counted) return
+        book.howUncounted(counted - 1)
+        runCatching { RideDiagnostics.log("ui", "lock mode notice covered: how, not counted (${book.howCount()} of $MAX_HOW)") }
     }
 
     /**
@@ -211,7 +233,7 @@ object LockModeNotice {
         if (exit == null) return false
         store.save(settings.copy(lockMode = true))
         book.autoOnAt(exit.timestampMs)
-        now.value = Kind.AUTO_ON
+        synchronized(this) { show(book, Kind.AUTO_ON) }
         touched.value += 1
         runCatching { RideDiagnostics.log("ui", autoOnLine(exit.reason)) }
         return true
@@ -250,6 +272,7 @@ object LockModeNotice {
         now.value = null
         openedInThisProcess = false
         shownInThisProcess = false
+        howCountedAt = null
     }
 
     /** For the screen's own test: [kind] is the notice due now (null: none), as [opened] or [autoOn] would hand it. */
@@ -268,6 +291,9 @@ object LockModeNotice {
         fun howCount(): Int = prefs.getInt(HOW_COUNT, 0)
 
         fun howCounted() = prefs.edit { putInt(HOW_COUNT, howCount() + 1) }
+
+        /** The count of "how it works" goes back to [count]: the notice was covered before the rider could read it. */
+        fun howUncounted(count: Int) = prefs.edit { putInt(HOW_COUNT, count.coerceAtLeast(0)) }
 
         /** "How it works" is over on this phone: the rider turned the mode off, or was suggested to turn it on. */
         fun howStopped() = prefs.edit { putInt(HOW_COUNT, maxOf(howCount(), MAX_HOW)) }

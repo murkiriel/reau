@@ -40,9 +40,28 @@ internal object IdleLock {
     /** The line when it stops, and why. */
     fun offLine(reason: String) = "idle timer off reason=$reason"
 
-    /** The count: it begins at [startMs] and a touch restarts it; it runs out [timeoutMs] after the last one. */
+    /**
+     * The count: it begins at [startMs] and a touch restarts it; it runs out [timeoutMs] after the last one. While a notice of REau is open over the screen ([hold]) it does
+     * not run out, however long it has been (30/11/2026: the lock would take the screen under the notice and leave it over the black); when the notice is answered
+     * ([release]) it begins again from that moment.
+     */
     class Count(private val timeoutMs: Long, startMs: Long) {
         private var lastTouchMs = startMs
+
+        /** Whether a notice holds the count. */
+        var held = false
+            private set
+
+        /** A notice of REau opened over the screen: the count stops running out. */
+        fun hold() {
+            held = true
+        }
+
+        /** The notice closed at [nowMs]: the count begins again from here. */
+        fun release(nowMs: Long) {
+            held = false
+            lastTouchMs = nowMs
+        }
 
         /** The rider touched the window at [nowMs]: the count begins again. */
         fun touch(nowMs: Long) {
@@ -52,7 +71,7 @@ internal object IdleLock {
         /** How long until it runs out, from [nowMs]; 0 when it has. */
         fun msUntilExpiry(nowMs: Long): Long = (timeoutMs - (nowMs - lastTouchMs)).coerceAtLeast(0L)
 
-        fun expired(nowMs: Long): Boolean = msUntilExpiry(nowMs) == 0L
+        fun expired(nowMs: Long): Boolean = !held && msUntilExpiry(nowMs) == 0L
     }
 
     /**

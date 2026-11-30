@@ -287,11 +287,18 @@ class PanelRecoveryTest {
     }
 
     @Test
-    fun `with the rider's exit holding the projection the press is not refused even when the dash is not ready`() {
+    fun `with the rider's exit holding the projection and the dash not ready the press releases nothing and answers as it does with no exit`() {
         exitHeld = true
         ready = false
+        assertEquals(Outcome.NOT_READY, press())
+        assertTrue("the exit stays held, no question is asked", exitHeld)
+        assertTrue(events.toString(), events.isEmpty())
+        assertTrue(lines.single(), lines.single().startsWith("picture recovery at 14:23:05: not run, the dash is not receiving"))
+        // The dash ready again: the same press ends the hold.
+        ready = true
+        lines.clear()
         assertEquals(Outcome.DONE, press())
-        assertFalse(lines.single().contains("not run"))
+        assertEquals(listOf("t=0 release exit", "t=0 ask"), events)
     }
 
     @Test

@@ -70,6 +70,28 @@ class IdleLockTest {
     }
 
     @Test
+    fun `a notice of REau open holds the count, however long it stays, and the count begins again when the notice goes`() {
+        val count = IdleLock.Count(timeoutMs = 30_000L, startMs = 0L)
+        count.hold()
+        assertTrue(count.held)
+        assertFalse("the timeout went by with the notice up: nothing runs out", count.expired(31_000L))
+        assertFalse(count.expired(10 * 60_000L))
+        count.release(120_000L)
+        assertFalse(count.held)
+        assertEquals("from the moment the notice went, not from the last touch", 30_000L, count.msUntilExpiry(120_000L))
+        assertFalse(count.expired(149_999L))
+        assertTrue(count.expired(150_000L))
+    }
+
+    @Test
+    fun `a touch on a held count does not let it run out`() {
+        val count = IdleLock.Count(timeoutMs = 30_000L, startMs = 0L)
+        count.hold()
+        count.touch(5_000L)
+        assertFalse(count.expired(100_000L))
+    }
+
+    @Test
     fun `the lines say the timeout in seconds and why the count stopped`() {
         assertEquals("idle timer on timeout=30s", IdleLock.onLine(30_000L))
         assertEquals("idle timer on timeout=600s", IdleLock.onLine(IdleLock.MAX_TIMEOUT_MS))

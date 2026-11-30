@@ -66,6 +66,18 @@ class IdleLockIsWiredTest {
     }
 
     @Test
+    fun `a notice of the lock mode open holds the idle count, and a count that starts under one starts held`() {
+        val main = source("MainActivity.kt")
+        val host = main.substringAfter("private fun LockNoticeHost(").substringBefore("\n    }\n")
+        assertTrue(host, "DisposableEffect(open) {" in host && "idleWatch.noticeUp(open)" in host && "onDispose { idleWatch.noticeUp(false) }" in host)
+        assertTrue(host, "val open = shown && kind != null" in host)
+        val up = watch.substringAfter("fun noticeUp(up: Boolean)").substringBefore("/** Any touch")
+        assertTrue(up, "running.hold()" in up && "running.release(SystemClock.elapsedRealtime())" in up && "schedule()" in up)
+        assertTrue("held: nothing is scheduled", "if (running.held) return" in watch.substringAfter("private fun schedule()").substringBefore("private fun fire()"))
+        assertTrue("a count that begins with a notice up", "if (noticeUp) it.hold()" in watch.substringAfter("private fun start()").substringBefore("private fun stop("))
+    }
+
+    @Test
     fun `the text of the switch says the screen goes into REau's lock instead of turning off`() {
         for ((folder, words) in listOf("values" to "goes into REau", "values-pt" to "entra no bloqueio do REau", "values-es" to "entra en el bloqueo de REau")) {
             val text = Regex("""<string name="lock_mode_info">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
