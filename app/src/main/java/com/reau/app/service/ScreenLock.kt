@@ -10,6 +10,7 @@ import kotlin.math.roundToInt
  * front, the screen going off (the display's state, since during a projection the SCREEN_OFF broadcast does not come) and the projection stopping end it too.
  * [com.reau.app.ui.ScreenLockMode] does the Android parts. The ride log lines are under the tag [TAG] (`[lock]`).
  */
+@Suppress("TooManyFunctions") // one small rule per case of the lock (the seal and the hint added two); splitting them would only scatter the same thing
 internal object ScreenLock {
     const val TAG = "lock"
 
@@ -98,8 +99,39 @@ internal object ScreenLock {
         /** Whether the brightness is at the minimum at [nowMs]. */
         fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= dimAfterMs
 
+        /**
+         * Whether the screen is faded at [nowMs] (0.4.1): the texts go to their dim colours and the window to the minimum brightness. Only when [dimAfterMs] has gone with
+         * the phone out of a pocket: with [screenDark] (the proximity turned the display off, or the pocket's plan B made it black) there is nothing lit to fade, and what the
+         * sensors say stands. Out of the pocket again ([lit]) it is normal at once, and fades again [dimAfterMs] later.
+         */
+        fun faded(nowMs: Long, screenDark: Boolean): Boolean = dimmed(nowMs) && !screenDark
+
         /** How long until the minimum, from [nowMs]; 0 when it is there already. */
         fun msUntilDim(nowMs: Long): Long = (dimAfterMs - (nowMs - brightSince)).coerceAtLeast(0L)
+    }
+
+    /** The lock screen's hint ("Não use o botão de bloqueio..."): its size, the size it never goes under, the step of each shrink and the most lines it takes. */
+    const val HINT_SP = 12f
+    const val HINT_MIN_SP = 8f
+    const val HINT_STEP_SP = 1f
+    const val HINT_LINES = 2
+
+    /** The next size of a hint that still overflows at [sp]: one step down, held at [HINT_MIN_SP] (there it stays and, if need be, is clipped). */
+    fun smallerHint(sp: Float): Float = (sp - HINT_STEP_SP).coerceAtLeast(HINT_MIN_SP)
+
+    /** The seal under the date: the dash is receiving, the dash is being looked for or tried again, or neither is true and the seal says nothing. */
+    enum class Seal { PROJECTING, RECONNECTING, NONE }
+
+    /**
+     * The seal of the lock screen (and of the screen over Android's lock screen) from the same [Projection] the card's "Painel" line reads, so the two never
+     * contradict each other: "Projetando no painel" only with the dash ready (the card says "Pronto"); at "Caiu, tentando de novo", "Procurando" or "Conectando" it is
+     * "Reconectando ao painel". With the dash taken by another app or its Wi-Fi name missing, nothing is being tried again, and with the network server on the dash is not
+     * looked for: no seal says what is not true there.
+     */
+    fun seal(p: Projection): Seal = when {
+        p.networkServer || p.dash == DashLink.TAKEN || p.dash == DashLink.NAME_NEEDED -> Seal.NONE
+        p.dash == DashLink.READY -> Seal.PROJECTING
+        else -> Seal.RECONNECTING
     }
 
     /** The card's battery line: `64 % · 37 °C`; a part that is not known is `-` (and `-` alone when neither is). */

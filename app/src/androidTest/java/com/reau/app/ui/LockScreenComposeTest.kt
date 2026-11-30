@@ -1,9 +1,34 @@
 package com.reau.app.ui
 
+import android.content.res.Configuration
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.R
+import java.util.Locale
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.swipeRight
@@ -78,5 +103,71 @@ class LockScreenComposeTest {
         compose.waitForIdle()
         compose.onNodeWithTag("lock_pocket_dark").performTouchInput { click() }
         compose.onNodeWithTag("lock_pocket_dark").assertIsDisplayed()
+    }
+
+    private fun hintIn(tag: String): String {
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        val config = Configuration(target.resources.configuration).also { it.setLocale(Locale.forLanguageTag(tag)) }
+        return target.createConfigurationContext(config).getString(R.string.lock_hint_power)
+    }
+
+    /**
+     * The hint ("Não use o botão de bloqueio. Guarde no bolso e pilote.") on the phone of the owner's print, 1080 by 2400 at 420 dpi, was drawn in one line wider than the screen and
+     * came out cut off on both sides. It is composed here in the width of the card's column (the screen's, less 32 dp each side) on such a screen, in each language and with the
+     * system's text size at 1, 1.3 and 2: always whole, in two lines at most, inside the screen's limits, with no clipped line.
+     */
+    @Test
+    fun theHintIsWholeInsideTheScreenOfA1080By2400PhoneInTheFourLanguages() {
+        var text by mutableStateOf("")
+        var fontScale by mutableStateOf(1f)
+        compose.setContent {
+            val density = Density(420 / 160f, fontScale)
+            CompositionLocalProvider(LocalDensity provides density) {
+                Box(Modifier.requiredSize(with(density) { 1080.toDp() }, with(density) { 2400.toDp() }).background(LockBlack).testTag("phone")) {
+                    Column(Modifier.padding(horizontal = 32.dp)) { LockHintText(text, LockInkNormal.detail) }
+                }
+            }
+        }
+        for (scale in listOf(1f, 1.3f, 2f)) for (tag in listOf("pt", "en", "es", "hi")) {
+            val expected = hintIn(tag)
+            compose.runOnUiThread { fontScale = scale; text = expected }
+            compose.waitForIdle()
+            val phone = compose.onNodeWithTag("phone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+            val hint = compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true)
+            hint.assertTextEquals(expected)
+            val node = hint.fetchSemanticsNode()
+            val layouts = mutableListOf<TextLayoutResult>()
+            compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
+            val layout = layouts.single()
+            val where = "$tag at text size $scale"
+            assertTrue("$where: ${layout.lineCount} lines", layout.lineCount in 1..2)
+            assertFalse("$where: the text overflows its box", layout.hasVisualOverflow)
+            assertEquals("$where: all the text is laid out", expected, layout.layoutInput.text.text)
+            for (line in 0 until layout.lineCount) {
+                assertFalse("$where: line $line is cut", layout.isLineEllipsized(line))
+                assertTrue("$where: line $line starts left of its box", layout.getLineLeft(line) >= -0.5f)
+                assertTrue("$where: line $line ends right of its box", layout.getLineRight(line) <= layout.size.width + 0.5f)
+            }
+            val margin = with(Density(420 / 160f)) { 32.dp.toPx() }
+            assertTrue("$where: the box starts inside the margin", node.boundsInRoot.left >= phone.left + margin - 0.5f)
+            assertTrue("$where: the box ends inside the margin", node.boundsInRoot.right <= phone.right - margin + 0.5f)
+        }
+    }
+
+    /** The seal says "Projetando no painel" with the dash receiving and "Reconectando ao painel" while it is not, each in its own words, and nothing when nothing is being tried. */
+    @Test
+    fun theSealFollowsTheDashState() {
+        var seal by mutableStateOf(com.reau.app.service.ScreenLock.Seal.PROJECTING)
+        compose.setContent { SealView(seal, LockInkNormal) }
+        val target = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.onNodeWithTag("lock_seal", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(target.getString(R.string.lock_projecting), useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnUiThread { seal = com.reau.app.service.ScreenLock.Seal.RECONNECTING }
+        compose.waitForIdle()
+        compose.onNodeWithText(target.getString(R.string.lock_reconnecting), useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(target.getString(R.string.lock_projecting), useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnUiThread { seal = com.reau.app.service.ScreenLock.Seal.NONE }
+        compose.waitForIdle()
+        compose.onNodeWithTag("lock_seal", useUnmergedTree = true).assertDoesNotExist()
     }
 }

@@ -106,6 +106,13 @@ internal class ScreenLockMode(
     var litCount by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 
+    /**
+     * Whether the screen is dark now, out of the rider's sight in a pocket: the display is off (the proximity lock's own off) or the pocket's plan B is in. The screen
+     * fades its texts and the brightness only when this is false after the 30 s ([ScreenLock.BrightnessRule.faded]): in a pocket the sensors decide, and the way out of
+     * it ([litCount]) gives the normal look back.
+     */
+    fun screenDark(): Boolean = pocketDark || displayOff
+
     /** The default display is not on now, since when (the clock of [SystemClock.elapsedRealtime]), as the display listener last saw it. */
     private var displayOff = false
     private var offSinceMs = 0L
@@ -402,8 +409,9 @@ internal class ScreenLockMode(
 
     companion object {
         /**
-         * How long the lock screen stays at the phone's own brightness before the window's goes to the minimum, 1 % (0.4.1, the owner's decision of 28/11/2026): 30 s
-         * from the lock, and 30 s again each time the screen is lit out of a pocket or the track is touched. It was 5 s in the test builds, which left a rider who had
+         * How long the lock screen stays at the phone's own brightness and with its texts at their normal look before the window's goes to the minimum, 1 %, and the texts
+         * fade (0.4.1, the owner's decisions of 28 and 29/11/2026): 30 s from the lock, and 30 s again each time the screen is lit out of a pocket or the track is touched.
+         * Not in a pocket ([screenDark]): there the sensors decide. It was 5 s in the test builds, which left a rider who had
          * just locked, or just taken the phone out, with a screen he could not see in the sun.
          */
         const val DIM_AFTER_MS = 30_000L

@@ -62,13 +62,14 @@ class ScreenKeepSettingTest {
     }
 
     @Test
-    fun `the comment says the default follows the maker, and the three info texts say what it is for`() {
+    fun `the comment says the default follows the maker, and the info texts say what it is for, the aim first`() {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         val doc = source.substringBefore("val lockMode: Boolean = false,").substringAfterLast("/**")
         assertTrue(doc, "on for the makers of the list, off for the others; 0.3.100 had it on for all" in doc)
-        assertTrue("keeps the phone’s system from closing REau in the middle of a ride" in string("values", "lock_mode_info"))
-        assertTrue("para o sistema do celular não fechar o REau no meio da viagem" in string("values-pt", "lock_mode_info"))
-        assertTrue("para que el sistema del teléfono no cierre REau en medio del viaje" in string("values-es", "lock_mode_info"))
+        assertTrue(string("values", "lock_mode_info").startsWith("Some phone brands close REau when the screen goes off, and the projection drops"))
+        assertTrue(string("values-pt", "lock_mode_info").startsWith("Algumas marcas de celular fecham o REau quando a tela apaga, e a projeção cai"))
+        assertTrue(string("values-es", "lock_mode_info").startsWith("Algunas marcas de teléfono cierran REau cuando la pantalla se apaga, y la proyección se cae"))
+        assertTrue(string("values-hi", "lock_mode_info").startsWith("कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन गिर जाता है"))
     }
 
     @Test
@@ -117,9 +118,12 @@ class ScreenKeepSettingTest {
         assertEquals("Modo de bloqueio do REau", string("values-pt", "lock_mode_title"))
         assertFalse(ExperimentalMark.marks(string("values-pt", "lock_mode_title"), string("values-pt", "lock_mode_sub")))
         assertEquals(
-            "Mostra o botão Bloquear a tela, acende a tela quando ela apaga e mostra o REau sobre o bloqueio. Pode gastar mais bateria",
+            "Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria",
             string("values-pt", "lock_mode_sub"),
         )
+        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन गिर जाता है")) {
+            assertTrue("$folder says the aim in the short line", aim in string(folder, "lock_mode_sub"))
+        }
     }
 
     @Test
@@ -134,6 +138,9 @@ class ScreenKeepSettingTest {
             for (gone in listOf("screen_keep_title", "screen_keep_sub", "screen_keep_info", "screen_keep_lock_ui", "screen_keep_mode")) assertFalse("$folder $gone", gone in all)
         }
         assertEquals("Projetando no painel", string("values-pt", "screen_keep_lock_projecting"))
+        // 0.4.1: the seal of the lock screen follows the dash's state; the amber text exists in the four languages.
+        assertEquals("Reconectando ao painel", string("values-pt", "lock_reconnecting"))
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) assertTrue("$folder lock_reconnecting", string(folder, "lock_reconnecting").isNotBlank())
         assertEquals("Toque para desbloquear", string("values-pt", "screen_keep_lock_swipe"))
         assertEquals("Apagar a tela nesta viagem", string("values-pt", "screen_keep_lock_pause"))
         assertEquals("Bloquear a tela", string("values-pt", "action_lock_screen"))

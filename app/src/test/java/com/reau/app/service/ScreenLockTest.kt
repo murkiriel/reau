@@ -1,6 +1,7 @@
 package com.reau.app.service
 
 import com.reau.app.service.ScreenLock.Exit
+import com.reau.app.ui.ScreenText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -150,6 +151,64 @@ class ScreenLockTest {
         assertFalse(rule.dimmed(12_999L))
         assertTrue("and down again five seconds after the last touch on the track", rule.dimmed(13_000L))
         assertFalse("a touch elsewhere does not bring it back", rule.touch(14_000L, onTrack = false).also { assertTrue(rule.dimmed(14_000L)) })
+    }
+
+    @Test
+    fun `the texts are normal at the lock, fade after 30 s out of a pocket, and stay as they are while the screen is dark in one`() {
+        val rule = ScreenLock.BrightnessRule(dimAfterMs = 30_000L, startMs = 1_000L)
+        assertFalse("normal at the lock", rule.faded(1_000L, screenDark = false))
+        assertFalse("normal just before 30 s", rule.faded(30_999L, screenDark = false))
+        assertTrue("faded at 30 s with the phone out of a pocket", rule.faded(31_000L, screenDark = false))
+        assertFalse("30 s with the phone in a pocket: the screen is off or black, nothing to fade", rule.faded(31_000L, screenDark = true))
+        assertFalse("still in the pocket a minute later", rule.faded(91_000L, screenDark = true))
+        // Out of the pocket (the proximity uncovered, the plan B going out by the light, the swipe or the power button): normal at once, faded 30 s later.
+        rule.lit(100_000L)
+        assertFalse("normal out of the pocket", rule.faded(100_000L, screenDark = false))
+        assertFalse(rule.faded(129_999L, screenDark = false))
+        assertTrue("faded again 30 s after", rule.faded(130_000L, screenDark = false))
+        // A touch on the track brings the normal look back, and one elsewhere does not.
+        assertFalse("a touch off the track says nothing", rule.touch(131_000L, onTrack = false))
+        assertTrue(rule.faded(131_000L, screenDark = false))
+        assertTrue(rule.touch(132_000L, onTrack = true))
+        assertFalse("normal after a touch on the track", rule.faded(132_000L, screenDark = false))
+        assertTrue("and faded 30 s after it", rule.faded(162_000L, screenDark = false))
+    }
+
+    @Test
+    fun `the seal says projecting only with the dash ready, and reconnecting while the card says it dropped or is being looked for`() {
+        fun seal(dash: DashLink, wasReady: Boolean = true, network: Boolean = false) =
+            ScreenLock.seal(Projection(phase = Phase.RUNNING, dash = dash, dashWasReady = wasReady, networkServer = network))
+        assertEquals(ScreenLock.Seal.PROJECTING, seal(DashLink.READY))
+        assertEquals("Caiu, tentando de novo", ScreenLock.Seal.RECONNECTING, seal(DashLink.DROPPED))
+        assertEquals("Procurando", ScreenLock.Seal.RECONNECTING, seal(DashLink.DROPPED, wasReady = false))
+        assertEquals("Conectando", ScreenLock.Seal.RECONNECTING, seal(DashLink.CONNECTING))
+        assertEquals(ScreenLock.Seal.RECONNECTING, seal(DashLink.OFF))
+        assertEquals("another app has the dash: nothing is being tried again", ScreenLock.Seal.NONE, seal(DashLink.TAKEN))
+        assertEquals(ScreenLock.Seal.NONE, seal(DashLink.NAME_NEEDED))
+        assertEquals("the dash is not looked for with the network server on", ScreenLock.Seal.NONE, seal(DashLink.READY, network = true))
+        assertEquals(ScreenLock.Seal.NONE, seal(DashLink.DROPPED, network = true))
+    }
+
+    @Test
+    fun `the seal and the card's Painel line never contradict each other`() {
+        for (dash in DashLink.entries) for (wasReady in listOf(true, false)) {
+            val p = Projection(phase = Phase.RUNNING, dash = dash, dashWasReady = wasReady)
+            val ready = ScreenText.dash(p) == com.reau.app.R.string.link_ready
+            assertEquals("$dash wasReady=$wasReady: projecting exactly when the card says Pronto", ready, ScreenLock.seal(p) == ScreenLock.Seal.PROJECTING)
+            if (ScreenText.dash(p) in listOf(com.reau.app.R.string.link_dropped_dash, com.reau.app.R.string.link_searching_dash)) {
+                assertEquals("$dash wasReady=$wasReady: reconnecting when the card says it dropped or searches", ScreenLock.Seal.RECONNECTING, ScreenLock.seal(p))
+            }
+        }
+    }
+
+    @Test
+    fun `the hint goes down a step at a time when it still overflows, and stays at its floor`() {
+        assertEquals(12f, ScreenLock.HINT_SP, 0f)
+        assertEquals(2, ScreenLock.HINT_LINES)
+        assertEquals(11f, ScreenLock.smallerHint(12f), 0f)
+        assertEquals(8.5f, ScreenLock.smallerHint(9.5f), 0f)
+        assertEquals("never under the floor", 8f, ScreenLock.smallerHint(8.5f), 0f)
+        assertEquals("at the floor it stays", 8f, ScreenLock.smallerHint(8f), 0f)
     }
 
     @Test

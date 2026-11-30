@@ -33,6 +33,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -45,9 +47,12 @@ import com.reau.app.R
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.LockLog
 import com.reau.app.service.ScreenKeepFront
+import com.reau.app.service.ProjectionService
 import com.reau.app.service.ScreenKeepPolicy
+import com.reau.app.service.ScreenLock
 import com.reau.app.service.ScreenLockLog
 import com.reau.app.service.ScreenWatch
+import com.reau.app.ui.theme.LocalREauStatus
 import com.reau.app.ui.theme.REauTheme
 import java.util.Date
 import kotlinx.coroutines.delay
@@ -210,7 +215,17 @@ internal fun LockOverScreen(host: LockOverHost) {
                     val ink = MaterialTheme.colorScheme.onBackground
                     Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
                     Text(time, style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = ink)
-                    Text(stringResource(R.string.screen_keep_lock_projecting), style = MaterialTheme.typography.titleMedium, color = ink)
+                    // The same state the lock screen's seal and the card's "Painel" line read ([ScreenLock.seal]): the dash lost or being looked for is not "projecting".
+                    val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+                    when (ScreenLock.seal(projection)) {
+                        ScreenLock.Seal.PROJECTING ->
+                            Text(stringResource(R.string.screen_keep_lock_projecting), style = MaterialTheme.typography.titleMedium, color = ink)
+                        ScreenLock.Seal.RECONNECTING -> Text(
+                            stringResource(R.string.lock_reconnecting), style = MaterialTheme.typography.titleMedium,
+                            color = LocalREauStatus.current.warningText, modifier = Modifier.testTag("lock_over_reconnecting"),
+                        )
+                        ScreenLock.Seal.NONE -> Unit
+                    }
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(

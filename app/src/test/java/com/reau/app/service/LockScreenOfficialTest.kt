@@ -84,7 +84,7 @@ class LockScreenOfficialTest {
         assertTrue(screen, "internal val LockTrack = Marfim.copy(alpha = 0.90f)" in screen && "internal val LockTrackText = Marfim.copy(alpha = 0.85f)" in screen)
         val track = screen.between("private fun SlideTrack(", "private val THUMB = 56.dp")
         assertTrue(track, ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track && ".background(LockThumb)" in track && "color = LockTrackText" in track)
-        assertFalse("none of the dim colours is left on them", "LockOutline, CircleShape" in track || ".background(LockLabel)" in track)
+        assertFalse("none of the dim colours is left on them", "ink.outline, CircleShape" in track || ".background(ink.label)" in track)
         assertTrue(track, "padPx + thumbPx / 2 * ScreenLock.THUMB_SLOP" in track)
         assertEquals(0.5f, ScreenLock.THUMB_SLOP, 0f)
         // A thumb of 28 px of radius at (32, 32): with the slop of half a radius and the pad, a touch 45 px from its centre takes it, one 47 px away does not.
@@ -103,9 +103,10 @@ class LockScreenOfficialTest {
         assertEquals("No uses el botón de bloqueo. Guárdalo y conduce.", string("values-es", "lock_hint_power"))
         assertTrue(string("values-hi", "lock_hint_power").let { it.isNotBlank() && it.length <= 60 && it != string("values", "lock_hint_power") })
         val screen = source("ui/ScreenLockScreen.kt")
-        val line = screen.between("stringResource(R.string.lock_hint_power)", "modifier = Modifier.testTag(\"lock_hint_power\")")
-        assertTrue(line, "maxLines = 1" in line && "softWrap = false" in line && "fontSize = 12.sp" in line)
-        for (kept in listOf("LockHeader(mode)", "LockCard()", "R.string.lock_stop_first", "LockHint()", "SlideTrack(")) assertTrue(kept, kept in screen)
+        // 0.4.1: whole inside the card's column, two lines at most, smaller step by step when it still overflows (the old one line of 12 sp, wider than the screen, was cut on both sides).
+        val line = screen.between("internal fun LockHintText(", "private fun LockHeader(")
+        assertTrue(line, "maxLines = ScreenLock.HINT_LINES" in line && "softWrap = false" !in line && "ScreenLock.smallerHint(size)" in line && "fontSize = size.sp" in line)
+        for (kept in listOf("LockHeader(mode, ink)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink)", "SlideTrack(")) assertTrue(kept, kept in screen)
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------

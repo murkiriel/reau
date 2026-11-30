@@ -1,9 +1,10 @@
+@file:Suppress("TooManyFunctions") // one small composable per part of the screen; splitting them would only scatter the same thing
+
 package com.reau.app.ui
 
 import android.os.SystemClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -50,6 +51,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -66,10 +68,12 @@ import com.reau.app.ui.components.ComponentLogic
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.brandTitle
 import com.reau.app.ui.theme.JetBrainsMono
+import com.reau.app.ui.theme.AtencaoTextoNoEscuro
 import com.reau.app.ui.theme.Marfim
 import com.reau.app.ui.theme.Ouro
 import com.reau.app.ui.theme.OuroSuave
 import com.reau.app.ui.theme.REauTheme
+import com.reau.app.ui.theme.StatusAtencao
 import com.reau.app.ui.theme.StatusSucesso
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -79,17 +83,32 @@ import kotlinx.coroutines.delay
 /**
  * The ground of the lock screen: ABSOLUTE black, `#000000`. A conscious exception to the Aurum rule of never using pure black (Grafite is the dark ground everywhere
  * else): on an AMOLED screen a black pixel is a pixel switched off, and this screen stays lit for as long as the ride lasts, so every lit pixel counts for the battery
- * and the heat. Everything drawn on it is dim: ivory at 70 % or less, soft gold at 60 % or less, no pure white and no large lit area.
+ * and the heat. No large lit area, and no pure white.
  */
 internal val LockBlack = Color(0xFF000000)
-private val LockClock = Marfim.copy(alpha = 0.70f)
-private val LockLabel = OuroSuave.copy(alpha = 0.60f)
-private val LockValue = Marfim.copy(alpha = 0.55f)
-private val LockDetail = Marfim.copy(alpha = 0.40f)
-private val LockOutline = OuroSuave.copy(alpha = 0.15f)
 
 /**
- * The thumb and its track are the one exception to "everything is dim" (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
+ * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026). [LockInkNormal] is the look the screen has when the lock begins and each time the
+ * phone comes out of a pocket or the track is touched: the app's own ivory and soft gold, at full strength, with the phone's brightness. [LockInkFaded] is the old dim
+ * look (ivory at 70 % or less, soft gold at 60 % or less), taken [ScreenLockMode.DIM_AFTER_MS] later with the phone out of a pocket, together with the brightness at the minimum.
+ */
+@Suppress("LongParameterList") // one colour for each kind of text of the screen, and the seal's share: one value of each per look
+internal class LockInk(
+    val brand: Color, val clock: Color, val label: Color, val value: Color, val detail: Color, val outline: Color,
+    /** The share of the seal's own colour (green or amber) that is kept. */
+    val seal: Float,
+)
+
+internal val LockInkNormal = LockInk(
+    brand = Ouro, clock = Marfim, label = OuroSuave, value = Marfim, detail = Marfim, outline = OuroSuave.copy(alpha = 0.45f), seal = 1f,
+)
+internal val LockInkFaded = LockInk(
+    brand = Ouro.copy(alpha = 0.7f), clock = Marfim.copy(alpha = 0.70f), label = OuroSuave.copy(alpha = 0.60f), value = Marfim.copy(alpha = 0.55f),
+    detail = Marfim.copy(alpha = 0.40f), outline = OuroSuave.copy(alpha = 0.15f), seal = 0.55f,
+)
+
+/**
+ * The thumb and its track are as strong when the texts have faded as when they have not (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
  * see where to drag, dragged beside the track five times and left by the power button). They have a colour and an alpha of their own, as strong as the screen gives:
  * the thumb a full ivory disc, the track a full ivory outline twice as thick, its words nearly as strong. They are small, so the lit area stays small.
  */
@@ -100,27 +119,36 @@ private val TRACK_OUTLINE = 2.dp
 
 /**
  * The screen of the "Bloquear a tela" mode (0.3.95, in the style of the 0.4.0 prototype's lock screen): a small "REau", the time and the date, the seal "Projetando no
- * painel", a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the
- * round thumb. Absolute black ground ([LockBlack]), dim texts, no animation but the thumb's own. Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of
- * the track and let go, leaves the mode. The window's brightness is the phone's own when the lock begins and goes to the minimum [ScreenLockMode.DIM_AFTER_MS] (30 s)
- * later ([ScreenLock.BrightnessRule]): the screen lit again out of a pocket ([ScreenLockMode.litCount]) and a touch on the track (anywhere along the strip the thumb runs
- * on, and only there) bring it back at once, for another 30 s. It comes back to normal when this leaves the screen. One small line says not to use the power button.
+ * painel" (or, with the dash not receiving, "Reconectando ao painel": [ScreenLock.seal]), a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the
+ * warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the round thumb. Absolute black ground ([LockBlack]), no animation but the thumb's own.
+ * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their normal look ([LockInkNormal])
+ * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (30 s) later the texts fade ([LockInkFaded]) and the brightness goes to the
+ * minimum ([ScreenLock.BrightnessRule.faded]), unless the phone is in a pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide).
+ * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and a touch on the track (anywhere along the strip the thumb runs on, and only there) bring the normal
+ * look back at once, for another 30 s. The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
  * While the pocket's plan B is in ([ScreenLockMode.pocketDark]) none of it is drawn: the screen is absolute black and every touch is swallowed, the track's too.
  * The two are branches of `if`s, NEVER an early return out of the content: on the emulator, whose light sensor reads 0 lux, the plan B went in 5 s after the lock,
  * the content returned half way (`return@REauTheme`), and the composition's slot table was found broken when the activity was destroyed (ArrayIndexOutOfBounds in
  * its dispose, 28/11/2026).
  */
+@Suppress("LongMethod") // the screen's one composition: the effects and the state their lambdas share are read by the layers below
 @Composable
 internal fun ScreenLockScreen(mode: ScreenLockMode) {
     val rule = remember { ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()) }
     var touches by remember { mutableIntStateOf(0) }
     // What brought the brightness back, for the log: the mode going in, a touch on the track, or a drag that went on after the brightness had gone down.
     var why by remember { mutableStateOf(ScreenLockLog.BRIGHT_ENTER) }
+    // The texts' look follows the brightness: normal while it is the phone's own, faded with it at the minimum. Out of a pocket only (see the kdoc above).
+    var faded by remember { mutableStateOf(false) }
     LaunchedEffect(touches) {
+        faded = false
         mode.dim(false, why)
         delay(rule.msUntilDim(SystemClock.elapsedRealtime()))
-        mode.dim(true)
+        if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) {
+            faded = true
+            mode.dim(true)
+        }
     }
     // Lit again out of a pocket (the proximity uncovered, or the light back after the plan B): the phone's own brightness, and the 30 s begin again, each time.
     val lit = mode.litCount
@@ -132,6 +160,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
         }
     }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
+    val ink = if (faded) LockInkFaded else LockInkNormal
     REauTheme(dark = true) {
         // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
         if (mode.pocketDark) PocketBlack(mode)
@@ -141,17 +170,17 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                LockHeader(mode)
+                LockHeader(mode, ink)
                 Column(
                     Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    LockCard()
+                    LockCard(ink)
                     Text(
-                        stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = LockDetail,
+                        stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = ink.detail,
                         textAlign = TextAlign.Center,
                     )
-                    LockHint()
+                    LockHint(ink)
                 }
                 // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
                 val bottom = maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)
@@ -207,18 +236,27 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
 
 /** One small line, taking nothing away: the power button ends the lock (and on some phones is what lets the system close REau). */
 @Composable
-private fun LockHint() {
+private fun LockHint(ink: LockInk) = LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
+
+/**
+ * The hint's text, always whole (0.4.1: on a 1080 by 2400 phone the one line, with `softWrap = false` and no width limit, came out cut off on both sides). It takes the
+ * width of the card's column and may break onto a second line, centred; if two lines are still not enough (a long translation, the system's text size at its largest) its
+ * size goes down a step at a time ([ScreenLock.HINT_STEP_SP]) until it fits, never under [ScreenLock.HINT_MIN_SP]. Clipping is the last resort of a text that cannot fit even there.
+ */
+@Composable
+internal fun LockHintText(text: String, color: Color) {
+    var size by remember(text) { mutableFloatStateOf(ScreenLock.HINT_SP) }
     Text(
-        stringResource(R.string.lock_hint_power), style = MaterialTheme.typography.labelSmall.copy(fontSize = 12.sp), color = LockDetail,
-        textAlign = TextAlign.Center, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-        // One line at the smallest size the app writes in: it may run wider than the card's column (into its margins), never onto a second line.
-        modifier = Modifier.wrapContentWidth(unbounded = true).testTag("lock_hint_power"),
+        text, style = MaterialTheme.typography.labelSmall.copy(fontSize = size.sp), color = color, textAlign = TextAlign.Center,
+        maxLines = ScreenLock.HINT_LINES, overflow = TextOverflow.Clip,
+        onTextLayout = { if (it.hasVisualOverflow) size = ScreenLock.smallerHint(size) },
+        modifier = Modifier.fillMaxWidth().testTag("lock_hint_power"),
     )
 }
 
 /** The small "REau", the time, the date and the seal, and under them the one line of the guided repair while it is up ([RepairNotice]). */
 @Composable
-private fun LockHeader(mode: ScreenLockMode) {
+private fun LockHeader(mode: ScreenLockMode, ink: LockInk) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { DateFormat.getTimeFormat(context) }
@@ -232,26 +270,43 @@ private fun LockHeader(mode: ScreenLockMode) {
     }
     Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            brandTitle(stringResource(R.string.app_name), Ouro.copy(alpha = 0.7f)),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = LockClock,
+            brandTitle(stringResource(R.string.app_name), ink.brand),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = ink.clock,
         )
-        Text(format.format(now), style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = LockClock)
-        Text(dateFormat.format(now), style = MaterialTheme.typography.bodyMedium, color = LockLabel)
-        Seal()
+        Text(format.format(now), style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = ink.clock)
+        Text(dateFormat.format(now), style = MaterialTheme.typography.bodyMedium, color = ink.label)
+        Seal(ink)
         RepairNotice(mode)
     }
 }
 
-/** "Projetando no painel", with a green dot drawn as an outline, not filled. */
+/**
+ * The seal under the date, from [ScreenLock.seal] (the same state the card's "Painel" line reads): "Projetando no painel" with a green dot, or "Reconectando ao painel" with an
+ * amber one while the dash is lost or being looked for; the dot is drawn as an outline, not filled. Nothing for a state in which nothing is being tried again.
+ */
 @Composable
-private fun Seal() {
-    val green = StatusSucesso.copy(alpha = 0.55f)
-    Row(
-        Modifier.border(1.dp, green, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Box(Modifier.size(8.dp).border(1.5.dp, green, CircleShape))
-        Text(stringResource(R.string.lock_projecting), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = LockValue)
+private fun Seal(ink: LockInk) {
+    val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+    SealView(ScreenLock.seal(projection), ink)
+}
+
+/** The seal for a [seal] already decided (what the screen's own test composes). */
+@Composable
+internal fun SealView(seal: ScreenLock.Seal, ink: LockInk) {
+    if (seal != ScreenLock.Seal.NONE) {
+        val projecting = seal == ScreenLock.Seal.PROJECTING
+        val tone = (if (projecting) StatusSucesso else StatusAtencao).copy(alpha = ink.seal)
+        Row(
+            Modifier.border(1.dp, tone, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp).testTag("lock_seal"),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box(Modifier.size(8.dp).border(1.5.dp, tone, CircleShape))
+            Text(
+                stringResource(if (projecting) R.string.lock_projecting else R.string.lock_reconnecting),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                color = if (projecting) ink.value else AtencaoTextoNoEscuro.copy(alpha = ink.seal),
+            )
+        }
     }
 }
 
@@ -260,7 +315,7 @@ private fun Seal() {
  * percent and the temperature of the last device look). What the app does not have shows "-". Only this card is redrawn at each second.
  */
 @Composable
-private fun LockCard() {
+private fun LockCard(ink: LockInk) {
     val projection by ProjectionService.projection.collectAsStateWithLifecycle()
     val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
     var tick by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -277,18 +332,18 @@ private fun LockCard() {
         stringResource(R.string.lock_card_projection) to (ComponentLogic.elapsedSince(startedAt != null, startedAt, tick) ?: "-"),
         stringResource(R.string.lock_card_battery) to battery,
     )
-    Column(Modifier.fillMaxWidth().border(1.dp, LockOutline, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().border(1.dp, ink.outline, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 6.dp)) {
         rows.forEachIndexed { i, (label, value) ->
-            if (i > 0) HorizontalDivider(thickness = 1.dp, color = LockOutline)
+            if (i > 0) HorizontalDivider(thickness = 1.dp, color = ink.outline)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    label.uppercase(), color = LockLabel,
+                    label.uppercase(), color = ink.label,
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMono, fontSize = 12.sp, letterSpacing = 1.sp),
                 )
-                Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = LockValue)
+                Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = ink.value)
             }
         }
     }
