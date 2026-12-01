@@ -163,11 +163,14 @@ class DashSessionSendOnChangeTest {
     @Test
     fun `the dash that starts to show is told the time again, though it did not change and is not the status`() {
         // The status goes again by itself (the keep-alive, and right after the burst), so it cannot tell whether everything is said again when the stream starts: the time can,
-        // which the filter holds until its minute changes. No turn of the minute in the middle of the test.
-        while (java.util.Calendar.getInstance().get(java.util.Calendar.SECOND) >= 50) Thread.sleep(500)
+        // which the filter holds until its minute changes. The session's wall clock is a fixed one here (10:20:55, 5 s from the turn of the minute), so no turn of the minute can fall in
+        // the middle of the test, whenever it runs.
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakes += it; current = it }
-        val s = DashSession(scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) }).also { session = it }
+        val s = DashSession(
+            scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
+            calendarNow = { java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 1, 10, 20, 55) },
+        ).also { session = it }
         s.idleCard = DashIdleCard.HIDDEN
         s.connect("DashFake")
         await("ready") { s.state.value == DashState.READY }
@@ -444,7 +447,7 @@ class DashSessionSendOnChangeTest {
         assertTrue(src, "                sendClock(sock, n)\n" in src)
         assertTrue(src, "change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {\n                runCatching { sock.send(DashCommands.timeSync(now)) }.getOrDefault(false)" in src)
         assertTrue(src, "} else if (tick % 30 == 0) {\n            runCatching { sock.send(DashCommands.timeSync()) }" in src)
-        assertTrue(src, "        if (change.enabled) {\n            val now = java.util.Calendar.getInstance()" in src)
+        assertTrue(src, "        if (change.enabled) {\n            val now = calendarNow()" in src)
     }
 
     @Test

@@ -90,6 +90,8 @@ class DashSession(
     private val sendOnChange: () -> Boolean = { false },
     /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
     private val clockMs: () -> Long = MonotonicClock::nowMs,
+    /** The wall clock the dash is told the time from ([sendClock]); a test passes a fixed one, so a turn of the minute never falls in the middle of it. */
+    private val calendarNow: () -> java.util.Calendar = { java.util.Calendar.getInstance() },
 ) {
     /**
      * The waits of a session: [keyPatienceMs] for the dash's key before the greeting goes again, [rxWatchdogMs] of silence before the
@@ -1941,7 +1943,7 @@ class DashSession(
      */
     private fun sendClock(sock: DashSocket, tick: Int) {
         if (change.enabled) {
-            val now = java.util.Calendar.getInstance()
+            val now = calendarNow()
             change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {
                 runCatching { sock.send(DashCommands.timeSync(now)) }.getOrDefault(false)
             }

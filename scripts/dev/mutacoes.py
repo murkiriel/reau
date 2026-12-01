@@ -6746,7 +6746,7 @@ MUTATIONS += [
     ('SendOnChange: os dados da moto voltam a ser pedidos a cada 15 minutos', MAIN + "dash/DashSession.kt",
      'if (!change.enabled && dataRefreshDue(n, _state.value)) {', 'if (dataRefreshDue(n, _state.value)) {', ['DashSessionSendOnChangeTest']),
     ('SendOnChange: a hora vai pelo relógio de 30 s com o ajuste ligado', MAIN + "dash/DashSession.kt",
-     '        if (change.enabled) {\n            val now = java.util.Calendar.getInstance()', '        if (false) {\n            val now = java.util.Calendar.getInstance()', ['DashSessionSendOnChangeTest']),
+     '        if (change.enabled) {\n            val now = calendarNow()', '        if (false) {\n            val now = calendarNow()', ['DashSessionSendOnChangeTest']),
     ('SendOnChange: a hora vai a cada segundo', MAIN + "dash/DashSession.kt",
      'change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {', 'change.attempt(SendOnChange.CLOCK, byteArrayOf(now.get(java.util.Calendar.SECOND).toByte())) {', ['DashSessionSendOnChangeTest']),
     ('SendOnChange: desligado, a hora deixa de ir a cada 30 s', MAIN + "dash/DashSession.kt",

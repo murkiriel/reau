@@ -105,6 +105,7 @@ class LockScreenOfficialTest {
         assertTrue(track, ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track && ".background(LockThumb)" in track && "color = LockTrackText" in track)
         assertFalse("none of the dim colours is left on them", "ink.outline, CircleShape" in track || ".background(ink.label)" in track)
         assertTrue(track, "padPx + thumbPx / 2 * ScreenLock.THUMB_SLOP" in track)
+        assertTrue("the screen test of the black touches the track by this tag", ".testTag(\"lock_track\")" in track)
         assertEquals(0.5f, ScreenLock.THUMB_SLOP, 0f)
         // A thumb of 28 px of radius at (32, 32): with the slop of half a radius and the pad, a touch 45 px from its centre takes it, one 47 px away does not.
         val slop = 4f + 28f * ScreenLock.THUMB_SLOP

@@ -146,11 +146,7 @@ private val TRACK_OUTLINE = 2.dp
  */
 @Suppress("LongMethod") // the screen's one composition: the effects and the state their lambdas share are read by the layers below
 @Composable
-internal fun ScreenLockScreen(mode: ScreenLockMode) {
-    // The notice of the guided repair already up when the mode begins is the rule's state from the start, not a change.
-    val rule = remember {
-        ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()).also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }
-    }
+internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessRule = rememberLockRule(mode)) {
     var touches by remember { mutableIntStateOf(0) }
     // What brought the brightness back, for the log: the mode going in, a touch on the track or anywhere, or a drag that went on after the brightness had gone down.
     var why by remember { mutableStateOf(ScreenLockLog.BRIGHT_ENTER) }
@@ -260,6 +256,15 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
             BlackOut(black && !mode.repairNotice)
         }
     }
+}
+
+/**
+ * The rule of the times for one lock, counting from the moment the screen is composed. The notice of the guided repair already up when the mode begins is the rule's state from the
+ * start, not a change. [ScreenLockScreen] takes it as a parameter only so that a screen test hands it one that began long ago (the black at once, with no wait for 30 s): the app never does.
+ */
+@Composable
+private fun rememberLockRule(mode: ScreenLockMode): ScreenLock.BrightnessRule = remember {
+    ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()).also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }
 }
 
 /**
@@ -467,7 +472,7 @@ private fun SlideTrack(
     val travel = (widthPx - thumbPx - 2 * padPx).coerceAtLeast(0f)
     Box(
         modifier.fillMaxWidth().height(THUMB + PAD * 2).systemGestureExclusion().clip(CircleShape)
-            .border(TRACK_OUTLINE, LockTrack, CircleShape).onSizeChanged { widthPx = it.width.toFloat() }
+            .border(TRACK_OUTLINE, LockTrack, CircleShape).testTag("lock_track").onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(travel) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)

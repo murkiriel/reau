@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import android.content.res.Configuration
+import android.os.SystemClock
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,12 +22,14 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.R
+import com.reau.app.service.ScreenLock
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTouchInput
@@ -54,6 +57,14 @@ class LockScreenComposeTest {
         compose.setContent { ScreenLockScreen(mode) }
     }
 
+    /** The screen with a rule that began [ago] ms ago, so the times it counts are already past (the black is there at the first composition, with no wait for 30 s). */
+    private fun showLitSince(ago: Long): ScreenLock.BrightnessRule {
+        val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime() - ago)
+        compose.runOnUiThread { mode = ScreenLockMode(compose.activity, KeepScreenOn(compose.activity)) }
+        compose.setContent { ScreenLockScreen(mode, rule) }
+        return rule
+    }
+
     private fun dark(on: Boolean) {
         compose.runOnUiThread { mode.testOnlyPocketDark(on) }
         compose.waitForIdle()
@@ -74,6 +85,28 @@ class LockScreenComposeTest {
             compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithTag("lock_pocket_dark").assertDoesNotExist()
         }
+    }
+
+    /**
+     * The black of the lock screen (0.4.1) takes no touch: a touch on the track's strip goes through it to the track, which lights the screen again and begins the times from zero.
+     * The rule is handed one that began 31 s ago, so the black is up as soon as the screen is composed. The black layer is gone after the touch and the rule is as if lit now (its
+     * 30 s to the black are all there again).
+     */
+    @Test
+    fun aTouchOnTheTrackThroughTheBlackLightsTheScreenAndBeginsTheTimesAgain() {
+        val rule = showLitSince(31_000L)
+        compose.waitUntil(timeoutMillis = 5_000L) { compose.onAllNodesWithTag("lock_black").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("lock_black").assertIsDisplayed()
+        assertTrue("black, with the brightness at the minimum", rule.black(SystemClock.elapsedRealtime(), screenDark = false) && rule.dimmed(SystemClock.elapsedRealtime()))
+        // The track is under the black, unseen; the touch goes through the layer to it.
+        compose.onNodeWithTag("lock_track", useUnmergedTree = true).performTouchInput { click() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("lock_black").assertDoesNotExist()
+        compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
+        val now = SystemClock.elapsedRealtime()
+        assertEquals("the times begin again: normal look", ScreenLock.Look.NORMAL, rule.look(now, screenDark = false))
+        assertFalse("and the brightness is the phone's own", rule.dimmed(now))
+        assertTrue("with nearly the whole 30 s ahead (${rule.msUntilBlack(now)} ms)", rule.msUntilBlack(now) > ScreenLock.BLACKOUT_AFTER_MS - 5_000L)
     }
 
     @Test
