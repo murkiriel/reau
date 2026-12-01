@@ -12,7 +12,7 @@ import java.util.Locale
  * was not made (the network was up when the session began, so no request) shows as `?` in its stages, with the reason, and the total counts from
  * the first mark there is. After the line every mark is cleared: the next connection starts over.
  *
- * The time the dash showed its analog screen with the video held for it ([analogHold], a debug build's tool) is NOT waiting: it is the rider's choice, and the
+ * The time the dash showed its analog screen with the video held for it ([analogHold]) is NOT waiting: it is the rider's choice, and the
  * picture cannot come until the dash is digital again (30/11/2026: 108.5 s of analog made a "time to picture: 115.1 s" that was 6.6 s of the app's). The
  * measure PAUSES then: each stage and the total lose the time of the held analog screen that fell inside them, and the line says how much it left out
  * ("analog screen N s not counted"), so the number is the app's own and the pause is told apart, not lost.

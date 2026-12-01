@@ -1,13 +1,11 @@
 package com.reau.app.stream
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The quick keyframe when Android Auto's video focus comes back ([FocusReturnKeyframe], a debug build's tool): asked of the encoder 400 ms after the focus, never two within 5 s, not
+ * The quick keyframe when Android Auto's video focus comes back ([FocusReturnKeyframe], in every build): asked of the encoder 400 ms after the focus, never two within 5 s, not
  * while the dash is analog, and the line of the log says the time from the focus to the first keyframe that went to the dash. The clock and the wait are the test's.
  */
 class FocusReturnKeyframeTest {
@@ -137,11 +135,9 @@ class FocusReturnKeyframeTest {
     }
 
     @Test
-    fun `a release has none of it`() {
-        var made = 0
-        val make = { made++; FocusReturnKeyframe({ _, _ -> }, { true }, { false }, { 0L }) }
-        assertNull(FocusReturnKeyframe.forBuild(debugBuild = false, make = make))
-        assertEquals("nothing is even made in a release", 0, made)
-        assertNotNull(FocusReturnKeyframe.forBuild(debugBuild = true, make = make))
+    fun `it is made in every build, with nothing that asks for the kind of build`() {
+        // 01/12/2026: validated with the analog screen on the rides of 29 and 30/11.
+        val source = java.io.File("src/main/java/com/reau/app/stream/FocusReturnKeyframe.kt").readText()
+        assertTrue("forBuild" !in source && "BuildConfig" !in source)
     }
 }

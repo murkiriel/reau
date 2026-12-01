@@ -72,7 +72,7 @@ internal class ImageGapClock {
     // The projection is stopped on purpose, by the rider's exit from the navigation or by the dash's analog screen: no loss of the link opens a gap.
     private val stoppedOnPurpose: Boolean get() = paused || analog
 
-    // The dash shows its analog screen and REau does not make the video ([com.reau.app.service.AnalogHold], a debug build's tool): the same as a stop the rider asked for.
+    // The dash shows its analog screen and REau does not make the video ([com.reau.app.service.AnalogHold]): the same as a stop the rider asked for.
     private var analog = false
 
     /** The dash's analog screen holds the video ([on]) or lets it go again: while it holds, a link lost opens no gap, and the stopped time is never "no image". */

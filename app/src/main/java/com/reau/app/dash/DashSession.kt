@@ -160,7 +160,7 @@ class DashSession(
 
     /**
      * Told at each change of the dash's screen (its `09 07`), with null when a connection begins over or ends (nothing is known of the new one yet), from the thread that reads the dash:
-     * the owner decides what to do with the video ([com.reau.app.service.AnalogHold], a debug build's tool). The ride log's line is written either way.
+     * the owner decides what to do with the video ([com.reau.app.service.AnalogHold]). The ride log's line is written either way.
      */
     @Volatile internal var onPanelScreen: ((PanelScreen?) -> Unit)? = null
 
@@ -334,7 +334,7 @@ class DashSession(
 
     /**
      * The dash shows its analog screen now (its `09 07`, measured in the dash's behaviour): the instruments and the maneuver ring alone, no video, so the ring is the only guide the rider
-     * has and it is always on the glass, in every build, whatever the switch, the joystick and the screen of Android Auto say. Not the debug tool's switch either ([com.reau.app.service.AnalogHold]).
+     * has and it is always on the glass, in every build, whatever the switch, the joystick and the screen of Android Auto say. ([com.reau.app.service.AnalogHold] does not touch it).
      * With the dash digital again, or its connection begun over or ended ([resetPanelScreen]), the rider's choice rules again as before.
      */
     private val analogDash: Boolean get() = panelScreen.current == PanelScreen.ANALOG

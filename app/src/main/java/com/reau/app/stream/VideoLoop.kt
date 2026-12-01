@@ -61,7 +61,7 @@ internal class VideoLoop(
      * above the profiles, the light screens and the input burst, under the heat's ceiling only ([ThermalCeiling]).
      */
     private val fpsTest: () -> Int? = { null },
-    /** Told at the moment each keyframe goes out to the dash (the debug build's quick keyframe when the video focus comes back, [FocusReturnKeyframe]); the default says nothing. */
+    /** Told at the moment each keyframe goes out to the dash (the quick keyframe when the video focus comes back, [FocusReturnKeyframe]); the default says nothing. */
     private val onKeyframeOut: () -> Unit = {},
 ) {
     /** What the loop needs of the dash session. */
@@ -108,9 +108,9 @@ internal class VideoLoop(
         val lightScreenFps: Int = 0,
         /** The size the encoder is built for ([com.reau.app.settings.REauSettings.frameSize]): fixed for the whole stream, so another size is another stream. */
         val frame: DashConfig.FrameSize = DashConfig.FULL_FRAME,
-        /** The regulator of the keyframe's size ([KeyframeCap], [REauSettings.keyframeCap]): off, the encoder gets exactly the bitrate it is asked for. */
+        /** The regulator of the keyframe's size ([KeyframeCap]), always on in the app ([withRider]); off (a test), the encoder gets exactly the bitrate it is asked for. */
         val keyframeCap: Boolean = true,
-        /** Profile B's own bitrate ([REauSettings.lighterProfileB], 0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS]); null: B keeps A's bitrate, as before. */
+        /** Profile B's own bitrate (0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS], always in the app, [withRider]); null (a test): B keeps A's bitrate. */
         val profileBBps: Int? = null,
     ) {
         /**
@@ -127,8 +127,9 @@ internal class VideoLoop(
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
-            keyframeCap = rider.keyframeCap,
-            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS.takeIf { rider.lighterProfileB },
+            // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
+            keyframeCap = true,
+            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,
         )
 
         /**
@@ -262,7 +263,7 @@ internal class VideoLoop(
     }
 
     /**
-     * A keyframe is asked of the running encoder, with the stream going on (no hold of the output, unlike [restartStream]): the quick keyframe of the debug build when the video focus
+     * A keyframe is asked of the running encoder, with the stream going on (no hold of the output, unlike [restartStream]): the quick keyframe when the video focus
      * comes back ([FocusReturnKeyframe]). False when no stream runs.
      */
     @Synchronized

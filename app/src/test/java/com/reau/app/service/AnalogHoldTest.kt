@@ -10,16 +10,15 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The video to the dash while it shows its analog screen ([AnalogHold], a debug build's tool): the loop is stopped and Android Auto's focus taken away, and when the dash is digital
+ * The video to the dash while it shows its analog screen ([AnalogHold], in every build and with no switch): the loop is stopped and Android Auto's focus taken away, and when the dash is digital
  * again the focus comes back and a NEW stream starts, whose first frame is a keyframe with its parameter sets. The phone is a fake that keeps the real [RtpOutput] of each stream (a
  * stream's output lets nothing through before a keyframe), so what reaches the dash can be read.
  */
 class AnalogHoldTest {
     private val lines = mutableListOf<String>()
-    private var switchOn = true
     private var changed = 0
 
-    private fun hold(debugBuild: Boolean = true) = AnalogHold(debugBuild, { switchOn }, { lines += it }, { changed++ })
+    private fun hold() = AnalogHold({ lines += it }, { changed++ })
 
     private val config = byteArrayOf(0, 0, 0, 1, 0x67, 0x42, 0xC0.toByte(), 0x29, 0x11, 0, 0, 0, 1, 0x68, 0x22)
     private val idr = byteArrayOf(0, 0, 0, 1, 0x65, 0x33, 0x34)
@@ -216,20 +215,16 @@ class AnalogHoldTest {
     }
 
     @Test
-    fun `the analog screen is told whatever the switch and the build say, and is none without a 09 07 or once the connection begins over`() {
+    fun `the analog screen is told, and is none without a 09 07 or once the connection begins over`() {
         assertFalse("no 09 07 yet", hold().analogScreen)
-        switchOn = false
-        val off = hold()
-        off.onScreen(PanelScreen.ANALOG)
-        assertTrue("the switch off holds nothing, yet the dash is analog", off.analogScreen && !off.holding)
-        val release = hold(debugBuild = false)
-        release.onScreen(PanelScreen.ANALOG)
-        assertTrue("a release holds nothing, yet the dash is analog", release.analogScreen && !release.holding)
-        release.onScreen(PanelScreen.DIGITAL)
-        assertFalse(release.analogScreen)
-        release.onScreen(PanelScreen.ANALOG)
-        release.onScreen(null)
-        assertFalse("a connection that begins over knows nothing of the dash", release.analogScreen)
+        val hold = hold()
+        hold.onScreen(PanelScreen.ANALOG)
+        assertTrue(hold.analogScreen && hold.holding)
+        hold.onScreen(PanelScreen.DIGITAL)
+        assertFalse(hold.analogScreen)
+        hold.onScreen(PanelScreen.ANALOG)
+        hold.onScreen(null)
+        assertFalse("a connection that begins over knows nothing of the dash", hold.analogScreen)
     }
 
     @Test
@@ -246,44 +241,16 @@ class AnalogHoldTest {
     }
 
     @Test
-    fun `with the switch off nothing is held, and the switch turned off while holding lets go`() {
-        switchOn = false
+    fun `no switch and no kind of build decides it, the hold is made with the log and the signal alone`() {
+        // 01/12/2026: the owner validated it on the rides of 29 and 30/11 (11 returns to the digital screen, the picture back in 0.15 to 0.35 s each time).
+        val source = java.io.File("src/main/java/com/reau/app/service/AnalogHold.kt").readText()
+        assertFalse("debugBuild" in source || "switchOn" in source || "BuildConfig" in source)
         val hold = hold()
         val phone = Phone().also { it.startLoop() }
         hold.onScreen(PanelScreen.ANALOG); hold.reconcile(phone)
-        assertFalse(hold.holding)
-        assertEquals(0, phone.stops)
-        assertTrue(phone.focus.isEmpty())
-        assertTrue(lines.isEmpty())
-
-        switchOn = true
-        hold.settingChanged(); hold.reconcile(phone)
-        assertTrue("the switch on with the dash analog already holds", hold.holding)
+        assertTrue(hold.holding)
         assertEquals(1, phone.stops)
-        switchOn = false
-        hold.settingChanged(); hold.reconcile(phone)
-        assertFalse(hold.holding)
-        assertEquals(listOf(true, false), phone.focus)
-        assertTrue(phone.videoRunning())
-    }
-
-    @Test
-    fun `a release only registers and holds nothing, whatever the switch and the dash say`() {
-        val hold = hold(debugBuild = false)
-        val phone = Phone().also { it.startLoop() }
-        for (screen in listOf(PanelScreen.ANALOG, PanelScreen.DIGITAL, PanelScreen.ANALOG)) {
-            hold.onScreen(screen)
-            hold.reconcile(phone)
-        }
-        hold.settingChanged()
-        hold.reconcile(phone)
-        assertFalse(hold.holding)
-        assertTrue(hold.videoWanted())
-        assertEquals(0, phone.stops)
-        assertEquals(1, phone.starts)
-        assertTrue(phone.focus.isEmpty())
-        assertTrue(lines.isEmpty())
-        assertEquals(0, changed)
+        assertEquals(listOf(true), phone.focus)
     }
 
     @Test

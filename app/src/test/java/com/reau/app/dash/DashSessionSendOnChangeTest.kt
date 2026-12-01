@@ -370,7 +370,8 @@ class DashSessionSendOnChangeTest {
         await("the music card to the new dash") { second.countOf(0x05, 0x0D) >= 1 }
         await("the route card to the new dash") { routeCards(second) >= 2 }
         await("the status to the new dash, after the burst's and the first turn's") { statuses(second) >= 3 }
-        assertTrue("the flag: the nav entry's and the stream's", projectionFlags(second) >= 2)
+        // Waited for, not read at once: since the status goes again right after the burst, the third status can come before the stream's flag does.
+        await("the flag: the nav entry's and the stream's") { projectionFlags(second) >= 2 }
     }
 
     @Test

@@ -31,8 +31,8 @@ class AnalogHoldIsWiredTest {
         assertTrue("session.onPanelScreen = analogHold::onScreen" in live)
         assertTrue("analogSignal.consumeEach {" in live && "analogHold.reconcile(analogActuator)" in live)
         assertTrue("changed = { analogSignal.trySend(Unit) }" in live)
-        assertTrue("the switch is read at each decision, in force only in a debug build", "switchOn = { tuned?.analogStopsVideoInUse() == true }" in live)
-        assertTrue("the switch counts at once", "if (before.analogStopsVideo != settings.analogStopsVideo) analogHold.settingChanged()" in live)
+        assertFalse("no switch and no kind of build decides it (01/12/2026)", "switchOn" in live || "analogStopsVideo" in live)
+        assertTrue("the quick keyframe is built in every build", "private val focusReturn = com.reau.app.stream.FocusReturnKeyframe(\n" in live)
     }
 
     @Test
@@ -41,7 +41,7 @@ class AnalogHoldIsWiredTest {
         for (part in listOf(
             "receiver?.holdVideoFocus(held)", "session.videoWithheldByPanel(held)", "com.reau.app.dash.ImageGap.clock.analogHold(held)",
             "com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())",
-            "if (held) focusReturn?.forget()", "override fun videoRunning() = loops.loop != null", "videoRestarts(session.projectionPaused, started, session.state.value)",
+            "if (held) focusReturn.forget()", "override fun videoRunning() = loops.loop != null", "videoRestarts(session.projectionPaused, started, session.state.value)",
             "loops.stop()", "loops.start { live.newLoop() }",
         )) {
             assertTrue("the actuator lacks: $part", part in actuator)
@@ -116,9 +116,9 @@ class AnalogHoldIsWiredTest {
         assertTrue("onFocusBack?.invoke(\"a keyframe cycle\")" in transport)
         assertTrue("onFocusBack?.invoke(\"the analog screen ended\")" in transport)
         assertTrue("aapTransport.onFocusBack?.invoke(\"Android Auto asked for the projection\")" in control)
-        assertTrue("receiver?.onVideoFocusBack = { why -> focusReturn?.focusBack(why) }" in live)
+        assertTrue("receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }" in live)
         assertTrue("ask = { loops.loop?.requestKeyframe(\"video focus back\") == true }" in live)
-        assertTrue("onKeyframeOut = { focusReturn?.keyframeOut(android.os.SystemClock.elapsedRealtime()) }" in live)
+        assertTrue("onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) }" in live)
         assertTrue("onKeyframe = ::keyframeWentOut," in loop)
         assertTrue(loop.between("private fun keyframeWentOut(bytes: Int, packets: Int) {", "\n    }\n").contains("onKeyframeOut()"))
         val request = loop.between("fun requestKeyframe(reason: String): Boolean {", "\n    }\n")

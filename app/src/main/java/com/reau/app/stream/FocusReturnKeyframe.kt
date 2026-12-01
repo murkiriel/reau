@@ -3,7 +3,7 @@ package com.reau.app.stream
 import com.reau.app.data.RideDiagnostics
 
 /**
- * A quick keyframe to the dash when Android Auto's video focus comes back, a debug build's tool (the owner's decision of 29/11/2026; nothing of it is built in a release: [forBuild] answers none).
+ * A quick keyframe to the dash when Android Auto's video focus comes back (the owner's decision of 29/11/2026; in every build since 01/12/2026).
  * The focus comes back when the dash is digital again after its analog screen ([com.reau.app.service.AnalogHold]), when Android Auto itself asks for the projected focus again (the phone going back to the
  * projection), and with the focus cycle that Android Auto is given to make it send a keyframe (a broken picture, the nudge of a debug build). Android Auto draws a new picture as it gets the focus; [DELAY_MS]
  * later the encoder is asked for a keyframe, so the dash has the new picture whole and not after the encoder's own next one. At most one such keyframe every [MIN_GAP_MS]: a request inside the gap is not made
@@ -81,9 +81,5 @@ internal class FocusReturnKeyframe(
         const val MIN_GAP_MS = 5_000L
 
         private const val MS_PER_S_INT = 1_000L
-
-        /** The tool of this build: none in a release (nothing is made, so nothing runs), the one [make] builds in a debug build. */
-        fun forBuild(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, make: () -> FocusReturnKeyframe): FocusReturnKeyframe? =
-            if (debugBuild) make() else null
     }
 }

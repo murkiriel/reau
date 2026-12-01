@@ -2,22 +2,17 @@ package com.reau.app.stream
 
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.video.KeyframeCap
-import com.reau.app.data.KeystoreBackedPrefsTest
-import com.reau.app.service.LiveTuning
 import com.reau.app.settings.REauSettings
-import com.reau.app.settings.SettingsInUse
-import com.reau.app.settings.SettingsStore
 import com.reau.app.stream.StreamGovernor.Action
 import com.reau.app.video.DashCompositor
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Vídeo mais leve no perfil B (experimental)" ([REauSettings.lighterProfileB], the owner's decision of 28/11/2026): profile B, the navigation's reduced tier, at its own
+ * The lighter video in profile B (the owner's decision of 28/11/2026; the app's fixed behaviour, with no switch, since 01/12/2026): profile B, the navigation's reduced tier, at its own
  * 200 kbps instead of A's bitrate, behind a switch that is on by default. With it off, the governor is the 0.4.0's: no poll asks for a bitrate. What it does with the
  * keyframe's regulator ([KeyframeCap]: the base of B is 200 kbps) and with the rebuilt encoder is here too.
  */
@@ -87,7 +82,7 @@ class LighterProfileBTest {
     }
 
     @Test
-    fun `off, the governor is the 0_4_0's, B keeps A's 400 kbps and no poll asks for a bitrate`() {
+    fun `a governor with no bitrate of B's own (a test's, never the app's) is the 0_4_0's, B keeps A's 400 kbps and no poll asks for a bitrate`() {
         val (g, start) = started(null)
         assertEquals(listOf(400_000), bitrates(start))
         val all = (1..60).flatMap { g.poll(distance = 1_450) } + (1..60).flatMap { g.poll(distance = 300) } + (1..20).flatMap { g.poll(distance = 1_450, light = true) }
@@ -136,35 +131,11 @@ class LighterProfileBTest {
     }
 
     @Test
-    fun `the switch is on by default, stored under its own key, in the settings line, read when the stream starts`() {
-        assertTrue(REauSettings().lighterProfileB)
-        assertTrue(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().lighterProfileB)
-        val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(REauSettings(lighterProfileB = false))
-        assertEquals(false, prefs.map["lighter_profile_b"])
-        assertFalse(SettingsStore(prefs).load().lighterProfileB)
-        assertTrue("lighterProfileB=true" in SettingsInUse.line(REauSettings()))
-        assertTrue("lighterProfileB" in SettingsInUse.LOGGED)
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings(), REauSettings(lighterProfileB = false)))
+    fun `every stream of the app has B at 200 kbps, whatever the rider's settings, and the governor gets it`() {
         assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings()).profileBBps)
-        assertNull(VideoLoop.Settings().withRider(REauSettings(lighterProfileB = false)).profileBBps)
+        assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings(streamBitrateBps = 300_000, fpsCeiling = 4)).profileBBps)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue("fixed, with no switch", "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS," in loop)
         assertTrue("the governor gets it", "profileBBitrateBps = settings.profileBBps" in loop)
-    }
-
-    @Test
-    fun `the switch is on the settings screen with no now chip, in the four languages, red as an experiment`() {
-        val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun LighterProfileBSwitch(").substringBefore("/** 2 ms")
-        assertTrue(row, "R.string.lighter_profile_b_title, R.string.lighter_profile_b_sub, R.string.lighter_profile_b, s.lighterProfileB, \"lighter_profile_b\") {" in row)
-        assertFalse("it does not apply at once", "now = true" in row)
-        assertTrue("it changes its own setting: $row", "change(s.copy(lighterProfileB = it))" in row)
-        assertTrue(File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().contains("{ LighterProfileBSwitch(s, change) },"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
-            val xml = File("src/main/res/$folder/strings.xml").readText()
-            val title = Regex("""<string name="lighter_profile_b_title">(.*?)</string>""").find(xml)!!.groupValues[1]
-            assertTrue("$folder: $title", com.reau.app.ui.ExperimentalMark.marks(title))
-            assertTrue(folder, "200 kbps" in Regex("""<string name="lighter_profile_b">(.*?)</string>""").find(xml)!!.groupValues[1])
-        }
-        assertEquals("Vídeo mais leve no perfil B (experimental)", Regex("""<string name="lighter_profile_b_title">(.*?)</string>""").find(File("src/main/res/values-pt/strings.xml").readText())!!.groupValues[1])
     }
 }

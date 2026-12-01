@@ -3,25 +3,21 @@ package com.reau.app.service
 import com.reau.app.dash.PanelScreen
 
 /**
- * The video to the dash while it shows its analog screen, a debug build's tool (the owner's decision of 29/11/2026; nothing of it acts in a release, which only writes the
- * line of the change). The dash's `09 07` says which screen it shows ([PanelScreen]): with the instruments alone ([PanelScreen.ANALOG], measured in the dash's behaviour) it does not
+ * The video to the dash while it shows its analog screen (the owner's decision of 29/11/2026; in every build and with no switch since 01/12/2026, after the rides of 29 and
+ * 30/11). The dash's `09 07` says which screen it shows ([PanelScreen]): with the instruments alone ([PanelScreen.ANALOG], measured in the dash's behaviour) it does not
  * show the video, so REau stopped making it. Ride of 14/11/2026: 13 minutes of analog with the encoder running and the video going out for nothing.
  *
  * While the dash is analog ([holding]): the video loop is STOPPED (its encoder let go, nothing goes out; a stopped loop spends no encoder), and Android Auto's video focus is taken
  * away, so Android Auto stops drawing. The dash's session, its telemetry, the commands, the ring and the cards go on as always, and nothing that watches the picture counts the
  * pause as a fault (the callers: [com.reau.app.aa.StaleImage], [com.reau.app.aa.AaNudge], [com.reau.app.aa.VideoSilence], the first-ack watch, the gap of the picture). When the dash
- * is digital again ([PanelScreen.DIGITAL]), or its connection begins over, or the switch goes off, the focus is given back and a NEW loop is started: a new stream, which opens with SPS, PPS
+ * is digital again ([PanelScreen.DIGITAL]), or its connection begins over, the focus is given back and a NEW loop is started: a new stream, which opens with SPS, PPS
  * and a keyframe before any other frame, at the same size and format as ever (the dash freezes when the size changes live) and at no more than the pace of the profiles (6 fps).
  * Without a `09 07` at all (a dash that does not send it) nothing is ever held.
  *
- * [onScreen] and [settingChanged] only decide and say it ([changed] is told); what they decide is done by [reconcile], called from one place at a time, which compares what is wanted with what
+ * [onScreen] only decides and says it ([changed] is told); what it decides is done by [reconcile], called from one place at a time, which compares what is wanted with what
  * is: a quick 55, AA, 55 ends where the last word says, and a loop built while the dash went analog again is stopped at the next look. Pure ([Actuator] is the phone), so the JVM tests run it.
  */
 internal class AnalogHold(
-    /** Whether this is a debug build: in a release nothing is ever held. */
-    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
-    /** The switch of the debug settings, read at each decision. */
-    private val switchOn: () -> Boolean,
     private val log: (String) -> Unit,
     /** Something changed: [reconcile] is to run (soon, from the one place that runs it). */
     private val changed: () -> Unit,
@@ -47,21 +43,18 @@ internal class AnalogHold(
     @Volatile private var screen: PanelScreen? = null
 
     /**
-     * The dash shows its analog screen now, whatever the switch and the build say (in a release too, where the video goes on): for the watches that are told apart by it
+     * The dash shows its analog screen now: for the watches that are told apart by it
      * ([com.reau.app.aa.WaitingForAndroidAuto]). False without a `09 07`.
      */
     val analogScreen: Boolean get() = screen == PanelScreen.ANALOG
 
-    /** Whether the video to the dash is held now (the dash is analog and the tool is on). */
+    /** Whether the video to the dash is held now (the dash is analog). */
     @Volatile var holding = false
         private set
 
     // Read and written by [reconcile] only (one place at a time).
     private var focusApplied = false
     private var stoppedByUs = false
-
-    /** The tool's switch of this moment, in a debug build. */
-    private fun active() = debugBuild && switchOn()
 
     /** The dash's screen: [screen] (null: its connection began over, nothing is known of it). */
     @Synchronized
@@ -70,19 +63,15 @@ internal class AnalogHold(
         decide(if (screen == null) "the dash's connection began over" else "the dash is ${screen.line}")
     }
 
-    /** The switch of the debug settings changed. */
-    @Synchronized
-    fun settingChanged() = decide("the switch changed")
-
     private fun decide(why: String) {
-        val want = active() && screen == PanelScreen.ANALOG
+        val want = screen == PanelScreen.ANALOG
         if (want == holding) return
         holding = want
         log(
             if (want) {
-                "analog screen ($why): the video to the dash is stopped and Android Auto's video focus taken away (debug build)"
+                "analog screen ($why): the video to the dash is stopped and Android Auto's video focus taken away"
             } else {
-                "video back ($why): Android Auto's video focus given back and a new stream started, SPS, PPS and a keyframe first (debug build)"
+                "video back ($why): Android Auto's video focus given back and a new stream started, SPS, PPS and a keyframe first"
             },
         )
         changed()

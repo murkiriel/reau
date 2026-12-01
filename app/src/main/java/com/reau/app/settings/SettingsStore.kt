@@ -242,10 +242,7 @@ class SettingsStore(
             pacePackets = prefs.getBoolean(KEY_PACE_PACKETS, defaults.pacePackets),
             // An unknown or missing name is the phone's own encoder.
             videoEncoder = enumOr(prefs.getString(KEY_VIDEO_ENCODER, null), defaults.videoEncoder),
-            analogStopsVideo = prefs.getBoolean(KEY_ANALOG_STOPS_VIDEO, defaults.analogStopsVideo),
-            keyframeCap = prefs.getBoolean(KEY_KEYFRAME_CAP, defaults.keyframeCap),
             sendOnChange = prefs.getBoolean(KEY_SEND_ON_CHANGE, defaults.sendOnChange),
-            lighterProfileB = prefs.getBoolean(KEY_LIGHTER_PROFILE_B, defaults.lighterProfileB),
             answerCalls = prefs.getBoolean(KEY_ANSWER_CALLS, defaults.answerCalls),
             phoneTouch = prefs.getBoolean(KEY_PHONE_TOUCH, defaults.phoneTouch),
             dashMusic = prefs.getBoolean(KEY_DASH_MUSIC, defaults.dashMusic),
@@ -314,6 +311,9 @@ class SettingsStore(
             remove(OLD_KEY_AA_SLOW_PACE_FPS)
             // The blurred background at the edges was taken out; what it saved goes.
             remove(OLD_KEY_BLURRED_FILL)
+            remove(OLD_KEY_KEYFRAME_CAP)
+            remove(OLD_KEY_LIGHTER_PROFILE_B)
+            remove(OLD_KEY_ANALOG_STOPS_VIDEO)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
@@ -360,10 +360,7 @@ class SettingsStore(
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_PACE_PACKETS, s.pacePackets)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
-            putBoolean(KEY_ANALOG_STOPS_VIDEO, s.analogStopsVideo)
-            putBoolean(KEY_KEYFRAME_CAP, s.keyframeCap)
             putBoolean(KEY_SEND_ON_CHANGE, s.sendOnChange)
-            putBoolean(KEY_LIGHTER_PROFILE_B, s.lighterProfileB)
             putBoolean(KEY_ANSWER_CALLS, s.answerCalls)
             putBoolean(KEY_PHONE_TOUCH, s.phoneTouch)
             putBoolean(KEY_DASH_MUSIC, s.dashMusic)
@@ -493,12 +490,12 @@ class SettingsStore(
         private const val KEY_NO_DASH_STOP_MINUTES = "no_dash_stop_minutes"
         /** "Espaçar os pacotes" (25/11/2026): 2 ms between any two packets to the dash; on unless the rider turned it off. */
         private const val KEY_PACE_PACKETS = "pace_packets"
-        /** "Teto do quadro-chave" (28/11/2026): the keyframe held near 50 kB by lowering the bitrate; on unless the rider turned it off. */
-        private const val KEY_KEYFRAME_CAP = "keyframe_cap"
+        /** The switches that became the app's fixed behaviour on 01/12/2026 (the keyframe's cap, the lighter profile B, the analog screen): what an older version stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_KEYFRAME_CAP = "keyframe_cap"
+        private const val OLD_KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
+        private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
         /** "Mandar ao painel só o que mudou" (28/11/2026): the commands go on change, not on timers; on unless the rider turned it off. */
         private const val KEY_SEND_ON_CHANGE = "send_on_change"
-        /** "Vídeo mais leve no perfil B" (28/11/2026): profile B at 200 kbps; on unless the rider turned it off. */
-        private const val KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
         private const val KEY_ANSWER_CALLS = "answer_calls"
         private const val KEY_PHONE_TOUCH = "phone_touch"
         private const val KEY_DASH_MUSIC = "dash_music"
@@ -540,7 +537,6 @@ class SettingsStore(
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
-        private const val KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
         private const val OLD_KEY_AA_SLOW_PACE = "aa_slow_pace"
         private const val OLD_KEY_AA_SLOW_PACE_FPS = "aa_slow_pace_fps"
         private const val KEY_AA_NEW_PROTOCOL = "aa_new_protocol"

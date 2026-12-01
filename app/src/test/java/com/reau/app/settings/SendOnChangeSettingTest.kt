@@ -29,16 +29,15 @@ class SendOnChangeSettingTest {
 
     @Test
     fun `a phone that stored the other settings but never this one reads it on`() {
-        val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("keyframe_cap", false).apply() }
+        val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("pace_packets", false).apply() }
         assertTrue(SettingsStore(older).load().sendOnChange)
     }
 
     @Test
     fun `the choice is stored under its own key and read back, on and off, and the key beside it is not touched`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(off.copy(keyframeCap = true, pacePackets = false))
+        SettingsStore(prefs).save(off.copy(pacePackets = false))
         assertEquals(false, prefs.map["send_on_change"])
-        assertEquals(true, prefs.map["keyframe_cap"])
         assertEquals(false, prefs.map["pace_packets"])
         assertFalse(SettingsStore(prefs).load().sendOnChange)
         SettingsStore(prefs).save(REauSettings())
@@ -78,9 +77,9 @@ class SendOnChangeSettingTest {
     }
 
     @Test
-    fun `the switch is on the settings screen, after the keyframe cap one, with no now chip because it counts from the next projection`() {
+    fun `the switch is on the settings screen, after the packet spacing one, with no now chip because it counts from the next projection`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, screen.indexOf("{ KeyframeCapSwitch(s, change) },") in 0 until screen.indexOf("{ SendOnChangeSwitch(s, change) },"))
+        assertTrue(screen, screen.indexOf("{ PacePackets(s, change) },") in 0 until screen.indexOf("{ SendOnChangeSwitch(s, change) },"))
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun SendOnChangeSwitch(").substringBefore("/** 2 ms")
         assertTrue(row, "R.string.send_on_change_title, R.string.send_on_change_sub, R.string.send_on_change, s.sendOnChange, \"send_on_change\") {" in row)
         assertFalse("it does not apply at once", "now = true" in row)

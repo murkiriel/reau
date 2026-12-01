@@ -288,7 +288,7 @@ internal class AaReceiver(
     }
 
     /**
-     * The video focus is held away from Android Auto on purpose ([held] true: the dash shows its analog screen, [com.reau.app.service.AnalogHold], a debug build's tool) or given back.
+     * The video focus is held away from Android Auto on purpose ([held] true: the dash shows its analog screen, [com.reau.app.service.AnalogHold]) or given back.
      * Kept for the sessions that begin while it is held (Android Auto came back with the dash still analog): they get no gain. Nothing is sent without a session.
      */
     fun holdVideoFocus(held: Boolean) {

@@ -53,13 +53,14 @@ class KeyframeCapIsWiredTest {
     }
 
     @Test
-    fun `the loop makes one regulator for the stream from the switch and gives it to every encoder it builds`() {
+    fun `the loop makes one regulator for the stream, always on in the app, and gives it to every encoder it builds`() {
         assertTrue("private var keyframeCap = KeyframeCap(enabled = false)" in loop)
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
         assertTrue(start, "keyframeCap = KeyframeCap(settings.keyframeCap)" in start)
         assertTrue("created = DashEncoder(settings.frame, keyframeCap) {" in loop)
         assertEquals("only the loop builds the encoder", 1, Regex("""DashEncoder\(""").findAll(loop).count())
-        assertTrue("keyframeCap = rider.keyframeCap," in loop)
+        assertTrue("always on, with no switch", "            keyframeCap = true,\n" in loop)
+        assertTrue(com.reau.app.stream.VideoLoop.Settings().withRider(com.reau.app.settings.REauSettings()).keyframeCap)
     }
 
     @Test
@@ -78,9 +79,8 @@ class KeyframeCapIsWiredTest {
     }
 
     @Test
-    fun `the setting is read when a stream is made, from the rider's settings, and a change restarts nothing`() {
+    fun `the regulator is made when a stream is made, at the start of a projection and at each new stream`() {
         val live = source("service/LiveSides.kt")
         assertEquals("a projection starts with the rider's settings and a new stream takes them up again", 2, Regex("""\.withRider\(settings\)""").findAll(live).count())
-        assertEquals(emptySet<com.reau.app.service.LiveTuning.Step>(), com.reau.app.service.LiveTuning.steps(com.reau.app.settings.REauSettings(), com.reau.app.settings.REauSettings(keyframeCap = false)))
     }
 }

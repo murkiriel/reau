@@ -249,14 +249,8 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         // The video's encoder, an experimental test (26/11/2026): the phone's own or Android's software one; read when the video opens, so it counts from the next stream.
         // In a debug build only (28/11/2026): a release has no such row.
         videoEncoderRow(s, change),
-        // The video stops while the dash shows its analog screen (29/11/2026): a debug build's tool, no row in a release; counts at once.
-        analogStopsVideoRow(s, change),
-        // The keyframe held near 50 kB by lowering the bitrate; read when the stream's encoder is built, so it counts from the next stream.
-        { KeyframeCapSwitch(s, change) },
         // Only what changed goes to the dash; read when the session opens its sockets, so it counts from the next projection.
         { SendOnChangeSwitch(s, change) },
-        // Profile B at its own 200 kbps (0.4.1, experimental); read when the stream starts, so it counts from the next stream.
-        { LighterProfileBSwitch(s, change) },
         // The notices said in the headset: off by default; read at each phrase, so it counts at once.
         {
             SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, "spoken_alerts", now = true) {

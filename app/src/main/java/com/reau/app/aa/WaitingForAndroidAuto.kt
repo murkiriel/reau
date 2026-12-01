@@ -13,7 +13,7 @@ package com.reau.app.aa
  * it, and the next drop counts from its own start. With no dash showing the video (not connected, the network server's
  * mode, the projection stopped) there is nobody to tell and the count is let go. [check] runs a few times a second.
  *
- * The dash's analog screen ([analogScreen], its `09 07`; measured in the dash's behaviour): it does not show the video, and on a debug build REau takes the video focus away from Android Auto
+ * The dash's analog screen ([analogScreen], its `09 07`; measured in the dash's behaviour): it does not show the video, and REau takes the video focus away from Android Auto
  * on purpose ([com.reau.app.service.AnalogHold]), so no new picture will come and the count above would never end. What the watch measures tells the two cases apart: with the link up
  * ([androidAutoUp]) and the dash analog, Android Auto has answered the negotiation and its missing picture is expected, so the count is let go (and the notice taken off) for as long as that
  * lasts; back on the digital screen the count begins again from nothing, at the next drop. With the link NOT up the dash being analog changes nothing: Android Auto that does not answer

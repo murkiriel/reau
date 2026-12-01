@@ -87,7 +87,7 @@ class AapTransport(
     private val focusHold = VideoFocusHold()
 
     /**
-     * Android Auto's video focus is held away on purpose: the dash shows its analog screen and REau makes no video for it ([com.reau.app.service.AnalogHold], a debug build's tool; false in a
+     * Android Auto's video focus is held away on purpose: the dash shows its analog screen and REau makes no video for it ([com.reau.app.service.AnalogHold]; false in a
      * release, always). While it is set no gain is sent (not for Android Auto's own request, not at the video channel's setup, not by a keyframe cycle), and a keyframe cycle is not made.
      */
     internal val videoFocusHeld: Boolean get() = focusHold.held

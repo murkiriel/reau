@@ -378,24 +378,21 @@ internal class LiveSides(
     // The nudge for Android Auto's frozen map, also a debug build's: none in a release ([com.reau.app.aa.AaNudge]); a new projection is a new trip, with its three nudges.
     private val aaNudge = com.reau.app.aa.AaNudge.forBuild(nudge = { receiver?.nudgeVideoFocus() })
 
-    // The dash's analog screen (its 09 07), a debug build's tool ([AnalogHold]; the line of the change is written in every build, by the session): while the dash shows only its instruments the video
+    // The dash's analog screen (its 09 07; [AnalogHold], in every build since 01/12/2026): while the dash shows only its instruments the video
     // loop is stopped and Android Auto's video focus is taken away. [analogSignal] has what is wanted done by one coroutine, one thing at a time: the dash's reading comes on the thread that reads it.
     private val analogSignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
     private val analogHold = AnalogHold(
-        switchOn = { tuned?.analogStopsVideoInUse() == true },
         log = { RideDiagnostics.log("projection", it) },
         changed = { analogSignal.trySend(Unit) },
     )
 
-    // The quick keyframe when the video focus comes back to Android Auto, also a debug build's: none in a release ([com.reau.app.stream.FocusReturnKeyframe]).
-    private val focusReturn = com.reau.app.stream.FocusReturnKeyframe.forBuild {
-        com.reau.app.stream.FocusReturnKeyframe(
-            after = { delayMs, action -> scope.launch { delay(delayMs); action() } },
-            ask = { loops.loop?.requestKeyframe("video focus back") == true },
-            held = { analogHold.holding },
-            nowMs = { android.os.SystemClock.elapsedRealtime() },
-        )
-    }
+    // The quick keyframe when the video focus comes back to Android Auto ([com.reau.app.stream.FocusReturnKeyframe], in every build since 01/12/2026).
+    private val focusReturn = com.reau.app.stream.FocusReturnKeyframe(
+        after = { delayMs, action -> scope.launch { delay(delayMs); action() } },
+        ask = { loops.loop?.requestKeyframe("video focus back") == true },
+        held = { analogHold.holding },
+        nowMs = { android.os.SystemClock.elapsedRealtime() },
+    )
 
     private val analogActuator = object : AnalogHold.Actuator {
         override fun setFocusHeld(held: Boolean) {
@@ -405,7 +402,7 @@ internal class LiveSides(
             com.reau.app.dash.ImageGap.clock.analogHold(held)
             // The time held is the rider's choice, not the app's wait: the time to the first picture does not count it.
             com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())
-            if (held) focusReturn?.forget()
+            if (held) focusReturn.forget()
         }
 
         override fun videoRunning() = loops.loop != null
@@ -719,9 +716,9 @@ internal class LiveSides(
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
         // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
         session.onProjectionPaused = ::projectionPaused
-        // The dash's analog screen holds the video and Android Auto's focus (a debug build's tool); what is wanted is done one thing at a time.
+        // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen
-        receiver?.onVideoFocusBack = { why -> focusReturn?.focusBack(why) }
+        receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
         scope.launch {
             analogSignal.consumeEach {
                 runCatching { analogHold.reconcile(analogActuator) }.onFailure { RideDiagnostics.warn("projection", "the analog screen's hold failed: $it") }
@@ -1204,7 +1201,7 @@ internal class LiveSides(
      * A few times a second: Android Auto's session gone for 5 s while the dash is still showing the video puts the "waiting for Android Auto"
      * notice on it, and the first new picture takes it off ([com.reau.app.aa.WaitingForAndroidAuto]; the compositor drops it with that picture
      * and this loop only tells the log and the state). A shorter drop leaves the last picture on the dash, as before. While the dash shows its analog screen and Android
-     * Auto's link is up the missing picture is expected (the focus is held away on a debug build) and nothing is counted ([AnalogHold.analogScreen]).
+     * Auto's link is up the missing picture is expected (the focus is held away) and nothing is counted ([AnalogHold.analogScreen]).
      */
     private suspend fun kotlinx.coroutines.CoroutineScope.watchWaiting() {
         val waiting = com.reau.app.aa.WaitingForAndroidAuto()
@@ -1319,8 +1316,6 @@ internal class LiveSides(
             val before = tuned
             if (setup.card != null || !started || before == null) return remap(fitOf(settings))
             tuned = settings
-            // The debug switch of the analog screen counts at once (a dash already analog is held, or let go).
-            if (before.analogStopsVideo != settings.analogStopsVideo) analogHold.settingChanged()
             val steps = LiveTuning.steps(before, settings)
             if (steps.isNotEmpty()) RideDiagnostics.log("projection", "settings changed while running: ${steps.joinToString()}")
             if (LiveTuning.Step.REFIT in steps) remap(fitOf(settings))
@@ -1431,7 +1426,7 @@ internal class LiveSides(
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },
                 // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; debug build only).
-                onKeyframeOut = { focusReturn?.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
+                onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
             )
             if (fresh.start()) {
                 followFallback(fresh.frame)
