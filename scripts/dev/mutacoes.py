@@ -8166,6 +8166,13 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026: o pacote de estado (o sinal de vida) sempre leva o cabeçalho onde o patchSeq grava o número.
+MUTATIONS += [
+    ("StatusPacketSeq: o pacote de estado sai sem o cabeçalho (o patchSeq não acha onde numerar, em silêncio)", MAIN + "dash/protocol/DashCommands.kt",
+     '"0049000b00000000020100054b314720', '"0049000b00000000020100054b314721', ["StatusPacketSeqTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
