@@ -7361,8 +7361,8 @@ MUTATIONS += [
      "            noticeUp -> null\n", "", ["PocketDarkNoticeTest"]),
     ('0.4.1/U50 Bolso: o fim do aviso não recomeça a contagem do escuro', MAIN + "service/PocketDark.kt",
      "            if (darkSinceMs != null) darkSinceMs = nowMs\n            return null\n        }\n        val wasIn", "            return null\n        }\n        val wasIn", ["PocketDarkNoticeTest"]),
-    ('0.4.1/U51 Bolso: a tela não acende com o aviso', MAIN + "service/PocketDark.kt",
-     "            // Lit either way: the phone's own brightness comes back for the rider to read it.\n            override val lit = true", "            override val lit = wasIn", ["PocketDarkNoticeTest"]),
+    ('0.4.1/U51 Bolso: a tela não acende com o aviso (agora pelo caminho próprio do aviso, não como luz do bolso)', MAIN + "ui/ScreenLockScreen.kt",
+     "            why = ScreenLockLog.BRIGHT_NOTICE\n            touches++\n", "            why = ScreenLockLog.BRIGHT_NOTICE\n", ["LockScreenPhasesTest"]),
     ('0.4.1/U52 Bloqueio: a tela de bloqueio não segue o aviso', MAIN + "ui/ScreenLockMode.kt",
      "        pocketChanged(pocket.notice(up, SystemClock.elapsedRealtime()))", "", ["AaRepairNoticeTest"]),
     ('0.4.1/U53 Recepção: a discagem não espera o USB acomodar', MAIN + "aa/AaReceiver.kt",
@@ -8229,6 +8229,13 @@ MUTATIONS += [
      "fun overflows(contentPx: Int, roomPx: Int): Boolean = contentPx > roomPx", "fun overflows(contentPx: Int, roomPx: Int): Boolean = contentPx > roomPx + 1", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: o texto que não cabe nem sem os espaços fica sem rolagem", MAIN + "ui/ScreenLockScreen.kt",
      "verticalScroll(rememberScrollState()).heightIn(min = maxHeight)", "heightIn(min = maxHeight)", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (revisão, item 3): o aviso do conserto que sobe não é uma luz do bolso: não move a trilha e o registro não diz `pocket`.
+MUTATIONS += [
+    ("Aviso do conserto: a subida do aviso conta como luz do bolso e move a trilha", MAIN + "service/PocketDark.kt",
+     "            override val lit = false\n", "            override val lit = true\n", ["LockScreenPhasesTest", "PocketDarkNoticeTest"]),
 ]
 
 

@@ -358,7 +358,7 @@ class PocketDarkNoticeTest {
         val change = p.notice(true, 6_000)
         assertTrue(change is PocketDark.Change.Notice)
         assertFalse(p.dark)
-        assertTrue("the phone's own brightness comes back", change!!.lit)
+        assertFalse("the notice lights the screen by its own road (the lock screen's repair effect), not as a light of the pocket: that would move the track and say `pocket`", change!!.lit)
         assertEquals("pocket plan B off: a notice for the rider is up (Android Auto needs a hand); held off while it lasts", change.line)
     }
 
@@ -401,11 +401,11 @@ class PocketDarkNoticeTest {
     }
 
     @Test
-    fun `a notice that comes with the plan B out says it held it off, lit the same, and the same state says nothing twice`() {
+    fun `a notice that comes with the plan B out says it held it off, is no light of the pocket either, and the same state says nothing twice`() {
         val p = PocketDark()
         val change = p.notice(true, 0)!!
         assertEquals("pocket plan B held off: a notice for the rider is up (Android Auto needs a hand)", change.line)
-        assertTrue(change.lit)
+        assertFalse(change.lit)
         assertNull(p.notice(true, 1_000))
         assertNull("it was not up", PocketDark().notice(false, 0))
     }

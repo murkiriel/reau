@@ -318,6 +318,46 @@ class LockScreenPhasesTest {
     }
 
     @Test
+    fun `the repair notice going up is no light for the track, in the pocket or out of it, and only the lights of the pocket move it`() {
+        val far: Boolean? = false
+        val pocket = PocketDark()
+        val rotation = ScreenLock.TrackRotation()
+        rotation.lit()
+        // What the mode does with each change of the plan B: the ones that light the screen are a light for the track.
+        fun told(change: PocketDark.Change?) { if (change != null && change.lit) rotation.lit() }
+        var at = 0L
+        while (at <= 5_000L) { told(pocket.light(0.5f, at, far)); at += 500L }
+        assertTrue("the plan B is in", pocket.dark)
+        assertEquals("going in is no light", 0, rotation.slot)
+        told(pocket.notice(true, 6_000L))
+        assertFalse("the notice took the plan B out", pocket.dark)
+        assertEquals("and the track stays where it was: the notice is no light of the pocket", 0, rotation.slot)
+        told(pocket.notice(false, 20_000L))
+        assertEquals("going out is none either", 0, rotation.slot)
+        // A notice with the plan B out.
+        val out = PocketDark()
+        told(out.notice(true, 0L))
+        assertEquals(0, rotation.slot)
+        // A light of the pocket still moves it, once.
+        val night = PocketDark()
+        var t = 0L
+        while (t <= 5_000L) { night.light(0.5f, t, far); t += 500L }
+        told(night.light(50f, 6_000L, far))
+        assertEquals("the light coming back is a light", 1, rotation.slot)
+    }
+
+    @Test
+    fun `the notice's own road lights the screen, with its own word in the log, and the mode's notice does not count a light`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        val changed = mode.between("private fun repairNoticeChanged(", "\n    }\n")
+        assertFalse("nothing here moves the track or counts a light", "trackLit" in changed || "litCount" in changed)
+        assertTrue("the notice is the plan B's own business and the screen's repair effect, not the pocket's light", "if (change.lit) litCount++" in mode.between("private fun pocketChanged(", "\n    }\n"))
+        val screen = source("ui/ScreenLockScreen.kt")
+        val effect = screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)")
+        assertTrue("it lights the screen with the repair-notice reason", "rule.notice(repair" in effect && "why = ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect && "trackLit" !in effect)
+    }
+
+    @Test
     fun `the three heights are one over the other with a gap, none over another, all at the bottom, and the log says which one`() {
         val heights = (0 until ScreenLock.TrackRotation.SLOTS).map { it to (ScreenLock.TrackRotation.riseDp(it) to ScreenLock.TrackRotation.riseDp(it) + ScreenLock.TrackRotation.HEIGHT_DP) }
         assertEquals("the lowest is where it always was, on the bottom margin", 0f, heights[0].second.first, 0f)

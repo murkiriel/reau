@@ -99,15 +99,16 @@ internal class PocketDark(
             )
         }
 
-        /** It went out because a notice for the rider came up ([wasIn]: it was in), and stays out while the notice is up. */
+        /** It went out because a notice for the rider came up ([wasIn]: it was in), and stays out while the notice is up. It does not count as a light of the pocket ([lit] is false), see below. */
         class Notice(wasIn: Boolean) : Change {
             override val line = if (wasIn) {
                 "pocket plan B off: a notice for the rider is up (Android Auto needs a hand); held off while it lasts"
             } else {
                 "pocket plan B held off: a notice for the rider is up (Android Auto needs a hand)"
             }
-            // Lit either way: the phone's own brightness comes back for the rider to read it.
-            override val lit = true
+            // NOT a light of the pocket (01/12/2026, the review): the screen lights for the rider to read the notice by its own road, the repair effect of the lock screen ([ScreenLock.BrightnessRule.notice]:
+            // the phone's own brightness, the texts, `reason=repair-notice` in the log). Counting it here as well moved the track a height under the rider's eyes and wrote `reason=pocket`.
+            override val lit = false
         }
 
         /** Whether the screen is lit again by this change, so the phone's own brightness comes back. */
