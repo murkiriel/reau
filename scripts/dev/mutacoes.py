@@ -8139,6 +8139,27 @@ MUTATIONS += [
      "        if (!onTheButton()) {\n", "        if (true) {\n", ["IdleLockIsWiredTest"]),
 ]
 
+# 01/12/2026: o teto do quadro-chave, o perfil B a 200 kbps e o vídeo parado no analógico (com o quadro-chave rápido) viram o comportamento fixo do app,
+# em todas as builds e sem chave. Saíram as mutações das três chaves (ajuste, armazenamento, tela, textos, portão da debug).
+MUTATIONS += [
+    ("validados: o laço da viagem nasce sem o teto do quadro-chave", MAIN + "stream/VideoLoop.kt",
+     "            keyframeCap = true,\n", "            keyframeCap = false,\n", ["ValidatedBehaviourTest", "KeyframeCapIsWiredTest"]),
+    ("validados: o perfil B fica com o bitrate do A", MAIN + "stream/VideoLoop.kt",
+     "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,", "profileBBps = null,", ["ValidatedBehaviourTest", "LighterProfileBTest"]),
+    ("validados: o valor antigo do teto fica guardado", MAIN + "settings/SettingsStore.kt",
+     "            remove(OLD_KEY_KEYFRAME_CAP)\n", "", ["ValidatedBehaviourTest"]),
+    ("validados: o valor antigo do perfil B fica guardado", MAIN + "settings/SettingsStore.kt",
+     "            remove(OLD_KEY_LIGHTER_PROFILE_B)\n", "", ["ValidatedBehaviourTest"]),
+    ("validados: o valor antigo do analógico fica guardado", MAIN + "settings/SettingsStore.kt",
+     "            remove(OLD_KEY_ANALOG_STOPS_VIDEO)\n", "", ["ValidatedBehaviourTest"]),
+    ("validados: a tela desconhecida (nada lido) também retém o vídeo", MAIN + "service/AnalogHold.kt",
+     "val want = screen == PanelScreen.ANALOG", "val want = screen != PanelScreen.DIGITAL", ["AnalogHoldTest"]),
+    ("validados: o analógico não retém o vídeo", MAIN + "service/AnalogHold.kt",
+     "val want = screen == PanelScreen.ANALOG", "val want = false", ["AnalogHoldTest", "ValidatedBehaviourTest"]),
+    ("validados: a linha de ajustes do registro não diz o só-o-que-mudou", MAIN + "settings/SettingsInUse.kt",
+     '        "sendOnChange",\n', "", ["SendOnChangeSettingTest", "SettingsInUseTest"]),
+]
+
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
@@ -8220,24 +8241,3 @@ def main(argv):
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
-
-# 01/12/2026: o teto do quadro-chave, o perfil B a 200 kbps e o vídeo parado no analógico (com o quadro-chave rápido) viram o comportamento fixo do app,
-# em todas as builds e sem chave. Saíram as mutações das três chaves (ajuste, armazenamento, tela, textos, portão da debug).
-MUTATIONS += [
-    ("validados: o laço da viagem nasce sem o teto do quadro-chave", MAIN + "stream/VideoLoop.kt",
-     "            keyframeCap = true,\n", "            keyframeCap = false,\n", ["ValidatedBehaviourTest", "KeyframeCapIsWiredTest"]),
-    ("validados: o perfil B fica com o bitrate do A", MAIN + "stream/VideoLoop.kt",
-     "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,", "profileBBps = null,", ["ValidatedBehaviourTest", "LighterProfileBTest"]),
-    ("validados: o valor antigo do teto fica guardado", MAIN + "settings/SettingsStore.kt",
-     "            remove(OLD_KEY_KEYFRAME_CAP)\n", "", ["ValidatedBehaviourTest"]),
-    ("validados: o valor antigo do perfil B fica guardado", MAIN + "settings/SettingsStore.kt",
-     "            remove(OLD_KEY_LIGHTER_PROFILE_B)\n", "", ["ValidatedBehaviourTest"]),
-    ("validados: o valor antigo do analógico fica guardado", MAIN + "settings/SettingsStore.kt",
-     "            remove(OLD_KEY_ANALOG_STOPS_VIDEO)\n", "", ["ValidatedBehaviourTest"]),
-    ("validados: a tela desconhecida (nada lido) também retém o vídeo", MAIN + "service/AnalogHold.kt",
-     "val want = screen == PanelScreen.ANALOG", "val want = screen != PanelScreen.DIGITAL", ["AnalogHoldTest"]),
-    ("validados: o analógico não retém o vídeo", MAIN + "service/AnalogHold.kt",
-     "val want = screen == PanelScreen.ANALOG", "val want = false", ["AnalogHoldTest", "ValidatedBehaviourTest"]),
-    ("validados: a linha de ajustes do registro não diz o só-o-que-mudou", MAIN + "settings/SettingsInUse.kt",
-     '        "sendOnChange",\n', "", ["SendOnChangeSettingTest", "SettingsInUseTest"]),
-]
