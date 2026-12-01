@@ -84,7 +84,8 @@ class DashSession(
     private val localSocketFactory: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
     /**
      * The rider's switch "send only what changed" ([com.reau.app.settings.REauSettings.sendOnChange]), read each time the session opens its sockets, so a retry of a
-     * ride follows it. Off (the default here, what every test gets): everything goes on its timers as it always did. On: only the video is periodic ([SendOnChange]).
+     * ride follows it. Off (the default here, what every test gets): everything goes on its timers as it always did. On: only the video is periodic, and the
+     * status as the keep-alive ([SendOnChange]).
      */
     private val sendOnChange: () -> Boolean = { false },
     /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
@@ -104,6 +105,8 @@ class DashSession(
         val localProofMs: Long = LocalAddressRetry.PROOF_MS,
         /** With "send only what changed" on, how long a command that did not change is held as sent before it goes again ([SendOnChange.refreshMs]). */
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,
+        /** With "send only what changed" on, how long after it last went the status goes again unchanged: the sign of life the dash needs. */
+        val keepAliveMs: Long = SendOnChange.KEEP_ALIVE_MS,
         /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */
         val routeCardMs: Long = ROUTE_CARD_MS,
         /** The dash's own 0x0B that comes by itself after the rider's exit is ignored up to this long after it ([RouteHold.releaseAfterQuiet]). */
@@ -111,7 +114,7 @@ class DashSession(
     )
 
     /** What the dash was told in this session and has not forgotten: the commands go only when it changes ([SendOnChange]); everything with the switch off. */
-    internal val change = SendOnChange(refreshMs = timing.reaffirmMs)
+    internal val change = SendOnChange(refreshMs = timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
@@ -922,8 +925,8 @@ class DashSession(
     }
 
     /**
-     * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has (always, with the
-     * switch off). True when a send was made.
+     * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has
+     * or as the keep-alive of every [SendOnChange.KEEP_ALIVE_MS] (always, with the switch off). True when a send was made.
      */
     private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?): Boolean {
         val packet = DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())
@@ -1947,7 +1950,8 @@ class DashSession(
             while (isActive) {
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()
-                // The status packet: every second as it always was, or only when it differs from the one the dash has (switch "send only what changed").
+                // The status packet: every second as it always was, or (switch "send only what changed") when it differs from the one the dash has and as the
+                // keep-alive of every 2 s.
                 if (runCatching { sendStatus(sock, status) }.getOrDefault(true)) stats.heartbeat() // counts the status packets sent
                 // The second 1 Hz status packet the dash accepts is the weather's: the heartbeat above already carries both
                 // fields (06 08, 06 10), so it is not sent.

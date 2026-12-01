@@ -3,10 +3,15 @@ package com.reau.app.dash
 import com.reau.app.util.MonotonicClock
 
 /**
- * "Send to the dash only what changed" ([com.reau.app.settings.REauSettings.sendOnChange]), as measured on the dash: the video frames are
- * the one periodic send during a projection and keep it alive; everything else is a value the dash HOLDS until it is replaced (or, for a visibility
- * latch, until the latch goes off), with no inactivity timeout. So a command is sent the first time of a session, again when its content changes,
- * and again after anything that makes the dash forget (a new link, the dash's own exit from the navigation), and not once a second.
+ * "Send to the dash only what changed" ([com.reau.app.settings.REauSettings.sendOnChange]), as measured on the dash: every command is a value the dash
+ * HOLDS until it is replaced (or, for a visibility latch, until the latch goes off). So a command is sent the first time of a session, again when its
+ * content changes, and again after anything that makes the dash forget (a new link, the dash's own exit from the navigation), and not once a second.
+ *
+ * The keep-alive ([keepAliveMs], 2 s): the status goes again that long after it last went, changed or not. Measured in the dash's behaviour (the rides of
+ * 29 and 30/11/2026): the video does NOT keep the link alive. About 10 s after the phone's last command the dash drops its Wi-Fi, with the video flowing and
+ * whatever the command was (26 of the 43 losses of the Wi-Fi from 28 to 30/11 came 10.2 to 10.6 s after the last command, and no silence of 9.5 s or more was
+ * survived); until 28/11 the 1 Hz and 4 Hz sends hid that. The status is the one command with no effect on what the dash shows (it goes on while the
+ * projection is stopped by the rider's exit too), and 2 s leaves room for three of them lost in a row.
  *
  * A slow reaffirmation besides ([refreshMs], 30 s): a value held as sent that long goes again at its next ask though it did not change. A datagram that reached the
  * phone's radio may still be lost on the way or inside the dash (measured in the dash's behaviour: under a peak of load it can stop taking packets for a moment), and a
@@ -24,6 +29,8 @@ internal class SendOnChange(
     /** How long a value is held as sent before it goes again unchanged; 0 or less: never (only a change, or what makes the dash forget, sends it again). */
     private val refreshMs: Long = REFRESH_MS,
     private val nowMs: () -> Long = MonotonicClock::nowMs,
+    /** How long after it last went the status ([STATUS]) goes again unchanged, so the dash never hears a long silence of the phone; 0 or less: never. */
+    private val keepAliveMs: Long = KEEP_ALIVE_MS,
 ) {
     /** What went of a key and when ([nowMs]). */
     private class Held(val content: ByteArray, val atMs: Long)
@@ -45,14 +52,18 @@ internal class SendOnChange(
     fun reset() = synchronized(lock) { last.clear() }
 
     /**
-     * Whether [key] with [content] is to be sent now: never sent in this session, its content changed since the last one that went, or that one went [refreshMs]
-     * ago or more. Always, when off.
+     * Whether [key] with [content] is to be sent now: never sent in this session, its content changed since the last one that went, that one went [refreshMs]
+     * ago or more, or it is the status and went [keepAliveMs] ago or more. Always, when off.
      */
     fun offer(key: String, content: ByteArray): Boolean = synchronized(lock) {
         if (!enabled) return true
         val before = last[key] ?: return true
-        !before.content.contentEquals(content) || due(before)
+        !before.content.contentEquals(content) || due(before) || keepAliveDue(key, before)
     }
+
+    /** Whether [held] is the status and went long enough ago for the dash to need a sign of life from the phone. */
+    private fun keepAliveDue(key: String, held: Held): Boolean =
+        key == STATUS && keepAliveMs > 0L && nowMs() - held.atMs >= keepAliveMs
 
     /** Whether [held] went long enough ago to be said again unchanged. */
     private fun due(held: Held): Boolean = refreshMs > 0L && nowMs() - held.atMs >= refreshMs
@@ -89,6 +100,9 @@ internal class SendOnChange(
     companion object {
         /** The slow reaffirmation of what did not change (28/11/2026): every 30 s, as the time used to go; never anything at 1 Hz. */
         const val REFRESH_MS = 30_000L
+
+        /** The status as the keep-alive (30/11/2026): every 2 s when nothing changes; the dash drops its Wi-Fi about 10 s after the phone's last command. */
+        const val KEEP_ALIVE_MS = 2_000L
 
         /** The session's commands that are held by their key. The music card's four packets use the key of their first TLV (05 17, 05 0D, 05 58, 05 19). */
         const val PROJECTION = "0556"

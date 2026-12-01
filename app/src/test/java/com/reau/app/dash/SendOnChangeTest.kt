@@ -15,7 +15,8 @@ class SendOnChangeTest {
     /** The test's clock, in ms; it starts far from zero, so a time kept as 0 would look 30 s old at once. */
     private var nowMs = 1_000_000L
 
-    private fun on(refreshMs: Long = SendOnChange.REFRESH_MS) = SendOnChange(enabled = true, refreshMs = refreshMs, nowMs = { nowMs })
+    private fun on(refreshMs: Long = SendOnChange.REFRESH_MS, keepAliveMs: Long = SendOnChange.KEEP_ALIVE_MS) =
+        SendOnChange(enabled = true, refreshMs = refreshMs, nowMs = { nowMs }, keepAliveMs = keepAliveMs)
 
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
 
@@ -206,5 +207,59 @@ class SendOnChangeTest {
     @Test
     fun `the session's waits carry the reaffirmation, 30 s unless a test shortens it`() {
         assertEquals(SendOnChange.REFRESH_MS, DashSession.Timing().reaffirmMs)
+    }
+
+    // ── the keep-alive ──────────────────────────────────────────────────────
+
+    @Test
+    fun `the status that did not change goes again 2 s after it went, not a millisecond before, and no other key does`() {
+        // Measured in the dash's behaviour: about 10 s after the phone's last command the dash drops its Wi-Fi, so 2 s leaves room for three lost in a row.
+        assertEquals(2_000L, SendOnChange.KEEP_ALIVE_MS)
+        val c = on()
+        c.sent(SendOnChange.STATUS, bytes(1))
+        c.sent(SendOnChange.PROJECTION, bytes(0x55))
+        c.sent(SendOnChange.ROUTE_CARD, bytes(2))
+        c.sent(SendOnChange.NAV, bytes(3))
+        c.sent(SendOnChange.CLOCK, bytes(4))
+        nowMs += 1_999
+        assertFalse("still fresh", c.offer(SendOnChange.STATUS, bytes(1)))
+        nowMs += 1
+        assertTrue("2 s: the sign of life", c.offer(SendOnChange.STATUS, bytes(1)))
+        assertFalse("the projection flag stays a latch", c.offer(SendOnChange.PROJECTION, bytes(0x55)))
+        assertFalse(c.offer(SendOnChange.ROUTE_CARD, bytes(2)))
+        assertFalse(c.offer(SendOnChange.NAV, bytes(3)))
+        assertFalse(c.offer(SendOnChange.CLOCK, bytes(4)))
+        var sent = 0
+        assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
+        nowMs += 1_999
+        assertFalse("the count starts again from the send", c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
+        nowMs += 1
+        assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
+        assertEquals(2, sent)
+    }
+
+    @Test
+    fun `a keep-alive that did not reach the wire is tried again at the next ask`() {
+        val c = on()
+        c.sent(SendOnChange.STATUS, bytes(1))
+        nowMs += 2_000
+        assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { false })
+        assertTrue("the failed one did not restart the count", c.offer(SendOnChange.STATUS, bytes(1)))
+    }
+
+    @Test
+    fun `with no keep-alive (0) the status waits for a change or for the slow reaffirmation, and off there is nothing to keep alive`() {
+        val c = on(keepAliveMs = 0L)
+        c.sent(SendOnChange.STATUS, bytes(1))
+        nowMs += 29_999
+        assertFalse(c.offer(SendOnChange.STATUS, bytes(1)))
+        nowMs += 1
+        assertTrue("the reaffirmation of every 30 s", c.offer(SendOnChange.STATUS, bytes(1)))
+        assertTrue("off, everything goes anyway", SendOnChange(enabled = false).offer(SendOnChange.STATUS, bytes(1)))
+    }
+
+    @Test
+    fun `the session's waits carry the keep-alive, 2 s unless a test changes it`() {
+        assertEquals(SendOnChange.KEEP_ALIVE_MS, DashSession.Timing().keepAliveMs)
     }
 }

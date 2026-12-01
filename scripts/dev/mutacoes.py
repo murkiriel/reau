@@ -6679,6 +6679,7 @@ MUTATIONS += [
 ]
 
 # 28/11/2026: "Mandar ao painel só o que mudou" (SendOnChange): só o vídeo é periódico; o resto vai na mudança e de novo a cada enlace.
+# 30/11/2026: o estado vai também a cada 2 s, como sinal de vida (o painel derruba o Wi-Fi uns 10 s depois do último comando do celular).
 MUTATIONS += [
     ('SendOnChange: o mesmo conteúdo vai de novo', MAIN + "dash/SendOnChange.kt",
      '!before.content.contentEquals(content) || due(before)', 'true', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
@@ -6700,6 +6701,16 @@ MUTATIONS += [
      '        synchronized(lock) { last.remove(key) }', '        synchronized(lock) { last.clear() }', ['SendOnChangeTest']),
     ('SendOnChange: o envio nunca diz que tentou', MAIN + "dash/SendOnChange.kt",
      '        if (send()) sent(key, content)\n        return true', '        if (send()) sent(key, content)\n        return false', ['SendOnChangeTest']),
+    ('SendOnChange: o estado não vai como sinal de vida', MAIN + "dash/SendOnChange.kt",
+     '|| due(before) || keepAliveDue(key, before)', '|| due(before)', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
+    ('SendOnChange: o sinal de vida vale para qualquer chave', MAIN + "dash/SendOnChange.kt",
+     'key == STATUS && keepAliveMs > 0L && nowMs() - held.atMs >= keepAliveMs', 'keepAliveMs > 0L && nowMs() - held.atMs >= keepAliveMs', ['SendOnChangeTest']),
+    ('SendOnChange: o sinal de vida vai um milissegundo antes', MAIN + "dash/SendOnChange.kt",
+     'nowMs() - held.atMs >= keepAliveMs', 'nowMs() - held.atMs >= keepAliveMs - 1', ['SendOnChangeTest']),
+    ('SendOnChange: o sinal de vida a cada 5 s', MAIN + "dash/SendOnChange.kt",
+     'const val KEEP_ALIVE_MS = 2_000L', 'const val KEEP_ALIVE_MS = 5_000L', ['SendOnChangeTest']),
+    ('SendOnChange: a sessão não leva o tempo do sinal de vida', MAIN + "dash/DashSession.kt",
+     'timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)', 'timing.reaffirmMs)', ['SendOnChangeJoinIsWiredTest', 'DashSessionSendOnChangeTest']),
     ('SendOnChange: o relógio do painel vale com os segundos', MAIN + "dash/protocol/DashCommands.kt",
      'byteArrayOf(cal.get(java.util.Calendar.HOUR_OF_DAY).toByte(), cal.get(java.util.Calendar.MINUTE).toByte())', 'byteArrayOf(cal.get(java.util.Calendar.MINUTE).toByte(), cal.get(java.util.Calendar.SECOND).toByte())', ['SendOnChangeTest']),
     ('SendOnChange: a sessão não começa do zero a cada enlace', MAIN + "dash/DashSession.kt",
@@ -6782,7 +6793,7 @@ MUTATIONS += [
     ('SendOnChange: o título em inglês perde o (experimental)', "app/src/main/res/values/strings.xml",
      'Send the dash only what changed (experimental)</string>', 'Send the dash only what changed</string>', ['ExperimentalMarkTest', 'SendOnChangeSettingTest']),
     ('SendOnChange: o texto longo em português perde a frase de que é um teste', "app/src/main/res/values-pt/strings.xml",
-     '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico. Vale a partir da próxima projeção. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>', '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico. Vale a partir da próxima projeção. Vem ligado.</string>', ['ExperimentalMarkTest']),
+     '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico, e o estado vai a cada 2 s para o painel manter o Wi-Fi no ar. Vale a partir da próxima projeção. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>', '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico, e o estado vai a cada 2 s para o painel manter o Wi-Fi no ar. Vale a partir da próxima projeção. Vem ligado.</string>', ['ExperimentalMarkTest']),
 ]
 
 # 28/11/2026, revisão da 0.3.100: o reforço lento do "só o que mudou" (o que não mudou vai de novo a cada 30 s) e o seq do comando tomado depois da espera do espaçador.
@@ -6798,7 +6809,7 @@ MUTATIONS += [
     ("SendOnChange 30 s: o reforço vira 1 s", MAIN + "dash/SendOnChange.kt",
      "const val REFRESH_MS = 30_000L", "const val REFRESH_MS = 1_000L", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
     ("SendOnChange 30 s: a sessão não passa o seu tempo de reforço", MAIN + "dash/DashSession.kt",
-     "internal val change = SendOnChange(refreshMs = timing.reaffirmMs)", "internal val change = SendOnChange()", ["DashSessionSendOnChangeTest"]),
+     "SendOnChange(refreshMs = timing.reaffirmMs, keepAliveMs", "SendOnChange(keepAliveMs", ["DashSessionSendOnChangeTest"]),
     ("SendOnChange 30 s: o padrão da sessão é sem reforço", MAIN + "dash/DashSession.kt",
      "val reaffirmMs: Long = SendOnChange.REFRESH_MS,", "val reaffirmMs: Long = 0L,", ["SendOnChangeTest"]),
     ("Espaçamento e seq: o seq do comando é tomado antes da espera", MAIN + "dash/DashSocket.kt",
@@ -6851,8 +6862,8 @@ MUTATIONS += [
     ("junção 0.4.1 Hindi: o teto do quadro-chave perde o prayogik", "app/src/main/res/values-hi/strings.xml",
      "डैश के लिए कीफ़्रेम का आकार सीमित करें (प्रायोगिक)</string>", "डैश के लिए कीफ़्रेम का आकार सीमित करें</string>", ["ExperimentalMarkTest"]),
     ("junção 0.4.1 Hindi: o envio na mudança perde a frase de que é um teste", "app/src/main/res/values-hi/strings.xml",
-     "सिर्फ़ वीडियो नियमित है। यह अगले प्रोजेक्शन से लागू होता है। डिफ़ॉल्ट रूप से चालू, पर यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>",
-     "सिर्फ़ वीडियो नियमित है। यह अगले प्रोजेक्शन से लागू होता है।</string>", ["ExperimentalMarkTest"]),
+     "चालू रखे। यह अगले प्रोजेक्शन से लागू होता है। डिफ़ॉल्ट रूप से चालू, पर यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>",
+     "चालू रखे। यह अगले प्रोजेक्शन से लागू होता है।</string>", ["ExperimentalMarkTest"]),
     ("junção 0.4.1 Bloqueio: o toque no diálogo do servidor de rede não reinicia a contagem", MAIN + "ui/WebOnDialog.kt",
      "        modifier = Modifier.countsAsTouch(),\n", "", ["IdleTouchIsWiredTest"]),
     ("junção 0.4.1 Encaixe: a hora de chegada vai crua ao cartão (cada piscada é uma mudança para o envio na mudança)", MAIN + "dash/DashSession.kt",

@@ -61,7 +61,7 @@ class SendOnChangeJoinIsWiredTest {
     @Test
     fun `a resume after the system closed REau is a new process and a new session, and every link begins the filter from nothing`() {
         val session = code("dash/DashSession.kt")
-        assertTrue("one filter per session object", "internal val change = SendOnChange(refreshMs = timing.reaffirmMs)" in session)
+        assertTrue("one filter per session object", "internal val change = SendOnChange(refreshMs = timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)" in session)
         val open = session.between("sock.stats = stats", "auth = DashAuth(ssid)")
         assertTrue("each link says everything again: $open", "change.begin(runCatching(sendOnChange).getOrDefault(false))" in open)
         val streaming = session.between("→ STREAMING", "launchProjectionHeartbeat()")
