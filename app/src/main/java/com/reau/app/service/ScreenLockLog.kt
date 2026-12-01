@@ -24,6 +24,9 @@ internal object ScreenLockLog {
     /** A touch ANYWHERE on the screen, in the 5 s after the fade, lit it again (0.4.1); the touch on the track is [BRIGHT_TOUCH]. */
     const val BRIGHT_FREE = "free-touch"
 
+    /** The notice of the guided repair of Android Auto went up (or out) with the mode on: the screen is lit at once, with the phone's own brightness (0.4.1, 01/12/2026). */
+    const val BRIGHT_NOTICE = "repair-notice"
+
     /** Why the screen went black (0.4.1): [ScreenLock.BLACKOUT_AFTER_MS] after the light with nothing lighting it. */
     const val BLACK_IDLE = "idle"
 

@@ -7077,7 +7077,7 @@ MUTATIONS += [
     ("etapa4/L36 Brilho: tirar do bolso não recomeça a contagem", MAIN + "service/ScreenLock.kt",
      "        fun lit(nowMs: Long) {\n            brightSince = nowMs\n", "        fun lit(nowMs: Long) {\n", ["LockScreenOfficialTest"]),
     ("etapa4/L37 Brilho: o mínimo chega um milissegundo antes do preto, aos 30 s", MAIN + "service/ScreenLock.kt",
-     "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs - 1", ["LockScreenOfficialTest", "ScreenLockTest"]),
+     "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs - 1", ["LockScreenOfficialTest", "ScreenLockTest"]),
     ("etapa4/L38 Brilho: a tela que acende fora do bolso não avisa a tela de bloqueio", MAIN + "ui/ScreenLockMode.kt",
      "                    if (displayOff) litCount++\n", "", ["LockScreenOfficialTest"]),
     ("etapa4/L39 Brilho: a tela de bloqueio não devolve o brilho quando a tela acende", MAIN + "ui/ScreenLockScreen.kt",
@@ -7934,9 +7934,9 @@ MUTATIONS += [
 # 0.4.1 (29/11/2026): the lock screen's texts normal and fading only out of a pocket, the hint whole, the seal that follows the dash, the texts of the option.
 MUTATIONS += [
     ("0.4.1/TB1 Tela de bloqueio: os textos esmaecem também com a tela apagada no bolso", MAIN + "service/ScreenLock.kt",
-     "fun faded(nowMs: Long, screenDark: Boolean): Boolean = nowMs - brightSince >= dimAfterMs && !screenDark", "fun faded(nowMs: Long, screenDark: Boolean): Boolean = nowMs - brightSince >= dimAfterMs", ["ScreenLockTest"]),
+     "fun faded(nowMs: Long, screenDark: Boolean): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs && !screenDark", "fun faded(nowMs: Long, screenDark: Boolean): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs", ["ScreenLockTest"]),
     ("0.4.1/TB2 Tela de bloqueio: os textos já entram esmaecidos", MAIN + "service/ScreenLock.kt",
-     "fun faded(nowMs: Long, screenDark: Boolean): Boolean = nowMs - brightSince >= dimAfterMs && !screenDark", "fun faded(nowMs: Long, screenDark: Boolean): Boolean = !screenDark", ["ScreenLockTest"]),
+     "fun faded(nowMs: Long, screenDark: Boolean): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs && !screenDark", "fun faded(nowMs: Long, screenDark: Boolean): Boolean = !screenDark", ["ScreenLockTest"]),
     ("0.4.1/TB3 Tela de bloqueio: a tela apagada pela proximidade não conta como bolso", MAIN + "ui/ScreenLockMode.kt",
      "fun screenDark(): Boolean = pocketDark || displayOff", "fun screenDark(): Boolean = pocketDark", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB4 Tela de bloqueio: o esmaecer não pergunta se a tela está escura", MAIN + "ui/ScreenLockScreen.kt",
@@ -8122,7 +8122,7 @@ MUTATIONS += [
     ("ScreenLock: o toque livre vale depois dos 5 s seguintes ao esmaecer", MAIN + "service/ScreenLock.kt",
      "&& nowMs - brightSince < dimAfterMs + freeTouchMs", "&& nowMs - brightSince >= 0L", ["LockScreenPhasesTest"]),
     ("ScreenLock: a tela apaga aos 60 s e não aos 30 s", MAIN + "service/ScreenLock.kt",
-     "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs * 2", ["LockScreenPhasesTest"]),
+     "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs * 2", ["LockScreenPhasesTest"]),
     ("ScreenLockScreen: a tela preta cobre também o aviso do conserto", MAIN + "ui/ScreenLockScreen.kt",
      "BlackOut(black && !mode.repairNotice)", "BlackOut(black)", ["LockScreenOfficialTest"]),
     ("Brilho: o brilho do celular cai já aos 5 s, junto com o esmaecer dos textos", MAIN + "ui/ScreenLockScreen.kt",
@@ -8130,7 +8130,7 @@ MUTATIONS += [
     ("Brilho: a tela preta aos 30 s não baixa o brilho", MAIN + "ui/ScreenLockScreen.kt",
      "            black = true\n            mode.dim(true)\n", "            black = true\n", ["LockScreenPhasesTest", "ScreenLockIsWiredTest", "LockScreenOfficialTest"]),
     ("Brilho: o mínimo vale já aos 5 s do esmaecer, não aos 30 s do preto", MAIN + "service/ScreenLock.kt",
-     "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= dimAfterMs", ["LockScreenPhasesTest", "LockScreenOfficialTest"]),
+     "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs", ["LockScreenPhasesTest", "LockScreenOfficialTest"]),
     ("Tela de bloqueio: o ponto final volta na segunda frase em inglês", "app/src/main/res/values/strings.xml",
      "<string name=\"lock_hint_pocket\">Put it in your pocket and the screen will go off</string>", "<string name=\"lock_hint_pocket\">Put it in your pocket and the screen will go off.</string>", ["LockScreenOfficialTest"]),
 ]
@@ -8168,6 +8168,13 @@ MUTATIONS += [
 MUTATIONS += [
     ("StatusPacketSeq: o pacote de estado sai sem o cabeçalho (o patchSeq não acha onde numerar, em silêncio)", MAIN + "dash/protocol/DashCommands.kt",
      '"0049000b00000000020100054b314720', '"0049000b00000000020100054b314721', ["StatusPacketSeqTest"]),
+]
+
+
+# 01/12/2026 (revisão): com o aviso do conserto do Android Auto no ar a tela não esmaece nem apaga, e o aviso que sobe acende a tela.
+MUTATIONS += [
+    ("Aviso do conserto: com o aviso no ar o brilho ainda cai a 1 % aos 30 s", MAIN + "service/ScreenLock.kt",
+     "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs", "fun dimmed(nowMs: Long): Boolean = nowMs", ["LockScreenPhasesTest"]),
 ]
 
 

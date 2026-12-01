@@ -82,7 +82,7 @@ class LockScreenOfficialTest {
     @Test
     fun `REau back in front with the mode on gives the brightness, the texts and the times back together, like the screen lit out of a pocket`() {
         val screen = source("ui/ScreenLockScreen.kt")
-        val front = screen.between("val frontAtStart = remember { mode.frontCount }", "DisposableEffect(Unit)")
+        val front = screen.between("val frontAtStart = remember { mode.frontCount }", "val repair = mode.repairNotice")
         assertTrue(front, "LaunchedEffect(front) {" in front && "front > frontAtStart" in front)
         assertTrue(front, "rule.lit(SystemClock.elapsedRealtime())" in front && "touches++" in front && "ScreenLockLog.BRIGHT_FRONT" in front)
         // touches++ is what puts faded back to false and the brightness back (the window of the effect above it).

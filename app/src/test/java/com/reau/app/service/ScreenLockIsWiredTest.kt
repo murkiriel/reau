@@ -183,7 +183,8 @@ class ScreenLockIsWiredTest {
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).
         // 30/11/2026: and REau back in front with the mode on (the fourth).
         // 01/12/2026: and a touch anywhere in the 5 s after the fade (the fifth, in the screen's swallowing handler, which is not the function of that name below).
-        assertEquals("the thumb's touch, its moves, the screen lit out of a pocket, REau back in front and the free touch", 5, Regex("""touches\+\+""").findAll(screen).count())
+        // 01/12/2026: and the repair notice going up or out (the sixth).
+        assertEquals("the thumb's touch, its moves, the screen lit out of a pocket, REau back in front, the free touch and the repair notice", 6, Regex("""touches\+\+""").findAll(screen).count())
         assertTrue("the free touch only when the rule says so", "if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {\n                    why = ScreenLockLog.BRIGHT_FREE\n                    touches++" in screen)
         assertFalse("a touch outside the track is no touch for the brightness", "touches++" in screen.substringAfter("private fun Modifier.swallowTouches("))
     }

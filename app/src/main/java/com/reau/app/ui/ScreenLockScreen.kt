@@ -134,7 +134,8 @@ private val TRACK_OUTLINE = 2.dp
  *  - from 30 s ([ScreenLock.BLACKOUT_AFTER_MS]): absolute black, the track and the thumb too ([BlackOut], a black layer over everything that takes no touch), and only now the
  *    window's brightness at the minimum ([ScreenLockMode.dim]); only a touch on the
  *    track's strip, where it is though it cannot be seen, lights it, and the thumb dragged past [ScreenLock.UNLOCK_AT] unlocks as always. While the notice of the guided repair of
- *    Android Auto is up ([ScreenLockMode.repairNotice]) it does not go black: it is the one line the rider has to read.
+ *    Android Auto is up ([ScreenLockMode.repairNotice]) it never fades or goes black and the brightness stays the phone's own: it is the one line the rider has to read. The notice going up
+ *    lights the screen at once (the phone's own brightness, the normal texts, the times begin again) and going out it begins them again from zero ([ScreenLock.BrightnessRule.notice]).
  * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and REau coming back to the front with the mode on ([ScreenLockMode.frontCount]) bring the normal look back too,
  * and begin the times again. The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
@@ -146,7 +147,10 @@ private val TRACK_OUTLINE = 2.dp
 @Suppress("LongMethod") // the screen's one composition: the effects and the state their lambdas share are read by the layers below
 @Composable
 internal fun ScreenLockScreen(mode: ScreenLockMode) {
-    val rule = remember { ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()) }
+    // The notice of the guided repair already up when the mode begins is the rule's state from the start, not a change.
+    val rule = remember {
+        ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()).also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }
+    }
     var touches by remember { mutableIntStateOf(0) }
     // What brought the brightness back, for the log: the mode going in, a touch on the track or anywhere, or a drag that went on after the brightness had gone down.
     var why by remember { mutableStateOf(ScreenLockLog.BRIGHT_ENTER) }
@@ -183,6 +187,15 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
         if (front > frontAtStart) {
             why = ScreenLockLog.BRIGHT_FRONT
             rule.lit(SystemClock.elapsedRealtime())
+            touches++
+        }
+    }
+    // The notice of the guided repair of Android Auto going up lights the screen at once, even from the black or the fade (the brightness and the texts normal, the times begin
+    // again), and nothing fades or goes black while it is up ([ScreenLock.BrightnessRule.notice]); going out, the times begin again from zero.
+    val repair = mode.repairNotice
+    LaunchedEffect(repair) {
+        if (rule.notice(repair, SystemClock.elapsedRealtime())) {
+            why = ScreenLockLog.BRIGHT_NOTICE
             touches++
         }
     }
@@ -239,6 +252,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                     onDone = mode::slideDone,
                 ) { mode.exit(ScreenLock.Exit.SWIPE) }
             }
+            // The rule says no black while the notice is up; the `&&` hides the layer in the very frame the notice rises, before the effect has put `black` back.
             BlackOut(black && !mode.repairNotice)
         }
     }

@@ -14,6 +14,15 @@ import org.junit.Test
  * after that, absolute black with the brightness at the minimum at 30 s, and every light begins all the times again. Pure, with the clock handed in.
  */
 class LockScreenPhasesTest {
+    private fun source(path: String) = java.io.File("src/main/java/com/reau/app/$path").readText()
+    private fun String.between(start: String, end: String): String {
+        val from = indexOf(start)
+        assertTrue("`$start` is in the text", from >= 0)
+        val to = indexOf(end, from + start.length)
+        assertTrue("`$end` comes after it", to >= 0)
+        return substring(from, to)
+    }
+
     private val locked = 1_000_000L
     private fun rule() = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, locked)
     private fun ScreenLock.BrightnessRule.lookAfter(after: Long, dark: Boolean = false) = look(locked + after, dark)
@@ -164,5 +173,52 @@ class LockScreenPhasesTest {
         assertEquals("the way out says exit", "blackout off reason=exit after=5s", track.blackout(false, null, 85_000L))
         assertEquals("a touch anywhere in the free 5 s has its own word", "free-touch", ScreenLockLog.BRIGHT_FREE)
         assertEquals("brightness bright reason=free-touch", ScreenLockLog.brightnessLine("brightness", false, ScreenLockLog.BRIGHT_FREE))
+    }
+
+    @Test
+    fun `with the repair notice up nothing fades or goes black and the brightness stays the phone's own, however long it stays`() {
+        val rule = rule()
+        assertTrue("the notice going up is a change", rule.notice(true, locked + 1_000L))
+        assertFalse("the same state again is none", rule.notice(true, locked + 2_000L))
+        for (after in listOf(1_000L, 5_000L, 6_000L, 29_999L, 30_000L, 31_000L, 600_000L)) {
+            assertEquals("$after ms after the lock", Look.NORMAL, rule.lookAfter(after))
+            assertFalse(rule.faded(locked + after, screenDark = false))
+            assertFalse("the brightness is not at the minimum", rule.dimmed(locked + after))
+            assertFalse(rule.black(locked + after, screenDark = false))
+            assertFalse("there is nothing faded to touch anywhere", rule.touchAnywhere(locked + after, screenDark = false))
+        }
+    }
+
+    @Test
+    fun `the notice going up lights a screen that is faded or black, and going out begins the times again from zero`() {
+        for (idle in listOf(10_000L, 45_000L)) {
+            val rule = rule()
+            assertTrue("the screen was ${rule.lookAfter(idle)}", rule.lookAfter(idle) != Look.NORMAL)
+            assertTrue(rule.notice(true, locked + idle))
+            assertEquals("lit at once, with the phone's own brightness", Look.NORMAL, rule.lookAfter(idle))
+            assertFalse(rule.dimmed(locked + idle))
+            assertTrue("the notice going out is a change", rule.notice(false, locked + idle + 100_000L))
+            val out = idle + 100_000L
+            assertEquals("the cycle begins from zero", Look.NORMAL, rule.lookAfter(out))
+            assertEquals(Look.NORMAL, rule.lookAfter(out + 4_999L))
+            assertEquals("5 s", Look.FADED, rule.lookAfter(out + 5_000L))
+            assertTrue("the free touch window", rule.freeTouch(locked + out + 9_999L, screenDark = false))
+            assertFalse(rule.freeTouch(locked + out + 10_000L, screenDark = false))
+            assertEquals("30 s", Look.FADED, rule.lookAfter(out + 29_999L))
+            assertEquals(Look.BLACK, rule.lookAfter(out + 30_000L))
+        }
+    }
+
+    @Test
+    fun `a notice already up when the mode begins is the state, not a change, and the log has a word for the light it brings`() {
+        val rule = rule()
+        assertTrue(rule.notice(true, locked))
+        assertEquals(Look.NORMAL, rule.lookAfter(60_000L))
+        assertEquals("repair-notice", ScreenLockLog.BRIGHT_NOTICE)
+        assertEquals("brightness bright reason=repair-notice", ScreenLockLog.brightnessLine("brightness", false, ScreenLockLog.BRIGHT_NOTICE))
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue("the screen puts the rule at the notice's state from the start, so the first composition is no change", ".also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }" in screen)
+        val effect = screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)")
+        assertTrue(effect, "rule.notice(repair, SystemClock.elapsedRealtime())" in effect && "ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect)
     }
 }

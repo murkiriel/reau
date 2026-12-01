@@ -82,7 +82,9 @@ internal object ScreenLock {
      *  - from [blackoutAfterMs] (30 s): [Look.BLACK], nothing drawn, not even the track, and only now the window's brightness at the minimum (1 %, [dimmed]); the touch on the
      *    track's strip (where it is, though it cannot be seen) lights it, and so does the drag of the thumb, which unlocks as always.
      *
-     * Each light begins all the times again: the lock itself, a touch that counts, a move of the thumb ([move]), and the screen lit out of a pocket ([lit]). In a pocket
+     * Each light begins all the times again: the lock itself, a touch that counts, a move of the thumb ([move]), and the screen lit out of a pocket ([lit]). While the notice of the guided
+     * repair of Android Auto is up ([notice]) the screen never fades or goes black and the brightness stays the phone's own: it is the one line the rider has to read; the notice going up
+     * lights the screen at once and the notice going out begins all the times again from zero. In a pocket
      * ([screenDark]: the proximity turned the display off, or the plan B made it black) there is nothing lit to fade, and what the sensors say stands: the look is [Look.NORMAL]
      * and no touch is "free" (the plan B takes the touches itself).
      */
@@ -98,6 +100,19 @@ internal object ScreenLock {
         }
 
         private var brightSince = startMs
+        private var noticeUp = false
+
+        /**
+         * The notice of the guided repair of Android Auto went up or out ([up]) at [nowMs] (0.4.1, 01/12/2026): while it is up the texts stay normal, the brightness stays the phone's own
+         * and the screen does not go black, however long it stays. True when that is a change: the screen is lit now (the notice going up, even from a black or faded screen) or the times
+         * begin again from zero (the notice going out). The same state again changes nothing.
+         */
+        fun notice(up: Boolean, nowMs: Long): Boolean {
+            if (up == noticeUp) return false
+            noticeUp = up
+            brightSince = nowMs
+            return true
+        }
 
         /** A touch at [nowMs]; true when it was on the track, so the brightness comes back now and the count to the minimum begins again. */
         fun touch(nowMs: Long, onTrack: Boolean): Boolean {
@@ -136,14 +151,14 @@ internal object ScreenLock {
             brightSince = nowMs
         }
 
-        /** Whether the window's brightness is at the minimum at [nowMs]: only with the black, [blackoutAfterMs] after the light (the fade at [dimAfterMs] leaves it alone). */
-        fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= blackoutAfterMs
+        /** Whether the window's brightness is at the minimum at [nowMs]: only with the black, [blackoutAfterMs] after the light (the fade at [dimAfterMs] leaves it alone), and never while the [notice] is up. */
+        fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs
 
         /**
          * Whether the screen is faded at [nowMs]: the texts and the card go to their dim colours, [dimAfterMs] after the light and for as long as the screen stays lit
-         * (the black is a step further, [look]); the brightness is not touched ([dimmed]). Not with [screenDark].
+         * (the black is a step further, [look]); the brightness is not touched ([dimmed]). Not with [screenDark], and not while the [notice] is up.
          */
-        fun faded(nowMs: Long, screenDark: Boolean): Boolean = nowMs - brightSince >= dimAfterMs && !screenDark
+        fun faded(nowMs: Long, screenDark: Boolean): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs && !screenDark
 
         /** Whether the screen is black at [nowMs]: [blackoutAfterMs] after the light (with the minimum brightness, [dimmed]), with the phone out of a pocket. */
         fun black(nowMs: Long, screenDark: Boolean): Boolean = dimmed(nowMs) && !screenDark
