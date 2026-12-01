@@ -120,12 +120,36 @@ internal class ScreenLockMode(
     /** The screen was lit ([reason] says how, as the brightness's own reasons do): the track takes the next slot, and the log says which. */
     fun trackLit(reason: String) {
         trackSlot = rotation.lit()
+        pendingReason = null
         log(ScreenLockLog.trackLine(trackSlot, reason))
     }
 
-    /** A touch that lights the screen only counts as a light when the screen was dark ([dark]: black but for the track, or black); a touch on a lit screen leaves the track where it is. */
-    fun trackLitIfDark(dark: Boolean, reason: String) {
-        if (dark) trackLit(reason)
+    /** Why the track's move is waiting for the finger to leave ([trackTouched]); null when nothing waits. */
+    private var pendingReason: String? = null
+
+    /**
+     * A finger went down on the track (1/12/2026, the pilot's thumb that jumped from under the finger). The touch lights the screen as it always did, but the track only moves when the
+     * finger leaves ([trackReleased]), and only when the screen was dark ([dark]: black but for the track, or black): a touch on a lit screen leaves the track where it is. A drag that
+     * unlocks never moves it ([trackUnlocked]).
+     */
+    fun trackTouched(dark: Boolean, reason: String) {
+        if (!dark) return
+        rotation.litOnRelease()
+        pendingReason = reason
+    }
+
+    /** The finger left the track without unlocking (up, or the gesture was cancelled): the move [trackTouched] was holding is made now, and the log says which slot. */
+    fun trackReleased() {
+        val slot = rotation.released() ?: return
+        trackSlot = slot
+        log(ScreenLockLog.trackLine(slot, pendingReason ?: ScreenLockLog.BRIGHT_TOUCH))
+        pendingReason = null
+    }
+
+    /** The drag unlocked: the track stays where it is, nothing is held. */
+    fun trackUnlocked() {
+        rotation.cancelled()
+        pendingReason = null
     }
 
     /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. Never zeroed by [enter]: the screen reads only what it counts after its own start. */
@@ -312,6 +336,7 @@ internal class ScreenLockMode(
     fun exit(reason: ScreenLock.Exit) {
         if (!active) return
         active = false
+        trackUnlocked()
         // First of all, so nothing below can leave it held. Leaving by the end of the projection (maybe in a pocket) waits for the sensor to be uncovered; the others light the display.
         main.removeCallbacks(offCheck)
         proximity.release(reason.logName, waitForFar = reason == ScreenLock.Exit.PROJECTION)

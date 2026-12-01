@@ -90,8 +90,9 @@ class ScreenLockIsWiredTest {
         assertTrue("every move of the finger on the track counts as a touch for the brightness, whatever it dragged", "if (step != 0f) onMove()" in drag && "onMove: () -> Unit" in drag)
         assertTrue("and the screen refreshes the count with it (0.3.99: and says it was a drag that brought the brightness back)", "if (rule.move(SystemClock.elapsedRealtime())) {\n                            why = ScreenLockLog.BRIGHT_DRAG\n                            touches++" in screen)
         // 0.3.99: the drag that unlocks and the one let go short are written (onDone before onUnlock; onAbort in the else, before the thumb goes back).
-        val gesture = screen.between("if (onThumb && ScreenLock.unlocked(ScreenLock.progress(dragPx, travel))) {", "contentAlignment = Alignment.Center")
-        assertTrue("past 90 percent leaves, else back to the start", "onDone(SystemClock.elapsedRealtime() - downAtMs)\n                        onUnlock()\n                    } else {" in gesture)
+        val gesture = screen.between("unlocking = onThumb && ScreenLock.unlocked(ScreenLock.progress(dragPx, travel))", "contentAlignment = Alignment.Center")
+        assertTrue("past 90 percent leaves, else back to the start", "if (unlocking) {\n                        onDone(SystemClock.elapsedRealtime() - downAtMs)\n                        onUnlock()\n                    } else {" in gesture)
+        assertTrue("the finger's leaving (up or cancel) but not the unlock makes the track's held move", "} finally {" in gesture && "if (!unlocking) onRelease()" in gesture)
         assertTrue("the drag let go short says how far it got, then the thumb goes back", gesture.indexOf("if (onThumb && farthest > 0f) onAbort(farthest)") in 0 until gesture.indexOf("dragPx = 0f"))
         assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "TrackArea(\n                    mode.trackSlot," in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp)," in screen)
         for (animated in listOf("animate", "InfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) assertFalse(animated, animated in code("ui/ScreenLockScreen.kt"))
@@ -176,7 +177,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the projection and when it began", "ProjectionService.projection.collectAsStateWithLifecycle()" in screen && "ProjectionService.startedAt.collectAsStateWithLifecycle()" in screen)
         assertTrue("the battery of the last device look", "PhoneNow.batteryPctNow()" in screen && "PhoneNow.batteryTempNow()" in screen)
         assertTrue("the device look feeds the percent", "batteryPct = it.batteryPct" in source("service/DeviceStateReader.kt"))
-        assertTrue("the thumb's touch alone", "rule.touch(SystemClock.elapsedRealtime())" in screen && "mode.trackLitIfDark(faded, why)\n                        touches++" in screen && "onTouch()" in screen)
+        assertTrue("the thumb's touch alone", "rule.touch(SystemClock.elapsedRealtime())" in screen && "mode.trackTouched(faded, why)\n                        touches++" in screen && "onTouch()" in screen)
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("DisposableEffect")
         assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilFade(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).

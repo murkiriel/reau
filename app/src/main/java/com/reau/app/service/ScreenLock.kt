@@ -180,17 +180,38 @@ internal object ScreenLock {
     /**
      * Where the track and the thumb sit on the screen, against burn-in of the OLED (0.4.1, the owner's decision of 01/12/2026): [SLOTS] heights one above the other at the bottom, none
      * over another, the first the lowest (where it always was). Each time the screen is lit ([lit]: the lock going in, the black of the 30 s or of the 5 s left by a touch, the phone out of a
-     * pocket, REau back in front) it takes the next one, 0, 1, 2, 0 ...; with the screen lit it never moves. The first light of a rotation gives slot 0.
+     * pocket, REau back in front) it takes the next one, 0, 1, 2, 0 ...; with the screen lit it never moves. A light that comes from a finger ON the track takes it when the finger leaves ([litOnRelease], [released]). The first light of a rotation gives slot 0.
      */
     class TrackRotation {
         /** The slot the track is in now, 0 (the lowest) to [SLOTS] - 1; it is the last one before the first light, so that the first light gives 0. */
         var slot: Int = SLOTS - 1
             private set
 
-        /** The screen was lit: the next slot, which is returned. */
+        /** Whether a light is waiting for the finger to leave the track ([litOnRelease]). */
+        var pending: Boolean = false
+            private set
+
+        /** The screen was lit: the next slot, which is returned. A light that was waiting for the finger ([litOnRelease]) is this one: it is not paid twice. */
         fun lit(): Int {
+            pending = false
             slot = (slot + 1) % SLOTS
             return slot
+        }
+
+        /**
+         * The screen was lit by a finger on the track (the 5 s "only the track" look, or the black of the 30 s): the slot does NOT change now, for the thumb would jump from under that
+         * very finger (the pilot's, 01/12/2026). The change waits for [released], when the finger is up or the gesture was cancelled. Said twice before the finger leaves, it is one wait.
+         */
+        fun litOnRelease() {
+            pending = true
+        }
+
+        /** The finger left the track (up or cancel) without unlocking: the slot a [litOnRelease] was waiting to give, which is returned, or null when nothing was waiting. */
+        fun released(): Int? = if (pending) lit() else null
+
+        /** The gesture unlocked, or the mode ended: the wait is dropped and the slot stays (the screen is going away, there is no use in moving the track). */
+        fun cancelled() {
+            pending = false
         }
 
         companion object {

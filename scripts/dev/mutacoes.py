@@ -8210,7 +8210,14 @@ MUTATIONS += [
     ("Trilha: a faixa 3 fica na mesma altura da 2 (duas faixas iguais)", MAIN + "service/ScreenLock.kt",
      "fun riseDp(slot: Int): Float = slot * (HEIGHT_DP + GAP_DP)", "fun riseDp(slot: Int): Float = minOf(slot, 1) * (HEIGHT_DP + GAP_DP)", ["LockScreenPhasesTest"]),
     ("Trilha: um toque com a tela acesa também muda a faixa", MAIN + "ui/ScreenLockScreen.kt",
-     "mode.trackLitIfDark(faded, why)", "mode.trackLit(why)", ["LockScreenPhasesTest", "ScreenLockIsWiredTest"]),
+     "mode.trackTouched(faded, why)", "mode.trackLit(why)", ["LockScreenPhasesTest", "ScreenLockIsWiredTest"]),
+]
+
+
+# 01/12/2026 (revisão, item 1): o polegar não pula debaixo do dedo; a faixa só muda quando o dedo sai.
+MUTATIONS += [
+    ("Trilha: o toque na trilha que acende a tela move a faixa na hora, debaixo do dedo", MAIN + "service/ScreenLock.kt",
+     "        fun litOnRelease() {\n            pending = true\n        }", "        fun litOnRelease() {\n            lit()\n        }", ["LockScreenPhasesTest"]),
 ]
 
 

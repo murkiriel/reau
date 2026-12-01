@@ -233,8 +233,8 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                         why = ScreenLockLog.BRIGHT_TOUCH
                         mode.slideTouched()
                         rule.touch(SystemClock.elapsedRealtime())
-                        // Only a touch that lights a dark screen moves the track: with the screen lit it stays under the finger.
-                        mode.trackLitIfDark(faded, why)
+                        // Only a touch that lights a dark screen moves the track, and not under the finger: the move waits for the finger to leave (and is dropped if it unlocks).
+                        mode.trackTouched(faded, why)
                         touches++
                     },
                     // A drag that lasts more than 5 s is made in the normal brightness: every move of the thumb counts as a touch (refreshed once a second at most).
@@ -246,6 +246,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                     },
                     onAbort = mode::slideAborted,
                     onDone = mode::slideDone,
+                    onRelease = mode::trackReleased,
                 ) { mode.exit(ScreenLock.Exit.SWIPE) }
             }
             // The rule says no black while the notice is up; the `&&` hides the layer in the very frame the notice rises, before the effect has put `black` back.
@@ -308,6 +309,7 @@ private fun TrackArea(
     onMove: () -> Unit,
     onAbort: (Float) -> Unit,
     onDone: (Long) -> Unit,
+    onRelease: () -> Unit,
     onUnlock: () -> Unit,
 ) {
     // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
@@ -318,7 +320,7 @@ private fun TrackArea(
     ) {
         SlideTrack(
             Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp),
-            onTouch, onMove, onAbort, onDone, onUnlock,
+            onTouch, onMove, onAbort, onDone, onRelease, onUnlock,
         )
     }
 }
@@ -522,6 +524,7 @@ private fun SlideTrack(
     onMove: () -> Unit,
     onAbort: (Float) -> Unit,
     onDone: (Long) -> Unit,
+    onRelease: () -> Unit,
     onUnlock: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -547,20 +550,28 @@ private fun SlideTrack(
                     // For the log: when the finger went down and how far along the track the thumb got.
                     val downAtMs = SystemClock.elapsedRealtime()
                     var farthest = 0f
-                    do {
-                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                        // The move is read before the change is consumed: positionChange() of a consumed change is zero, which left the thumb still
-                        // (0.3.93 on the owner's phone, 26/11/2026). The ignore-consumed reading also stands if something above consumed it first.
-                        val step = change.positionChangeIgnoreConsumed().x
-                        change.consume()
-                        if (step != 0f) onMove()
-                        if (onThumb) {
-                            dx += step
-                            dragPx = dx.coerceIn(0f, travel)
-                            farthest = maxOf(farthest, ScreenLock.progress(dragPx, travel))
-                        }
-                    } while (change.pressed)
-                    if (onThumb && ScreenLock.unlocked(ScreenLock.progress(dragPx, travel))) {
+                    var unlocking = false
+                    try {
+                        do {
+                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                            // The move is read before the change is consumed: positionChange() of a consumed change is zero, which left the thumb still
+                            // (0.3.93 on the owner's phone, 26/11/2026). The ignore-consumed reading also stands if something above consumed it first.
+                            val step = change.positionChangeIgnoreConsumed().x
+                            change.consume()
+                            if (step != 0f) onMove()
+                            if (onThumb) {
+                                dx += step
+                                dragPx = dx.coerceIn(0f, travel)
+                                farthest = maxOf(farthest, ScreenLock.progress(dragPx, travel))
+                            }
+                        } while (change.pressed)
+                        unlocking = onThumb && ScreenLock.unlocked(ScreenLock.progress(dragPx, travel))
+                    } finally {
+                        // The finger is up, or the gesture was cancelled (the input restarted, the screen left): the track's move that a light on this touch held back is made now. An
+                        // unlock never moves it: the mode ends and drops it.
+                        if (!unlocking) onRelease()
+                    }
+                    if (unlocking) {
                         onDone(SystemClock.elapsedRealtime() - downAtMs)
                         onUnlock()
                     } else {

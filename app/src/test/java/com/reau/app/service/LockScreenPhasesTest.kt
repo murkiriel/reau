@@ -251,6 +251,46 @@ class LockScreenPhasesTest {
     }
 
     @Test
+    fun `a light by a finger on the track waits for the finger to leave, and the slot never changes under it`() {
+        val rotation = ScreenLock.TrackRotation()
+        assertEquals(0, rotation.lit())
+        rotation.litOnRelease()
+        assertEquals("the finger is down: the slot is where it was", 0, rotation.slot)
+        assertTrue(rotation.pending)
+        assertEquals("the finger left: the next height", 1, rotation.released())
+        assertEquals(1, rotation.slot)
+        assertFalse(rotation.pending)
+        assertNull("once", rotation.released())
+        assertEquals(1, rotation.slot)
+        rotation.litOnRelease()
+        rotation.litOnRelease()
+        assertEquals("said twice before the finger leaves it is one move", 2, rotation.released())
+        assertNull(rotation.released())
+    }
+
+    @Test
+    fun `a drag that unlocks, or the mode ending, drops the wait and the track does not move`() {
+        val rotation = ScreenLock.TrackRotation()
+        rotation.lit()
+        rotation.litOnRelease()
+        rotation.cancelled()
+        assertFalse(rotation.pending)
+        assertNull("nothing waits any more", rotation.released())
+        assertEquals("the slot stayed", 0, rotation.slot)
+    }
+
+    @Test
+    fun `a light that comes while the finger is down is the one that moves the track, not a second one`() {
+        val rotation = ScreenLock.TrackRotation()
+        rotation.lit()
+        rotation.litOnRelease()
+        assertEquals("the pocket's light, say, moves it at once", 1, rotation.lit())
+        assertNull("and the finger leaving has nothing left to move", rotation.released())
+        assertEquals(1, rotation.slot)
+        assertEquals("a release with no light on the touch (a lit screen) does not move it", null, ScreenLock.TrackRotation().released())
+    }
+
+    @Test
     fun `the three heights are one over the other with a gap, none over another, all at the bottom, and the log says which one`() {
         val heights = (0 until ScreenLock.TrackRotation.SLOTS).map { it to (ScreenLock.TrackRotation.riseDp(it) to ScreenLock.TrackRotation.riseDp(it) + ScreenLock.TrackRotation.HEIGHT_DP) }
         assertEquals("the lowest is where it always was, on the bottom margin", 0f, heights[0].second.first, 0f)
@@ -269,12 +309,17 @@ class LockScreenPhasesTest {
         val screen = source("ui/ScreenLockScreen.kt")
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("the mode holds the rotation, so it goes on from one lock to the next", "private val rotation = ScreenLock.TrackRotation()" in mode && "trackSlot = rotation.lit()" in mode)
+        val touched = mode.between("fun trackTouched(", "fun trackReleased(")
+        assertTrue("the touch on the track only marks the wait, it does not move the slot", "rotation.litOnRelease()" in touched && "trackLit(" !in touched && "trackSlot =" !in touched)
+        assertTrue("the finger leaving makes the move and logs it then", "rotation.released()" in mode.between("fun trackReleased(", "fun trackUnlocked(") && "ScreenLockLog.trackLine(slot" in mode.between("fun trackReleased(", "fun trackUnlocked("))
+        assertTrue("the mode ending drops the wait", "trackUnlocked()\n        // First of all" in mode)
         assertTrue("the lock going in is a light", "trackLit(ScreenLockLog.BRIGHT_ENTER)\n        active = true" in mode)
         assertTrue("the pocket's light", "mode.trackLit(why)\n            touches++" in screen.between("LaunchedEffect(lit) {", "val frontAtStart"))
         assertTrue("back in front", "mode.trackLit(why)\n            touches++" in screen.between("LaunchedEffect(front) {", "val repair"))
         assertTrue("a touch anywhere in the free 5 s", "why = ScreenLockLog.BRIGHT_FREE\n                    mode.trackLit(why)\n                    touches++" in screen)
-        assertTrue("a touch on the track moves it only when the screen was dark", "mode.trackLitIfDark(faded, why)\n                        touches++" in screen)
-        assertEquals("the lit screen's own moves, the repair notice and the thumb's drag do not move it", 4, Regex("""\.trackLit(IfDark)?\(""").findAll(screen).count())
+        assertTrue("a touch on the track moves it only when the screen was dark, and when the finger leaves", "mode.trackTouched(faded, why)\n                        touches++" in screen && "onRelease = mode::trackReleased," in screen)
+        assertEquals("the lit screen's own moves, the repair notice and the thumb's drag do not move it", 3, Regex("""\.trackLit\(""").findAll(screen).count())
+        assertEquals("the touch on the track never moves it at once", 1, Regex("""\.trackTouched\(""").findAll(screen).count())
         assertFalse("the drag does not move it", "trackLit" in screen.between("onMove = {", "onAbort"))
         assertFalse("nor the repair notice", "trackLit" in screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)"))
         val area = screen.between("private fun TrackArea(", "\n}\n")
