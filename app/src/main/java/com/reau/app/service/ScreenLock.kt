@@ -232,6 +232,32 @@ internal object ScreenLock {
     }
 
     /**
+     * Counts the lights of the screen out of a pocket ONCE (01/12/2026, the review): one pass out of a pocket is heard twice, by the proximity sensor going far
+     * ([PocketDark.Change.Uncovered]) and by the display coming back on, and each light moves the track a height, so two would move it two. The rule: a light counts unless another was
+     * COUNTED less than [windowMs] before it ([LIGHT_WINDOW_MS], 500 ms: the two sounds of one pass are tens of ms apart, two real passes out of a pocket never are). The window runs
+     * from the last light counted, not from the last one heard, so a stream of signals cannot hold the count off for good. Times are of one clock, in ms, handed in.
+     */
+    class LightDedup(private val windowMs: Long = LIGHT_WINDOW_MS) {
+        private var countedMs: Long? = null
+
+        /** Whether a light heard at [nowMs] counts (the first, or [windowMs] or more after the last one that did). */
+        fun counts(nowMs: Long): Boolean {
+            val last = countedMs
+            if (last != null && nowMs - last in 0 until windowMs) return false
+            countedMs = nowMs
+            return true
+        }
+
+        /** The mode went in: what was counted before it is no concern of this lock. */
+        fun reset() {
+            countedMs = null
+        }
+    }
+
+    /** The window of [LightDedup]: two signals of the screen lit again less than this apart are one light. */
+    const val LIGHT_WINDOW_MS = 500L
+
+    /**
      * The spaces of the lock screen's texts, in dp: the margin above the first row, the gap in the header, the gap in the card's column, and whether the blank line before the two small
      * paragraphs stays. [ROOMY] is the screen as it was drawn; [TIGHT] gives the spaces up, never the text, when the texts do not fit the room they have ([overflows]).
      */

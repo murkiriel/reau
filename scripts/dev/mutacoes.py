@@ -7079,7 +7079,7 @@ MUTATIONS += [
     ("etapa4/L37 Brilho: o mínimo chega um milissegundo antes do preto, aos 30 s", MAIN + "service/ScreenLock.kt",
      "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs", "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs - 1", ["LockScreenOfficialTest", "ScreenLockTest"]),
     ("etapa4/L38 Brilho: a tela que acende fora do bolso não avisa a tela de bloqueio", MAIN + "ui/ScreenLockMode.kt",
-     "                    if (displayOff) litCount++\n", "", ["LockScreenOfficialTest"]),
+     "                    if (displayOff) screenLit()\n", "", ["LockScreenOfficialTest"]),
     ("etapa4/L39 Brilho: a tela de bloqueio não devolve o brilho quando a tela acende", MAIN + "ui/ScreenLockScreen.kt",
      "            why = ScreenLockLog.BRIGHT_POCKET\n            rule.lit(SystemClock.elapsedRealtime())\n            mode.trackLit(why)\n            touches++\n", "            why = ScreenLockLog.BRIGHT_POCKET\n", ["LockScreenOfficialTest"]),
     ("etapa4/L40 Faixa: o círculo volta à cor dos rótulos", MAIN + "ui/ScreenLockScreen.kt",
@@ -7179,7 +7179,7 @@ MUTATIONS += [
     ("0.4.1/Q21 Tela de bloqueio: o deslizar longo não chega ao plano B", MAIN + "ui/ScreenLockScreen.kt",
      ".pocketSwipe(swipe, mode::pocketSwiped)", ".pocketSwipe(swipe) {}", ["LockScreenOfficialTest"]),
     ("0.4.1/Q22 Tela de bloqueio: a saída do plano B não devolve o brilho do celular", MAIN + "ui/ScreenLockMode.kt",
-     "            if (change.lit) litCount++\n", "", ["LockScreenOfficialTest"]),
+     "            if (change.lit) screenLit()\n", "", ["LockScreenOfficialTest"]),
     ("0.4.1/Q23 Tela de bloqueio: o plano B preto deixa de engolir os toques", MAIN + "ui/ScreenLockScreen.kt",
      "            changes.forEach { it.consume() }\n", "", ["LockScreenOfficialTest"]),
     ("etapa4/P18 Sensores: o registro não descreve o sensor de proximidade", MAIN + "ui/ProximityHold.kt",
@@ -8236,6 +8236,13 @@ MUTATIONS += [
 MUTATIONS += [
     ("Aviso do conserto: a subida do aviso conta como luz do bolso e move a trilha", MAIN + "service/PocketDark.kt",
      "            override val lit = false\n", "            override val lit = true\n", ["LockScreenPhasesTest", "PocketDarkNoticeTest"]),
+]
+
+
+# 01/12/2026 (revisão, item 4): a saída do bolso conta uma luz só, ainda que a proximidade e o display avisem os dois.
+MUTATIONS += [
+    ("Trilha: a saída do bolso conta duas luzes (a proximidade e o display) e a faixa pula de duas em duas", MAIN + "service/ScreenLock.kt",
+     "            if (last != null && nowMs - last in 0 until windowMs) return false\n", "", ["LockScreenPhasesTest"]),
 ]
 
 

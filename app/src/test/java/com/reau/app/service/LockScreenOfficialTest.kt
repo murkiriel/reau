@@ -74,8 +74,8 @@ class LockScreenOfficialTest {
         assertTrue("the phone's own brightness first, the minimum after the wait for the black: $order", order.all { it >= 0 } && order == order.sorted())
         assertTrue("the rule counts from the lock, with the named time", "ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime())" in screen)
         val mode = source("ui/ScreenLockMode.kt")
-        assertTrue("the display on again after the proximity had it off", "if (displayOff) litCount++" in mode.between("if (change.off) {", "proximityEdge.on()?.let(::log)"))
-        assertTrue("every way out of the plan B that lights the screen", "if (change.lit) litCount++" in mode.between("private fun pocketChanged(", "\n    }\n"))
+        assertTrue("the display on again after the proximity had it off", "if (displayOff) screenLit()" in mode.between("if (change.off) {", "proximityEdge.on()?.let(::log)"))
+        assertTrue("every way out of the plan B that lights the screen", "if (change.lit) screenLit()" in mode.between("private fun pocketChanged(", "\n    }\n"))
         assertTrue("the minimum is 1 %", "private const val DIMMEST = 0.01f" in mode)
         val dim = mode.between("fun dim(on: Boolean, reason: String? = null) {", "\n    }\n")
         assertTrue("the phone's own brightness is no override of the window's", "if (on) DIMMEST else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE" in dim)
@@ -91,7 +91,8 @@ class LockScreenOfficialTest {
         assertTrue("faded = false" in screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount"))
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("only with the mode on", "if (active) frontCount++" in mode.between("fun resumed() {", "private fun pocketChanged("))
-        assertEquals("the pocket's two ways, unchanged", 2, mode.split("litCount++").size - 1)
+        assertEquals("the pocket's two ways, unchanged, and one place that counts them", 2, mode.split("screenLit()").size - 1 - 1)
+        assertEquals(1, mode.split("litCount++").size - 1)
     }
 
     // -- the thumb, the track and the short line --------------------------------------------------------------------------------------------
@@ -210,7 +211,8 @@ class LockScreenOfficialTest {
         assertTrue("the look that time asks for is posted to it", "main.postDelayed(pocketLook" in mode && "private val main = Handler(Looper.getMainLooper())" in mode)
         // The two states are written in these places alone, all reached from the above, from the screen's own touch or from the activity's lifecycle.
         assertEquals("the plan B's change, its end, and the test's own hook", 3, mode.split("pocketDark = ").size - 1)
-        assertEquals("the proximity uncovered and the light back", 2, mode.split("litCount++").size - 1)
+        assertEquals("the proximity uncovered and the light back, both through the one count", 2, mode.split("screenLit()").size - 2)
+        assertEquals("counted in one place", 1, mode.split("litCount++").size - 1)
         // The notice and the settings touched behind the screen are flows (safe from any thread); the activity's own settings are written in a LaunchedEffect.
         val notice = source("data/LockModeNotice.kt")
         assertTrue("private val now = MutableStateFlow<Kind?>(null)" in notice && "private val touched = MutableStateFlow(0)" in notice)

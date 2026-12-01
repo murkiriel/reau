@@ -158,9 +158,19 @@ internal class ScreenLockMode(
         pendingReason = null
     }
 
-    /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. Never zeroed by [enter]: the screen reads only what it counts after its own start. */
+    /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. Never zeroed by [enter]: the screen reads only what it counts after its own start. Only [screenLit] counts. */
     var litCount by androidx.compose.runtime.mutableIntStateOf(0)
         private set
+
+    private val lights = ScreenLock.LightDedup()
+
+    /**
+     * The one place where "the screen was lit again" is counted: the proximity uncovered ([PocketDark.Change.Uncovered]) and the display coming back on after it was off are two signals of
+     * ONE pass out of a pocket, and the track moves a height at each light, so signals less than [ScreenLock.LIGHT_WINDOW_MS] (500 ms) apart count as one ([ScreenLock.LightDedup]).
+     */
+    private fun screenLit() {
+        if (lights.counts(SystemClock.elapsedRealtime())) litCount++
+    }
 
     /**
      * Counts the times REau came back to the front with the mode still on ([resumed]: after a notification shade, a system dialog, a call): the screen gives the phone's own
@@ -220,6 +230,7 @@ internal class ScreenLockMode(
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
+        lights.reset()
         trackLit(ScreenLockLog.BRIGHT_ENTER)
         active = true
         // The rider knows the lock from now on: "how it works" of the notice is not shown again (kept on the phone, off the main thread).
@@ -275,7 +286,7 @@ internal class ScreenLockMode(
             pocketDark = pocket.dark
             if (change is com.reau.app.service.PocketDark.Change.In) dim(true, ScreenLockLog.DIM_POCKET)
             // Every way out that lights the screen (the light, the proximity, the swipe) gives the phone's own brightness back.
-            if (change.lit) litCount++
+            if (change.lit) screenLit()
         }
         if (active) pocket.msUntilLook(SystemClock.elapsedRealtime())?.let { main.postDelayed(pocketLook, it + POCKET_LOOK_SLACK_MS) }
     }
@@ -435,7 +446,7 @@ internal class ScreenLockMode(
                     lookAtTheDisplay()
                 } else {
                     // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the times (5 s to the fade, 30 s to the black) begin again.
-                    if (displayOff) litCount++
+                    if (displayOff) screenLit()
                     displayOff = false
                     main.removeCallbacks(offCheck)
                     proximityEdge.on()?.let(::log)

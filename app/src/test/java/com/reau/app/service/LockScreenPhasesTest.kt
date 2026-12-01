@@ -351,10 +351,45 @@ class LockScreenPhasesTest {
         val mode = source("ui/ScreenLockMode.kt")
         val changed = mode.between("private fun repairNoticeChanged(", "\n    }\n")
         assertFalse("nothing here moves the track or counts a light", "trackLit" in changed || "litCount" in changed)
-        assertTrue("the notice is the plan B's own business and the screen's repair effect, not the pocket's light", "if (change.lit) litCount++" in mode.between("private fun pocketChanged(", "\n    }\n"))
+        assertTrue("the notice is the plan B's own business and the screen's repair effect, not the pocket's light", "if (change.lit) screenLit()" in mode.between("private fun pocketChanged(", "\n    }\n"))
         val screen = source("ui/ScreenLockScreen.kt")
         val effect = screen.between("LaunchedEffect(repair) {", "DisposableEffect(Unit)")
         assertTrue("it lights the screen with the repair-notice reason", "rule.notice(repair" in effect && "why = ScreenLockLog.BRIGHT_NOTICE" in effect && "touches++" in effect && "trackLit" !in effect)
+    }
+
+    @Test
+    fun `one pass out of a pocket is one light however many signals it makes, and the window is 500 ms from the last light counted`() {
+        assertEquals(500L, ScreenLock.LIGHT_WINDOW_MS)
+        val lights = ScreenLock.LightDedup()
+        assertTrue("the first signal (the proximity going far)", lights.counts(10_000L))
+        assertFalse("the display on again, 40 ms later: the same pass", lights.counts(10_040L))
+        assertFalse("and a third", lights.counts(10_499L))
+        assertTrue("500 ms after the one counted is another pass", lights.counts(10_500L))
+        assertFalse(lights.counts(10_700L))
+        // The window runs from the light counted, not from the last signal heard: a stream cannot hold the count off for good.
+        val stream = ScreenLock.LightDedup()
+        val counted = (0L..3_000L step 100L).filter { stream.counts(it) }
+        assertEquals(listOf(0L, 500L, 1_000L, 1_500L, 2_000L, 2_500L, 3_000L), counted)
+        // The rotation moves once per pass.
+        val rotation = ScreenLock.TrackRotation()
+        rotation.lit()
+        val pass = ScreenLock.LightDedup()
+        for (signal in listOf(20_000L, 20_030L)) if (pass.counts(signal)) rotation.lit()
+        assertEquals("the proximity and the display of one pass moved the track one height, not two", 1, rotation.slot)
+        for (signal in listOf(60_000L, 60_200L)) if (pass.counts(signal)) rotation.lit()
+        assertEquals("the next pass, one more", 2, rotation.slot)
+        pass.reset()
+        assertTrue("a new lock begins with nothing counted", pass.counts(60_300L))
+        assertTrue("a clock that went back is not held off", ScreenLock.LightDedup().also { it.counts(5_000L) }.counts(4_000L))
+    }
+
+    @Test
+    fun `the mode counts a lit screen in one place`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        assertEquals("the one count", 1, mode.split("litCount++").size - 1)
+        assertTrue(mode.between("private fun screenLit() {", "\n    }\n"), "if (lights.counts(SystemClock.elapsedRealtime())) litCount++" in mode)
+        assertTrue("the proximity's light and the display's both go through it", "if (change.lit) screenLit()" in mode && "if (displayOff) screenLit()" in mode)
+        assertTrue("the mode going in forgets the lights before it", "lights.reset()" in mode.between("fun enter(", "active = true"))
     }
 
     @Test
