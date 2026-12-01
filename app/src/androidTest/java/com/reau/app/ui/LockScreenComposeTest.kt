@@ -105,41 +105,43 @@ class LockScreenComposeTest {
         compose.onNodeWithTag("lock_pocket_dark").assertIsDisplayed()
     }
 
-    private fun hintIn(tag: String): String {
+    private fun hintIn(tag: String, res: Int = R.string.lock_hint_power): String {
         val target = InstrumentationRegistry.getInstrumentation().targetContext
         val config = Configuration(target.resources.configuration).also { it.setLocale(Locale.forLanguageTag(tag)) }
-        return target.createConfigurationContext(config).getString(R.string.lock_hint_power)
+        return target.createConfigurationContext(config).getString(res)
     }
 
     /**
-     * The hint ("Não use o botão de bloqueio. Guarde no bolso e pilote.") on the phone of the owner's print, 1080 by 2400 at 420 dpi, was drawn in one line wider than the screen and
+     * The hint (since 0.4.1 two paragraphs, "Não use o botão de bloqueio do celular." and "Guarde no bolso que a tela apagará.", each its own text) on the phone of the owner's print, 1080 by 2400 at 420 dpi, was drawn in one line wider than the screen and
      * came out cut off on both sides. It is composed here in the width of the card's column (the screen's, less 32 dp each side) on such a screen, in each language and with the
      * system's text size at 1, 1.3 and 2: always whole, in two lines at most, inside the screen's limits, with no clipped line.
      */
     @Test
     fun theHintIsWholeInsideTheScreenOfA1080By2400PhoneInTheFourLanguages() {
         var text by mutableStateOf("")
+        var tagOf by mutableStateOf("lock_hint_power")
         var fontScale by mutableStateOf(1f)
         compose.setContent {
             val density = Density(420 / 160f, fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
                 Box(Modifier.requiredSize(with(density) { 1080.toDp() }, with(density) { 2400.toDp() }).background(LockBlack).testTag("phone")) {
-                    Column(Modifier.padding(horizontal = 32.dp)) { LockHintText(text, LockInkNormal.detail) }
+                    Column(Modifier.padding(horizontal = 32.dp)) { LockHintText(text, LockInkNormal.detail, tag = tagOf) }
                 }
             }
         }
+        for (paragraph in listOf("lock_hint_power" to R.string.lock_hint_power, "lock_hint_pocket" to R.string.lock_hint_pocket))
         for (scale in listOf(1f, 1.3f, 2f)) for (tag in listOf("pt", "en", "es", "hi")) {
-            val expected = hintIn(tag)
-            compose.runOnUiThread { fontScale = scale; text = expected }
+            val expected = hintIn(tag, paragraph.second)
+            compose.runOnUiThread { fontScale = scale; tagOf = paragraph.first; text = expected }
             compose.waitForIdle()
             val phone = compose.onNodeWithTag("phone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-            val hint = compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true)
+            val hint = compose.onNodeWithTag(paragraph.first, useUnmergedTree = true)
             hint.assertTextEquals(expected)
             val node = hint.fetchSemanticsNode()
             val layouts = mutableListOf<TextLayoutResult>()
             compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
             val layout = layouts.single()
-            val where = "$tag at text size $scale"
+            val where = "${paragraph.first} in $tag at text size $scale"
             assertTrue("$where: ${layout.lineCount} lines", layout.lineCount in 1..2)
             assertFalse("$where: the text overflows its box", layout.hasVisualOverflow)
             assertEquals("$where: all the text is laid out", expected, layout.layoutInput.text.text)

@@ -1032,7 +1032,8 @@
     <string name="lock_mode_title">Modo de bloqueio do REau</string>
     <string name="lock_mode_sub">Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria</string>
     <string name="lock_mode_info">Algumas marcas de celular fecham o REau quando a tela apaga, e a projeção cai; este modo mantém a tela ligada para evitar isso. Ligado, o botão “Bloquear a tela” aparece na tela principal (com o painel pronto) e, com o REau na frente, a tela entra no bloqueio do REau em vez de apagar, sem pedir o PIN; se ela apagar mesmo assim (botão de energia), o REau a acende de novo sobre o bloqueio; no bolso, a tela apaga ou fica preta sem trancar o celular. Pode gastar mais bateria e só vale com a projeção ligada.</string>
-    <string name="lock_hint_power">Não use o botão de bloqueio. Guarde no bolso e pilote.</string>
+    <string name="lock_hint_power">Não use o botão de bloqueio do celular.</string>
+    <string name="lock_hint_pocket">Guarde no bolso que a tela apagará.</string>
     <string name="lock_notice_title">Modo de bloqueio do REau</string>
     <string name="lock_notice_suggest_title">Ligue o modo de bloqueio do REau</string>
     <string name="lock_notice_auto_title">O modo de bloqueio do REau foi ligado</string>

@@ -282,9 +282,21 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
     }
 }
 
-/** One small line, taking nothing away: the power button ends the lock (and on some phones is what lets the system close REau). */
+/**
+ * The two small paragraphs under "Stop the bike before unlocking", taking nothing away: the power button ends the lock (and on some phones is what lets the system close
+ * REau), so the first says not to use it and the second says the screen will go off in a pocket. A blank line (one line of the text above) sits between that sentence and
+ * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both fade with the other texts (same [ink]).
+ */
 @Composable
-private fun LockHint(ink: LockInk) = LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
+private fun LockHint(ink: LockInk) {
+    val blankLine = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+    Column(Modifier.padding(top = blankLine), verticalArrangement = Arrangement.spacedBy(HINT_PARAGRAPHS_GAP)) {
+        LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
+        LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = "lock_hint_pocket")
+    }
+}
+
+private val HINT_PARAGRAPHS_GAP = 4.dp
 
 /**
  * The hint's text, always whole (0.4.1: on a 1080 by 2400 phone the one line, with `softWrap = false` and no width limit, came out cut off on both sides). It takes the
@@ -292,13 +304,13 @@ private fun LockHint(ink: LockInk) = LockHintText(stringResource(R.string.lock_h
  * size goes down a step at a time ([ScreenLock.HINT_STEP_SP]) until it fits, never under [ScreenLock.HINT_MIN_SP]. Clipping is the last resort of a text that cannot fit even there.
  */
 @Composable
-internal fun LockHintText(text: String, color: Color) {
+internal fun LockHintText(text: String, color: Color, tag: String = "lock_hint_power") {
     var size by remember(text) { mutableFloatStateOf(ScreenLock.HINT_SP) }
     Text(
         text, style = MaterialTheme.typography.labelSmall.copy(fontSize = size.sp), color = color, textAlign = TextAlign.Center,
         maxLines = ScreenLock.HINT_LINES, overflow = TextOverflow.Clip,
         onTextLayout = { if (it.hasVisualOverflow) size = ScreenLock.smallerHint(size) },
-        modifier = Modifier.fillMaxWidth().testTag("lock_hint_power"),
+        modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
 

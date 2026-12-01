@@ -111,16 +111,29 @@ class LockScreenOfficialTest {
     }
 
     @Test
-    fun `one small line says not to use the power button, in the four languages, and takes nothing away`() {
-        assertEquals("Não use o botão de bloqueio. Guarde no bolso e pilote.", string("values-pt", "lock_hint_power"))
-        assertEquals("Don’t use the power button. Pocket it and ride.", string("values", "lock_hint_power"))
-        assertEquals("No uses el botón de bloqueo. Guárdalo y conduce.", string("values-es", "lock_hint_power"))
-        assertTrue(string("values-hi", "lock_hint_power").let { it.isNotBlank() && it.length <= 60 && it != string("values", "lock_hint_power") })
+    fun `two small paragraphs say not to use the power button and that the screen will go off, in the four languages, and take nothing away`() {
+        assertEquals("Não use o botão de bloqueio do celular.", string("values-pt", "lock_hint_power"))
+        assertEquals("Guarde no bolso que a tela apagará.", string("values-pt", "lock_hint_pocket"))
+        assertEquals("Do not use the phone’s lock button.", string("values", "lock_hint_power"))
+        assertEquals("Put it in your pocket and the screen will go off.", string("values", "lock_hint_pocket"))
+        assertEquals("No uses el botón de bloqueo del celular.", string("values-es", "lock_hint_power"))
+        assertEquals("Guárdalo en el bolsillo y la pantalla se apagará.", string("values-es", "lock_hint_pocket"))
+        for (key in listOf("lock_hint_power", "lock_hint_pocket")) {
+            assertTrue(key, string("values-hi", key).let { it.isNotBlank() && it.length <= 60 && it != string("values", key) })
+            assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi").any { "\\n" in string(it, key) })
+        }
         val screen = source("ui/ScreenLockScreen.kt")
         // 0.4.1: whole inside the card's column, two lines at most, smaller step by step when it still overflows (the old one line of 12 sp, wider than the screen, was cut on both sides).
         val line = screen.between("internal fun LockHintText(", "private fun LockHeader(")
         assertTrue(line, "maxLines = ScreenLock.HINT_LINES" in line && "softWrap = false" !in line && "ScreenLock.smallerHint(size)" in line && "fontSize = size.sp" in line)
         for (kept in listOf("LockHeader(mode, ink)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink)", "SlideTrack(")) assertTrue(kept, kept in screen)
+        // The two paragraphs are two Texts of the same ink, in this order, under a blank line (a line of the text above) that comes after "Stop the bike" and before them.
+        val block = screen.between("private fun LockHint(ink: LockInk) {", "private val HINT_PARAGRAPHS_GAP")
+        assertTrue(block, "MaterialTheme.typography.bodyMedium.lineHeight.toDp()" in block && "Modifier.padding(top = blankLine)" in block)
+        val first = block.indexOf("LockHintText(stringResource(R.string.lock_hint_power), ink.detail)")
+        val second = block.indexOf("LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")")
+        assertTrue("power line first, pocket line second", first in 0 until second)
+        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(ink)\n                }"))
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------

@@ -106,9 +106,9 @@ class ScreenLockIsWiredTest {
     fun `the hint is whole on the screen and the texts fade only out of a pocket`() {
         val screen = code("ui/ScreenLockScreen.kt")
         val hint = screen.between("internal fun LockHintText(", "private fun LockHeader(")
-        assertTrue("it may break onto a second line, inside the card's column", "softWrap = false" !in hint && "wrapContentWidth" !in hint && "unbounded" !in hint && "Modifier.fillMaxWidth().testTag(\"lock_hint_power\")" in hint)
+        assertTrue("it may break onto a second line, inside the card's column", "softWrap = false" !in hint && "wrapContentWidth" !in hint && "unbounded" !in hint && "Modifier.fillMaxWidth().testTag(tag)" in hint && "tag: String = \"lock_hint_power\"" in hint)
         assertTrue("two lines at most, and a size that goes down until it fits", "maxLines = ScreenLock.HINT_LINES" in hint && "if (it.hasVisualOverflow) size = ScreenLock.smallerHint(size)" in hint)
-        assertTrue("the hint is drawn by it", "LockHintText(stringResource(R.string.lock_hint_power), ink.detail)" in screen)
+        assertTrue("both paragraphs are drawn by it, in the same ink", "LockHintText(stringResource(R.string.lock_hint_power), ink.detail)" in screen && "LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")" in screen)
         val effect = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
         assertTrue("the texts are normal first, then fade with the brightness, and only when the screen is not dark in a pocket", effect.contains("faded = false") && effect.contains("if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) {") && effect.contains("faded = true\n            mode.dim(true)"))
         assertTrue("the ink follows it", "val ink = if (faded) LockInkFaded else LockInkNormal" in screen)
