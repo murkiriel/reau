@@ -6764,7 +6764,7 @@ MUTATIONS += [
     ('SendOnChange: a chave do ajuste é a do teto do quadro-chave', MAIN + "settings/SettingsStore.kt",
      'private const val KEY_SEND_ON_CHANGE = "send_on_change"', 'private const val KEY_SEND_ON_CHANGE = "keyframe_cap"', ['SendOnChangeSettingTest']),
     ('SendOnChange: o interruptor muda outro ajuste', MAIN + "ui/SettingsNoDashStop.kt",
-     'change(s.copy(sendOnChange = it))', 'change(s.copy(keyframeCap = it))', ['SendOnChangeSettingTest']),
+     'change(s.copy(sendOnChange = it))', 'change(s.copy(pacePackets = it))', ['SendOnChangeSettingTest']),
     ('SendOnChange: o interruptor sai da tela de Ajustes', MAIN + "ui/SettingsScreen.kt",
      '        { SendOnChangeSwitch(s, change) },\n', '', ['SendOnChangeSettingTest']),
     ('SendOnChange: o título em inglês perde o (experimental)', "app/src/main/res/values/strings.xml",
