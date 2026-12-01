@@ -109,6 +109,29 @@ class LockScreenComposeTest {
         assertTrue("with nearly the whole 30 s ahead (${rule.msUntilBlack(now)} ms)", rule.msUntilBlack(now) > ScreenLock.BLACKOUT_AFTER_MS - 5_000L)
     }
 
+    /**
+     * At 5 s the screen is black but for the track and the thumb (the owner's decision of 01/12/2026): the header, the card and the texts are not on the screen at all (not dimmed),
+     * the track and the thumb are, and the black layer of the 30 s is not there yet. A touch on the track brings all of it back. The rule is handed one that began 6 s ago, so the
+     * 5 s are past as soon as the screen is composed (the 30 s are 24 s away: the test ends long before).
+     */
+    @Test
+    fun atFiveSecondsOnlyTheTrackAndTheThumbRemainAndATouchOnTheTrackBringsEverythingBack() {
+        val rule = showLitSince(6_000L)
+        compose.waitUntil(timeoutMillis = 5_000L) { compose.onAllNodesWithTag("lock_hint_power", useUnmergedTree = true).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("lock_hint_pocket", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(compose.activity.getString(R.string.lock_stop_first)).assertDoesNotExist()
+        compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_track", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_black").assertDoesNotExist()
+        assertEquals(ScreenLock.Look.FADED, rule.look(SystemClock.elapsedRealtime(), screenDark = false))
+        compose.onNodeWithTag("lock_track", useUnmergedTree = true).performTouchInput { click() }
+        compose.waitUntil(timeoutMillis = 5_000L) { compose.onAllNodesWithTag("lock_hint_power", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
+        assertEquals(ScreenLock.Look.NORMAL, rule.look(SystemClock.elapsedRealtime(), screenDark = false))
+    }
+
     @Test
     fun destroyedInThePlanBTheCompositionGoesWithNoError() {
         show()

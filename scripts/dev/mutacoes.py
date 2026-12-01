@@ -7082,10 +7082,10 @@ MUTATIONS += [
      "                    if (displayOff) litCount++\n", "", ["LockScreenOfficialTest"]),
     ("etapa4/L39 Brilho: a tela de bloqueio não devolve o brilho quando a tela acende", MAIN + "ui/ScreenLockScreen.kt",
      "            why = ScreenLockLog.BRIGHT_POCKET\n            rule.lit(SystemClock.elapsedRealtime())\n            touches++\n", "            why = ScreenLockLog.BRIGHT_POCKET\n", ["LockScreenOfficialTest"]),
-    ("etapa4/L40 Faixa: o círculo volta à cor apagada", MAIN + "ui/ScreenLockScreen.kt",
-     ".background(LockThumb).testTag", ".background(LockInkFaded.label).testTag", ["LockScreenOfficialTest"]),
+    ("etapa4/L40 Faixa: o círculo volta à cor dos rótulos", MAIN + "ui/ScreenLockScreen.kt",
+     ".background(LockThumb).testTag", ".background(LockInkNormal.label).testTag", ["LockScreenOfficialTest"]),
     ("etapa4/L41 Faixa: o contorno da faixa volta a 15 por cento", MAIN + "ui/ScreenLockScreen.kt",
-     ".border(TRACK_OUTLINE, LockTrack, CircleShape)", ".border(1.dp, LockInkFaded.outline, CircleShape)", ["LockScreenOfficialTest"]),
+     ".border(TRACK_OUTLINE, LockTrack, CircleShape)", ".border(1.dp, LockInkNormal.outline, CircleShape)", ["LockScreenOfficialTest"]),
     ("etapa4/L42 Faixa: o círculo perde a folga do toque", MAIN + "service/ScreenLock.kt",
      "const val THUMB_SLOP = 0.5f", "const val THUMB_SLOP = 0f", ["LockScreenOfficialTest"]),
     ("etapa4/L43 Tela de bloqueio: a linha do botão de bloqueio some", MAIN + "ui/ScreenLockScreen.kt",
@@ -7943,8 +7943,8 @@ MUTATIONS += [
      "if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) faded = true", "if (rule.dimmed(SystemClock.elapsedRealtime())) faded = true", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB5 Tela de bloqueio: o toque na trilha não tira o esmaecido", MAIN + "ui/ScreenLockScreen.kt",
      "        faded = false\n        black = false\n", "        black = false\n", ["ScreenLockIsWiredTest"]),
-    ("0.4.1/TB6 Tela de bloqueio: os textos nunca esmaecem", MAIN + "ui/ScreenLockScreen.kt",
-     "val ink = if (faded) LockInkFaded else LockInkNormal", "val ink = LockInkNormal", ["ScreenLockIsWiredTest"]),
+    ("0.4.1/TB6 Tela de bloqueio: o relógio, a data, o selo, o cartão e as frases continuam desenhados aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
+     "                if (!onlyTrack) LockTexts(mode, ink)\n", "                LockTexts(mode, ink)\n", ["LockScreenPhasesTest"]),
     ("0.4.1/TB7 Tela de bloqueio: o relógio normal sai com a opacidade do esmaecido", MAIN + "ui/ScreenLockScreen.kt",
      "brand = Ouro, clock = Marfim,", "brand = Ouro, clock = Marfim.copy(alpha = 0.70f),", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB8 Selo: o painel que caiu continua dizendo Projetando", MAIN + "service/ScreenLock.kt",
@@ -8189,6 +8189,17 @@ MUTATIONS += [
 MUTATIONS += [
     ("Tela de bloqueio: o contador de luz do bloqueio anterior vira uma luz do bolso no começo do seguinte", MAIN + "ui/ScreenLockScreen.kt",
      "        if (lit > litAtStart) {\n", "        if (lit > 0) {\n", ["LockScreenOfficialTest"]),
+]
+
+
+# 01/12/2026 (5ª decisão do dia): aos 5 s a tela fica preta, só a trilha e o polegar acesos; os textos e o cartão não são desenhados (não esmaecem).
+MUTATIONS += [
+    ("Tela de bloqueio: aos 5 s a trilha sobe para o topo (o espaço que a segura embaixo some)", MAIN + "ui/ScreenLockScreen.kt",
+     "                if (onlyTrack) Spacer(Modifier.weight(1f))\n", "", ["LockScreenPhasesTest"]),
+    ("Tela de bloqueio: a trilha e o polegar somem aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
+     "                SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN", "                if (!onlyTrack) SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN", ["LockScreenPhasesTest"]),
+    ("Tela de bloqueio: com o aviso do conserto no ar a tela fica só com a trilha aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
+     "val onlyTrack = faded && !mode.repairNotice\n", "val onlyTrack = faded\n", ["LockScreenPhasesTest"]),
 ]
 
 

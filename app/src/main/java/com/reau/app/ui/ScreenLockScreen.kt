@@ -12,7 +12,9 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -88,12 +90,11 @@ import kotlinx.coroutines.delay
 internal val LockBlack = Color(0xFF000000)
 
 /**
- * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026). [LockInkNormal] is the look the screen has when the lock begins and each time the
- * phone comes out of a pocket or the screen is touched again: the app's own ivory and soft gold, at full strength, with the phone's brightness. [LockInkFaded] is the old dim
- * look (ivory at 70 % or less, soft gold at 60 % or less), taken [ScreenLockMode.DIM_AFTER_MS] (5 s) later with the phone out of a pocket; the window's brightness stays the phone's own then
- * (it goes to the minimum only with the black, 30 s after the light).
+ * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026). [LockInkNormal] is the only look they have: the app's own ivory and soft gold, at full strength,
+ * with the phone's brightness. Since the owner's decision of 01/12/2026 (the fifth of the day) they no longer fade: [ScreenLockMode.DIM_AFTER_MS] (5 s) after the light they are not drawn
+ * at all (the screen is black but for the track and the thumb), and they come back whole at the next light.
  */
-@Suppress("LongParameterList") // one colour for each kind of text of the screen, and the seal's share: one value of each per look
+@Suppress("LongParameterList") // one colour for each kind of text of the screen, and the seal's share
 internal class LockInk(
     val brand: Color, val clock: Color, val label: Color, val value: Color, val detail: Color, val outline: Color,
     /** The share of the seal's own colour (green or amber) that is kept. */
@@ -103,13 +104,9 @@ internal class LockInk(
 internal val LockInkNormal = LockInk(
     brand = Ouro, clock = Marfim, label = OuroSuave, value = Marfim, detail = Marfim, outline = OuroSuave.copy(alpha = 0.45f), seal = 1f,
 )
-internal val LockInkFaded = LockInk(
-    brand = Ouro.copy(alpha = 0.7f), clock = Marfim.copy(alpha = 0.70f), label = OuroSuave.copy(alpha = 0.60f), value = Marfim.copy(alpha = 0.55f),
-    detail = Marfim.copy(alpha = 0.40f), outline = OuroSuave.copy(alpha = 0.15f), seal = 0.55f,
-)
 
 /**
- * The thumb and its track are as strong when the texts have faded as when they have not (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
+ * The thumb and its track are as strong when the rest of the screen is dark as when it is not (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
  * see where to drag, dragged beside the track five times and left by the power button). They have a colour and an alpha of their own, as strong as the screen gives:
  * the thumb a full ivory disc, the track a full ivory outline twice as thick, its words nearly as strong. They are small, so the lit area stays small.
  */
@@ -123,19 +120,20 @@ private val TRACK_OUTLINE = 2.dp
  * painel" (or, with the dash not receiving, "Reconectando ao painel": [ScreenLock.seal]), a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the
  * warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the round thumb. Absolute black ground ([LockBlack]), no animation but the thumb's own.
  * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their normal look ([LockInkNormal])
- * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (5 s) later the texts and the card fade ([LockInkFaded]), with the brightness
- * still the phone's own ([ScreenLock.BrightnessRule.look]), unless the phone is in a pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide).
- * The thumb and the track do NOT fade: they keep their full colour and their brightness ([LockThumb], [LockTrack]) until the screen goes black.
+ * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (5 s) later everything but the track and the thumb is gone (the screen is black,
+ * not faded: the header, the card and the texts are not drawn at all), with the brightness still the phone's own ([ScreenLock.BrightnessRule.look], `FADED`), unless the phone is in a
+ * pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide). The thumb and the track keep their full colour and their brightness
+ * ([LockThumb], [LockTrack]) until the screen goes black.
  *
- * The count of the times begins at the lock and again each time the screen is lit (0.4.1, the owner's decision of 01/12/2026):
+ * The count of the times begins at the lock and again each time the screen is lit (0.4.1, the owner's decisions of 01/12/2026):
  *  - 0 to 5 s: as the phone has it;
- *  - 5 to 10 s: the texts and the card faded, the brightness the phone's own, and a touch ANYWHERE lights it again ([ScreenLock.BrightnessRule.touchAnywhere]);
+ *  - 5 to 10 s: black but for the track and the thumb, the brightness the phone's own, and a touch ANYWHERE lights it again ([ScreenLock.BrightnessRule.touchAnywhere]);
  *  - from 10 s: the same, and only a touch on the track lights it (anywhere along the strip the thumb runs on);
  *  - from 30 s ([ScreenLock.BLACKOUT_AFTER_MS]): absolute black, the track and the thumb too ([BlackOut], a black layer over everything that takes no touch), and only now the
  *    window's brightness at the minimum ([ScreenLockMode.dim]); only a touch on the
  *    track's strip, where it is though it cannot be seen, lights it, and the thumb dragged past [ScreenLock.UNLOCK_AT] unlocks as always. While the notice of the guided repair of
- *    Android Auto is up ([ScreenLockMode.repairNotice]) it never fades or goes black and the brightness stays the phone's own: it is the one line the rider has to read. The notice going up
- *    lights the screen at once (the phone's own brightness, the normal texts, the times begin again) and going out it begins them again from zero ([ScreenLock.BrightnessRule.notice]).
+ *    Android Auto is up ([ScreenLockMode.repairNotice]) it never goes dark and the brightness stays the phone's own: it is the one line the rider has to read. The notice going up
+ *    lights the screen at once (the phone's own brightness, all the texts, the times begin again) and going out it begins them again from zero ([ScreenLock.BrightnessRule.notice]).
  * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and REau coming back to the front with the mode on ([ScreenLockMode.frontCount]) bring the normal look back too,
  * and begin the times again. The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
@@ -150,7 +148,8 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
     var touches by remember { mutableIntStateOf(0) }
     // What brought the brightness back, for the log: the mode going in, a touch on the track or anywhere, or a drag that went on after the brightness had gone down.
     var why by remember { mutableStateOf(ScreenLockLog.BRIGHT_ENTER) }
-    // The texts' look: normal for 5 s, faded after (the brightness is still the phone's own); black after 30 s, and only then the brightness at the minimum. Out of a pocket only (see the kdoc above).
+    // The look: whole for 5 s; after, black but for the track and the thumb (`faded`, the brightness still the phone's own); black all over after 30 s, and only then the brightness at the
+    // minimum. Out of a pocket only (see the kdoc above).
     var faded by remember { mutableStateOf(false) }
     var black by remember { mutableStateOf(false) }
     LaunchedEffect(touches) {
@@ -199,14 +198,16 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
         }
     }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
-    val ink = if (faded) LockInkFaded else LockInkNormal
+    val ink = LockInkNormal
+    // Only the track and the thumb stay once the 5 s are past; with the repair notice up the screen is whole whatever the effect has caught up with (see [ScreenLock.BrightnessRule.notice]).
+    val onlyTrack = faded && !mode.repairNotice
     REauTheme(dark = true) {
         // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
         if (mode.pocketDark) PocketBlack(mode)
         if (!mode.pocketDark) Surface(
             Modifier.fillMaxSize().swallowTouches {
                 mode.touched()
-                // The 5 s after the fade: a touch anywhere lights the screen again (the track's own touch, which this sees after it, has lit it already and finds nothing to do).
+                // The 5 s after the screen has gone dark: a touch anywhere lights the screen again (the track's own touch, which this sees after it, has lit it already and finds nothing to do).
                 if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {
                     why = ScreenLockLog.BRIGHT_FREE
                     touches++
@@ -219,18 +220,9 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                LockHeader(mode, ink)
-                Column(
-                    Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    LockCard(ink)
-                    Text(
-                        stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = ink.detail,
-                        textAlign = TextAlign.Center,
-                    )
-                    LockHint(ink)
-                }
+                // Whole, or nothing but the track under it (a spacer takes the room, so the track stays where it was): branches of `if`s, never an early return out of the content.
+                if (onlyTrack) Spacer(Modifier.weight(1f))
+                if (!onlyTrack) LockTexts(mode, ink)
                 // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
                 val bottom = maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)
                 SlideTrack(
@@ -265,6 +257,27 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
 @Composable
 private fun rememberLockRule(mode: ScreenLockMode): ScreenLock.BrightnessRule = remember {
     ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()).also { it.notice(mode.repairNotice, SystemClock.elapsedRealtime()) }
+}
+
+/**
+ * What the lock screen says, the two children the screen's column spreads from the top (the header: the small "REau", the time, the date, the seal, the repair notice; and the card with the
+ * warning and the two small paragraphs): all of it is here, so the 5 s can leave it out whole and keep only the track ([ScreenLockScreen]). An extension of the column's scope, so the two are
+ * the column's own children and the room between them and the track is shared out as before.
+ */
+@Composable
+private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {
+    LockHeader(mode, ink)
+    Column(
+        Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        LockCard(ink)
+        Text(
+            stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = ink.detail,
+            textAlign = TextAlign.Center,
+        )
+        LockHint(ink)
+    }
 }
 
 /**
@@ -308,7 +321,7 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
 /**
  * The two small paragraphs under "Stop the bike before unlocking", taking nothing away: the power button ends the lock (and on some phones is what lets the system close
  * REau), so the first says not to use it and the second says the screen will go off in a pocket. A blank line (one line of the text above) sits between that sentence and
- * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both fade with the other texts (same [ink]).
+ * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both go with the other texts at the 5 s (same [ink]).
  */
 @Composable
 private fun LockHint(ink: LockInk) {

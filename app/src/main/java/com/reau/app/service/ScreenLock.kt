@@ -67,8 +67,8 @@ internal object ScreenLock {
     const val FREE_TOUCH_MS = 5_000L
 
     /**
-     * What the lock screen looks like: as the phone has it, faded (the texts and the card dim; the window's brightness and the track and thumb as strong as ever) or black
-     * (nothing at all drawn, and the window's brightness at the minimum).
+     * What the lock screen looks like: as the phone has it, [FADED] (the name stayed from when the texts only dimmed: since the owner's decision of 01/12/2026 it is black but for the
+     * track and the thumb, which are as strong as ever, with the window's brightness the phone's own) or [BLACK] (nothing at all drawn, and the window's brightness at the minimum).
      */
     enum class Look { NORMAL, FADED, BLACK }
 
@@ -76,16 +76,16 @@ internal object ScreenLock {
      * The look and the brightness of the lock screen (0.4.1), by the time since the screen was last lit. Times are of one clock, in ms, handed in.
      *
      *  - from the lock (and from each light) to [dimAfterMs] (5 s): [Look.NORMAL], the phone's own brightness and the texts in their normal colours;
-     *  - from [dimAfterMs]: [Look.FADED], the texts and the card faded, but the window's brightness still the phone's own, and the track and the thumb in their full colour
-     *    (the rider's way out is never dimmed before the screen goes out). For the first [freeTouchMs] (5 to 10 s) a touch ANYWHERE lights the screen again
+     *  - from [dimAfterMs]: [Look.FADED], the screen black but for the track and the thumb (the header, the card and the texts are not drawn), the window's brightness still the
+     *    phone's own, and the track and the thumb in their full colour (the rider's way out is never dimmed before the screen goes out). For the first [freeTouchMs] (5 to 10 s) a touch ANYWHERE lights the screen again
      *    ([touchAnywhere]); after that only a touch on the track does ([touch]);
      *  - from [blackoutAfterMs] (30 s): [Look.BLACK], nothing drawn, not even the track, and only now the window's brightness at the minimum (1 %, [dimmed]); the touch on the
      *    track's strip (where it is, though it cannot be seen) lights it, and so does the drag of the thumb, which unlocks as always.
      *
      * Each light begins all the times again: the lock itself, a touch that counts, a move of the thumb ([move]), and the screen lit out of a pocket ([lit]). While the notice of the guided
-     * repair of Android Auto is up ([notice]) the screen never fades or goes black and the brightness stays the phone's own: it is the one line the rider has to read; the notice going up
+     * repair of Android Auto is up ([notice]) the screen never goes dark and the brightness stays the phone's own: it is the one line the rider has to read; the notice going up
      * lights the screen at once and the notice going out begins all the times again from zero. In a pocket
-     * ([screenDark]: the proximity turned the display off, or the plan B made it black) there is nothing lit to fade, and what the sensors say stands: the look is [Look.NORMAL]
+     * ([screenDark]: the proximity turned the display off, or the plan B made it black) there is nothing lit to put out, and what the sensors say stands: the look is [Look.NORMAL]
      * and no touch is "free" (the plan B takes the touches itself).
      */
     class BrightnessRule(
@@ -154,7 +154,7 @@ internal object ScreenLock {
         fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs - brightSince >= blackoutAfterMs
 
         /**
-         * Whether the screen is faded at [nowMs]: the texts and the card go to their dim colours, [dimAfterMs] after the light and for as long as the screen stays lit
+         * Whether the screen is down to the track and the thumb at [nowMs] (the texts and the card are not drawn): [dimAfterMs] after the light and for as long as the screen stays lit
          * (the black is a step further, [look]); the brightness is not touched ([dimmed]). Not with [screenDark], and not while the [notice] is up.
          */
         fun faded(nowMs: Long, screenDark: Boolean): Boolean = !noticeUp && nowMs - brightSince >= dimAfterMs && !screenDark

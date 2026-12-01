@@ -140,7 +140,7 @@ class LockScreenOfficialTest {
         val first = block.indexOf("LockHintText(stringResource(R.string.lock_hint_power), ink.detail)")
         val second = block.indexOf("LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")")
         assertTrue("power line first, pocket line second", first in 0 until second)
-        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(ink)\n                }"))
+        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(ink)\n    }"))
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------

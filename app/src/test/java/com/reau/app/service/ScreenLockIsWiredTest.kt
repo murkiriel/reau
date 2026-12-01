@@ -103,7 +103,7 @@ class ScreenLockIsWiredTest {
     }
 
     @Test
-    fun `the hint is whole on the screen and the texts fade only out of a pocket`() {
+    fun `the hint is whole on the screen and the texts go at the 5 s only out of a pocket`() {
         val screen = code("ui/ScreenLockScreen.kt")
         val hint = screen.between("internal fun LockHintText(", "private fun LockHeader(")
         assertTrue("it may break onto a second line, inside the card's column", "softWrap = false" !in hint && "wrapContentWidth" !in hint && "unbounded" !in hint && "Modifier.fillMaxWidth().testTag(tag)" in hint && "tag: String = \"lock_hint_power\"" in hint)
@@ -113,7 +113,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the texts are normal first, then fade (5 s) and only when the screen is not dark in a pocket", effect.contains("faded = false") && effect.contains("if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) faded = true"))
         assertFalse("the fade does not touch the brightness: it goes to the minimum only with the black", "faded = true\n            mode.dim(true)" in effect || effect.substringBefore("delay(rule.msUntilBlack(").contains("mode.dim(true)"))
         assertTrue("the minimum brightness goes with the black (30 s)", effect.substringAfter("delay(rule.msUntilBlack(").contains("black = true\n            mode.dim(true)\n            mode.blackout(true)"))
-        assertTrue("the ink follows it", "val ink = if (faded) LockInkFaded else LockInkNormal" in screen)
+        assertTrue("the texts have one ink only: at the 5 s they are not drawn instead of dimmed (01/12/2026, the fifth decision)", "val ink = LockInkNormal\n" in screen && "LockInkFaded" !in screen)
         assertTrue("the Android parts of the dark screen", "fun screenDark(): Boolean = pocketDark || displayOff" in code("ui/ScreenLockMode.kt"))
     }
 
@@ -164,9 +164,8 @@ class ScreenLockIsWiredTest {
         assertTrue(card, ".border(1.dp, ink.outline, RoundedCornerShape(20.dp))" in card)
         assertFalse("no fill on the card", ".background(" in card || "Surface(" in card || "containerColor" in card)
         for (white in listOf("Color.White", "0xFFFFFFFF", "Color(0xFFFFFF")) assertFalse(white, white in screen)
-        val faded = screen.between("internal val LockInkFaded = LockInk(", "internal val LockTrack")
-        assertTrue("the faded inks: ivory at 70 % or less, soft gold at 60 % or less", "Marfim.copy(alpha = 0.70f)" in faded && "OuroSuave.copy(alpha = 0.60f)" in faded && "OuroSuave.copy(alpha = 0.15f)" in faded && "seal = 0.55f" in faded)
-        val normal = screen.between("internal val LockInkNormal = LockInk(", "internal val LockInkFaded")
+        assertFalse("no faded ink is left: at the 5 s the texts go, they do not dim", "LockInkFaded" in screen || "alpha = 0.55f" in screen)
+        val normal = screen.between("internal val LockInkNormal = LockInk(", "internal val LockThumb")
         assertTrue("the normal inks are the app's own ivory and soft gold at full strength", "clock = Marfim," in normal && "label = OuroSuave," in normal && "value = Marfim," in normal && "detail = Marfim," in normal && "seal = 1f" in normal)
         assertTrue("the seal's dot is an outline", "Box(Modifier.size(8.dp).border(1.5.dp, tone, CircleShape))" in screen)
     }

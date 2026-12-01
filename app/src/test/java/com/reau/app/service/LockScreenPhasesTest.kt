@@ -174,7 +174,21 @@ class LockScreenPhasesTest {
     }
 
     @Test
-    fun `with the repair notice up nothing fades or goes black and the brightness stays the phone's own, however long it stays`() {
+    fun `at 5 s the screen is black but for the track and the thumb, which are never behind a condition, and the texts are not drawn at all`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue("whole with the notice up, whatever the effect has caught up with", "val onlyTrack = faded && !mode.repairNotice\n" in screen)
+        val content = screen.between("                // Whole, or nothing but the track under it", "                // Up from the bottom edge")
+        assertTrue(content, "if (onlyTrack) Spacer(Modifier.weight(1f))" in content && "if (!onlyTrack) LockTexts(mode, ink)" in content)
+        val texts = screen.between("private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {", "\n}\n")
+        for (text in listOf("LockHeader(mode, ink)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink)")) assertTrue(text, text in texts)
+        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("// Up from the bottom edge").substringBefore("BlackOut("))
+        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN") > screen.indexOf("if (!onlyTrack) LockTexts(mode, ink)"))
+        assertFalse("never an early return out of the content", "return@" in screen.substringAfter("internal fun ScreenLockScreen(").substringBefore("private fun BlackOut"))
+        assertTrue("the texts have one ink, no faded one", "LockInkFaded" !in screen && "val ink = LockInkNormal\n" in screen)
+    }
+
+    @Test
+    fun `with the repair notice up nothing goes dark and the brightness stays the phone's own, however long it stays`() {
         val rule = rule()
         assertTrue("the notice going up is a change", rule.notice(true, locked + 1_000L))
         assertFalse("the same state again is none", rule.notice(true, locked + 2_000L))

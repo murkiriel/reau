@@ -115,7 +115,7 @@ internal class ScreenLockMode(
 
     /**
      * Whether the screen is dark now, out of the rider's sight in a pocket: the display is off (the proximity lock's own off) or the pocket's plan B is in. The screen
-     * fades its texts and the brightness, and goes black, only when this is false ([ScreenLock.BrightnessRule.look]): in a pocket the sensors decide, and the way out of
+     * puts out its texts and goes black, only when this is false ([ScreenLock.BrightnessRule.look]): in a pocket the sensors decide, and the way out of
      * it ([litCount]) gives the normal look back.
      */
     fun screenDark(): Boolean = pocketDark || displayOff
@@ -423,7 +423,7 @@ internal class ScreenLockMode(
 
     companion object {
         /**
-         * How long the lock screen stays with its texts at their normal look before they fade (0.4.1; the owner's decision of 01/12/2026, which took the 30 s of 28 to 30/11 back
+         * How long the lock screen stays whole before it goes black but for the track and the thumb (0.4.1; the owner's decision of 01/12/2026, which took the 30 s of 28 to 30/11 back
          * to 5 s): 5 s from the lock, and 5 s again each time the screen is lit (out of a pocket, back in front, a touch on the track, a touch anywhere in the 5 s after the fade).
          * The window's brightness does NOT fall then: it stays the phone's own until the black screen, [ScreenLock.BLACKOUT_AFTER_MS] (30 s) after the light, when it goes to the
          * minimum, 1 %. A touch anywhere lights the screen again only for [ScreenLock.FREE_TOUCH_MS] (5 s) after the fade ([ScreenLock.BrightnessRule]). Not in a pocket
