@@ -203,6 +203,39 @@ class AnalogHoldTest {
     }
 
     @Test
+    fun `the same word said again changes nothing, with no second line, no second wake of the reconcile, the focus not taken again and the video not started again`() {
+        val hold = hold()
+        val phone = Phone()
+        // Digital while nothing is held: no change at all.
+        hold.onScreen(PanelScreen.DIGITAL)
+        hold.onScreen(PanelScreen.DIGITAL)
+        assertEquals("digital with nothing held says nothing", 0, changed)
+        assertTrue(lines.isEmpty())
+        // The loop is running; the dash goes analog, said three times in a row.
+        phone.startLoop()
+        val starts = phone.starts
+        repeat(3) { hold.onScreen(PanelScreen.ANALOG); hold.reconcile(phone) }
+        assertEquals("one line for the one change", 1, lines.size)
+        assertTrue(lines.single().startsWith("analog screen"))
+        assertEquals("the reconcile is asked for once", 1, changed)
+        assertEquals("the focus is taken once", listOf(true), phone.focus)
+        assertEquals("the loop is stopped once", 1, phone.stops)
+        // Back to digital, said three times in a row.
+        repeat(3) { hold.onScreen(PanelScreen.DIGITAL); hold.reconcile(phone) }
+        assertEquals("one more line, for the one change back", 2, lines.size)
+        assertTrue(lines.last().startsWith("video back"))
+        assertEquals(2, changed)
+        assertEquals("the focus is given back once", listOf(true, false), phone.focus)
+        assertEquals("a new stream, once", starts + 1, phone.starts)
+        // And digital once more with nothing held says nothing.
+        hold.onScreen(PanelScreen.DIGITAL)
+        hold.reconcile(phone)
+        assertEquals(2, lines.size)
+        assertEquals(2, changed)
+        assertEquals(starts + 1, phone.starts)
+    }
+
+    @Test
     fun `a dash that sends no 09 07 is never held`() {
         val hold = hold()
         val phone = Phone()

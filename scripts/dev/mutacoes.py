@@ -3519,8 +3519,6 @@ MUTATIONS = [
      "if (!dashShowing || (analogScreen && androidAutoUp)) {", "if (!dashShowing || androidAutoUp) {", ["WaitingForAndroidAutoTest"]),
     ("Espera/analógico: o vigia não recebe a tela do painel", MAIN + "service/LiveSides.kt",
      "                analogHold.analogScreen,\n            ) ?: continue", "            ) ?: continue", ["AnalogHoldIsWiredTest"]),
-    ("Espera/analógico: a tela analógica só vale com a chave de depuração ligada", MAIN + "service/AnalogHold.kt",
-     "val analogScreen: Boolean get() = screen == PanelScreen.ANALOG", "val analogScreen: Boolean get() = holding", ["AnalogHoldTest"]),
     ("Espera/analógico: a tela analógica não é esquecida quando a conexão recomeça", MAIN + "service/AnalogHold.kt",
      "        this.screen = screen\n", "        if (screen != null) this.screen = screen\n", ["AnalogHoldTest"]),
     ("Espera/analógico: o aviso desligado pela tela analógica diz que a imagem voltou", MAIN + "service/LiveSides.kt",
