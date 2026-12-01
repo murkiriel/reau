@@ -6682,7 +6682,7 @@ MUTATIONS += [
     ('SendOnChange: o sinal de vida vai um milissegundo antes', MAIN + "dash/SendOnChange.kt",
      'nowMs() - held.atMs >= keepAliveMs', 'nowMs() - held.atMs >= keepAliveMs - 1', ['SendOnChangeTest']),
     ('SendOnChange: o sinal de vida a cada 5 s', MAIN + "dash/SendOnChange.kt",
-     'const val KEEP_ALIVE_MS = 2_000L', 'const val KEEP_ALIVE_MS = 5_000L', ['SendOnChangeTest']),
+     'const val KEEP_ALIVE_MS = 1_500L', 'const val KEEP_ALIVE_MS = 5_000L', ['SendOnChangeTest']),
     ('SendOnChange: a sessão não leva o tempo do sinal de vida', MAIN + "dash/DashSession.kt",
      'timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)', 'timing.reaffirmMs)', ['SendOnChangeJoinIsWiredTest', 'DashSessionSendOnChangeTest']),
     ('SendOnChange: o estado não vai de novo depois da rajada inicial', MAIN + "dash/DashSession.kt",
@@ -8175,6 +8175,13 @@ MUTATIONS += [
 MUTATIONS += [
     ("Aviso do conserto: com o aviso no ar o brilho ainda cai a 1 % aos 30 s", MAIN + "service/ScreenLock.kt",
      "fun dimmed(nowMs: Long): Boolean = !noticeUp && nowMs", "fun dimmed(nowMs: Long): Boolean = nowMs", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (revisão): o sinal de vida sai a cada 2 giros do laço de 1 s, sempre (o limite de 2 s deixava o 2º giro, às vezes 1,86 s depois, dizer não).
+MUTATIONS += [
+    ("SendOnChange: o sinal de vida volta ao limite de 2 s e às vezes só sai no 3º giro", MAIN + "dash/SendOnChange.kt",
+     "        const val KEEP_ALIVE_MS = 1_500L\n", "        const val KEEP_ALIVE_MS = 2_000L\n", ["SendOnChangeTest"]),
 ]
 
 

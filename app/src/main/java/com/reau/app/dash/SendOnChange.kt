@@ -7,11 +7,17 @@ import com.reau.app.util.MonotonicClock
  * HOLDS until it is replaced (or, for a visibility latch, until the latch goes off). So a command is sent the first time of a session, again when its
  * content changes, and again after anything that makes the dash forget (a new link, the dash's own exit from the navigation), and not once a second.
  *
- * The keep-alive ([keepAliveMs], 2 s): the status goes again that long after it last went, changed or not. Measured in the dash's behaviour (the rides of
- * 29 and 30/11/2026): the video does NOT keep the link alive. About 10 s after the phone's last command the dash drops its Wi-Fi, with the video flowing and
- * whatever the command was (26 of the 43 losses of the Wi-Fi from 28 to 30/11 came 10.2 to 10.6 s after the last command, and no silence of 9.5 s or more was
- * survived); until 28/11 the 1 Hz and 4 Hz sends hid that. The status is the one command with no effect on what the dash shows (it goes on while the
- * projection is stopped by the rider's exit too), and 2 s leaves room for three of them lost in a row.
+ * The keep-alive ([keepAliveMs], 1.5 s, which the 1 Hz loop turns into one status every 2 laps, about 2 s): the status goes again once that long has passed since it last
+ * went, changed or not. Measured in the dash's behaviour (the rides of 29 and 30/11/2026): the video does NOT keep the link alive. About 10 s after the phone's last
+ * command the dash drops its Wi-Fi, with the video flowing and whatever the command was (26 of the 43 losses of the Wi-Fi from 28 to 30/11 came 10.2 to 10.6 s after the
+ * last command, and no silence of 9.5 s or more was survived); until 28/11 the 1 Hz and 4 Hz sends hid that. The status is the one command with no effect on what the dash
+ * shows (it goes on while the projection is stopped by the rider's exit too).
+ *
+ * Why 1.5 s and not 2 s: the loop that asks runs once a lap of about 1 s, and each lap's send is moved by the wait for a keyframe to pass ([KeyframeQuiet], up to 150 ms, 300 ms
+ * at the worst), so two laps are 2 s plus or minus that, and a lap alone is 1 s plus or minus that, never more than about 1.3 s. A limit of 2 s sat inside the first
+ * range: a lap that came 0.2 s early after a late one found 1.86 s, said no, and the status went only on the third lap, 2.9 s after the last. 1.5 s sits between the two
+ * ranges, so the status goes on every second lap, always (a lap of 0.93 s, 1.86 s for two, goes too). With that, three statuses lost in a row leave the dash a silence of 4 laps,
+ * 8 s to about 9.2 s, under the 9.5 s that was never survived, though with little to spare; four lost do not fit. With the old 2.9 s an interval could take, only two did.
  *
  * A slow reaffirmation besides ([refreshMs], 30 s): a value held as sent that long goes again at its next ask though it did not change. A datagram that reached the
  * phone's radio may still be lost on the way or inside the dash (measured in the dash's behaviour: under a peak of load it can stop taking packets for a moment), and a
@@ -53,7 +59,7 @@ internal class SendOnChange(
 
     /**
      * Whether [key] with [content] is to be sent now: never sent in this session, its content changed since the last one that went, that one went [refreshMs]
-     * ago or more, or it is the status and went [keepAliveMs] ago or more. Always, when off.
+     * ago or more, or it is the status and went [keepAliveMs] ago or more (1.5 s: the second lap of the 1 Hz loop). Always, when off.
      */
     fun offer(key: String, content: ByteArray): Boolean = synchronized(lock) {
         if (!enabled) return true
@@ -101,8 +107,11 @@ internal class SendOnChange(
         /** The slow reaffirmation of what did not change (28/11/2026): every 30 s, as the time used to go; never anything at 1 Hz. */
         const val REFRESH_MS = 30_000L
 
-        /** The status as the keep-alive (30/11/2026): every 2 s when nothing changes; the dash drops its Wi-Fi about 10 s after the phone's last command. */
-        const val KEEP_ALIVE_MS = 2_000L
+        /**
+         * The status as the keep-alive (30/11/2026): every 2 s when nothing changes, that is every second lap of the 1 Hz loop; the dash drops its Wi-Fi about 10 s after the
+         * phone's last command. The limit is 1.5 s so that a lap that comes a little early still sends on the second lap, not the third (01/12/2026, see the class's comment).
+         */
+        const val KEEP_ALIVE_MS = 1_500L
 
         /** The session's commands that are held by their key. The music card's four packets use the key of their first TLV (05 17, 05 0D, 05 58, 05 19). */
         const val PROJECTION = "0556"

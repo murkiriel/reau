@@ -212,37 +212,79 @@ class SendOnChangeTest {
     // ── the keep-alive ──────────────────────────────────────────────────────
 
     @Test
-    fun `the status that did not change goes again 2 s after it went, not a millisecond before, and no other key does`() {
-        // Measured in the dash's behaviour: about 10 s after the phone's last command the dash drops its Wi-Fi, so 2 s leaves room for three lost in a row.
-        assertEquals(2_000L, SendOnChange.KEEP_ALIVE_MS)
+    fun `the status that did not change goes again 1_5 s after it went, not a millisecond before, and no other key does`() {
+        // Measured in the dash's behaviour: about 10 s after the phone's last command the dash drops its Wi-Fi. 1.5 s makes the 1 Hz loop send on every second lap (the next test).
+        assertEquals(1_500L, SendOnChange.KEEP_ALIVE_MS)
         val c = on()
         c.sent(SendOnChange.STATUS, bytes(1))
         c.sent(SendOnChange.PROJECTION, bytes(0x55))
         c.sent(SendOnChange.ROUTE_CARD, bytes(2))
         c.sent(SendOnChange.NAV, bytes(3))
         c.sent(SendOnChange.CLOCK, bytes(4))
-        nowMs += 1_999
+        nowMs += 1_499
         assertFalse("still fresh", c.offer(SendOnChange.STATUS, bytes(1)))
         nowMs += 1
-        assertTrue("2 s: the sign of life", c.offer(SendOnChange.STATUS, bytes(1)))
+        assertTrue("1.5 s: the sign of life", c.offer(SendOnChange.STATUS, bytes(1)))
         assertFalse("the projection flag stays a latch", c.offer(SendOnChange.PROJECTION, bytes(0x55)))
         assertFalse(c.offer(SendOnChange.ROUTE_CARD, bytes(2)))
         assertFalse(c.offer(SendOnChange.NAV, bytes(3)))
         assertFalse(c.offer(SendOnChange.CLOCK, bytes(4)))
         var sent = 0
         assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
-        nowMs += 1_999
+        nowMs += 1_499
         assertFalse("the count starts again from the send", c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
         nowMs += 1
         assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { sent++; true })
         assertEquals(2, sent)
     }
 
+    /**
+     * The 1 Hz loop of the session as the test's clock plays it: each lap begins [lapMs] after the last one began (the loop's `delay(tick - slid)` holds the beat), the status is asked
+     * after the lap's own wait for a keyframe ([slides], in ms, taken in turn, 0 for none), and the keep-alive decides. The laps (from 0) in which the status went, with the time
+     * of each, in ms from the clock's start.
+     */
+    private fun sendLaps(c: SendOnChange, laps: Int, lapMs: Long, slides: List<Long>): List<Pair<Int, Long>> {
+        val status = bytes(7)
+        val start = nowMs
+        val went = mutableListOf<Pair<Int, Long>>()
+        for (lap in 0 until laps) {
+            nowMs = start + lap * lapMs + slides[lap % slides.size]
+            if (c.attempt(SendOnChange.STATUS, status) { true }) went += lap to nowMs - start
+        }
+        return went
+    }
+
+    @Test
+    fun `with laps of 0_93 s the status goes on every second lap, 1_86 s apart, where a limit of 2 s let it wait for the third, 2_79 s`() {
+        val old = sendLaps(on(keepAliveMs = 2_000L), laps = 10, lapMs = 930L, slides = listOf(0L))
+        assertEquals("the old limit: the second lap finds 1.86 s and says no", listOf(0L, 2_790L, 5_580L, 8_370L), old.map { it.second })
+        assertEquals("every third lap", listOf(0, 3, 6, 9), old.map { it.first })
+        nowMs = 1_000_000L
+        val now = sendLaps(on(), laps = 10, lapMs = 930L, slides = listOf(0L))
+        assertEquals("now: every second lap", listOf(0L, 1_860L, 3_720L, 5_580L, 7_440L), now.map { it.second })
+        assertEquals(listOf(0, 2, 4, 6, 8), now.map { it.first })
+    }
+
+    @Test
+    fun `whatever the wait for the keyframe moves each lap by, up to its 300 ms at the worst, the status goes on every second lap and never on the first or the third`() {
+        // Laps of 1 s, each moved by a wait of its own (the loop takes the wait from its delay, so the beat holds and only the moment of the send moves).
+        val patterns = listOf(
+            listOf(0L), listOf(150L, 0L), listOf(0L, 150L), listOf(300L, 0L, 0L, 300L), listOf(0L, 300L, 300L, 0L), listOf(150L, 150L, 0L, 300L, 0L), listOf(300L, 0L),
+        )
+        for (slides in patterns) {
+            nowMs = 1_000_000L
+            val went = sendLaps(on(), laps = 41, lapMs = 1_000L, slides = slides)
+            assertEquals("every second lap for $slides: $went", (0..40 step 2).toList(), went.map { it.first })
+            val gaps = went.map { it.second }.zipWithNext { a, b -> b - a }
+            assertTrue("two laps apart, within a lap's wait: $gaps", gaps.all { it in 1_700L..2_300L })
+        }
+    }
+
     @Test
     fun `a keep-alive that did not reach the wire is tried again at the next ask`() {
         val c = on()
         c.sent(SendOnChange.STATUS, bytes(1))
-        nowMs += 2_000
+        nowMs += 1_500
         assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { false })
         assertTrue("the failed one did not restart the count", c.offer(SendOnChange.STATUS, bytes(1)))
     }
@@ -259,7 +301,7 @@ class SendOnChangeTest {
     }
 
     @Test
-    fun `the session's waits carry the keep-alive, 2 s unless a test changes it`() {
+    fun `the session's waits carry the keep-alive, 1_5 s unless a test changes it`() {
         assertEquals(SendOnChange.KEEP_ALIVE_MS, DashSession.Timing().keepAliveMs)
     }
 }

@@ -926,7 +926,7 @@ class DashSession(
 
     /**
      * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has
-     * or as the keep-alive of every [SendOnChange.KEEP_ALIVE_MS] (always, with the switch off). True when a send was made.
+     * or as the keep-alive, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.KEEP_ALIVE_MS]; always, with the switch off). True when a send was made.
      */
     private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?): Boolean {
         val packet = DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())
@@ -1959,7 +1959,7 @@ class DashSession(
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()
                 // The status packet: every second as it always was, or (switch "send only what changed") when it differs from the one the dash has and as the
-                // keep-alive of every 2 s.
+                // keep-alive, on every second lap (about 2 s; the limit is 1.5 s so that a lap moved by the keyframe wait does not push it to the third).
                 if (runCatching { sendStatus(sock, status) }.getOrDefault(true)) stats.heartbeat() // counts the status packets sent
                 // The second 1 Hz status packet the dash accepts is the weather's: the heartbeat above already carries both
                 // fields (06 08, 06 10), so it is not sent.
