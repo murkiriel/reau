@@ -1648,11 +1648,19 @@ class DashSession(
     private fun authDeadline(burstStart: Long): Long =
         DashReadiness.deadlineMs(burstStart, firstHeartbeat.takeIf { it >= 0 }, firstHeartbeatAtMs)
 
+    /**
+     * The burst, and right after it the status as it is now. The burst's last packet is a status too, with the phone's battery and signal but with "no weather"
+     * (06 08 = 0xFF) and without what only the status loop knows, and it does not go through [change]: the loop's status, sent a moment before, was held as said
+     * while the dash had just lost its weather (ride of 30/11/2026: no weather on the dash for about 3 s after every connection, until the streaming said
+     * everything again). So the status is forgotten and said again here, whatever the switch.
+     */
     private suspend fun sendInitialBurst(sock: DashSocket) {
         for (pkt in DashCommands.initialBurst(HOSTNAME, status = phoneStatusProvider())) {
             sock.send(pkt)
             delay(BURST_PAUSE)
         }
+        change.forget(SendOnChange.STATUS)
+        runCatching { sendStatus(sock, status = phoneStatusProvider()) }
     }
 
     /**

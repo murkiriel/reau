@@ -141,6 +141,26 @@ class DashSessionSendOnChangeTest {
     }
 
     @Test
+    fun `on, the weather the burst's own status packet wiped goes again right after the burst, not seconds later`() {
+        // Ride of 30/11/2026: at every connection the status with the weather went, the burst's last packet (a status with "no weather", 06 08 = FF) wiped it 0.2 s
+        // later, and the dash showed no weather for about 3 s, until the streaming said everything again: the filter held the status as said.
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakes += it; current = it }
+        val s = DashSession(
+            scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
+            weatherProvider = { DashCommands.Weather(tempC = 25, icon = 0x05) },
+            timing = DashSession.Timing(keepAliveMs = 0L), // no keep-alive here: it would say the weather again by itself, 2 s later
+        ).also { session = it }
+        s.connect("DashFake")
+        await("ready") { s.state.value == DashState.READY }
+        fun weathers() = fake.received.filter { it.type == 0x06 && it.sub == 0x08 }.map { it.value.single().toInt() and 0xFF }
+        await("the burst's status, with no weather") { DashCommands.WEATHER_NONE in weathers() }
+        // Not streaming: nothing but the status after the burst can put the weather back.
+        Thread.sleep(600)
+        assertEquals("the last word of the phone on the weather is the weather, not the burst's blank: ${weathers()}", 0x05, weathers().last())
+    }
+
+    @Test
     fun `off, the same projection sends the flag at 4 Hz, the status and the route card every second, as before`() {
         val (s, fake) = streaming(on = false)
         Thread.sleep(1_000)
