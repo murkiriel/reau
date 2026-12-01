@@ -41,6 +41,8 @@ pela rede Wi-Fi do painel.
 - Fala português, inglês e espanhol: segue o idioma do celular, e há um seletor nos Ajustes.
 - Para o trânsito de mão inglesa, "Lado da via" (Automático, Mão direita ou Mão inglesa) diz ao painel para que lado virar onde o Android Auto não diz (ainda não testado na moto); e "Anunciar como moto" (vem ligado) diz ao Android Auto que o REau é a central de uma moto, então na primeira vez ele pode pedir de novo as permissões no celular.
 - Ajusta a qualidade do vídeo pela distância da próxima manobra e pela velocidade, no ritmo que você escolhe: Original (o de fábrica, 4 e 2 fps, o padrão) ou REau (6 e 3 fps, mais fluido). O ritmo se escolhe em Ajustes > Perfis de vídeo > "Ritmo do vídeo". A imagem é fixa em 528×304, com no máximo 400 kbps e um quadro-chave por segundo, e o REau nunca passa de 6 fps: em testes na moto, acima disso o painel começou a falhar.
+- Um modo de bloqueio próprio (Ajustes > Celular bloqueado, ligado por padrão nas marcas que fecham apps com a tela apagada): o botão "Bloquear a tela" conta 5 s e põe a tela escura do REau na frente, que esmaece aos 5 s e fica preta aos 30 s; para sair, arraste o círculo. A contagem de 5 s ainda não foi testada na moto.
+- Quando o painel mostra a tela analógica, o vídeo para e todo o resto (navegação, música, chamadas, estado do celular, joystick) continua; a imagem volta em menos de meio segundo quando ele retorna à tela digital.
 - Liga com um toque longo no ícone do REau ("Ligar") ou por um bloco das Configurações rápidas, para ligar em casa, antes do capacete (só com o celular desbloqueado).
 - Opcional: mostra o Android Auto num navegador da rede local, protegido por PIN.
 - Guarda um registro de diagnóstico no armazenamento interno do app (ligado por padrão, com uma chave nos Ajustes), para
@@ -56,7 +58,7 @@ pela rede Wi-Fi do painel.
 
 ## Instalar e atualizar
 
-Instale o APK publicado, `REau-0.4.0.apk` (applicationId `com.reau.app`, nome "REau"). É um app único: o REau reconhece qual tela do Android Auto está aparecendo (mapa, menu, apps) pela própria imagem, com uma rede neural pequena que roda no celular.
+Instale o APK publicado, `REau-0.4.1.apk` (applicationId `com.reau.app`, nome "REau"). É um app único: o REau reconhece qual tela do Android Auto está aparecendo (mapa, menu, apps) pela própria imagem, com uma rede neural pequena que roda no celular.
 
 Vem da antiga REau Lite (pacote `com.reau.app.lite`)? O REau 0.3.0 é um app novo para você: refaça os ajustes e o pareamento com o painel e depois desinstale a Lite antiga. Vem do REau anterior (pacote `com.reau.app`)? É só atualizar por cima: ajustes e pareamento ficam. Duas instalações juntas disputam o único servidor do Android Auto, que aceita uma sessão por vez.
 

@@ -39,6 +39,8 @@ in developer mode. It receives the video, fits the picture to the dash's screen 
 - Speaks Portuguese, English and Spanish: it follows the phone's language, and the settings have a switch.
 - For left-hand traffic, "Driving side" (Automatic, Right-hand or Left-hand) tells the dash which way to turn where Android Auto does not say (not yet tried on the bike); and "Announce as a motorcycle" (on by default) tells Android Auto that REau is a motorcycle's head unit, so the first time it may ask for the phone's permissions again.
 - Adjusts the video quality by the distance to the next maneuver and by speed, at the pace you choose: Original (the factory one, 4 and 2 fps, the default) or REau (6 and 3 fps, smoother). The pace is chosen in Settings > Video profiles > "Video pace". The picture is a fixed 528×304 at 400 kbps at most, with a keyframe every second, and REau never goes above 6 fps: in tests on the bike, above that the dash began to fail.
+- A lock mode of its own (Settings > Locked phone, on by default on the brands that close apps with the screen off): the "Lock the screen" button counts 5 s and puts REau's dark screen in front, which fades at 5 s and goes black at 30 s; you leave it by dragging the circle. The 5 s countdown has not been tried on the bike yet.
+- When the dash shows its analog screen, the video stops and everything else (navigation, music, calls, the phone's status, the joystick) goes on; the picture is back in under half a second when it returns to the digital screen.
 - Starts from a long press on REau's icon ("Turn on") or from a Quick Settings tile, so it can be switched on at home before the helmet (only with the phone unlocked).
 - Optional: shows Android Auto in a browser on the local network, protected by a PIN.
 - Keeps a diagnostic log in the app's internal storage (on by default, with a switch in the settings), to analyze on the
@@ -54,7 +56,7 @@ in developer mode. It receives the video, fits the picture to the dash's screen 
 
 ## Installing and updating
 
-Install the published APK, `REau-0.4.0.apk` (application id `com.reau.app`, name "REau"). It is a single app: REau tells which Android Auto screen is showing (map, menu, apps) from the picture itself, with a small neural network that runs on the phone.
+Install the published APK, `REau-0.4.1.apk` (application id `com.reau.app`, name "REau"). It is a single app: REau tells which Android Auto screen is showing (map, menu, apps) from the picture itself, with a small neural network that runs on the phone.
 
 Coming from the old REau Lite (package `com.reau.app.lite`)? REau 0.3.0 is a new app for you: redo the settings and the pairing with the dash, then uninstall the old Lite. Coming from the earlier REau (package `com.reau.app`)? Just update over it: settings and pairing stay. Two installations together compete for Android Auto's single server, which takes one session at a time.
 
