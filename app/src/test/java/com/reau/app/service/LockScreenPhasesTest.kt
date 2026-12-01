@@ -9,8 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The looks of the lock screen by the time since the screen was lit (0.4.1, the owner's decision of 01/12/2026): as the phone has it for 5 s, faded from then, a touch anywhere
- * lights it again in the 5 s after the fade and only a touch on the track after that, absolute black at 30 s, and every light begins all the times again. Pure, with the clock handed in.
+ * The looks of the lock screen by the time since the screen was lit (0.4.1, the owner's decision of 01/12/2026): as the phone has it for 5 s, the texts and the card faded from then
+ * (the brightness still the phone's own, the thumb and the track in their full colour), a touch anywhere lights it again in the 5 s after the fade and only a touch on the track
+ * after that, absolute black with the brightness at the minimum at 30 s, and every light begins all the times again. Pure, with the clock handed in.
  */
 class LockScreenPhasesTest {
     private val locked = 1_000_000L
@@ -34,20 +35,38 @@ class LockScreenPhasesTest {
         assertEquals(Look.FADED, rule.lookAfter(29_999L))
         assertEquals(Look.BLACK, rule.lookAfter(30_000L))
         assertEquals(Look.BLACK, rule.lookAfter(600_000L))
-        assertEquals(5_000L, rule.msUntilDim(locked))
+        assertEquals(5_000L, rule.msUntilFade(locked))
         assertEquals(30_000L, rule.msUntilBlack(locked))
         assertEquals(25_000L, rule.msUntilBlack(locked + 5_000L))
         assertEquals(0L, rule.msUntilBlack(locked + 31_000L))
     }
 
     @Test
-    fun `the black is a look of the faded screen, which stays dim and faded under it`() {
+    fun `at 5 s the texts fade with the brightness still the phone's own, and the brightness goes to the minimum only at 30 s with the black`() {
         val rule = rule()
-        assertTrue(rule.faded(locked + 5_000L, screenDark = false))
+        assertFalse("4.999 s", rule.faded(locked + 4_999L, screenDark = false))
+        assertTrue("5 s: the texts and the card fade", rule.faded(locked + 5_000L, screenDark = false))
+        assertFalse("5 s: the brightness is not touched", rule.dimmed(locked + 5_000L))
+        assertFalse("10 s", rule.dimmed(locked + 10_000L))
+        assertFalse("29.999 s: faded, and still the phone's own brightness", rule.dimmed(locked + 29_999L))
+        assertTrue(rule.faded(locked + 29_999L, screenDark = false))
         assertFalse("not black yet", rule.black(locked + 29_999L, screenDark = false))
         assertTrue(rule.black(locked + 30_000L, screenDark = false))
-        assertTrue("the brightness is still at the minimum", rule.dimmed(locked + 30_000L))
+        assertTrue("30 s: black, and now the brightness is at the minimum", rule.dimmed(locked + 30_000L))
         assertTrue(rule.faded(locked + 30_000L, screenDark = false))
+        assertEquals("black and the brightness at the minimum come at the same moment", rule.msUntilBlack(locked), ScreenLock.BLACKOUT_AFTER_MS)
+    }
+
+    @Test
+    fun `the thumb and the track are in their full colour, with the window's own brightness, from the lock until the black`() {
+        val screen = java.io.File("src/main/java/com/reau/app/ui/ScreenLockScreen.kt").readText()
+        val track = screen.substringAfter("private fun SlideTrack(").substringBefore("private val THUMB = 56.dp")
+        assertTrue("full ivory, drawn the same in every look", "internal val LockThumb = Marfim\n" in screen && ".background(LockThumb)" in track && ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track)
+        assertFalse("nothing of the track reads the fade", "faded" in track || "LockInkFaded" in track)
+        val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("val lit = mode.litCount")
+        assertEquals("the brightness is lowered in one place only, with the black", 1, Regex("""mode\.dim\(true\)""").findAll(screen).count())
+        assertTrue(effect.indexOf("delay(rule.msUntilBlack(") in 0 until effect.indexOf("mode.dim(true)"))
+        assertTrue("the black layer is the only thing that hides the track", "BlackOut(black && !mode.repairNotice)" in screen)
     }
 
     @Test
@@ -110,7 +129,9 @@ class LockScreenPhasesTest {
     fun `lit out of a pocket or back in front the times begin again`() {
         val rule = rule()
         assertEquals(Look.BLACK, rule.lookAfter(40_000L))
+        assertTrue(rule.dimmed(locked + 40_000L))
         rule.lit(locked + 40_000L)
+        assertFalse("the brightness is the phone's own again", rule.dimmed(locked + 40_000L))
         assertEquals(Look.NORMAL, rule.lookAfter(40_000L))
         assertEquals(Look.NORMAL, rule.lookAfter(44_999L))
         assertEquals(Look.FADED, rule.lookAfter(45_000L))

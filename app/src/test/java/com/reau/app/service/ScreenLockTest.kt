@@ -119,7 +119,8 @@ class ScreenLockTest {
 
     @Test
     fun `a move of the thumb counts as a touch, once a second at most, so a drag longer than five seconds keeps the brightness`() {
-        val rule = ScreenLock.BrightnessRule(dimAfterMs = 5_000L, startMs = 0L)
+        // The brightness goes to the minimum with the black (30 s in the screen); these two tests give the rule 5 s for it, to see the brightness's own mechanics in a short time.
+        val rule = ScreenLock.BrightnessRule(dimAfterMs = 5_000L, startMs = 0L, blackoutAfterMs = 5_000L)
         assertTrue(rule.touch(0L, onTrack = true))
         assertFalse("a move right after the touch changes nothing", rule.move(500L))
         assertTrue("a second after, it counts", rule.move(1_000L))
@@ -137,17 +138,17 @@ class ScreenLockTest {
 
     @Test
     fun `a touch anywhere on the track brings the brightness back and starts the five seconds again, a touch outside it does nothing`() {
-        val rule = ScreenLock.BrightnessRule(dimAfterMs = 5_000L, startMs = 1_000L)
+        val rule = ScreenLock.BrightnessRule(dimAfterMs = 5_000L, startMs = 1_000L, blackoutAfterMs = 5_000L)
         assertFalse("bright at the start", rule.dimmed(1_000L))
-        assertEquals(5_000L, rule.msUntilDim(1_000L))
+        assertEquals(5_000L, rule.msUntilBlack(1_000L))
         assertFalse(rule.dimmed(5_999L))
         assertTrue("dim five seconds after the start", rule.dimmed(6_000L))
-        assertEquals(0L, rule.msUntilDim(9_000L))
+        assertEquals(0L, rule.msUntilBlack(9_000L))
         assertFalse("a touch outside the track says nothing", rule.touch(7_000L, onTrack = false))
         assertTrue("still dim", rule.dimmed(7_000L))
         assertTrue("a touch on the track", rule.touch(8_000L, onTrack = true))
         assertFalse("bright at once, with no drag", rule.dimmed(8_000L))
-        assertEquals(5_000L, rule.msUntilDim(8_000L))
+        assertEquals(5_000L, rule.msUntilBlack(8_000L))
         assertFalse(rule.dimmed(12_999L))
         assertTrue("and down again five seconds after the last touch on the track", rule.dimmed(13_000L))
         assertFalse("a touch elsewhere does not bring it back", rule.touch(14_000L, onTrack = false).also { assertTrue(rule.dimmed(14_000L)) })
@@ -221,10 +222,10 @@ class ScreenLockTest {
     }
 
     @Test
-    fun `the mode says how it began, by the button, by the idle count or by the button's countdown`() {
+    fun `the mode says how it began, by the button or by the idle count`() {
         assertEquals("manual on reason=button", ScreenLock.onLine(ScreenLock.Entry.BUTTON))
         assertEquals("manual on reason=idle", ScreenLock.onLine(ScreenLock.Entry.IDLE))
-        assertEquals(listOf("button", "idle", "countdown"), ScreenLock.Entry.entries.map { it.logName })
+        assertEquals(listOf("button", "idle"), ScreenLock.Entry.entries.map { it.logName })
         val state = ScreenLock.State()
         assertEquals("manual on reason=idle", state.enter(1_000L, ScreenLock.Entry.IDLE))
         assertEquals("manual off reason=swipe after=2s", state.exit(Exit.SWIPE, 3_000L))

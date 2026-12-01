@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * REau's lock screen as an official feature (0.4.1): the brightness (the phone's own at the lock, 1 % after 5 s, the phone's own again each time the screen is lit
- * out of a pocket or touched; black after 30 s: LockScreenPhasesTest has the times), the thumb and the track that are always seen, the short line about the power button, the black screen of the pocket's plan B, what each sensor
+ * REau's lock screen as an official feature (0.4.1): the brightness (the phone's own at the lock and while the texts fade at 5 s, 1 % only with the black at 30 s, the phone's own again
+ * each time the screen is lit out of a pocket or touched: LockScreenPhasesTest has the times), the thumb and the track that are always seen, the short line about the power button, the black screen of the pocket's plan B, what each sensor
  * says of itself in the log, and the words and buttons of the one notice.
  */
 class LockScreenOfficialTest {
@@ -30,32 +30,35 @@ class LockScreenOfficialTest {
     // -- the brightness -------------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `at the lock the brightness is the phone's own, and it is at the minimum 5 seconds later, not one before`() {
+    fun `at the lock the brightness is the phone's own, and it is at the minimum 30 seconds later with the black, not one before`() {
         val locked = 1_000_000L
         val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, locked)
         assertFalse("0 s", rule.dimmed(locked))
-        assertFalse("4 s", rule.dimmed(locked + 4_000))
-        assertFalse("4.999 s", rule.dimmed(locked + 4_999))
-        assertTrue("5 s", rule.dimmed(locked + 5_000))
+        assertFalse("5 s: the texts fade, the brightness does not", rule.dimmed(locked + 5_000))
+        assertFalse("29 s", rule.dimmed(locked + 29_000))
+        assertFalse("29.999 s", rule.dimmed(locked + 29_999))
+        assertTrue("30 s", rule.dimmed(locked + 30_000))
         assertTrue(rule.dimmed(locked + 600_000))
-        assertEquals(5_000L, rule.msUntilDim(locked))
-        assertEquals(1_000L, rule.msUntilDim(locked + 4_000))
-        assertEquals(0L, rule.msUntilDim(locked + 45_000))
+        assertEquals(5_000L, rule.msUntilFade(locked))
+        assertEquals(1_000L, rule.msUntilFade(locked + 4_000))
+        assertEquals(0L, rule.msUntilFade(locked + 45_000))
         assertEquals("the time has a name", 5_000L, ScreenLockMode.DIM_AFTER_MS)
+        assertEquals(30_000L, ScreenLock.BLACKOUT_AFTER_MS)
     }
 
     @Test
-    fun `taken out of the pocket the brightness is the phone's own again and the 5 seconds begin again, each time`() {
+    fun `taken out of the pocket the brightness is the phone's own again and the times begin again, each time`() {
         val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, 0)
         assertTrue(rule.dimmed(100_000))
         rule.lit(100_000)
         assertFalse("at the moment the screen is lit", rule.dimmed(100_000))
-        assertFalse(rule.dimmed(104_999))
-        assertTrue(rule.dimmed(105_000))
+        assertFalse(rule.dimmed(129_999))
+        assertTrue(rule.dimmed(130_000))
         rule.lit(500_000)
-        assertFalse("the second time too", rule.dimmed(504_999))
-        assertTrue(rule.dimmed(505_000))
-        assertEquals(5_000L, rule.msUntilDim(500_000))
+        assertFalse("the second time too", rule.dimmed(529_999))
+        assertTrue(rule.dimmed(530_000))
+        assertEquals(5_000L, rule.msUntilFade(500_000))
+        assertEquals(30_000L, rule.msUntilBlack(500_000))
     }
 
     @Test
@@ -65,8 +68,8 @@ class LockScreenOfficialTest {
         val lit = screen.between("val lit = mode.litCount", "val frontAtStart")
         assertTrue(lit, "LaunchedEffect(lit) {" in lit && "rule.lit(SystemClock.elapsedRealtime())" in lit && "touches++" in lit && "ScreenLockLog.BRIGHT_POCKET" in lit)
         val window = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
-        val order = listOf("mode.dim(false, why)", "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))", "mode.dim(true)").map { window.indexOf(it) }
-        assertTrue("the phone's own brightness first, the minimum after the wait: $order", order.all { it >= 0 } && order == order.sorted())
+        val order = listOf("mode.dim(false, why)", "delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))", "mode.dim(true)").map { window.indexOf(it) }
+        assertTrue("the phone's own brightness first, the minimum after the wait for the black: $order", order.all { it >= 0 } && order == order.sorted())
         assertTrue("the rule counts from the lock, with the named time", "ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime())" in screen)
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("the display on again after the proximity had it off", "if (displayOff) litCount++" in mode.between("if (change.off) {", "proximityEdge.on()?.let(::log)"))
@@ -77,7 +80,7 @@ class LockScreenOfficialTest {
     }
 
     @Test
-    fun `REau back in front with the mode on gives the brightness, the texts and the 30 s back together, like the screen lit out of a pocket`() {
+    fun `REau back in front with the mode on gives the brightness, the texts and the times back together, like the screen lit out of a pocket`() {
         val screen = source("ui/ScreenLockScreen.kt")
         val front = screen.between("val frontAtStart = remember { mode.frontCount }", "DisposableEffect(Unit)")
         assertTrue(front, "LaunchedEffect(front) {" in front && "front > frontAtStart" in front)
@@ -112,14 +115,15 @@ class LockScreenOfficialTest {
 
     @Test
     fun `two small paragraphs say not to use the power button and that the screen will go off, in the four languages, and take nothing away`() {
-        assertEquals("Não use o botão de bloqueio do celular.", string("values-pt", "lock_hint_power"))
-        assertEquals("Guarde no bolso que a tela apagará.", string("values-pt", "lock_hint_pocket"))
-        assertEquals("Do not use the phone’s lock button.", string("values", "lock_hint_power"))
-        assertEquals("Put it in your pocket and the screen will go off.", string("values", "lock_hint_pocket"))
-        assertEquals("No uses el botón de bloqueo del celular.", string("values-es", "lock_hint_power"))
-        assertEquals("Guárdalo en el bolsillo y la pantalla se apagará.", string("values-es", "lock_hint_pocket"))
+        assertEquals("Não use o botão de bloqueio do celular", string("values-pt", "lock_hint_power"))
+        assertEquals("Guarde no bolso que a tela apagará", string("values-pt", "lock_hint_pocket"))
+        assertEquals("Do not use the phone’s lock button", string("values", "lock_hint_power"))
+        assertEquals("Put it in your pocket and the screen will go off", string("values", "lock_hint_pocket"))
+        assertEquals("No uses el botón de bloqueo del celular", string("values-es", "lock_hint_power"))
+        assertEquals("Guárdalo en el bolsillo y la pantalla se apagará", string("values-es", "lock_hint_pocket"))
         for (key in listOf("lock_hint_power", "lock_hint_pocket")) {
             assertTrue(key, string("values-hi", key).let { it.isNotBlank() && it.length <= 60 && it != string("values", key) })
+            assertFalse("no full stop at the end (the owner's decision of 01/12/2026), in any of the four languages", listOf("values", "values-pt", "values-es", "values-hi").any { string(it, key).trimEnd().let { text -> text.endsWith(".") || text.endsWith("।") } })
             assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi").any { "\\n" in string(it, key) })
         }
         val screen = source("ui/ScreenLockScreen.kt")
@@ -347,14 +351,14 @@ class LockScreenOfficialTest {
     // -- the fade and the black of 0.4.1 -----------------------------------------------------------------------------------------------------
 
     @Test
-    fun `the screen fades at 5 s, goes black at 30 s with a layer that takes no touch, and the track is not faded by the ink`() {
+    fun `the texts fade at 5 s, the screen goes black at 30 s with the brightness at the minimum and a layer that takes no touch, and the track is not faded by the ink`() {
         val screen = source("ui/ScreenLockScreen.kt")
         val effect = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
         val order = listOf(
-            "mode.blackout(false, why)", "mode.dim(false, why)", "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))", "mode.dim(true)",
-            "delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))", "if (rule.black(SystemClock.elapsedRealtime(), mode.screenDark())) {", "mode.blackout(true)",
+            "mode.blackout(false, why)", "mode.dim(false, why)", "delay(rule.msUntilFade(SystemClock.elapsedRealtime()))", "faded = true",
+            "delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))", "if (rule.black(SystemClock.elapsedRealtime(), mode.screenDark())) {", "mode.dim(true)", "mode.blackout(true)",
         ).map { effect.indexOf(it) }
-        assertTrue("the light, the fade, then the black: $order", order.all { it >= 0 } && order == order.sorted())
+        assertTrue("the light, the fade of the texts, then the black with the brightness: $order", order.all { it >= 0 } && order == order.sorted())
         assertTrue("the ink and the black go back with each touch", "faded = false\n        black = false" in effect)
         // The black is a layer over the content, an `if` and not an early return, and it has no touch handling: the track under it still answers.
         val layer = screen.between("private fun BlackOut(on: Boolean) {", "\n}\n")

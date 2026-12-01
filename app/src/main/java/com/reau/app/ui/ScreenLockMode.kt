@@ -158,7 +158,7 @@ internal class ScreenLockMode(
     /** Told after the mode goes in or out (the idle count follows it). */
     var onChange: (() -> Unit)? = null
 
-    /** In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]), the idle count running out ([ScreenLock.Entry.IDLE]) or the button's countdown ([ScreenLock.Entry.COUNTDOWN]). */
+    /** In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]) or the idle count running out ([ScreenLock.Entry.IDLE]). */
     fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
@@ -376,7 +376,7 @@ internal class ScreenLockMode(
                     displayOff = true
                     lookAtTheDisplay()
                 } else {
-                    // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the 5 s to the minimum begin again.
+                    // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the times (5 s to the fade, 30 s to the black) begin again.
                     if (displayOff) litCount++
                     displayOff = false
                     main.removeCallbacks(offCheck)
@@ -423,11 +423,11 @@ internal class ScreenLockMode(
 
     companion object {
         /**
-         * How long the lock screen stays at the phone's own brightness and with its texts at their normal look before the window's goes to the minimum, 1 %, and the texts
-         * fade (0.4.1; the owner's decision of 01/12/2026, which took the 30 s of 28 to 30/11 back to 5 s): 5 s from the lock, and 5 s again each time the screen is lit (out of a
-         * pocket, back in front, a touch on the track, a touch anywhere in the 5 s after the fade). The black screen comes [ScreenLock.BLACKOUT_AFTER_MS] (30 s) after the light, and a
-         * touch anywhere lights the screen again only for [ScreenLock.FREE_TOUCH_MS] (5 s) after the fade ([ScreenLock.BrightnessRule]). Not in a pocket ([screenDark]): there the
-         * sensors decide.
+         * How long the lock screen stays with its texts at their normal look before they fade (0.4.1; the owner's decision of 01/12/2026, which took the 30 s of 28 to 30/11 back
+         * to 5 s): 5 s from the lock, and 5 s again each time the screen is lit (out of a pocket, back in front, a touch on the track, a touch anywhere in the 5 s after the fade).
+         * The window's brightness does NOT fall then: it stays the phone's own until the black screen, [ScreenLock.BLACKOUT_AFTER_MS] (30 s) after the light, when it goes to the
+         * minimum, 1 %. A touch anywhere lights the screen again only for [ScreenLock.FREE_TOUCH_MS] (5 s) after the fade ([ScreenLock.BrightnessRule]). Not in a pocket
+         * ([screenDark]): there the sensors decide.
          */
         const val DIM_AFTER_MS = 5_000L
 

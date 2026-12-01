@@ -988,8 +988,8 @@
     <string name="lock_mode_title">REau लॉक मोड</string>
     <string name="lock_mode_sub">कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन गिर जाता है। यह मोड फ़ोन को अनलॉक किए बिना स्क्रीन चालू रखता है। बैटरी ज़्यादा लग सकती है</string>
     <string name="lock_mode_info">कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन गिर जाता है; यह मोड स्क्रीन को चालू रखता है ताकि ऐसा न हो। चालू होने पर, मुख्य स्क्रीन पर “स्क्रीन लॉक करें” बटन दिखता है (डैश तैयार होने पर) और, REau सामने होने पर, स्क्रीन बंद होने की जगह REau के लॉक में जाती है, बिना PIN माँगे; अगर फिर भी बंद हो जाए (पावर बटन), तो REau उसे लॉक स्क्रीन के ऊपर फिर जलाता है, और जेब में स्क्रीन फ़ोन लॉक किए बिना बंद या काली हो जाती है। बैटरी ज़्यादा लग सकती है और यह सिर्फ़ प्रोजेक्शन चालू रहने पर काम करता है।</string>
-    <string name="lock_hint_power">फ़ोन का लॉक बटन इस्तेमाल न करें।</string>
-    <string name="lock_hint_pocket">इसे जेब में रखें, स्क्रीन बंद हो जाएगी।</string>
+    <string name="lock_hint_power">फ़ोन का लॉक बटन इस्तेमाल न करें</string>
+    <string name="lock_hint_pocket">इसे जेब में रखें, स्क्रीन बंद हो जाएगी</string>
     <string name="lock_notice_title">REau लॉक मोड</string>
     <string name="lock_notice_suggest_title">REau लॉक मोड चालू करें</string>
     <string name="lock_notice_auto_title">REau लॉक मोड चालू कर दिया गया</string>
@@ -1010,8 +1010,6 @@
     <string name="screen_keep_lock_swipe">अनलॉक करने के लिए टैप करें</string>
     <string name="screen_keep_lock_pause">इस सफ़र में स्क्रीन बंद करें</string>
     <string name="action_lock_screen">स्क्रीन लॉक करें</string>
-    <string name="action_lock_countdown">%1$d में लॉक हो रहा है</string>
-    <string name="action_lock_countdown_cd">%1$d सेकंड में स्क्रीन लॉक हो रही है। रद्द करने के लिए बटन के बाहर कहीं भी छुएँ; अभी लॉक करने के लिए बटन छुएँ।</string>
     <string name="lock_projecting">डैश पर प्रोजेक्शन हो रहा है</string>
     <string name="lock_reconnecting">डैश से फिर जुड़ रहा है</string>
     <string name="lock_stop_first">अनलॉक करने से पहले बाइक रोकें</string>

@@ -78,7 +78,7 @@ class ScreenLockIsWiredTest {
         val main = source("MainActivity.kt")
         assertTrue("lockMode.stopped()" in main.substringAfter("override fun onStop()"))
         assertTrue("lockMode.attach()" in main.substringAfter("override fun onPostCreate"))
-        assertTrue("onLockScreen = { idleWatch.lockTapped(); lockMode.enter() }" in main)
+        assertTrue("onLockScreen = { lockMode.enter() }" in main)
     }
 
     @Test
@@ -95,7 +95,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the drag let go short says how far it got, then the thumb goes back", gesture.indexOf("if (onThumb && farthest > 0f) onAbort(farthest)") in 0 until gesture.indexOf("dragPx = 0f"))
         assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom)," in screen)
         for (animated in listOf("animate", "InfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) assertFalse(animated, animated in code("ui/ScreenLockScreen.kt"))
-        assertTrue("the brightness goes to the minimum after 5 s (it was 30 s from 28 to 30/11) and comes back", "DIM_AFTER_MS = 5_000L" in mode && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
+        assertTrue("the texts fade after 5 s and the brightness goes to the minimum with the black, 30 s after the light, and comes back", "DIM_AFTER_MS = 5_000L" in mode && "BLACKOUT_AFTER_MS = 30_000L" in source("service/ScreenLock.kt") && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
         for (text in listOf("R.string.lock_projecting", "R.string.lock_stop_first", "R.string.lock_slide", "R.string.lock_card_panel", "R.string.lock_card_projection", "R.string.lock_card_battery")) {
             assertTrue(text, text in screen)
         }
@@ -110,7 +110,9 @@ class ScreenLockIsWiredTest {
         assertTrue("two lines at most, and a size that goes down until it fits", "maxLines = ScreenLock.HINT_LINES" in hint && "if (it.hasVisualOverflow) size = ScreenLock.smallerHint(size)" in hint)
         assertTrue("both paragraphs are drawn by it, in the same ink", "LockHintText(stringResource(R.string.lock_hint_power), ink.detail)" in screen && "LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")" in screen)
         val effect = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
-        assertTrue("the texts are normal first, then fade with the brightness, and only when the screen is not dark in a pocket", effect.contains("faded = false") && effect.contains("if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) {") && effect.contains("faded = true\n            mode.dim(true)"))
+        assertTrue("the texts are normal first, then fade (5 s) and only when the screen is not dark in a pocket", effect.contains("faded = false") && effect.contains("if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) faded = true"))
+        assertFalse("the fade does not touch the brightness: it goes to the minimum only with the black", "faded = true\n            mode.dim(true)" in effect || effect.substringBefore("delay(rule.msUntilBlack(").contains("mode.dim(true)"))
+        assertTrue("the minimum brightness goes with the black (30 s)", effect.substringAfter("delay(rule.msUntilBlack(").contains("black = true\n            mode.dim(true)\n            mode.blackout(true)"))
         assertTrue("the ink follows it", "val ink = if (faded) LockInkFaded else LockInkNormal" in screen)
         assertTrue("the Android parts of the dark screen", "fun screenDark(): Boolean = pocketDark || displayOff" in code("ui/ScreenLockMode.kt"))
     }
@@ -138,9 +140,9 @@ class ScreenLockIsWiredTest {
     @Test
     fun `the button is under the bridge card only with the projection on, gold like Ligar and with the same component, and the wallpaper stays for the stopped projection`() {
         val buttons = source("ui/MainModeButtons.kt").substringAfter("internal fun ColumnScope.ModeButtons(")
-        assertTrue(buttons, "if (ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)) LockScreenButton(extras)" in buttons)
-        assertTrue(buttons, "GoldBigButton(\n            R.drawable.ic_ms_lock, label, extras.onLockScreen," in buttons)
-        assertTrue(buttons, "Modifier.fillMaxSize().testTag(\"lock_screen\")" in buttons && "Modifier.fillMaxWidth().height(56.dp).onGloballyPositioned" in buttons && "stringResource(R.string.action_lock_screen)" in buttons)
+        assertTrue(buttons, "if (ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)) {" in buttons)
+        assertTrue(buttons, "GoldBigButton(\n            R.drawable.ic_ms_lock, stringResource(R.string.action_lock_screen), extras.onLockScreen," in buttons)
+        assertTrue(buttons, "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")" in buttons)
         assertTrue("a size smaller than Ligar's: 56 dp, 18 sp, a 26 dp icon", "iconSize = 26.dp, textSize = 18.sp" in buttons)
         assertTrue("the wallpaper only while stopped", "if (p.phase == Phase.STOPPED && !p.stopping) {" in buttons.substringBefore("ScreenLock.buttonShown") && "extras.onCard" in buttons)
         assertFalse("not a second gold one: the outlined stop is Desligar", "PrimaryPowerButton" in buttons)
@@ -177,7 +179,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the device look feeds the percent", "batteryPct = it.batteryPct" in source("service/DeviceStateReader.kt"))
         assertTrue("the thumb's touch alone", "if (rule.touch(SystemClock.elapsedRealtime(), onTrack = true)) touches++" in screen && "onTouch()" in screen)
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("DisposableEffect")
-        assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
+        assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilFade(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).
         // 30/11/2026: and REau back in front with the mode on (the fourth).
         // 01/12/2026: and a touch anywhere in the 5 s after the fade (the fifth, in the screen's swallowing handler, which is not the function of that name below).

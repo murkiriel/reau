@@ -106,7 +106,7 @@ class ScreenKeepIsWiredTest {
         assertTrue("lockOver.resumed()" in main.substringAfter("private fun resume()").substringBefore("resumedAtMs"))
         assertTrue("lockOver.paused()" in main.substringAfter("override fun onPause()").substringBefore("super.onPause()"))
         assertFalse("onCreate has no branch of it", "LockOverScreen" in main)
-        assertTrue("the button's lock is the other one (ScreenLockMode)", "onLockScreen = { idleWatch.lockTapped(); lockMode.enter() }" in main)
+        assertTrue("the button's lock is the other one (ScreenLockMode)", "onLockScreen = { lockMode.enter() }" in main)
     }
 
     @Test

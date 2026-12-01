@@ -1043,8 +1043,8 @@
     <string name="lock_mode_title">REau lock mode</string>
     <string name="lock_mode_sub">Some phone brands close REau when the screen is off, and the projection drops. This mode keeps the screen on without unlocking the phone. May use more battery</string>
     <string name="lock_mode_info">Some phone brands close REau when the screen goes off, and the projection drops; this mode keeps the screen on so that does not happen. On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off, with no PIN asked; if it goes off anyway (power button), REau lights it again over the lock screen; in a pocket the screen goes off or black without locking the phone. It may use more battery and only works with the projection on.</string>
-    <string name="lock_hint_power">Do not use the phone’s lock button.</string>
-    <string name="lock_hint_pocket">Put it in your pocket and the screen will go off.</string>
+    <string name="lock_hint_power">Do not use the phone’s lock button</string>
+    <string name="lock_hint_pocket">Put it in your pocket and the screen will go off</string>
     <string name="lock_notice_title">REau lock mode</string>
     <string name="lock_notice_suggest_title">Turn REau lock mode on</string>
     <string name="lock_notice_auto_title">REau lock mode was turned on</string>
@@ -1065,8 +1065,6 @@
     <string name="screen_keep_lock_pause">Turn the screen off for this ride</string>
     <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
     <string name="action_lock_screen">Lock the screen</string>
-    <string name="action_lock_countdown">Locking in %1$d</string>
-    <string name="action_lock_countdown_cd">Locking the screen in %1$d s. Touch anywhere outside the button to cancel; touch the button to lock now.</string>
     <string name="lock_projecting">Projecting to the dash</string>
     <string name="lock_reconnecting">Reconnecting to the dash</string>
     <string name="lock_stop_first">Stop the bike before unlocking</string>

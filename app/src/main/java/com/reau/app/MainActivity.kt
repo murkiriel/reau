@@ -304,7 +304,6 @@ class MainActivity : ComponentActivity() {
             androidx.compose.runtime.CompositionLocalProvider(
                 com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
                 com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
-                com.reau.app.ui.LocalLockCountdown provides idleWatch.countdownUi,
             ) {
             // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
             FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
@@ -490,7 +489,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
-        onLockScreen = { idleWatch.lockTapped(); lockMode.enter() },
+        onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
     )
 
@@ -678,17 +677,6 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         lockMode.focusChanged(hasFocus)
-    }
-
-    // Where a finger went down is told to the idle watch for the onUserInteraction inside the same dispatch: a touch on the countdown's button does not cancel the countdown.
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
-        val down = ev.actionMasked == android.view.MotionEvent.ACTION_DOWN
-        if (down) idleWatch.downAt(ev.x, ev.y)
-        try {
-            return super.dispatchTouchEvent(ev)
-        } finally {
-            if (down) idleWatch.clearDown()
-        }
     }
 
     // Any touch of the rider on the window restarts the idle count.

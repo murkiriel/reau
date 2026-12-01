@@ -112,7 +112,7 @@ class LockScreenComposeTest {
     }
 
     /**
-     * The hint (since 0.4.1 two paragraphs, "Não use o botão de bloqueio do celular." and "Guarde no bolso que a tela apagará.", each its own text) on the phone of the owner's print, 1080 by 2400 at 420 dpi, was drawn in one line wider than the screen and
+     * The hint (since 0.4.1 two paragraphs, "Não use o botão de bloqueio do celular" and "Guarde no bolso que a tela apagará", each its own text) on the phone of the owner's print, 1080 by 2400 at 420 dpi, was drawn in one line wider than the screen and
      * came out cut off on both sides. It is composed here in the width of the card's column (the screen's, less 32 dp each side) on such a screen, in each language and with the
      * system's text size at 1, 1.3 and 2: always whole, in two lines at most, inside the screen's limits, with no clipped line.
      */
