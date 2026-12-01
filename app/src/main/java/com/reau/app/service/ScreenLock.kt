@@ -177,6 +177,37 @@ internal object ScreenLock {
         fun msUntilBlack(nowMs: Long): Long = (blackoutAfterMs - (nowMs - brightSince)).coerceAtLeast(0L)
     }
 
+    /**
+     * Where the track and the thumb sit on the screen, against burn-in of the OLED (0.4.1, the owner's decision of 01/12/2026): [SLOTS] heights one above the other at the bottom, none
+     * over another, the first the lowest (where it always was). Each time the screen is lit ([lit]: the lock going in, the black of the 30 s or of the 5 s left by a touch, the phone out of a
+     * pocket, REau back in front) it takes the next one, 0, 1, 2, 0 ...; with the screen lit it never moves. The first light of a rotation gives slot 0.
+     */
+    class TrackRotation {
+        /** The slot the track is in now, 0 (the lowest) to [SLOTS] - 1; it is the last one before the first light, so that the first light gives 0. */
+        var slot: Int = SLOTS - 1
+            private set
+
+        /** The screen was lit: the next slot, which is returned. */
+        fun lit(): Int {
+            slot = (slot + 1) % SLOTS
+            return slot
+        }
+
+        companion object {
+            const val SLOTS = 3
+
+            /** The track's height in dp (the 56 dp thumb and 4 dp of padding on each side) and the space between two slots. */
+            const val HEIGHT_DP = 64f
+            const val GAP_DP = 8f
+
+            /** How far above the lowest slot the [slot] sits, in dp: one height and one gap for each slot below it. */
+            fun riseDp(slot: Int): Float = slot * (HEIGHT_DP + GAP_DP)
+
+            /** The height of the strip the [SLOTS] slots take together, in dp, the gaps between them included (the room the texts leave at the bottom, over the bottom margin). */
+            fun stripDp(): Float = SLOTS * HEIGHT_DP + (SLOTS - 1) * GAP_DP
+        }
+    }
+
     /** The lock screen's hint ("Não use o botão de bloqueio..."): its size, the size it never goes under, the step of each shrink and the most lines it takes. */
     const val HINT_SP = 12f
     const val HINT_MIN_SP = 8f

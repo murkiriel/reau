@@ -93,7 +93,7 @@ class ScreenLockIsWiredTest {
         val gesture = screen.between("if (onThumb && ScreenLock.unlocked(ScreenLock.progress(dragPx, travel))) {", "contentAlignment = Alignment.Center")
         assertTrue("past 90 percent leaves, else back to the start", "onDone(SystemClock.elapsedRealtime() - downAtMs)\n                        onUnlock()\n                    } else {" in gesture)
         assertTrue("the drag let go short says how far it got, then the thumb goes back", gesture.indexOf("if (onThumb && farthest > 0f) onAbort(farthest)") in 0 until gesture.indexOf("dragPx = 0f"))
-        assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom)," in screen)
+        assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "TrackArea(\n                    mode.trackSlot," in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp)," in screen)
         for (animated in listOf("animate", "InfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) assertFalse(animated, animated in code("ui/ScreenLockScreen.kt"))
         assertTrue("the texts fade after 5 s and the brightness goes to the minimum with the black, 30 s after the light, and comes back", "DIM_AFTER_MS = 5_000L" in mode && "BLACKOUT_AFTER_MS = 30_000L" in source("service/ScreenLock.kt") && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
         for (text in listOf("R.string.lock_projecting", "R.string.lock_stop_first", "R.string.lock_slide", "R.string.lock_card_panel", "R.string.lock_card_projection", "R.string.lock_card_battery")) {
@@ -132,7 +132,7 @@ class ScreenLockIsWiredTest {
     fun `the track is kept out of the gesture navigation's edges and its drag is excluded from the system's gestures`() {
         val screen = source("ui/ScreenLockScreen.kt")
         assertTrue("the whole track is excluded from the system gestures", ".systemGestureExclusion()" in screen.substringAfter("private fun SlideTrack("))
-        assertTrue("a margin of 32 dp from each side", "private val TRACK_MARGIN = 32.dp" in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom)" in screen)
+        assertTrue("a margin of 32 dp from each side", "private val TRACK_MARGIN = 32.dp" in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp)" in screen)
         assertTrue("up from the bottom edge: at least 72 dp, or the gesture inset plus 24 dp", "private val TRACK_BOTTOM_MIN = 72.dp" in screen &&
             "maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)" in screen)
     }
@@ -176,7 +176,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the projection and when it began", "ProjectionService.projection.collectAsStateWithLifecycle()" in screen && "ProjectionService.startedAt.collectAsStateWithLifecycle()" in screen)
         assertTrue("the battery of the last device look", "PhoneNow.batteryPctNow()" in screen && "PhoneNow.batteryTempNow()" in screen)
         assertTrue("the device look feeds the percent", "batteryPct = it.batteryPct" in source("service/DeviceStateReader.kt"))
-        assertTrue("the thumb's touch alone", "rule.touch(SystemClock.elapsedRealtime())\n                        touches++" in screen && "onTouch()" in screen)
+        assertTrue("the thumb's touch alone", "rule.touch(SystemClock.elapsedRealtime())" in screen && "mode.trackLitIfDark(faded, why)\n                        touches++" in screen && "onTouch()" in screen)
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("DisposableEffect")
         assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilFade(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).
@@ -184,7 +184,7 @@ class ScreenLockIsWiredTest {
         // 01/12/2026: and a touch anywhere in the 5 s after the fade (the fifth, in the screen's swallowing handler, which is not the function of that name below).
         // 01/12/2026: and the repair notice going up or out (the sixth).
         assertEquals("the thumb's touch, its moves, the screen lit out of a pocket, REau back in front, the free touch and the repair notice", 6, Regex("""touches\+\+""").findAll(screen).count())
-        assertTrue("the free touch only when the rule says so", "if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {\n                    why = ScreenLockLog.BRIGHT_FREE\n                    touches++" in screen)
+        assertTrue("the free touch only when the rule says so", "if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {\n                    why = ScreenLockLog.BRIGHT_FREE\n                    mode.trackLit(why)\n                    touches++" in screen)
         assertFalse("a touch outside the track is no touch for the brightness", "touches++" in screen.substringAfter("private fun Modifier.swallowTouches("))
     }
 

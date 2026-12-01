@@ -55,6 +55,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -175,6 +176,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
         if (lit > litAtStart) {
             why = ScreenLockLog.BRIGHT_POCKET
             rule.lit(SystemClock.elapsedRealtime())
+            mode.trackLit(why)
             touches++
         }
     }
@@ -185,6 +187,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
         if (front > frontAtStart) {
             why = ScreenLockLog.BRIGHT_FRONT
             rule.lit(SystemClock.elapsedRealtime())
+            mode.trackLit(why)
             touches++
         }
     }
@@ -210,27 +213,28 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                 // The 5 s after the screen has gone dark: a touch anywhere lights the screen again (the track's own touch, which this sees after it, has lit it already and finds nothing to do).
                 if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {
                     why = ScreenLockLog.BRIGHT_FREE
+                    mode.trackLit(why)
                     touches++
                 }
             },
             color = LockBlack,
         ) {
             Column(
-                Modifier.fillMaxSize().padding(top = 40.dp),
+                Modifier.fillMaxSize().padding(top = lockTop()),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // Whole, or nothing but the track under it (a spacer takes the room, so the track stays where it was): branches of `if`s, never an early return out of the content.
                 if (onlyTrack) Spacer(Modifier.weight(1f))
                 if (!onlyTrack) LockTexts(mode, ink)
-                // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
-                val bottom = maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)
-                SlideTrack(
-                    Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom),
+                TrackArea(
+                    mode.trackSlot,
                     onTouch = {
                         why = ScreenLockLog.BRIGHT_TOUCH
                         mode.slideTouched()
                         rule.touch(SystemClock.elapsedRealtime())
+                        // Only a touch that lights a dark screen moves the track: with the screen lit it stays under the finger.
+                        mode.trackLitIfDark(faded, why)
                         touches++
                     },
                     // A drag that lasts more than 5 s is made in the normal brightness: every move of the thumb counts as a touch (refreshed once a second at most).
@@ -269,7 +273,7 @@ private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {
     LockHeader(mode, ink)
     Column(
         Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(if (isTight()) 6.dp else 16.dp),
     ) {
         LockCard(ink)
         Text(
@@ -277,6 +281,45 @@ private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {
             textAlign = TextAlign.Center,
         )
         LockHint(ink)
+    }
+}
+
+/**
+ * Whether the system's font is large enough (scale over [TIGHT_FONT_SCALE]) for the screen to give up its spaces: the track now takes three heights at the bottom and the texts, which never
+ * shrink, have to fit above them on a 1080 by 2400 phone with the font at 1.3 and 2. The top margin, the gaps of the texts and the blank line before the paragraphs are what gives.
+ */
+@Composable
+private fun isTight(): Boolean = LocalDensity.current.fontScale > TIGHT_FONT_SCALE
+
+/** The margin above the screen's first row: 40 dp, 12 with a large font ([isTight]). */
+@Composable
+private fun lockTop(): Dp = if (isTight()) 12.dp else 40.dp
+
+/**
+ * The track's area: the strip [ScreenLock.TrackRotation.SLOTS] heights tall at the bottom of the screen, where the track and the thumb take the one [slot] says (the lowest is slot 0, the
+ * place they always had), the others empty. The area is always the whole strip, so the texts above never move with the track; the heights are one over the other with [TRACK_GAP] between
+ * them, none over another. Against burn-in of the OLED: each light of the screen gives the next slot ([ScreenLockMode.trackLit]).
+ */
+@Composable
+@Suppress("LongParameterList") // the slot, the track's four callbacks and its unlock
+private fun TrackArea(
+    slot: Int,
+    onTouch: () -> Unit,
+    onMove: () -> Unit,
+    onAbort: (Float) -> Unit,
+    onDone: (Long) -> Unit,
+    onUnlock: () -> Unit,
+) {
+    // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
+    val bottom = maxOf(TRACK_BOTTOM_MIN, WindowInsets.systemGestures.asPaddingValues().calculateBottomPadding() + 24.dp)
+    Box(
+        Modifier.fillMaxWidth().height(bottom + ScreenLock.TrackRotation.stripDp().dp).testTag("lock_track_area"),
+        contentAlignment = Alignment.BottomCenter,
+    ) {
+        SlideTrack(
+            Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp),
+            onTouch, onMove, onAbort, onDone, onUnlock,
+        )
     }
 }
 
@@ -325,7 +368,8 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
  */
 @Composable
 private fun LockHint(ink: LockInk) {
-    val blankLine = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+    // The blank line of the text above is one line; a large system font gives it up (see [isTight]).
+    val blankLine = if (isTight()) 0.dp else with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
     Column(Modifier.padding(top = blankLine), verticalArrangement = Arrangement.spacedBy(HINT_PARAGRAPHS_GAP)) {
         LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
         LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = "lock_hint_pocket")
@@ -364,7 +408,10 @@ private fun LockHeader(mode: ScreenLockMode, ink: LockInk) {
             delay(CLOCK_MS)
         }
     }
-    Column(Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(
+        Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (isTight()) 4.dp else 10.dp),
+    ) {
         Text(
             brandTitle(stringResource(R.string.app_name), ink.brand),
             style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = ink.clock,
@@ -537,6 +584,9 @@ private fun SlideTrack(
 }
 
 private val THUMB = 56.dp
+
+/** The font scale over which the screen gives up its spaces ([isTight]). */
+private const val TIGHT_FONT_SCALE = 1.3f
 
 /** The track's margin from each side of the screen, and the least its bottom padding is: out of the gesture navigation's edges. */
 private val TRACK_MARGIN = 32.dp

@@ -27,6 +27,9 @@ internal object ScreenLockLog {
     /** The notice of the guided repair of Android Auto went up (or out) with the mode on: the screen is lit at once, with the phone's own brightness (0.4.1, 01/12/2026). */
     const val BRIGHT_NOTICE = "repair-notice"
 
+    /** The line of the track taking a new slot when the screen is lit: `track=2 reason=touch` (the slot counted from 1, the lowest). Numbers and a word only. */
+    fun trackLine(slot: Int, reason: String) = "track=${slot + 1} reason=$reason"
+
     /** Why the screen went black (0.4.1): [ScreenLock.BLACKOUT_AFTER_MS] after the light with nothing lighting it. */
     const val BLACK_IDLE = "idle"
 

@@ -4639,7 +4639,7 @@ MUTATIONS = [
     ("ScreenLockScreen: o cartão ganha fundo preenchido", MAIN + "ui/ScreenLockScreen.kt",
      "Column(Modifier.fillMaxWidth().border(1.dp, ink.outline, RoundedCornerShape(20.dp))", "Column(Modifier.fillMaxWidth().background(Marfim).border(1.dp, ink.outline, RoundedCornerShape(20.dp))", ["ScreenLockIsWiredTest"]),
     ("ScreenLockScreen: o toque no trilho não traz o brilho de volta", MAIN + "ui/ScreenLockScreen.kt",
-     "                        rule.touch(SystemClock.elapsedRealtime())\n                        touches++\n", "                        touches++\n", ["ScreenLockIsWiredTest"]),
+     "                        rule.touch(SystemClock.elapsedRealtime())\n", "", ["ScreenLockIsWiredTest"]),
     ("MainModeButtons: o Bloquear a tela fica do tamanho do Ligar (72 dp)", MAIN + "ui/MainModeButtons.kt",
      "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")", "Modifier.fillMaxWidth().height(72.dp).testTag(\"lock_screen\")", ["ScreenLockIsWiredTest"]),
     ("ScreenLock: o botão aparece com o painel ainda conectando", MAIN + "service/ScreenLock.kt",
@@ -7081,7 +7081,7 @@ MUTATIONS += [
     ("etapa4/L38 Brilho: a tela que acende fora do bolso não avisa a tela de bloqueio", MAIN + "ui/ScreenLockMode.kt",
      "                    if (displayOff) litCount++\n", "", ["LockScreenOfficialTest"]),
     ("etapa4/L39 Brilho: a tela de bloqueio não devolve o brilho quando a tela acende", MAIN + "ui/ScreenLockScreen.kt",
-     "            why = ScreenLockLog.BRIGHT_POCKET\n            rule.lit(SystemClock.elapsedRealtime())\n            touches++\n", "            why = ScreenLockLog.BRIGHT_POCKET\n", ["LockScreenOfficialTest"]),
+     "            why = ScreenLockLog.BRIGHT_POCKET\n            rule.lit(SystemClock.elapsedRealtime())\n            mode.trackLit(why)\n            touches++\n", "            why = ScreenLockLog.BRIGHT_POCKET\n", ["LockScreenOfficialTest"]),
     ("etapa4/L40 Faixa: o círculo volta à cor dos rótulos", MAIN + "ui/ScreenLockScreen.kt",
      ".background(LockThumb).testTag", ".background(LockInkNormal.label).testTag", ["LockScreenOfficialTest"]),
     ("etapa4/L41 Faixa: o contorno da faixa volta a 15 por cento", MAIN + "ui/ScreenLockScreen.kt",
@@ -7762,8 +7762,8 @@ MUTATIONS += [
     ("revisao/P5a Tela de bloqueio: a volta à frente não conta",
      UI + "ScreenLockMode.kt", "        if (active) frontCount++\n", "", ["LockScreenOfficialTest"]),
     ("revisao/P5b Tela de bloqueio: a volta à frente não reinicia o esmaecimento",
-     UI + "ScreenLockScreen.kt", "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n            touches++\n",
-     "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n", ["LockScreenOfficialTest"]),
+     UI + "ScreenLockScreen.kt", "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n            mode.trackLit(why)\n            touches++\n",
+     "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n            mode.trackLit(why)\n", ["LockScreenOfficialTest"]),
     ("revisao/P5c Tela de bloqueio: a volta à frente não recomeça os 30 s",
      UI + "ScreenLockScreen.kt", "            why = ScreenLockLog.BRIGHT_FRONT\n            rule.lit(SystemClock.elapsedRealtime())\n",
      "            why = ScreenLockLog.BRIGHT_FRONT\n", ["LockScreenOfficialTest"]),
@@ -8197,9 +8197,20 @@ MUTATIONS += [
     ("Tela de bloqueio: aos 5 s a trilha sobe para o topo (o espaço que a segura embaixo some)", MAIN + "ui/ScreenLockScreen.kt",
      "                if (onlyTrack) Spacer(Modifier.weight(1f))\n", "", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: a trilha e o polegar somem aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
-     "                SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN", "                if (!onlyTrack) SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN", ["LockScreenPhasesTest"]),
+     "                TrackArea(\n                    mode.trackSlot,\n", "                if (!onlyTrack) TrackArea(\n                    mode.trackSlot,\n", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: com o aviso do conserto no ar a tela fica só com a trilha aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
      "val onlyTrack = faded && !mode.repairNotice\n", "val onlyTrack = faded\n", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (6ª decisão do dia): a trilha tem três alturas embaixo, uma acima da outra, e cada vez que a tela acende ela usa a próxima (contra marca na tela OLED).
+MUTATIONS += [
+    ("Trilha: a faixa não avança quando a tela acende", MAIN + "service/ScreenLock.kt",
+     "            slot = (slot + 1) % SLOTS\n", "            slot = slot % SLOTS\n", ["LockScreenPhasesTest"]),
+    ("Trilha: a faixa 3 fica na mesma altura da 2 (duas faixas iguais)", MAIN + "service/ScreenLock.kt",
+     "fun riseDp(slot: Int): Float = slot * (HEIGHT_DP + GAP_DP)", "fun riseDp(slot: Int): Float = minOf(slot, 1) * (HEIGHT_DP + GAP_DP)", ["LockScreenPhasesTest"]),
+    ("Trilha: um toque com a tela acesa também muda a faixa", MAIN + "ui/ScreenLockScreen.kt",
+     "mode.trackLitIfDark(faded, why)", "mode.trackLit(why)", ["LockScreenPhasesTest", "ScreenLockIsWiredTest"]),
 ]
 
 

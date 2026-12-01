@@ -96,10 +96,36 @@ internal class ScreenLockMode(
         pocketChanged(pocket.notice(up, SystemClock.elapsedRealtime()))
     }
 
+    /** For the screen's own test: the track in a given slot, with no light. Main thread. */
+    @androidx.annotation.VisibleForTesting
+    internal fun testOnlyTrackSlot(slot: Int) {
+        trackSlot = slot
+    }
+
     /** For the screen's own test: the plan B in or out, as the light sensor would put it. Main thread, like every write of this state. */
     @androidx.annotation.VisibleForTesting
     internal fun testOnlyPocketDark(on: Boolean) {
         pocketDark = on
+    }
+
+    private val rotation = ScreenLock.TrackRotation()
+
+    /**
+     * The slot the unlock track is in (0, the lowest, to [ScreenLock.TrackRotation.SLOTS] - 1), against burn-in of the OLED: each time the screen is lit it is the next one, through all the
+     * locks of the activity's life. The screen reads it.
+     */
+    var trackSlot by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    /** The screen was lit ([reason] says how, as the brightness's own reasons do): the track takes the next slot, and the log says which. */
+    fun trackLit(reason: String) {
+        trackSlot = rotation.lit()
+        log(ScreenLockLog.trackLine(trackSlot, reason))
+    }
+
+    /** A touch that lights the screen only counts as a light when the screen was dark ([dark]: black but for the track, or black); a touch on a lit screen leaves the track where it is. */
+    fun trackLitIfDark(dark: Boolean, reason: String) {
+        if (dark) trackLit(reason)
     }
 
     /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. Never zeroed by [enter]: the screen reads only what it counts after its own start. */
@@ -164,6 +190,7 @@ internal class ScreenLockMode(
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
+        trackLit(ScreenLockLog.BRIGHT_ENTER)
         active = true
         // The rider knows the lock from now on: "how it works" of the notice is not shown again (kept on the phone, off the main thread).
         activity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {

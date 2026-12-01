@@ -212,6 +212,59 @@ class LockScreenComposeTest {
         }
     }
 
+    /**
+     * The whole lock screen on a 1080 by 2400 phone at 420 dpi, with the system font at 1, 1.3 and 2, and the track in each of its three heights: the three heights are inside the screen
+     * and do not touch one another, the texts end above the strip the three take (so no height of the track is over a text), nothing is cut off (the two small paragraphs are whole, in two
+     * lines at most, with no line cut) and the strip is as tall as it has to be (the texts did not squeeze it). Burn-in of the OLED: the track moves from light to light, the texts do not.
+     */
+    @Test
+    fun theThreeHeightsOfTheTrackFitUnderTheTextsAndNothingIsCutAtEveryFontSize() {
+        var fontScale by mutableStateOf(1f)
+        val dpi = 420 / 160f
+        compose.runOnUiThread { mode = ScreenLockMode(compose.activity, KeepScreenOn(compose.activity)) }
+        // The rule begins now, so the 5 s of the whole screen last longer than the test.
+        compose.setContent {
+            val density = Density(dpi, fontScale)
+            CompositionLocalProvider(LocalDensity provides density) {
+                Box(Modifier.requiredSize(with(density) { 1080.toDp() }, with(density) { 2400.toDp() }).background(LockBlack).testTag("phone")) { ScreenLockScreen(mode) }
+            }
+        }
+        val px = Density(dpi)
+        for (scale in listOf(1f, 1.3f, 2f)) {
+            val tracks = mutableListOf<androidx.compose.ui.geometry.Rect>()
+            for (slot in 0 until ScreenLock.TrackRotation.SLOTS) {
+                compose.runOnUiThread { fontScale = scale; mode.testOnlyTrackSlot(slot) }
+                compose.waitForIdle()
+                val where = "at text size $scale, track in height ${slot + 1}"
+                val phone = compose.onNodeWithTag("phone", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val area = compose.onNodeWithTag("lock_track_area", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val track = compose.onNodeWithTag("lock_track", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                val lastText = compose.onNodeWithTag("lock_hint_pocket", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
+                assertEquals("$where: the strip is as tall as the three heights need, the texts did not squeeze it",
+                    px.run { (72f + ScreenLock.TrackRotation.stripDp()).dp.toPx() }, area.height, 1f)
+                assertTrue("$where: the strip is inside the screen", area.left >= phone.left && area.right <= phone.right && area.bottom <= phone.bottom + 0.5f)
+                assertTrue("$where: the track is inside its strip", track.top >= area.top - 0.5f && track.bottom <= area.bottom + 0.5f && track.left >= area.left && track.right <= area.right)
+                assertTrue("$where: the texts end above the strip, over no height of the track: ${lastText.bottom} against ${area.top}", lastText.bottom <= area.top + 0.5f)
+                assertTrue("$where: the first row is inside the screen", compose.onNodeWithTag("lock_hint_power", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot.top >= phone.top)
+                for (tag in listOf("lock_hint_power", "lock_hint_pocket")) {
+                    val layouts = mutableListOf<TextLayoutResult>()
+                    val node = compose.onNodeWithTag(tag, useUnmergedTree = true).fetchSemanticsNode()
+                    compose.runOnUiThread { node.config[SemanticsActions.GetTextLayoutResult].action?.invoke(layouts) }
+                    val layout = layouts.single()
+                    assertTrue("$where: $tag in ${layout.lineCount} lines", layout.lineCount in 1..2)
+                    assertFalse("$where: $tag overflows its box", layout.hasVisualOverflow)
+                    for (line in 0 until layout.lineCount) assertFalse("$where: $tag line $line is cut", layout.isLineEllipsized(line))
+                    assertTrue("$where: $tag is inside the screen", node.boundsInRoot.left >= phone.left && node.boundsInRoot.right <= phone.right)
+                }
+                tracks += track
+            }
+            // The three heights, one over the other, none touching another, the first the lowest.
+            val byHeight = tracks.sortedByDescending { it.top }
+            assertEquals("at text size $scale: the heights in order, the first the lowest", tracks, byHeight)
+            for ((low, high) in byHeight.zipWithNext()) assertTrue("at text size $scale: a height is over another (${low.top} and ${high.bottom})", high.bottom < low.top)
+        }
+    }
+
     /** The seal says "Projetando no painel" with the dash receiving and "Reconectando ao painel" while it is not, each in its own words, and nothing when nothing is being tried. */
     @Test
     fun theSealFollowsTheDashState() {
