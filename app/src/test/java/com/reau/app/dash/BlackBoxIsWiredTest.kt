@@ -41,9 +41,9 @@ class BlackBoxIsWiredTest {
     fun `every control datagram that went out is noted after its send, outside the try, and a failed send is not`() {
         val wire = socket.between("private fun wire(data: ByteArray): ByteArray? {", "private fun heldBack()")
         assertEquals(1, Regex("""stats\?\.blackBox\?\.command\(pkt\)""").findAll(wire).count())
-        val sent = wire.between("val sent = try {", "if (!sent) return null")
+        val sent = wire.between("val pkt = synchronized(sendLock) {", "failure?.let {")
         assertFalse("a note taken inside the try could be taken for a failed send", "blackBox" in sent)
-        assertTrue(wire, wire.indexOf("if (!sent) return null") < wire.indexOf("stats?.blackBox?.command(pkt)"))
+        assertTrue(wire, wire.indexOf("failure?.let {") < wire.indexOf("stats?.blackBox?.command(pkt)"))
         assertTrue(wire, wire.indexOf("stats?.blackBox?.command(pkt)") < wire.indexOf("return pkt"))
     }
 

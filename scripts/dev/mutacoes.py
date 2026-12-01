@@ -6010,8 +6010,8 @@ MUTATIONS += [
      "            pacer.pace()\n            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n",
      "            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n            pacer.pace()\n", ["DashSocketPacingTest"]),
     ("p35/H Espaçamento: o comando espera a sua vaga dentro da trava do canal", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n",
-     "        synchronized(txLock) { pacer.pace() }\n        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock]",
+     "        synchronized(txLock) { pacer.pace() }\n        // The number and the datagram go together, under [sendLock]", ["DashSocketPacingTest"]),
     ("p35/H Detalhe fino: um soquete novo não recomeça o detalhe", MAIN + "dash/DashSession.kt",
      "        stats.sendTail.clear()\n        stats.fine.clear()\n", "        stats.sendTail.clear()\n", ["FineTailTest"]),
     ("p35/H Detalhe fino: o gerente de Wi-Fi não recebe o detalhe da sessão", MAIN + "dash/DashSession.kt",
@@ -6559,18 +6559,16 @@ MUTATIONS += [
     ("plano35/S Espaçador de pacotes: o vídeo (RTP) sai sem passar pelo espaçador", MAIN + "dash/DashSocket.kt",
      "            pacer.pace()\n            val box = stats?.blackBox\n", "            val box = stats?.blackBox\n", ["DashSocketPacingTest"]),
     ("plano35/S Espaçador de pacotes: os comandos saem sem passar pelo espaçador", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        val pkt = K1GPacket.patchSeq(", "        val pkt = K1GPacket.patchSeq(", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock]", "        // The number and the datagram go together, under [sendLock]", ["DashSocketPacingTest"]),
     ("plano35/S Espaçamento: o comando espera a sua vaga depois de sair", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never\n"
-     "        // crash the app — the session will fail and reconnect.\n        val sent = try {\n            txSocket.send(DatagramPacket(pkt, pkt.size, ctrlDest.address, ctrlDest.port))\n",
-     "        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n        val sent = try {\n"
-     "            txSocket.send(DatagramPacket(pkt, pkt.size, ctrlDest.address, ctrlDest.port))\n            pacer.pace()\n", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n",
+     "        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n        pacer.pace()\n", ["DashSocketPacingTest"]),
     ("plano35/S Espaçamento: o vídeo espera a sua vaga depois de sair", MAIN + "dash/DashSocket.kt",
      "            pacer.pace()\n            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n",
      "            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n            pacer.pace()\n", ["DashSocketPacingTest"]),
     ("plano35/S Espaçamento: o comando espera a sua vaga dentro da trava do canal", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        val pkt = K1GPacket.patchSeq(",
-     "        synchronized(txLock) { pacer.pace() }\n        val pkt = K1GPacket.patchSeq(", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock]",
+     "        synchronized(txLock) { pacer.pace() }\n        // The number and the datagram go together, under [sendLock]", ["DashSocketPacingTest"]),
     ("plano35/S Caixa-preta e espaçamento: o relógio da caixa-preta é lido antes da espera do vídeo (a espera conta como duração do envio)", MAIN + "dash/DashSocket.kt",
      "            pacer.pace()\n            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n",
      "            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            pacer.pace()\n", ["DashSocketPacingTest"]),
@@ -6792,8 +6790,8 @@ MUTATIONS += [
     ("SendOnChange 30 s: o padrão da sessão é sem reforço", MAIN + "dash/DashSession.kt",
      "val reaffirmMs: Long = SendOnChange.REFRESH_MS,", "val reaffirmMs: Long = 0L,", ["SendOnChangeTest"]),
     ("Espaçamento e seq: o seq do comando é tomado antes da espera", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n",
-     "        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())\n        pacer.pace()\n", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n",
+     "        val early = seq.getAndIncrement()\n        pacer.pace()\n        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, early)\n", ["DashSocketPacingTest"]),
 ]
 
 
@@ -8158,6 +8156,13 @@ MUTATIONS += [
      "val want = screen == PanelScreen.ANALOG", "val want = false", ["AnalogHoldTest", "ValidatedBehaviourTest"]),
     ("validados: a linha de ajustes do registro não diz o só-o-que-mudou", MAIN + "settings/SettingsInUse.kt",
      '        "sendOnChange",\n', "", ["SendOnChangeSettingTest", "SettingsInUseTest"]),
+]
+
+
+# 01/12/2026: o número de sequência do canal de controle e o envio do datagrama são um passo só (auditoria da ordem dos comandos).
+MUTATIONS += [
+    ("DashSocket: o número de sequência é tomado fora da trava do envio (dois comandos podem sair na ordem trocada)", MAIN + "dash/DashSocket.kt",
+     "        val pkt = synchronized(sendLock) {\n", "        val pkt = run {\n", ["DashSocketSeqOrderTest"]),
 ]
 
 

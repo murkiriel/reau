@@ -94,6 +94,12 @@ class DashSocket(
 
     private val seq = AtomicInteger(0)
 
+    /** Taken from the number of a command to the end of its send ([wire]): the numbers leave in the order they were taken. Nothing else is done under it. */
+    private val sendLock = Any()
+
+    /** Test-only: called right after a command takes its number and before it is sent, under [sendLock] (null in the app), to hold a send there. */
+    @Volatile internal var testOnlyAfterSeq: (() -> Unit)? = null
+
     /** Where every control packet in and out is counted; null counts nothing. */
     @Volatile var stats: DashStats? = null
     // Send failures logged only at streak start/recovery (not per-packet -- these run at up to
@@ -189,17 +195,25 @@ class DashSocket(
         // note comes after the send ([wire]'s end), so what it notes is the moment of the send, after this wait. The rolling seq is taken AFTER the wait, so the
         // packets leave in the order of their seq (taken before, a command that waited its 2 ms let a later one, with the next seq, leave first).
         pacer.pace()
-        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())
-        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never
-        // crash the app — the session will fail and reconnect.
-        val sent = try {
-            txSocket.send(DatagramPacket(pkt, pkt.size, ctrlDest.address, ctrlDest.port))
-            true
-        } catch (e: Exception) {
-            sendFailed(e)
-            false
+        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take
+        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds
+        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.
+        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.
+        var failure: Exception? = null
+        val pkt = synchronized(sendLock) {
+            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())
+            testOnlyAfterSeq?.invoke()
+            try {
+                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))
+            } catch (e: Exception) {
+                failure = e
+            }
+            numbered
         }
-        if (!sent) return null
+        failure?.let {
+            sendFailed(it)
+            return null
+        }
         stats?.blackBox?.command(pkt) // the flight recorder, after the send and outside its try: a note must never be taken for a failed send
         return pkt
     }
