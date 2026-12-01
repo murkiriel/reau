@@ -114,10 +114,9 @@ internal object ScreenLock {
             return true
         }
 
-        /** A touch at [nowMs]; true when it was on the track, so the brightness comes back now and the count to the minimum begins again. */
-        fun touch(nowMs: Long, onTrack: Boolean): Boolean {
-            if (onTrack) brightSince = nowMs
-            return onTrack
+        /** A touch on the track at [nowMs] (the only touch that lights the screen in every phase; the screen asks only for those): the brightness comes back now and the count to the minimum begins again. */
+        fun touch(nowMs: Long) {
+            brightSince = nowMs
         }
 
         /**

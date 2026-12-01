@@ -1425,7 +1425,7 @@ internal class LiveSides(
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },
-                // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; debug build only).
+                // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; every build).
                 onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
             )
             if (fresh.start()) {

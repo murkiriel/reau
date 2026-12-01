@@ -121,7 +121,7 @@ class ScreenLockTest {
     fun `a move of the thumb counts as a touch, once a second at most, so a drag longer than five seconds keeps the brightness`() {
         // The brightness goes to the minimum with the black (30 s in the screen); these two tests give the rule 5 s for it, to see the brightness's own mechanics in a short time.
         val rule = ScreenLock.BrightnessRule(dimAfterMs = 5_000L, startMs = 0L, blackoutAfterMs = 5_000L)
-        assertTrue(rule.touch(0L, onTrack = true))
+        rule.touch(0L)
         assertFalse("a move right after the touch changes nothing", rule.move(500L))
         assertTrue("a second after, it counts", rule.move(1_000L))
         assertFalse(rule.move(1_999L))
@@ -144,14 +144,14 @@ class ScreenLockTest {
         assertFalse(rule.dimmed(5_999L))
         assertTrue("dim five seconds after the start", rule.dimmed(6_000L))
         assertEquals(0L, rule.msUntilBlack(9_000L))
-        assertFalse("a touch outside the track says nothing", rule.touch(7_000L, onTrack = false))
+        // A touch outside the track is never told to the rule (the screen asks only for the track's own): nothing here changes it.
         assertTrue("still dim", rule.dimmed(7_000L))
-        assertTrue("a touch on the track", rule.touch(8_000L, onTrack = true))
+        rule.touch(8_000L) // a touch on the track
         assertFalse("bright at once, with no drag", rule.dimmed(8_000L))
         assertEquals(5_000L, rule.msUntilBlack(8_000L))
         assertFalse(rule.dimmed(12_999L))
         assertTrue("and down again five seconds after the last touch on the track", rule.dimmed(13_000L))
-        assertFalse("a touch elsewhere does not bring it back", rule.touch(14_000L, onTrack = false).also { assertTrue(rule.dimmed(14_000L)) })
+        assertTrue("with no touch on the track it goes on dim", rule.dimmed(14_000L))
     }
 
     @Test
@@ -168,9 +168,8 @@ class ScreenLockTest {
         assertFalse(rule.faded(129_999L, screenDark = false))
         assertTrue("faded again 30 s after", rule.faded(130_000L, screenDark = false))
         // A touch on the track brings the normal look back, and one elsewhere does not.
-        assertFalse("a touch off the track says nothing", rule.touch(131_000L, onTrack = false))
-        assertTrue(rule.faded(131_000L, screenDark = false))
-        assertTrue(rule.touch(132_000L, onTrack = true))
+        assertTrue("a touch off the track is not told to the rule: still faded", rule.faded(131_000L, screenDark = false))
+        rule.touch(132_000L)
         assertFalse("normal after a touch on the track", rule.faded(132_000L, screenDark = false))
         assertTrue("and faded 30 s after it", rule.faded(162_000L, screenDark = false))
     }

@@ -67,7 +67,9 @@ class LockScreenOfficialTest {
         // Ends where the "back in front" effect begins: up to the DisposableEffect the slice held that one's rule.lit and touches++ too, and the pocket's own could go unseen.
         val lit = screen.between("val lit = mode.litCount", "val frontAtStart")
         assertTrue(lit, "LaunchedEffect(lit) {" in lit && "rule.lit(SystemClock.elapsedRealtime())" in lit && "touches++" in lit && "ScreenLockLog.BRIGHT_POCKET" in lit)
-        val window = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
+        // The count of a second lock of the session begins where the first left it (the mode never zeroes it): only a light after the composition counts, or the log says `pocket` at the start.
+        assertTrue(lit, "LaunchedEffect(lit) {\n        if (lit > litAtStart) {" in lit && "val litAtStart = remember { mode.litCount }" in screen)
+        val window = screen.between("LaunchedEffect(touches) {", "val litAtStart = remember { mode.litCount }")
         val order = listOf("mode.dim(false, why)", "delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))", "mode.dim(true)").map { window.indexOf(it) }
         assertTrue("the phone's own brightness first, the minimum after the wait for the black: $order", order.all { it >= 0 } && order == order.sorted())
         assertTrue("the rule counts from the lock, with the named time", "ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime())" in screen)

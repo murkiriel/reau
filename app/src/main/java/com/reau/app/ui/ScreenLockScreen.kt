@@ -172,9 +172,12 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
         }
     }
     // Lit again out of a pocket (the proximity uncovered, or the light back after the plan B): the phone's own brightness, and the times begin again, each time.
+    // Only a light that comes after the screen is composed counts: a second lock of the session begins with the count the first one left (it is never zeroed), and reading
+    // that as a light would log `pocket` at the start instead of `enter` (the same guard as the front's, below).
+    val litAtStart = remember { mode.litCount }
     val lit = mode.litCount
     LaunchedEffect(lit) {
-        if (lit > 0) {
+        if (lit > litAtStart) {
             why = ScreenLockLog.BRIGHT_POCKET
             rule.lit(SystemClock.elapsedRealtime())
             touches++
@@ -239,7 +242,8 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                     onTouch = {
                         why = ScreenLockLog.BRIGHT_TOUCH
                         mode.slideTouched()
-                        if (rule.touch(SystemClock.elapsedRealtime(), onTrack = true)) touches++
+                        rule.touch(SystemClock.elapsedRealtime())
+                        touches++
                     },
                     // A drag that lasts more than 5 s is made in the normal brightness: every move of the thumb counts as a touch (refreshed once a second at most).
                     onMove = {

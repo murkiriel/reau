@@ -4630,8 +4630,8 @@ MUTATIONS = [
      ">Toque para desbloquear<", ">Deslize para cima para desbloquear<", ["ScreenKeepSettingTest"]),
     ("strings: a legenda de Sair da navegação em espanhol passa de 19 letras", "app/src/main/res/values-es/strings.xml",
      ">Salir de navegación<", ">Salir de la navegación<", ["ActionEchoTest"]),
-    ("ScreenLock: um toque fora do trilho também traz o brilho de volta", MAIN + "service/ScreenLock.kt",
-     "            if (onTrack) brightSince = nowMs\n", "            brightSince = nowMs\n", ["ScreenLockTest"]),
+    ("ScreenLock: o toque no trilho não recomeça a conta do brilho", MAIN + "service/ScreenLock.kt",
+     "        fun touch(nowMs: Long) {\n            brightSince = nowMs\n        }", "        fun touch(nowMs: Long) {\n        }", ["ScreenLockTest"]),
     ("ScreenLock: a bateria do cartão perde a temperatura", MAIN + "service/ScreenLock.kt",
      '${tempC?.let { "${it.roundToInt()} °C" } ?: "-"}', '${"-"}', ["ScreenLockTest"]),
     ("ScreenLockScreen: o fundo da tela de bloqueio deixa de ser o preto absoluto", MAIN + "ui/ScreenLockScreen.kt",
@@ -4639,7 +4639,7 @@ MUTATIONS = [
     ("ScreenLockScreen: o cartão ganha fundo preenchido", MAIN + "ui/ScreenLockScreen.kt",
      "Column(Modifier.fillMaxWidth().border(1.dp, ink.outline, RoundedCornerShape(20.dp))", "Column(Modifier.fillMaxWidth().background(Marfim).border(1.dp, ink.outline, RoundedCornerShape(20.dp))", ["ScreenLockIsWiredTest"]),
     ("ScreenLockScreen: o toque no trilho não traz o brilho de volta", MAIN + "ui/ScreenLockScreen.kt",
-     "if (rule.touch(SystemClock.elapsedRealtime(), onTrack = true)) touches++", "if (rule.touch(SystemClock.elapsedRealtime(), onTrack = false)) touches++", ["ScreenLockIsWiredTest"]),
+     "                        rule.touch(SystemClock.elapsedRealtime())\n                        touches++\n", "                        touches++\n", ["ScreenLockIsWiredTest"]),
     ("MainModeButtons: o Bloquear a tela fica do tamanho do Ligar (72 dp)", MAIN + "ui/MainModeButtons.kt",
      "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")", "Modifier.fillMaxWidth().height(72.dp).testTag(\"lock_screen\")", ["ScreenLockIsWiredTest"]),
     ("ScreenLock: o botão aparece com o painel ainda conectando", MAIN + "service/ScreenLock.kt",
@@ -8182,6 +8182,13 @@ MUTATIONS += [
 MUTATIONS += [
     ("SendOnChange: o sinal de vida volta ao limite de 2 s e às vezes só sai no 3º giro", MAIN + "dash/SendOnChange.kt",
      "        const val KEEP_ALIVE_MS = 1_500L\n", "        const val KEEP_ALIVE_MS = 2_000L\n", ["SendOnChangeTest"]),
+]
+
+
+# 01/12/2026 (revisão): o contador de luz que o 1º bloqueio deixou não conta como luz no 2º bloqueio (o registro dizia `pocket` em vez de `enter`).
+MUTATIONS += [
+    ("Tela de bloqueio: o contador de luz do bloqueio anterior vira uma luz do bolso no começo do seguinte", MAIN + "ui/ScreenLockScreen.kt",
+     "        if (lit > litAtStart) {\n", "        if (lit > 0) {\n", ["LockScreenOfficialTest"]),
 ]
 
 

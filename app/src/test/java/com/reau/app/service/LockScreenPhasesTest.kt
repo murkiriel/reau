@@ -99,9 +99,8 @@ class LockScreenPhasesTest {
         assertFalse(rule.touchAnywhere(locked + 10_000L, screenDark = false))
         assertEquals("still faded", Look.FADED, rule.lookAfter(10_000L))
         assertFalse(rule.touchAnywhere(locked + 20_000L, screenDark = false))
-        assertFalse("a touch outside the track says nothing", rule.touch(locked + 20_000L, onTrack = false))
-        assertEquals(Look.FADED, rule.lookAfter(20_000L))
-        assertTrue("on the track", rule.touch(locked + 21_000L, onTrack = true))
+        assertEquals("a touch outside the track is not told to the rule, so it stays faded", Look.FADED, rule.lookAfter(20_000L))
+        rule.touch(locked + 21_000L) // on the track
         assertEquals(Look.NORMAL, rule.lookAfter(21_000L))
         assertEquals(Look.FADED, rule.lookAfter(26_000L))
     }
@@ -112,9 +111,8 @@ class LockScreenPhasesTest {
         assertFalse("anywhere else", rule.touchAnywhere(locked + 30_000L, screenDark = false))
         assertFalse(rule.touchAnywhere(locked + 31_000L, screenDark = false))
         assertEquals(Look.BLACK, rule.lookAfter(31_000L))
-        assertFalse(rule.touch(locked + 32_000L, onTrack = false))
         assertEquals(Look.BLACK, rule.lookAfter(32_000L))
-        assertTrue("the strip where the track is, though it cannot be seen", rule.touch(locked + 40_000L, onTrack = true))
+        rule.touch(locked + 40_000L) // the strip where the track is, though it cannot be seen
         assertEquals(Look.NORMAL, rule.lookAfter(40_000L))
         assertEquals(Look.FADED, rule.lookAfter(45_000L))
         assertTrue("and the free 5 s are back", rule.freeTouch(locked + 46_000L, screenDark = false))
@@ -124,7 +122,7 @@ class LockScreenPhasesTest {
     @Test
     fun `a drag that goes on keeps the screen lit, so the thumb that unlocks is seen the whole way`() {
         val rule = rule()
-        assertTrue(rule.touch(locked + 31_000L, onTrack = true))
+        rule.touch(locked + 31_000L)
         var now = locked + 31_000L
         while (now < locked + 90_000L) {
             now += 100L

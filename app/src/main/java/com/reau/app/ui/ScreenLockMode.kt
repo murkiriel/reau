@@ -102,7 +102,7 @@ internal class ScreenLockMode(
         pocketDark = on
     }
 
-    /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. */
+    /** Counts the times the screen was lit again out of a pocket (the proximity uncovered, the light back): the screen gives the phone's own brightness back at each. Never zeroed by [enter]: the screen reads only what it counts after its own start. */
     var litCount by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 

@@ -108,9 +108,17 @@ internal class VideoLoop(
         val lightScreenFps: Int = 0,
         /** The size the encoder is built for ([com.reau.app.settings.REauSettings.frameSize]): fixed for the whole stream, so another size is another stream. */
         val frame: DashConfig.FrameSize = DashConfig.FULL_FRAME,
-        /** The regulator of the keyframe's size ([KeyframeCap]), always on in the app ([withRider]); off (a test), the encoder gets exactly the bitrate it is asked for. */
+        /**
+         * The regulator of the keyframe's size ([KeyframeCap]), always on in the app ([withRider]); off (a test), the encoder gets exactly the bitrate it is asked for.
+         * It stays a field, not a fixed `true` in [start]: it is the one place the tests read that every stream the app builds has the cap ([withRider]), and nothing in the app
+         * ever sets it to false.
+         */
         val keyframeCap: Boolean = true,
-        /** Profile B's own bitrate (0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS], always in the app, [withRider]); null (a test): B keeps A's bitrate. */
+        /**
+         * Profile B's own bitrate (0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS], always in the app, [withRider]); null (what the plain `Settings()` of the tests has): B keeps A's
+         * bitrate, which is what a stream built with no rider's settings (the plain `Settings()`) gets. It stays nullable because [StreamGovernor]'s `profileBBitrateBps`
+         * is, and what the plain `Settings()` hands the loop is that null.
+         */
         val profileBBps: Int? = null,
     ) {
         /**
