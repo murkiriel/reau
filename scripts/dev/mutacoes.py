@@ -4643,7 +4643,7 @@ MUTATIONS = [
     ("ScreenLockScreen: o toque no trilho não traz o brilho de volta", MAIN + "ui/ScreenLockScreen.kt",
      "if (rule.touch(SystemClock.elapsedRealtime(), onTrack = true)) touches++", "if (rule.touch(SystemClock.elapsedRealtime(), onTrack = false)) touches++", ["ScreenLockIsWiredTest"]),
     ("MainModeButtons: o Bloquear a tela fica do tamanho do Ligar (72 dp)", MAIN + "ui/MainModeButtons.kt",
-     "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")", "Modifier.fillMaxWidth().height(72.dp).testTag(\"lock_screen\")", ["ScreenLockIsWiredTest"]),
+     "Modifier.fillMaxWidth().height(56.dp).onGloballyPositioned", "Modifier.fillMaxWidth().height(72.dp).onGloballyPositioned", ["ScreenLockIsWiredTest"]),
     ("ScreenLock: o botão aparece com o painel ainda conectando", MAIN + "service/ScreenLock.kt",
      "switchOn && phase == Phase.RUNNING && dash == DashLink.READY", "switchOn && phase == Phase.RUNNING && dash != DashLink.OFF", ["ScreenLockTest"]),
     ("ScreenLock: o botão aparece com a chave desligada", MAIN + "service/ScreenLock.kt",
@@ -7076,9 +7076,9 @@ MUTATIONS += [
      "                    LanguageGroup(actions.onLanguage)\n                    ScreenKeepGroup(settings, change)\n", ["LockModeDefaultTest"]),
     ("etapa4/L34 Ajustes: o nome em português volta a dizer (teste) e a linha volta ao vermelho", "app/src/main/res/values-pt/strings.xml",
      '<string name="lock_mode_title">Modo de bloqueio do REau</string>', '<string name="lock_mode_title">Modo de bloqueio do REau (teste)</string>', ["LockModeDefaultTest", "ScreenKeepSettingTest"]),
-    ("etapa4/L35 Brilho: o tempo até o mínimo volta aos 5 s", MAIN + "ui/ScreenLockMode.kt",
-     "const val DIM_AFTER_MS = 30_000L", "const val DIM_AFTER_MS = 5_000L", ["LockScreenOfficialTest"]),
-    ("etapa4/L36 Brilho: tirar do bolso não recomeça os 30 s", MAIN + "service/ScreenLock.kt",
+    ("etapa4/L35 Brilho: o tempo até o mínimo volta aos 30 s", MAIN + "ui/ScreenLockMode.kt",
+     "const val DIM_AFTER_MS = 5_000L", "const val DIM_AFTER_MS = 30_000L", ["LockScreenOfficialTest", "ScreenLockIsWiredTest"]),
+    ("etapa4/L36 Brilho: tirar do bolso não recomeça a contagem", MAIN + "service/ScreenLock.kt",
      "        fun lit(nowMs: Long) {\n            brightSince = nowMs\n", "        fun lit(nowMs: Long) {\n", ["LockScreenOfficialTest"]),
     ("etapa4/L37 Brilho: o mínimo chega um milissegundo antes dos 30 s", MAIN + "service/ScreenLock.kt",
      "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= dimAfterMs", "fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= dimAfterMs - 1", ["LockScreenOfficialTest", "ScreenLockTest"]),
@@ -7942,7 +7942,7 @@ MUTATIONS += [
     ("0.4.1/TB4 Tela de bloqueio: o esmaecer não pergunta se a tela está escura", MAIN + "ui/ScreenLockScreen.kt",
      "if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) {", "if (rule.dimmed(SystemClock.elapsedRealtime())) {", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB5 Tela de bloqueio: o toque na trilha não tira o esmaecido", MAIN + "ui/ScreenLockScreen.kt",
-     "        faded = false\n        mode.dim(false, why)", "        mode.dim(false, why)", ["ScreenLockIsWiredTest"]),
+     "        faded = false\n        black = false\n", "        black = false\n", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB6 Tela de bloqueio: os textos nunca esmaecem", MAIN + "ui/ScreenLockScreen.kt",
      "val ink = if (faded) LockInkFaded else LockInkNormal", "val ink = LockInkNormal", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB7 Tela de bloqueio: o relógio normal sai com a opacidade do esmaecido", MAIN + "ui/ScreenLockScreen.kt",
@@ -8115,6 +8115,32 @@ MUTATIONS += [
     ("0.4.1/SB22 Modo do painel: o painel começa a conexão no modo música", MAIN + "dash/PanelModeWatch.kt",
      "    var current: Mode = Mode.MAP\n", "    var current: Mode = Mode.MEDIA\n", ["PanelModeWatchTest", "DashSessionExitNavigationTest"]),
 ]
+
+# 01/12/2026: a contagem de 5 s do botão "Bloquear a tela" e a inatividade de 5 s depois do cancelamento (LockCountdown), e as fases da tela de bloqueio
+# (esmaece aos 5 s, toque livre de 5 a 10 s, preto aos 30 s).
+MUTATIONS += [
+    ("LockCountdown: um toque fora do botão não cancela a contagem", MAIN + "service/LockCountdown.kt",
+     "fun touched(nowMs: Long) = stop(Cancel.TOUCH, nowMs)", "fun touched(nowMs: Long) = Unit", ["LockCountdownTest"]),
+    ("LockCountdown: a contagem acaba um instante depois dos 5 s", MAIN + "service/LockCountdown.kt",
+     "sinceMs?.let { nowMs - it >= COUNT_MS } == true", "sinceMs?.let { nowMs - it > COUNT_MS } == true", ["LockCountdownTest"]),
+    ("LockCountdown: o estado de quando a tela abre vale como volta do painel", MAIN + "service/LockCountdown.kt",
+     "                seeded = true\n                wasReady = ready\n", "                seeded = true\n                wasReady = false\n", ["LockCountdownTest"]),
+    ("LockCountdown: depois de cancelar a inatividade segue a do celular", MAIN + "service/LockCountdown.kt",
+     "            if (reason.quiet) quiet = true\n", "", ["LockCountdownTest"]),
+    ("LockCountdown: a inatividade de 5 s não volta ao normal quando o bloqueio entra", MAIN + "service/LockCountdown.kt",
+     "            if (locked) {\n                sinceMs = null\n                quiet = false\n", "            if (locked) {\n                sinceMs = null\n", ["LockCountdownTest"]),
+    ("LockCountdown: o painel que cai no meio da contagem não a para", MAIN + "service/LockCountdown.kt",
+     "                quiet = false\n                stop(Cancel.HIDDEN, nowMs)\n", "                quiet = false\n", ["LockCountdownTest"]),
+    ("ScreenLock: o toque livre vale depois dos 5 s seguintes ao esmaecer", MAIN + "service/ScreenLock.kt",
+     "&& nowMs - brightSince < dimAfterMs + freeTouchMs", "&& nowMs - brightSince >= 0L", ["LockScreenPhasesTest"]),
+    ("ScreenLock: a tela apaga aos 60 s e não aos 30 s", MAIN + "service/ScreenLock.kt",
+     "nowMs - brightSince >= blackoutAfterMs && !screenDark", "nowMs - brightSince >= blackoutAfterMs * 2 && !screenDark", ["LockScreenPhasesTest"]),
+    ("ScreenLockScreen: a tela preta cobre também o aviso do conserto", MAIN + "ui/ScreenLockScreen.kt",
+     "BlackOut(black && !mode.repairNotice)", "BlackOut(black)", ["LockScreenOfficialTest"]),
+    ("IdleLockWatch: o toque no botão da contagem também a cancela", MAIN + "ui/IdleLockWatch.kt",
+     "        if (!onTheButton()) {\n", "        if (true) {\n", ["IdleLockIsWiredTest"]),
+]
+
 
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found

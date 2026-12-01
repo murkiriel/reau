@@ -1,0 +1,147 @@
+package com.reau.app.service
+
+import com.reau.app.service.ScreenLock.Look
+import com.reau.app.ui.ScreenLockMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The looks of the lock screen by the time since the screen was lit (0.4.1, the owner's decision of 01/12/2026): as the phone has it for 5 s, faded from then, a touch anywhere
+ * lights it again in the 5 s after the fade and only a touch on the track after that, absolute black at 30 s, and every light begins all the times again. Pure, with the clock handed in.
+ */
+class LockScreenPhasesTest {
+    private val locked = 1_000_000L
+    private fun rule() = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, locked)
+    private fun ScreenLock.BrightnessRule.lookAfter(after: Long, dark: Boolean = false) = look(locked + after, dark)
+
+    @Test
+    fun `the times are 5 s to the fade, 5 s of free touch after it, and 30 s to the black`() {
+        assertEquals(5_000L, ScreenLockMode.DIM_AFTER_MS)
+        assertEquals(5_000L, ScreenLock.FREE_TOUCH_MS)
+        assertEquals(30_000L, ScreenLock.BLACKOUT_AFTER_MS)
+    }
+
+    @Test
+    fun `from the lock it is as the phone has it for 5 s, faded after, black from 30 s`() {
+        val rule = rule()
+        assertEquals(Look.NORMAL, rule.lookAfter(0L))
+        assertEquals(Look.NORMAL, rule.lookAfter(4_999L))
+        assertEquals(Look.FADED, rule.lookAfter(5_000L))
+        assertEquals(Look.FADED, rule.lookAfter(10_000L))
+        assertEquals(Look.FADED, rule.lookAfter(29_999L))
+        assertEquals(Look.BLACK, rule.lookAfter(30_000L))
+        assertEquals(Look.BLACK, rule.lookAfter(600_000L))
+        assertEquals(5_000L, rule.msUntilDim(locked))
+        assertEquals(30_000L, rule.msUntilBlack(locked))
+        assertEquals(25_000L, rule.msUntilBlack(locked + 5_000L))
+        assertEquals(0L, rule.msUntilBlack(locked + 31_000L))
+    }
+
+    @Test
+    fun `the black is a look of the faded screen, which stays dim and faded under it`() {
+        val rule = rule()
+        assertTrue(rule.faded(locked + 5_000L, screenDark = false))
+        assertFalse("not black yet", rule.black(locked + 29_999L, screenDark = false))
+        assertTrue(rule.black(locked + 30_000L, screenDark = false))
+        assertTrue("the brightness is still at the minimum", rule.dimmed(locked + 30_000L))
+        assertTrue(rule.faded(locked + 30_000L, screenDark = false))
+    }
+
+    @Test
+    fun `in the 5 s after the fade a touch anywhere lights the screen and begins all the times again`() {
+        val rule = rule()
+        assertFalse("before the fade there is nothing to bring back", rule.touchAnywhere(locked + 4_999L, screenDark = false))
+        assertEquals("and it does not begin the times again", Look.FADED, rule.lookAfter(5_000L))
+        assertTrue(rule.freeTouch(locked + 5_000L, screenDark = false))
+        assertTrue(rule.freeTouch(locked + 9_999L, screenDark = false))
+        assertFalse("10 s: the window is closed", rule.freeTouch(locked + 10_000L, screenDark = false))
+        assertTrue("a touch at 7 s", rule.touchAnywhere(locked + 7_000L, screenDark = false))
+        assertEquals(Look.NORMAL, rule.lookAfter(7_000L))
+        assertEquals(Look.NORMAL, rule.lookAfter(11_999L))
+        assertEquals("5 s after that touch", Look.FADED, rule.lookAfter(12_000L))
+        assertEquals("30 s after that touch", Look.BLACK, rule.lookAfter(37_000L))
+    }
+
+    @Test
+    fun `after the free 5 s a touch anywhere does nothing and only a touch on the track lights the screen`() {
+        val rule = rule()
+        assertFalse(rule.touchAnywhere(locked + 10_000L, screenDark = false))
+        assertEquals("still faded", Look.FADED, rule.lookAfter(10_000L))
+        assertFalse(rule.touchAnywhere(locked + 20_000L, screenDark = false))
+        assertFalse("a touch outside the track says nothing", rule.touch(locked + 20_000L, onTrack = false))
+        assertEquals(Look.FADED, rule.lookAfter(20_000L))
+        assertTrue("on the track", rule.touch(locked + 21_000L, onTrack = true))
+        assertEquals(Look.NORMAL, rule.lookAfter(21_000L))
+        assertEquals(Look.FADED, rule.lookAfter(26_000L))
+    }
+
+    @Test
+    fun `at 30 s the screen is black and only a touch on the track's strip lights it, and then the times begin again`() {
+        val rule = rule()
+        assertFalse("anywhere else", rule.touchAnywhere(locked + 30_000L, screenDark = false))
+        assertFalse(rule.touchAnywhere(locked + 31_000L, screenDark = false))
+        assertEquals(Look.BLACK, rule.lookAfter(31_000L))
+        assertFalse(rule.touch(locked + 32_000L, onTrack = false))
+        assertEquals(Look.BLACK, rule.lookAfter(32_000L))
+        assertTrue("the strip where the track is, though it cannot be seen", rule.touch(locked + 40_000L, onTrack = true))
+        assertEquals(Look.NORMAL, rule.lookAfter(40_000L))
+        assertEquals(Look.FADED, rule.lookAfter(45_000L))
+        assertTrue("and the free 5 s are back", rule.freeTouch(locked + 46_000L, screenDark = false))
+        assertEquals("black again 30 s after the light", Look.BLACK, rule.lookAfter(70_000L))
+    }
+
+    @Test
+    fun `a drag that goes on keeps the screen lit, so the thumb that unlocks is seen the whole way`() {
+        val rule = rule()
+        assertTrue(rule.touch(locked + 31_000L, onTrack = true))
+        var now = locked + 31_000L
+        while (now < locked + 90_000L) {
+            now += 100L
+            rule.move(now)
+            assertEquals("a drag of ${(now - locked - 31_000L) / 1_000} s", Look.NORMAL, rule.look(now, false))
+        }
+        assertEquals("let go, it is faded 5 s after the last move", Look.FADED, rule.look(now + 5_000L, false))
+    }
+
+    @Test
+    fun `lit out of a pocket or back in front the times begin again`() {
+        val rule = rule()
+        assertEquals(Look.BLACK, rule.lookAfter(40_000L))
+        rule.lit(locked + 40_000L)
+        assertEquals(Look.NORMAL, rule.lookAfter(40_000L))
+        assertEquals(Look.NORMAL, rule.lookAfter(44_999L))
+        assertEquals(Look.FADED, rule.lookAfter(45_000L))
+        assertEquals(Look.BLACK, rule.lookAfter(70_000L))
+    }
+
+    @Test
+    fun `with the screen dark in a pocket there is nothing to fade or to black, and no touch is free, what the sensors say stands`() {
+        val rule = rule()
+        assertEquals(Look.NORMAL, rule.lookAfter(60_000L, dark = true))
+        assertFalse(rule.faded(locked + 60_000L, screenDark = true))
+        assertFalse(rule.black(locked + 60_000L, screenDark = true))
+        assertFalse(rule.freeTouch(locked + 6_000L, screenDark = true))
+        assertFalse(rule.touchAnywhere(locked + 6_000L, screenDark = true))
+        // Out of the pocket it is as the times say.
+        assertEquals(Look.BLACK, rule.lookAfter(60_000L, dark = false))
+        rule.lit(locked + 60_000L)
+        assertEquals(Look.NORMAL, rule.lookAfter(60_000L))
+    }
+
+    @Test
+    fun `the log says the black going in and coming out, once each, with why and for how long`() {
+        val track = ScreenLockLog.DimTrack()
+        assertNull("not black: nothing to say", track.blackout(false, null, 0L))
+        assertEquals("blackout on reason=idle", track.blackout(true, null, 30_000L))
+        assertNull("the same again", track.blackout(true, null, 31_000L))
+        assertEquals("blackout off reason=touch after=12s", track.blackout(false, ScreenLockLog.BRIGHT_TOUCH, 42_500L))
+        assertNull(track.blackout(false, ScreenLockLog.BRIGHT_TOUCH, 43_000L))
+        assertEquals("blackout on reason=idle", track.blackout(true, null, 80_000L))
+        assertEquals("the way out says exit", "blackout off reason=exit after=5s", track.blackout(false, null, 85_000L))
+        assertEquals("a touch anywhere in the free 5 s has its own word", "free-touch", ScreenLockLog.BRIGHT_FREE)
+        assertEquals("brightness bright reason=free-touch", ScreenLockLog.brightnessLine("brightness", false, ScreenLockLog.BRIGHT_FREE))
+    }
+}

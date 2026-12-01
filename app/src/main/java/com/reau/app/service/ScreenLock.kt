@@ -14,8 +14,11 @@ import kotlin.math.roundToInt
 internal object ScreenLock {
     const val TAG = "lock"
 
-    /** How the mode began: the rider pressed the button, or the screen was about to go off by itself and [IdleLock] took it in (the 0.3.97 test build). */
-    enum class Entry(val logName: String) { BUTTON("button"), IDLE("idle") }
+    /**
+     * How the mode began: the rider pressed the button, the screen was about to go off by itself and [IdleLock] took it in (the 0.3.97 test build), or the button's own
+     * countdown ran out ([LockCountdown], 0.4.1; a touch on the button during the count is the button's own entry).
+     */
+    enum class Entry(val logName: String) { BUTTON("button"), IDLE("idle"), COUNTDOWN("countdown") }
 
     /** The line when the mode begins, and how. */
     fun onLine(entry: Entry) = "manual on reason=${entry.logName}"
@@ -60,11 +63,34 @@ internal object ScreenLock {
     const val THUMB_SLOP = 0.5f
 
     /**
-     * The brightness of the lock screen (0.4.1): the phone's own when the lock begins, the minimum (1 %) [dimAfterMs] later, and the phone's own again, for another
-     * [dimAfterMs], each time the screen is lit again out of a pocket ([lit]) and at each touch ON THE TRACK (the narrow strip the thumb runs on, anywhere along it). A touch
-     * outside the track does not bring it back (the screen swallows those touches, they say nothing). Times are of one clock, in ms, handed in.
+     * How long after the screen was lit the lock screen goes absolute black (0.4.1, the owner's decision of 01/12/2026), and how long after the screen is faded a touch anywhere
+     * still lights it again. The fade itself is at [com.reau.app.ui.ScreenLockMode.DIM_AFTER_MS].
      */
-    class BrightnessRule(private val dimAfterMs: Long, startMs: Long) {
+    const val BLACKOUT_AFTER_MS = 30_000L
+    const val FREE_TOUCH_MS = 5_000L
+
+    /** What the lock screen looks like: as the phone has it, faded (texts dim, brightness at the minimum, the track as strong as ever) or black (nothing at all drawn). */
+    enum class Look { NORMAL, FADED, BLACK }
+
+    /**
+     * The look and the brightness of the lock screen (0.4.1), by the time since the screen was last lit. Times are of one clock, in ms, handed in.
+     *
+     *  - from the lock (and from each light) to [dimAfterMs] (5 s): [Look.NORMAL], the phone's own brightness and the texts in their normal colours;
+     *  - from [dimAfterMs]: [Look.FADED], the window at the minimum (1 %) and the texts faded; the track and the thumb keep their full colour. For the first [freeTouchMs]
+     *    (5 to 10 s) a touch ANYWHERE lights the screen again ([touchAnywhere]); after that only a touch on the track does ([touch]);
+     *  - from [blackoutAfterMs] (30 s): [Look.BLACK], nothing drawn, not even the track; the touch on the track's strip (where it is, though it cannot be seen) lights it, and so
+     *    does the drag of the thumb, which unlocks as always.
+     *
+     * Each light begins all the times again: the lock itself, a touch that counts, a move of the thumb ([move]), and the screen lit out of a pocket ([lit]). In a pocket
+     * ([screenDark]: the proximity turned the display off, or the plan B made it black) there is nothing lit to fade, and what the sensors say stands: the look is [Look.NORMAL]
+     * and no touch is "free" (the plan B takes the touches itself).
+     */
+    class BrightnessRule(
+        private val dimAfterMs: Long,
+        startMs: Long,
+        private val blackoutAfterMs: Long = BLACKOUT_AFTER_MS,
+        private val freeTouchMs: Long = FREE_TOUCH_MS,
+    ) {
         companion object {
             /** A move of the thumb refreshes the brightness at most this often. */
             const val MOVE_REFRESH_MS = 1_000L
@@ -79,6 +105,19 @@ internal object ScreenLock {
         }
 
         /**
+         * A touch anywhere at [nowMs] (the track's own is [touch]): true when it lights the screen again, which is only within [freeTouchMs] of the fade (5 to 10 s
+         * after the light) and with the phone out of a pocket. Before the fade the screen is lit and there is nothing to bring back; after it, only the track does.
+         */
+        fun touchAnywhere(nowMs: Long, screenDark: Boolean): Boolean {
+            if (!freeTouch(nowMs, screenDark)) return false
+            brightSince = nowMs
+            return true
+        }
+
+        /** Whether a touch anywhere would light the screen at [nowMs] (see [touchAnywhere]). */
+        fun freeTouch(nowMs: Long, screenDark: Boolean): Boolean = look(nowMs, screenDark) == Look.FADED && nowMs - brightSince < dimAfterMs + freeTouchMs
+
+        /**
          * The thumb moved at [nowMs] with the finger down: the count to the minimum begins again, so a drag that lasts longer than [dimAfterMs] is made in the normal
          * brightness. True when the brightness is to be refreshed now: at most once in [MOVE_REFRESH_MS] (a move comes every frame, and each refresh is a pass over the window).
          */
@@ -89,8 +128,8 @@ internal object ScreenLock {
         }
 
         /**
-         * The screen was lit again at [nowMs] out of a pocket (the proximity sensor uncovered, or the light back): the phone's own brightness, and the count to the minimum
-         * begins again, each time.
+         * The screen was lit again at [nowMs] out of a pocket (the proximity sensor uncovered, or the light back), or REau came back to the front: the phone's own brightness,
+         * and the count to the minimum begins again, each time.
          */
         fun lit(nowMs: Long) {
             brightSince = nowMs
@@ -100,14 +139,27 @@ internal object ScreenLock {
         fun dimmed(nowMs: Long): Boolean = nowMs - brightSince >= dimAfterMs
 
         /**
-         * Whether the screen is faded at [nowMs] (0.4.1): the texts go to their dim colours and the window to the minimum brightness. Only when [dimAfterMs] has gone with
-         * the phone out of a pocket: with [screenDark] (the proximity turned the display off, or the pocket's plan B made it black) there is nothing lit to fade, and what the
-         * sensors say stands. Out of the pocket again ([lit]) it is normal at once, and fades again [dimAfterMs] later.
+         * Whether the screen is faded at [nowMs]: the texts go to their dim colours and the window to the minimum brightness, [dimAfterMs] after the light and for as long as
+         * the screen stays lit (the black is a step further, [look]). Not with [screenDark].
          */
         fun faded(nowMs: Long, screenDark: Boolean): Boolean = dimmed(nowMs) && !screenDark
 
+        /** Whether the screen is black at [nowMs]: [blackoutAfterMs] after the light, with the phone out of a pocket. */
+        fun black(nowMs: Long, screenDark: Boolean): Boolean = nowMs - brightSince >= blackoutAfterMs && !screenDark
+
+        /** The look at [nowMs]. */
+        fun look(nowMs: Long, screenDark: Boolean): Look = when {
+            screenDark -> Look.NORMAL
+            black(nowMs, screenDark) -> Look.BLACK
+            dimmed(nowMs) -> Look.FADED
+            else -> Look.NORMAL
+        }
+
         /** How long until the minimum, from [nowMs]; 0 when it is there already. */
         fun msUntilDim(nowMs: Long): Long = (dimAfterMs - (nowMs - brightSince)).coerceAtLeast(0L)
+
+        /** How long until the black, from [nowMs]; 0 when it is there already. */
+        fun msUntilBlack(nowMs: Long): Long = (blackoutAfterMs - (nowMs - brightSince)).coerceAtLeast(0L)
     }
 
     /** The lock screen's hint ("Não use o botão de bloqueio..."): its size, the size it never goes under, the step of each shrink and the most lines it takes. */

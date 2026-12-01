@@ -1053,6 +1053,8 @@
     <string name="screen_keep_lock_pause">Apagar a tela nesta viagem</string>
     <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
     <string name="action_lock_screen">Bloquear a tela</string>
+    <string name="action_lock_countdown">Bloqueando em %1$d</string>
+    <string name="action_lock_countdown_cd">Bloqueando a tela em %1$d s. Toque fora do botão para cancelar; toque no botão para bloquear já.</string>
     <string name="lock_projecting">Projetando no painel</string>
     <string name="lock_reconnecting">Reconectando ao painel</string>
     <string name="lock_stop_first">Pare a moto antes de desbloquear</string>

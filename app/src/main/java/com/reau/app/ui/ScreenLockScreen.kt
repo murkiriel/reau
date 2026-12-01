@@ -89,8 +89,8 @@ internal val LockBlack = Color(0xFF000000)
 
 /**
  * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026). [LockInkNormal] is the look the screen has when the lock begins and each time the
- * phone comes out of a pocket or the track is touched: the app's own ivory and soft gold, at full strength, with the phone's brightness. [LockInkFaded] is the old dim
- * look (ivory at 70 % or less, soft gold at 60 % or less), taken [ScreenLockMode.DIM_AFTER_MS] later with the phone out of a pocket, together with the brightness at the minimum.
+ * phone comes out of a pocket or the screen is touched again: the app's own ivory and soft gold, at full strength, with the phone's brightness. [LockInkFaded] is the old dim
+ * look (ivory at 70 % or less, soft gold at 60 % or less), taken [ScreenLockMode.DIM_AFTER_MS] (5 s) later with the phone out of a pocket, together with the brightness at the minimum.
  */
 @Suppress("LongParameterList") // one colour for each kind of text of the screen, and the seal's share: one value of each per look
 internal class LockInk(
@@ -122,10 +122,19 @@ private val TRACK_OUTLINE = 2.dp
  * painel" (or, with the dash not receiving, "Reconectando ao painel": [ScreenLock.seal]), a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the
  * warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the round thumb. Absolute black ground ([LockBlack]), no animation but the thumb's own.
  * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their normal look ([LockInkNormal])
- * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (30 s) later the texts fade ([LockInkFaded]) and the brightness goes to the
- * minimum ([ScreenLock.BrightnessRule.faded]), unless the phone is in a pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide).
- * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and a touch on the track (anywhere along the strip the thumb runs on, and only there) bring the normal
- * look back at once, for another 30 s; so does REau coming back to the front with the mode on ([ScreenLockMode.frontCount]). The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
+ * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (5 s) later the texts and the card fade ([LockInkFaded]) and the brightness goes
+ * to the minimum ([ScreenLock.BrightnessRule.look]), unless the phone is in a pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide).
+ * The thumb and the track do NOT fade: they keep their full colour ([LockThumb], [LockTrack]).
+ *
+ * The count of the times begins at the lock and again each time the screen is lit (0.4.1, the owner's decision of 01/12/2026):
+ *  - 0 to 5 s: as the phone has it;
+ *  - 5 to 10 s: faded, and a touch ANYWHERE lights it again ([ScreenLock.BrightnessRule.touchAnywhere]);
+ *  - from 10 s: faded, and only a touch on the track lights it (anywhere along the strip the thumb runs on);
+ *  - from 30 s ([ScreenLock.BLACKOUT_AFTER_MS]): absolute black, the track and the thumb too ([BlackOut], a black layer over everything that takes no touch); only a touch on the
+ *    track's strip, where it is though it cannot be seen, lights it, and the thumb dragged past [ScreenLock.UNLOCK_AT] unlocks as always. While the notice of the guided repair of
+ *    Android Auto is up ([ScreenLockMode.repairNotice]) it does not go black: it is the one line the rider has to read.
+ * The screen lit again out of a pocket ([ScreenLockMode.litCount]) and REau coming back to the front with the mode on ([ScreenLockMode.frontCount]) bring the normal look back too,
+ * and begin the times again. The brightness comes back to normal when this leaves the screen. One small line says not to use the power button.
  *
  * While the pocket's plan B is in ([ScreenLockMode.pocketDark]) none of it is drawn: the screen is absolute black and every touch is swallowed, the track's too.
  * The two are branches of `if`s, NEVER an early return out of the content: on the emulator, whose light sensor reads 0 lux, the plan B went in 5 s after the lock,
@@ -137,20 +146,28 @@ private val TRACK_OUTLINE = 2.dp
 internal fun ScreenLockScreen(mode: ScreenLockMode) {
     val rule = remember { ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, SystemClock.elapsedRealtime()) }
     var touches by remember { mutableIntStateOf(0) }
-    // What brought the brightness back, for the log: the mode going in, a touch on the track, or a drag that went on after the brightness had gone down.
+    // What brought the brightness back, for the log: the mode going in, a touch on the track or anywhere, or a drag that went on after the brightness had gone down.
     var why by remember { mutableStateOf(ScreenLockLog.BRIGHT_ENTER) }
-    // The texts' look follows the brightness: normal while it is the phone's own, faded with it at the minimum. Out of a pocket only (see the kdoc above).
+    // The texts' look follows the brightness: normal while it is the phone's own, faded with it at the minimum; black after 30 s. Out of a pocket only (see the kdoc above).
     var faded by remember { mutableStateOf(false) }
+    var black by remember { mutableStateOf(false) }
     LaunchedEffect(touches) {
         faded = false
+        black = false
+        mode.blackout(false, why)
         mode.dim(false, why)
         delay(rule.msUntilDim(SystemClock.elapsedRealtime()))
         if (rule.faded(SystemClock.elapsedRealtime(), mode.screenDark())) {
             faded = true
             mode.dim(true)
         }
+        delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))
+        if (rule.black(SystemClock.elapsedRealtime(), mode.screenDark())) {
+            black = true
+            mode.blackout(true)
+        }
     }
-    // Lit again out of a pocket (the proximity uncovered, or the light back after the plan B): the phone's own brightness, and the 30 s begin again, each time.
+    // Lit again out of a pocket (the proximity uncovered, or the light back after the plan B): the phone's own brightness, and the times begin again, each time.
     val lit = mode.litCount
     LaunchedEffect(lit) {
         if (lit > 0) {
@@ -159,7 +176,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
             touches++
         }
     }
-    // Back in front with the mode still on (the notification shade, a system dialog, a call): the same, the brightness, the texts and the 30 s begin again together.
+    // Back in front with the mode still on (the notification shade, a system dialog, a call): the same, the brightness, the texts and the times begin again together.
     val frontAtStart = remember { mode.frontCount }
     val front = mode.frontCount
     LaunchedEffect(front) {
@@ -174,7 +191,17 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
     REauTheme(dark = true) {
         // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
         if (mode.pocketDark) PocketBlack(mode)
-        if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {
+        if (!mode.pocketDark) Surface(
+            Modifier.fillMaxSize().swallowTouches {
+                mode.touched()
+                // The 5 s after the fade: a touch anywhere lights the screen again (the track's own touch, which this sees after it, has lit it already and finds nothing to do).
+                if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {
+                    why = ScreenLockLog.BRIGHT_FREE
+                    touches++
+                }
+            },
+            color = LockBlack,
+        ) {
             Column(
                 Modifier.fillMaxSize().padding(top = 40.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
@@ -212,8 +239,19 @@ internal fun ScreenLockScreen(mode: ScreenLockMode) {
                     onDone = mode::slideDone,
                 ) { mode.exit(ScreenLock.Exit.SWIPE) }
             }
+            BlackOut(black && !mode.repairNotice)
         }
     }
+}
+
+/**
+ * The black of the screen after 30 s (0.4.1): a layer of absolute black over the whole screen, the track and the thumb included, drawn last. It has no touch handling of its own, so
+ * every touch goes through it to what is under: the screen's swallowing of them and the track, which is still there and still answers, so a touch on its strip lights the
+ * screen again and the thumb still unlocks. A branch of an `if`, never an early return (see [ScreenLockScreen]).
+ */
+@Composable
+private fun BlackOut(on: Boolean) {
+    if (on) Box(Modifier.fillMaxSize().background(LockBlack).testTag("lock_black"))
 }
 
 /**

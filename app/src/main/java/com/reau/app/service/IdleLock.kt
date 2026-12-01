@@ -34,8 +34,8 @@ internal object IdleLock {
         else -> null
     }
 
-    /** The line when the count begins. */
-    fun onLine(timeoutMs: Long) = "idle timer on timeout=${timeoutMs / MS_PER_S}s"
+    /** The line when the count begins; a quiet one (the 5 s after the button's countdown was cancelled, [LockCountdown]) says so. */
+    fun onLine(timeoutMs: Long, quiet: Boolean = false) = "idle timer on timeout=${timeoutMs / MS_PER_S}s" + if (quiet) " after=countdown-cancel" else ""
 
     /** The line when it stops, and why. */
     fun offLine(reason: String) = "idle timer off reason=$reason"

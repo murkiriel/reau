@@ -221,10 +221,10 @@ class ScreenLockTest {
     }
 
     @Test
-    fun `the mode says how it began, by the button or by the idle count`() {
+    fun `the mode says how it began, by the button, by the idle count or by the button's countdown`() {
         assertEquals("manual on reason=button", ScreenLock.onLine(ScreenLock.Entry.BUTTON))
         assertEquals("manual on reason=idle", ScreenLock.onLine(ScreenLock.Entry.IDLE))
-        assertEquals(listOf("button", "idle"), ScreenLock.Entry.entries.map { it.logName })
+        assertEquals(listOf("button", "idle", "countdown"), ScreenLock.Entry.entries.map { it.logName })
         val state = ScreenLock.State()
         assertEquals("manual on reason=idle", state.enter(1_000L, ScreenLock.Entry.IDLE))
         assertEquals("manual off reason=swipe after=2s", state.exit(Exit.SWIPE, 3_000L))

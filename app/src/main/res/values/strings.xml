@@ -1064,6 +1064,8 @@
     <string name="screen_keep_lock_pause">Turn the screen off for this ride</string>
     <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
     <string name="action_lock_screen">Lock the screen</string>
+    <string name="action_lock_countdown">Locking in %1$d</string>
+    <string name="action_lock_countdown_cd">Locking the screen in %1$d s. Touch anywhere outside the button to cancel; touch the button to lock now.</string>
     <string name="lock_projecting">Projecting to the dash</string>
     <string name="lock_reconnecting">Reconnecting to the dash</string>
     <string name="lock_stop_first">Stop the bike before unlocking</string>

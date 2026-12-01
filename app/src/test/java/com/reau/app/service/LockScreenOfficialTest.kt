@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * REau's lock screen as an official feature (0.4.1): the brightness (the phone's own at the lock, 1 % after 30 s, the phone's own again each time the screen is lit
- * out of a pocket), the thumb and the track that are always seen, the short line about the power button, the black screen of the pocket's plan B, what each sensor
+ * REau's lock screen as an official feature (0.4.1): the brightness (the phone's own at the lock, 1 % after 5 s, the phone's own again each time the screen is lit
+ * out of a pocket or touched; black after 30 s: LockScreenPhasesTest has the times), the thumb and the track that are always seen, the short line about the power button, the black screen of the pocket's plan B, what each sensor
  * says of itself in the log, and the words and buttons of the one notice.
  */
 class LockScreenOfficialTest {
@@ -30,32 +30,32 @@ class LockScreenOfficialTest {
     // -- the brightness -------------------------------------------------------------------------------------------------------------------
 
     @Test
-    fun `at the lock the brightness is the phone's own, and it is at the minimum 30 seconds later, not one before`() {
+    fun `at the lock the brightness is the phone's own, and it is at the minimum 5 seconds later, not one before`() {
         val locked = 1_000_000L
         val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, locked)
         assertFalse("0 s", rule.dimmed(locked))
-        assertFalse("29 s", rule.dimmed(locked + 29_000))
-        assertFalse("29.999 s", rule.dimmed(locked + 29_999))
-        assertTrue("30 s", rule.dimmed(locked + 30_000))
+        assertFalse("4 s", rule.dimmed(locked + 4_000))
+        assertFalse("4.999 s", rule.dimmed(locked + 4_999))
+        assertTrue("5 s", rule.dimmed(locked + 5_000))
         assertTrue(rule.dimmed(locked + 600_000))
-        assertEquals(30_000L, rule.msUntilDim(locked))
-        assertEquals(1_000L, rule.msUntilDim(locked + 29_000))
+        assertEquals(5_000L, rule.msUntilDim(locked))
+        assertEquals(1_000L, rule.msUntilDim(locked + 4_000))
         assertEquals(0L, rule.msUntilDim(locked + 45_000))
-        assertEquals("the time has a name", 30_000L, ScreenLockMode.DIM_AFTER_MS)
+        assertEquals("the time has a name", 5_000L, ScreenLockMode.DIM_AFTER_MS)
     }
 
     @Test
-    fun `taken out of the pocket the brightness is the phone's own again and the 30 seconds begin again, each time`() {
+    fun `taken out of the pocket the brightness is the phone's own again and the 5 seconds begin again, each time`() {
         val rule = ScreenLock.BrightnessRule(ScreenLockMode.DIM_AFTER_MS, 0)
         assertTrue(rule.dimmed(100_000))
         rule.lit(100_000)
         assertFalse("at the moment the screen is lit", rule.dimmed(100_000))
-        assertFalse(rule.dimmed(129_000))
-        assertTrue(rule.dimmed(130_000))
+        assertFalse(rule.dimmed(104_999))
+        assertTrue(rule.dimmed(105_000))
         rule.lit(500_000)
-        assertFalse("the second time too", rule.dimmed(529_999))
-        assertTrue(rule.dimmed(530_000))
-        assertEquals(30_000L, rule.msUntilDim(500_000))
+        assertFalse("the second time too", rule.dimmed(504_999))
+        assertTrue(rule.dimmed(505_000))
+        assertEquals(5_000L, rule.msUntilDim(500_000))
     }
 
     @Test
@@ -107,7 +107,7 @@ class LockScreenOfficialTest {
         assertFalse(ScreenLock.hitsThumb(79f, 32f, 32f, 32f, 28f, slop))
         assertFalse("without it, the same touch misses", ScreenLock.hitsThumb(77f, 32f, 32f, 32f, 28f, 4f))
         // Only the track answers a touch: the screen around it swallows them all, as before.
-        assertTrue("if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack)" in screen)
+        assertTrue("if (!mode.pocketDark) Surface(\n            Modifier.fillMaxSize().swallowTouches {\n                mode.touched()" in screen && "color = LockBlack,\n        ) {" in screen)
     }
 
     @Test
@@ -130,7 +130,7 @@ class LockScreenOfficialTest {
         val screen = source("ui/ScreenLockScreen.kt")
         val content = screen.between("REauTheme(dark = true) {", "Column(")
         assertTrue(content, "if (mode.pocketDark) PocketBlack(mode)" in content)
-        assertTrue("the rest of the screen only out of it", "if (!mode.pocketDark) Surface(Modifier.fillMaxSize().swallowTouches(mode::touched), color = LockBlack) {" in content)
+        assertTrue("the rest of the screen only out of it", "if (!mode.pocketDark) Surface(\n            Modifier.fillMaxSize().swallowTouches {\n                mode.touched()" in content)
         val dark = screen.between("private fun PocketBlack(mode: ScreenLockMode) {", "\n}\n")
         assertTrue(dark, "Box(Modifier.fillMaxSize().background(LockBlack).pocketSwipe(swipe, mode::pocketSwiped)" in dark && "Text(" !in dark)
         val swipe = screen.between("private fun Modifier.pocketSwipe(", "\n}\n")
@@ -329,5 +329,31 @@ class LockScreenOfficialTest {
             "the notice's button opens that same page",
             "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
         )
+    }
+
+    // -- the fade and the black of 0.4.1 -----------------------------------------------------------------------------------------------------
+
+    @Test
+    fun `the screen fades at 5 s, goes black at 30 s with a layer that takes no touch, and the track is not faded by the ink`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        val effect = screen.between("LaunchedEffect(touches) {", "val lit = mode.litCount")
+        val order = listOf(
+            "mode.blackout(false, why)", "mode.dim(false, why)", "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))", "mode.dim(true)",
+            "delay(rule.msUntilBlack(SystemClock.elapsedRealtime()))", "if (rule.black(SystemClock.elapsedRealtime(), mode.screenDark())) {", "mode.blackout(true)",
+        ).map { effect.indexOf(it) }
+        assertTrue("the light, the fade, then the black: $order", order.all { it >= 0 } && order == order.sorted())
+        assertTrue("the ink and the black go back with each touch", "faded = false\n        black = false" in effect)
+        // The black is a layer over the content, an `if` and not an early return, and it has no touch handling: the track under it still answers.
+        val layer = screen.between("private fun BlackOut(on: Boolean) {", "\n}\n")
+        assertTrue(layer, "if (on) Box(Modifier.fillMaxSize().background(LockBlack)" in layer && "pointerInput" !in layer && "clickable" !in layer)
+        assertTrue("drawn last, over the content, and not while the repair notice is up", "BlackOut(black && !mode.repairNotice)" in screen)
+        assertFalse("never an early return out of the content", Regex("""^\s*return(@|\s*$)""", RegexOption.MULTILINE).containsMatchIn(screen.between("internal fun ScreenLockScreen(", "private fun BlackOut(")))
+        // The ink changes only the texts and the card; the track keeps its own colours (nothing of it reads `ink`).
+        val track = screen.between("private fun SlideTrack(", "private val THUMB = 56.dp")
+        assertFalse("the track does not read the ink", "ink" in track.replace("onTouch", "").replace("Link", ""))
+        val mode = source("ui/ScreenLockMode.kt")
+        assertEquals(5_000L, ScreenLockMode.DIM_AFTER_MS)
+        assertTrue("the black ends before the brightness comes back on the way out", mode.indexOf("blackout(false) }") in 0 until mode.indexOf("if (!overTheLockScreen()) dim(false)"))
+        assertTrue(mode, "dimTrack.blackout(on, reason, SystemClock.elapsedRealtime())?.let(::log)" in mode)
     }
 }

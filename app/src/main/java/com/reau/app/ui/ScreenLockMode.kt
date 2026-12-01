@@ -108,14 +108,14 @@ internal class ScreenLockMode(
 
     /**
      * Counts the times REau came back to the front with the mode still on ([resumed]: after a notification shade, a system dialog, a call): the screen gives the phone's own
-     * brightness back and its texts their normal look, and the 30 s begin again (30/11/2026), as when it is lit again out of a pocket. Apart from [litCount] to tell them in the log.
+     * brightness back and its texts their normal look, and the 5 s to the fade begin again (30/11/2026), as when it is lit again out of a pocket. Apart from [litCount] to tell them in the log.
      */
     var frontCount by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 
     /**
      * Whether the screen is dark now, out of the rider's sight in a pocket: the display is off (the proximity lock's own off) or the pocket's plan B is in. The screen
-     * fades its texts and the brightness only when this is false after the 30 s ([ScreenLock.BrightnessRule.faded]): in a pocket the sensors decide, and the way out of
+     * fades its texts and the brightness, and goes black, only when this is false ([ScreenLock.BrightnessRule.look]): in a pocket the sensors decide, and the way out of
      * it ([litCount]) gives the normal look back.
      */
     fun screenDark(): Boolean = pocketDark || displayOff
@@ -158,7 +158,7 @@ internal class ScreenLockMode(
     /** Told after the mode goes in or out (the idle count follows it). */
     var onChange: (() -> Unit)? = null
 
-    /** In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]), or the idle count running out ([ScreenLock.Entry.IDLE]). */
+    /** In, only with the projection on: the button ([ScreenLock.Entry.BUTTON]), the idle count running out ([ScreenLock.Entry.IDLE]) or the button's countdown ([ScreenLock.Entry.COUNTDOWN]). */
     fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
@@ -305,6 +305,7 @@ internal class ScreenLockMode(
         displayListener = null
         runCatching { screenOff?.let { activity.unregisterReceiver(it) } }.onFailure { log(LockLog.warnLine("stop listening to the screen going off", it)) }
         screenOff = null
+        runCatching { blackout(false) }.onFailure { log(LockLog.warnLine("blackout end", it)) }
         runCatching { if (!overTheLockScreen()) dim(false) }.onFailure { log(LockLog.warnLine("brightness back", it)) }
         // The way out says what the mode did, right after `manual off`; the state lines stop with it (the keeper's own go on).
         runCatching {
@@ -320,6 +321,11 @@ internal class ScreenLockMode(
         val window = activity.window
         window.attributes = window.attributes.also { it.screenBrightness = if (on) DIMMEST else WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE }
         dimTrack.set(on, reason, SystemClock.elapsedRealtime())?.let(::log)
+    }
+
+    /** The lock screen goes absolute black ([on]) or is lit again, for [reason] (null: `idle` going black, `exit` coming back); a change is written. */
+    fun blackout(on: Boolean, reason: String? = null) {
+        dimTrack.blackout(on, reason, SystemClock.elapsedRealtime())?.let(::log)
     }
 
     /** The window as the snapshot reads it: its brightness and whether the keep-on flag is set. */
@@ -370,7 +376,7 @@ internal class ScreenLockMode(
                     displayOff = true
                     lookAtTheDisplay()
                 } else {
-                    // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the 30 s to the minimum begin again.
+                    // Lit again out of the pocket (the proximity uncovered): the phone's own brightness, and the 5 s to the minimum begin again.
                     if (displayOff) litCount++
                     displayOff = false
                     main.removeCallbacks(offCheck)
@@ -418,11 +424,12 @@ internal class ScreenLockMode(
     companion object {
         /**
          * How long the lock screen stays at the phone's own brightness and with its texts at their normal look before the window's goes to the minimum, 1 %, and the texts
-         * fade (0.4.1, the owner's decisions of 28 and 29/11/2026): 30 s from the lock, and 30 s again each time the screen is lit out of a pocket or the track is touched.
-         * Not in a pocket ([screenDark]): there the sensors decide. It was 5 s in the test builds, which left a rider who had
-         * just locked, or just taken the phone out, with a screen he could not see in the sun.
+         * fade (0.4.1; the owner's decision of 01/12/2026, which took the 30 s of 28 to 30/11 back to 5 s): 5 s from the lock, and 5 s again each time the screen is lit (out of a
+         * pocket, back in front, a touch on the track, a touch anywhere in the 5 s after the fade). The black screen comes [ScreenLock.BLACKOUT_AFTER_MS] (30 s) after the light, and a
+         * touch anywhere lights the screen again only for [ScreenLock.FREE_TOUCH_MS] (5 s) after the fade ([ScreenLock.BrightnessRule]). Not in a pocket ([screenDark]): there the
+         * sensors decide.
          */
-        const val DIM_AFTER_MS = 30_000L
+        const val DIM_AFTER_MS = 5_000L
 
         /** Added to the wait for the pocket's next look, so it is surely past the moment. */
         private const val POCKET_LOOK_SLACK_MS = 50L

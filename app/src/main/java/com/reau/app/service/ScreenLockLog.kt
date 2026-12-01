@@ -1,7 +1,8 @@
 package com.reau.app.service
 
 /**
- * The ride log's lines of REau's lock mode (0.3.99 test build), with no Android in it, under the tag [ScreenLock.TAG] (`[lock]`): the window's brightness going down and coming
+ * The ride log's lines of REau's lock mode (0.3.99 test build; 0.4.1 adds the black screen and its reasons, `blackout on/off`, and the light by a touch anywhere,
+ * `free-touch`; the countdown's own lines are [LockCountdown]'s), with no Android in it, under the tag [ScreenLock.TAG] (`[lock]`): the window's brightness going down and coming
  * back, the rider's touches on the unlock track (a line each, at most one in [GROUP_MS], with the count so far), a drag let go short of the end, the drag that unlocked, Back
  * pressed in vain, REau losing the focus or the front, the proximity sensor, and the summary at the way out. States, numbers and times only. The state lines (the lock screen, the
  * display, the snapshot) are [LockLog]'s.
@@ -20,6 +21,12 @@ internal object ScreenLockLog {
     /** REau came back to the front with the mode on: the brightness and the texts are normal again. */
     const val BRIGHT_FRONT = "front"
 
+    /** A touch ANYWHERE on the screen, in the 5 s after the fade, lit it again (0.4.1); the touch on the track is [BRIGHT_TOUCH]. */
+    const val BRIGHT_FREE = "free-touch"
+
+    /** Why the screen went black (0.4.1): [ScreenLock.BLACKOUT_AFTER_MS] after the light with nothing lighting it. */
+    const val BLACK_IDLE = "idle"
+
     /** Why it went down: the time with no touch ran out. */
     const val DIM_IDLE = "idle"
 
@@ -34,6 +41,8 @@ internal object ScreenLockLog {
         private var dim: Boolean? = null
         private var dimSinceMs = 0L
         private var dimTotalMs = 0L
+        private var black = false
+        private var blackSinceMs = 0L
 
         /** The brightness is asked to be [on] (dim) at [nowMs] for [reason] (null: [DIM_IDLE] going dim, [BRIGHT_EXIT] coming back); the line, or null when nothing changed. */
         fun set(on: Boolean, reason: String?, nowMs: Long): String? {
@@ -46,7 +55,25 @@ internal object ScreenLockLog {
 
         /** How long the brightness has been dim, up to [nowMs]. */
         fun dimMs(nowMs: Long): Long = dimTotalMs + if (dim == true) (nowMs - dimSinceMs).coerceAtLeast(0L) else 0L
+
+        /**
+         * The lock screen went black ([on], 0.4.1) or was lit again at [nowMs], for [reason] (null: [BLACK_IDLE] going black, [BRIGHT_EXIT] coming back); the line, or null when
+         * nothing changed: `blackout on reason=idle`, `blackout off reason=touch after=12s`.
+         */
+        fun blackout(on: Boolean, reason: String?, nowMs: Long): String? {
+            if (black == on) return null
+            black = on
+            if (on) {
+                blackSinceMs = nowMs
+                return blackoutLine(true, reason ?: BLACK_IDLE, 0L)
+            }
+            return blackoutLine(false, reason ?: BRIGHT_EXIT, (nowMs - blackSinceMs).coerceAtLeast(0L))
+        }
     }
+
+    /** The screen going black or coming back (0.4.1): `blackout on reason=idle`; coming back says how long it was black, `blackout off reason=touch after=12s`. */
+    fun blackoutLine(on: Boolean, reason: String, blackMs: Long) =
+        if (on) "blackout on reason=$reason" else "blackout off reason=$reason after=${blackMs / MS_PER_S}s"
 
     /**
      * Counts events and says when a line is due: the first at once, then not before [minGapMs] has passed since the last said; the count it says is the total so far (what

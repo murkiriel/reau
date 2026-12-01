@@ -78,13 +78,13 @@ class ScreenLockIsWiredTest {
         val main = source("MainActivity.kt")
         assertTrue("lockMode.stopped()" in main.substringAfter("override fun onStop()"))
         assertTrue("lockMode.attach()" in main.substringAfter("override fun onPostCreate"))
-        assertTrue("onLockScreen = { lockMode.enter() }" in main)
+        assertTrue("onLockScreen = { idleWatch.lockTapped(); lockMode.enter() }" in main)
     }
 
     @Test
     fun `the screen swallows every touch and only the thumb dragged to the end leaves`() {
         val screen = source("ui/ScreenLockScreen.kt")
-        assertTrue("every touch is taken", "private fun Modifier.swallowTouches(onDown: () -> Unit)" in screen && "Modifier.fillMaxSize().swallowTouches(mode::touched)" in screen && "it.consume()" in screen.substringAfter("private fun Modifier.swallowTouches("))
+        assertTrue("every touch is taken", "private fun Modifier.swallowTouches(onDown: () -> Unit)" in screen && "Modifier.fillMaxSize().swallowTouches {\n                mode.touched()" in screen && "it.consume()" in screen.substringAfter("private fun Modifier.swallowTouches("))
         assertTrue("only a touch on the thumb drags", "ScreenLock.hitsThumb(" in screen && "if (onThumb) {" in screen)
         val drag = screen.between("private fun SlideTrack(", "private val THUMB")
         assertTrue("every move of the finger on the track counts as a touch for the brightness, whatever it dragged", "if (step != 0f) onMove()" in drag && "onMove: () -> Unit" in drag)
@@ -95,7 +95,7 @@ class ScreenLockIsWiredTest {
         assertTrue("the drag let go short says how far it got, then the thumb goes back", gesture.indexOf("if (onThumb && farthest > 0f) onAbort(farthest)") in 0 until gesture.indexOf("dragPx = 0f"))
         assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "SlideTrack(\n                    Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom)," in screen)
         for (animated in listOf("animate", "InfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) assertFalse(animated, animated in code("ui/ScreenLockScreen.kt"))
-        assertTrue("the brightness goes to the minimum after 30 s (5 s in the test builds) and comes back", "DIM_AFTER_MS = 30_000L" in mode && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
+        assertTrue("the brightness goes to the minimum after 5 s (it was 30 s from 28 to 30/11) and comes back", "DIM_AFTER_MS = 5_000L" in mode && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
         for (text in listOf("R.string.lock_projecting", "R.string.lock_stop_first", "R.string.lock_slide", "R.string.lock_card_panel", "R.string.lock_card_projection", "R.string.lock_card_battery")) {
             assertTrue(text, text in screen)
         }
@@ -138,9 +138,9 @@ class ScreenLockIsWiredTest {
     @Test
     fun `the button is under the bridge card only with the projection on, gold like Ligar and with the same component, and the wallpaper stays for the stopped projection`() {
         val buttons = source("ui/MainModeButtons.kt").substringAfter("internal fun ColumnScope.ModeButtons(")
-        assertTrue(buttons, "if (ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)) {" in buttons)
-        assertTrue(buttons, "GoldBigButton(\n            R.drawable.ic_ms_lock, stringResource(R.string.action_lock_screen), extras.onLockScreen," in buttons)
-        assertTrue(buttons, "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")" in buttons)
+        assertTrue(buttons, "if (ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)) LockScreenButton(extras)" in buttons)
+        assertTrue(buttons, "GoldBigButton(\n            R.drawable.ic_ms_lock, label, extras.onLockScreen," in buttons)
+        assertTrue(buttons, "Modifier.fillMaxSize().testTag(\"lock_screen\")" in buttons && "Modifier.fillMaxWidth().height(56.dp).onGloballyPositioned" in buttons && "stringResource(R.string.action_lock_screen)" in buttons)
         assertTrue("a size smaller than Ligar's: 56 dp, 18 sp, a 26 dp icon", "iconSize = 26.dp, textSize = 18.sp" in buttons)
         assertTrue("the wallpaper only while stopped", "if (p.phase == Phase.STOPPED && !p.stopping) {" in buttons.substringBefore("ScreenLock.buttonShown") && "extras.onCard" in buttons)
         assertFalse("not a second gold one: the outlined stop is Desligar", "PrimaryPowerButton" in buttons)
@@ -180,7 +180,9 @@ class ScreenLockIsWiredTest {
         assertTrue(effect, "mode.dim(false, why)" in effect && "delay(rule.msUntilDim(SystemClock.elapsedRealtime()))" in effect && "mode.dim(true)" in effect)
         // 0.4.1: and the screen lit again out of a pocket (the third); the swallowing of the rest of the screen still brings no brightness back (it only tells the pocket's plan B that the phone is in a hand).
         // 30/11/2026: and REau back in front with the mode on (the fourth).
-        assertEquals("only the thumb's touch, its moves, the screen lit out of a pocket and REau back in front", 4, Regex("""touches\+\+""").findAll(screen).count())
+        // 01/12/2026: and a touch anywhere in the 5 s after the fade (the fifth, in the screen's swallowing handler, which is not the function of that name below).
+        assertEquals("the thumb's touch, its moves, the screen lit out of a pocket, REau back in front and the free touch", 5, Regex("""touches\+\+""").findAll(screen).count())
+        assertTrue("the free touch only when the rule says so", "if (rule.touchAnywhere(SystemClock.elapsedRealtime(), mode.screenDark())) {\n                    why = ScreenLockLog.BRIGHT_FREE\n                    touches++" in screen)
         assertFalse("a touch outside the track is no touch for the brightness", "touches++" in screen.substringAfter("private fun Modifier.swallowTouches("))
     }
 
