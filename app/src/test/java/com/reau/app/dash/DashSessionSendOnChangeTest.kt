@@ -161,6 +161,27 @@ class DashSessionSendOnChangeTest {
     }
 
     @Test
+    fun `the dash that starts to show is told the time again, though it did not change and is not the status`() {
+        // The status goes again by itself (the keep-alive, and right after the burst), so it cannot tell whether everything is said again when the stream starts: the time can,
+        // which the filter holds until its minute changes. No turn of the minute in the middle of the test.
+        while (java.util.Calendar.getInstance().get(java.util.Calendar.SECOND) >= 50) Thread.sleep(500)
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakes += it; current = it }
+        val s = DashSession(scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) }).also { session = it }
+        s.idleCard = DashIdleCard.HIDDEN
+        s.connect("DashFake")
+        await("ready") { s.state.value == DashState.READY }
+        fun times() = fake.countOf(0x06, 0x06)
+        await("the burst's time and the loop's first") { times() >= 2 }
+        Thread.sleep(2_300)
+        val before = times()
+        assertEquals("held as said while nothing shows: two turns of the loop add no time", 2, before)
+        s.startStreaming()
+        fake.ackIdrFrame()
+        await("the time again, for the dash that starts to show", timeoutMs = 4_000) { times() > before }
+    }
+
+    @Test
     fun `off, the same projection sends the flag at 4 Hz, the status and the route card every second, as before`() {
         val (s, fake) = streaming(on = false)
         Thread.sleep(1_000)
