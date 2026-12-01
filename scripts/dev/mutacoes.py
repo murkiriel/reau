@@ -4637,7 +4637,7 @@ MUTATIONS = [
     ("ScreenLockScreen: o fundo da tela de bloqueio deixa de ser o preto absoluto", MAIN + "ui/ScreenLockScreen.kt",
      "internal val LockBlack = Color(0xFF000000)", "internal val LockBlack = Color(0xFF121212)", ["ScreenLockIsWiredTest"]),
     ("ScreenLockScreen: o cartão ganha fundo preenchido", MAIN + "ui/ScreenLockScreen.kt",
-     "Column(Modifier.fillMaxWidth().border(1.dp, ink.outline, RoundedCornerShape(20.dp))", "Column(Modifier.fillMaxWidth().background(Marfim).border(1.dp, ink.outline, RoundedCornerShape(20.dp))", ["ScreenLockIsWiredTest"]),
+     "Column(Modifier.fillMaxWidth().border(1.dp, LockInk.outline, RoundedCornerShape(20.dp))", "Column(Modifier.fillMaxWidth().background(Marfim).border(1.dp, LockInk.outline, RoundedCornerShape(20.dp))", ["ScreenLockIsWiredTest"]),
     ("ScreenLockScreen: o toque no trilho não traz o brilho de volta", MAIN + "ui/ScreenLockScreen.kt",
      "                        rule.touch(SystemClock.elapsedRealtime())\n", "", ["ScreenLockIsWiredTest"]),
     ("MainModeButtons: o Bloquear a tela fica do tamanho do Ligar (72 dp)", MAIN + "ui/MainModeButtons.kt",
@@ -7083,17 +7083,17 @@ MUTATIONS += [
     ("etapa4/L39 Brilho: a tela de bloqueio não devolve o brilho quando a tela acende", MAIN + "ui/ScreenLockScreen.kt",
      "            why = ScreenLockLog.BRIGHT_POCKET\n            rule.lit(SystemClock.elapsedRealtime())\n            mode.trackLit(why)\n            touches++\n", "            why = ScreenLockLog.BRIGHT_POCKET\n", ["LockScreenOfficialTest"]),
     ("etapa4/L40 Faixa: o círculo volta à cor dos rótulos", MAIN + "ui/ScreenLockScreen.kt",
-     ".background(LockThumb).testTag", ".background(LockInkNormal.label).testTag", ["LockScreenOfficialTest"]),
+     ".background(LockThumb).testTag", ".background(LockInk.label).testTag", ["LockScreenOfficialTest"]),
     ("etapa4/L41 Faixa: o contorno da faixa volta a 15 por cento", MAIN + "ui/ScreenLockScreen.kt",
-     ".border(TRACK_OUTLINE, LockTrack, CircleShape)", ".border(1.dp, LockInkNormal.outline, CircleShape)", ["LockScreenOfficialTest"]),
+     ".border(TRACK_OUTLINE, LockTrack, CircleShape)", ".border(1.dp, LockInk.outline, CircleShape)", ["LockScreenOfficialTest"]),
     ("etapa4/L42 Faixa: o círculo perde a folga do toque", MAIN + "service/ScreenLock.kt",
      "const val THUMB_SLOP = 0.5f", "const val THUMB_SLOP = 0f", ["LockScreenOfficialTest"]),
     ("etapa4/L43 Tela de bloqueio: a linha do botão de bloqueio some", MAIN + "ui/ScreenLockScreen.kt",
-     "LockHintText(stringResource(R.string.lock_hint_power), ink.detail)", "LockHintText(\"\", ink.detail)", ["LockScreenOfficialTest", "ScreenLockIsWiredTest"]),
+     "LockHintText(stringResource(R.string.lock_hint_power), LockInk.detail, kept = kept.hintSizes)", "LockHintText(\"\", LockInk.detail, kept = kept.hintSizes)", ["LockScreenOfficialTest", "ScreenLockIsWiredTest"]),
     ("etapa4/L44 Tela de bloqueio: o texto da linha em português muda", "app/src/main/res/values-pt/strings.xml",
      "<string name=\"lock_hint_power\">Não use o botão de bloqueio do celular</string>", "<string name=\"lock_hint_power\">Não use o botão de bloqueio</string>", ["LockScreenOfficialTest"]),
     ("etapa4/L44b Tela de bloqueio: o segundo parágrafo some", MAIN + "ui/ScreenLockScreen.kt",
-     "LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")", "Unit", ["LockScreenOfficialTest", "ScreenLockIsWiredTest"]),
+     "LockHintText(stringResource(R.string.lock_hint_pocket), LockInk.detail, tag = \"lock_hint_pocket\", kept = kept.hintSizes)", "Unit", ["LockScreenOfficialTest", "ScreenLockIsWiredTest"]),
     ("etapa4/L44c Tela de bloqueio: a linha em branco antes dos parágrafos some", MAIN + "ui/ScreenLockScreen.kt",
      "Column(Modifier.padding(top = blankLine),", "Column(Modifier,", ["LockScreenOfficialTest"]),
     ("etapa4/P1 Plano B do bolso: entra sem esperar os 5 s", MAIN + "service/PocketDark.kt",
@@ -7944,9 +7944,9 @@ MUTATIONS += [
     ("0.4.1/TB5 Tela de bloqueio: o toque na trilha não tira o esmaecido", MAIN + "ui/ScreenLockScreen.kt",
      "        faded = false\n        black = false\n", "        black = false\n", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB6 Tela de bloqueio: o relógio, a data, o selo, o cartão e as frases continuam desenhados aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
-     "LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))", "LockTextsArea(mode, ink, show = true, Modifier.weight(1f))", ["LockScreenPhasesTest"]),
+     "LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))", "LockTextsArea(mode, show = true, Modifier.weight(1f))", ["LockScreenPhasesTest"]),
     ("0.4.1/TB7 Tela de bloqueio: o relógio normal sai com a opacidade do esmaecido", MAIN + "ui/ScreenLockScreen.kt",
-     "brand = Ouro, clock = Marfim,", "brand = Ouro, clock = Marfim.copy(alpha = 0.70f),", ["ScreenLockIsWiredTest"]),
+     "    val clock = Marfim\n", "    val clock = Marfim.copy(alpha = 0.70f)\n", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB8 Selo: o painel que caiu continua dizendo Projetando", MAIN + "service/ScreenLock.kt",
      "p.dash == DashLink.READY -> Seal.PROJECTING", "p.dash == DashLink.READY || p.dash == DashLink.DROPPED -> Seal.PROJECTING", ["ScreenLockTest"]),
     ("0.4.1/TB9 Selo: o painel ocupado por outro app diz Reconectando", MAIN + "service/ScreenLock.kt",
@@ -7954,9 +7954,9 @@ MUTATIONS += [
     ("0.4.1/TB10 Selo: o servidor de rede também diz Projetando", MAIN + "service/ScreenLock.kt",
      "p.networkServer || p.dash == DashLink.TAKEN", "p.dash == DashLink.TAKEN", ["ScreenLockTest"]),
     ("0.4.1/TB11 Selo: a tela de bloqueio não lê o estado do painel", MAIN + "ui/ScreenLockScreen.kt",
-     "SealView(ScreenLock.seal(projection), ink)", "SealView(ScreenLock.Seal.PROJECTING, ink)", ["ScreenLockIsWiredTest"]),
+     "SealView(ScreenLock.seal(projection))", "SealView(ScreenLock.Seal.PROJECTING)", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB12 Selo: Reconectando sai na cor verde", MAIN + "ui/ScreenLockScreen.kt",
-     "(if (projecting) StatusSucesso else StatusAtencao)", "StatusSucesso", ["ScreenLockIsWiredTest"]),
+     "if (projecting) StatusSucesso else StatusAtencao", "StatusSucesso", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB13 Selo: a tela sobre o bloqueio do Android não lê o estado do painel", MAIN + "ui/LockOverHost.kt",
      "when (ScreenLock.seal(projection)) {", "when (ScreenLock.Seal.PROJECTING) {", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB14 Linha do botão de energia: volta a uma linha só, sem quebra", MAIN + "ui/ScreenLockScreen.kt",
@@ -8195,7 +8195,7 @@ MUTATIONS += [
 # 01/12/2026 (5ª decisão do dia): aos 5 s a tela fica preta, só a trilha e o polegar acesos; os textos e o cartão não são desenhados (não esmaecem).
 MUTATIONS += [
     ("Tela de bloqueio: aos 5 s a trilha sobe para o topo (o espaço que a segura embaixo some)", MAIN + "ui/ScreenLockScreen.kt",
-     "                LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))\n", "                if (!onlyTrack) LockTextsArea(mode, ink, show = true, Modifier.weight(1f))\n", ["LockScreenPhasesTest"]),
+     "                LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))\n", "                if (!onlyTrack) LockTextsArea(mode, show = true, Modifier.weight(1f))\n", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: a trilha e o polegar somem aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
      "                TrackArea(\n                    mode.trackSlot,\n", "                if (!onlyTrack) TrackArea(\n                    mode.trackSlot,\n", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: com o aviso do conserto no ar a tela fica só com a trilha aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
@@ -8243,6 +8243,13 @@ MUTATIONS += [
 MUTATIONS += [
     ("Trilha: a saída do bolso conta duas luzes (a proximidade e o display) e a faixa pula de duas em duas", MAIN + "service/ScreenLock.kt",
      "            if (last != null && nowMs - last in 0 until windowMs) return false\n", "", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (revisão, item 5): o que os textos descobrem (tamanho da dica, formatos de data) fica fora do que some aos 5 s.
+MUTATIONS += [
+    ("Tela de bloqueio: a dica recomeça em 12 sp a cada vez que a tela acende", MAIN + "ui/ScreenLockScreen.kt",
+     "mutableFloatStateOf(kept[text] ?: ScreenLock.HINT_SP)", "mutableFloatStateOf(ScreenLock.HINT_SP)", ["LockScreenPhasesTest"]),
 ]
 
 

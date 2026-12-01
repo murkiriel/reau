@@ -94,20 +94,18 @@ import kotlinx.coroutines.delay
 internal val LockBlack = Color(0xFF000000)
 
 /**
- * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026). [LockInkNormal] is the only look they have: the app's own ivory and soft gold, at full strength,
- * with the phone's brightness. Since the owner's decision of 01/12/2026 (the fifth of the day) they no longer fade: [ScreenLockMode.DIM_AFTER_MS] (5 s) after the light they are not drawn
- * at all (the screen is black but for the track and the thumb), and they come back whole at the next light.
+ * The colours of the texts and the card (0.4.1, the owner's decision of 29/11/2026): the app's own ivory and soft gold, at full strength, with the phone's brightness. They are the only
+ * look the texts have: since the owner's decision of 01/12/2026 (the fifth of the day) they no longer fade, [ScreenLockMode.DIM_AFTER_MS] (5 s) after the light they are not drawn at all (the
+ * screen is black but for the track and the thumb), and they come back whole at the next light.
  */
-@Suppress("LongParameterList") // one colour for each kind of text of the screen, and the seal's share
-internal class LockInk(
-    val brand: Color, val clock: Color, val label: Color, val value: Color, val detail: Color, val outline: Color,
-    /** The share of the seal's own colour (green or amber) that is kept. */
-    val seal: Float,
-)
-
-internal val LockInkNormal = LockInk(
-    brand = Ouro, clock = Marfim, label = OuroSuave, value = Marfim, detail = Marfim, outline = OuroSuave.copy(alpha = 0.45f), seal = 1f,
-)
+internal object LockInk {
+    val brand = Ouro
+    val clock = Marfim
+    val label = OuroSuave
+    val value = Marfim
+    val detail = Marfim
+    val outline = OuroSuave.copy(alpha = 0.45f)
+}
 
 /**
  * The thumb and its track are as strong when the rest of the screen is dark as when it is not (0.4.1, from the Xiaomi pilot's ride of 28/11/2026: at 1 % in the daylight the rider could not
@@ -123,7 +121,7 @@ private val TRACK_OUTLINE = 2.dp
  * The screen of the "Bloquear a tela" mode (0.3.95, in the style of the 0.4.0 prototype's lock screen): a small "REau", the time and the date, the seal "Projetando no
  * painel" (or, with the dash not receiving, "Reconectando ao painel": [ScreenLock.seal]), a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the
  * warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the round thumb. Absolute black ground ([LockBlack]), no animation but the thumb's own.
- * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their normal look ([LockInkNormal])
+ * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their one look ([LockInk])
  * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (5 s) later everything but the track and the thumb is gone (the screen is black,
  * not faded: the header, the card and the texts are not drawn at all), with the brightness still the phone's own ([ScreenLock.BrightnessRule.look], `FADED`), unless the phone is in a
  * pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide). The thumb and the track keep their full colour and their brightness
@@ -204,7 +202,6 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
         }
     }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
-    val ink = LockInkNormal
     // Only the track and the thumb stay once the 5 s are past; with the repair notice up the screen is whole whatever the effect has caught up with (see [ScreenLock.BrightnessRule.notice]).
     val onlyTrack = faded && !mode.repairNotice
     REauTheme(dark = true) {
@@ -225,7 +222,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // The texts take what the track's strip leaves (the strip has its own fixed height, [TrackArea]): whole, or nothing at all with only the track under it (the area stays, so the
                 // track stays where it was). A branch of an `if` inside, never an early return out of the content.
-                LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))
+                LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))
                 TrackArea(
                     mode.trackSlot,
                     onTouch = {
@@ -274,9 +271,16 @@ private fun rememberLockRule(mode: ScreenLockMode): ScreenLock.BrightnessRule = 
  * their room, clipped by it: the rider is stopped when he unlocks, and nothing is lost nor does the track lose a pixel.
  */
 @Composable
-private fun LockTextsArea(mode: ScreenLockMode, ink: LockInk, show: Boolean, modifier: Modifier) {
+private fun LockTextsArea(mode: ScreenLockMode, show: Boolean, modifier: Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth().testTag("lock_texts_area")) {
         val room = constraints.maxHeight
+        // What the texts keep for the time they are away (the 5 s take them out, each light brings them back): see [LockKept].
+        val context = LocalContext.current
+        val locale = LocalConfiguration.current.locales[0]
+        val density = LocalDensity.current
+        val kept = remember(context, locale, density, constraints.maxWidth) {
+            LockKept(DateFormat.getTimeFormat(context), SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale))
+        }
         var tight by remember(room, mode.repairNotice) { mutableStateOf(false) }
         val gaps = if (tight) ScreenLock.TextGaps.TIGHT else ScreenLock.TextGaps.ROOMY
         if (show) Column(
@@ -286,9 +290,19 @@ private fun LockTextsArea(mode: ScreenLockMode, ink: LockInk, show: Boolean, mod
             verticalArrangement = Arrangement.SpaceBetween,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            LockTexts(mode, ink, gaps)
+            LockTexts(mode, gaps, kept)
         }
     }
+}
+
+/**
+ * What the texts keep while the screen is composed, though the texts themselves leave it at the 5 s and come back at each light (01/12/2026, the review): the time and date formats (not made
+ * again at each light) and the size each of the two small paragraphs found it fits at ([LockHintText]: they would begin again at [ScreenLock.HINT_SP] and shrink a step a frame, which
+ * blinked). It is made again when the density, the font or the width changes, for the sizes depend on them.
+ */
+internal class LockKept(val timeFormat: java.text.DateFormat, val dateFormat: SimpleDateFormat) {
+    /** The size, in sp, each hint (by its text) fitted at. Read when a hint comes back; written as one shrinks. */
+    val hintSizes: MutableMap<String, Float> = HashMap()
 }
 
 /**
@@ -296,18 +310,18 @@ private fun LockTextsArea(mode: ScreenLockMode, ink: LockInk, show: Boolean, mod
  * is left is shared in two): all of it is here, so the 5 s can leave it out whole and keep only the track ([ScreenLockScreen]).
  */
 @Composable
-private fun LockTexts(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {
-    LockHeader(mode, ink, gaps)
+private fun LockTexts(mode: ScreenLockMode, gaps: ScreenLock.TextGaps, kept: LockKept) {
+    LockHeader(mode, gaps, kept)
     Column(
         Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(gaps.cardDp.dp),
     ) {
-        LockCard(ink)
+        LockCard()
         Text(
-            stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = ink.detail,
+            stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = LockInk.detail,
             textAlign = TextAlign.Center,
         )
-        LockHint(ink, gaps)
+        LockHint(gaps, kept)
     }
     Spacer(Modifier.height(0.dp))
 }
@@ -383,15 +397,15 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
 /**
  * The two small paragraphs under "Stop the bike before unlocking", taking nothing away: the power button ends the lock (and on some phones is what lets the system close
  * REau), so the first says not to use it and the second says the screen will go off in a pocket. A blank line (one line of the text above) sits between that sentence and
- * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both go with the other texts at the 5 s (same [ink]).
+ * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both go with the other texts at the 5 s (same [LockInk]).
  */
 @Composable
-private fun LockHint(ink: LockInk, gaps: ScreenLock.TextGaps) {
+private fun LockHint(gaps: ScreenLock.TextGaps, kept: LockKept) {
     // The blank line of the text above is one line; a text that does not fit the room gives it up ([ScreenLock.TextGaps.blankLine]).
     val blankLine = if (gaps.blankLine) with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } else 0.dp
     Column(Modifier.padding(top = blankLine), verticalArrangement = Arrangement.spacedBy(HINT_PARAGRAPHS_GAP)) {
-        LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
-        LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = "lock_hint_pocket")
+        LockHintText(stringResource(R.string.lock_hint_power), LockInk.detail, kept = kept.hintSizes)
+        LockHintText(stringResource(R.string.lock_hint_pocket), LockInk.detail, tag = "lock_hint_pocket", kept = kept.hintSizes)
     }
 }
 
@@ -403,23 +417,23 @@ private val HINT_PARAGRAPHS_GAP = 4.dp
  * size goes down a step at a time ([ScreenLock.HINT_STEP_SP]) until it fits, never under [ScreenLock.HINT_MIN_SP]. Clipping is the last resort of a text that cannot fit even there.
  */
 @Composable
-internal fun LockHintText(text: String, color: Color, tag: String = "lock_hint_power") {
-    var size by remember(text) { mutableFloatStateOf(ScreenLock.HINT_SP) }
+internal fun LockHintText(
+    text: String, color: Color, tag: String = "lock_hint_power",
+    /** The sizes found so far, by text ([LockKept.hintSizes]): the hint comes back at the size that fitted, not at [ScreenLock.HINT_SP] shrinking again. By default its own, for as long as it is composed. */
+    kept: MutableMap<String, Float> = remember(LocalDensity.current) { HashMap() },
+) {
+    var size by remember(text) { mutableFloatStateOf(kept[text] ?: ScreenLock.HINT_SP) }
     Text(
         text, style = MaterialTheme.typography.labelSmall.copy(fontSize = size.sp), color = color, textAlign = TextAlign.Center,
         maxLines = ScreenLock.HINT_LINES, overflow = TextOverflow.Clip,
-        onTextLayout = { if (it.hasVisualOverflow) size = ScreenLock.smallerHint(size) },
+        onTextLayout = { if (it.hasVisualOverflow) { size = ScreenLock.smallerHint(size); kept[text] = size } },
         modifier = Modifier.fillMaxWidth().testTag(tag),
     )
 }
 
 /** The small "REau", the time, the date and the seal, and under them the one line of the guided repair while it is up ([RepairNotice]). */
 @Composable
-private fun LockHeader(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {
-    val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
-    val format = remember(locale) { DateFormat.getTimeFormat(context) }
-    val dateFormat = remember(locale) { SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, "EEEEdMMMM"), locale) }
+private fun LockHeader(mode: ScreenLockMode, gaps: ScreenLock.TextGaps, kept: LockKept) {
     var now by remember { mutableStateOf(Date()) }
     LaunchedEffect(Unit) {
         while (true) {
@@ -432,12 +446,12 @@ private fun LockHeader(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.Text
         verticalArrangement = Arrangement.spacedBy(gaps.headerDp.dp),
     ) {
         Text(
-            brandTitle(stringResource(R.string.app_name), ink.brand),
-            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = ink.clock,
+            brandTitle(stringResource(R.string.app_name), LockInk.brand),
+            style = MaterialTheme.typography.titleLarge.copy(fontSize = 20.sp), color = LockInk.clock,
         )
-        Text(format.format(now), style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = ink.clock)
-        Text(dateFormat.format(now), style = MaterialTheme.typography.bodyMedium, color = ink.label)
-        Seal(ink)
+        Text(kept.timeFormat.format(now), style = MaterialTheme.typography.displaySmall.copy(fontSize = 64.sp, lineHeight = 68.sp), color = LockInk.clock)
+        Text(kept.dateFormat.format(now), style = MaterialTheme.typography.bodyMedium, color = LockInk.label)
+        Seal()
         RepairNotice(mode)
     }
 }
@@ -447,17 +461,17 @@ private fun LockHeader(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.Text
  * amber one while the dash is lost or being looked for; the dot is drawn as an outline, not filled. Nothing for a state in which nothing is being tried again.
  */
 @Composable
-private fun Seal(ink: LockInk) {
+private fun Seal() {
     val projection by ProjectionService.projection.collectAsStateWithLifecycle()
-    SealView(ScreenLock.seal(projection), ink)
+    SealView(ScreenLock.seal(projection))
 }
 
 /** The seal for a [seal] already decided (what the screen's own test composes). */
 @Composable
-internal fun SealView(seal: ScreenLock.Seal, ink: LockInk) {
+internal fun SealView(seal: ScreenLock.Seal) {
     if (seal != ScreenLock.Seal.NONE) {
         val projecting = seal == ScreenLock.Seal.PROJECTING
-        val tone = (if (projecting) StatusSucesso else StatusAtencao).copy(alpha = ink.seal)
+        val tone = if (projecting) StatusSucesso else StatusAtencao
         Row(
             Modifier.border(1.dp, tone, RoundedCornerShape(50)).padding(horizontal = 14.dp, vertical = 7.dp).testTag("lock_seal"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -466,7 +480,7 @@ internal fun SealView(seal: ScreenLock.Seal, ink: LockInk) {
             Text(
                 stringResource(if (projecting) R.string.lock_projecting else R.string.lock_reconnecting),
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                color = if (projecting) ink.value else AtencaoTextoNoEscuro.copy(alpha = ink.seal),
+                color = if (projecting) LockInk.value else AtencaoTextoNoEscuro,
             )
         }
     }
@@ -477,7 +491,7 @@ internal fun SealView(seal: ScreenLock.Seal, ink: LockInk) {
  * percent and the temperature of the last device look). What the app does not have shows "-". Only this card is redrawn at each second.
  */
 @Composable
-private fun LockCard(ink: LockInk) {
+private fun LockCard() {
     val projection by ProjectionService.projection.collectAsStateWithLifecycle()
     val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
     var tick by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -494,18 +508,18 @@ private fun LockCard(ink: LockInk) {
         stringResource(R.string.lock_card_projection) to (ComponentLogic.elapsedSince(startedAt != null, startedAt, tick) ?: "-"),
         stringResource(R.string.lock_card_battery) to battery,
     )
-    Column(Modifier.fillMaxWidth().border(1.dp, ink.outline, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 6.dp)) {
+    Column(Modifier.fillMaxWidth().border(1.dp, LockInk.outline, RoundedCornerShape(20.dp)).padding(horizontal = 16.dp, vertical = 6.dp)) {
         rows.forEachIndexed { i, (label, value) ->
-            if (i > 0) HorizontalDivider(thickness = 1.dp, color = ink.outline)
+            if (i > 0) HorizontalDivider(thickness = 1.dp, color = LockInk.outline)
             Row(
                 Modifier.fillMaxWidth().padding(vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    label.uppercase(), color = ink.label,
+                    label.uppercase(), color = LockInk.label,
                     style = MaterialTheme.typography.labelMedium.copy(fontFamily = JetBrainsMono, fontSize = 12.sp, letterSpacing = 1.sp),
                 )
-                Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = ink.value)
+                Text(value, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp), color = LockInk.value)
             }
         }
     }

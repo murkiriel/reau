@@ -181,7 +181,7 @@ class LockScreenComposeTest {
             val density = Density(420 / 160f, fontScale)
             CompositionLocalProvider(LocalDensity provides density) {
                 Box(Modifier.requiredSize(with(density) { 1080.toDp() }, with(density) { 2400.toDp() }).background(LockBlack).testTag("phone")) {
-                    Column(Modifier.padding(horizontal = 32.dp)) { LockHintText(text, LockInkNormal.detail, tag = tagOf) }
+                    Column(Modifier.padding(horizontal = 32.dp)) { LockHintText(text, LockInk.detail, tag = tagOf) }
                 }
             }
         }
@@ -287,7 +287,7 @@ class LockScreenComposeTest {
     @Test
     fun theSealFollowsTheDashState() {
         var seal by mutableStateOf(com.reau.app.service.ScreenLock.Seal.PROJECTING)
-        compose.setContent { SealView(seal, LockInkNormal) }
+        compose.setContent { SealView(seal) }
         val target = InstrumentationRegistry.getInstrumentation().targetContext
         compose.onNodeWithTag("lock_seal", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText(target.getString(R.string.lock_projecting), useUnmergedTree = true).assertIsDisplayed()

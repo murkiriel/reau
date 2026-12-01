@@ -104,7 +104,7 @@ class LockScreenOfficialTest {
         assertTrue(screen, "internal val LockTrack = Marfim.copy(alpha = 0.90f)" in screen && "internal val LockTrackText = Marfim.copy(alpha = 0.85f)" in screen)
         val track = screen.between("private fun SlideTrack(", "private val THUMB = ")
         assertTrue(track, ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track && ".background(LockThumb)" in track && "color = LockTrackText" in track)
-        assertFalse("none of the dim colours is left on them", "ink.outline, CircleShape" in track || ".background(ink.label)" in track)
+        assertFalse("none of the dim colours is left on them", "LockInk.outline, CircleShape" in track || ".background(LockInk.label)" in track)
         assertTrue(track, "padPx + thumbPx / 2 * ScreenLock.THUMB_SLOP" in track)
         assertTrue("the screen test of the black touches the track by this tag", ".testTag(\"lock_track\")" in track)
         assertEquals(0.5f, ScreenLock.THUMB_SLOP, 0f)
@@ -134,14 +134,14 @@ class LockScreenOfficialTest {
         // 0.4.1: whole inside the card's column, two lines at most, smaller step by step when it still overflows (the old one line of 12 sp, wider than the screen, was cut on both sides).
         val line = screen.between("internal fun LockHintText(", "private fun LockHeader(")
         assertTrue(line, "maxLines = ScreenLock.HINT_LINES" in line && "softWrap = false" !in line && "ScreenLock.smallerHint(size)" in line && "fontSize = size.sp" in line)
-        for (kept in listOf("LockHeader(mode, ink, gaps)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink, gaps)", "SlideTrack(")) assertTrue(kept, kept in screen)
+        for (kept in listOf("LockHeader(mode, gaps, kept)", "LockCard()", "R.string.lock_stop_first", "LockHint(gaps, kept)", "SlideTrack(")) assertTrue(kept, kept in screen)
         // The two paragraphs are two Texts of the same ink, in this order, under a blank line (a line of the text above) that comes after "Stop the bike" and before them.
-        val block = screen.between("private fun LockHint(ink: LockInk, gaps: ScreenLock.TextGaps) {", "private val HINT_PARAGRAPHS_GAP")
+        val block = screen.between("private fun LockHint(gaps: ScreenLock.TextGaps, kept: LockKept) {", "private val HINT_PARAGRAPHS_GAP")
         assertTrue(block, "MaterialTheme.typography.bodyMedium.lineHeight.toDp()" in block && "Modifier.padding(top = blankLine)" in block)
-        val first = block.indexOf("LockHintText(stringResource(R.string.lock_hint_power), ink.detail)")
-        val second = block.indexOf("LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = \"lock_hint_pocket\")")
+        val first = block.indexOf("LockHintText(stringResource(R.string.lock_hint_power), LockInk.detail, kept = kept.hintSizes)")
+        val second = block.indexOf("LockHintText(stringResource(R.string.lock_hint_pocket), LockInk.detail, tag = \"lock_hint_pocket\", kept = kept.hintSizes)")
         assertTrue("power line first, pocket line second", first in 0 until second)
-        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(ink, gaps)\n    }"))
+        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(gaps, kept)\n    }"))
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------
@@ -372,7 +372,7 @@ class LockScreenOfficialTest {
         assertFalse("never an early return out of the content", Regex("""^\s*return(@|\s*$)""", RegexOption.MULTILINE).containsMatchIn(screen.between("internal fun ScreenLockScreen(", "private fun BlackOut(")))
         // The ink changes only the texts and the card; the track keeps its own colours (nothing of it reads `ink`).
         val track = screen.between("private fun SlideTrack(", "private val THUMB = ")
-        assertFalse("the track does not read the ink", "ink" in track.replace("onTouch", "").replace("Link", ""))
+        assertFalse("the track does not read the ink", "LockInk" in track)
         val mode = source("ui/ScreenLockMode.kt")
         assertEquals(5_000L, ScreenLockMode.DIM_AFTER_MS)
         assertTrue("the black ends before the brightness comes back on the way out", mode.indexOf("blackout(false) }") in 0 until mode.indexOf("if (!overTheLockScreen()) dim(false)"))

@@ -178,14 +178,14 @@ class LockScreenPhasesTest {
         val screen = source("ui/ScreenLockScreen.kt")
         assertTrue("whole with the notice up, whatever the effect has caught up with", "val onlyTrack = faded && !mode.repairNotice\n" in screen)
         val content = screen.between("                // The texts take what the track's strip leaves", "                TrackArea(")
-        assertTrue(content, "LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))" in content)
-        val texts = screen.between("private fun LockTexts(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {", "\n}\n")
-        for (text in listOf("LockHeader(mode, ink, gaps)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink, gaps)")) assertTrue(text, text in texts)
+        assertTrue(content, "LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))" in content)
+        val texts = screen.between("private fun LockTexts(mode: ScreenLockMode, gaps: ScreenLock.TextGaps, kept: LockKept) {", "\n}\n")
+        for (text in listOf("LockHeader(mode, gaps, kept)", "LockCard()", "R.string.lock_stop_first", "LockHint(gaps, kept)")) assertTrue(text, text in texts)
         assertTrue("the room itself stays when the texts go (the track stays where it was) and only the texts are under the `if`", "if (show) Column(" in screen.between("private fun LockTextsArea(", "\n}\n"))
-        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))").substringBefore("BlackOut("))
-        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("LockTextsArea(mode, ink, show = !onlyTrack"))
+        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))").substringBefore("BlackOut("))
+        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("LockTextsArea(mode, show = !onlyTrack"))
         assertFalse("never an early return out of the content", "return@" in screen.substringAfter("internal fun ScreenLockScreen(").substringBefore("private fun BlackOut"))
-        assertTrue("the texts have one ink, no faded one", "LockInkFaded" !in screen && "val ink = LockInkNormal\n" in screen)
+        assertTrue("the texts have one ink, no faded one", "LockInkFaded" !in screen && "internal object LockInk {" in screen)
     }
 
     @Test
@@ -390,6 +390,25 @@ class LockScreenPhasesTest {
         assertTrue(mode.between("private fun screenLit() {", "\n    }\n"), "if (lights.counts(SystemClock.elapsedRealtime())) litCount++" in mode)
         assertTrue("the proximity's light and the display's both go through it", "if (change.lit) screenLit()" in mode && "if (displayOff) screenLit()" in mode)
         assertTrue("the mode going in forgets the lights before it", "lights.reset()" in mode.between("fun enter(", "active = true"))
+    }
+
+    @Test
+    fun `what the texts found out is kept outside the part that leaves at 5 s, so it does not start over (and blink) at each light`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        val area = screen.between("private fun LockTextsArea(", "\n}\n")
+        val keptAt = area.indexOf("val kept = remember(context, locale, density, constraints.maxWidth) {")
+        assertTrue("made in the room that stays, before the `if (show)` that takes the texts out", keptAt in 0 until area.indexOf("if (show) Column("))
+        assertTrue("it holds the formats and the hint sizes", "class LockKept(val timeFormat: java.text.DateFormat, val dateFormat: SimpleDateFormat)" in screen && "val hintSizes: MutableMap<String, Float> = HashMap()" in screen)
+        val header = screen.between("private fun LockHeader(", "\n}\n")
+        assertFalse("the header does not make the formats again at each light", "SimpleDateFormat(" in header || "DateFormat.getTimeFormat" in header)
+        val hint = screen.between("internal fun LockHintText(", "private fun LockHeader(")
+        assertTrue("a hint begins at the size it fitted at, and writes down each step", "mutableFloatStateOf(kept[text] ?: ScreenLock.HINT_SP)" in hint && "kept[text] = size" in hint)
+        // The shrinking rule itself, which the kept size feeds: one step down at a time, never under the minimum.
+        var size = ScreenLock.HINT_SP
+        val kept = HashMap<String, Float>()
+        repeat(10) { size = ScreenLock.smallerHint(size); kept["a hint"] = size }
+        assertEquals(ScreenLock.HINT_MIN_SP, kept["a hint"]!!, 0f)
+        assertEquals("and a hint that comes back begins from it, not from ${ScreenLock.HINT_SP}", ScreenLock.HINT_MIN_SP, kept["a hint"] ?: ScreenLock.HINT_SP, 0f)
     }
 
     @Test
