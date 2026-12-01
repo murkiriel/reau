@@ -217,8 +217,10 @@ internal object ScreenLock {
         companion object {
             const val SLOTS = 3
 
-            /** The track's height in dp (the 56 dp thumb and 4 dp of padding on each side) and the space between two slots. */
-            const val HEIGHT_DP = 64f
+            /** The thumb's diameter and the padding of the track around it, in dp (what the screen draws), the track's height they make together, and the space between two slots. */
+            const val THUMB_DP = 56f
+            const val PAD_DP = 4f
+            const val HEIGHT_DP = THUMB_DP + 2 * PAD_DP
             const val GAP_DP = 8f
 
             /** How far above the lowest slot the [slot] sits, in dp: one height and one gap for each slot below it. */
@@ -226,6 +228,20 @@ internal object ScreenLock {
 
             /** The height of the strip the [SLOTS] slots take together, in dp, the gaps between them included (the room the texts leave at the bottom, over the bottom margin). */
             fun stripDp(): Float = SLOTS * HEIGHT_DP + (SLOTS - 1) * GAP_DP
+        }
+    }
+
+    /**
+     * The spaces of the lock screen's texts, in dp: the margin above the first row, the gap in the header, the gap in the card's column, and whether the blank line before the two small
+     * paragraphs stays. [ROOMY] is the screen as it was drawn; [TIGHT] gives the spaces up, never the text, when the texts do not fit the room they have ([overflows]).
+     */
+    class TextGaps(val topDp: Float, val headerDp: Float, val cardDp: Float, val blankLine: Boolean) {
+        companion object {
+            val ROOMY = TextGaps(topDp = 40f, headerDp = 10f, cardDp = 16f, blankLine = true)
+            val TIGHT = TextGaps(topDp = 12f, headerDp = 4f, cardDp = 6f, blankLine = false)
+
+            /** Whether texts that came out [contentPx] tall do not fit a room of [roomPx] (the same unit): the screen then asks for [TIGHT]. The room itself is never more than they take, so equal fits. */
+            fun overflows(contentPx: Int, roomPx: Int): Boolean = contentPx > roomPx
         }
     }
 

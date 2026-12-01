@@ -4695,7 +4695,7 @@ MUTATIONS = [
     ("ScreenLock: um estado do display que não é ligado não conta como tela apagada", MAIN + "service/ScreenLock.kt",
      "off = state != DISPLAY_ON", "off = state == 1", ["ScreenLockTest"]),
     ("ScreenLockScreen: o trilho deixa de ser excluído dos gestos do sistema", MAIN + "ui/ScreenLockScreen.kt",
-     ".height(THUMB + PAD * 2).systemGestureExclusion().clip(CircleShape)", ".height(THUMB + PAD * 2).clip(CircleShape)", ["ScreenLockIsWiredTest"]),
+     ".height(ScreenLock.TrackRotation.HEIGHT_DP.dp).systemGestureExclusion().clip(CircleShape)", ".height(ScreenLock.TrackRotation.HEIGHT_DP.dp).clip(CircleShape)", ["ScreenLockIsWiredTest"]),
     ("ScreenLockScreen: o trilho encosta na borda de baixo", MAIN + "ui/ScreenLockScreen.kt",
      "private val TRACK_BOTTOM_MIN = 72.dp", "private val TRACK_BOTTOM_MIN = 8.dp", ["ScreenLockIsWiredTest"]),
     ("ScreenLockMode: o modo não tira a trava da tela acesa ao sair", MAIN + "ui/ScreenLockMode.kt",
@@ -7944,7 +7944,7 @@ MUTATIONS += [
     ("0.4.1/TB5 Tela de bloqueio: o toque na trilha não tira o esmaecido", MAIN + "ui/ScreenLockScreen.kt",
      "        faded = false\n        black = false\n", "        black = false\n", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB6 Tela de bloqueio: o relógio, a data, o selo, o cartão e as frases continuam desenhados aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
-     "                if (!onlyTrack) LockTexts(mode, ink)\n", "                LockTexts(mode, ink)\n", ["LockScreenPhasesTest"]),
+     "LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))", "LockTextsArea(mode, ink, show = true, Modifier.weight(1f))", ["LockScreenPhasesTest"]),
     ("0.4.1/TB7 Tela de bloqueio: o relógio normal sai com a opacidade do esmaecido", MAIN + "ui/ScreenLockScreen.kt",
      "brand = Ouro, clock = Marfim,", "brand = Ouro, clock = Marfim.copy(alpha = 0.70f),", ["ScreenLockIsWiredTest"]),
     ("0.4.1/TB8 Selo: o painel que caiu continua dizendo Projetando", MAIN + "service/ScreenLock.kt",
@@ -8195,7 +8195,7 @@ MUTATIONS += [
 # 01/12/2026 (5ª decisão do dia): aos 5 s a tela fica preta, só a trilha e o polegar acesos; os textos e o cartão não são desenhados (não esmaecem).
 MUTATIONS += [
     ("Tela de bloqueio: aos 5 s a trilha sobe para o topo (o espaço que a segura embaixo some)", MAIN + "ui/ScreenLockScreen.kt",
-     "                if (onlyTrack) Spacer(Modifier.weight(1f))\n", "", ["LockScreenPhasesTest"]),
+     "                LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))\n", "                if (!onlyTrack) LockTextsArea(mode, ink, show = true, Modifier.weight(1f))\n", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: a trilha e o polegar somem aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
      "                TrackArea(\n                    mode.trackSlot,\n", "                if (!onlyTrack) TrackArea(\n                    mode.trackSlot,\n", ["LockScreenPhasesTest"]),
     ("Tela de bloqueio: com o aviso do conserto no ar a tela fica só com a trilha aos 5 s", MAIN + "ui/ScreenLockScreen.kt",
@@ -8218,6 +8218,17 @@ MUTATIONS += [
 MUTATIONS += [
     ("Trilha: o toque na trilha que acende a tela move a faixa na hora, debaixo do dedo", MAIN + "service/ScreenLock.kt",
      "        fun litOnRelease() {\n            pending = true\n        }", "        fun litOnRelease() {\n            lit()\n        }", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (revisão, item 2): a faixa da trilha tem altura fixa; os textos ficam com a sobra e os espaços cedem pela altura que há.
+MUTATIONS += [
+    ("Trilha: a altura da faixa vira a sobra do que o texto deixa (sem altura fixa)", MAIN + "ui/ScreenLockScreen.kt",
+     "Modifier.fillMaxWidth().height(bottom + ScreenLock.TrackRotation.stripDp().dp)", "Modifier.fillMaxWidth().heightIn(max = bottom + ScreenLock.TrackRotation.stripDp().dp)", ["LockScreenPhasesTest"]),
+    ("Tela de bloqueio: os espaços só cedem ao passar de 1 px acima da altura que há", MAIN + "service/ScreenLock.kt",
+     "fun overflows(contentPx: Int, roomPx: Int): Boolean = contentPx > roomPx", "fun overflows(contentPx: Int, roomPx: Int): Boolean = contentPx > roomPx + 1", ["LockScreenPhasesTest"]),
+    ("Tela de bloqueio: o texto que não cabe nem sem os espaços fica sem rolagem", MAIN + "ui/ScreenLockScreen.kt",
+     "verticalScroll(rememberScrollState()).heightIn(min = maxHeight)", "heightIn(min = maxHeight)", ["LockScreenPhasesTest"]),
 ]
 
 

@@ -11,8 +11,8 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,13 +20,16 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.systemGestureExclusion
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -219,14 +222,10 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
             },
             color = LockBlack,
         ) {
-            Column(
-                Modifier.fillMaxSize().padding(top = lockTop()),
-                verticalArrangement = Arrangement.SpaceBetween,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                // Whole, or nothing but the track under it (a spacer takes the room, so the track stays where it was): branches of `if`s, never an early return out of the content.
-                if (onlyTrack) Spacer(Modifier.weight(1f))
-                if (!onlyTrack) LockTexts(mode, ink)
+            Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
+                // The texts take what the track's strip leaves (the strip has its own fixed height, [TrackArea]): whole, or nothing at all with only the track under it (the area stays, so the
+                // track stays where it was). A branch of an `if` inside, never an early return out of the content.
+                LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))
                 TrackArea(
                     mode.trackSlot,
                     onTouch = {
@@ -265,40 +264,58 @@ private fun rememberLockRule(mode: ScreenLockMode): ScreenLock.BrightnessRule = 
 }
 
 /**
- * What the lock screen says, the two children the screen's column spreads from the top (the header: the small "REau", the time, the date, the seal, the repair notice; and the card with the
- * warning and the two small paragraphs): all of it is here, so the 5 s can leave it out whole and keep only the track ([ScreenLockScreen]). An extension of the column's scope, so the two are
- * the column's own children and the room between them and the track is shared out as before.
+ * The room the texts have: what the screen leaves over the track's strip (the weight of the screen's column; the strip is of a fixed height, so a text that does not fit can never
+ * squeeze the track out of the screen, 01/12/2026). [show] false leaves the room empty (the 5 s: only the track). The texts are the header (the small "REau", the time, the date, the
+ * seal, the repair notice) at the top and the card with the warning and the two small paragraphs half way between it and the track, as when the three were the column's children.
+ *
+ * The spaces (the top margin, the gaps, the blank line) give way by the HEIGHT there is, not by the font alone: the texts are laid out roomy and, if they come out taller than the room
+ * ([ScreenLock.TextGaps.overflows]), once, tight ([ScreenLock.TextGaps.TIGHT]); it is asked again when the room or the repair notice changes. The text itself never shrinks here (the
+ * hint's own step down, [LockHintText], is the only thing that does). If it does not fit even tight (a font at its largest, a short screen, the notice up) the texts scroll in
+ * their room, clipped by it: the rider is stopped when he unlocks, and nothing is lost nor does the track lose a pixel.
  */
 @Composable
-private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {
-    LockHeader(mode, ink)
+private fun LockTextsArea(mode: ScreenLockMode, ink: LockInk, show: Boolean, modifier: Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth().testTag("lock_texts_area")) {
+        val room = constraints.maxHeight
+        var tight by remember(room, mode.repairNotice) { mutableStateOf(false) }
+        val gaps = if (tight) ScreenLock.TextGaps.TIGHT else ScreenLock.TextGaps.ROOMY
+        if (show) Column(
+            Modifier.fillMaxWidth().testTag("lock_texts").verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                .onSizeChanged { if (ScreenLock.TextGaps.overflows(it.height, room)) tight = true }
+                .padding(top = gaps.topDp.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            LockTexts(mode, ink, gaps)
+        }
+    }
+}
+
+/**
+ * What the lock screen says, the two children the texts' column spreads from the top and the zero-height third that makes the card sit half way (header, card, nothing: the room that
+ * is left is shared in two): all of it is here, so the 5 s can leave it out whole and keep only the track ([ScreenLockScreen]).
+ */
+@Composable
+private fun LockTexts(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {
+    LockHeader(mode, ink, gaps)
     Column(
         Modifier.padding(horizontal = TRACK_MARGIN), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (isTight()) 6.dp else 16.dp),
+        verticalArrangement = Arrangement.spacedBy(gaps.cardDp.dp),
     ) {
         LockCard(ink)
         Text(
             stringResource(R.string.lock_stop_first), style = MaterialTheme.typography.bodyMedium, color = ink.detail,
             textAlign = TextAlign.Center,
         )
-        LockHint(ink)
+        LockHint(ink, gaps)
     }
+    Spacer(Modifier.height(0.dp))
 }
 
 /**
- * Whether the system's font is large enough (scale over [TIGHT_FONT_SCALE]) for the screen to give up its spaces: the track now takes three heights at the bottom and the texts, which never
- * shrink, have to fit above them on a 1080 by 2400 phone with the font at 1.3 and 2. The top margin, the gaps of the texts and the blank line before the paragraphs are what gives.
- */
-@Composable
-private fun isTight(): Boolean = LocalDensity.current.fontScale > TIGHT_FONT_SCALE
-
-/** The margin above the screen's first row: 40 dp, 12 with a large font ([isTight]). */
-@Composable
-private fun lockTop(): Dp = if (isTight()) 12.dp else 40.dp
-
-/**
  * The track's area: the strip [ScreenLock.TrackRotation.SLOTS] heights tall at the bottom of the screen, where the track and the thumb take the one [slot] says (the lowest is slot 0, the
- * place they always had), the others empty. The area is always the whole strip, so the texts above never move with the track; the heights are one over the other with [TRACK_GAP] between
+ * place they always had), the others empty. The area is always the whole strip and of a FIXED height (the bottom margin and [ScreenLock.TrackRotation.stripDp]; the texts above take what is left of the
+ * screen, [LockTextsArea]), so the texts never move with the track nor can they take its height; the heights are one over the other with [ScreenLock.TrackRotation.GAP_DP] between
  * them, none over another. Against burn-in of the OLED: each light of the screen gives the next slot ([ScreenLockMode.trackLit]).
  */
 @Composable
@@ -369,9 +386,9 @@ private fun Modifier.pocketSwipe(swipe: PocketSwipe, onSwiped: () -> Unit): Modi
  * these two; the paragraphs are each their own [LockHintText], so each one is whole by itself, and both go with the other texts at the 5 s (same [ink]).
  */
 @Composable
-private fun LockHint(ink: LockInk) {
-    // The blank line of the text above is one line; a large system font gives it up (see [isTight]).
-    val blankLine = if (isTight()) 0.dp else with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+private fun LockHint(ink: LockInk, gaps: ScreenLock.TextGaps) {
+    // The blank line of the text above is one line; a text that does not fit the room gives it up ([ScreenLock.TextGaps.blankLine]).
+    val blankLine = if (gaps.blankLine) with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() } else 0.dp
     Column(Modifier.padding(top = blankLine), verticalArrangement = Arrangement.spacedBy(HINT_PARAGRAPHS_GAP)) {
         LockHintText(stringResource(R.string.lock_hint_power), ink.detail)
         LockHintText(stringResource(R.string.lock_hint_pocket), ink.detail, tag = "lock_hint_pocket")
@@ -398,7 +415,7 @@ internal fun LockHintText(text: String, color: Color, tag: String = "lock_hint_p
 
 /** The small "REau", the time, the date and the seal, and under them the one line of the guided repair while it is up ([RepairNotice]). */
 @Composable
-private fun LockHeader(mode: ScreenLockMode, ink: LockInk) {
+private fun LockHeader(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
     val format = remember(locale) { DateFormat.getTimeFormat(context) }
@@ -412,7 +429,7 @@ private fun LockHeader(mode: ScreenLockMode, ink: LockInk) {
     }
     Column(
         Modifier.padding(horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(if (isTight()) 4.dp else 10.dp),
+        verticalArrangement = Arrangement.spacedBy(gaps.headerDp.dp),
     ) {
         Text(
             brandTitle(stringResource(R.string.app_name), ink.brand),
@@ -534,7 +551,7 @@ private fun SlideTrack(
     var dragPx by remember { mutableFloatStateOf(0f) }
     val travel = (widthPx - thumbPx - 2 * padPx).coerceAtLeast(0f)
     Box(
-        modifier.fillMaxWidth().height(THUMB + PAD * 2).systemGestureExclusion().clip(CircleShape)
+        modifier.fillMaxWidth().height(ScreenLock.TrackRotation.HEIGHT_DP.dp).systemGestureExclusion().clip(CircleShape)
             .border(TRACK_OUTLINE, LockTrack, CircleShape).testTag("lock_track").onSizeChanged { widthPx = it.width.toFloat() }
             .pointerInput(travel) {
                 awaitEachGesture {
@@ -594,14 +611,11 @@ private fun SlideTrack(
     }
 }
 
-private val THUMB = 56.dp
-
-/** The font scale over which the screen gives up its spaces ([isTight]). */
-private const val TIGHT_FONT_SCALE = 1.3f
+private val THUMB = ScreenLock.TrackRotation.THUMB_DP.dp
 
 /** The track's margin from each side of the screen, and the least its bottom padding is: out of the gesture navigation's edges. */
 private val TRACK_MARGIN = 32.dp
 private val TRACK_BOTTOM_MIN = 72.dp
-private val PAD = 4.dp
+private val PAD = ScreenLock.TrackRotation.PAD_DP.dp
 private const val CLOCK_MS = 15_000L
 private const val TICK_MS = 1_000L

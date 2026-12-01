@@ -69,7 +69,7 @@ class LockScreenPhasesTest {
     @Test
     fun `the thumb and the track are in their full colour, with the window's own brightness, from the lock until the black`() {
         val screen = java.io.File("src/main/java/com/reau/app/ui/ScreenLockScreen.kt").readText()
-        val track = screen.substringAfter("private fun SlideTrack(").substringBefore("private val THUMB = 56.dp")
+        val track = screen.substringAfter("private fun SlideTrack(").substringBefore("private val THUMB = ")
         assertTrue("full ivory, drawn the same in every look", "internal val LockThumb = Marfim\n" in screen && ".background(LockThumb)" in track && ".border(TRACK_OUTLINE, LockTrack, CircleShape)" in track)
         assertFalse("nothing of the track reads the fade", "faded" in track || "LockInkFaded" in track)
         val effect = screen.substringAfter("LaunchedEffect(touches) {").substringBefore("val lit = mode.litCount")
@@ -177,12 +177,13 @@ class LockScreenPhasesTest {
     fun `at 5 s the screen is black but for the track and the thumb, which are never behind a condition, and the texts are not drawn at all`() {
         val screen = source("ui/ScreenLockScreen.kt")
         assertTrue("whole with the notice up, whatever the effect has caught up with", "val onlyTrack = faded && !mode.repairNotice\n" in screen)
-        val content = screen.between("                // Whole, or nothing but the track under it", "                TrackArea(")
-        assertTrue(content, "if (onlyTrack) Spacer(Modifier.weight(1f))" in content && "if (!onlyTrack) LockTexts(mode, ink)" in content)
-        val texts = screen.between("private fun ColumnScope.LockTexts(mode: ScreenLockMode, ink: LockInk) {", "\n}\n")
-        for (text in listOf("LockHeader(mode, ink)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink)")) assertTrue(text, text in texts)
-        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("if (!onlyTrack) LockTexts(mode, ink)").substringBefore("BlackOut("))
-        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("if (!onlyTrack) LockTexts(mode, ink)"))
+        val content = screen.between("                // The texts take what the track's strip leaves", "                TrackArea(")
+        assertTrue(content, "LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))" in content)
+        val texts = screen.between("private fun LockTexts(mode: ScreenLockMode, ink: LockInk, gaps: ScreenLock.TextGaps) {", "\n}\n")
+        for (text in listOf("LockHeader(mode, ink, gaps)", "LockCard(ink)", "R.string.lock_stop_first", "LockHint(ink, gaps)")) assertTrue(text, text in texts)
+        assertTrue("the room itself stays when the texts go (the track stays where it was) and only the texts are under the `if`", "if (show) Column(" in screen.between("private fun LockTextsArea(", "\n}\n"))
+        assertFalse("the one `if` of the whole is not around the track", "onlyTrack" in screen.substringAfter("LockTextsArea(mode, ink, show = !onlyTrack, Modifier.weight(1f))").substringBefore("BlackOut("))
+        assertTrue("the track is still drawn after them, in every phase", screen.indexOf("TrackArea(\n                    mode.trackSlot") > screen.indexOf("LockTextsArea(mode, ink, show = !onlyTrack"))
         assertFalse("never an early return out of the content", "return@" in screen.substringAfter("internal fun ScreenLockScreen(").substringBefore("private fun BlackOut"))
         assertTrue("the texts have one ink, no faded one", "LockInkFaded" !in screen && "val ink = LockInkNormal\n" in screen)
     }
@@ -291,6 +292,32 @@ class LockScreenPhasesTest {
     }
 
     @Test
+    fun `the spaces of the texts give way by the height there is, never the text, and the tight ones are no bigger than the roomy`() {
+        val roomy = ScreenLock.TextGaps.ROOMY
+        val tight = ScreenLock.TextGaps.TIGHT
+        assertEquals("the screen as it was drawn", listOf(40f, 10f, 16f, true), listOf(roomy.topDp, roomy.headerDp, roomy.cardDp, roomy.blankLine))
+        assertTrue(tight.topDp < roomy.topDp && tight.headerDp < roomy.headerDp && tight.cardDp < roomy.cardDp)
+        assertTrue("the blank line goes with the tight ones", roomy.blankLine && !tight.blankLine)
+        assertFalse("a room that is as tall as the texts fits", ScreenLock.TextGaps.overflows(contentPx = 1_400, roomPx = 1_400))
+        assertFalse(ScreenLock.TextGaps.overflows(contentPx = 900, roomPx = 1_400))
+        assertTrue("one pixel more and the spaces give way", ScreenLock.TextGaps.overflows(contentPx = 1_401, roomPx = 1_400))
+        assertTrue("a room of nothing", ScreenLock.TextGaps.overflows(contentPx = 1, roomPx = 0))
+    }
+
+    @Test
+    fun `the track's strip is of a fixed height and the texts, with the weight, take only what is left and scroll if they do not fit`() {
+        val screen = source("ui/ScreenLockScreen.kt")
+        val area = screen.between("private fun TrackArea(", "\n}\n")
+        assertTrue(area, "Modifier.fillMaxWidth().height(bottom + ScreenLock.TrackRotation.stripDp().dp)" in area)
+        assertFalse("the strip has no weight and no minimum of its own: nothing can take its height", "weight" in area || "heightIn" in area)
+        val texts = screen.between("private fun LockTextsArea(", "\n}\n")
+        assertTrue(texts, "Modifier.weight(1f)" in screen && "verticalScroll(rememberScrollState())" in texts && ".heightIn(min = maxHeight)" in texts)
+        assertTrue("it asks the pure rule, and only ever goes tight", "ScreenLock.TextGaps.overflows(it.height, room)) tight = true" in texts)
+        assertTrue("asked again when the room or the notice changes", "remember(room, mode.repairNotice) { mutableStateOf(false) }" in texts)
+        assertFalse("the font scale no longer decides it", "fontScale" in screen || "isTight" in screen)
+    }
+
+    @Test
     fun `the three heights are one over the other with a gap, none over another, all at the bottom, and the log says which one`() {
         val heights = (0 until ScreenLock.TrackRotation.SLOTS).map { it to (ScreenLock.TrackRotation.riseDp(it) to ScreenLock.TrackRotation.riseDp(it) + ScreenLock.TrackRotation.HEIGHT_DP) }
         assertEquals("the lowest is where it always was, on the bottom margin", 0f, heights[0].second.first, 0f)
@@ -299,7 +326,11 @@ class LockScreenPhasesTest {
             assertTrue(b.second.first >= a.second.second)
         }
         assertEquals("the strip that holds them all", heights.last().second.second, ScreenLock.TrackRotation.stripDp(), 0f)
-        assertEquals("the track is 56 dp of thumb and 4 dp of padding each side", ScreenLock.TrackRotation.HEIGHT_DP, 56f + 2 * 4f, 0f)
+        assertEquals("the track is the thumb and the padding each side that the screen draws, not a number of its own", ScreenLock.TrackRotation.HEIGHT_DP, ScreenLock.TrackRotation.THUMB_DP + 2 * ScreenLock.TrackRotation.PAD_DP, 0f)
+        assertEquals("56 dp of thumb", 56f, ScreenLock.TrackRotation.THUMB_DP, 0f)
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue("the screen draws the thumb and the padding from the same numbers", "private val THUMB = ScreenLock.TrackRotation.THUMB_DP.dp" in screen && "private val PAD = ScreenLock.TrackRotation.PAD_DP.dp" in screen)
+        assertTrue("and the track's own box is the height the strip counts", ".height(ScreenLock.TrackRotation.HEIGHT_DP.dp)" in screen)
         assertEquals("track=1 reason=enter", ScreenLockLog.trackLine(0, ScreenLockLog.BRIGHT_ENTER))
         assertEquals("track=3 reason=touch", ScreenLockLog.trackLine(2, ScreenLockLog.BRIGHT_TOUCH))
     }

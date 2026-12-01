@@ -102,6 +102,12 @@ internal class ScreenLockMode(
         trackSlot = slot
     }
 
+    /** For the screen's own test: the notice of the guided repair up or out, as the projection would put it. Main thread. */
+    @androidx.annotation.VisibleForTesting
+    internal fun testOnlyRepairNotice(up: Boolean) {
+        repairNoticeChanged(up)
+    }
+
     /** For the screen's own test: the plan B in or out, as the light sensor would put it. Main thread, like every write of this state. */
     @androidx.annotation.VisibleForTesting
     internal fun testOnlyPocketDark(on: Boolean) {
