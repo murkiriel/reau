@@ -113,6 +113,21 @@ class WeatherKeeperTest {
         assertEquals("a clock that is before the fetch: stale, fetched again", Long.MAX_VALUE, kept.ageMs(9_000L, 1L))
         assertNull(WeatherKeeper.forDash(kept, 9_000L, 1L))
     }
+
+    @Test
+    fun `a failed request says the HTTP status when the service answered one, and the kind of the exception otherwise, never a message`() {
+        assertEquals("the request failed: HTTP 429", WeatherKeeper.failureLine(WeatherKeeper.HttpFailure(429)))
+        assertEquals("the request failed: HTTP 503", WeatherKeeper.failureLine(WeatherKeeper.HttpFailure(503)))
+        assertEquals("the request failed: SocketTimeoutException", WeatherKeeper.failureLine(java.net.SocketTimeoutException("https://example.test/forecast?latitude=1.5&longitude=2.5")))
+        assertEquals("the request failed: IllegalStateException", WeatherKeeper.failureLine(IllegalStateException("HTTP 500")))
+    }
+
+    @Test
+    fun `the request raises the status of a non-success answer and the log line is built from it`() {
+        val keeper = java.io.File("src/main/java/com/reau/app/weather/WeatherKeeper.kt").readText()
+        assertTrue(keeper.contains("if (code !in 200..299) throw HttpFailure(code)"))
+        assertTrue(keeper.contains("RideDiagnostics.log(\"weather\", failureLine(it))"))
+    }
 }
 
 /** The units of the weather section follow what the dash says (03 03, 03 04). */

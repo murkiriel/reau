@@ -64,6 +64,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The joystick page's cross no longer cuts the Gemini label** (**not yet tried on the bike**; "Gemini (chave" and "Gemini (con el"). The buttons take up to three lines and the Gemini button has a shorter text of its own in the four languages; the picker and the card keep the full name.
 - **Changing the system's text size, the display size or the bold text no longer ends the lock mode** (**not yet tried on the bike**; "activity stopped", then "manual off reason=left"). The screen is no longer rebuilt by those changes: it keeps the lock and redraws with the new size.
 - **The "the phone's system closed REau during the trip, while it was projecting" notice no longer comes when there was no projection** (the ride of 01/12 at night: a force stop of REau open and stopped, on "Parado", was told as a death while projecting, because an app in front has the same importance as a foreground service). REau now asks whether the projection was on: first by the summary the process left for the system and, a process that never projected having none, by the projection's mark kept on the phone.
+- **The ride log now says the HTTP status when the weather service refuses a request** ("the request failed: HTTP 429", "HTTP 503"), never the address, which has the place.
 
 ## [0.4.0]
 

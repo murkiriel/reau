@@ -8354,6 +8354,19 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 7): o registro do clima diz o código HTTP quando o serviço respondeu com falha (nunca o endereço).
+MUTATIONS += [
+    ("Clima: o registro volta a não dizer o código HTTP", MAIN + "weather/WeatherKeeper.kt",
+     "if (error is HttpFailure) \"HTTP ${error.code}\" else error.javaClass.simpleName", "error.javaClass.simpleName", ["WeatherKeeperTest"]),
+    ("Clima: o registro diz a mensagem da exceção (o endereço, com o lugar)", MAIN + "weather/WeatherKeeper.kt",
+     "if (error is HttpFailure) \"HTTP ${error.code}\" else error.javaClass.simpleName", "if (error is HttpFailure) \"HTTP ${error.code}\" else \"${error.javaClass.simpleName} ${error.message}\"", ["WeatherKeeperTest"]),
+    ("Clima: a resposta de falha não levanta o código", MAIN + "weather/WeatherKeeper.kt",
+     "if (code !in 200..299) throw HttpFailure(code)", "if (code !in 200..299) throw IllegalStateException()", ["WeatherKeeperTest"]),
+    ("Clima: a falha do pedido não passa pela linha que diz o código", MAIN + "weather/WeatherKeeper.kt",
+     "RideDiagnostics.log(\"weather\", failureLine(it))", "RideDiagnostics.log(\"weather\", \"the request failed: ${it.javaClass.simpleName}\")", ["WeatherKeeperTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

@@ -184,7 +184,7 @@ object WeatherKeeper {
         for (network in networks) {
             val answer = withContext(Dispatchers.IO) { runCatching { get(network, url(place)) } }
             // Why it failed goes to the log by kind only (the exception's class), never the URL, which has the place.
-            answer.exceptionOrNull()?.let { RideDiagnostics.log("weather", "the request failed: ${it.javaClass.simpleName}") }
+            answer.exceptionOrNull()?.let { RideDiagnostics.log("weather", failureLine(it)) }
             json = answer.getOrNull()
             if (json != null) {
                 reached = network
@@ -254,6 +254,13 @@ object WeatherKeeper {
         return listOfNotNull(active) + others
     }
 
+    /** The service answered with a status that is not a success ([code]: 429, 503...). Its message is only the code, never the address, which has the place. */
+    internal class HttpFailure(val code: Int) : java.io.IOException("HTTP $code")
+
+    /** What the ride log says of a failed request: the status when the service answered one (`HTTP 429`), else the kind of the exception; never its message or the URL, which has the place. */
+    internal fun failureLine(error: Throwable): String =
+        "the request failed: " + if (error is HttpFailure) "HTTP ${error.code}" else error.javaClass.simpleName
+
     private fun get(network: Network, url: String): String {
         val connection = (network.openConnection(URL(url)) as HttpURLConnection).apply {
             setRequestProperty("User-Agent", UA)
@@ -261,7 +268,8 @@ object WeatherKeeper {
             readTimeout = 15_000
         }
         return try {
-            check(connection.responseCode in 200..299) { "HTTP ${connection.responseCode}" }
+            val code = connection.responseCode
+            if (code !in 200..299) throw HttpFailure(code)
             connection.inputStream.use {
                 val answer = com.reau.app.util.CappedRead.read(it, MAX_ANSWER_BYTES)
                 if (answer.truncated) throw java.io.IOException("the answer is larger than $MAX_ANSWER_BYTES bytes")

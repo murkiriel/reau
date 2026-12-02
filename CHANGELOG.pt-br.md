@@ -65,6 +65,7 @@ aparecem).
 - **A cruz da página do joystick não corta mais o rótulo do Gemini** (**ainda não testado na moto**; "Gemini (chave" e "Gemini (con el"). Os botões passam a ter até três linhas e o botão do Gemini tem um texto mais curto, próprio, nos quatro idiomas; o seletor e o cartão mantêm o nome inteiro.
 - **Mudar o tamanho do texto, o tamanho da tela ou o negrito do sistema não encerra mais o modo de bloqueio** (**ainda não testado na moto**; "activity stopped" e depois "manual off reason=left"). A tela deixa de ser reconstruída por essas mudanças: mantém o bloqueio e se redesenha no tamanho novo.
 - **O aviso "o sistema do celular fechou o REau durante a viagem, enquanto ele projetava" não vem mais quando não havia projeção** (a viagem de 01/12 à noite: um force stop com o REau aberto e parado, em "Parado", foi contado como morte durante a projeção, porque um app na frente tem a mesma importância de um serviço em primeiro plano). O REau agora pergunta se a projeção estava ligada: primeiro pelo resumo que o processo deixou para o sistema e, como um processo que nunca projetou não tem resumo, pela marca da projeção guardada no celular.
+- **O registro da viagem agora diz o código HTTP quando o serviço de clima recusa um pedido** ("the request failed: HTTP 429", "HTTP 503"), nunca o endereço, que tem o lugar.
 
 ## [0.4.0]
 
