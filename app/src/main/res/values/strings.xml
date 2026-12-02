@@ -265,6 +265,8 @@
     <string name="about_data_web">With \"Turn on the network server\" on (off by default), anyone on your network who enters the PIN sees the Android Auto picture, unencrypted, so don’t use it on strangers’ networks.</string>
     <string name="about_data_stays_title">What stays on the phone</string>
     <string name="about_data_stays">The diagnostic log has no position, streets, songs or caller; optional recordings (off by default) do; all stay on the phone, the crash report even with log off, and leave only through \"Share\".</string>
+    <string name="about_data_sensors_title">The phone’s sensors</string>
+    <string name="about_data_sensors">Lock mode reads proximity and light only on the phone, to know whether it is in a pocket; nothing leaves it, and the log keeps only the sensor’s name and type.</string>
     <string name="about_data_kept_title">What REau remembers about the dash</string>
     <string name="about_data_kept">The dash’s Wi-Fi name and password and what it reported, encrypted with a key kept by Android, and the rounded position and last weather, if they exist, in the app’s folder.</string>
     <string name="about_data_control_title">What you control</string>

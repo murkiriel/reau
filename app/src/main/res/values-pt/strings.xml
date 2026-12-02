@@ -265,6 +265,8 @@
     <string name="about_data_web">Só com \"Ligar o servidor de rede\" (desligado de fábrica), quem estiver na mesma rede e digitar o PIN vê a imagem do Android Auto sem criptografia; evite redes de estranhos.</string>
     <string name="about_data_stays_title">O que fica no celular</string>
     <string name="about_data_stays">O registro de diagnóstico não tem posição, ruas, músicas nem quem liga; as gravações opcionais (desligadas por padrão) sim; ficam no celular, o relatório de queda mesmo sem registro; só saem em \"Compartilhar\".</string>
+    <string name="about_data_sensors_title">Sensores do celular</string>
+    <string name="about_data_sensors">O modo de bloqueio lê a proximidade e a luz só no celular, para saber se está no bolso; nada sai dele, e o registro só guarda o nome e o tipo.</string>
     <string name="about_data_kept_title">O que o REau lembra do painel</string>
     <string name="about_data_kept">Nome e senha do Wi-Fi do painel e o que ele informou, cifrados por uma chave do Android, e a posição arredondada e o último clima, se existirem, na pasta do app.</string>
     <string name="about_data_control_title">O que você controla</string>

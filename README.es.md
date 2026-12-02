@@ -6,8 +6,8 @@ Aplicación Android que lleva el **Android Auto del propio teléfono** al tabler
 pantalla del teléfono apagada. REau no dibuja ningún mapa: repite en el tablero lo que la app de navegación (Waze, Google Maps)
 dibuja en Android Auto.
 
-> **Compatibilidad:** funciona con el **Tripper Dash**; se verificó solo con el firmware 13.10 del tablero, y con
-> otro firmware no se garantiza nada. REau es un proyecto independiente, sin afiliación ni respaldo de Royal Enfield,
+> **Compatibilidad:** funciona con el **Tripper Dash**; se verificó solo con ese tablero, y con
+> otro tablero o firmware no se garantiza nada. REau es un proyecto independiente, sin afiliación ni respaldo de Royal Enfield,
 > Google, Waze o Meta. Royal Enfield, Tripper, Android Auto y Waze pertenecen a sus dueños.
 
 ## Cómo funciona

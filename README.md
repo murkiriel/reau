@@ -6,8 +6,8 @@ Android app that brings the **phone's own Android Auto** to the motorcycle's TFT
 phone screen off. REau draws no map of its own: it repeats on the dash what the navigation app (Waze, Google Maps)
 draws in Android Auto.
 
-> **Compatibility:** works with the **Tripper Dash**; it was verified only with the dash's firmware 13.10, and on
-> another firmware nothing is guaranteed. REau is an independent project, not affiliated with or endorsed by Royal
+> **Compatibility:** works with the **Tripper Dash**; it was verified only with that dash, and on
+> another dash or firmware nothing is guaranteed. REau is an independent project, not affiliated with or endorsed by Royal
 > Enfield, Google, Waze or Meta. Royal Enfield, Tripper, Android Auto and Waze belong to their owners.
 
 ## How it works

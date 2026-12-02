@@ -37,7 +37,7 @@ Ao tocar em "Li e aceito" você declara que leu e entendeu estes termos e que os
 O REau usa recursos que não foram feitos para este fim e que não têm suporte de ninguém:
 
 - Ele se apresenta ao Android Auto como a central de um carro, com o servidor da unidade principal do modo de desenvolvedor do Android Auto e com credenciais de referência de terceiros. Isso pode deixar de funcionar a qualquer momento, depois de uma atualização do Android Auto, do Google Play Services ou do celular, e pode contrariar termos de uso de terceiros.
-- Ele fala com o painel por um protocolo reconstruído por projetos abertos da comunidade e por testes de compatibilidade. A compatibilidade foi verificada com o painel Tripper Dash, firmware 13.10. Em outro painel ou firmware, nada é garantido.
+- Ele fala com o painel por um protocolo reconstruído por projetos abertos da comunidade e por testes de compatibilidade. A compatibilidade foi verificada com o painel Tripper Dash. Em outro painel ou firmware, nada é garantido.
 - Ele usa a rede Wi-Fi do painel, o microfone (para o Gemini, que vem ligado), os dados de chamadas e a localização (que também vem ligada), cada um só depois que você libera a permissão.
 
 Por isso, usar o REau pode, entre outras coisas: gastar bateria e esquentar o celular; mudar a rede Wi-Fi à qual o celular está ligado; interferir em outros aplicativos; fazer o painel se comportar de modo inesperado, travar, mostrar informação errada ou não mostrar nada; afetar garantias ou suporte do celular, do painel ou da moto; e levar empresas terceiras a limitar ou suspender contas, aplicativos ou serviços. Você assume esses riscos.

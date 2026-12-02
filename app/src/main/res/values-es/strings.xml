@@ -265,6 +265,8 @@
     <string name="about_data_web">Solo con \"Encender el servidor de red\" (apagado por defecto), quien esté en la misma red e ingrese el PIN ve la imagen de Android Auto sin cifrado; evita redes de desconocidos.</string>
     <string name="about_data_stays_title">Qué se queda en el teléfono</string>
     <string name="about_data_stays">El registro no tiene posición, calles, canciones ni quién llama; las grabaciones opcionales (desactivadas por defecto) sí; quedan en el teléfono, el informe de caída aun sin registro, y solo salen por \"Compartir\".</string>
+    <string name="about_data_sensors_title">Sensores del teléfono</string>
+    <string name="about_data_sensors">El modo de bloqueo lee la proximidad y la luz solo en el teléfono, para saber si está en el bolsillo; nada sale de él y el registro guarda solo nombre y tipo.</string>
     <string name="about_data_kept_title">Qué recuerda REau del tablero</string>
     <string name="about_data_kept">Nombre y contraseña del Wi-Fi del tablero y lo que informó, cifrados con una clave de Android, y la posición redondeada y el último clima, si existen, en la carpeta de la app.</string>
     <string name="about_data_control_title">Qué controlas tú</string>
