@@ -273,6 +273,26 @@ class ScreenLockTest {
     }
 
     @Test
+    fun `the keyguard watch says a lock once, and only when it went from not locked to locked`() {
+        val watch = ScreenLock.KeyguardWatch()
+        assertFalse("unlocked", watch.offer(false))
+        assertTrue("it locked with the screen lit", watch.offer(true))
+        assertFalse("still locked", watch.offer(true))
+        assertFalse("unlocked", watch.offer(false))
+        assertTrue("locked again", watch.offer(true))
+        assertTrue("a watch begun with the phone already locked says it at the first look", ScreenLock.KeyguardWatch().offer(true))
+        assertFalse("one that is told it was locked does not", ScreenLock.KeyguardWatch(initial = true).offer(true))
+    }
+
+    @Test
+    fun `the keyguard is looked at by a timer every second only while the activity is resumed and armed`() {
+        assertEquals(1_000L, ScreenLock.KEYGUARD_POLL_MS)
+        assertTrue(ScreenLock.keepsPolling(resumed = true, armed = true))
+        assertFalse("not resumed: the timer stops", ScreenLock.keepsPolling(resumed = false, armed = true))
+        assertFalse("not armed: the timer stops", ScreenLock.keepsPolling(resumed = true, armed = false))
+    }
+
+    @Test
     fun `whatever fails over the phone's lock screen closes the activity, and a failure of the closing never goes on`() {
         val reported = mutableListOf<String>()
         var closed = 0

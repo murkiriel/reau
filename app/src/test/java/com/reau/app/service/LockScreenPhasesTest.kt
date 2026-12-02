@@ -438,7 +438,7 @@ class LockScreenPhasesTest {
         assertTrue("the touch on the track only marks the wait, it does not move the slot", "rotation.litOnRelease()" in touched && "trackLit(" !in touched && "trackSlot =" !in touched)
         assertTrue("the finger leaving makes the move and logs it then", "rotation.released()" in mode.between("fun trackReleased(", "fun trackUnlocked(") && "ScreenLockLog.trackLine(slot" in mode.between("fun trackReleased(", "fun trackUnlocked("))
         assertTrue("the mode ending drops the wait", "trackUnlocked()\n        // First of all" in mode)
-        assertTrue("the lock going in is a light", "trackLit(ScreenLockLog.BRIGHT_ENTER)\n        active = true" in mode)
+        assertTrue("the lock going in is a light", "trackLit(ScreenLockLog.BRIGHT_ENTER)\n" in mode)
         assertTrue("the pocket's light", "mode.trackLit(why)\n            touches++" in screen.between("LaunchedEffect(lit) {", "val frontAtStart"))
         assertTrue("back in front", "mode.trackLit(why)\n            touches++" in screen.between("LaunchedEffect(front) {", "val repair"))
         assertTrue("a touch anywhere in the free 5 s", "why = ScreenLockLog.BRIGHT_FREE\n                    mode.trackLit(why)\n                    touches++" in screen)

@@ -255,12 +255,13 @@ internal class ScreenLockMode(
     fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
-        overTheLock = entry == ScreenLock.Entry.KEEP
         entries++
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
         lights.reset()
         trackLit(ScreenLockLog.BRIGHT_ENTER)
+        // Next to the flag and after all that can throw: a failure above never leaves a stale overTheLock with the mode off (exit() does not clear a mode that is not on).
+        overTheLock = entry == ScreenLock.Entry.KEEP
         active = true
         // The rider knows the lock from now on: "how it works" of the notice is not shown again (kept on the phone, off the main thread).
         activity.lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {

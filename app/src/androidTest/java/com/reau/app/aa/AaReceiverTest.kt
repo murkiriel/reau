@@ -300,8 +300,12 @@ class AaReceiverTest {
     @Test
     fun withAndroidAutoListeningOn5277TheSessionBecomesActiveAndAnswers() {
         // On a phone with the real Android Auto, its head unit server already holds 5277: there the fake cannot stand in its place (and
-        // must not: the receiver would dial the real one). Only the bind is tried; any other failure is still a failure.
-        assumeTrue("port 5277 is held by the real Android Auto's head unit server: skipped", portIsFree(5277))
+        // must not: the receiver would dial the real one). Skipped only when Android Auto is installed AND the port is held; with it not installed, a held port is a leak of
+        // another test of this class (or of the app) and a failure.
+        val androidAutoInstalled = AndroidAuto.installedVersion(context) != null
+        val portFree = portIsFree(5277)
+        assumeTrue("port 5277 is held by the real Android Auto's head unit server: skipped", portFree || !androidAutoInstalled)
+        assertTrue("port 5277 is held and Android Auto is not installed: a leak of another test", portFree)
         val peer = peerOn(5277)
         // No port given: the receiver's own default.
         val r = AaReceiver(context, config, reader.surface, { states += it }, AaReceiver.Options(wake = {})).also { receiver = it }

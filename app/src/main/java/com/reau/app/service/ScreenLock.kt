@@ -65,6 +65,27 @@ internal object ScreenLock {
         resumed && overTheLockScreen(armed, keyguardLocked) && !overTheLock
 
     /**
+     * The third moment to look ([needsGuard]): the phone's lock screen locking with the activity already in front and the screen already lit (a trust agent, such as Smart Lock, loses
+     * its trust: no pause, no focus change, no display change). The host looks every [KEYGUARD_POLL_MS] while [keepsPolling]. (Android 13's own listener of the keyguard needs a permission
+     * of its own, which the app does not ask for.)
+     */
+    const val KEYGUARD_POLL_MS = 1_000L
+
+    /** Whether the host keeps looking at the keyguard by a timer: only while the activity is resumed and armed, and no longer. */
+    fun keepsPolling(resumed: Boolean, armed: Boolean): Boolean = resumed && armed
+
+    /** Follows the phone's lock screen as the timer sees it: says true once, when it went from not locked to locked ([offer]), and nothing while the state stays the same. */
+    class KeyguardWatch(initial: Boolean = false) {
+        private var last = initial
+
+        fun offer(locked: Boolean): Boolean {
+            val becameLocked = locked && !last
+            last = locked
+            return becameLocked
+        }
+    }
+
+    /**
      * Runs [action] (the host's work over the phone's lock screen) failing CLOSED: whatever it throws is passed to [report], and [close] (the activity no longer shown over the lock screen)
      * runs, so a failure half way never leaves showWhenLocked on with no mode in front of it. A failure of [close] is reported too, and never goes on.
      */

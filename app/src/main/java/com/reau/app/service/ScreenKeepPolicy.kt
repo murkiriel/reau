@@ -153,6 +153,9 @@ internal object ScreenKeepPolicy {
     const val GUARD_FOCUS = "focus"
     const val GUARD_DISPLAY = "display"
 
+    /** The phone's lock screen locked with the activity already in front and the screen already lit (a trust agent lost its trust): no focus or display change comes with it. */
+    const val GUARD_KEYGUARD = "keyguard"
+
     /** The app's activity was resumed over the lock screen and showed its screen of the function. */
     const val SHOWN_LINE = "lockui shown"
 

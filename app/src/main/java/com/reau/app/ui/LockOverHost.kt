@@ -36,6 +36,16 @@ internal class LockOverHost(private val activity: ComponentActivity) {
     private var mode: ScreenLockMode? = null
     private val again = ScreenLock.ReentryBrake()
     private var displayListener: DisplayManager.DisplayListener? = null
+    private val main = Handler(Looper.getMainLooper())
+    private var keyguardWatch = ScreenLock.KeyguardWatch()
+    private val keyguardLook = object : Runnable {
+        override fun run() {
+            // Looked at every second while resumed and armed, and it stops there (no timer is left behind).
+            if (!polling()) return
+            if (keyguardWatch.offer(locked())) guard(ScreenKeepPolicy.GUARD_KEYGUARD)
+            if (polling()) main.postDelayed(this, ScreenLock.KEYGUARD_POLL_MS)
+        }
+    }
 
     private val unlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -57,6 +67,7 @@ internal class LockOverHost(private val activity: ComponentActivity) {
         watchTheDisplay()
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
+                main.removeCallbacks(keyguardLook)
                 runCatching { activity.unregisterReceiver(unlocked) }.onFailure { log(LockLog.warnLine("stop listening to the unlock", it)) }
                 runCatching { displayListener?.let { activity.getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(it) } }
                     .onFailure { log(LockLog.warnLine("stop listening to the display", it)) }
@@ -70,11 +81,13 @@ internal class LockOverHost(private val activity: ComponentActivity) {
         activity.setShowWhenLocked(armed)
         activity.setTurnScreenOn(armed)
         if (armed) log(ScreenKeepPolicy.ARMED_LINE) else mode?.takeIf { it.overTheLock }?.exit(ScreenLock.Exit.KEEP_OFF)
+        pollTheKeyguard()
     }
 
     /** The activity is resumed: it says so to the service, and over the lock screen REau's own lock screen goes in ([ScreenLock.Entry.KEEP]). */
     fun resumed() {
         ScreenKeepFront.resumed = true
+        pollTheKeyguard()
         // Back in front: the lock screen's own is what the arming says (a hide after the projection's end is over).
         activity.setShowWhenLocked(ScreenKeepFront.armed.value)
         if (!ScreenLock.overTheLockScreen(ScreenKeepFront.armed.value, locked())) return
@@ -116,13 +129,13 @@ internal class LockOverHost(private val activity: ComponentActivity) {
     }
 
     /**
-     * The window got the focus or the display lit ([why]): if the activity is resumed and armed with the phone locked and no mode over it ([ScreenLock.needsGuard]; the keyguard came up
+     * The window got the focus, the display lit or the keyguard locked ([why]): if the activity is resumed and armed with the phone locked and no mode over it ([ScreenLock.needsGuard]; the keyguard came up
      * with no pause and resume of the activity), REau's lock screen goes in ([ScreenLock.Entry.KEEP]); if it cannot (a mode already on by the button, the projection over), or fails, the
      * activity is hidden from the lock screen.
      */
     fun guard(why: String) {
         val lockMode = mode ?: return
-        if (!ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.overTheLock)) return
+        if (!ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.active && lockMode.overTheLock)) return
         log(ScreenKeepPolicy.guardLine(why))
         ScreenLock.failClosed(close = ::hide, report = { log(LockLog.warnLine("lock screen guard", it)) }) {
             lockMode.enter(ScreenLock.Entry.KEEP)
@@ -154,6 +167,17 @@ internal class LockOverHost(private val activity: ComponentActivity) {
 
     fun paused() {
         ScreenKeepFront.resumed = false
+        main.removeCallbacks(keyguardLook)
+    }
+
+    private fun polling() = ScreenLock.keepsPolling(ScreenKeepFront.resumed, ScreenKeepFront.armed.value)
+
+    /** Begins (or ends) the look at the keyguard by the timer, as the activity is resumed and armed or not. Begun, the first look finds the phone as not locked before. */
+    private fun pollTheKeyguard() {
+        main.removeCallbacks(keyguardLook)
+        if (!polling()) return
+        keyguardWatch = ScreenLock.KeyguardWatch()
+        main.post(keyguardLook)
     }
 
     /** "Apagar a tela nesta viagem": the screen is not lit again until the next projection; the saved setting stays. The lock screen over the phone's own goes and the phone's timeout takes over. */

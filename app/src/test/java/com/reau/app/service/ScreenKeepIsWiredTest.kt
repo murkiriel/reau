@@ -178,13 +178,37 @@ class ScreenKeepIsWiredTest {
         assertTrue("past the limit it is logged and the activity hidden", "log(ScreenKeepPolicy.BRAKE_LINE)" in exited.substringAfter("} else {").substringBefore("ScreenLock.AfterExit.HIDE") && "hide()" in exited.substringAfter("} else {").substringBefore("ScreenLock.AfterExit.HIDE"))
         // C: the guard, asked when the window gets the focus and when the display lights.
         val guard = over.substringAfter("fun guard(why: String) {").substringBefore("/** The window of the activity got or lost")
-        assertTrue(guard, "ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.overTheLock)" in guard)
+        assertTrue("a mode that is not on never counts as over the lock (a stale flag)", "ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.active && lockMode.overTheLock)" in guard)
         assertTrue(guard, "lockMode.enter(ScreenLock.Entry.KEEP)" in guard && "if (!lockMode.overTheLock) hide()" in guard && "ScreenLock.failClosed(close = ::hide" in guard)
         assertTrue("the host's listener is registered", "manager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in over.substringAfter("private fun watchTheDisplay()"))
         assertTrue("the focus", "if (hasFocus) guard(ScreenKeepPolicy.GUARD_FOCUS)" in over)
         assertTrue("the display lighting, as the host's own listener hears it for as long as the activity lives", "if (!change.off) guard(ScreenKeepPolicy.GUARD_DISPLAY)" in over && "watchTheDisplay()" in over.substringAfter("fun attach(").substringBefore("private fun apply") &&
             "unregisterDisplayListener" in over.substringAfter("override fun onDestroy"))
         assertTrue("the activity passes the focus to the host", "lockOver.focusChanged(hasFocus)" in source("MainActivity.kt").substringAfter("override fun onWindowFocusChanged"))
+    }
+
+    @Test
+    fun `the keyguard locking with the activity in front and the screen lit is looked at by a timer every second while resumed and armed, and it is not left behind`() {
+        val over = source("ui/LockOverHost.kt")
+        // The timer, every second, while resumed and armed, guarding when the phone went to locked.
+        val look = over.substringAfter("private val keyguardLook = object : Runnable {").substringBefore("private val unlocked")
+        assertTrue("it stops when it is not resumed and armed", "if (!polling()) return" in look)
+        assertTrue("it guards only on the change to locked", "if (keyguardWatch.offer(locked())) guard(ScreenKeepPolicy.GUARD_KEYGUARD)" in look)
+        assertTrue("and goes again every second only while it is still wanted", "if (polling()) main.postDelayed(this, ScreenLock.KEYGUARD_POLL_MS)" in look)
+        assertTrue("the timer goes when the activity is destroyed", "main.removeCallbacks(keyguardLook)" in over.substringAfter("override fun onDestroy").substringBefore("private fun apply"))
+        assertFalse("no listener of the keyguard (it needs a permission the app does not ask for)", "addKeyguardLockedStateListener" in over)
+        assertTrue("the rule is the pure one", "ScreenLock.keepsPolling(ScreenKeepFront.resumed, ScreenKeepFront.armed.value)" in over)
+        assertTrue("begun when resumed", "pollTheKeyguard()" in over.substringAfter("fun resumed()").substringBefore("fun exited("))
+        assertTrue("re-decided when the arming changes", "pollTheKeyguard()" in over.substringAfter("private fun apply(").substringBefore("fun resumed()"))
+        assertTrue("stopped when paused", "main.removeCallbacks(keyguardLook)" in over.substringAfter("fun paused()").substringBefore("private fun polling()"))
+        assertEquals("the line says which way it was found", "lockui guard (keyguard)", ScreenKeepPolicy.guardLine(ScreenKeepPolicy.GUARD_KEYGUARD))
+    }
+
+    @Test
+    fun `an entry that fails half way never leaves the mode over the lock screen with it off`() {
+        val enter = source("ui/ScreenLockMode.kt").substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {").substringBefore("/** REau is in front again")
+        assertTrue("set next to the flag, after what can throw", "overTheLock = entry == ScreenLock.Entry.KEEP\n        active = true" in enter)
+        assertEquals("and only there", 1, Regex("overTheLock = ").findAll(enter).count())
     }
 
     @Test
