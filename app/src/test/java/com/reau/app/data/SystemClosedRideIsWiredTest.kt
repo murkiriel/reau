@@ -30,16 +30,24 @@ class SystemClosedRideIsWiredTest {
     @Test
     fun `the exit history read at the opening hands the exits to the rule, inside a runCatching`() {
         val report = source("data/ExitHistory.kt").between("fun reportPrevious(", "\n    /**")
-        assertTrue(report, "runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis()) }" in report)
+        assertTrue(report, "runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis(), projecting) }" in report)
         // The same call that tells the `exit` lines, at the app's opening and at a projection's start (ExitLineAtOpeningIsWiredTest).
         assertTrue(source("REauApp.kt").contains("com.reau.app.data.ExitHistory.reportPrevious(this)"))
         assertTrue(source("service/ProjectionService.kt").contains("ExitHistory.reportPrevious(this@ProjectionService)"))
     }
 
     @Test
+    fun `the exit history asks whether the projection was on from what the process told, or else from the projection's mark, for the notice and for the cleaning`() {
+        val report = source("data/ExitHistory.kt").between("fun reportPrevious(", "\n    /**")
+        assertTrue(report, "val mark = runCatching { com.reau.app.service.ProjectionResumeBook.open(context).read() }.getOrNull()" in report)
+        assertTrue(report, "SystemClosedRide.projectionWasOn(exit.stateSummary, exit.timestampMs, mark)" in report)
+        assertTrue(report, "LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis(), projecting)" in report)
+    }
+
+    @Test
     fun `noting an exit asks the rule, keeps the time, tells the screen and writes one line in the ride log`() {
         val note = source("data/SystemClosedRide.kt").between("fun note(", "fun dismiss(context: Context)")
-        assertTrue(note, "val exit = pick(exits, book.toldUpTo(), nowMs) ?: return" in note)
+        assertTrue(note, "val exit = pick(exits, book.toldUpTo(), nowMs, projectionOn) ?: return" in note)
         assertTrue(note, "if (!book.note(exit.timestampMs)) return" in note)
         assertTrue(note, "told.value = book.pendingAt()" in note)
         assertTrue(note, "runCatching {" in note && "RideDiagnostics.log(\"ui\", logLine(exit, at))" in note)

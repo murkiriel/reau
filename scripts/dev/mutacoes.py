@@ -8331,6 +8331,29 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 6): o aviso "o sistema fechou o REau enquanto ele projetava" só vem se havia projeção naquele processo.
+MUTATIONS += [
+    ("Aviso do sistema: o resumo do processo que diz sem projeção não vale", MAIN + "data/SystemClosedRide.kt",
+     "ProcessStateSummary.facts(stateSummary)?.let { return it.projecting }", "ProcessStateSummary.facts(stateSummary)?.let { return true }", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: sem resumo nem marca, o processo conta como projetando", MAIN + "data/SystemClosedRide.kt",
+     "        mark ?: return false\n", "        mark ?: return true\n", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: uma marca de muito antes da morte vale como projeção", MAIN + "data/SystemClosedRide.kt",
+     "mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS)", "mark.lastSeenMs <= exitMs + MARK_AFTER_MS", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: a marca do próximo Ligar, bem depois da morte, vale como projeção", MAIN + "data/SystemClosedRide.kt",
+     "mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS)", "mark.lastSeenMs >= exitMs - MARK_BEFORE_MS", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: a retomada de uma morte anterior vale como projeção", MAIN + "data/SystemClosedRide.kt",
+     "mark.resumedAtMs.any { it in exitMs..(exitMs + RESUME_AFTER_MS) }", "mark.resumedAtMs.isNotEmpty()", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: a escolha do aviso não pergunta se havia projeção", MAIN + "data/SystemClosedRide.kt",
+     "decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it) }", "decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) }", ["SystemClosedRideTest"]),
+    ("Aviso do sistema: o aviso da limpeza dos recentes não pergunta se havia projeção", MAIN + "data/LockModeNotice.kt",
+     "it.timestampMs, nowMs) && projectionOn(it) }", "it.timestampMs, nowMs) }", ["LockModeNoticeTest"]),
+    ("Aviso do sistema: a abertura não passa a pergunta da projeção ao aviso", MAIN + "data/ExitHistory.kt",
+     "SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis(), projecting)", "SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis())", ["SystemClosedRideIsWiredTest"]),
+    ("Aviso do sistema: a abertura lê a marca de um arquivo que não é o dela", MAIN + "data/ExitHistory.kt",
+     "SystemClosedRide.projectionWasOn(exit.stateSummary, exit.timestampMs, mark)", "SystemClosedRide.projectionWasOn(exit.stateSummary, exit.timestampMs, null)", ["SystemClosedRideIsWiredTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

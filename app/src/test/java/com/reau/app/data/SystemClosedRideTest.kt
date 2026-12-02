@@ -1,6 +1,7 @@
 package com.reau.app.data
 
 import com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs
+import com.reau.app.service.ProjectionResume
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -279,5 +280,47 @@ class SystemClosedRideTest {
         assertEquals(5_000L, SystemClosedRide.Book(prefs).pendingAt())
         SystemClosedRide.Book(prefs).note(8_000L)
         assertEquals(8_000L, SystemClosedRide.Book(prefs).pendingAt())
+    }
+
+    // -- was the projection on -------------------------------------------------------------------------------------------------------
+
+    private val diedAt = now - 30 * minute
+    private fun kept(seen: Long, resumed: List<Long> = emptyList()) = ProjectionResume.Mark(seen, false, resumed)
+
+    @Test
+    fun `a force stop of an app that sat on Parado, with no summary and no mark, is not told as closed while projecting`() {
+        // The ride of 01/12/2026, 21:23: reason 10, importance 100 (the app was in front), state empty.
+        val forceStop = exit(diedAt, userRequested, 100, "[FORCE STOP] am force-stop")
+        assertTrue("the importance alone says yes", decide(userRequested, 100, "[FORCE STOP] am force-stop"))
+        assertFalse(SystemClosedRide.projectionWasOn(forceStop.stateSummary, forceStop.timestampMs, null))
+        assertNull(SystemClosedRide.pick(listOf(forceStop), 0L, now) { SystemClosedRide.projectionWasOn(it.stateSummary, it.timestampMs, null) })
+    }
+
+    @Test
+    fun `the summary of a process says it outright, over the mark`() {
+        val projecting = "REau1;p=1;d=1;o=-;t=0;b=65;c=0"
+        val ended = "REau1;p=0;d=0;o=-;t=0;b=65;c=0"
+        assertTrue(SystemClosedRide.projectionWasOn(projecting, diedAt, null))
+        assertFalse("a projection that ended in a process that lived on", SystemClosedRide.projectionWasOn(ended, diedAt, kept(diedAt)))
+        assertTrue(SystemClosedRide.projectionWasOn(projecting, diedAt, kept(diedAt - 10 * 60 * minute)))
+    }
+
+    @Test
+    fun `with no summary the mark of the projection is the witness, near the exit or in the resume that followed it`() {
+        assertTrue("a beat just before the death", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt - 50_000)))
+        assertTrue("the beat of the death itself", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 5_000)))
+        assertFalse("a mark of long before: that projection ended some other way", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt - 3 * minute)))
+        assertFalse("a projection begun by the rider well after", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 30_000)))
+        assertTrue("the system's restart of the projection, seconds after", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 40_000, listOf(diedAt + 40_000))))
+        assertFalse("a resume of an earlier death", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 40_000, listOf(diedAt - minute))))
+        assertFalse("a resume long after", SystemClosedRide.projectionWasOn(null, diedAt, kept(diedAt + 10 * minute, listOf(diedAt + 5 * minute))))
+    }
+
+    @Test
+    fun `an exit that the projection check refuses is skipped and an older one it accepts is picked`() {
+        val quiet = exit(now - 10 * minute, userRequested, 100, "[FORCE STOP] am force-stop", pid = 7)
+        val killed = exit(now - 40 * minute, other, foregroundService, "[UNKNOWN] o-kill(6)", pid = 3)
+        assertEquals(killed, SystemClosedRide.pick(listOf(quiet, killed), 0L, now) { it.pid == 3 })
+        assertEquals("with no check, the newest is picked as before", quiet, SystemClosedRide.pick(listOf(quiet, killed), 0L, now))
     }
 }

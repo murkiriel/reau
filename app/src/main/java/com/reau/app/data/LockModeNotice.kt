@@ -250,14 +250,15 @@ object LockModeNotice {
      * ([Kind.CLEANED]); another notice that is up is not replaced, the notice then comes at the next opening. Every exit seen is marked as looked at, so
      * none is told twice. True when a notice is due from this look.
      */
-    fun cleaned(context: Context, exits: List<PastExit>, nowMs: Long): Boolean = cleaned(Book.open(context), exits, nowMs)
+    fun cleaned(context: Context, exits: List<PastExit>, nowMs: Long, projectionOn: (PastExit) -> Boolean = { true }): Boolean =
+        cleaned(Book.open(context), exits, nowMs, projectionOn)
 
     @Suppress("ReturnCount") // nothing new to look at first, then no exit that asks for it, each its own early answer
-    internal fun cleaned(book: Book, exits: List<PastExit>, nowMs: Long): Boolean {
+    internal fun cleaned(book: Book, exits: List<PastExit>, nowMs: Long, projectionOn: (PastExit) -> Boolean = { true }): Boolean {
         val handled = book.cleanedHandledUpTo()
         val newest = exits.maxOfOrNull { it.timestampMs }?.takeIf { it > handled } ?: return false
         val exit = exits
-            .filter { it.timestampMs > handled && SystemClosedRide.clearedByRider(it.reason, it.importance, it.description, it.timestampMs, nowMs) }
+            .filter { it.timestampMs > handled && SystemClosedRide.clearedByRider(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it) }
             .maxByOrNull { it.timestampMs }
         book.cleanedHandled(newest)
         if (exit == null) return false

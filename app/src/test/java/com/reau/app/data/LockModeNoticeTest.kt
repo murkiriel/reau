@@ -522,6 +522,14 @@ class LockModeNoticeTest {
     }
 
     @Test
+    fun `a clearing of the recent apps in a process that was not projecting is not told, and is not asked about again`() {
+        val phone = Phone(listed = true)
+        assertFalse(LockModeNotice.cleaned(phone.book, listOf(cleaning()), now) { false })
+        assertNull(LockModeNotice.pending.value)
+        assertFalse("it was looked at: the same exit later says the same", phone.look(listOf(cleaning())))
+    }
+
+    @Test
     fun `the notice of the cleaning is kept until it is answered, and comes at the opening that follows a process that never showed it`() {
         val phone = Phone(listed = false, lockMode = false)
         phone.look(listOf(cleaning()))
@@ -608,7 +616,7 @@ class LockModeNoticeTest {
     @Test
     fun `the rule reads the exit history at the same two moments as the system's notice, and the buttons lead to the steps`() {
         val history = File("src/main/java/com/reau/app/data/ExitHistory.kt").readText()
-        assertTrue(history, "runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis()) }" in history)
+        assertTrue(history, "runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis(), projecting) }" in history)
         val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
         // "Ver os passos" is the STEPS action of the one dialog, which opens the page "Manter o REau vivo" for every kind.
         assertTrue(activity, "if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()" in activity)

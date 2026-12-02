@@ -3,6 +3,7 @@ package com.reau.app.data
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.reau.app.service.ProjectionResume
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.text.DateFormat
@@ -65,9 +66,38 @@ object SystemClosedRide {
 
     private fun byTheRider(description: String?): Boolean = BY_THE_RIDER.any { description?.contains(it, ignoreCase = true) == true }
 
-    /** The newest of [exits] to tell: one [decide] says yes to and that came after [toldUpTo] (the newest time already told or dismissed); null when none. */
-    fun pick(exits: List<PastExit>, toldUpTo: Long, nowMs: Long): PastExit? =
-        exits.filter { it.timestampMs > toldUpTo && decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) }.maxByOrNull { it.timestampMs }
+    /**
+     * The newest of [exits] to tell: one [decide] says yes to, that [projectionOn] says had the projection running when it ended, and that came after [toldUpTo] (the newest
+     * time already told or dismissed); null when none. The importance of an exit says "a foreground service or better" ([PROJECTING_IMPORTANCE]), which an app open and in
+     * front of the rider also has: a force stop of REau sitting on "Parado" was told as "closed while it was projecting" (01/12/2026), so the projection itself is asked.
+     */
+    fun pick(exits: List<PastExit>, toldUpTo: Long, nowMs: Long, projectionOn: (PastExit) -> Boolean = { true }): PastExit? =
+        exits.filter { it.timestampMs > toldUpTo && decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it) }
+            .maxByOrNull { it.timestampMs }
+
+    /** How long before an exit the mark's last sign of life may be and still be that process's own: the mark is written once a minute at most, with a minute to spare. */
+    private const val MARK_BEFORE_MS = 2 * ProjectionResume.BEAT_EVERY_MS
+
+    /** How long after an exit the mark's last sign of life may be and still be the dead process's (a beat written as it died). */
+    private const val MARK_AFTER_MS = 15_000L
+
+    /** How long after an exit a resume of the projection may come and still be the system's restart of it (the service starts again in seconds). */
+    private const val RESUME_AFTER_MS = 2 * ProjectionResume.BEAT_EVERY_MS
+
+    /**
+     * Whether the projection was running when a process ended at [exitMs]. What the process told the system as it lived ([stateSummary], [ProcessStateSummary]) says it
+     * outright (`p=1` or `p=0`: the summary of a process whose projection ended says `p=0`). A process that never ran a projection has no summary at all (a REau opened and
+     * left on "Parado", then force-stopped, 01/12/2026), and then the mark of the projection kept on the phone ([mark], [ProjectionResume]) is the witness: it is only there
+     * while a projection is on, so with none, or with a sign of life that is not around the exit and no resume of it after, the projection was not on. A [mark] that is
+     * the next projection's own (begun more than [MARK_AFTER_MS] after the exit) is not the dead process's.
+     */
+    fun projectionWasOn(stateSummary: String?, exitMs: Long, mark: ProjectionResume.Mark?): Boolean {
+        ProcessStateSummary.facts(stateSummary)?.let { return it.projecting }
+        mark ?: return false
+        val seenAround = mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS)
+        val resumed = mark.resumedAtMs.any { it in exitMs..(exitMs + RESUME_AFTER_MS) }
+        return seenAround || resumed
+    }
 
     /**
      * The time of the exit as the notice writes it: the hour and minute in the phone's way of writing them, and the day too when it was not [nowMs]'s day.
@@ -112,9 +142,9 @@ object SystemClosedRide {
      * Looks at the past [exits] (the exit history the opening reads): the newest one that [pick] takes, if any not told yet, is kept, written in the ride log
      * once and handed to [pendingAt]. Called at every opening of the app and at a projection's start; with nothing new it changes nothing.
      */
-    fun note(context: Context, exits: List<PastExit>, nowMs: Long) {
+    fun note(context: Context, exits: List<PastExit>, nowMs: Long, projectionOn: (PastExit) -> Boolean = { true }) {
         val book = Book.open(context)
-        val exit = pick(exits, book.toldUpTo(), nowMs) ?: return
+        val exit = pick(exits, book.toldUpTo(), nowMs, projectionOn) ?: return
         if (!book.note(exit.timestampMs)) return
         synchronized(told) { told.value = book.pendingAt() }
         runCatching {
