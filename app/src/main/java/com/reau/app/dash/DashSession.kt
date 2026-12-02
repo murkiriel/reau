@@ -107,7 +107,7 @@ class DashSession(
         val localProofMs: Long = LocalAddressRetry.PROOF_MS,
         /**
          * With "send only what changed" on, how long a shown field that did not change is held as sent before it goes again ([SendOnChange.refreshMs]): the dash clears a field
-         * it does not receive for about 10 s, so every 2 s (limit 1.5 s). The status, the sign of life of the link, is one of them.
+         * it does not receive for about 10 s (measured in the dash's behaviour), so every 2 s (limit 1.5 s). The status, the sign of life of the link, is one of them.
          */
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,
         /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */

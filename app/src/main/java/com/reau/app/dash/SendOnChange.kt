@@ -115,7 +115,7 @@ internal class SendOnChange(
 
     companion object {
         /**
-         * The reinforcement of every shown field that did not change (01/12/2026): the dash clears a shown field about 10 s after it last received it, so each goes again every
+         * The reinforcement of every shown field that did not change (01/12/2026): the dash clears a shown field about 10 s after it last received it (measured in the dash's behaviour), so each goes again every
          * 2 s, as the second lap of its 1 Hz loop. The limit is 1.5 s so that a lap that comes a little early still sends on the second lap, not the third (see the class's comment).
          * Before, 30 s (28/11/2026): the fields came back at each reinforcement and went out again 10 s later.
          */
@@ -125,7 +125,7 @@ internal class SendOnChange(
         const val CONTROL_REFRESH_MS = 30_000L
 
         /**
-         * Whether [key] is a field the dash shows (and clears when it stops receiving it): the named keys of this object and the first TLV's own key of the music packets, all of the
+         * Whether [key] is a field the dash shows (and clears when it stops receiving it, measured in the dash's behaviour): the named keys of this object and the first TLV's own key of the music packets, all of the
          * 05 and 06 families ("05xx", "06xx"). Any other key, such as a control command of the 04, 08, 0A, 0D and 0E families, is held until it changes.
          */
         fun shown(key: String): Boolean =
