@@ -61,13 +61,22 @@ class MusicMode(private val say: (String) -> Unit = {}) {
 
     /**
      * Whether Spotify is in front and playing right now at [nowMs]: the mode is on and no pause is counting (the grace after a pause is not playing).
-     * What the dash's music card asks ([com.reau.app.dash.DashSession.musicModePlaying]): the card is the song's and its buttons are the song's here.
+     * Not what the dash's music card asks: that one is [cardOn], which holds through the pause's 5 s.
      */
     @Synchronized
     fun playing(nowMs: Long): Boolean {
         expire(nowMs)
         return on && pausedAtMs == NEVER
     }
+
+    /**
+     * Whether the dash's music card is up at [nowMs]: while the mode is on, so Spotify playing AND the [PAUSED_MS] after a pause (the card with the song and its
+     * buttons stays 5 s after the pause, the same time as the joystick's keys, and goes only then). The music playing again within the 5 s, a change of song
+     * that stops the music for a moment included, never took it off.
+     * What [com.reau.app.dash.DashSession.musicModePlaying] is fed with.
+     */
+    @Synchronized
+    fun cardOn(nowMs: Long): Boolean = active(nowMs)
 
     /** When the pause in course ends the mode, or null when no pause is counting. */
     @Synchronized

@@ -37,9 +37,9 @@ class MusicModeIsWiredTest {
     }
 
     @Test
-    fun `the music card is told when Spotify is in front and playing`() {
+    fun `the music card is told when Spotify is in front and playing or in the 5 s of a pause`() {
         val feed = source("service/LiveSides.kt").between("val music = com.reau.app.aa.MusicMode", "// What the joystick asked for")
-        assertTrue(feed, feed.contains("session.musicModePlaying = music.playing(com.reau.app.util.MonotonicClock.nowMs())"))
+        assertTrue(feed, feed.substringBefore("music.expiresAtMs()").contains("session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())"))
         val card = source("dash/DashSession.kt").between("val music = nowPlayingPackets.takeIf {", "}")
         assertTrue(card, card.contains("musicCardAllowed || musicModePlaying"))
     }
@@ -55,6 +55,8 @@ class MusicModeIsWiredTest {
         val feed = source("service/LiveSides.kt").between("val music = com.reau.app.aa.MusicMode", "// What the joystick asked for")
         assertTrue(feed, feed.contains("music.expiresAtMs()"))
         assertTrue(feed, feed.contains("music.active(com.reau.app.util.MonotonicClock.nowMs())"))
+        val expiry = feed.substringAfter("music.expiresAtMs()")
+        assertTrue("the card goes away when the 5 s end", expiry.contains("session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())"))
     }
 
     @Test

@@ -560,9 +560,9 @@ class DashSession(
     @Volatile var musicCardAllowed: Boolean = true
 
     /**
-     * Spotify is in front and playing ([com.reau.app.aa.MusicMode.playing]): the joystick's left, right and centre are the song's keys then, whatever
-     * the page says, so the music card goes with its title, artist and buttons even when the page has no music control ([musicCardAllowed]). Paused or
-     * on another screen it is the page's say alone, as before. A change goes out at once: the card comes or is cleared without waiting for the next second.
+     * Spotify is in front and playing, or paused for less than 5 s ([com.reau.app.aa.MusicMode.cardOn]): the joystick's left, right and centre are the song's keys
+     * then, whatever the page says, so the music card goes with its title, artist and buttons even when the page has no music control ([musicCardAllowed]). It stays
+     * through the 5 s after a pause (reinforced every 2 s as any shown field) and goes only then. On another screen it is the page's say alone, as before. A change goes out at once: the card comes or is cleared without waiting for the next second.
      */
     @Volatile var musicModePlaying: Boolean = false
         set(value) {

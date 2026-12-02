@@ -15,7 +15,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The dash's music card with Spotify in front ([DashSession.musicModePlaying], what [com.reau.app.aa.MusicMode.playing] says), on the wire to [FakeDashPeer]:
+ * The dash's music card with Spotify in front ([DashSession.musicModePlaying], what [com.reau.app.aa.MusicMode.cardOn] says), on the wire to [FakeDashPeer]:
  * playing, the whole card goes (song, "playing" flag) even when the joystick page has no music control; paused or on another screen, the page decides alone,
  * as it always did; and the card follows the change from playing to paused and back. What the dash draws of it is not proved here.
  */

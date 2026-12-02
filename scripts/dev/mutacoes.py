@@ -4506,7 +4506,7 @@ MUTATIONS = [
     ("P32S Spotify: o cartão abre com a página que já tem controle de música e some ao pausar", MAIN + "dash/DashSession.kt",
      "musicCardAllowed || musicModePlaying", "musicModePlaying", ["DashSessionMusicModeCardTest"]),
     ("P32S Spotify: o modo música não diz ao painel que toca", MAIN + "service/LiveSides.kt",
-     "session.musicModePlaying = music.playing(com.reau.app.util.MonotonicClock.nowMs())", "session.musicModePlaying = false", ["MusicModeIsWiredTest"]),
+     "session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())\n                // The end", "session.musicModePlaying = false\n                // The end", ["MusicModeIsWiredTest"]),
     # Leva 32 (20/11/2026): a bateria do celular entra em "Informações no título" (o sinal e o GPS continuam fora).
     ("P32S Bateria no título: a bateria fica fora de KINDS", MAIN + "weather/InfoRingTitle.kt",
      "RingKind.TEMPS, RingKind.BATTERY,\n    )", "RingKind.TEMPS,\n    )", ["InfoRingTitleTest"]),
@@ -8259,6 +8259,19 @@ MUTATIONS += [
 MUTATIONS += [
     ("Tela de bloqueio: a dica recomeça em 12 sp a cada vez que a tela acende", MAIN + "ui/ScreenLockScreen.kt",
      "mutableFloatStateOf(kept[text] ?: ScreenLock.HINT_SP)", "mutableFloatStateOf(ScreenLock.HINT_SP)", ["LockScreenPhasesTest"]),
+]
+
+
+# 01/12/2026 (banca, item 1): o cartão de música fica 5 s depois da pausa, e volta a sumir como antes passado esse tempo.
+MUTATIONS += [
+    ("Música: o cartão do painel sai junto com a pausa (não espera os 5 s)", MAIN + "aa/MusicMode.kt",
+     "fun cardOn(nowMs: Long): Boolean = active(nowMs)", "fun cardOn(nowMs: Long): Boolean = playing(nowMs)", ["MusicModeTest"]),
+    ("Música: o cartão do painel segue depois dos 5 s da pausa", MAIN + "aa/MusicMode.kt",
+     "fun cardOn(nowMs: Long): Boolean = active(nowMs)", "fun cardOn(nowMs: Long): Boolean = active(nowMs - PAUSED_MS)", ["MusicModeTest"]),
+    ("Música: o serviço dá ao cartão só o que toca (a pausa o apaga na hora)", MAIN + "service/LiveSides.kt",
+     "session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())\n                // The end", "session.musicModePlaying = music.playing(com.reau.app.util.MonotonicClock.nowMs())\n                // The end", ["MusicModeIsWiredTest"]),
+    ("Música: o fim dos 5 s não tira o cartão do painel", MAIN + "service/LiveSides.kt",
+     "                        session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())\n", "", ["MusicModeIsWiredTest"]),
 ]
 
 

@@ -805,14 +805,16 @@ internal class LiveSides(
             ) { screen, app, media, pending ->
                 music.update(screen, app, media, com.reau.app.util.MonotonicClock.nowMs(), pending)
             }.collect {
-                // Spotify in front and playing: the music card goes whatever the page says, with the song (the buttons are the song's).
-                session.musicModePlaying = music.playing(com.reau.app.util.MonotonicClock.nowMs())
+                // Spotify in front and playing, or paused for less than 5 s: the music card goes whatever the page says, with the song (the buttons are the song's).
+                session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())
                 // The end of a pause is told to the log when it comes, not at the next press.
                 musicExpiry?.cancel()
                 music.expiresAtMs()?.let { at ->
                     musicExpiry = launch {
                         delay(at - com.reau.app.util.MonotonicClock.nowMs())
                         music.active(com.reau.app.util.MonotonicClock.nowMs())
+                        // The 5 s are over: the card goes away now, not at the next change of the screen.
+                        session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())
                     }
                 }
             }
