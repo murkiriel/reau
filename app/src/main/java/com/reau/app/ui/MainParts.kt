@@ -9,8 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -143,7 +143,8 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
     // Two to a line while the longest word fits in half the width at the system's text size; else one to a line, so no word is broken in the middle.
-    val single = MainLook.tilesInOneColumn(LocalConfiguration.current.screenWidthDp - 2 * MainLook.SCREEN_MARGIN_DP, LocalDensity.current.fontScale)
+    val density = LocalDensity.current
+    val single = MainLook.tilesInOneColumn(LocalWindowInfo.current.containerSize.width / density.density - 2 * MainLook.SCREEN_MARGIN_DP, density.fontScale)
     TileRow(single, {
         ShortcutTile(
             R.drawable.ic_ms_fit_screen, screenTitle, stringResource(R.string.tile_aa_screen_sub), extras.onShowAndroidAuto, it,

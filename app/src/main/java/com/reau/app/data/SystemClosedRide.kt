@@ -92,11 +92,12 @@ object SystemClosedRide {
      * the next projection's own (begun more than [MARK_AFTER_MS] after the exit) is not the dead process's.
      */
     fun projectionWasOn(stateSummary: String?, exitMs: Long, mark: ProjectionResume.Mark?): Boolean {
-        ProcessStateSummary.facts(stateSummary)?.let { return it.projecting }
-        mark ?: return false
-        val seenAround = mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS)
-        val resumed = mark.resumedAtMs.any { it in exitMs..(exitMs + RESUME_AFTER_MS) }
-        return seenAround || resumed
+        val told = ProcessStateSummary.facts(stateSummary)
+        return when {
+            told != null -> told.projecting
+            mark == null -> false
+            else -> mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS) || mark.resumedAtMs.any { it in exitMs..(exitMs + RESUME_AFTER_MS) }
+        }
     }
 
     /**

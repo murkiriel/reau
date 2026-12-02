@@ -163,7 +163,7 @@ class MainLookTest {
     @Test
     fun `the main screen's shortcuts ask the rule with the width of the column and the font scale`() {
         val parts = java.io.File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
-        assertTrue(parts.contains("MainLook.tilesInOneColumn(LocalConfiguration.current.screenWidthDp - 2 * MainLook.SCREEN_MARGIN_DP, LocalDensity.current.fontScale)"))
+        assertTrue(parts.contains("MainLook.tilesInOneColumn(LocalWindowInfo.current.containerSize.width / density.density - 2 * MainLook.SCREEN_MARGIN_DP, density.fontScale)"))
         assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(parts).count())
         assertTrue("one to a line, each at the full width", parts.contains("left(Modifier.fillMaxWidth())") && parts.contains("right?.invoke(Modifier.fillMaxWidth())"))
         val screen = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()

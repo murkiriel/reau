@@ -4806,7 +4806,7 @@ MUTATIONS = [
     ("Revisão 0.3.99: o ouvinte do sensor que não registra diz que registrou", MAIN + "ui/ProximityHold.kt",
      '            log(LockLog.unavailableLine("proximity sensor listener"))\n            return false', '            log(LockLog.unavailableLine("proximity sensor listener"))\n            return true', ["ProximityIsWiredTest"]),
     ("Revisão 0.3.99: a troca claro/escuro do sistema recria a atividade e encerra o modo", "app/src/main/AndroidManifest.xml",
-     "screenLayout|uiMode\"", "screenLayout\"", ["ProximityIsWiredTest"]),
+     "screenLayout|uiMode|fontScale", "screenLayout|fontScale", ["ProximityIsWiredTest"]),
     ("Revisão 0.3.99: o sensor que oscila escreve uma linha a cada mudança", MAIN + "ui/ProximityHold.kt",
      "lines.hit(SystemClock.elapsedRealtime())?.let { log(ScreenLockLog.sensorLine(near, value, it)) }", "log(ScreenLockLog.sensorLine(near, value))", ["ProximityIsWiredTest", "ScreenWatchIsWiredTest"]),
     ("Revisão 0.3.99: a linha de display do keeper sai a cada mudança", MAIN + "service/ScreenKeepPolicy.kt",
@@ -5971,7 +5971,7 @@ MUTATIONS += [
     ("p34/5 Sistema fechou o REau: o piloto que tirou o app dos recentes também é avisado", MAIN + "data/SystemClosedRide.kt",
      'private val BY_THE_RIDER = listOf("remove task", "swipeupclean", "onekeyclean")', "private val BY_THE_RIDER = emptyList<String>()", ["SystemClosedRideTest"]),
     ("p34/5 Sistema fechou o REau: a abertura do app não olha as saídas para avisar", MAIN + "data/ExitHistory.kt",
-     "        runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis()) }\n", "", ["SystemClosedRideIsWiredTest"]),
+     "        runCatching { SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis(), projecting) }\n", "", ["SystemClosedRideIsWiredTest"]),
     ("p34/5 Guia: um POCO (marca POCO, fabricante POCO) recebe os passos gerais e não os da Xiaomi", MAIN + "ui/KeepAliveGuide.kt",
      'setOf("xiaomi", "redmi", "poco")', 'setOf("xiaomi", "redmi")', ["KeepAliveGuideTest"]),
 ]
@@ -8034,7 +8034,7 @@ MUTATIONS += [
     ("0.4.1/LC12 Limpeza de apps: o aviso troca o que já está na tela", MAIN + "data/LockModeNotice.kt",
      "synchronized(this) { if (now.value == null) now.value = Kind.CLEANED }", "synchronized(this) { now.value = Kind.CLEANED }", ["LockModeNoticeTest"]),
     ("0.4.1/LC13 Limpeza de apps: a abertura não olha a saída para o aviso", MAIN + "data/ExitHistory.kt",
-     "        runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis()) }\n", "", ["LockModeNoticeTest"]),
+     "        runCatching { LockModeNotice.cleaned(context, byExit.keys.toList(), System.currentTimeMillis(), projecting) }\n", "", ["LockModeNoticeTest"]),
     ("0.4.1/LC14 Limpeza de apps: responder ao aviso conta como o como-funciona visto", MAIN + "data/LockModeNotice.kt",
      "            book.cleanedTold()\n            now.value = null\n", "            book.cleanedTold()\n            book.howWasShown()\n            now.value = null\n", ["LockModeNoticeTest"]),
     ("0.4.1/LC15 Limpeza de apps: o aviso inverte os botões (Entendi antes de Ver os passos)", MAIN + "ui/LockModeNoticeLook.kt",
@@ -8303,7 +8303,7 @@ MUTATIONS += [
     ("Atalhos: a regra não conta a largura do cartão (só a fonte)", MAIN + "ui/MainLook.kt",
      "val wordsDp = (containerDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP", "val wordsDp = 120f", ["MainLookTest"]),
     ("Atalhos: a tela não pergunta a regra com o tamanho da fonte", MAIN + "ui/MainParts.kt",
-     "LocalDensity.current.fontScale)", "1f)", ["MainLookTest"]),
+     "- 2 * MainLook.SCREEN_MARGIN_DP, density.fontScale)", "- 2 * MainLook.SCREEN_MARGIN_DP, 1f)", ["MainLookTest"]),
     ("Atalhos: a fileira ignora a coluna única", MAIN + "ui/MainParts.kt",
      "        left(Modifier.fillMaxWidth())\n", "        left(Modifier.fillMaxWidth().height(0.dp))\n", ["MainLookTest"]),
 ]
@@ -8334,9 +8334,9 @@ MUTATIONS += [
 # 01/12/2026 (banca, item 6): o aviso "o sistema fechou o REau enquanto ele projetava" só vem se havia projeção naquele processo.
 MUTATIONS += [
     ("Aviso do sistema: o resumo do processo que diz sem projeção não vale", MAIN + "data/SystemClosedRide.kt",
-     "ProcessStateSummary.facts(stateSummary)?.let { return it.projecting }", "ProcessStateSummary.facts(stateSummary)?.let { return true }", ["SystemClosedRideTest"]),
+     "told != null -> told.projecting", "told != null -> true", ["SystemClosedRideTest"]),
     ("Aviso do sistema: sem resumo nem marca, o processo conta como projetando", MAIN + "data/SystemClosedRide.kt",
-     "        mark ?: return false\n", "        mark ?: return true\n", ["SystemClosedRideTest"]),
+     "            mark == null -> false\n", "            mark == null -> true\n", ["SystemClosedRideTest"]),
     ("Aviso do sistema: uma marca de muito antes da morte vale como projeção", MAIN + "data/SystemClosedRide.kt",
      "mark.lastSeenMs in (exitMs - MARK_BEFORE_MS)..(exitMs + MARK_AFTER_MS)", "mark.lastSeenMs <= exitMs + MARK_AFTER_MS", ["SystemClosedRideTest"]),
     ("Aviso do sistema: a marca do próximo Ligar, bem depois da morte, vale como projeção", MAIN + "data/SystemClosedRide.kt",
@@ -8346,7 +8346,7 @@ MUTATIONS += [
     ("Aviso do sistema: a escolha do aviso não pergunta se havia projeção", MAIN + "data/SystemClosedRide.kt",
      "decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it) }", "decide(it.reason, it.importance, it.description, it.timestampMs, nowMs) }", ["SystemClosedRideTest"]),
     ("Aviso do sistema: o aviso da limpeza dos recentes não pergunta se havia projeção", MAIN + "data/LockModeNotice.kt",
-     "it.timestampMs, nowMs) && projectionOn(it) }", "it.timestampMs, nowMs) }", ["LockModeNoticeTest"]),
+     "it.timestampMs, nowMs) && projectionOn(it)\n", "it.timestampMs, nowMs)\n", ["LockModeNoticeTest"]),
     ("Aviso do sistema: a abertura não passa a pergunta da projeção ao aviso", MAIN + "data/ExitHistory.kt",
      "SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis(), projecting)", "SystemClosedRide.note(context, byExit.keys.toList(), System.currentTimeMillis())", ["SystemClosedRideIsWiredTest"]),
     ("Aviso do sistema: a abertura lê a marca de um arquivo que não é o dela", MAIN + "data/ExitHistory.kt",
@@ -8356,14 +8356,14 @@ MUTATIONS += [
 
 # 01/12/2026 (banca, item 7): o registro do clima diz o código HTTP quando o serviço respondeu com falha (nunca o endereço).
 MUTATIONS += [
-    ("Clima: o registro volta a não dizer o código HTTP", MAIN + "weather/WeatherKeeper.kt",
-     "if (error is HttpFailure) \"HTTP ${error.code}\" else error.javaClass.simpleName", "error.javaClass.simpleName", ["WeatherKeeperTest"]),
-    ("Clima: o registro diz a mensagem da exceção (o endereço, com o lugar)", MAIN + "weather/WeatherKeeper.kt",
-     "if (error is HttpFailure) \"HTTP ${error.code}\" else error.javaClass.simpleName", "if (error is HttpFailure) \"HTTP ${error.code}\" else \"${error.javaClass.simpleName} ${error.message}\"", ["WeatherKeeperTest"]),
+    ("Clima: o registro volta a não dizer o código HTTP", MAIN + "weather/WeatherFailure.kt",
+     "if (error is Http) \"HTTP ${error.code}\" else error.javaClass.simpleName", "error.javaClass.simpleName", ["WeatherKeeperTest"]),
+    ("Clima: o registro diz a mensagem da exceção (o endereço, com o lugar)", MAIN + "weather/WeatherFailure.kt",
+     "if (error is Http) \"HTTP ${error.code}\" else error.javaClass.simpleName", "if (error is Http) \"HTTP ${error.code}\" else \"${error.javaClass.simpleName} ${error.message}\"", ["WeatherKeeperTest"]),
     ("Clima: a resposta de falha não levanta o código", MAIN + "weather/WeatherKeeper.kt",
-     "if (code !in 200..299) throw HttpFailure(code)", "if (code !in 200..299) throw IllegalStateException()", ["WeatherKeeperTest"]),
+     "if (code !in 200..299) throw WeatherFailure.Http(code)", "if (code !in 200..299) throw IllegalStateException()", ["WeatherKeeperTest"]),
     ("Clima: a falha do pedido não passa pela linha que diz o código", MAIN + "weather/WeatherKeeper.kt",
-     "RideDiagnostics.log(\"weather\", failureLine(it))", "RideDiagnostics.log(\"weather\", \"the request failed: ${it.javaClass.simpleName}\")", ["WeatherKeeperTest"]),
+     "RideDiagnostics.log(\"weather\", WeatherFailure.line(it))", "RideDiagnostics.log(\"weather\", \"the request failed: ${it.javaClass.simpleName}\")", ["WeatherKeeperTest"]),
 ]
 
 

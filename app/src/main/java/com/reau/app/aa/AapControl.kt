@@ -313,6 +313,7 @@ internal class AapControlService(private val aapTransport: AapTransport, private
     }
 }
 
+@Suppress("LongParameterList") // the transport, its five controls and the announced channels; the second constructor makes them from the config
 internal class AapControlGateway(
     private val aapTransport: AapTransport,
     private val serviceControl: AapControl,

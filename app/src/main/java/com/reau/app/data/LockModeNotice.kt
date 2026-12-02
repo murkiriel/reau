@@ -258,7 +258,9 @@ object LockModeNotice {
         val handled = book.cleanedHandledUpTo()
         val newest = exits.maxOfOrNull { it.timestampMs }?.takeIf { it > handled } ?: return false
         val exit = exits
-            .filter { it.timestampMs > handled && SystemClosedRide.clearedByRider(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it) }
+            .filter {
+                it.timestampMs > handled && SystemClosedRide.clearedByRider(it.reason, it.importance, it.description, it.timestampMs, nowMs) && projectionOn(it)
+            }
             .maxByOrNull { it.timestampMs }
         book.cleanedHandled(newest)
         if (exit == null) return false
