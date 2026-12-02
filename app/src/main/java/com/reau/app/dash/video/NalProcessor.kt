@@ -12,7 +12,11 @@ package com.reau.app.dash.video
  *  - SEI (type 6) and AUD (type 9): discard
  *  - All other slices (types 1–4): send as-is
  */
-class NalProcessor(private val onNal: (ByteArray, Boolean) -> Unit) {
+class NalProcessor(
+    /** The debug build's watch of the frame numbering ([FrameNumWatch]), told of each SPS and slice as they pass; null (a release, and the tests that do not ask) nothing. */
+    private val frameNums: FrameNumWatch? = null,
+    private val onNal: (ByteArray, Boolean) -> Unit,
+) {
     private var sps: ByteArray? = null
     private var pps: ByteArray? = null
     private var loggedParams = false
@@ -40,11 +44,14 @@ class NalProcessor(private val onNal: (ByteArray, Boolean) -> Unit) {
             if (nal.isEmpty()) continue
             if ((nal[0].toInt() and 0x1F) in 1..5) lastSlices++
             when (val type = nal[0].toInt() and 0x1F) {
-                7    -> { originalSps = nal; sps = spsForDash(nal) }
+                7    -> { originalSps = nal; sps = spsForDash(nal); frameNums?.sps(nal) }
                 8    -> pps = nal
-                5    -> emitIdr(nal)
+                5    -> { frameNums?.slice(nal); emitIdr(nal) }
                 6, 9 -> Unit // SEI, AUD — discard
-                else -> if (type in 1..4 || type in 10..12) onNal(nal, false)
+                else -> {
+                    if (type == 1) frameNums?.slice(nal)
+                    if (type in 1..4 || type in 10..12) onNal(nal, false)
+                }
             }
         }
     }

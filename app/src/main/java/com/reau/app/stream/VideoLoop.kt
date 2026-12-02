@@ -307,7 +307,10 @@ internal class VideoLoop(
         compositor.setFpsTest(0)
         recorder?.close()
         recorder = null
-        log("video loop stop (${output?.heldBack ?: 0} frames held back before a keyframe, ${output?.idrWithheld ?: 0} keyframes withheld for lack of SPS/PPS)")
+        val gaps = output?.frameNumGaps()?.let { ", $it" } ?: "" // the debug build's count of gaps in the frame numbering
+        val held = output?.heldBack ?: 0
+        val withheld = output?.idrWithheld ?: 0
+        log("video loop stop ($held frames held back before a keyframe, $withheld keyframes withheld for lack of SPS/PPS$gaps)")
         output = null
     }
 

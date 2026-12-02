@@ -2,6 +2,7 @@ package com.reau.app.stream
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -334,6 +335,39 @@ class RtpOutputTest {
         clock[0] = 300_000
         logging.onEncoded(encoder, pFrame(2), isKey = false, ptsMs = 2)
         assertTrue(written.toString(), written.size == 2 && written[1].startsWith("video shape: frames=3 keyframes=1 "))
+    }
+
+    // A MediaTek SPS (16 bits of frame number, gaps allowed) and slices numbered by hand: an IDR, then P frames of the frame number n.
+    private val mtkConfig = bytes(0, 0, 0, 1, 0x67, 0x42, 0x00, 0x29, 0x8D, 0x6A, 0x08, 0x42, 0x7A, 0x6A, 0x0A, 0x02, 0x0A, 0x0F, 0x08, 0x84, 0x6A, 0, 0, 0, 1, 0x68, 0x22)
+    private val numberedIdr = bytes(0, 0, 0, 1, 0x65, 0x88, 0x80, 0x00, 0x40)
+    private fun numbered(n: Int) = bytes(0, 0, 0, 1, 0x41, 0xE0 or (n shr 11), (n shr 3) and 0xFF, ((n and 7) shl 5) or 0x10)
+
+    @Test
+    fun `a debug build says the SPS fields and the frame number gaps, in the shape line and in the total`() {
+        val written = mutableListOf<String>()
+        val watched = RtpOutput(log = { written += it }, watchFrameNums = true) { packets += it }.also { it.switchTo(encoder) }
+        watched.onEncoded(encoder, mtkConfig, isKey = false, ptsMs = 0)
+        watched.onEncoded(encoder, numberedIdr, isKey = true, ptsMs = 0)
+        watched.onEncoded(encoder, numbered(1), isKey = false, ptsMs = 1)
+        watched.onEncoded(encoder, numbered(2), isKey = false, ptsMs = 2)
+        assertEquals("frame_num gaps=0", watched.frameNumGaps())
+        watched.onEncoded(encoder, numbered(5), isKey = false, ptsMs = 3)
+        assertEquals("frame_num gaps=1", watched.frameNumGaps())
+        assertTrue(written.toString(), "sps: log2_max_frame_num=16 poc_type=2 num_ref_frames=1 gaps_allowed=1" in written)
+        assertTrue(written.toString(), written.any { it.startsWith("frame_num gap: 2 -> 5 (2 missing) in a P frame, ") && it.endsWith(" s into the stream, gaps_allowed=1") })
+        assertTrue(watched.shapeLine()!!, watched.shapeLine()!!.endsWith(" frame_num gaps=1"))
+    }
+
+    @Test
+    fun `a release watches no frame numbers and its lines are what they were`() {
+        val written = mutableListOf<String>()
+        val bare = RtpOutput(log = { written += it }, watchFrameNums = false) { packets += it }.also { it.switchTo(encoder) }
+        bare.onEncoded(encoder, mtkConfig, isKey = false, ptsMs = 0)
+        bare.onEncoded(encoder, numberedIdr, isKey = true, ptsMs = 0)
+        bare.onEncoded(encoder, numbered(9), isKey = false, ptsMs = 1)
+        assertNull(bare.frameNumGaps())
+        assertFalse(bare.shapeLine()!!, "frame_num" in bare.shapeLine()!!)
+        assertTrue(written.toString(), written.none { "frame_num" in it || it.startsWith("sps:") })
     }
 
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }

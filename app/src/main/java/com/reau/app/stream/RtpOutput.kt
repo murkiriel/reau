@@ -1,5 +1,6 @@
 package com.reau.app.stream
 
+import com.reau.app.dash.video.FrameNumWatch
 import com.reau.app.dash.video.NalProcessor
 import com.reau.app.dash.video.RtpPacketizer
 import com.reau.app.dash.video.SpsReport
@@ -33,6 +34,8 @@ internal class RtpOutput(
     private val clockMs: () -> Long = { System.nanoTime() / NS_PER_MS },
     /** The ride log, for the line about the stream's SPS and the line about its shape (26/11/2026); none, nothing is written. */
     private val log: ((String) -> Unit)? = null,
+    /** Whether the frame numbering is watched ([FrameNumWatch]): the debug build's diagnosis, none in a release. */
+    watchFrameNums: Boolean = FrameNumWatch.IN_THIS_BUILD,
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -65,7 +68,8 @@ internal class RtpOutput(
 
     // All NALs of one frame share the time that frame was stamped with, however late the encoder hands it back.
     private var framePtsMs = 0L
-    private val nalProcessor = NalProcessor { nal, isKey ->
+    private val frameNums = if (watchFrameNums) FrameNumWatch(clockMs) { log?.invoke(it) } else null
+    private val nalProcessor = NalProcessor(frameNums) { nal, isKey ->
         packetizer.packetize(nal, endOfAU = true, wallClockMs = framePtsMs)
         // Only what really went out: a send that throws never gets here.
         tap?.invoke(nal, isKey, framePtsMs)
@@ -141,7 +145,7 @@ internal class RtpOutput(
             onFrame?.invoke(annexB.size, packetsMade - packetsBefore, isKey, frameGapNs)
             val now = clockMs()
             shape.add(now, annexB.size, packetsMade - packetsBefore, isKey, nalProcessor.lastSlices)
-            shape.periodicLine(now)?.let { log?.invoke(it) }
+            shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
         }
     }
 
@@ -155,7 +159,13 @@ internal class RtpOutput(
 
     /** The line about the shape of the stream so far (keyframes, slices, the worst second), for the end of the stream; null before the first frame. */
     @Synchronized
-    fun shapeLine(): String? = shape.line()
+    fun shapeLine(): String? = shape.line()?.let(::withGaps)
+
+    /** The gaps in the frame numbering so far, `frame_num gaps=K`, for the line that closes the stream; null in a release. */
+    @Synchronized
+    fun frameNumGaps(): String? = frameNums?.summary()
+
+    private fun withGaps(line: String) = frameNums?.let { "$line ${it.summary()}" } ?: line
 
     /** Totals since the previous call, then starts counting again. */
     @Synchronized
