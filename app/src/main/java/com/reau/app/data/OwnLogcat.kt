@@ -13,12 +13,20 @@ import java.util.Locale
  * system's messages about this process included. The reader is opened again if it dies ([LogcatPump]); a new file
  * starts at [MAX_FILE_BYTES], and the newest [KEEP_FILES] are kept; the whole folder stays under its ceiling
  * ([DiagSpace]).
+ *
+ * The tail of the file of a process that Android ends (a force stop) is what the file has not got yet. The `logcat` child writes each line to
+ * the pipe as it prints it (it prints with `write`, no buffer of its own to fill; the logs of 02/12/2026 whose copy ended seconds before the ride log's last
+ * line were at rest: the ride log has lines that never go to logcat), so what can be lost is the lines still in this class's writer, which is flushed every
+ * [FLUSH_MS], and what the system had not yet handed to the child when it was killed with the process.
  */
 @Suppress("TooManyFunctions") // the reader and its file, the flush, the pause the rider's switch and deletion need
 object OwnLogcat {
     private const val MAX_FILE_BYTES = 20L * 1024 * 1024
     internal var maxFileBytes = MAX_FILE_BYTES
     private const val KEEP_FILES = 10
+
+    /** How often the file is flushed (a quarter of a second; it was a second): the most a process ended by force stop can lose of what logcat had already given. */
+    internal const val FLUSH_MS = 250L
     private val lock = Any()
 
     @Volatile private var pump: LogcatPump? = null
@@ -90,7 +98,7 @@ object OwnLogcat {
         }
     }
 
-    // The file is flushed once a second (and when closed), not for every line logcat gives.
+    // The file is flushed every [FLUSH_MS] (and when closed), not for every line logcat gives.
     private val flusher = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "own-logcat-flush").apply { isDaemon = true }
     }
@@ -101,7 +109,7 @@ object OwnLogcat {
             if (flushing) return
             flushing = true
         }
-        flusher.scheduleWithFixedDelay({ synchronized(lock) { out?.flush() } }, 1, 1, java.util.concurrent.TimeUnit.SECONDS)
+        flusher.scheduleWithFixedDelay({ synchronized(lock) { out?.flush() } }, FLUSH_MS, FLUSH_MS, java.util.concurrent.TimeUnit.MILLISECONDS)
     }
 
     /** Kills the logcat process being read, for the test of the reader coming back. */

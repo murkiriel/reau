@@ -8804,6 +8804,12 @@ MUTATIONS += [
      'HSPLcom/reau/app/MainActivity**;->**(**)**\n', 'HSPLcom/reau/app/MainActivity;->**(**)**\n', ['BaselineProfileTest']),
     ('registro-0207/3: o perfil de linha de base deixa de fora o disco e os registros da abertura', 'app/src/main/baseline-prof.txt',
      'HSPLcom/reau/app/data/**;->**(**)**\n', '', ['BaselineProfileTest']),
+    ('registro-0207/4: a cópia do logcat só é descarregada uma vez por segundo', MAIN + 'data/OwnLogcat.kt',
+     'internal const val FLUSH_MS = 250L', 'internal const val FLUSH_MS = 1_000L', ['OwnLogcatFlushTest']),
+    ('registro-0207/4: a cópia do logcat não é descarregada pelo relógio', MAIN + 'data/OwnLogcat.kt',
+     'flusher.scheduleWithFixedDelay({ synchronized(lock) { out?.flush() } }, FLUSH_MS, FLUSH_MS,', 'flusher.scheduleWithFixedDelay({ synchronized(lock) { } }, FLUSH_MS, FLUSH_MS,', ['OwnLogcatFlushTest']),
+    ('registro-0207/4: a cópia do logcat é descarregada a cada linha', MAIN + 'data/OwnLogcat.kt',
+     '            out?.println(line)\n', '            out?.println(line)\n            out?.flush()\n', ['OwnLogcatFlushTest']),
 ]
 
 
