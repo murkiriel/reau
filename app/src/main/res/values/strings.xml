@@ -193,7 +193,7 @@
     <string name="joystick_action_volume_up">Volume up</string>
     <string name="joystick_action_volume_down">Volume down</string>
     <string name="joystick_action_assistant">Gemini (switch on)</string>
-    <string name="joystick_pad_assistant">Gemini (switch on)</string>
+    <string name="joystick_pad_assistant">Gemini (if on)</string>
     <string name="joystick_action_zoom_in">Zoom in</string>
     <string name="joystick_action_zoom_out">Zoom out</string>
     <string name="joystick_action_swap_map_music">Switch map and music</string>

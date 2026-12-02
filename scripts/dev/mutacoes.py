@@ -8313,10 +8313,31 @@ MUTATIONS += [
 MUTATIONS += [
     ("Joystick: a cruz mostra o nome longo do assistente (cortado no botão)", MAIN + "ui/JoystickScreen.kt",
      "if (action == Action.ASSISTANT) R.string.joystick_pad_assistant else ACTIONS.getValue(action)", "ACTIONS.getValue(action)", ["JoystickPadLabelsTest"]),
-    ("Joystick: os botões da cruz voltam a ter só 2 linhas", MAIN + "ui/components/DPad.kt",
-     "private const val LABEL_LINES = 3", "private const val LABEL_LINES = 2", ["JoystickPadLabelsTest"]),
     ("Joystick: o texto do assistente na cruz volta a ser o longo em espanhol", "app/src/main/res/values-es/strings.xml",
      "<string name=\"joystick_pad_assistant\">Gemini (si activo)</string>", "<string name=\"joystick_pad_assistant\">Gemini (con el interruptor activado)</string>", ["JoystickPadLabelsTest"]),
+    ("Joystick: o texto do assistente na cruz volta a ser o longo em português (3 linhas, a última cortada)", "app/src/main/res/values-pt/strings.xml",
+     "<string name=\"joystick_pad_assistant\">Gemini (se ligado)</string>", "<string name=\"joystick_pad_assistant\">Gemini (chave ligada)</string>", ["JoystickPadLabelsTest"]),
+]
+
+
+# 02/12/2026 (celular do dono, fonte 1,15): o rótulo de cada botão da cruz encolhe até caber inteiro, medido como será desenhado.
+MUTATIONS += [
+    ("Joystick: o piso do texto da cruz sobe de 6 para 12 sp (nada encolhe)", MAIN + "ui/components/PadLabelFit.kt",
+     "const val FLOOR_SP = 6f", "const val FLOOR_SP = 12f", ["PadLabelFitTest"]),
+    ("Joystick: o ícone grande da cruz só aceita o texto de 12 sp", MAIN + "ui/components/PadLabelFit.kt",
+     "const val BIG_ICON_MIN_SP = 10f", "const val BIG_ICON_MIN_SP = 12f", ["PadLabelFitTest"]),
+    ("Joystick: o texto da cruz encolhe de 2 em 2 sp em vez de meio em meio", MAIN + "ui/components/PadLabelFit.kt",
+     "private const val STEP_SP = 0.5f", "private const val STEP_SP = 2f", ["PadLabelFitTest"]),
+    ("Joystick: a altura da linha do texto da cruz deixa de acompanhar o tamanho", MAIN + "ui/components/PadLabelFit.kt",
+     "sizeSp * 14f / 12f", "14f", ["PadLabelFitTest"]),
+    ("Joystick: a regra da cruz começa pelo ícone pequeno", MAIN + "ui/components/PadLabelFit.kt",
+     "listOf(ICON_BIG_DP to BIG_ICON_MIN_SP, ICON_SMALL_DP to FLOOR_SP)", "listOf(ICON_SMALL_DP to FLOOR_SP, ICON_BIG_DP to BIG_ICON_MIN_SP)", ["PadLabelFitTest"]),
+    ("Joystick: o botão da cruz não confere a altura das linhas do texto", MAIN + "ui/components/DPad.kt",
+     "constraints = Constraints(maxWidth = width)).size.height <= heightOf(iconDp)", "constraints = Constraints(maxWidth = width)).size.height >= 0", ["JoystickPadLabelsTest"]),
+    ("Joystick: o botão da cruz deixa a palavra mais larga que a linha ser partida", MAIN + "ui/components/DPad.kt",
+     "softWrap = false, maxLines = 1).size.width <= width", "softWrap = false, maxLines = 1).size.width >= 0", ["JoystickPadLabelsTest"]),
+    ("Joystick: o botão redondo da cruz não perde largura nas curvas", MAIN + "ui/components/DPad.kt",
+     "private val ROUND_LOSS = 12.dp", "private val ROUND_LOSS = 0.dp", ["JoystickPadLabelsTest"]),
 ]
 
 
