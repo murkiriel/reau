@@ -207,10 +207,25 @@ class ProjectionService : Service() {
 
         internal fun refitApplies(phase: Phase): Boolean = phase == Phase.RUNNING
 
+        /** The log's line for a report of the sides that comes when the service's worker is gone: dropped, with no word of the executor. */
+        internal fun lateReportLine(event: ProjectionEvent): String = "projection: a report after the service went, dropped: $event"
+
         /** A drop of Android Auto's side, for the summary. */
         internal fun isAaDrop(event: ProjectionEvent): Boolean = event is ProjectionEvent.AndroidAutoChanged && event.state == AaLinkState.DROPPED
 
         private const val STOP_WAIT_MS = 5_000L
+
+        /** How long a start waits for the release of the instance before it: its own stop may take [STOP_WAIT_MS], and the rest of the release is quick. */
+        internal const val RELEASE_WAIT_MS = 7_000L
+
+        /** The log's line for a start that had to wait for the earlier release ([waited]); null when it did not wait. */
+        internal fun releaseWaitLine(waited: ReleaseGate.Waited): String? = when {
+            !waited.idle -> "${RideDiagnostics.WARN}projection: the earlier release is still going after ${waited.ms} ms: the start goes on without it"
+            waited.ms >= RELEASE_NOTE_MS -> "projection: the start waited ${waited.ms} ms for the earlier release to end"
+            else -> null
+        }
+
+        private const val RELEASE_NOTE_MS = 20L
         private const val MS_PER_MINUTE = 60_000L
         private const val NOTIFICATION_PACE_MS = 250L
 
@@ -296,6 +311,9 @@ class ProjectionService : Service() {
     private lateinit var worker: ScheduledExecutorService
     private lateinit var controller: ProjectionController
 
+    // The callback this instance gave to the process-wide [com.reau.app.dash.SilentDash]; its release takes it away only if it is still the one there.
+    private var silentNoticeMine: ((Boolean) -> Unit)? = null
+
     // The voice in the rider's headset (RiderVoice: off unless the rider asked for it); made with the service, its engine only at the first phrase.
     private lateinit var voice: RiderVoice
 
@@ -308,7 +326,7 @@ class ProjectionService : Service() {
     // The sides of the kind last switched on, built at that start; only the worker reads and writes these three.
     private var sides: ProjectionSides? = null
     private var sidesForCard = false
-    private var sidesBuilt = 0
+    @Volatile private var sidesBuilt = 0
 
     /** Why the sides of this start could not be built, until [Ports.prepare] tells it; the worker only. */
     private var sidesFailure: String? = null
@@ -411,7 +429,7 @@ class ProjectionService : Service() {
         )
         RiderVoice.install(voice)
         // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
-        com.reau.app.dash.SilentDash.shared.notice = { tell ->
+        val silentNotice: (Boolean) -> Unit = { tell ->
             if (tell) {
                 log("projection: the dash has gone quiet in session after session with its Wi-Fi up: the rider is told")
                 ProjectionNotification.showDashSilent(this)
@@ -419,6 +437,8 @@ class ProjectionService : Service() {
                 ProjectionNotification.clearDashSilent(this)
             }
         }
+        silentNoticeMine = silentNotice
+        com.reau.app.dash.SilentDash.shared.notice = silentNotice
         // The settings are decoded once (the Keystore, the file) and kept; read here, on the worker, the tap on Ligar finds
         // them warm when goForeground() reads them on the main thread.
         worker.execute { runCatching { SettingsStore.open(this).load() } }
@@ -590,39 +610,51 @@ class ProjectionService : Service() {
         // worker (up to 5 s) froze the screen whenever the system destroyed the service during a slow stop (audit of 26/10/2026).
         val stopping = runCatching { worker.submit { controller.submit(ProjectionEvent.Stop) } }
         val begun = SystemClock.elapsedRealtime()
+        // Here, on the main thread, before the release is handed to its own: the next instance (a Ligar right after this Desligar) waits for it before it builds (ReleaseGate).
+        ReleaseGate.shared.begin()
         BackgroundRelease.run("projection-release", { log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: $it") }) {
-            ReleaseSteps.runAll(
-                listOf<Pair<String, () -> Unit>>(
-                    "stop" to { stopping.getOrThrow().get(STOP_WAIT_MS, TimeUnit.MILLISECONDS) },
-                    // The sides (compositor, codecs, Wi-Fi) are let go here too, off the main thread (BackgroundRelease): once the worker is
-                    // gone nothing else touches them; a next start builds its own.
-                    "voice" to {
-                        com.reau.app.dash.SilentDash.shared.notice = null
-                        RiderVoice.uninstall(voice)
-                        voice.release()
-                    },
-                    "worker" to { worker.shutdownNow() },
-                    "sides" to {
-                        val leaving = sides
-                        sides = null
-                        leaving?.release()
-                        log("projection: the sides were let go in ${SystemClock.elapsedRealtime() - begun} ms, off the main thread")
-                    },
-                    "locks" to { locks.release() },
-                    "screen-keep" to { screenKeeper.stop() },
-                    // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
-                    // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
-                    "state" to {
-                        val reason = current.value.problem
-                        publish { if (current.value != Projection(problem = reason)) current.value = Projection(problem = reason) }
-                    },
-                ),
-            ) { name, e -> log("${RideDiagnostics.WARN}projection: in onDestroy, $name failed: ${com.reau.app.util.FailureText.of(e)}") }
-            log("projection: service gone, locks released")
+            try {
+                releaseAll(stopping, begun)
+            } finally {
+                ReleaseGate.shared.end()
+            }
         }
         inForeground = false
         acceptedTypes = 0
         super.onDestroy()
+    }
+
+    /** What [onDestroy] lets go of, off the main thread: the stop, the voice, the worker, the sides, the locks, the screen kept lit and the state. */
+    private fun releaseAll(stopping: Result<java.util.concurrent.Future<*>>, begun: Long) {
+        ReleaseSteps.runAll(
+            listOf<Pair<String, () -> Unit>>(
+                "stop" to { stopping.getOrThrow().get(STOP_WAIT_MS, TimeUnit.MILLISECONDS) },
+                // The sides (compositor, codecs, Wi-Fi) are let go here too, off the main thread (BackgroundRelease): once the worker is
+                // gone nothing else touches them; a next start builds its own.
+                "voice" to {
+                    // Only this instance's own: a service going away late does not take the next one's (as with the voice).
+                    if (com.reau.app.dash.SilentDash.shared.notice === silentNoticeMine) com.reau.app.dash.SilentDash.shared.notice = null
+                    RiderVoice.uninstall(voice)
+                    voice.release()
+                },
+                "worker" to { worker.shutdownNow() },
+                "sides" to {
+                    val leaving = sides
+                    sides = null
+                    leaving?.release()
+                    log("projection: the sides were let go in ${SystemClock.elapsedRealtime() - begun} ms, off the main thread")
+                },
+                "locks" to { locks.release() },
+                "screen-keep" to { screenKeeper.stop() },
+                // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
+                // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
+                "state" to {
+                    val reason = current.value.problem
+                    publish { if (current.value != Projection(problem = reason)) current.value = Projection(problem = reason) }
+                },
+            ),
+        ) { name, e -> log("${RideDiagnostics.WARN}projection: in onDestroy, $name failed: ${com.reau.app.util.FailureText.of(e)}") }
+        log("projection: service gone, locks released")
     }
 
     /** For the log: a Ligar that finds the last Desligar still being carried out (it waits for it), and when that Desligar began. */
@@ -644,13 +676,26 @@ class ProjectionService : Service() {
         command = commandId
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
         if (fresh && sidesFor != null && resumable) runCatching { resumeBook.begin(System.currentTimeMillis(), card = sidesFor) }
-        if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) buildSides(card = sidesFor)
+        if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) {
+            awaitEarlierRelease()
+            buildSides(card = sidesFor)
+        }
         controller.submit(event)
         if (event == ProjectionEvent.Stop && stopTappedAtMs != 0L) {
             log("projection: the stop was carried out ${SystemClock.elapsedRealtime() - stopTappedAtMs} ms after Desligar was tapped")
             stopTappedAtMs = 0L
         }
         if (controller.state.phase == Phase.STOPPED) stopSelf(commandId)
+    }
+
+    /**
+     * A start does not build over what the instance before it is still letting go of (the sides, the sockets, the worker: [ReleaseGate]; a Ligar 0.1 to 0.2 s after
+     * a Desligar met its ports, its compositor and its executor half released, report of 02/12/2026). Waits for that release, up to [RELEASE_WAIT_MS]; says so
+     * when it had to wait, and when the wait ran out.
+     */
+    private fun awaitEarlierRelease() {
+        val waited = ReleaseGate.shared.await(RELEASE_WAIT_MS)
+        releaseWaitLine(waited)?.let(::log)
     }
 
     /**
@@ -678,12 +723,16 @@ class ProjectionService : Service() {
         sides = null // a factory that throws must not leave the sides just released in place
         val built = ++sidesBuilt
         val report: (ProjectionEvent) -> Unit = { event ->
-            countDrop(event) // for the summary
-            // Sides may still speak after the service is gone (a receiver thread finishing): then nobody listens.
-            try {
-                worker.execute { if (built == sidesBuilt) controller.submit(event) }
-            } catch (e: RejectedExecutionException) {
-                log("projection: a report after the service went: $event (${e.message})")
+            // Sides may still speak after the service is gone (a receiver thread finishing): then nobody listens, and it is not the next projection's to count either.
+            if (!worker.isShutdown) {
+                if (built == sidesBuilt) countDrop(event) // for the summary
+                try {
+                    worker.execute { if (built == sidesBuilt) controller.submit(event) }
+                } catch (ignored: RejectedExecutionException) {
+                    log(lateReportLine(event))
+                }
+            } else {
+                log(lateReportLine(event))
             }
         }
         sides = (if (card) cardSidesFactory else sidesFactory)(this, report)

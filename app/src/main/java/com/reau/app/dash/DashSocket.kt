@@ -54,6 +54,22 @@ class DashSocket(
         const val CTRL_PORT  = 2000
         const val RX_PORT    = 2002
         const val RTP_PORT   = 5000
+
+        /** How many of these sockets are open in this process, and when the last one was closed: [ownMayHoldPort]'s knowledge of REau's own link. */
+        private val openNow = AtomicInteger()
+        @Volatile private var lastClosedMs = 0L
+
+        /** How long after the last close REau's own link may still hold the dash's port: the thread that was reading from it leaves its receive a moment later. */
+        const val OWN_GRACE_MS = 3_000L
+
+        /**
+         * Whether the dash's port may be held by REau itself: a link of ours is open, or was closed a moment ago ([graceMs]) and its socket may not be let go of yet (a
+         * thread blocked in the receive keeps it until it leaves: 0.1 to 0.2 s after a Desligar, in the report of 02/12/2026). What [DashPorts] asks before it says
+         * "another app".
+         */
+        fun ownMayHoldPort(
+            open: Int = openNow.get(), lastClosed: Long = lastClosedMs, now: Long = MonotonicClock.nowMs(), graceMs: Long = OWN_GRACE_MS,
+        ): Boolean = open > 0 || (lastClosed != 0L && now - lastClosed < graceMs)
         private const val BUF             = 65535
         private const val RECV_TIMEOUT_MS = 500
         private const val TAG             = "DashSocket"
@@ -119,6 +135,9 @@ class DashSocket(
     private var rtpProbeCounter = 0
     private var rtpSuppressedTotal = 0
 
+    /** Whether [close] has been called: [ownMayHoldPort] counts a close once. */
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** How long the video has been failing at every send ([RtpStall]); the session's 1 Hz watch reads it. */
     internal val rtpStall = RtpStall()
 
@@ -151,6 +170,7 @@ class DashSocket(
             txSocket  = tx
             rxSocket  = rx
             rtpSocket = rtp
+            openNow.incrementAndGet()
         } catch (e: Exception) {
             tx?.close(); rx?.close(); rtp?.close()
             throw e
@@ -407,6 +427,11 @@ class DashSocket(
 
     override fun close() {
         Log.d(TAG, "Sockets closed")
+        // Counted once, whoever closes it and however many times.
+        if (closed.compareAndSet(false, true)) {
+            openNow.decrementAndGet()
+            lastClosedMs = MonotonicClock.nowMs()
+        }
         strays.summary()?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
         runCatching { txSocket.close() }
         runCatching { rxSocket.close() }

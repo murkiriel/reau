@@ -191,7 +191,7 @@ class ProjectionResumeIsWiredTest {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
         assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
         val handle = body.between("private fun handle(", "private fun buildSides")
-        assertTrue(handle, "if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) buildSides(card = sidesFor)" in handle)
+        assertTrue(handle, "if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) {" in handle && "buildSides(card = sidesFor)" in handle)
         val live = code(File(main, "service/LiveSides.kt").readText())
         val quick = live.between("quickUnresponsive = ", "),\n")
         assertTrue(quick, quick.trimStart().startsWith("com.reau.app.aa.FirstOfProcess.projection.take() &&"))

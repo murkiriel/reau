@@ -90,8 +90,8 @@ internal class LiveSides(
         /** Which part of Android Auto's picture goes where on the dash; null keeps the compositor's own (fill the dome). */
         val mapping: FrameFit.Mapping? = null,
         val card: (() -> Bitmap)? = null,
-        /** Whether no other app holds the dash's port; checked before every try to reach the dash. */
-        val dashPortFree: () -> Boolean = { DashPorts.receivePortFree { RideDiagnostics.log("projection", it) } },
+        /** Who holds the dash's port, if anyone; checked before every try to reach the dash (it waits for REau's own last link to let go of it). */
+        val dashPort: () -> DashPorts.PortState = { DashPorts.receivePortState(say = { RideDiagnostics.log("projection", it) }) },
         /** Day or night for Android Auto's night sensor, asked every [nightCheckMs] while the sides live. */
         val night: () -> Boolean = { false },
         /** Whether the phone has a working network, for the lost-signal icon while recalculating. */
@@ -1083,19 +1083,28 @@ internal class LiveSides(
 
     override fun startDash() {
         // Another app holding the dash's port (another dash app, streaming): both would get the dash's packets. Not
-        // even the bike's Wi-Fi is asked for; the machine tries again later.
-        if (!setup.dashPortFree()) {
-            RideDiagnostics.warn("projection", "the dash's port ${DashPorts.DASH_RX_PORT} is held by another app: not connecting")
-            report(ProjectionEvent.DashChanged(DashLink.TAKEN))
-            return
+        // even the bike's Wi-Fi is asked for; the machine tries again later. REau's own last link still letting go of it is not another app: it is waited for
+        // ([DashPorts.receivePortState]), and if it is still held the try fails as any other, with no notice to the rider.
+        when (setup.dashPort()) {
+            DashPorts.PortState.TAKEN -> {
+                RideDiagnostics.warn("projection", "the dash's port ${DashPorts.DASH_RX_PORT} is held by another app: not connecting")
+                report(ProjectionEvent.DashChanged(DashLink.TAKEN))
+            }
+            DashPorts.PortState.OWN -> {
+                RideDiagnostics.warn(
+                    "projection",
+                    "the dash's port ${DashPorts.DASH_RX_PORT} is still held by REau's own last link: not connecting now, tried again later",
+                )
+                report(ProjectionEvent.DashChanged(DashLink.DROPPED))
+            }
+            DashPorts.PortState.FREE -> linkUp.start(
+                { ssid, network -> session.connect(ssid, network) },
+                { why ->
+                    RideDiagnostics.warn("projection", "no way to the dash: $why")
+                    report(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(why)))
+                },
+            )
         }
-        linkUp.start(
-            { ssid, network -> session.connect(ssid, network) },
-            { why ->
-                RideDiagnostics.warn("projection", "no way to the dash: $why")
-                report(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(why)))
-            },
-        )
     }
 
     override fun stopDash() {
