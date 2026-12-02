@@ -39,11 +39,12 @@ class DashSessionRecoveryTest {
         }
     }
 
-    private fun streaming(onChange: Boolean = false): Pair<DashSession, FakeDashPeer> {
+    /** [timing]: the reinforcement of every 2 s says the flag and the card again by itself, which would hide a recovery that forgets to say them (the 2z and 2A mutations survived now and then). */
+    private fun streaming(onChange: Boolean = false, timing: DashSession.Timing = DashSession.Timing()): Pair<DashSession, FakeDashPeer> {
         ImageGap.clock.forget()
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
-            scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) }, sendOnChange = { onChange },
+            scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) }, sendOnChange = { onChange }, timing = timing,
         ).also { session = it }
         s.connect("DashFake")
         await("the session to be ready") { s.state.value == DashState.READY || s.state.value == DashState.ERROR }
@@ -170,7 +171,8 @@ class DashSessionRecoveryTest {
 
     @Test
     fun `projection on and the route card go at once even when the dash already has what they say`() {
-        val (s, fake) = streaming(onChange = true)
+        // No reinforcement: with it the flag and the card go again every 2 s whatever the recovery does, and the awaits below would pass on its word.
+        val (s, fake) = streaming(onChange = true, timing = DashSession.Timing(reaffirmMs = 0L))
         guide(s)
         await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
         // With send-on-change the same flag and the same card are not said again: these two are, whatever the dash had.

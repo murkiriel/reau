@@ -30,6 +30,9 @@ class DashSessionSendOnChangeTest {
     private companion object {
         /** The reinforcement of every 2 s off: what the tests of the change count is what goes for a change, and only that. The ones of the reinforcement pass [DashSession.Timing] as it is. */
         val CHANGES_ONLY = DashSession.Timing(reaffirmMs = 0L)
+
+        /** The session's wall clock, fixed (10:20:30, far from a turn of the minute): the real clock's turn of the minute changes what the time field shows and makes it go again, in the middle of a count. */
+        val FIXED_CLOCK: () -> java.util.Calendar = { java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 1, 10, 20, 30) }
     }
 
     @After
@@ -53,7 +56,7 @@ class DashSessionSendOnChangeTest {
     private fun streaming(on: Boolean, timing: DashSession.Timing = CHANGES_ONLY, prepare: (DashSession) -> Unit = {}): Pair<DashSession, FakeDashPeer> {
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         val s = DashSession(
-            scope, sendOnChange = { on }, timing = timing, statsEveryMs = 3_600_000L, // the test reads the dash-stats window itself: the session's own line must not close it
+            scope, sendOnChange = { on }, timing = timing, calendarNow = FIXED_CLOCK, statsEveryMs = 3_600_000L, // the test reads the dash-stats window itself: the session's own line must not close it
             socketFactory = { current!!.let { f -> DashSocket(null, ctrlDest = f.ctrlDest, rtpDest = f.rtpDest) } },
         ).also { session = it }
         // The card with no route without the clock of its ETA, so the idle card is the same all along (a minute's turn would be a real change).
@@ -151,7 +154,7 @@ class DashSessionSendOnChangeTest {
             // The time (06 06) only says again with the same minute: it is a field of the status's family, repeated as the others.
             assertTrue("$name: said again 3 times at least in 9 s, not once every 30 s: $at", at.size >= 3)
             val gaps = (listOf(0L) + at).zipWithNext { a, b -> b - a }
-            assertTrue("$name: never 3 s without it, far from the 10 s: $at", gaps.all { it <= 3_000L })
+            assertTrue("$name: never 4.5 s without it, far from the 10 s (a lap is about 2 s; the margin is for a loaded machine): $at", gaps.all { it <= 4_500L })
             assertTrue("$name: and not at every lap either: $at", at.zipWithNext { a, b -> b - a }.all { it >= 1_000L })
         }
         assertTrue(s.state.value == DashState.STREAMING)
@@ -218,7 +221,7 @@ class DashSessionSendOnChangeTest {
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakes += it; current = it }
         val s = DashSession(
             scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
-            weatherProvider = { DashCommands.Weather(tempC = 25, icon = 0x05) },
+            weatherProvider = { DashCommands.Weather(tempC = 25, icon = 0x05) }, calendarNow = FIXED_CLOCK,
             timing = DashSession.Timing(reaffirmMs = 0L), // no reinforcement here: it would say the weather again by itself, 2 s later
         ).also { session = it }
         s.connect("DashFake")
@@ -405,7 +408,7 @@ class DashSessionSendOnChangeTest {
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakes += it; current = it }
         val s = DashSession(
             scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
-            phoneStatusProvider = { DashCommands.PhoneStatus(80, charging = false, gpsOn = true, signalPresent = true, musicLevel = level) },
+            phoneStatusProvider = { DashCommands.PhoneStatus(80, charging = false, gpsOn = true, signalPresent = true, musicLevel = level) }, calendarNow = FIXED_CLOCK,
             timing = DashSession.Timing(reaffirmMs = 0L), // no reinforcement here: the test counts the status that goes for a change, and only that
         ).also { session = it }
         s.idleCard = DashIdleCard.HIDDEN

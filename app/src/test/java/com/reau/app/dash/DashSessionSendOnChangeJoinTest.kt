@@ -44,6 +44,7 @@ class DashSessionSendOnChangeJoinTest {
     private fun streaming(on: Boolean): Pair<DashSession, FakeDashPeer> {
         val s = DashSession(
             scope, sendOnChange = { on }, statsEveryMs = 3_600_000L,
+            calendarNow = { java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 1, 10, 20, 30) }, // a real minute's turn would send the time again in the middle of a count
             timing = DashSession.Timing(reaffirmMs = 0L), // what changes, only: the reinforcement of every 2 s would add cards that these tests count
             socketFactory = { current!!.let { f -> DashSocket(null, ctrlDest = f.ctrlDest, rtpDest = f.rtpDest) } },
         ).also { session = it }
