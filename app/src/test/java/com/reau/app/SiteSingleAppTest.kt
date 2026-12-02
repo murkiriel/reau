@@ -13,7 +13,7 @@ import org.junit.Test
  * statements that the Accessibility service is gone. A page that says anything else about them fails here.
  *
  * The three videos (installation, problems, everyday use) were remade for 0.3.0, one narrated file per language (`video.pt.mp4`, `.en.mp4`,
- * `.es.mp4`), so no picture or video says it is from an earlier version any more. Each narrated video has its own subtitles and the other two
+ * `.es.mp4`), so no video says it is from an earlier version any more; the pictures were all redone for 0.4.1 (01/12/2026), so none does either. Each narrated video has its own subtitles and the other two
  * languages' subtitles on the same timing, and each install page offers the video of its own language, with its own subtitles first and chosen.
  * Read from the files, as [SiteIntegrityTest] does.
  */
@@ -149,24 +149,19 @@ class SiteSingleAppTest {
     }
 
     @Test
-    fun `only the picture that was not redone says it is from an earlier version, and no video does`() {
+    fun `no picture or video says it is from an earlier version`() {
         val notice = mapOf(
             "pt" to "Imagem de uma versão anterior do app.",
             "en" to "Picture from an earlier version of the app.",
             "es" to "Imagen de una versión anterior de la app.",
         )
         for (language in languages) {
-            for (page in pages(language).filter { it.name != "faq.html" }) {
+            // Every picture was redone for 0.4.1, the "Connect to device" request too (on the phone, with the bench's dash, 01/12/2026): no page keeps the notice.
+            for (page in pages(language)) {
                 val html = page.readText()
                 assertFalse("${page.relativeTo(docs)}: a notice class", "class=\"old\"" in html)
                 assertFalse("${page.relativeTo(docs)}: a notice text", notice.getValue(language) in html)
             }
-            // The "Connect to device" request is the one picture with no new capture (Android's own dialog, not reachable on the emulator).
-            val faq = File(docs, "$language/faq.html").readText()
-            val said = Regex("""class="old">\s*([^<]*)<""").findAll(faq).map { it.groupValues[1].trim() }.toList()
-            assertEquals("$language/faq.html: the notices", listOf(notice.getValue(language)), said)
-            val figure = Regex("""<figure>(?:(?!</figure>).)*connect_dialog\.jpg.*?</figure>""", RegexOption.DOT_MATCHES_ALL).find(faq)?.value ?: error("$language: no connect_dialog figure")
-            assertTrue("$language: the notice is on the connect_dialog picture", notice.getValue(language) in figure)
         }
     }
 }
