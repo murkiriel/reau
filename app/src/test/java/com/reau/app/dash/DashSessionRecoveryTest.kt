@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * What the dash session does for "Recover the dash's picture" ([PanelRecovery]), on the wire: the same commands "Exit navigation" and the entry into the navigation send
- * (05 56 = 0xAA, 06 05 = 0xAA, 05 56 = 0x55, 06 05 = 0x55, the route card with the live maneuver), and while the projection is off nothing that would bring the dash back goes, though
+ * (06 05 = 0xAA, 05 56 = 0xAA, 05 56 = 0x55, 06 05 = 0x55, the route card with the live maneuver), and while the projection is off nothing that would bring the dash back goes, though
  * Android Auto goes on with its guidance. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as [DashSessionExitNavigationTest] does.
  */
 class DashSessionRecoveryTest {
@@ -82,8 +82,8 @@ class DashSessionRecoveryTest {
         assertTrue(s.recoveryNavigating())
         val off = flagOff(fake)
         val latchOffs = latchOff(fake)
-        assertTrue("projection off was sent", s.recoveryProjectionOff())
         assertTrue("the navigation latch off was sent", s.recoveryNavigationOff())
+        assertTrue("projection off was sent", s.recoveryProjectionOff())
         await("05 56 AA and 06 05 AA on the wire") { flagOff(fake) == off + 1 && latchOff(fake) == latchOffs + 1 }
         val back = bringsBack(fake)
         val until = System.nanoTime() + 2_200_000_000L
@@ -104,14 +104,14 @@ class DashSessionRecoveryTest {
     }
 
     @Test
-    fun `the order on the wire is 05 56 AA, then 06 05 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
+    fun `the order on the wire is 06 05 AA, then 05 56 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
         val (s, fake) = streaming(onChange = true)
         guide(s)
         await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
         // With send-on-change the dash is not told again what it already has: the recovery makes it forget, so each step really goes.
         val start = fake.received.size
-        assertTrue(s.recoveryProjectionOff())
         assertTrue(s.recoveryNavigationOff())
+        assertTrue(s.recoveryProjectionOff())
         assertTrue(s.recoveryProjectionOn())
         assertTrue(s.recoveryNavigationOn())
         assertTrue(s.recoveryRouteCard())
@@ -125,7 +125,7 @@ class DashSessionRecoveryTest {
         val on = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
         val latch = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
         val maneuver = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
-        assertTrue("projection off, latch off, projection on, the latch, the card: $off, $latchOff, $on, $latch, $maneuver", off in 0 until latchOff && latchOff < on && on < latch && latch < maneuver)
+        assertTrue("latch off, projection off, projection on, the latch, the card: $latchOff, $off, $on, $latch, $maneuver", latchOff in 0 until off && off < on && on < latch && latch < maneuver)
     }
 
     @Test
@@ -138,7 +138,8 @@ class DashSessionRecoveryTest {
         fake.pressButton(0x12)
         await("the rider's exit holds the projection") { s.projectionPaused }
         assertTrue("the rider's exit no longer refuses the recovery", s.recoveryReady())
-        assertFalse("but its projection off does not run over a held projection", s.recoveryProjectionOff())
+        assertFalse("but its first step does not run over a held projection", s.recoveryNavigationOff())
+        assertFalse(s.recoveryProjectionOff())
         val fresh = DashSession(scope)
         assertFalse("no link", fresh.recoveryReady())
         assertFalse(fresh.recoveryProjectionOff())
@@ -176,6 +177,31 @@ class DashSessionRecoveryTest {
     }
 
     @Test
+    fun `with the rider's exit holding the projection none of the recovery's steps sends anything`() {
+        val (s, fake) = streaming()
+        guide(s)
+        await("the flag and the card") { flagOn(fake) >= 2 && latchOn(fake) >= 2 }
+        // The exit comes a moment before the recovery's first step (the press that read the dash as ready and then the exit): the exit's hold is on.
+        fake.pressButton(0x12)
+        await("the rider's exit holds the projection") { s.projectionPaused }
+        assertTrue(s.recoveryExitHeld())
+        await("the exit's own AA on the wire") { flagOff(fake) >= 1 && latchOff(fake) >= 1 }
+        val offs = flagOff(fake)
+        val latchOffs = latchOff(fake)
+        val back = bringsBack(fake)
+        assertFalse("the first step is not sent over the exit", s.recoveryNavigationOff())
+        assertFalse(s.recoveryProjectionOff())
+        assertFalse("projection on is not sent over the exit", s.recoveryProjectionOn())
+        assertFalse("the latch is not sent over the exit", s.recoveryNavigationOn())
+        assertFalse("the card is not sent over the exit", s.recoveryRouteCard())
+        s.recoveryEnd()
+        Thread.sleep(400)
+        assertEquals("not a 05 56 AA more", offs, flagOff(fake))
+        assertEquals("not a 06 05 AA more", latchOffs, latchOff(fake))
+        assertEquals("nothing that brings the dash back to the navigation", back, bringsBack(fake))
+    }
+
+    @Test
     fun `projection on and the route card go at once even when the dash already has what they say`() {
         // No reinforcement: with it the flag and the card go again every 2 s whatever the recovery does, and the awaits below would pass on its word.
         val (s, fake) = streaming(onChange = true, timing = DashSession.Timing(reaffirmMs = 0L))
@@ -195,6 +221,7 @@ class DashSessionRecoveryTest {
         val (s, fake) = streaming(onChange = true)
         guide(s)
         await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
+        assertTrue(s.recoveryNavigationOff())
         assertTrue(s.recoveryProjectionOff())
         assertTrue(s.recoveryProjectionOn())
         // The hold is over: the periodic loops say the flag and the card again, and the dash has them. The recovery's own card still goes.

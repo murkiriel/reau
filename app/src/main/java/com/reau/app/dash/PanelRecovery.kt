@@ -7,9 +7,10 @@ import java.util.concurrent.atomic.AtomicBoolean
  * "Recover the dash's picture", a debug build's tool (the owner's decision of 29/11/2026; nothing of it runs in a release): when the dash's picture froze while the
  * maneuvers went on (a pilot's report of 28/11: the decode of the dash stuck, its own ring still moving), the rider presses it and the session does, in this order,
  *
- *  1. "projection off" (05 56 = 0xAA) and the navigation latch off (06 05 = 0xAA), and, for the seconds that follow, nothing that would bring the dash back (no flag, card,
- *     nav packet or video). Measured in the dash's behaviour, it is the 06 05 = 0xAA that makes the dash start its video over (it drops what it had and begins again when
- *     the latch comes back to 0x55; one datagram is enough, with no minimum time); the 05 56 does nothing to the video, and no longer sending the 06 05 does not do it either;
+ *  1. the navigation latch off (06 05 = 0xAA) and "projection off" (05 56 = 0xAA), in the order "Exit navigation" sends them, and, for the seconds that follow, nothing that
+ *     would bring the dash back (no flag, card, nav packet or video). Measured in the dash's behaviour, it is the 06 05 = 0xAA that makes the dash start its video over (it
+ *     drops what it had and begins again when the latch comes back to 0x55; one datagram is enough, with no minimum time); the 05 56 does nothing to the video, and
+ *     not sending the 06 05 does not do it either;
  *  2. a wait of [OFF_WAIT_MS], the pause the dash needs between the two;
  *  3. "projection on" (05 56 = 0x55);
  *  4. the navigation latch back (06 05 = 0x55), always (the dash had it on, with or without a guidance, and without it it shows no navigation video), and, with the
@@ -61,11 +62,17 @@ internal class PanelRecovery(
         /** Stops the video: no frame of the old stream goes out from now on. */
         fun pauseVideo()
 
-        /** 05 56 = 0xAA, and the hold of the cards from here until [projectionOn]. False: not sent. */
-        fun projectionOff(): Boolean
+        /** The rider's exit (the joystick's) holds the projection now: the dash is left alone, whatever the sequence had sent before. */
+        fun exitHolds(): Boolean
 
-        /** 06 05 = 0xAA, the navigation latch off: what makes the dash start its video over (measured in the dash's behaviour). Sent right after [projectionOff]. False: not sent. */
+        /**
+         * 06 05 = 0xAA, the navigation latch off: what makes the dash start its video over (measured in the dash's behaviour), and the hold of the cards from here until
+         * [projectionOn]. False: not sent (the rider's exit holding the projection is one reason, [exitHolds]).
+         */
         fun navigationOff(): Boolean
+
+        /** 05 56 = 0xAA, right after [navigationOff]. False: not sent. */
+        fun projectionOff(): Boolean
 
         /** The hold ends and 05 56 = 0x55 goes. False: not sent. */
         fun projectionOn(): Boolean
@@ -137,24 +144,20 @@ internal class PanelRecovery(
         val steps = ArrayList<String>()
         var videoStopped = false
         var finished = false
+        var exitTookOver = false
         try {
             io.pauseVideo()
             videoStopped = true
             steps += "video held"
-            steps += step("05 56=AA", io.projectionOff())
-            steps += step("06 05=AA", io.navigationOff())
-            wait(OFF_WAIT_MS)
-            steps += "wait $OFF_WAIT_MS ms"
-            steps += step("05 56=55", io.projectionOn())
-            // The 06 05 = AA took the dash out of the navigation it was in (the entry into the link puts it there, with a guidance or without one): the latch goes back
-            // in both cases, or the dash would stay without its navigation video. Only the route card needs a guidance, for the live maneuver it carries.
-            steps += step("06 05=55", io.navigationOn())
-            if (navigating) steps += step("route card", io.routeCard()) else steps += "no navigation: no route card"
-            wait(KEYFRAME_WAIT_MS)
-            steps += "wait $KEYFRAME_WAIT_MS ms"
+            // With the rider's exit holding the projection nothing more goes to the dash, and the video comes back only as the exit allows (it does not while it holds).
+            exitTookOver = !dashSteps(steps, navigating)
+            if (!exitTookOver) {
+                wait(KEYFRAME_WAIT_MS)
+                steps += "wait $KEYFRAME_WAIT_MS ms"
+            }
             io.resumeVideo()
             videoStopped = false
-            steps += "video restarted (SPS, PPS and keyframe first, then the frames)"
+            steps += if (exitTookOver) "video resumed as the exit allows" else "video restarted (SPS, PPS and keyframe first, then the frames)"
             finished = true
         } finally {
             io.release()
@@ -162,9 +165,34 @@ internal class PanelRecovery(
             val end = if (finished) "" else "; INTERRUPTED, video restarted"
             log("picture recovery at $wall: video before: $before; steps: ${steps.joinToString(", ")}$end")
         }
+        if (exitTookOver) return Outcome.DONE // nothing was tried, so the rider is not asked whether the picture came back
         synchronized(lock) { pending = Pending(pressedAtMs, wall) }
         io.ask()
         return Outcome.DONE
+    }
+
+    /**
+     * What goes to the dash: 06 05 = AA and 05 56 = AA, the wait, 05 56 = 55, 06 05 = 55 and, with the navigation on, the route card. False when the rider's exit holds the
+     * projection (looked at after each part that can be overtaken by it): nothing more goes and [steps] says "exit held: dash left alone".
+     */
+    private suspend fun dashSteps(steps: MutableList<String>, navigating: Boolean): Boolean {
+        fun overtaken() = io.exitHolds().also { if (it) steps += "exit held: dash left alone" }
+        steps += step("06 05=AA", io.navigationOff())
+        var alone = !overtaken()
+        if (alone) {
+            steps += step("05 56=AA", io.projectionOff())
+            wait(OFF_WAIT_MS)
+            steps += "wait $OFF_WAIT_MS ms"
+            alone = !overtaken()
+        }
+        if (alone) {
+            steps += step("05 56=55", io.projectionOn())
+            // The 06 05 = AA took the dash out of the navigation it was in (the entry into the link puts it there, with a guidance or without one): the latch goes back
+            // in both cases, or the dash would stay without its navigation video. Only the route card needs a guidance, for the live maneuver it carries.
+            steps += step("06 05=55", io.navigationOn())
+            if (navigating) steps += step("route card", io.routeCard()) else steps += "no navigation: no route card"
+        }
+        return alone
     }
 
     /** The press ended the rider's exit's hold: the line, the pending question and the question itself, as a sequence's end does. False when nothing was held. */

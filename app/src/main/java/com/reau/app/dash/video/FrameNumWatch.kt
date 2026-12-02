@@ -39,12 +39,18 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
     var missing = 0L
         private set
 
-    /** The text for the totals, `frame_num gaps=K`, for the lines that say what the stream did. */
-    fun summary(): String = "frame_num gaps=$gaps"
+    /** How many frames had the number of the last reference frame again, or one behind it (not skipped frames, so not in [missing]). */
+    var backwards = 0
+        private set
+
+    /** The text for the totals, `frame_num gaps=K`, for the lines that say what the stream did (and `repeated/backwards=B` when there were any). */
+    fun summary(): String = "frame_num gaps=$gaps" + if (backwards > 0) " repeated/backwards=$backwards" else ""
 
     /** An SPS NAL unit ([nal] starts with its header byte): its fields are kept and, the first time and when they change, written. */
     fun sps(nal: ByteArray) {
         val read = runCatching { parseSps(nal, reader) }.getOrNull()
+        // Another SPS, or one that cannot be read, ends the numbering the frames were compared with: the next IDR starts it again.
+        if (read != fields) lastRef = NONE
         fields = read
         if (read == null || read == loggedFields) return
         loggedFields = read
@@ -66,28 +72,35 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
         if ((header and TYPE_MASK) == IDR) lastRef = 0 else if (lastRef != NONE) follow(header, f, now)
     }
 
-    /** Reads the first slice of a frame into [frameNum] and [sliceType]; false for the second slice of a frame and for a header that ends early. */
+    /**
+     * Reads the first slice of a frame into [frameNum] and [sliceType]; false for the second slice of a frame and for a header that cannot be read (too short, or ending early),
+     * which also ends the numbering the next frames would be compared with: a frame that was not read would make the next one look like a gap.
+     */
     private fun readSlice(nal: ByteArray, f: SpsFields): Boolean {
-        if (nal.size < 2) return false
         reader.reset(nal, 1)
         val first = reader.ue() // first_mb_in_slice
         sliceType = reader.ue()
         reader.ue() // pic_parameter_set_id
         frameNum = reader.read(f.log2MaxFrameNum)
+        if (reader.failed) lastRef = NONE
         return first == 0 && !reader.failed
     }
 
-    /** The frame just read follows the last reference frame, or [gapped] says it does not. */
+    /** The frame just read follows the last reference frame, or [gapped] says how it does not: skipped frames, or the same number again or one behind. */
     private fun follow(header: Int, f: SpsFields, now: Long) {
         val prev = lastRef
         val max = 1 shl f.log2MaxFrameNum
-        val expected = (prev + 1) % max
+        val distance = (frameNum - prev + max) % max
         if (isReference(header)) lastRef = frameNum
-        if (frameNum == expected) return
-        val skipped = (frameNum - expected + max) % max
-        gaps++
-        missing += skipped
-        gapped(Gap(prev, frameNum, skipped, sliceType), now, f)
+        if (distance == 1) return
+        if (distance == 0 || distance > max / 2) {
+            backwards++ // a number that stands still or goes back is not a count of skipped frames
+            gapped(Gap(prev, frameNum, BACKWARDS, sliceType), now, f)
+        } else {
+            gaps++
+            missing += distance - 1
+            gapped(Gap(prev, frameNum, distance - 1, sliceType), now, f)
+        }
     }
 
     private fun gapped(gap: Gap, now: Long, f: SpsFields) {
@@ -101,7 +114,7 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
         log(line(gap, now - startMs, f.gapsAllowed) + if (held > 0) " (+$held more gaps not written)" else "")
     }
 
-    /** A gap: the number of the last reference frame, the one that came, how many frames were skipped, and the slice_type of the frame that came. */
+    /** A gap: the number of the last reference frame, the one that came, how many frames were skipped ([BACKWARDS]: none, the number did not advance), and the slice_type of the frame that came. */
     private class Gap(val prev: Int, val frameNum: Int, val skipped: Int, val sliceType: Int)
 
     companion object {
@@ -114,6 +127,7 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
         private const val IDR = 5
         private const val REF_IDC_MASK = 0x60
         private const val NONE = -1
+        private const val BACKWARDS = -1
         private const val NONE_MS = Long.MIN_VALUE
         private const val MS_PER_S = 1_000L
         private const val MAX_FRAME_NUM_BITS = 16
@@ -125,8 +139,9 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
         private fun line(gap: Gap, sinceStartMs: Long, gapsAllowed: Boolean): String {
             val seconds = String.format(Locale.US, "%.1f", sinceStartMs.toDouble() / MS_PER_S)
             val allowed = if (gapsAllowed) 1 else 0
-            return "frame_num gap: ${gap.prev} -> ${gap.frameNum} (${gap.skipped} missing) in ${kind(gap.sliceType)}, " +
-                "$seconds s into the stream, gaps_allowed=$allowed"
+            val move = "${gap.prev} -> ${gap.frameNum}"
+            val what = if (gap.skipped == BACKWARDS) "frame_num repeated/backwards: $move" else "frame_num gap: $move (${gap.skipped} missing)"
+            return "$what in ${kind(gap.sliceType)}, $seconds s into the stream, gaps_allowed=$allowed"
         }
 
         /** The kind of picture a slice_type says (0 to 4, and 5 to 9 for the same with every slice of the picture alike). */
@@ -214,7 +229,7 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
             return (current shr left) and 1
         }
 
-        /** The next [n] bits (up to 16), most significant first. */
+        /** The next [n] bits (up to 30, what a ue(v) reads), most significant first. */
         fun read(n: Int): Int {
             var v = 0
             repeat(n) { v = (v shl 1) or bit() }

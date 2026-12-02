@@ -18,31 +18,36 @@ class EncoderKeysLineTest {
     )
 
     @Test
-    fun `the filter keeps the names with qp, i frame, intra, bitrate, rc, gop or frame control, whatever the case, and keeps their order`() {
+    fun `the filter keeps the names with qp, i frame, intra, bitrate, rc, rate-control, gop or frame control, whatever the case, and keeps their order`() {
         assertEquals(
             listOf(
                 "vendor.mtk.ext.venc.i.frame.control.size.max", "vendor.qti-ext-enc-initial-qp.qp-i", "vendor.mtk.ext.venc.GOP-size",
-                "vendor.mtk.ext.venc.Intra.refresh", "vendor.mtk.ext.venc.iFrameInterval", "vendor.mtk.ext.venc.BITRATE-mode", "vendor.rc.mode",
+                "vendor.mtk.ext.venc.rate-control.mode", "vendor.mtk.ext.venc.Intra.refresh", "vendor.mtk.ext.venc.iFrameInterval", "vendor.mtk.ext.venc.BITRATE-mode", "vendor.rc.mode",
             ),
             EncoderKeys.relevantVendorKeys(sample),
         )
     }
 
     @Test
-    fun `each of the eight words alone keeps a name and a name with none of them is left out`() {
-        for (word in listOf("qp", "i.frame", "iframe", "intra", "bitrate", "rc", "gop", "frame.control")) {
-            assertTrue(word, EncoderKeys.relevantVendorKeys(listOf("vendor.x.${word.uppercase()}.y")).isNotEmpty())
-        }
-        assertEquals(8, EncoderKeys.VENDOR_WORDS.size)
+    fun `each of the words alone keeps a name and a name with none of them is left out`() {
+        val words = listOf("qp", "i.frame", "iframe", "intra", "bitrate", "rc.", ".rc", "rate-control", "gop", "frame.control")
+        assertEquals(words, EncoderKeys.VENDOR_WORDS)
+        for (word in words) assertTrue(word, EncoderKeys.relevantVendorKeys(listOf("vendor.x.${word.uppercase()}.y")).isNotEmpty())
         assertTrue(EncoderKeys.relevantVendorKeys(listOf("vendor.qti-ext-enc-low-latency.enable", "vendor.x.timestamp")).isEmpty())
         assertTrue(EncoderKeys.relevantVendorKeys(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `the rc word is not found inside other words, source and force are left out, rc as a part of the name is kept`() {
+        assertTrue(EncoderKeys.relevantVendorKeys(listOf("vendor.x.source.mode", "vendor.x.force-key", "vendor.x.resource", "vendor.source")).isEmpty())
+        assertEquals(listOf("vendor.rc.mode", "vendor.x.rc"), EncoderKeys.relevantVendorKeys(listOf("vendor.rc.mode", "vendor.x.rc", "vendor.x.source")))
     }
 
     @Test
     fun `the line gives the codec, how many keys match of how many, the keys and the two features`() {
         val line = EncoderKeys.keysLine("c2.mtk.avc.encoder", 33, sample, "qp-bounds" to true, "intra-refresh" to false)
         assertEquals(
-            "encoder keys: c2.mtk.avc.encoder: vendor parameters: 7 of 11 match [" + EncoderKeys.relevantVendorKeys(sample).joinToString(", ") + "]; qp-bounds=yes, intra-refresh=no",
+            "encoder keys: c2.mtk.avc.encoder: vendor parameters: 8 of 11 match [" + EncoderKeys.relevantVendorKeys(sample).joinToString(", ") + "]; qp-bounds=yes, intra-refresh=no",
             line,
         )
     }
@@ -65,7 +70,7 @@ class EncoderKeysLineTest {
 
     @Test
     fun `API 31 is the first with the vendor parameters and API 30 the last without`() {
-        assertTrue(EncoderKeys.keysLine("c2.x", 31, sample, "qp-bounds" to true).contains("vendor parameters: 7 of 11 match"))
+        assertTrue(EncoderKeys.keysLine("c2.x", 31, sample, "qp-bounds" to true).contains("vendor parameters: 8 of 11 match"))
         assertTrue(EncoderKeys.keysLine("c2.x", 30, sample, "qp-bounds" to true).contains("not available below API 31"))
     }
 
@@ -92,6 +97,7 @@ class EncoderKeysLineTest {
         assertTrue(start, start.contains("EncoderKeys.report(c, reportCodecs = reportCodecs)"))
         assertTrue("a call, not a comment", start.lines().single { "EncoderKeys.report(" in it }.trim().startsWith("EncoderKeys.report("))
         assertTrue("after the codec starts", start.indexOf("c.start()") in 0 until start.indexOf("EncoderKeys.report("))
+        assertTrue("after the output is being drained, not before", start.indexOf(".also { it.start() }") in 0 until start.indexOf("EncoderKeys.report("))
         val report = File(main, "EncoderKeys.kt").readText().substringAfter("fun report(").substringBefore("/** Whether the `encoder keys:` line")
         assertTrue(report, report.contains("if (!wanted(reportCodecs, debugBuild)) return"))
         assertTrue(report.contains("debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG"))

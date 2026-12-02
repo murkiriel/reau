@@ -627,7 +627,7 @@ class DashSessionExitNavigationTest {
         val (s, fake) = streaming()
         guide(s)
         await("the route card") { navOn(fake) >= 2 }
-        assertTrue(s.recoveryProjectionOff())
+        assertTrue(s.recoveryNavigationOff())
         fake.pressButton(0x12)
         await("the line") { logged().any { it.contains("(the picture is being recovered): nothing stopped") } }
         assertFalse(s.routeHold.isHeld)

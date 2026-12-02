@@ -46,6 +46,141 @@ class FrameNumWatchTest {
 
     private fun idr(log2: Int) = slice(0, log2, header = 0x65, type = 7)
 
+    /** The bytes of a NAL unit with the emulation prevention bytes put in, as an encoder writes it: a 03 after two zeros when the next byte is 00 to 03. */
+    private fun escaped(raw: ByteArray): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        var zeros = 0
+        for ((i, b) in raw.withIndex()) {
+            if (i > 0 && zeros >= 2 && (b.toInt() and 0xFF) <= 3) { out.write(3); zeros = 0 }
+            out.write(b.toInt())
+            zeros = if (b.toInt() == 0) zeros + 1 else 0
+        }
+        return out.toByteArray()
+    }
+
+    private fun hasEmulationByte(nal: ByteArray) = (2 until nal.size).any { nal[it].toInt() == 3 && nal[it - 1].toInt() == 0 && nal[it - 2].toInt() == 0 }
+
+    /** A Baseline SPS with picture order type 1 whose first offset is a ue of 22 zeros, so that two whole bytes of zeros and one of six more come in the middle of it. */
+    private fun spsWithZeroRun(spsId: Int) = nal(
+        0x67, 66L to 8, 0L to 8, 41L to 8, ue(spsId), ue(12), ue(1), 1L to 1, ue(4_194_303), ue(0), ue(0), ue(1), 1L to 1,
+    )
+
+    @Test
+    fun `an SPS with 00 00 03 in the middle of it is read across the emulation prevention byte`() {
+        val id = (0..31).first { hasEmulationByte(escaped(spsWithZeroRun(it))) }
+        val raw = spsWithZeroRun(id)
+        val wire = escaped(raw)
+        assertTrue("the wire form is longer than the bytes", wire.size > raw.size)
+        assertEquals(SpsFields(16, 1, 1, true), FrameNumWatch.parseSps(wire))
+        // Read as it is (what a reader that did not take the 03 out would do) it would not give those fields.
+        assertTrue(FrameNumWatch.parseSps(raw.copyOf()) == SpsFields(16, 1, 1, true))
+        val w = watch()
+        w.sps(wire)
+        assertEquals("sps: log2_max_frame_num=16 poc_type=1 num_ref_frames=1 gaps_allowed=1", lines.single())
+    }
+
+    @Test
+    fun `a slice with 00 00 03 in the middle of its header gives the same numbers as without it`() {
+        // first_mb 0, slice_type 0, pps_id 255 (8 zeros, a 1 and 8 zeros), frame_num 0 (16 zeros), the bits padded with zeros, and a byte of slice data of 01.
+        val bits = StringBuilder("1" + "1" + "000000001" + "00000000" + "0".repeat(16))
+        while (bits.length % 8 != 0) bits.append('0')
+        val raw = byteArrayOf(0x41) + ByteArray(bits.length / 8) { bits.substring(it * 8, it * 8 + 8).toInt(2).toByte() } + byteArrayOf(1)
+        val wire = escaped(raw)
+        assertTrue("the wire form has an emulation prevention byte", hasEmulationByte(wire) && wire.size > raw.size)
+        val b = FrameNumWatch.Bits()
+        b.reset(wire, 1)
+        assertEquals(listOf(0, 0, 255, 0), listOf(b.ue(), b.ue(), b.ue(), b.read(16)))
+        assertFalse(b.failed)
+        val w = watch()
+        w.sps(mtk)
+        w.slice(idr(16))
+        w.slice(wire) // frame_num 0 after the IDR's 0: the same number again, not a count of skipped frames
+        assertEquals(0, w.gaps)
+        assertEquals(1, w.backwards)
+        assertEquals(0L, w.missing)
+    }
+
+    @Test
+    fun `the same number again, or one behind, is repeated or backwards, not skipped frames and not in the missing`() {
+        val w = watch()
+        w.sps(mtk)
+        w.slice(idr(16))
+        for (n in 1..5) w.slice(slice(n, 16))
+        now = 2_000
+        w.slice(slice(5, 16)) // the number of the last reference frame again
+        assertEquals(0, w.gaps)
+        assertEquals(0L, w.missing)
+        assertEquals(1, w.backwards)
+        assertTrue(lines.last(), lines.last().startsWith("frame_num repeated/backwards: 5 -> 5 in a P frame, "))
+        w.slice(slice(3, 16)) // two behind: not 65534 skipped frames
+        assertEquals(0L, w.missing)
+        assertEquals(2, w.backwards)
+        assertEquals("frame_num gaps=0 repeated/backwards=2", w.summary())
+        assertEquals("a gap still counts as a gap", 0, w.gaps)
+        w.slice(slice(4, 16))
+        w.slice(slice(7, 16)) // from the 3 the last reference frame is 4 now: 5 and 6 missing
+        assertEquals(1, w.gaps)
+        assertEquals(2L, w.missing)
+    }
+
+    @Test
+    fun `a slice of an IDR or a frame that cannot be read ends the numbering, so the next frames are not compared with an old number`() {
+        val w = watch()
+        w.sps(mtk)
+        w.slice(idr(16))
+        for (n in 1..3) w.slice(slice(n, 16))
+        w.slice(idr(16).copyOf(2)) // an IDR cut short
+        w.slice(slice(9, 16)) // nothing to compare with now
+        w.slice(slice(10, 16))
+        assertEquals(0, w.gaps)
+        w.slice(idr(16))
+        w.slice(slice(1, 16))
+        w.slice(slice(2, 16).copyOf(3)) // a frame cut short: the next one would look like a gap
+        w.slice(slice(3, 16))
+        assertEquals(0, w.gaps)
+        w.slice(idr(16))
+        w.slice(slice(1, 16))
+        w.slice(slice(4, 16)) // and the watch is back
+        assertEquals(1, w.gaps)
+    }
+
+    @Test
+    fun `an SPS that cannot be read ends the numbering and the same SPS again does not`() {
+        val w = watch()
+        w.sps(mtk)
+        w.slice(idr(16))
+        for (n in 1..40) w.slice(slice(n, 16))
+        w.sps(mtk) // an SPS before each keyframe says the same: the numbering goes on
+        w.slice(slice(44, 16))
+        assertEquals(1, w.gaps)
+        w.sps(mtk.copyOf(5)) // cut short
+        w.slice(slice(100, 16)) // no SPS to read it with
+        assertEquals(1, w.gaps)
+        w.sps(mtk)
+        w.slice(slice(101, 16)) // no IDR since the SPS that could not be read
+        assertEquals(1, w.gaps)
+    }
+
+    @Test
+    fun `another SPS and then its IDR, no frame between is compared with the old numbering and the new one counts with its own MaxFrameNum`() {
+        val w = watch()
+        w.sps(mtk)
+        w.slice(idr(16))
+        for (n in 1..30) w.slice(slice(n, 16))
+        w.sps(qualcomm) // 4 bits now
+        w.slice(slice(5, 4)) // a frame of the new stream before its IDR: not compared with 30
+        assertEquals(0, w.gaps)
+        w.slice(idr(4))
+        w.slice(slice(1, 4))
+        w.slice(slice(2, 4))
+        assertEquals(0, w.gaps)
+        w.slice(slice(5, 4))
+        assertEquals(1, w.gaps)
+        assertTrue(lines.last(), lines.last().startsWith("frame_num gap: 2 -> 5 (2 missing) in a P frame, "))
+        assertTrue(lines.last(), lines.last().endsWith("gaps_allowed=0"))
+        assertEquals("both SPS were told", 2, lines.count { it.startsWith("sps:") })
+    }
+
     @Test
     fun `the MediaTek SPS says 16 bits of frame number, picture order type 2, one reference frame and gaps allowed`() {
         assertEquals(SpsFields(16, 2, 1, true), FrameNumWatch.parseSps(mtk))
@@ -188,6 +323,7 @@ class FrameNumWatchTest {
         w.slice(slice(2, 16)) // the same number again, a reference this time
         w.slice(slice(3, 16))
         assertEquals(0, w.gaps)
+        assertEquals("the same number of the reference frame again is not a repeat", 0, w.backwards)
         w.slice(slice(5, 16, header = 0x01))
         assertEquals("a non-reference frame with a number that skips is a gap too", 1, w.gaps)
     }
@@ -203,6 +339,7 @@ class FrameNumWatchTest {
         w.slice(slice(1, 16, first = 40)) // the second slice of that frame, however it is numbered
         w.slice(slice(2, 16))
         assertEquals(0, w.gaps)
+        assertEquals("the second slice is not a frame of its own", 0, w.backwards)
     }
 
     @Test

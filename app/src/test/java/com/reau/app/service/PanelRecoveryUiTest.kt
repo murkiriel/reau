@@ -68,6 +68,7 @@ class PanelRecoveryUiTest {
         val sides = text("service/LiveSides.kt")
         assertTrue(sides.contains("override fun navigationOff() = session.recoveryNavigationOff()"))
         assertTrue(sides.contains("override fun projectionOff() = session.recoveryProjectionOff()"))
+        assertTrue(sides.contains("override fun exitHolds() = session.recoveryExitHeld()"))
     }
 
     @Test

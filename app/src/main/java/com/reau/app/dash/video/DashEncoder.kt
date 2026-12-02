@@ -322,10 +322,11 @@ class DashEncoder(
             inputSurface = c.createInputSurface()
             c.start()
             val inputFormat = if (reportCodecs) EncoderReport.inputFormat(c) else null
-            EncoderKeys.report(c, reportCodecs = reportCodecs) // the debug build's line of the codec's vendor keys; none in a release
             outputPump = EncoderOutputPump(c, onFormat = { if (reportCodecs) EncoderReport.outputAnnounced(format, inputFormat, it, rateSent) }) { idx, info ->
                 emitOutput(c, idx, info)
             }.also { it.start() }
+            // After the output is being drained, so the line never delays it: the debug build's line of the codec's vendor keys, none in a release.
+            EncoderKeys.report(c, reportCodecs = reportCodecs)
             c
         }.onFailure {
             runCatching { c.release() }

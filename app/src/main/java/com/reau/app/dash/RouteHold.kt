@@ -76,6 +76,15 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
         send()
     }
 
+    /**
+     * Runs [send] unless the rider's exit holds the projection (the recovery's own hold does not count), under the lock, so an exit that comes a moment before is seen; true when
+     * [send] ran and says it went. The recovery's sends after its first use it: nothing of it brings the dash back to a projection the rider left.
+     */
+    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(lock) {
+        if (held) return@synchronized false
+        send()
+    }
+
     /** The recovery's hold ends (at the "projection on", or when the recovery ends any way): the card and the packet go again. Safe to call with none on. */
     fun recoveryEnd() = synchronized(lock) { recovering = false }
 

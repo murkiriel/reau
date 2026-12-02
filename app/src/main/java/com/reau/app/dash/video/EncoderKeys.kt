@@ -59,6 +59,6 @@ internal object EncoderKeys {
     private const val FEATURE_INTRA_REFRESH = "intra-refresh"
 
     /** The words that make a vendor parameter worth telling (rate control, I-frame size and quality, the group of pictures), whatever the case. */
-    internal val VENDOR_WORDS = listOf("qp", "i.frame", "iframe", "intra", "bitrate", "rc", "gop", "frame.control")
+    internal val VENDOR_WORDS = listOf("qp", "i.frame", "iframe", "intra", "bitrate", "rc.", ".rc", "rate-control", "gop", "frame.control")
     private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
 }

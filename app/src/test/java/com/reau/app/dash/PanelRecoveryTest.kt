@@ -22,6 +22,8 @@ class PanelRecoveryTest {
     private var navigating = true
     private var ready = true
     private var exitHeld = false
+    private var exitComes = false // the joystick's exit arrives at this step of the sequence: from then on the dash is held by it
+    private var exitHeldNow = false
     private var failAt: String? = null
 
     private fun event(what: String) {
@@ -43,11 +45,15 @@ class PanelRecoveryTest {
         override fun videoState() = "profile B, 2.0 fps, 190 kbps over the last 10 s, last keyframes 11200/9800/12100 B"
         override fun wallClock() = "14:23:05"
         override fun pauseVideo() { go("pause video") }
-        override fun projectionOff() = go("05 56=AA")
-        override fun navigationOff() = go("06 05=AA")
-        override fun projectionOn() = go("05 56=55")
-        override fun navigationOn() = go("06 05=55")
-        override fun routeCard() = go("route card")
+        override fun exitHolds() = exitHeldNow
+        override fun projectionOff() = if (exitHeldNow) false.also { event("05 56=AA NOT SENT") } else go("05 56=AA")
+        override fun navigationOff(): Boolean {
+            if (exitComes) exitHeldNow = true // the exit came a moment before this step: the hold is on and the step is refused
+            return if (exitHeldNow) false.also { event("06 05=AA NOT SENT") } else go("06 05=AA")
+        }
+        override fun projectionOn() = if (exitHeldNow) false.also { event("05 56=55 NOT SENT") } else go("05 56=55")
+        override fun navigationOn() = if (exitHeldNow) false.also { event("06 05=55 NOT SENT") } else go("06 05=55")
+        override fun routeCard() = if (exitHeldNow) false.also { event("route card NOT SENT") } else go("route card")
         override fun resumeVideo() { go("resume video") }
         override fun release() { go("release") }
         override fun ask() { go("ask") }
@@ -68,8 +74,8 @@ class PanelRecoveryTest {
         assertEquals(
             listOf(
                 "t=0 pause video",
-                "t=0 05 56=AA",
                 "t=0 06 05=AA",
+                "t=0 05 56=AA",
                 "t=0 wait 2000",
                 "t=2000 05 56=55",
                 "t=2000 06 05=55",
@@ -89,7 +95,7 @@ class PanelRecoveryTest {
         assertEquals(Outcome.DONE, press())
         assertEquals(
             listOf(
-                "t=0 pause video", "t=0 05 56=AA", "t=0 06 05=AA", "t=0 wait 2000", "t=2000 05 56=55", "t=2000 06 05=55", "t=2000 wait 150",
+                "t=0 pause video", "t=0 06 05=AA", "t=0 05 56=AA", "t=0 wait 2000", "t=2000 05 56=55", "t=2000 06 05=55", "t=2000 wait 150",
                 "t=2150 resume video", "t=2150 release", "t=2150 ask",
             ),
             events,
@@ -108,9 +114,32 @@ class PanelRecoveryTest {
             val wait = names.indexOf("wait 2000")
             val on = names.indexOf("06 05=55")
             val video = names.indexOf("resume video")
-            assertTrue("navigation $nav: $names", off in 0 until wait && wait < on && on < video && names.indexOf("05 56=AA") < wait && wait < names.indexOf("05 56=55"))
-            assertEquals("never before the 06 05 AA has gone", 1, names.count { it == "06 05=AA" })
+            assertTrue("navigation $nav: $names", off in 0 until wait && wait < on && on < video && off < names.indexOf("05 56=AA") && names.indexOf("05 56=AA") < wait && wait < names.indexOf("05 56=55"))
+            assertEquals("the 06 05 AA goes first, as in the exit, and once", 1, names.count { it == "06 05=AA" })
         }
+    }
+
+    @Test
+    fun `the exit of the joystick that comes before the first step leaves the dash alone, the video comes back as before and the rider is not asked`() {
+        exitComes = true
+        assertEquals(Outcome.DONE, press())
+        assertEquals(
+            listOf("t=0 pause video", "t=0 06 05=AA NOT SENT", "t=0 resume video", "t=0 release"),
+            events.filter { it != "t=0 ask" },
+        )
+        assertFalse("no question about a picture that was not touched", events.any { it.endsWith("ask") })
+        assertEquals(0, events.count { it.contains("wait") })
+        assertTrue(lines.single(), lines.single().contains("steps: video held, 06 05=AA NOT SENT, exit held: dash left alone, video resumed as the exit allows"))
+        for (never in listOf("05 56=55", "06 05=55", "route card", "05 56=AA")) assertFalse(never, events.any { it.contains(never) })
+    }
+
+    @Test
+    fun `the exit that comes during the 2 s wait stops the way back, no 05 56 55, no 06 05 55 and no card`() {
+        onWait = { ms -> if (ms == PanelRecovery.OFF_WAIT_MS) exitHeldNow = true }
+        assertEquals(Outcome.DONE, press())
+        val names = events.map { it.substringAfter(' ') }
+        assertEquals(listOf("pause video", "06 05=AA", "05 56=AA", "wait 2000", "resume video", "release"), names)
+        assertTrue(lines.single(), lines.single().contains("wait 2000 ms, exit held: dash left alone, video resumed as the exit allows"))
     }
 
     @Test
@@ -125,7 +154,7 @@ class PanelRecoveryTest {
         val line = lines.single()
         assertEquals(
             "picture recovery at 14:23:05: video before: profile B, 2.0 fps, 190 kbps over the last 10 s, last keyframes 11200/9800/12100 B; " +
-                "steps: video held, 05 56=AA sent, 06 05=AA sent, wait 2000 ms, 05 56=55 sent, 06 05=55 sent, route card sent, wait 150 ms, video restarted (SPS, PPS and keyframe first, then the frames)",
+                "steps: video held, 06 05=AA sent, 05 56=AA sent, wait 2000 ms, 05 56=55 sent, 06 05=55 sent, route card sent, wait 150 ms, video restarted (SPS, PPS and keyframe first, then the frames)",
             line,
         )
     }
@@ -136,7 +165,7 @@ class PanelRecoveryTest {
             override fun navigationOff() = false
         }
         assertEquals(Outcome.DONE, press(recovery(io = io)))
-        assertTrue(lines.single(), lines.single().contains("05 56=AA sent, 06 05=AA NOT SENT, wait 2000 ms"))
+        assertTrue(lines.single(), lines.single().contains("video held, 06 05=AA NOT SENT, 05 56=AA sent, wait 2000 ms"))
     }
 
     @Test
@@ -348,7 +377,7 @@ class PanelRecoveryTest {
         } catch (e: IllegalStateException) {
             assertEquals("05 56=AA failed", e.message)
         }
-        assertEquals(listOf("pause video", "05 56=AA", "release", "resume video"), events.map { it.substringAfter(' ') })
+        assertEquals(listOf("pause video", "06 05=AA", "05 56=AA", "release", "resume video"), events.map { it.substringAfter(' ') })
         assertTrue(lines.single(), lines.single().endsWith("INTERRUPTED, video restarted"))
         assertEquals("the button works again", Outcome.DONE, run { failAt = null; events.clear(); press() })
     }
@@ -375,6 +404,7 @@ class PanelRecoveryTest {
             override fun videoState() = no()
             override fun wallClock() = no()
             override fun pauseVideo() = no()
+            override fun exitHolds() = no()
             override fun projectionOff() = no()
             override fun navigationOff() = no()
             override fun projectionOn() = no()

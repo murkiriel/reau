@@ -1038,13 +1038,17 @@ class DashSession(
         return true
     }
 
-    /** Whether Android Auto's guidance is on the dash now (the recovery brings the navigation back too, when it was on). */
+    /** Whether Android Auto's guidance is on the dash now: the recovery then brings the route card back too (the 06 05 = 0x55 latch it brings back in any case). */
     internal fun recoveryNavigating(): Boolean = nav != null
 
-    /** "Projection off" (05 56 = 0xAA, the one "Exit navigation" sends); from here and until [recoveryProjectionOn] no card, nav packet or flag goes. False when it was not sent. */
-    internal fun recoveryProjectionOff(): Boolean {
+    /**
+     * The navigation latch off (06 05 = 0xAA, the one "Exit navigation" sends, first as there): measured in the dash's behaviour, it makes the dash start its video over, and it
+     * takes the latch coming back ([recoveryNavigationOn]) to begin the new one. From here and until [recoveryProjectionOn] no card, nav packet or flag goes. False when it was not
+     * sent, and with the rider's exit holding the projection already ([recoveryExitHeld]) nothing is: there is nothing to recover from a projection that is off.
+     */
+    internal fun recoveryNavigationOff(): Boolean {
         val sock = socket ?: return false
-        val sent = routeHold.recoveryBegin { sock.send(DashCommands.projectionStop()) }
+        val sent = routeHold.recoveryBegin { sock.send(DashCommands.exitProjectionIdle()) }
         // The dash left the projection: the flag, the card and the nav packet are new to it, even if they say what they said before.
         change.forget(SendOnChange.PROJECTION)
         change.forget(SendOnChange.ROUTE_CARD)
@@ -1052,33 +1056,48 @@ class DashSession(
         return sent
     }
 
-    /**
-     * The navigation latch off (06 05 = 0xAA, the one "Exit navigation" sends), right after [recoveryProjectionOff] and so inside its hold: measured in the dash's behaviour,
-     * it makes the dash start its video over, and it takes the latch coming back ([recoveryNavigationOn]) to begin the new one. False when it was not sent.
-     */
-    internal fun recoveryNavigationOff(): Boolean = socket?.send(DashCommands.exitProjectionIdle()) ?: false
+    /** "Projection off" (05 56 = 0xAA, the other one "Exit navigation" sends), right after [recoveryNavigationOff]. False when it was not sent, or the rider's exit holds the projection. */
+    internal fun recoveryProjectionOff(): Boolean {
+        val sock = socket ?: return false
+        return routeHold.sendUnlessExitHeld { sock.send(DashCommands.projectionStop()) }
+    }
 
-    /** "Projection on" (05 56 = 0x55): the hold ends and the flag goes at once, whatever it said before. False when it was not sent. */
+    /** Whether the rider's exit holds the projection on this link now (the recovery's own hold does not count): the recovery leaves the dash alone. */
+    internal fun recoveryExitHeld(): Boolean = routeHold.isHeld
+
+    /** "Projection on" (05 56 = 0x55): the hold ends and the flag goes at once, whatever it said before; not with the rider's exit holding the projection. False when it was not sent. */
     internal fun recoveryProjectionOn(): Boolean {
         routeHold.recoveryEnd()
         val sock = socket ?: return false
         change.forget(SendOnChange.PROJECTION)
         val flag = DashCommands.projectionFrame()
         var wired = false
-        change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag).also { wired = it } }
+        routeHold.sendUnlessExitHeld {
+            change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag).also { wired = it } }
+            wired
+        }
         return wired
     }
 
-    /** The navigation latch (06 05 = 0x55). False when it was not sent. */
-    internal fun recoveryNavigationOn(): Boolean = socket?.send(DashCommands.projectionOn()) ?: false
+    /** The navigation latch (06 05 = 0x55), back after the 06 05 = 0xAA; not with the rider's exit holding the projection. False when it was not sent. */
+    internal fun recoveryNavigationOn(): Boolean {
+        val sock = socket ?: return false
+        return routeHold.sendUnlessExitHeld { sock.send(DashCommands.projectionOn()) }
+    }
 
-    /** The route card as it is now, with the live maneuver as the entry into the navigation makes it ([entryRouteCard]); it carries 06 05 = 0x55. False when it was not sent. */
+    /**
+     * The route card as it is now, with the live maneuver as the entry into the navigation makes it ([entryRouteCard]); it carries 06 05 = 0x55. Not with the rider's exit
+     * holding the projection. False when it was not sent.
+     */
     internal fun recoveryRouteCard(): Boolean {
         val sock = socket ?: return false
         change.forget(SendOnChange.ROUTE_CARD)
         val card = entryRouteCard(projectionOn = true)
         var wired = false
-        change.attempt(SendOnChange.ROUTE_CARD, card) { sock.send(card).also { wired = it } }
+        routeHold.sendUnlessExitHeld {
+            change.attempt(SendOnChange.ROUTE_CARD, card) { sock.send(card).also { wired = it } }
+            wired
+        }
         return wired
     }
 
