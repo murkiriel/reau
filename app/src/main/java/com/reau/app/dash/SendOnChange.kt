@@ -35,7 +35,7 @@ import com.reau.app.util.MonotonicClock
  * [RouteHold.sendUnlessHeld], so the reinforcement of 05 56 = 0x55 (or of 06 05 = 0x55) never goes while the projection is stopped; what goes on is the status, the time and the
  * music and call cards, which do not bring the dash back to the navigation. A reinforcement is only an ask that [offer] answers yes to: it cannot go where the loop does not ask.
  *
-  * Pure bookkeeping, one object per [DashSession]. Each command has a [key] and a [content] (the bytes that say what the dash would show: the packet
+ * Pure bookkeeping, one object per [DashSession]. Each command has a [key] and a [content] (the bytes that say what the dash would show: the packet
  * itself, or only the part of it that matters, as the time's hour and minute without the seconds, or a call's state and name without the random
  * IV of its encryption). Two threads may ask at once (the loops, the joystick's answers, a volume step), so every step is under one lock.
  *
