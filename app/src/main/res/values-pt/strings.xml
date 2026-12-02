@@ -1030,7 +1030,7 @@
     <string name="warn_keepalive_title">Mantenha o REau vivo neste celular</string>
     <string name="warn_keepalive">O fabricante do seu celular pode fechar o REau no meio de uma viagem. Alguns ajustes, feitos uma vez, diminuem essa chance. Veja-os antes da próxima viagem.</string>
     <string name="keepalive_open_failed">Não foi possível abrir as configurações do celular. Abra Configurações, depois Apps, depois REau, e siga os passos a partir de lá.</string>
-    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
+    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Celular bloqueado</string>
     <string name="lock_mode_title">Modo de bloqueio do REau</string>
     <string name="lock_mode_sub">Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria</string>
@@ -1052,8 +1052,6 @@
     <string name="lock_notice_not_now">Agora não</string>
     <string name="lock_notice_cleaned_title">O REau foi fechado pela limpeza de apps</string>
     <string name="lock_notice_cleaned">Limpar os apps recentes fecha o REau e derruba a projeção. Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.</string>
-    <string name="screen_keep_lock_projecting">Projetando no painel</string>
-    <string name="screen_keep_lock_swipe">Toque para desbloquear</string>
     <string name="screen_keep_lock_pause">Apagar a tela nesta viagem</string>
     <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
     <string name="action_lock_screen">Bloquear a tela</string>

@@ -88,6 +88,35 @@ class LockScreenComposeTest {
     }
 
     /**
+     * One lock screen only (0.4.1): the one the screen-keep puts over the phone's own lock screen is this one, with one thing more, the rider's pause "Apagar a tela nesta viagem" under
+     * the two small paragraphs. The button and the idle count's lock never show it; the screen-keep's does, and only while the texts are whole.
+     */
+    @Test
+    fun theRidersPauseIsOnlyOnTheScreenTheScreenKeepPutsOverThePhonesLockScreen() {
+        show()
+        compose.onNodeWithTag("lock_hint_pocket", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertDoesNotExist()
+        compose.runOnUiThread { mode.testOnlyOverTheLock(true) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertIsDisplayed()
+        compose.onNodeWithText(compose.activity.getString(R.string.screen_keep_lock_pause)).assertIsDisplayed()
+        compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
+        compose.runOnUiThread { mode.testOnlyOverTheLock(false) }
+        compose.waitForIdle()
+        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertDoesNotExist()
+    }
+
+    /** The pause goes with the texts at the 5 s (only the track and the thumb are left), and the track stays where it is. */
+    @Test
+    fun theRidersPauseGoesWithTheTextsAtTheFiveSeconds() {
+        showLitSince(6_000L)
+        compose.runOnUiThread { mode.testOnlyOverTheLock(true) }
+        compose.waitUntil(timeoutMillis = 5_000L) { compose.onAllNodesWithTag("lock_texts").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("lock_keep_pause", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("lock_thumb", useUnmergedTree = true).assertIsDisplayed()
+    }
+
+    /**
      * The black of the lock screen (0.4.1) takes no touch: a touch on the track's strip goes through it to the track, which lights the screen again and begins the times from zero.
      * The rule is handed one that began 31 s ago, so the black is up as soon as the screen is composed. The black layer is gone after the touch and the rule is as if lit now (its
      * 30 s to the black are all there again).

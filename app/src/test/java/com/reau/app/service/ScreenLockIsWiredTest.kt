@@ -38,8 +38,8 @@ class ScreenLockIsWiredTest {
         val exit = mode.between("fun exit(reason: ScreenLock.Exit) {", "/** The window's brightness")
         assertTrue(exit, "keep.release(SOURCE)" in exit && "bars(hidden = false)" in exit)
         assertTrue(exit, "back?.remove()" in exit && "activity.unregisterReceiver(it)" in exit)
-        assertTrue("the brightness comes back on the way out, not only when the composition is let go, unless the screen over the lock screen is up on the same window", "if (!overTheLockScreen()) dim(false)" in exit)
-        assertTrue("MainActivity tells it", "ScreenLockMode(this, keepOn) { lockOver.over }" in source("MainActivity.kt"))
+        assertTrue("the brightness comes back on the way out, not only when the composition is let go", "runCatching { dim(false) }" in exit)
+        assertTrue("MainActivity hands it the side of the phone's lock screen, the same window's", "ScreenLockMode(this, keepOn, lockOver)" in source("MainActivity.kt"))
     }
 
     @Test
@@ -94,7 +94,7 @@ class ScreenLockIsWiredTest {
         assertTrue("past 90 percent leaves, else back to the start", "if (unlocking) {\n                        onDone(SystemClock.elapsedRealtime() - downAtMs)\n                        onUnlock()\n                    } else {" in gesture)
         assertTrue("the finger's leaving (up or cancel) but not the unlock makes the track's held move", "} finally {" in gesture && "if (!unlocking) onRelease()" in gesture)
         assertTrue("the drag let go short says how far it got, then the thumb goes back", gesture.indexOf("if (onThumb && farthest > 0f) onAbort(farthest)") in 0 until gesture.indexOf("dragPx = 0f"))
-        assertTrue("onUnlock leaves by swipe", ") { mode.exit(ScreenLock.Exit.SWIPE) }" in screen && "TrackArea(\n                    mode.trackSlot," in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp)," in screen)
+        assertTrue("onUnlock leaves by swipe (the mode also asks the phone's lock screen when it is over it)", ") { mode.swiped() }" in screen && "if (!active || !ScreenLock.swipeAsksThePhone(overTheLock, host != null)) return exit(ScreenLock.Exit.SWIPE)" in mode && "TrackArea(\n                    mode.trackSlot," in screen && "Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp)," in screen)
         for (animated in listOf("animate", "InfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) assertFalse(animated, animated in code("ui/ScreenLockScreen.kt"))
         assertTrue("the texts fade after 5 s and the brightness goes to the minimum with the black, 30 s after the light, and comes back", "DIM_AFTER_MS = 5_000L" in mode && "BLACKOUT_AFTER_MS = 30_000L" in source("service/ScreenLock.kt") && "mode.dim(true)" in screen && "mode.dim(false)" in screen)
         for (text in listOf("R.string.lock_projecting", "R.string.lock_stop_first", "R.string.lock_slide", "R.string.lock_card_panel", "R.string.lock_card_projection", "R.string.lock_card_battery")) {
@@ -136,8 +136,8 @@ class ScreenLockIsWiredTest {
         assertTrue("the state is the projection's, mapped by ScreenLock.seal", "ProjectionService.projection.collectAsStateWithLifecycle()" in seal && "SealView(ScreenLock.seal(projection))" in seal)
         assertTrue("green for projecting, amber for reconnecting", "StatusSucesso else StatusAtencao" in seal && "R.string.lock_projecting else R.string.lock_reconnecting" in seal)
         assertTrue("the card's own line reads the same projection", "panelText(projection)" in screen && "ScreenText.dash(p)" in screen)
-        val over = code("ui/LockOverHost.kt")
-        assertTrue("the screen over the lock screen too", "when (ScreenLock.seal(projection))" in over && "R.string.lock_reconnecting" in over && "ScreenLock.Seal.RECONNECTING" in over)
+        // 0.4.1: the screen over the phone's own lock screen is this one, it draws no seal of its own.
+        assertFalse("no second seal", "ScreenLock.seal(" in code("ui/LockOverHost.kt"))
     }
 
     @Test

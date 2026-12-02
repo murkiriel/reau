@@ -108,7 +108,7 @@ class ProximityIsWiredTest {
         // The system's text size, the display size and the bold text rebuilt the activity in the middle of a lock too (01/12/2026: "activity stopped", "manual off reason=left").
         for (kept in listOf("fontScale", "density", "fontWeightAdjustment")) assertTrue("$kept would rebuild the activity and end the lock mode: $changes", kept in changes)
         // Why nothing is to be redone on the change: the theme is the rider's, drawn from [LocalREauNight], and every REauTheme call passes it.
-        val calls = listOf("ui/MainScreen.kt", "ui/ScreenLockScreen.kt", "ui/LockOverHost.kt").map { code(it) }
+        val calls = listOf("ui/MainScreen.kt", "ui/ScreenLockScreen.kt").map { code(it) }
         for (call in calls) assertTrue("REauTheme(dark = " in call)
         assertEquals("only the unused default reads the system's theme", 1, Regex("""isSystemInDarkTheme\(""").findAll(allSources()).count())
         assertFalse("no night resources to switch", File("src/main/res").listFiles()!!.any { it.name.contains("night") })
@@ -132,7 +132,7 @@ class ProximityIsWiredTest {
             "runCatching { back?.remove() }" to "back callback remove",
             "runCatching { displayListener?.let {" to "stop listening to the display",
             "runCatching { screenOff?.let { activity.unregisterReceiver(it) } }" to "stop listening to the screen going off",
-            "runCatching { if (!overTheLockScreen()) dim(false) }" to "brightness back",
+            "runCatching { dim(false) }" to "brightness back",
             "runCatching { ScreenWatch.end(ScreenWatch.SOURCE_LOCK) }" to "state lines stop",
         )
         var at = -1
@@ -174,7 +174,7 @@ class ProximityIsWiredTest {
         val stopped = mode.between("fun stopped()", "fun exit(reason")
         assertTrue(stopped, "exit(if (off) ScreenLock.Exit.SCREENOFF else ScreenLock.Exit.LEFT)" in stopped)
         assertTrue("the projection stopping, the swipe and the screen going off all end by exit()", "exit(ScreenLock.Exit.PROJECTION)" in mode && "exit(ScreenLock.Exit.SCREENOFF)" in mode)
-        assertTrue("the swipe", "{ mode.exit(ScreenLock.Exit.SWIPE) }" in code("ui/ScreenLockScreen.kt"))
+        assertTrue("the swipe", "{ mode.swiped() }" in code("ui/ScreenLockScreen.kt") && "exit(ScreenLock.Exit.SWIPE)" in mode)
     }
 
     @Test

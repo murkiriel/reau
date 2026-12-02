@@ -36,14 +36,14 @@ internal object ScreenLockLog {
     /** Why it went down: the time with no touch ran out. */
     const val DIM_IDLE = "idle"
 
-    /** The brightness changing: `brightness dim reason=idle`, `brightness bright reason=touch`; [label] is `brightness` (the lock mode) or `lockui brightness` (the screen over the lock screen). */
+    /** The brightness changing: `brightness dim reason=idle`, `brightness bright reason=touch`; [label] is `brightness`, the lock mode's own (the screen over the phone's lock screen is the same mode since 0.4.1). */
     fun brightnessLine(label: String, dim: Boolean, reason: String) = "$label ${if (dim) "dim" else "bright"} reason=$reason"
 
     /**
      * Follows the window's brightness (dim or not) and says each CHANGE once, with the time spent dim. The first call always changes (the state before is not known), so
      * the way in is said (`bright reason=enter`).
      */
-    class DimTrack(private val label: String = "brightness") {
+    class DimTrack {
         private var dim: Boolean? = null
         private var dimSinceMs = 0L
         private var dimTotalMs = 0L
@@ -56,7 +56,7 @@ internal object ScreenLockLog {
             if (dim == true) dimTotalMs += (nowMs - dimSinceMs).coerceAtLeast(0L)
             dim = on
             if (on) dimSinceMs = nowMs
-            return brightnessLine(label, on, reason ?: if (on) DIM_IDLE else BRIGHT_EXIT)
+            return brightnessLine("brightness", on, reason ?: if (on) DIM_IDLE else BRIGHT_EXIT)
         }
 
         /** How long the brightness has been dim, up to [nowMs]. */

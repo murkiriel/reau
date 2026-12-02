@@ -35,6 +35,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -123,7 +124,8 @@ private val TRACK_OUTLINE = 2.dp
  * painel" (or, with the dash not receiving, "Reconectando ao painel": [ScreenLock.seal]), a card of three lines (Painel, Projeção, Bateria) with an outline and no fill, the
  * warning "Pare a moto antes de desbloquear" and, at the bottom, the track with the round thumb. Absolute black ground ([LockBlack]), no animation but the thumb's own.
  * Every touch is swallowed; only the thumb, dragged past [ScreenLock.UNLOCK_AT] of the track and let go, leaves the mode. The texts have their one look ([LockInk])
- * and the window the phone's own brightness when the lock begins; [ScreenLockMode.DIM_AFTER_MS] (5 s) later everything but the track and the thumb is gone (the screen is black,
+ * and the window the phone's own brightness when the lock begins; the same screen is the one over the phone's own lock screen when the screen-keep lights the screen
+ * ([ScreenLockMode.overTheLock], 0.4.1), with one more thing, [KeepPause], in the whole texts; [ScreenLockMode.DIM_AFTER_MS] (5 s) later everything but the track and the thumb is gone (the screen is black,
  * not faded: the header, the card and the texts are not drawn at all), with the brightness still the phone's own ([ScreenLock.BrightnessRule.look], `FADED`), unless the phone is in a
  * pocket ([ScreenLockMode.screenDark]: the screen is off or black there, and the sensors decide). The thumb and the track keep their full colour and their brightness
  * ([LockThumb], [LockTrack]) until the screen goes black.
@@ -244,7 +246,8 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                     onAbort = mode::slideAborted,
                     onDone = mode::slideDone,
                     onRelease = mode::trackReleased,
-                ) { mode.exit(ScreenLock.Exit.SWIPE) }
+                    refusedUnlocks = mode.unlockRefused,
+                ) { mode.swiped() }
             }
             // The rule says no black while the notice is up; the `&&` hides the layer in the very frame the notice rises, before the effect has put `black` back.
             BlackOut(black && !mode.repairNotice)
@@ -323,6 +326,8 @@ private fun LockTexts(mode: ScreenLockMode, gaps: ScreenLock.TextGaps, kept: Loc
             textAlign = TextAlign.Center,
         )
         LockHint(gaps, kept)
+        // Only on the screen the screen-keep put over the phone's own lock screen, and only here, with the whole texts (the 5 s take it out with them).
+        if (mode.overTheLock) KeepPause(mode)
     }
     Spacer(Modifier.height(0.dp))
 }
@@ -342,6 +347,7 @@ private fun TrackArea(
     onAbort: (Float) -> Unit,
     onDone: (Long) -> Unit,
     onRelease: () -> Unit,
+    refusedUnlocks: Int,
     onUnlock: () -> Unit,
 ) {
     // Up from the bottom edge (the home gesture) and in from the sides (the back gesture): the track's margin, and its bottom padding, keep the thumb out of both.
@@ -352,7 +358,7 @@ private fun TrackArea(
     ) {
         SlideTrack(
             Modifier.padding(start = TRACK_MARGIN, end = TRACK_MARGIN, bottom = bottom + ScreenLock.TrackRotation.riseDp(slot).dp),
-            onTouch, onMove, onAbort, onDone, onRelease, onUnlock,
+            onTouch, onMove, onAbort, onDone, onRelease, refusedUnlocks, onUnlock,
         )
     }
 }
@@ -411,6 +417,18 @@ private fun LockHint(gaps: ScreenLock.TextGaps, kept: LockKept) {
 }
 
 private val HINT_PARAGRAPHS_GAP = 4.dp
+
+/**
+ * "Apagar a tela nesta viagem" (0.4.1): the way out of the screen-keep for the ride, a discreet button under the two small paragraphs of the screen the screen-keep put over the phone's
+ * own lock screen ([ScreenLockMode.overTheLock]). It keeps the old screen's function (the screen is not lit again until the next projection, the saved switch stays: [LockOverHost.pauseByRider]).
+ * Its touch is its own (it consumes the press), so a touch on it never counts as a touch anywhere.
+ */
+@Composable
+private fun KeepPause(mode: ScreenLockMode) {
+    TextButton(onClick = mode::keepPause, Modifier.testTag("lock_keep_pause")) {
+        Text(stringResource(R.string.screen_keep_lock_pause), style = MaterialTheme.typography.labelMedium, color = LockInk.label, textAlign = TextAlign.Center)
+    }
+}
 
 /**
  * The hint's text, always whole (0.4.1: on a 1080 by 2400 phone the one line, with `softWrap = false` and no width limit, came out cut off on both sides). It takes the
@@ -548,6 +566,7 @@ private fun Modifier.swallowTouches(onDown: () -> Unit): Modifier = pointerInput
 /**
  * The track with the round thumb at its left and "Arraste para desbloquear": the rider has to touch the thumb and drag it to the right; let go before
  * [ScreenLock.UNLOCK_AT] of the way and it goes back to the start, past it [onUnlock] is called. A touch that does not start on the thumb drags nothing.
+ * It goes back to the start too when Android's own prompt turned the unlock down ([refusedUnlocks] went up: the PIN prompt cancelled, [ScreenLockMode.swiped]).
  */
 @Composable
 private fun SlideTrack(
@@ -556,14 +575,14 @@ private fun SlideTrack(
     onMove: () -> Unit,
     onAbort: (Float) -> Unit,
     onDone: (Long) -> Unit,
-    onRelease: () -> Unit,
+    onRelease: () -> Unit, refusedUnlocks: Int,
     onUnlock: () -> Unit,
 ) {
     val density = LocalDensity.current
     val thumbPx = with(density) { THUMB.toPx() }
     val padPx = with(density) { PAD.toPx() }
     var widthPx by remember { mutableFloatStateOf(0f) }
-    var dragPx by remember { mutableFloatStateOf(0f) }
+    var dragPx by remember(refusedUnlocks) { mutableFloatStateOf(0f) }
     val travel = (widthPx - thumbPx - 2 * padPx).coerceAtLeast(0f)
     Box(
         modifier.fillMaxWidth().height(ScreenLock.TrackRotation.HEIGHT_DP.dp).systemGestureExclusion().clip(CircleShape)

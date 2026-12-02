@@ -221,12 +221,12 @@ class MainActivity : ComponentActivity() {
 
     /** The phone is a Xiaomi or a realme (a family with steps of its own): the only phones the one notice before the first ride is for. */
     private val keepAliveEligible: Boolean get() = com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())
-    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen (LockOverHost).
+    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen (LockOverHost), with the lock mode's own screen on it.
     private val lockOver = com.reau.app.ui.LockOverHost(this)
 
     // "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window itself (ScreenLockMode).
     private val keepOn = com.reau.app.ui.KeepScreenOn(this)
-    private val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn) { lockOver.over }
+    private val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn, lockOver)
 
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
@@ -666,7 +666,7 @@ class MainActivity : ComponentActivity() {
     // After onCreate's setContent: the layer of the lock screen is added on top of the screens (ScreenLockMode).
     override fun onPostCreate(savedInstanceState: Bundle?) {
         super.onPostCreate(savedInstanceState)
-        lockOver.attach()
+        lockOver.attach(lockMode)
         lockMode.attach()
         idleWatch.attach()
     }

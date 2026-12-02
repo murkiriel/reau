@@ -129,19 +129,21 @@ class ScreenKeepSettingTest {
     @Test
     fun `every text of the function is in the three languages, and the texts of the old switches are gone`() {
         val names = listOf(
-            "group_screen_keep", "lock_mode_title", "lock_mode_sub", "lock_mode_info", "screen_keep_lock_projecting", "screen_keep_lock_swipe",
-            "screen_keep_lock_pause", "action_lock_screen",
+            "group_screen_keep", "lock_mode_title", "lock_mode_sub", "lock_mode_info", "screen_keep_lock_pause", "action_lock_screen",
         )
         for (folder in listOf("values", "values-pt", "values-es")) {
             for (name in names) assertTrue("$folder $name", string(folder, name).isNotBlank())
             val all = File("src/main/res/$folder/strings.xml").readText()
-            for (gone in listOf("screen_keep_title", "screen_keep_sub", "screen_keep_info", "screen_keep_lock_ui", "screen_keep_mode")) assertFalse("$folder $gone", gone in all)
+            // The two lines of the old screen over the lock screen (0.4.1: it is the lock screen now, with its own texts).
+            for (gone in listOf("screen_keep_title", "screen_keep_sub", "screen_keep_info", "screen_keep_lock_ui", "screen_keep_mode", "screen_keep_lock_projecting", "screen_keep_lock_swipe")) {
+                assertFalse("$folder $gone", gone in all)
+            }
         }
-        assertEquals("Projetando no painel", string("values-pt", "screen_keep_lock_projecting"))
+        assertFalse("the Hindi file too", "screen_keep_lock_swipe" in File("src/main/res/values-hi/strings.xml").readText() || "screen_keep_lock_projecting" in File("src/main/res/values-hi/strings.xml").readText())
+        assertTrue("the pause is in Hindi", string("values-hi", "screen_keep_lock_pause").isNotBlank())
         // 0.4.1: the seal of the lock screen follows the dash's state; the amber text exists in the four languages.
         assertEquals("Reconectando ao painel", string("values-pt", "lock_reconnecting"))
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) assertTrue("$folder lock_reconnecting", string(folder, "lock_reconnecting").isNotBlank())
-        assertEquals("Toque para desbloquear", string("values-pt", "screen_keep_lock_swipe"))
         assertEquals("Apagar a tela nesta viagem", string("values-pt", "screen_keep_lock_pause"))
         assertEquals("Bloquear a tela", string("values-pt", "action_lock_screen"))
     }

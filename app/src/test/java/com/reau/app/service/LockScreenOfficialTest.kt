@@ -141,7 +141,7 @@ class LockScreenOfficialTest {
         val first = block.indexOf("LockHintText(stringResource(R.string.lock_hint_power), LockInk.detail, kept = kept.hintSizes)")
         val second = block.indexOf("LockHintText(stringResource(R.string.lock_hint_pocket), LockInk.detail, tag = \"lock_hint_pocket\", kept = kept.hintSizes)")
         assertTrue("power line first, pocket line second", first in 0 until second)
-        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(gaps, kept)\n    }"))
+        assertTrue("\"Stop the bike\" comes first, then the two paragraphs, with no other row between", screen.indexOf("R.string.lock_stop_first") < screen.indexOf("LockHint(gaps, kept)\n        // Only on the screen the screen-keep put"))
     }
 
     // -- the pocket's plan B on the screen ---------------------------------------------------------------------------------------------------
@@ -375,7 +375,7 @@ class LockScreenOfficialTest {
         assertFalse("the track does not read the ink", "LockInk" in track)
         val mode = source("ui/ScreenLockMode.kt")
         assertEquals(5_000L, ScreenLockMode.DIM_AFTER_MS)
-        assertTrue("the black ends before the brightness comes back on the way out", mode.indexOf("blackout(false) }") in 0 until mode.indexOf("if (!overTheLockScreen()) dim(false)"))
+        assertTrue("the black ends before the brightness comes back on the way out", mode.indexOf("blackout(false) }") in 0 until mode.indexOf("runCatching { dim(false) }"))
         assertTrue(mode, "dimTrack.blackout(on, reason, SystemClock.elapsedRealtime())?.let(::log)" in mode)
     }
 }

@@ -69,7 +69,7 @@ class ScreenLockTest {
 
     @Test
     fun `every reason has its word and the mode can go in again after each`() {
-        assertEquals(listOf("swipe", "left", "screenoff", "projection"), Exit.entries.map { it.logName })
+        assertEquals(listOf("swipe", "left", "screenoff", "projection", "unlocked", "keep-off"), Exit.entries.map { it.logName })
         val state = ScreenLock.State()
         for (reason in Exit.entries) {
             assertEquals("manual on reason=button", state.enter(0L))
@@ -235,13 +235,35 @@ class ScreenLockTest {
     }
 
     @Test
-    fun `the mode says how it began, by the button or by the idle count`() {
+    fun `REau's lock screen goes in over the phone's own only with the screen-keep armed and the phone locked`() {
+        assertTrue(ScreenLock.overTheLockScreen(armed = true, keyguardLocked = true))
+        assertFalse("the phone is unlocked: nothing to go in over", ScreenLock.overTheLockScreen(armed = true, keyguardLocked = false))
+        assertFalse("not armed: the activity is not shown over the phone's lock screen", ScreenLock.overTheLockScreen(armed = false, keyguardLocked = true))
+        assertFalse(ScreenLock.overTheLockScreen(armed = false, keyguardLocked = false))
+    }
+
+    @Test
+    fun `the thumb asks the phone's lock screen too only in a mode that went in over it and has the host that asks`() {
+        assertTrue(ScreenLock.swipeAsksThePhone(overTheLock = true, hasHost = true))
+        assertFalse("the button's and the idle count's mode leaves by the swipe alone", ScreenLock.swipeAsksThePhone(overTheLock = false, hasHost = true))
+        assertFalse("no host, nobody to ask (the screen's own tests)", ScreenLock.swipeAsksThePhone(overTheLock = true, hasHost = false))
+        assertFalse(ScreenLock.swipeAsksThePhone(overTheLock = false, hasHost = false))
+    }
+
+    @Test
+    fun `the mode says how it began, by the button, by the idle count or by the screen-keep over the phone's lock screen`() {
         assertEquals("manual on reason=button", ScreenLock.onLine(ScreenLock.Entry.BUTTON))
         assertEquals("manual on reason=idle", ScreenLock.onLine(ScreenLock.Entry.IDLE))
-        assertEquals(listOf("button", "idle"), ScreenLock.Entry.entries.map { it.logName })
+        assertEquals("manual on reason=keep", ScreenLock.onLine(ScreenLock.Entry.KEEP))
+        assertEquals(listOf("button", "idle", "keep"), ScreenLock.Entry.entries.map { it.logName })
         val state = ScreenLock.State()
         assertEquals("manual on reason=idle", state.enter(1_000L, ScreenLock.Entry.IDLE))
         assertEquals("manual off reason=swipe after=2s", state.exit(Exit.SWIPE, 3_000L))
+        // Over the phone's own lock screen the way out may also be the phone unlocked another way, or the screen-keep letting the screen go.
+        assertEquals("manual on reason=keep", state.enter(5_000L, ScreenLock.Entry.KEEP))
+        assertEquals("manual off reason=unlocked after=1s", state.exit(Exit.UNLOCKED, 6_000L))
+        assertEquals("manual on reason=keep", state.enter(7_000L, ScreenLock.Entry.KEEP))
+        assertEquals("manual off reason=keep-off after=2s", state.exit(Exit.KEEP_OFF, 9_000L))
     }
 
     @Test

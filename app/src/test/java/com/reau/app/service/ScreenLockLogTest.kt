@@ -35,8 +35,8 @@ class ScreenLockLogTest {
     }
 
     @Test
-    fun `the screen over the lock screen has its own label`() {
-        assertEquals("lockui brightness dim reason=idle", ScreenLockLog.DimTrack("lockui brightness").set(true, null, 0L))
+    fun `the screen over the phone's lock screen has no label of its own, it is the lock mode's brightness line`() {
+        assertEquals("brightness dim reason=idle", ScreenLockLog.DimTrack().set(true, null, 0L))
     }
 
     @Test

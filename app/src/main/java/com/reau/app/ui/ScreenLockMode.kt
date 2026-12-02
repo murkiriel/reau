@@ -40,7 +40,9 @@ import kotlinx.coroutines.launch
 /**
  * The Android side of the "Bloquear a tela" button (0.3.93 test build, rules in [ScreenLock]). While [active] the activity's window keeps the screen on
  * (FLAG_KEEP_SCREEN_ON: Android never locks), the system bars are hidden and [ScreenLockScreen] is drawn in front of everything, swallowing every touch; only the
- * thumb dragged to the end leaves. Nothing here asks Android to unlock, shows the activity over a lock screen or touches the PIN. It also ends when the app leaves
+ * thumb dragged to the end leaves. Nothing here asks Android to unlock, shows the activity over a lock screen or touches the PIN: that is [LockOverHost]'s, which lends the mode to the
+ * screen-keep (0.4.1): when the screen went off for real with the projection on and [com.reau.app.service.ScreenKeeper] lit it again over the phone's own lock screen, the SAME mode and the
+ * same screen go in there ([ScreenLock.Entry.KEEP]) and the thumb ([swiped]) leaves both, REau's and the phone's, by the host. It also ends when the app leaves
  * the front ([stopped]), when the screen goes off (the default display's state, with the SCREEN_OFF broadcast as a second source) and when the projection stops.
  * Back does nothing, and is logged once per mode. Every call is on the main thread.
  *
@@ -57,11 +59,22 @@ import kotlinx.coroutines.launch
 internal class ScreenLockMode(
     private val activity: ComponentActivity,
     private val keep: KeepScreenOn,
-    /** Whether [LockOverHost]'s screen is up over the phone's lock screen: it dims the same window, so leaving the lock does not touch the brightness then. */
-    private val overTheLockScreen: () -> Boolean = { false },
+    /** The side that lives over the phone's own lock screen (0.4.1, [LockOverHost]): asks Android to dismiss it when the thumb unlocks, and lets the screen-keep go. The screen's own tests have none. */
+    private val overLock: LockOverHost? = null,
 ) {
     /** Whether the mode is on now; the screen reads it. */
     var active by mutableStateOf(false)
+        private set
+
+    /**
+     * Whether the mode began by [ScreenLock.Entry.KEEP]: the screen was lit again by the screen-keep and REau is over the phone's own lock screen (0.4.1). Only then the screen
+     * shows the rider's pause ([keepPause]) and the thumb has to pass the phone's lock screen too ([swiped]). The screen reads it.
+     */
+    var overTheLock by mutableStateOf(false)
+        private set
+
+    /** Counts the unlocks that Android's own prompt turned down (the PIN prompt cancelled): the thumb goes back to its start at each. The screen reads it. */
+    var unlockRefused by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 
     private val state = ScreenLock.State()
@@ -100,6 +113,12 @@ internal class ScreenLockMode(
     @androidx.annotation.VisibleForTesting
     internal fun testOnlyTrackSlot(slot: Int) {
         trackSlot = slot
+    }
+
+    /** For the screen's own test: the screen as the screen-keep puts it over the phone's lock screen (with the rider's pause), with no host. Main thread. */
+    @androidx.annotation.VisibleForTesting
+    internal fun testOnlyOverTheLock(on: Boolean) {
+        overTheLock = on
     }
 
     /** For the screen's own test: the notice of the guided repair up or out, as the projection would put it. Main thread. */
@@ -228,6 +247,7 @@ internal class ScreenLockMode(
     fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
+        overTheLock = entry == ScreenLock.Entry.KEEP
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
         lights.reset()
@@ -347,12 +367,12 @@ internal class ScreenLockMode(
 
     /**
      * Out, for [reason]: the flag, the bars, Back's callback, the display listener and the receiver go, and the window's brightness comes back at once (the screen's own
-     * `onDispose` does it too, when the composition is let go, which may wait for the activity to be back). The window is the one [LockOverHost] dims over the lock screen,
-     * so the brightness is left alone while that screen is up.
+     * `onDispose` does it too, when the composition is let go, which may wait for the activity to be back).
      */
     fun exit(reason: ScreenLock.Exit) {
         if (!active) return
         active = false
+        overTheLock = false
         trackUnlocked()
         // First of all, so nothing below can leave it held. Leaving by the end of the projection (maybe in a pocket) waits for the sensor to be uncovered; the others light the display.
         main.removeCallbacks(offCheck)
@@ -375,7 +395,7 @@ internal class ScreenLockMode(
         runCatching { screenOff?.let { activity.unregisterReceiver(it) } }.onFailure { log(LockLog.warnLine("stop listening to the screen going off", it)) }
         screenOff = null
         runCatching { blackout(false) }.onFailure { log(LockLog.warnLine("blackout end", it)) }
-        runCatching { if (!overTheLockScreen()) dim(false) }.onFailure { log(LockLog.warnLine("brightness back", it)) }
+        runCatching { dim(false) }.onFailure { log(LockLog.warnLine("brightness back", it)) }
         // The way out says what the mode did, right after `manual off`; the state lines stop with it (the keeper's own go on).
         runCatching {
             val at = SystemClock.elapsedRealtime()
@@ -383,6 +403,28 @@ internal class ScreenLockMode(
         }.onFailure { log(LockLog.warnLine("summary", it)) }
         runCatching { ScreenWatch.end(ScreenWatch.SOURCE_LOCK) }.onFailure { log(LockLog.warnLine("state lines stop", it)) }
         onChange?.invoke()
+    }
+
+    /**
+     * The thumb went past the end ([ScreenLock.UNLOCK_AT]) and was let go. The mode ends by swipe; but a mode that began over the phone's own lock screen ([overTheLock]) leaves it
+     * only when Android has dismissed that lock screen too ([LockOverHost.unlock]: nothing, a swipe or its PIN prompt): if the rider cancels the prompt the mode stays and the thumb
+     * goes back ([unlockRefused]), as the old screen over the lock screen stayed for the next touch.
+     */
+    fun swiped() {
+        val host = overLock
+        if (!active || !ScreenLock.swipeAsksThePhone(overTheLock, host != null)) return exit(ScreenLock.Exit.SWIPE)
+        host ?: return
+        host.unlock(onDismissed = { exit(ScreenLock.Exit.SWIPE) }, onRefused = {
+            if (active) {
+                unlockRefused++
+                trackReleased()
+            }
+        })
+    }
+
+    /** "Apagar a tela nesta viagem" on the screen over the phone's lock screen: the screen-keep lets the screen go for this ride, and the mode with it ([LockOverHost.pauseByRider]). */
+    fun keepPause() {
+        overLock?.pauseByRider()
     }
 
     /** The window's brightness: the minimum when [on], the phone's own otherwise; a change is written with [reason] (null: `idle` going dim, `exit` coming back; the screen says `enter`, `touch` or `drag`). */

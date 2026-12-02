@@ -87,30 +87,65 @@ class ScreenKeepIsWiredTest {
     }
 
     @Test
-    fun `the app's activity is shown over the lock screen from its own screen, with showWhenLocked and turnScreenOn only while armed`() {
+    fun `the app's activity is shown over the lock screen with showWhenLocked and turnScreenOn only while armed, and takes REau's own lock screen in when it resumes locked`() {
         val over = source("ui/LockOverHost.kt")
         val apply = over.substringAfter("private fun apply(armed: Boolean)").substringBefore("/** The activity is resumed")
         assertTrue(apply, "activity.setShowWhenLocked(armed)" in apply && "activity.setTurnScreenOn(armed)" in apply)
-        assertTrue(apply, "RideDiagnostics.log(ScreenKeepPolicy.TAG, ScreenKeepPolicy.ARMED_LINE)" in apply)
+        assertTrue(apply, "log(ScreenKeepPolicy.ARMED_LINE)" in apply)
         assertTrue("it follows the arming for as long as the activity lives", "ScreenKeepFront.armed.collect { apply(it) }" in over)
         val resumed = over.substringAfter("fun resumed()").substringBefore("fun paused()")
-        assertTrue(resumed, "ScreenKeepFront.resumed = true" in resumed && "over = ScreenKeepFront.armed.value && locked()" in resumed)
-        assertTrue(resumed, "ScreenKeepPolicy.SHOWN_LINE" in resumed)
-        assertTrue("ScreenKeepFront.resumed = false" in over.substringAfter("fun paused()").substringBefore("private fun locked()"))
-        assertTrue("requestDismissKeyguard" in over && "DIM_AFTER_MS = 5_000L" in over && "awaitFirstDown(" in over)
-        assertTrue("it goes when the phone is unlocked another way", "Intent.ACTION_USER_PRESENT" in over)
+        assertTrue(resumed, "ScreenKeepFront.resumed = true" in resumed && "if (!ScreenLock.overTheLockScreen(ScreenKeepFront.armed.value, locked())) return" in resumed)
+        assertTrue("the lock mode's own screen goes in, by the entry of the screen-keep", "mode?.enter(ScreenLock.Entry.KEEP)" in resumed)
+        assertTrue(resumed, "ScreenKeepPolicy.SHOWN_LINE" in resumed && "mode?.overTheLock == true" in resumed)
+        assertTrue("ScreenKeepFront.resumed = false" in over.substringAfter("fun paused()").substringBefore("/** \"Apagar a tela"))
+        assertTrue("requestDismissKeyguard" in over)
+        assertTrue("it goes when the phone is unlocked another way", "Intent.ACTION_USER_PRESENT" in over && "mode?.exit(ScreenLock.Exit.UNLOCKED)" in over)
         val main = source("MainActivity.kt")
-        assertTrue("private val lockOver = com.reau.app.ui.LockOverHost(this)" in main && "lockOver.attach()" in main)
-        assertTrue("the layer goes on after setContent", "override fun onPostCreate" in main && "lockOver.attach()" in main.substringAfter("override fun onPostCreate"))
-        assertTrue("the layer is added on top, and draws only while over", "activity.addContentView(" in over && "setContent { if (over) LockOverScreen(this@LockOverHost) }" in over)
+        assertTrue("private val lockOver = com.reau.app.ui.LockOverHost(this)" in main && "ScreenLockMode(this, keepOn, lockOver)" in main)
+        assertTrue("the host is given the mode after setContent", "override fun onPostCreate" in main && "lockOver.attach(lockMode)" in main.substringAfter("override fun onPostCreate"))
         assertTrue("lockOver.resumed()" in main.substringAfter("private fun resume()").substringBefore("resumedAtMs"))
         assertTrue("lockOver.paused()" in main.substringAfter("override fun onPause()").substringBefore("super.onPause()"))
         assertFalse("onCreate has no branch of it", "LockOverScreen" in main)
-        assertTrue("the button's lock is the other one (ScreenLockMode)", "onLockScreen = { lockMode.enter() }" in main)
+        assertTrue("the button's lock is the other entry (ScreenLockMode)", "onLockScreen = { lockMode.enter() }" in main)
     }
 
     @Test
-    fun `the screen turning on lets the lock go at once, and the rider's pause is asked at every decision and ends with the projection`() {
+    fun `there is one lock screen only, the old screen over the lock screen is gone with its texts, its brightness and its touch`() {
+        val over = source("ui/LockOverHost.kt")
+        val code = over.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") || it.trimStart().startsWith("/*") }.joinToString("\n")
+        for (gone in listOf("LockOverScreen", "overTouch", "ComposeView", "addContentView", "@Composable", "DIM_AFTER_MS", "DimTrack", "screenBrightness", "stringResource", "var over ")) {
+            assertFalse("the old screen's $gone", gone in code)
+        }
+        assertFalse("the old screen's file has no composable", Regex("""@Composable""").containsMatchIn(over))
+        val mode = source("ui/ScreenLockMode.kt")
+        assertFalse("the brightness of the window is the mode's alone", "overTheLockScreen" in mode)
+        assertTrue("the dim goes on the mode's own window", "runCatching { dim(false) }.onFailure { log(LockLog.warnLine(\"brightness back\", it)) }" in mode)
+        assertEquals("the one screen is drawn by the mode", 1, Regex("""ScreenLockScreen\(""").findAll(mode).count())
+        assertEquals("the entry of the screen-keep", "keep", ScreenLock.Entry.KEEP.logName)
+        assertTrue("the mode knows it went in over the phone's lock screen, and forgets it on the way out", "overTheLock = entry == ScreenLock.Entry.KEEP" in mode.substringAfter("fun enter(") &&
+            "overTheLock = false" in mode.substringAfter("fun exit(reason: ScreenLock.Exit) {").substringBefore("trackUnlocked()"))
+    }
+
+    @Test
+    fun `the thumb leaves the phone's lock screen too, through the host, and a cancelled prompt leaves the screen with the thumb back at its start`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        val swiped = mode.substringAfter("fun swiped() {").substringBefore("/** \"Apagar a tela")
+        assertTrue(swiped, "if (!active || !ScreenLock.swipeAsksThePhone(overTheLock, host != null)) return exit(ScreenLock.Exit.SWIPE)" in swiped)
+        assertTrue(swiped, "host.unlock(onDismissed = { exit(ScreenLock.Exit.SWIPE) }, onRefused = {" in swiped)
+        assertTrue("the thumb goes back", "unlockRefused++" in swiped && "trackReleased()" in swiped)
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue(") { mode.swiped() }" in screen && "refusedUnlocks = mode.unlockRefused" in screen)
+        assertTrue("the thumb's place begins again when the prompt is refused", "var dragPx by remember(refusedUnlocks) { mutableFloatStateOf(0f) }" in screen)
+        val over = source("ui/LockOverHost.kt")
+        val unlock = over.substringAfter("fun unlock(").substringBefore("\n}\n")
+        assertTrue(unlock, "if (!locked()) return onDismissed()" in unlock)
+        val cancelled = unlock.substringAfter("override fun onDismissCancelled() {").substringBefore("override fun onDismissError()")
+        assertTrue(cancelled, "onRefused()" in cancelled && "onDismissed()" !in cancelled)
+        assertTrue("the error and the failure to ask let the screen go", unlock.substringAfter("override fun onDismissError() {").substringBefore("}") .contains("onDismissed()") && unlock.substringAfter("}.onFailure {").contains("onDismissed()"))
+    }
+
+    @Test
+    fun `the screen turning on lets the lock go at once, and the rider's pause is asked at every decision, ends with the projection and takes the lock screen out`() {
         val keeper = source("service/ScreenKeeper.kt")
         val on = keeper.substringAfter("private fun screenOn()").substringBefore("/** The decision, and the light")
         assertTrue(on, "lock?.takeIf { it.isHeld }?.release()" in on)
@@ -118,31 +153,15 @@ class ScreenKeepIsWiredTest {
         assertTrue("ScreenKeepFront.clearPause()" in keeper.substringAfter("private fun turnOff()").substringBefore("val heard"))
         val over = source("ui/LockOverHost.kt")
         val pause = over.substringAfter("fun pauseByRider()").substringBefore("private fun locked()")
-        assertTrue(pause, "RideDiagnostics.log(ScreenKeepPolicy.TAG, ScreenKeepPolicy.PAUSED_LINE)" in pause && "ScreenKeepFront.pauseByRider()" in pause)
-        assertTrue("TextButton(onClick = host::pauseByRider)" in over && "R.string.screen_keep_lock_pause" in over)
-        assertTrue("a touch the button consumes does not unlock", "awaitFirstDown()" in over && "requireUnconsumed = false" !in over)
-        assertTrue("the unlock by another way leaves the screen of the function", "override fun onReceive(context: Context, intent: Intent) {\n            over = false" in over)
-    }
-
-    @Test
-    fun `every touch over the lock screen asks Android again, so a cancelled prompt leaves the screen alive, and a touch brings the brightness back`() {
-        val over = source("ui/LockOverHost.kt")
-        assertTrue("the anchor is gone", "private fun Modifier.overTouch(" in over)
-        val touch = over.substringAfter("private fun Modifier.overTouch(").substringBefore("private const val CLOCK_MS")
-        assertTrue(touch, "pointerInput(Unit) {\n    awaitEachGesture {" in touch)
-        assertFalse("not the pointer scope that ends after the first touch", "awaitPointerEventScope" in touch)
-        assertTrue(touch, "awaitFirstDown()" in touch && "onTouch()" in touch && "host.unlock()" in touch)
-        assertTrue("the touch moves the count of the brightness", ".overTouch(host) { touches++ }" in over)
-        val effect = over.substringAfter("LaunchedEffect(touches) {").substringBefore("DisposableEffect")
-        assertTrue(effect, "host.dim(false, if (touches == 0) ScreenLockLog.BRIGHT_ENTER else ScreenLockLog.BRIGHT_TOUCH)" in effect && "delay(LockOverHost.DIM_AFTER_MS)" in effect && "host.dim(true)" in effect)
-    }
-
-    @Test
-    fun `the screen of the function draws nothing animated`() {
-        val code = source("ui/LockOverHost.kt").lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n")
-        for (animated in listOf("animate", "infiniteTransition", "rememberInfiniteTransition", "Animatable", "AnimatedVisibility", "Canvas", "Image(", "painterResource")) {
-            assertFalse(animated, animated in code)
-        }
+        assertTrue(pause, "log(ScreenKeepPolicy.PAUSED_LINE)" in pause && "ScreenKeepFront.pauseByRider()" in pause)
+        assertTrue("the arming going off takes the lock screen over the phone's out", "else mode?.takeIf { it.overTheLock }?.exit(ScreenLock.Exit.KEEP_OFF)" in over)
+        // The button is on the one screen, in the whole texts, and only over the phone's lock screen; its touch is its own.
+        val screen = source("ui/ScreenLockScreen.kt")
+        assertTrue("TextButton(onClick = mode::keepPause, Modifier.testTag(\"lock_keep_pause\"))" in screen && "R.string.screen_keep_lock_pause" in screen)
+        assertTrue("only over the phone's lock screen", "if (mode.overTheLock) KeepPause(mode)" in screen)
+        val texts = screen.substringAfter("private fun LockTexts(").substringBefore("private fun LockHint(")
+        assertTrue("inside the texts, which the 5 s take out", "if (mode.overTheLock) KeepPause(mode)" in texts)
+        assertTrue("the mode hands it to the host", "overLock?.pauseByRider()" in source("ui/ScreenLockMode.kt"))
     }
 
     @Test

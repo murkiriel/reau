@@ -14,8 +14,23 @@ import kotlin.math.roundToInt
 internal object ScreenLock {
     const val TAG = "lock"
 
-    /** How the mode began: the rider pressed the button, or the screen was about to go off by itself and [IdleLock] took it in (the 0.3.97 test build). */
-    enum class Entry(val logName: String) { BUTTON("button"), IDLE("idle") }
+    /**
+     * How the mode began: the rider pressed the button, the screen was about to go off by itself and [IdleLock] took it in (the 0.3.97 test build), or the screen went off for real
+     * with the projection on, was lit again by [ScreenKeeper] and REau came up over the phone's own lock screen ([KEEP], 0.4.1: the same screen, no other one is drawn there).
+     */
+    enum class Entry(val logName: String) { BUTTON("button"), IDLE("idle"), KEEP("keep") }
+
+    /**
+     * Whether REau's lock screen goes in over the phone's own when the activity resumes (0.4.1): the screen-keep has the activity armed (the function is on and the projection
+     * runs) and the phone's lock screen is up. With the phone unlocked there is nothing over which to go in ([ScreenKeepPolicy.NO_KEYGUARD_LINE]).
+     */
+    fun overTheLockScreen(armed: Boolean, keyguardLocked: Boolean): Boolean = armed && keyguardLocked
+
+    /**
+     * Whether the thumb that went to the end has to ask the phone's lock screen to go as well (0.4.1): only a mode that went in over it ([overTheLock]) and has the host that can
+     * ask ([hasHost]). The button's and the idle count's go out by the swipe alone, as they always did.
+     */
+    fun swipeAsksThePhone(overTheLock: Boolean, hasHost: Boolean): Boolean = overTheLock && hasHost
 
     /** The line when the mode begins, and how. */
     fun onLine(entry: Entry) = "manual on reason=${entry.logName}"
@@ -26,8 +41,13 @@ internal object ScreenLock {
     /** The thumb past this share of the track, when let go, leaves the mode; short of it, the thumb goes back to the start. */
     const val UNLOCK_AT = 0.9f
 
-    /** Why the mode ended, for `manual off reason=...`. */
-    enum class Exit(val logName: String) { SWIPE("swipe"), LEFT("left"), SCREENOFF("screenoff"), PROJECTION("projection") }
+    /**
+     * Why the mode ended, for `manual off reason=...`. The last two are of a mode that began by [Entry.KEEP] over the phone's lock screen: the phone was unlocked another way
+     * (the fingerprint, the PIN of the system: [UNLOCKED]) and the screen-keep let the screen go (the rider's pause, the switch off: [KEEP_OFF]).
+     */
+    enum class Exit(val logName: String) {
+        SWIPE("swipe"), LEFT("left"), SCREENOFF("screenoff"), PROJECTION("projection"), UNLOCKED("unlocked"), KEEP_OFF("keep-off"),
+    }
 
     /** The line when the mode ends: the reason and the seconds it lasted. */
     fun offLine(reason: Exit, afterSeconds: Long) = "manual off reason=${reason.logName} after=${afterSeconds}s"

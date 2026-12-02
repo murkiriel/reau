@@ -1041,7 +1041,7 @@
     <string name="warn_keepalive_title">Keep REau running on this phone</string>
     <string name="warn_keepalive">Your phone’s maker may close REau in the middle of a ride. A few settings, done once, lower the chance of that. See them before the next ride.</string>
     <string name="keepalive_open_failed">Could not open the phone’s settings. Open Settings, then Apps, then REau, and follow the steps from there.</string>
-    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep. -->
+    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Locked phone</string>
     <string name="lock_mode_title">REau lock mode</string>
     <string name="lock_mode_sub">Some phone brands close REau when the screen is off, and the projection drops. This mode keeps the screen on without unlocking the phone. May use more battery</string>
@@ -1063,8 +1063,6 @@
     <string name="lock_notice_not_now">Not now</string>
     <string name="lock_notice_cleaned_title">REau was closed by the app cleaner</string>
     <string name="lock_notice_cleaned">Clearing the recent apps closes REau and drops the projection. Lock REau in the recent apps: open the recent apps, press and hold REau’s card and tap the padlock.</string>
-    <string name="screen_keep_lock_projecting">Projecting to the dash</string>
-    <string name="screen_keep_lock_swipe">Tap to unlock</string>
     <string name="screen_keep_lock_pause">Turn the screen off for this ride</string>
     <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
     <string name="action_lock_screen">Lock the screen</string>

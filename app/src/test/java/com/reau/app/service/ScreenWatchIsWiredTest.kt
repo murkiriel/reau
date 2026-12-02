@@ -97,8 +97,8 @@ class ScreenWatchIsWiredTest {
 
     @Test
     fun `the unlock receiver of the screen over the lock screen tells the watch, so the unlock has its cause`() {
-        val receiver = over.between("private val unlocked = object : BroadcastReceiver() {", "private var dimTrack")
-        assertTrue(receiver, "ScreenWatch.screenEvent(intent.action)" in receiver && "over = false" in receiver)
+        val receiver = over.between("private val unlocked = object : BroadcastReceiver() {", "fun attach(")
+        assertTrue(receiver, "ScreenWatch.screenEvent(intent.action)" in receiver && "mode?.exit(ScreenLock.Exit.UNLOCKED)" in receiver)
         assertTrue("Intent.ACTION_USER_PRESENT" in over)
     }
 
@@ -152,27 +152,28 @@ class ScreenWatchIsWiredTest {
 
     @Test
     fun `the result of the dismiss of the lock screen is in the log, each way it can come`() {
-        val unlock = over.between("fun unlock() {", "fun dim(on: Boolean")
+        val unlock = over.between("fun unlock(onDismissed: () -> Unit, onRefused: () -> Unit) {", "\n}\n")
         for (outcome in listOf("DISMISS_ASKED", "DISMISS_SUCCEEDED", "DISMISS_CANCELLED", "DISMISS_ERROR")) assertTrue(outcome, "LockLog.dismissLine(LockLog.$outcome)" in unlock)
         assertTrue(unlock, "override fun onDismissSucceeded() {" in unlock && "override fun onDismissCancelled() {" in unlock && "override fun onDismissError() {" in unlock)
         val succeeded = unlock.between("override fun onDismissSucceeded() {", "override fun onDismissCancelled()")
-        assertTrue("the success is the cause of the unlock", "ScreenWatch.dismissed()" in succeeded && "over = false" in succeeded)
+        assertTrue("the success is the cause of the unlock", "ScreenWatch.dismissed()" in succeeded && "onDismissed()" in succeeded)
         val cancelled = unlock.between("override fun onDismissCancelled() {", "override fun onDismissError()")
-        assertFalse("a cancelled prompt leaves the screen alive, to be touched again", "over = false" in cancelled)
+        assertFalse("a cancelled prompt leaves the screen alive, to be dragged again", "onDismissed()" in cancelled)
+        assertTrue("and tells the mode", "onRefused()" in cancelled)
         assertTrue("a failure to ask at all", "}.onFailure {" in unlock && "LockLog.warnLine(\"dismiss of the lock screen\", it)" in unlock)
         assertTrue("no keyguard manager", "LockLog.unavailableLine(\"keyguard manager\")" in unlock)
         assertTrue("the receiver's unregister failure", "LockLog.warnLine(\"stop listening to the unlock\", it)" in over && "LockLog.warnLine(\"listening to the unlock\", it)" in over)
     }
 
     @Test
-    fun `the brightness changes are written by the lock mode and by the screen over the lock screen, each with its reason`() {
+    fun `the brightness changes are written by the lock mode, the one screen of both entries, each with its reason`() {
         val dim = mode.between("fun dim(on: Boolean, reason: String? = null) {", "private fun windowReading()")
         assertTrue(dim, "dimTrack.set(on, reason, SystemClock.elapsedRealtime())?.let(::log)" in dim)
         assertTrue("a new track for each mode", "dimTrack = ScreenLockLog.DimTrack()" in mode.between("fun enter(entry: ScreenLock.Entry", "fun resumed()"))
         val screen = code("ui/ScreenLockScreen.kt")
         assertTrue(screen, "why = ScreenLockLog.BRIGHT_TOUCH" in screen && "why = ScreenLockLog.BRIGHT_DRAG" in screen && "mutableStateOf(ScreenLockLog.BRIGHT_ENTER)" in screen)
         assertTrue("the way out is the default reason of coming back", "mode.dim(false)" in screen.between("DisposableEffect(Unit)", "REauTheme"))
-        assertTrue(over, "dimTrack.set(on, reason, SystemClock.elapsedRealtime())?.let(::log)" in over && "ScreenLockLog.DimTrack(\"lockui brightness\")" in over)
+        assertFalse("the host of the phone's lock screen has no brightness of its own", "dimTrack" in over || "DimTrack" in over)
     }
 
     @Test
