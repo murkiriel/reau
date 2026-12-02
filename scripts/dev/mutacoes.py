@@ -8320,6 +8320,17 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 5): a fonte, a densidade e o negrito do sistema não recriam a tela e não derrubam o modo de bloqueio.
+MUTATIONS += [
+    ("Bloqueio: a mudança de fonte do sistema recria a tela e encerra o modo", "app/src/main/AndroidManifest.xml",
+     "|uiMode|fontScale|density|fontWeightAdjustment\"", "|uiMode|density|fontWeightAdjustment\"", ["ProximityIsWiredTest"]),
+    ("Bloqueio: a mudança de densidade recria a tela e encerra o modo", "app/src/main/AndroidManifest.xml",
+     "|uiMode|fontScale|density|fontWeightAdjustment\"", "|uiMode|fontScale|fontWeightAdjustment\"", ["ProximityIsWiredTest"]),
+    ("Bloqueio: o texto em negrito do sistema recria a tela e encerra o modo", "app/src/main/AndroidManifest.xml",
+     "|uiMode|fontScale|density|fontWeightAdjustment\"", "|uiMode|fontScale|density\"", ["ProximityIsWiredTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

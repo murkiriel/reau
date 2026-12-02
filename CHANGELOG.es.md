@@ -62,6 +62,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **El "Desliza para desbloquear" de la pantalla de bloqueo ya no queda debajo del pulgar con fuente grande del sistema** (**aún no probado en la moto**; con la fuente en 2,0 aparecía "liza para desbloquear"). El texto ahora queda solo en el área a la derecha del pulgar, centrado en ella, y, cuando no cabe, se parte en dos líneas o se encoge un paso cada vez (hasta 9 sp).
 - **Los accesos de la pantalla principal ya no parten palabras por la mitad con fuente grande del sistema** (**aún no probado en la moto**; "configuraç/ões", "Permissõ/es"). Cuando la palabra más larga no cabe en la mitad del ancho con el tamaño de texto del teléfono, los accesos pasan a una columna.
 - **La cruz de la página del joystick ya no corta la etiqueta de Gemini** (**aún no probado en la moto**; "Gemini (chave" y "Gemini (con el"). Los botones admiten hasta tres líneas y el botón de Gemini tiene un texto más corto, propio, en los cuatro idiomas; el selector y la tarjeta conservan el nombre completo.
+- **Cambiar el tamaño del texto, el tamaño de la pantalla o la negrita del sistema ya no termina el modo de bloqueo** (**aún no probado en la moto**; "activity stopped" y luego "manual off reason=left"). La pantalla ya no se reconstruye con esos cambios: mantiene el bloqueo y se redibuja con el tamaño nuevo.
 
 ## [0.4.0]
 

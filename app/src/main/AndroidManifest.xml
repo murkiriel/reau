@@ -86,10 +86,12 @@
              showed as a flash). A Compose screen reads its strings again on the change. The same for turning the phone: the "Tela do Android
              Auto" goes full screen on its side (AaFullScreen), and a rebuilt Activity would drop its picture's surface and show it again.
              The system's light/dark switch (uiMode) is handled too: the theme is the rider's "Tema" (LocalREauNight), never the system's, so there is nothing to redraw, and a
-             rebuilt Activity would end the lock mode and let the proximity lock go (the screen lit in a pocket). -->
+             rebuilt Activity would end the lock mode and let the proximity lock go (the screen lit in a pocket). The same for the system's text size, the display
+             size (density) and the bold text: changing them in the middle of a lock (the banca of 01/12/2026: "activity stopped" then "manual off reason=left")
+             rebuilt the Activity and ended the mode; the screen reads the new density and font scale by itself and redraws, nothing is rebuilt. -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="locale|layoutDirection|orientation|screenSize|smallestScreenSize|screenLayout|uiMode"
+            android:configChanges="locale|layoutDirection|orientation|screenSize|smallestScreenSize|screenLayout|uiMode|fontScale|density|fontWeightAdjustment"
             android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

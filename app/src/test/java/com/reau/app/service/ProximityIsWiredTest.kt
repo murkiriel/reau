@@ -105,6 +105,8 @@ class ProximityIsWiredTest {
         val changes = Regex("""android:configChanges="([^"]*)"""").find(activity)!!.groupValues[1].split("|")
         assertTrue(changes.toString(), "uiMode" in changes)
         for (kept in listOf("locale", "layoutDirection", "orientation", "screenSize", "smallestScreenSize", "screenLayout")) assertTrue(kept, kept in changes)
+        // The system's text size, the display size and the bold text rebuilt the activity in the middle of a lock too (01/12/2026: "activity stopped", "manual off reason=left").
+        for (kept in listOf("fontScale", "density", "fontWeightAdjustment")) assertTrue("$kept would rebuild the activity and end the lock mode: $changes", kept in changes)
         // Why nothing is to be redone on the change: the theme is the rider's, drawn from [LocalREauNight], and every REauTheme call passes it.
         val calls = listOf("ui/MainScreen.kt", "ui/ScreenLockScreen.kt", "ui/LockOverHost.kt").map { code(it) }
         for (call in calls) assertTrue("REauTheme(dark = " in call)

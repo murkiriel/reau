@@ -62,6 +62,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The lock screen's "Slide to unlock" no longer ends up under your thumb with a large system font** (**not yet tried on the bike**; the font scale at 2.0 showed "lide to unlock"). The words now sit only in the room to the right of the thumb, centred there, and, when they do not fit, break onto a second line or shrink a step at a time (down to 9 sp).
 - **The shortcuts of the main screen no longer break words in the middle with a large system font** (**not yet tried on the bike**; "configuraç/ões", "Permissõ/es"). When the longest word does not fit in half the width at the phone's text size, the shortcuts go one to a line.
 - **The joystick page's cross no longer cuts the Gemini label** (**not yet tried on the bike**; "Gemini (chave" and "Gemini (con el"). The buttons take up to three lines and the Gemini button has a shorter text of its own in the four languages; the picker and the card keep the full name.
+- **Changing the system's text size, the display size or the bold text no longer ends the lock mode** (**not yet tried on the bike**; "activity stopped", then "manual off reason=left"). The screen is no longer rebuilt by those changes: it keeps the lock and redraws with the new size.
 
 ## [0.4.0]
 
