@@ -136,37 +136,44 @@ class MainLookTest {
         assertEquals(R.string.sub_server_off, MainLook.sub(running(aa = AaLinkState.SERVER_OFF)))
     }
 
-    // The banca's phone: 1080 by 2400 at 400 dpi is 432 dp wide, the column 392 dp, so each tile's words have (392 - 12) / 2 - 70 = 120 dp.
-    private val column = 432f - 2 * MainLook.SCREEN_MARGIN_DP
-
+    // The owner's phone: 1080 by 2400 at 400 dpi is 432 dp wide, the column 392 dp, so each tile's words have (392 - 12) / 2 - 70 = 120 dp (300 px at density 2.5).
     @Test
-    fun `the shortcuts go two to a line at the normal text size on a 432 dp phone`() {
-        assertFalse(MainLook.tilesInOneColumn(column, 1.0f))
+    fun `a tile's words have half the column less the gap and what the tile takes besides them`() {
+        assertEquals(120f, MainLook.twoColumnTextDp(432f - 2 * 20f), 0.001f)
+        assertEquals(80f, MainLook.twoColumnTextDp(312f), 0.001f)
     }
 
     @Test
-    fun `the shortcuts go one to a line when the longest word no longer fits in half the width`() {
-        // 120 dp of room: the 112 dp word fits up to the scale of 120 / 112 and no further.
-        assertFalse("the word fills the room exactly", MainLook.tilesInOneColumn(column, 120f / MainLook.LONGEST_WORD_DP))
-        assertTrue(MainLook.tilesInOneColumn(column, 1.1f))
-        assertTrue("the banca's font scale", MainLook.tilesInOneColumn(column, 2.0f))
-        assertTrue("the owner's 1.5", MainLook.tilesInOneColumn(column, 1.5f))
+    fun `the shortcuts go two to a line when the longest word fits in a tile, as measured on the phone of 01-12`() {
+        // The captures of 01/12 at font scale 1.15: "configurações" took about 229 px of the 300 px a tile has.
+        assertFalse(MainLook.tilesInOneColumn(longestWordPx = 229, textWidthPx = 300))
     }
 
     @Test
-    fun `a narrower phone goes one to a line sooner`() {
-        assertTrue("360 dp wide, text at the normal size", MainLook.tilesInOneColumn(360f - 2 * MainLook.SCREEN_MARGIN_DP, 1.0f))
-        assertFalse("600 dp wide, text a little larger", MainLook.tilesInOneColumn(600f - 2 * MainLook.SCREEN_MARGIN_DP, 1.3f))
-        assertTrue("600 dp wide, the text at 2.0", MainLook.tilesInOneColumn(600f - 2 * MainLook.SCREEN_MARGIN_DP, 2.0f))
+    fun `the shortcuts go one to a line only when the longest word is wider than a tile's room`() {
+        assertFalse("the word fills the room exactly", MainLook.tilesInOneColumn(300, 300))
+        assertTrue("one pixel over", MainLook.tilesInOneColumn(301, 300))
+        assertTrue("font scale 2.0: the word of 458 px", MainLook.tilesInOneColumn(458, 300))
+        assertFalse("no words at all", MainLook.tilesInOneColumn(0, 300))
     }
 
     @Test
-    fun `the main screen's shortcuts ask the rule with the width of the column and the font scale`() {
+    fun `the words are cut at the spaces, with the dot between them kept as a word`() {
+        assertEquals(listOf("Not", "installed", "·", "get", "it"), ShortcutWords.words("Not installed · get it"))
+        assertEquals(listOf("Configurações"), ShortcutWords.words("  Configurações "))
+        assertEquals(emptyList<String>(), ShortcutWords.words(""))
+    }
+
+    @Test
+    fun `the main screen's shortcuts measure the words as the tiles draw them and ask the rule with the width of the column`() {
         val parts = java.io.File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
-        assertTrue(parts.contains("MainLook.tilesInOneColumn(LocalWindowInfo.current.containerSize.width / density.density - 2 * MainLook.SCREEN_MARGIN_DP, density.fontScale)"))
-        assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(parts).count())
-        assertTrue("one to a line, each at the full width", parts.contains("left(Modifier.fillMaxWidth())") && parts.contains("right?.invoke(Modifier.fillMaxWidth())"))
-        val screen = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
-        assertTrue("the column's margin is the rule's", screen.contains("start = 20.dp, end = 20.dp") && MainLook.SCREEN_MARGIN_DP == 20f)
+        val words = java.io.File("src/main/java/com/reau/app/ui/ShortcutWords.kt").readText()
+        val rows = java.io.File("src/main/java/com/reau/app/ui/MainShortcutRows.kt").readText()
+        assertTrue("the column's own width", parts.contains("BoxWithConstraints {") && parts.contains("MainLook.twoColumnTextDp(maxWidth.value) * density.density"))
+        assertTrue("the words measured, not estimated", parts.contains("MainLook.tilesInOneColumn(\n            ShortcutWords.longestPx(titles, subtitles),"))
+        assertTrue("with the tiles' text styles", words.contains("MaterialTheme.typography.titleMedium") && words.contains("MaterialTheme.typography.bodySmall"))
+        assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, style, softWrap = false, maxLines = 1).size.width"))
+        assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(rows).count())
+        assertTrue("one to a line, each at the full width", rows.contains("left(Modifier.fillMaxWidth())") && rows.contains("right?.invoke(Modifier.fillMaxWidth())"))
     }
 }

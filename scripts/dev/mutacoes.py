@@ -8286,15 +8286,25 @@ MUTATIONS += [
 
 # 01/12/2026 (banca, item 3): com a fonte grande ou o cartão estreito os atalhos da tela inicial vão um por linha, sem quebrar palavra no meio.
 MUTATIONS += [
-    ("Atalhos: a regra não conta o tamanho da fonte", MAIN + "ui/MainLook.kt",
-     "return wordsDp < LONGEST_WORD_DP * fontScale", "return wordsDp < LONGEST_WORD_DP", ["MainLookTest"]),
     ("Atalhos: a palavra que enche a sobra exata já manda para uma coluna", MAIN + "ui/MainLook.kt",
-     "return wordsDp < LONGEST_WORD_DP * fontScale", "return wordsDp <= LONGEST_WORD_DP * fontScale", ["MainLookTest"]),
-    ("Atalhos: a regra não conta a largura do cartão (só a fonte)", MAIN + "ui/MainLook.kt",
-     "val wordsDp = (containerDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP", "val wordsDp = 120f", ["MainLookTest"]),
-    ("Atalhos: a tela não pergunta a regra com o tamanho da fonte", MAIN + "ui/MainParts.kt",
-     "- 2 * MainLook.SCREEN_MARGIN_DP, density.fontScale)", "- 2 * MainLook.SCREEN_MARGIN_DP, 1f)", ["MainLookTest"]),
-    ("Atalhos: a fileira ignora a coluna única", MAIN + "ui/MainParts.kt",
+     "longestWordPx > textWidthPx", "longestWordPx >= textWidthPx", ["MainLookTest"]),
+    ("Atalhos: a palavra mais larga que a sobra continua em duas colunas", MAIN + "ui/MainLook.kt",
+     "longestWordPx > textWidthPx", "longestWordPx > textWidthPx * 2", ["MainLookTest"]),
+    ("Atalhos: a sobra de texto do cartão esquece o vão entre os cartões", MAIN + "ui/MainLook.kt",
+     "(columnDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP", "columnDp / 2 - TILE_CHROME_DP", ["MainLookTest"]),
+    ("Atalhos: a sobra de texto do cartão esquece parte do que o cartão toma (ícone e margens)", MAIN + "ui/MainLook.kt",
+     "private const val TILE_CHROME_DP = 70f", "private const val TILE_CHROME_DP = 60f", ["MainLookTest"]),
+    ("Atalhos: a lista de palavras guarda a palavra vazia", MAIN + "ui/ShortcutWords.kt",
+     ".filter { it.isNotEmpty() }", "", ["MainLookTest"]),
+    ("Atalhos: os títulos são medidos com o estilo do subtítulo", MAIN + "ui/ShortcutWords.kt",
+     "val titleStyle = base.merge(MaterialTheme.typography.titleMedium)", "val titleStyle = base.merge(MaterialTheme.typography.bodySmall)", ["MainLookTest"]),
+    ("Atalhos: a palavra é medida quebrada em linhas, não inteira", MAIN + "ui/ShortcutWords.kt",
+     "measurer.measure(it, style, softWrap = false, maxLines = 1)", "measurer.measure(it, style)", ["MainLookTest"]),
+    ("Atalhos: a sobra do cartão é contada em dp contra a palavra em px", MAIN + "ui/MainParts.kt",
+     "MainLook.twoColumnTextDp(maxWidth.value) * density.density", "MainLook.twoColumnTextDp(maxWidth.value)", ["MainLookTest"]),
+    ("Atalhos: os subtítulos não entram na medida da palavra mais longa", MAIN + "ui/MainParts.kt",
+     "ShortcutWords.longestPx(titles, subtitles),", "ShortcutWords.longestPx(titles, emptyList()),", ["MainLookTest"]),
+    ("Atalhos: a fileira ignora a coluna única", MAIN + "ui/MainShortcutRows.kt",
      "        left(Modifier.fillMaxWidth())\n", "        left(Modifier.fillMaxWidth().height(0.dp))\n", ["MainLookTest"]),
 ]
 

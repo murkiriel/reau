@@ -19,25 +19,19 @@ object MainLook {
         BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED, SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
 
-    /** The main screen's side margin, on each side (the scrolling column's padding). */
-    const val SCREEN_MARGIN_DP = 20f
-
     /** What a shortcut's tile takes from its width besides the words: its padding (12 dp on each side), the icon (36 dp) and the gap between them (10 dp); and the gap between two tiles. */
     private const val TILE_CHROME_DP = 70f
     private const val TILE_GAP_DP = 12f
 
-    /** The longest word of a shortcut's title or subtitle ("Configurações", "Configuración", "Permissões"), at the font scale 1.0, in dp. */
-    const val LONGEST_WORD_DP = 112f
+    /** The room a tile's words have when two tiles share a line of [columnDp] (the width of the main screen's column): half the column, less the gap and what the tile takes besides the words. */
+    fun twoColumnTextDp(columnDp: Float): Float = (columnDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP
 
     /**
-     * Whether the shortcuts go one to a line: two to a line gives each tile's words the room of half the [containerDp] (the width of the column), less the gap and what
-     * the tile takes besides the words, and when the longest word does not fit in it at the system's text size ([fontScale]) a word is broken in the middle
-     * ("configuraç/ões", "Permissõ/es", the banca of 01/12/2026, font scale 2.0 on a 1080 by 2400 phone). Alone on a line a tile has the whole width.
+     * Whether the shortcuts go one to a line: when the longest word of their texts, measured at the real size ([longestWordPx], the text style and the system's font
+     * scale in it), is wider than the room a tile's words have with two to a line ([textWidthPx]), it would be broken in the middle ("configuraç/ões", "Permissõ/es",
+     * the banca of 01/12/2026, font scale 2.0 on a 1080 by 2400 phone). A word that fills the room exactly fits. Alone on a line a tile has the whole width.
      */
-    fun tilesInOneColumn(containerDp: Float, fontScale: Float): Boolean {
-        val wordsDp = (containerDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP
-        return wordsDp < LONGEST_WORD_DP * fontScale
-    }
+    fun tilesInOneColumn(longestWordPx: Int, textWidthPx: Int): Boolean = longestWordPx > textWidthPx
 
     fun androidAutoKind(p: Projection): StatusKind = when {
         p.phase == Phase.PREPARING -> StatusKind.CONNECTING
