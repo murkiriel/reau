@@ -76,9 +76,8 @@ Son dos problemas distintos que el piloto ve como "problema de conexión":
    gestor de batería mucho más agresivo que el de Android original. Cierra la app en medio del viaje, con la pantalla apagada. Es la mayor
    causa de las caídas. La solución pasa por ajustes en el propio teléfono, que la app ahora enseña, y por la reanudación automática donde el
    sistema lo permite.
-2. **El tablero se reinicia.** La causa principal es que el tablero use una versión antigua del firmware: la más nueva se recupera del mismo
-   tropiezo. Los teléfonos con procesador MediaTek lo empeoran, porque envían un video más pesado al tablero. Estamos probando un modo de
-   video más liviano para estos casos.
+2. **El tablero se reinicia.** Ocurre después de un tropiezo en el video, y no en todos los recorridos. Los teléfonos con procesador MediaTek lo empeoran, porque envían un video más pesado al tablero. Estamos probando un modo de
+   video más liviano para estos casos; cuando el tablero vuelve, la app se reconecta sola.
 
 Una mala solución sería dejar la pantalla del teléfono encendida todo el tiempo: gasta batería, calienta el teléfono y lo deja desbloqueado
 en el bolsillo.

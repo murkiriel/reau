@@ -6,7 +6,7 @@ package com.reau.app.dash
  * last version seen. The version is not personal, and nothing but it is written (no name, serial or VIN). Pure: [line] is the rule.
  */
 object FirmwareChange {
-    /** The partitions of a `0B02` value as the log writes them, `BB.MM.mm` each ("00.02.07 01.11.63"); null when the value lists none. */
+    /** The partitions of a `0B02` value as the log writes them, `BB.MM.mm` each ("00.02.07 01.08.05"); null when the value lists none. */
     fun versions(hex: String?): String? =
         DashReport.partitions(hex).takeIf { it.isNotEmpty() }
             ?.joinToString(" ") { "%02d.%02d.%02d".format(java.util.Locale.US, it.block, it.major, it.minor) }

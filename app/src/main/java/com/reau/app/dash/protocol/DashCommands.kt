@@ -6,8 +6,8 @@ import java.text.Normalizer
 /**
  * K1G control-plane commands. The packet layouts are interoperability facts, cross-checked
  * against the open-source better-dash reference (Apache-2.0) and against traffic observed
- * on firmware 11.63; some builders are ported from better-dash and say so where they are
- * (see NOTICE for what comes from each project). The layouts here were observed on firmware 11.63 and verified on 13.10
+ * on the dash; some builders are ported from better-dash and say so where they are
+ * (see NOTICE for what comes from each project). The layouts here were measured in the dash's behaviour
  * (connection, video, joystick and cards), as the terms of use say.
  */
 @Suppress("TooManyFunctions") // a flat catalog: one builder per K1G packet

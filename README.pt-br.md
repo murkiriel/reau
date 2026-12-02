@@ -75,9 +75,9 @@ São dois problemas diferentes que aparecem para o piloto como "problema de cone
 1. **O celular fecha o aplicativo.** Xiaomi, Redmi e POCO, e também realme, OPPO e OnePlus, com os seus sistemas personalizados, têm um
    gerenciador de bateria muito mais agressivo que o do Android original. Ele fecha o app no meio da viagem, com a tela apagada. É a maior
    causa das quedas. A solução passa por ajustes no próprio celular, que o app agora ensina, e pela retomada automática onde o sistema permite.
-2. **O painel reinicia.** A causa principal é o painel rodar uma versão antiga do firmware: a mais nova se recupera do mesmo engasgo. Os
+2. **O painel reinicia.** Acontece depois de um engasgo no vídeo, e não em toda viagem. Os
    celulares com processador MediaTek pioram o quadro, porque mandam um vídeo mais pesado para o painel. Estamos testando um modo de vídeo
-   mais leve para esses casos.
+   mais leve para esses casos; quando o painel volta, o app reconecta sozinho.
 
 Uma solução ruim seria deixar a tela do celular ligada o tempo todo: gasta bateria, esquenta e deixa o celular desbloqueado no bolso.
 

@@ -74,8 +74,9 @@ Two different problems show up for the rider as a "connection problem":
    battery manager much more aggressive than stock Android's. It closes the app in the middle of a ride, with the screen off. This is the main
    cause of the drops. The fix is a few settings on the phone itself, which the app now walks you through, and the automatic resume where the
    system allows it.
-2. **The dash restarts.** The main cause is the dash running an older firmware version: the newer one recovers from the same hiccup. Phones
-   with a MediaTek processor make it worse, because they send a heavier video to the dash. We are testing a lighter video mode for these cases.
+2. **The dash restarts.** It happens after a hiccup in the video, and it does not happen on every ride. Phones
+   with a MediaTek processor make it worse, because they send a heavier video to the dash. We are testing a lighter video mode for these cases;
+   when the dash is back, the app reconnects by itself.
 
 A poor fix would be to keep the phone's screen on all the time: it drains the battery, heats the phone and leaves it unlocked in the pocket.
 

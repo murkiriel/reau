@@ -383,7 +383,7 @@ aparecem).
 
 ### Alterado
 - A **documentação** segue a regra do changelog: `README.md` e `TERMS_OF_USE.md` são os textos em inglês e os em português são `README.pt-br.md` e `TERMS_OF_USE.pt-br.md` (este era `TERMOS_DE_USO.md`). O README agora diz que o registro de diagnóstico vem ligado por padrão, que há um APK publicado e como liberar as configurações restritas (Android 13 ou mais novo); diz "a tela do painel" onde dizia "vidro", deixa o endereço do código-fonte do REau para a tela de Créditos e tira o parágrafo sobre o modo experimental do Android Auto 17.3 ou mais antigo; e aponta o changelog. O README passa a dizer que a **Lite é a edição recomendada** (sem serviço de Acessibilidade; o custo é ligar à mão o servidor do Android Auto a cada uso).
-- Os **termos de uso** chamam o recurso do navegador pelo nome que o app usa ("Ligar o servidor de rede", antes "Ver no navegador") e, em inglês, citam o botão "I accept" como ele aparece no app e dizem "is off by default" onde diziam "comes off"; descrevem o projeto como criado por alguém que gosta de moto e é entusiasta de software livre; e passam a dizer que a compatibilidade foi verificada com o firmware 13.10, o que o painel em uso informa (diziam 11.63). A versão dos termos continua 2.
+- Os **termos de uso** chamam o recurso do navegador pelo nome que o app usa ("Ligar o servidor de rede", antes "Ver no navegador") e, em inglês, citam o botão "I accept" como ele aparece no app e dizem "is off by default" onde diziam "comes off"; descrevem o projeto como criado por alguém que gosta de moto e é entusiasta de software livre; e passam a dizer que a compatibilidade foi verificada com um único painel (citava uma versão de firmware). A versão dos termos continua 2.
 - Os **Créditos** e o `NOTICE` agora apontam o open-dash para o projeto de origem (`subtlesayak/open-dash`) e nomeiam o titular, "Subtle Sayak e colaboradores": o fork que eles citavam saiu do ar, e a sequência de saída do painel creditada ali vem de uma versão publicada antes da limpeza que o projeto fez em 21/09/2026.
 
 ### Corrigido
@@ -403,7 +403,7 @@ aparecem).
 - O ícone do **REau Lite** ganha a palavra "Lite" escrita por cima, em branco com borda no cinza do fundo do app, no canto inferior direito, para distinguir do REau na lista de apps (também no ícone temático).
 
 ### Alterado
-- Os **termos de uso** passam à **versão 2** (quem tinha aceitado a 1 aceita de novo): a frase sobre o protocolo do painel diz que ele foi reconstruído por projetos abertos da comunidade e por testes de compatibilidade, verificada com o firmware 11.63.
+- Os **termos de uso** passam à **versão 2** (quem tinha aceitado a 1 aceita de novo): a frase sobre o protocolo do painel diz que ele foi reconstruído por projetos abertos da comunidade e por testes de compatibilidade, verificada com um único painel.
 - O aviso **"O REau e os seus dados"** passa a dizer tudo o que fica no celular: além do registro e das gravações, o nome e a senha do Wi-Fi do painel e o que o painel já informou (cifrados com uma chave guardada pelo Android) e, se você ligar, a posição arredondada e o último clima.
 - O `NOTICE` e a tela de **Créditos** passam a dizer, projeto por projeto, o que veio de cada um (better-dash, NorthStar, recon-dash, open-dash e a linhagem do headunit) e que marcas citadas pertencem aos seus donos.
 - Os textos que falavam da senha de fábrica do painel passam a dizer só "senha padrão do painel", sem o número, e a ajuda do Wi-Fi do painel avisa: havendo mais de um painel por perto, confira o nome e use **Esquecer**.
