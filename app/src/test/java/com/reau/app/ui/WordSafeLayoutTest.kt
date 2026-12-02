@@ -136,6 +136,7 @@ class WordSafeLayoutTest {
             tabs.contains("words(o.sub.orEmpty()).all { wide(it, subStyle.scaledBy(f)) <= room }"))
         assertTrue("one size for all the tabs: the label and its line", tabs.contains("subStyle.scaledBy(f)") && tabs.contains("labelStyle.scaledBy(f)"))
         assertTrue(tabs.contains("TabFit.textRoomDp(maxWidth.value, options.size)"))
+        assertTrue("the room in pixels is rounded DOWN, as the test's own are: a word that fits by half a pixel would break", tabs.contains("TabFit.textRoomDp(maxWidth.value, options.size).dp.toPx().toInt()") && !tabs.contains("options.size).dp.roundToPx()"))
     }
 
     @Test

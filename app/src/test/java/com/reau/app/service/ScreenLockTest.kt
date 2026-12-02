@@ -264,6 +264,47 @@ class ScreenLockTest {
     }
 
     @Test
+    fun `the host takes the lock screen in when the activity is resumed and armed over the phone's lock screen with no mode over it`() {
+        assertTrue(ScreenLock.needsGuard(resumed = true, armed = true, keyguardLocked = true, overTheLock = false))
+        assertFalse("the mode is already over it", ScreenLock.needsGuard(resumed = true, armed = true, keyguardLocked = true, overTheLock = true))
+        assertFalse("not resumed: the next resume decides", ScreenLock.needsGuard(resumed = false, armed = true, keyguardLocked = true, overTheLock = false))
+        assertFalse("not armed: the activity is not shown over the lock screen", ScreenLock.needsGuard(resumed = true, armed = false, keyguardLocked = true, overTheLock = false))
+        assertFalse("unlocked: nothing is over", ScreenLock.needsGuard(resumed = true, armed = true, keyguardLocked = false, overTheLock = false))
+    }
+
+    @Test
+    fun `whatever fails over the phone's lock screen closes the activity, and a failure of the closing never goes on`() {
+        val reported = mutableListOf<String>()
+        var closed = 0
+        ScreenLock.failClosed(close = { closed++ }, report = { reported += it.message.orEmpty() }) { }
+        assertEquals("nothing failed: nothing closed", 0, closed)
+        ScreenLock.failClosed(close = { closed++ }, report = { reported += it.message.orEmpty() }) { error("enter") }
+        assertEquals("a failure hides the activity from the lock screen", 1, closed)
+        assertEquals(listOf("enter"), reported)
+        reported.clear()
+        ScreenLock.failClosed(close = { error("close") }, report = { reported += it.message.orEmpty() }) { throw IllegalStateException("flag") }
+        assertEquals("both failures are reported, none escapes", listOf("flag", "close"), reported)
+        ScreenLock.failClosed(close = { closed++ }, report = { error("report") }) { error("enter") }
+        assertEquals("a report that fails does not keep it from closing", 2, closed)
+    }
+
+    @Test
+    fun `the mode goes in again over the lock screen at most a few times in a short while`() {
+        val brake = ScreenLock.ReentryBrake(limit = 3, windowMs = 10_000L)
+        assertTrue(brake.allows(1_000L))
+        assertTrue(brake.allows(2_000L))
+        assertTrue(brake.allows(3_000L))
+        assertFalse("the fourth in 10 s is cut", brake.allows(4_000L))
+        assertFalse("a no is not a count and does not move the window", brake.allows(10_900L))
+        assertTrue("the first left the window", brake.allows(11_000L))
+        assertFalse(brake.allows(11_500L))
+        val calm = ScreenLock.ReentryBrake()
+        for (i in 0 until 20) assertTrue("one every 10 s is never cut", calm.allows(i * ScreenLock.REENTRY_WINDOW_MS))
+        val loop = ScreenLock.ReentryBrake()
+        assertEquals("the default lets the limit through and then cuts", ScreenLock.REENTRY_LIMIT, (0 until 100).count { loop.allows(it * 10L) })
+    }
+
+    @Test
     fun `the thumb asks the phone's lock screen too only in a mode that went in over it and has the host that asks`() {
         assertTrue(ScreenLock.swipeAsksThePhone(overTheLock = true, hasHost = true))
         assertFalse("the button's and the idle count's mode leaves by the swipe alone", ScreenLock.swipeAsksThePhone(overTheLock = false, hasHost = true))

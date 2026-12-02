@@ -9,8 +9,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 
-/** The texts of one line of the Clima screen's hours or days, as [ForecastLayout.Widths] will measure them; [pill] and [second] null: none. */
-internal class ForecastTexts(val label: String, val pill: String?, val chance: String, val first: String, val second: String?)
+/**
+ * The texts of one line of the Clima screen's hours or days, as [ForecastLayout.Widths] will measure them; [pill] and [second] null: none. A data class on purpose: the lines are
+ * rebuilt at each recomposition, and the `remember` of [forecastTwoLines] only hits (no measuring again of ~5 texts per line) when equal lines are equal.
+ */
+internal data class ForecastTexts(val label: String, val pill: String?, val chance: String, val first: String, val second: String?)
 
 /**
  * Whether the lines of a group are drawn on two lines each ([ForecastLayout.twoLines]), by the measure of their texts at the styles the lines use and the

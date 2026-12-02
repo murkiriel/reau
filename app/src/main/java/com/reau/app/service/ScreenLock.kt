@@ -56,6 +56,44 @@ internal object ScreenLock {
         else -> AfterExit.ENTER_AGAIN
     }
 
+    /**
+     * Whether the host has to take REau's lock screen in now (0.4.1, defence in depth): the activity is resumed, armed (so showWhenLocked is on) and the phone's lock screen is up, with
+     * no mode over it ([overTheLock]). [afterExit] only guards the mode that began over the lock screen; a button or idle mode, or no mode at all, would leave the main screen over the
+     * lock screen with no PIN if the keyguard came up with no pause and resume of the activity. Asked when the window gets the focus and when the display lights.
+     */
+    fun needsGuard(resumed: Boolean, armed: Boolean, keyguardLocked: Boolean, overTheLock: Boolean): Boolean =
+        resumed && overTheLockScreen(armed, keyguardLocked) && !overTheLock
+
+    /**
+     * Runs [action] (the host's work over the phone's lock screen) failing CLOSED: whatever it throws is passed to [report], and [close] (the activity no longer shown over the lock screen)
+     * runs, so a failure half way never leaves showWhenLocked on with no mode in front of it. A failure of [close] is reported too, and never goes on.
+     */
+    fun failClosed(close: () -> Unit, report: (Throwable) -> Unit, action: () -> Unit) {
+        runCatching(action).onFailure {
+            runCatching { report(it) }
+            runCatching(close).onFailure { closeFailure -> runCatching { report(closeFailure) } }
+        }
+    }
+
+    /**
+     * The brake of the mode going in again over the lock screen ([AfterExit.ENTER_AGAIN]): at most [limit] times in [windowMs] (by default [REENTRY_LIMIT] in [REENTRY_WINDOW_MS]); past
+     * that, [allows] says no, and the host hides the activity from the lock screen instead of going round again and again.
+     */
+    class ReentryBrake(private val limit: Int = REENTRY_LIMIT, private val windowMs: Long = REENTRY_WINDOW_MS) {
+        private val times = ArrayDeque<Long>()
+
+        /** Whether the mode may go in again at [nowMs] (the clock of [android.os.SystemClock.elapsedRealtime]); a yes is counted. */
+        fun allows(nowMs: Long): Boolean {
+            while (times.isNotEmpty() && nowMs - times.first() >= windowMs) times.removeFirst()
+            if (times.size >= limit) return false
+            times.addLast(nowMs)
+            return true
+        }
+    }
+
+    const val REENTRY_LIMIT = 4
+    const val REENTRY_WINDOW_MS = 10_000L
+
     /** The line when the mode begins, and how. */
     fun onLine(entry: Entry) = "manual on reason=${entry.logName}"
 

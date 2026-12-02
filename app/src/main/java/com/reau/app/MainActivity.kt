@@ -683,6 +683,7 @@ class MainActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         lockMode.focusChanged(hasFocus)
+        lockOver.focusChanged(hasFocus)
     }
 
     // Any touch of the rider on the window restarts the idle count.

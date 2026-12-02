@@ -15,6 +15,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
@@ -71,6 +72,13 @@ internal class ScreenLockMode(
      * shows the rider's pause ([keepPause]) and the thumb has to pass the phone's lock screen too ([swiped]). The screen reads it.
      */
     var overTheLock by mutableStateOf(false)
+        private set
+
+    /**
+     * Counts the times the mode went in ([enter]). The screen is drawn under this key, so each entry begins its screen from nothing: an exit and an enter in the same turn of the main thread
+     * (the mode going in again over the phone's lock screen, [LockOverHost.exited]) never leave the old composition, with its old brightness rule and its faded or black look, in place of the new one.
+     */
+    var entries by androidx.compose.runtime.mutableIntStateOf(0)
         private set
 
     /** Counts the unlocks that Android's own prompt turned down (the PIN prompt cancelled): the thumb goes back to its start at each. The screen reads it. */
@@ -213,7 +221,7 @@ internal class ScreenLockMode(
     /** From the activity's onPostCreate (after its setContent): the layer of the screen goes on top of the others, and the projection stopping ends the mode. */
     fun attach() {
         activity.addContentView(
-            ComposeView(activity).apply { setContent { if (active) ScreenLockScreen(this@ScreenLockMode) } },
+            ComposeView(activity).apply { setContent { if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) } } },
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT),
         )
         activity.lifecycleScope.launch {
@@ -248,6 +256,7 @@ internal class ScreenLockMode(
         if (active || !ScreenLock.available(ProjectionService.projection.value.phase != Phase.STOPPED)) return
         state.enter(SystemClock.elapsedRealtime(), entry)?.let(::log)
         overTheLock = entry == ScreenLock.Entry.KEEP
+        entries++
         dimTrack = ScreenLockLog.DimTrack()
         counters = ScreenLockLog.Counters(SystemClock.elapsedRealtime(), ScreenWatch.wakes, ScreenWatch.keyguardLocks)
         lights.reset()
@@ -405,7 +414,11 @@ internal class ScreenLockMode(
         runCatching { ScreenWatch.end(ScreenWatch.SOURCE_LOCK) }.onFailure { log(LockLog.warnLine("state lines stop", it)) }
         onChange?.invoke()
         // Last: a mode that ended over the phone's lock screen with the phone still locked never leaves the main screen of the activity there ([LockOverHost.exited]).
-        runCatching { overLock?.exited(reason, wasOverTheLock, front()) }.onFailure { log(LockLog.warnLine("lock screen after the exit", it)) }
+        // The host fails closed itself; if even that escapes, the activity is hidden from the lock screen here.
+        runCatching { overLock?.exited(reason, wasOverTheLock, front()) }.onFailure {
+            log(LockLog.warnLine("lock screen after the exit", it))
+            runCatching { overLock?.hide() }.onFailure { hideFailure -> log(LockLog.warnLine("hide from the lock screen", hideFailure)) }
+        }
     }
 
     /**

@@ -93,7 +93,7 @@ class ScreenKeepIsWiredTest {
         assertTrue(apply, "activity.setShowWhenLocked(armed)" in apply && "activity.setTurnScreenOn(armed)" in apply)
         assertTrue(apply, "log(ScreenKeepPolicy.ARMED_LINE)" in apply)
         assertTrue("it follows the arming for as long as the activity lives", "ScreenKeepFront.armed.collect { apply(it) }" in over)
-        val resumed = over.substringAfter("fun resumed()").substringBefore("fun paused()")
+        val resumed = over.substringAfter("fun resumed()").substringBefore("The mode ended (")
         assertTrue(resumed, "ScreenKeepFront.resumed = true" in resumed && "if (!ScreenLock.overTheLockScreen(ScreenKeepFront.armed.value, locked())) return" in resumed)
         assertTrue("the lock mode's own screen goes in, by the entry of the screen-keep", "mode?.enter(ScreenLock.Entry.KEEP)" in resumed)
         assertTrue(resumed, "ScreenKeepPolicy.SHOWN_LINE" in resumed && "mode?.overTheLock == true" in resumed)
@@ -159,8 +159,41 @@ class ScreenKeepIsWiredTest {
         val exited = over.substringAfter("fun exited(").substringBefore("fun paused()")
         assertTrue(exited, "ScreenLock.afterExit(reason, wasOverTheLock, ScreenKeepFront.armed.value, locked(), front)" in exited)
         assertTrue("the screen went off: the mode goes in again, as the screen-keep's entry", "log(ScreenKeepPolicy.AGAIN_LINE)" in exited && "mode?.enter(ScreenLock.Entry.KEEP)" in exited)
-        assertTrue("the projection ended: the activity leaves the lock screen", "log(ScreenKeepPolicy.HIDDEN_LINE)" in exited && "activity.setShowWhenLocked(false)" in exited)
+        assertTrue("the projection ended: the activity leaves the lock screen", "log(ScreenKeepPolicy.HIDDEN_LINE)\n                    hide()" in exited && "activity.setShowWhenLocked(false)" in over.substringAfter("fun hide()").substringBefore("}"))
         assertTrue("back in front the lock screen's own is the arming's", "activity.setShowWhenLocked(ScreenKeepFront.armed.value)" in over.substringAfter("fun resumed()").substringBefore("fun exited("))
+    }
+
+    @Test
+    fun `a failure after the mode's exit, a loop of re-entries and a keyguard that came up on its own all leave the activity hidden from the lock screen, never showing`() {
+        val over = source("ui/LockOverHost.kt")
+        val mode = source("ui/ScreenLockMode.kt")
+        // A: fails closed.
+        val exited = over.substringAfter("fun exited(").substringBefore("/** The activity is no longer shown")
+        assertTrue(exited, "ScreenLock.failClosed(close = ::hide, report = { log(LockLog.warnLine(\"lock screen after the exit\", it)) }) {" in exited)
+        assertTrue(over, "fun hide() {\n        activity.setShowWhenLocked(false)" in over)
+        val exit = mode.substringAfter("fun exit(reason: ScreenLock.Exit) {").substringBefore("The thumb went past the end")
+        assertTrue("even if the host's own catch is escaped, the mode hides the activity", "overLock?.hide()" in exit.substringAfter("overLock?.exited("))
+        // D: the brake.
+        assertTrue("the re-entry is counted before the mode goes in again", "if (again.allows(SystemClock.elapsedRealtime())) {" in exited && "private val again = ScreenLock.ReentryBrake()" in over)
+        assertTrue("past the limit it is logged and the activity hidden", "log(ScreenKeepPolicy.BRAKE_LINE)" in exited.substringAfter("} else {").substringBefore("ScreenLock.AfterExit.HIDE") && "hide()" in exited.substringAfter("} else {").substringBefore("ScreenLock.AfterExit.HIDE"))
+        // C: the guard, asked when the window gets the focus and when the display lights.
+        val guard = over.substringAfter("fun guard(why: String) {").substringBefore("/** The window of the activity got or lost")
+        assertTrue(guard, "ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.overTheLock)" in guard)
+        assertTrue(guard, "lockMode.enter(ScreenLock.Entry.KEEP)" in guard && "if (!lockMode.overTheLock) hide()" in guard && "ScreenLock.failClosed(close = ::hide" in guard)
+        assertTrue("the host's listener is registered", "manager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in over.substringAfter("private fun watchTheDisplay()"))
+        assertTrue("the focus", "if (hasFocus) guard(ScreenKeepPolicy.GUARD_FOCUS)" in over)
+        assertTrue("the display lighting, as the host's own listener hears it for as long as the activity lives", "if (!change.off) guard(ScreenKeepPolicy.GUARD_DISPLAY)" in over && "watchTheDisplay()" in over.substringAfter("fun attach(").substringBefore("private fun apply") &&
+            "unregisterDisplayListener" in over.substringAfter("override fun onDestroy"))
+        assertTrue("the activity passes the focus to the host", "lockOver.focusChanged(hasFocus)" in source("MainActivity.kt").substringAfter("override fun onWindowFocusChanged"))
+    }
+
+    @Test
+    fun `each entry of the mode draws its screen from nothing, whatever the turn of the main thread it went out and in`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        assertTrue("the screen is keyed by the entries' count", "if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) }" in mode)
+        val enter = mode.substringAfter("fun enter(entry: ScreenLock.Entry = ScreenLock.Entry.BUTTON) {").substringBefore("/** REau is in front again")
+        assertTrue("counted at the entry, with the mode on, before the screen is shown", enter.indexOf("entries++") in 0 until enter.indexOf("active = true"))
+        assertTrue("the guard of an entry that does not happen comes first", enter.indexOf("if (active ||") < enter.indexOf("entries++"))
     }
 
     @Test

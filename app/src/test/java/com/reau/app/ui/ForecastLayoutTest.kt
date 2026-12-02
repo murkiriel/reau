@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -131,6 +132,16 @@ class ForecastLayoutTest {
             ForecastLayout.SECOND_GAP * density + maxOf(ForecastLayout.TEMP_MIN * density, w.secondPx.toFloat())
         assertTrue("the pill, the icon and the chance need $pillIconChance of $room", pillIconChance <= room)
         assertTrue("the temperatures need $temperatures of $room", temperatures <= room)
+    }
+
+    @Test
+    fun `two lines with the same texts are equal, so the measure of a group is remembered between recompositions`() {
+        fun line() = ForecastTexts("14h", "2,4 mm", "60%", "21°", "15°")
+        assertEquals(line(), line())
+        assertEquals(line().hashCode(), line().hashCode())
+        assertEquals(listOf(line(), line()), listOf(line(), line()))
+        assertNotEquals(line(), ForecastTexts("14h", "2,4 mm", "60%", "22°", "15°"))
+        assertNotEquals(line(), ForecastTexts("14h", "2,4 mm", "60%", "21°", null))
     }
 
     @Test

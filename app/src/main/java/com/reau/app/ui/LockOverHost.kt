@@ -5,6 +5,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.view.Display
 import androidx.activity.ComponentActivity
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
@@ -26,8 +31,11 @@ import kotlinx.coroutines.launch
  * thumb asks for, [unlock]), the unlock by another way and the rider's pause. If the rider was in another app when the phone locked, this activity is not in front and nothing
  * shows (the service's log says `lockui not-front`). The lines are under the screen-keep's tag (`[screen-keep]`), the mode's own under `[lock]`. Every call is on the main thread.
  */
+@Suppress("TooManyFunctions") // one small function per case (the guard added three); splitting them would only scatter the same thing
 internal class LockOverHost(private val activity: ComponentActivity) {
     private var mode: ScreenLockMode? = null
+    private val again = ScreenLock.ReentryBrake()
+    private var displayListener: DisplayManager.DisplayListener? = null
 
     private val unlocked = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -46,9 +54,13 @@ internal class LockOverHost(private val activity: ComponentActivity) {
         activity.lifecycleScope.launch { ScreenKeepFront.armed.collect { apply(it) } }
         runCatching { ContextCompat.registerReceiver(activity, unlocked, IntentFilter(Intent.ACTION_USER_PRESENT), ContextCompat.RECEIVER_NOT_EXPORTED) }
             .onFailure { log(LockLog.warnLine("listening to the unlock", it)) }
+        watchTheDisplay()
         activity.lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onDestroy(owner: LifecycleOwner) {
                 runCatching { activity.unregisterReceiver(unlocked) }.onFailure { log(LockLog.warnLine("stop listening to the unlock", it)) }
+                runCatching { displayListener?.let { activity.getSystemService(DisplayManager::class.java)?.unregisterDisplayListener(it) } }
+                    .onFailure { log(LockLog.warnLine("stop listening to the display", it)) }
+                displayListener = null
                 ScreenKeepFront.resumed = false
             }
         })
@@ -76,17 +88,68 @@ internal class LockOverHost(private val activity: ComponentActivity) {
      * again (the screen went off), or the activity is hidden from the lock screen until its next resume (the projection ended). Called by the mode after it is out.
      */
     fun exited(reason: ScreenLock.Exit, wasOverTheLock: Boolean, front: Boolean) {
-        when (ScreenLock.afterExit(reason, wasOverTheLock, ScreenKeepFront.armed.value, locked(), front)) {
-            ScreenLock.AfterExit.NOTHING -> Unit
-            ScreenLock.AfterExit.ENTER_AGAIN -> {
-                log(ScreenKeepPolicy.AGAIN_LINE)
-                mode?.enter(ScreenLock.Entry.KEEP)
-            }
-            ScreenLock.AfterExit.HIDE -> {
-                log(ScreenKeepPolicy.HIDDEN_LINE)
-                activity.setShowWhenLocked(false)
+        // Fails closed: whatever throws here (the mode going in again, the window's flag) the activity is no longer shown over the lock screen.
+        ScreenLock.failClosed(close = ::hide, report = { log(LockLog.warnLine("lock screen after the exit", it)) }) {
+            when (ScreenLock.afterExit(reason, wasOverTheLock, ScreenKeepFront.armed.value, locked(), front)) {
+                ScreenLock.AfterExit.NOTHING -> Unit
+                ScreenLock.AfterExit.ENTER_AGAIN -> {
+                    if (again.allows(SystemClock.elapsedRealtime())) {
+                        log(ScreenKeepPolicy.AGAIN_LINE)
+                        mode?.enter(ScreenLock.Entry.KEEP)
+                    } else {
+                        // Round and round (the screen going off the moment the mode goes in): the loop is cut and the main screen is not left over the lock screen.
+                        log(ScreenKeepPolicy.BRAKE_LINE)
+                        hide()
+                    }
+                }
+                ScreenLock.AfterExit.HIDE -> {
+                    log(ScreenKeepPolicy.HIDDEN_LINE)
+                    hide()
+                }
             }
         }
+    }
+
+    /** The activity is no longer shown over the phone's lock screen (until its next resume, or the next arming). Also what [exited] and [guard] do when something fails. */
+    fun hide() {
+        activity.setShowWhenLocked(false)
+    }
+
+    /**
+     * The window got the focus or the display lit ([why]): if the activity is resumed and armed with the phone locked and no mode over it ([ScreenLock.needsGuard]; the keyguard came up
+     * with no pause and resume of the activity), REau's lock screen goes in ([ScreenLock.Entry.KEEP]); if it cannot (a mode already on by the button, the projection over), or fails, the
+     * activity is hidden from the lock screen.
+     */
+    fun guard(why: String) {
+        val lockMode = mode ?: return
+        if (!ScreenLock.needsGuard(ScreenKeepFront.resumed, ScreenKeepFront.armed.value, locked(), lockMode.overTheLock)) return
+        log(ScreenKeepPolicy.guardLine(why))
+        ScreenLock.failClosed(close = ::hide, report = { log(LockLog.warnLine("lock screen guard", it)) }) {
+            lockMode.enter(ScreenLock.Entry.KEEP)
+            if (!lockMode.overTheLock) hide()
+        }
+    }
+
+    /** The window of the activity got or lost the focus ([MainActivity.onWindowFocusChanged]): getting it is a moment to look at the phone's lock screen ([guard]). */
+    fun focusChanged(hasFocus: Boolean) {
+        if (hasFocus) guard(ScreenKeepPolicy.GUARD_FOCUS)
+    }
+
+    /** The default display's change to on is the other moment to look ([guard]); the host hears it for as long as the activity lives, the mode's own listener only while it is on. */
+    private fun watchTheDisplay() {
+        val manager = activity.getSystemService(DisplayManager::class.java) ?: return log(LockLog.unavailableLine("display manager"))
+        val watch = ScreenLock.DisplayWatch(manager.getDisplay(Display.DEFAULT_DISPLAY)?.state ?: ScreenLock.DISPLAY_ON)
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId != Display.DEFAULT_DISPLAY) return
+                val change = manager.getDisplay(displayId)?.state?.let(watch::offer) ?: return
+                if (!change.off) guard(ScreenKeepPolicy.GUARD_DISPLAY)
+            }
+        }
+        displayListener = listener
+        runCatching { manager.registerDisplayListener(listener, Handler(Looper.getMainLooper())) }.onFailure { log(LockLog.warnLine("display listener", it)) }
     }
 
     fun paused() {

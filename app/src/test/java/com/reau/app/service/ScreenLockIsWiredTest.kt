@@ -100,7 +100,7 @@ class ScreenLockIsWiredTest {
         for (text in listOf("R.string.lock_projecting", "R.string.lock_stop_first", "R.string.lock_slide", "R.string.lock_card_panel", "R.string.lock_card_projection", "R.string.lock_card_battery")) {
             assertTrue(text, text in screen)
         }
-        assertTrue("the layer is on top of the screens, drawn only while the mode is on", "if (active) ScreenLockScreen(this@ScreenLockMode)" in mode && "activity.addContentView(" in mode)
+        assertTrue("the layer is on top of the screens, drawn only while the mode is on", "if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) }" in mode && "activity.addContentView(" in mode)
     }
 
     @Test

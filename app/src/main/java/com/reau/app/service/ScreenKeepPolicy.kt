@@ -145,6 +145,14 @@ internal object ScreenKeepPolicy {
     /** The mode ended over the lock screen with the projection (the arming ends with it): the activity is no longer shown over the lock screen until it is resumed. */
     const val HIDDEN_LINE = "lockui hidden"
 
+    /** The mode went in again too many times in a short while: the activity is no longer shown over the lock screen until it is resumed ([com.reau.app.service.ScreenLock.ReentryBrake]). */
+    const val BRAKE_LINE = "lockui brake"
+
+    /** The activity was in front over the lock screen with no mode over it ([ScreenLock.needsGuard]): the window got the focus, or the display lit ([why]). */
+    fun guardLine(why: String) = "lockui guard ($why)"
+    const val GUARD_FOCUS = "focus"
+    const val GUARD_DISPLAY = "display"
+
     /** The app's activity was resumed over the lock screen and showed its screen of the function. */
     const val SHOWN_LINE = "lockui shown"
 

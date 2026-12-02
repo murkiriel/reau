@@ -147,7 +147,7 @@ fun TabRail(options: List<TabOption>, selected: Int, onSelect: (Int) -> Unit) {
     val labelStyle = LocalTextStyle.current.merge(MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
     val subStyle = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
     BoxWithConstraints {
-        val room = with(density) { TabFit.textRoomDp(maxWidth.value, options.size).dp.roundToPx() }
+        val room = with(density) { TabFit.textRoomDp(maxWidth.value, options.size).dp.toPx().toInt() }
         val factor = remember(options, room, density, labelStyle, subStyle) {
             fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
             fun wide(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
