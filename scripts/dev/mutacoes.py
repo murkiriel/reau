@@ -8480,27 +8480,6 @@ MUTATIONS += [
      ") { mode.swiped() }", ") { mode.exit(ScreenLock.Exit.SWIPE) }", ["ScreenKeepIsWiredTest", "ScreenLockIsWiredTest", "ProximityIsWiredTest"]),
     ("0.4.1/Tela única: o texto da pausa em português perde o sentido da viagem", "app/src/main/res/values-pt/strings.xml",
      ">Apagar a tela nesta viagem<", ">Apagar a tela<", ["ScreenKeepSettingTest"]),
-]
-
-
-def command_for(classes):
-    """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
-    in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
-    into them by itself); all the files of one mutation have to be in the same folder."""
-    if all(c.endswith(".py") for c in classes):
-        folders = {str(Path(c).parent) for c in classes}
-        if len(folders) != 1:
-            raise ValueError(f"the test files of one mutation have to be in one folder: {sorted(classes)}")
-        folder = folders.pop()
-        base = "scripts" if folder == "." else f"scripts/{folder}"
-        return [sys.executable, "-B", "-m", "unittest", "discover", "-s", base, "-t", base, *sum((["-p", Path(c).name] for c in classes), [])]
-    return [sys.executable, str(HERE / "run_unit.py"), *classes]
-
-
-def fatia(items, index, total):
-    """The [index]-th (1-based) of [total] slices of [items]: every other one from the index-th, so each slice mixes the files."""
-    return [m for n, m in enumerate(items) if n % total == index - 1]
-
     ("0.4.1/Dica de rede: a versão de release também usa a dica", MAIN + "dash/WifiHint.kt",
      '        !debugBuild -> off("release")\n', '', ['WifiHintTest']),
     ("0.4.1/Dica de rede: o interruptor desligado não desliga a dica", MAIN + "dash/WifiHint.kt",
@@ -8553,6 +8532,27 @@ def fatia(items, index, total):
      '        sightedRefiles = 0\n        hintRefused = false\n', '        sightedRefiles = 0\n', ['WifiHintIsWiredTest']),
     ("0.4.1/Dica de rede: o painel visto na lista não é lembrado para a dica", MAIN + "dash/DashScan.kt",
      '        WifiHint.noteSighting(seen, ssid, prefix)\n', '', ['WifiHintIsWiredTest']),
+]
+
+
+def command_for(classes):
+    """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
+    in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
+    into them by itself); all the files of one mutation have to be in the same folder."""
+    if all(c.endswith(".py") for c in classes):
+        folders = {str(Path(c).parent) for c in classes}
+        if len(folders) != 1:
+            raise ValueError(f"the test files of one mutation have to be in one folder: {sorted(classes)}")
+        folder = folders.pop()
+        base = "scripts" if folder == "." else f"scripts/{folder}"
+        return [sys.executable, "-B", "-m", "unittest", "discover", "-s", base, "-t", base, *sum((["-p", Path(c).name] for c in classes), [])]
+    return [sys.executable, str(HERE / "run_unit.py"), *classes]
+
+
+def fatia(items, index, total):
+    """The [index]-th (1-based) of [total] slices of [items]: every other one from the index-th, so each slice mixes the files."""
+    return [m for n, m in enumerate(items) if n % total == index - 1]
+
 
 def parse(argv):
     """(slice or None, only list, filters) from the command line."""
