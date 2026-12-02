@@ -7964,7 +7964,7 @@ MUTATIONS += [
     ("0.4.1/TB20 Textos da opção: o selo Reconectando diz Projetando em português", "app/src/main/res/values-pt/strings.xml",
      '<string name="lock_reconnecting">Reconectando ao painel</string>', '<string name="lock_reconnecting">Projetando no painel</string>', ["ScreenKeepSettingTest"]),
     ("0.4.1/TB21 Textos da opção: o texto curto em hindi perde o objetivo", "app/src/main/res/values-hi/strings.xml",
-     "कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन गिर जाता है। यह मोड", "यह मोड", ["ScreenKeepSettingTest"]),
+     "कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन टूट जाता है। यह मोड", "यह मोड", ["ScreenKeepSettingTest"]),
 ]
 
 

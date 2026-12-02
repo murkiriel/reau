@@ -69,7 +69,7 @@ class ScreenKeepSettingTest {
         assertTrue(string("values", "lock_mode_info").startsWith("Some phone brands close REau when the screen goes off, and the projection drops"))
         assertTrue(string("values-pt", "lock_mode_info").startsWith("Algumas marcas de celular fecham o REau quando a tela apaga, e a projeção cai"))
         assertTrue(string("values-es", "lock_mode_info").startsWith("Algunas marcas de teléfono cierran REau cuando la pantalla se apaga, y la proyección se cae"))
-        assertTrue(string("values-hi", "lock_mode_info").startsWith("कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन गिर जाता है"))
+        assertTrue(string("values-hi", "lock_mode_info").startsWith("कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन टूट जाता है"))
     }
 
     @Test
@@ -121,7 +121,7 @@ class ScreenKeepSettingTest {
             "Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria",
             string("values-pt", "lock_mode_sub"),
         )
-        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन गिर जाता है")) {
+        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन टूट जाता है")) {
             assertTrue("$folder says the aim in the short line", aim in string(folder, "lock_mode_sub"))
         }
     }
