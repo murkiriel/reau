@@ -187,7 +187,7 @@ O que fica com o mantenedor, já que o script não publica nem faz push:
 O protocolo do Android Auto e o do painel (`aa/` e `dash/protocol/`), o aperto de mão com o painel e o caminho do vídeo (o
 codificador, o compositor, o ritmo dos quadros) só se provam num painel de verdade. Os testes de unidade não substituem
 isso: não mude essas partes sem poder dizer o que você experimentou no painel, com qual firmware. Foi testado
-no firmware 13.10; em outro firmware nada é garantido.
+num único painel; em outro painel ou firmware nada é garantido.
 
 ## Dados pessoais
 

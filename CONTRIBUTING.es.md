@@ -187,8 +187,8 @@ Lo que queda con el mantenedor, ya que el script no publica ni hace push:
 
 El protocolo de Android Auto y el protocolo del tablero (`aa/` y `dash/protocol/`), el handshake con el tablero y la ruta del video (el
 codificador, el compositor, el ritmo de envío) solo se comprueban en un tablero real. Las pruebas unitarias no lo reemplazan: no
-los cambies a menos que puedas decir qué probaste en el tablero, con su firmware. Se probó en el firmware 13.10;
-en otro firmware no hay ninguna garantía.
+los cambies a menos que puedas decir qué probaste en el tablero, con su firmware. Se probó en un solo tablero;
+en otro tablero o firmware no hay ninguna garantía.
 
 ## Datos personales
 
