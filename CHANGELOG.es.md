@@ -65,6 +65,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **Cambiar el tamaño del texto, el tamaño de la pantalla o la negrita del sistema ya no termina el modo de bloqueo** (**aún no probado en la moto**; "activity stopped" y luego "manual off reason=left"). La pantalla ya no se reconstruye con esos cambios: mantiene el bloqueo y se redibuja con el tamaño nuevo.
 - **El aviso "el sistema del teléfono cerró REau durante el viaje, mientras proyectaba" ya no aparece cuando no había proyección** (el viaje del 01/12 por la noche: un force stop con REau abierto y parado, en "Parado", se contó como muerte durante la proyección, porque una app al frente tiene la misma importancia que un servicio en primer plano). REau ahora pregunta si la proyección estaba encendida: primero por el resumen que el proceso dejó al sistema y, como un proceso que nunca proyectó no lo tiene, por la marca de la proyección guardada en el teléfono.
 - **El registro del viaje ahora dice el código HTTP cuando el servicio del clima rechaza una petición** ("the request failed: HTTP 429", "HTTP 503"), nunca la dirección, que lleva el lugar.
+- **La línea de estado de la pantalla Clima suena natural en español e inglés:** "Actualizado el 1/12, 21:57" y "Updated on 12/1, 21:57" (decía "a las" y "at" antes de una fecha).
 
 ## [0.4.0]
 

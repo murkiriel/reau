@@ -816,7 +816,7 @@
     <string name="weather_state_no_network">Sin internet en el teléfono en este momento; se usa el último clima hasta por 3 horas</string>
     <string name="weather_state_failed">El servicio del clima no respondió; se usa el último clima hasta por 3 horas</string>
     <string name="weather_state_waiting">Obteniendo el clima…</string>
-    <string name="weather_state_ok">Actualizado a las %1$s</string>
+    <string name="weather_state_ok">Actualizado el %1$s</string>
     <string name="weather_sent_title">Enviado al tablero</string>
     <string name="weather_sent">%1$s, ícono: %2$s</string>
     <string name="weather_sent_none">Nada: sin temperatura y sin ícono en el tablero</string>

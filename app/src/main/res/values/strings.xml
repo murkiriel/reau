@@ -826,7 +826,7 @@
     <string name="weather_state_no_network">No internet on the phone right now; the last weather is used for up to 3 hours</string>
     <string name="weather_state_failed">The weather service didn’t respond; the last weather is used for up to 3 hours</string>
     <string name="weather_state_waiting">Getting the weather…</string>
-    <string name="weather_state_ok">Updated at %1$s</string>
+    <string name="weather_state_ok">Updated on %1$s</string>
     <string name="weather_sent_title">Sent to the dash</string>
     <string name="weather_sent">%1$s, icon: %2$s</string>
     <string name="weather_sent_none">Nothing: no temperature and no icon on the dash</string>

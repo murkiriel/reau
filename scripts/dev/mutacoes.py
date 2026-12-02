@@ -8367,6 +8367,15 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 10): a linha do clima diz "el" (e não "a las") antes de um dia e hora.
+MUTATIONS += [
+    ("Clima: o espanhol volta a dizer \"a las\" antes de uma data", "app/src/main/res/values-es/strings.xml",
+     "<string name=\"weather_state_ok\">Actualizado el %1$s</string>", "<string name=\"weather_state_ok\">Actualizado a las %1$s</string>", ["WeatherStateTextTest"]),
+    ("Clima: o inglês volta a dizer \"at\" antes de uma data", "app/src/main/res/values/strings.xml",
+     "<string name=\"weather_state_ok\">Updated on %1$s</string>", "<string name=\"weather_state_ok\">Updated at %1$s</string>", ["WeatherStateTextTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
