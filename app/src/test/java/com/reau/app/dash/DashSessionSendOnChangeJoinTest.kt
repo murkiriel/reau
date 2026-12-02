@@ -44,6 +44,7 @@ class DashSessionSendOnChangeJoinTest {
     private fun streaming(on: Boolean): Pair<DashSession, FakeDashPeer> {
         val s = DashSession(
             scope, sendOnChange = { on }, statsEveryMs = 3_600_000L,
+            timing = DashSession.Timing(reaffirmMs = 0L), // what changes, only: the reinforcement of every 2 s would add cards that these tests count
             socketFactory = { current!!.let { f -> DashSocket(null, ctrlDest = f.ctrlDest, rtpDest = f.rtpDest) } },
         ).also { session = it }
         s.idleCard = DashIdleCard.HIDDEN

@@ -27,6 +27,11 @@ class DashSessionSendOnChangeTest {
     private var current: FakeDashPeer? = null
     private val logFile = java.nio.file.Files.createTempFile("send-on-change", ".log").toFile()
 
+    private companion object {
+        /** The reinforcement of every 2 s off: what the tests of the change count is what goes for a change, and only that. The ones of the reinforcement pass [DashSession.Timing] as it is. */
+        val CHANGES_ONLY = DashSession.Timing(reaffirmMs = 0L)
+    }
+
     @After
     fun tearDown() {
         session?.disconnect()
@@ -45,7 +50,7 @@ class DashSessionSendOnChangeTest {
     }
 
     /** A session of the switch [on] streaming to a fake dash which talks as a real one; [again] connects the same session to a new fake after a disconnect. */
-    private fun streaming(on: Boolean, timing: DashSession.Timing = DashSession.Timing(), prepare: (DashSession) -> Unit = {}): Pair<DashSession, FakeDashPeer> {
+    private fun streaming(on: Boolean, timing: DashSession.Timing = CHANGES_ONLY, prepare: (DashSession) -> Unit = {}): Pair<DashSession, FakeDashPeer> {
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         val s = DashSession(
             scope, sendOnChange = { on }, timing = timing, statsEveryMs = 3_600_000L, // the test reads the dash-stats window itself: the session's own line must not close it
@@ -93,7 +98,7 @@ class DashSessionSendOnChangeTest {
     // ── on: the quiet of a projection with nothing new ──────────────────────
 
     @Test
-    fun `on, a projection with nothing new sends no projection flag or route card for seconds, only the status as the keep-alive, and the video goes on`() {
+    fun `on, with the reinforcement off a projection with nothing new sends nothing for seconds, and the video goes on`() {
         val (s, fake) = streaming(on = true)
         Thread.sleep(1_500)
         val flags = projectionFlags(fake)
@@ -103,31 +108,96 @@ class DashSessionSendOnChangeTest {
         s.stats.windowLine(1_000, MonotonicClock.nowMs()) // a new window
         Thread.sleep(2_500)
         val heartbeats = heartbeatsOf(s.stats.windowLine(2_500, MonotonicClock.nowMs()))
-        assertTrue("the dash-stats line counts what was sent: the keep-alive and no more in 2.5 s, not $heartbeats", heartbeats in 0..2)
+        assertEquals("the dash-stats line counts what was sent: nothing", 0, heartbeats)
         assertEquals("the projection flag is a latch", flags, projectionFlags(fake))
         assertEquals("the route card is said when it changes", cards, routeCards(fake))
-        assertTrue("the status only as the keep-alive of every 2 s: ${statuses(fake) - status} in 2.5 s", statuses(fake) - status in 1..2)
+        assertEquals("and so is the status", status, statuses(fake))
         assertEquals("and nothing of what the dash shows (the 05 group: flags, cards, navigation, music)", shown, shown(fake))
         assertTrue("it was said once at the start", flags in 1..3)
     }
 
+    /** The times (ms from [start]) at which [count] went up, sampled every 20 ms for [forMs]. */
+    private fun risesOf(count: () -> Int, forMs: Long): List<Long> {
+        val start = System.nanoTime()
+        var seen = count()
+        val at = mutableListOf<Long>()
+        while ((System.nanoTime() - start) / 1_000_000L < forMs) {
+            val now = count()
+            if (now > seen) at += (System.nanoTime() - start) / 1_000_000L
+            seen = now
+            Thread.sleep(20)
+        }
+        return at
+    }
+
     @Test
-    fun `on, with nothing new the status still goes every couple of seconds, so the dash never hears a long silence of the phone`() {
-        // Measured in the dash's behaviour (30/11/2026): after about 10 s without one command of the phone the dash drops its Wi-Fi, with the video flowing.
-        val (_, fake) = streaming(on = true)
-        Thread.sleep(1_500)
+    fun `on, stopped with the same ring and card, every shown field is said again every 2 s, not every 30, so the dash does not clear it`() {
+        // Measured in the dash's behaviour (ride of 01/12/2026): each shown field is cleared about 10 s after it was last received; every 30 s they blinked.
+        val (s, fake) = streaming(on = true, timing = DashSession.Timing())
+        guide(s)
+        await("the nav packet and the card") { navPackets(fake) >= 1 && routeCards(fake) >= 1 }
+        Thread.sleep(500)
+        val fields = mapOf<String, () -> Int>(
+            "05 56 = 0x55 (the flag)" to { projectionFlags(fake) },
+            "the status" to { statuses(fake) },
+            "the route card (the ring, the title)" to { routeCards(fake) },
+            "the nav packet (the maneuver)" to { navPackets(fake) },
+            "the time (06 06)" to { fake.countOf(0x06, 0x06) },
+        )
+        val rises = java.util.concurrent.ConcurrentHashMap<String, List<Long>>()
+        val threads = fields.map { (name, count) -> Thread { rises[name] = risesOf(count, 9_000) }.also { it.start() } }
+        threads.forEach { it.join() }
+        for ((name, at) in rises) {
+            // The time (06 06) only says again with the same minute: it is a field of the status's family, repeated as the others.
+            assertTrue("$name: said again 3 times at least in 9 s, not once every 30 s: $at", at.size >= 3)
+            val gaps = (listOf(0L) + at).zipWithNext { a, b -> b - a }
+            assertTrue("$name: never 3 s without it, far from the 10 s: $at", gaps.all { it <= 3_000L })
+            assertTrue("$name: and not at every lap either: $at", at.zipWithNext { a, b -> b - a }.all { it >= 1_000L })
+        }
+        assertTrue(s.state.value == DashState.STREAMING)
+    }
+
+    @Test
+    fun `on, the repeated ring, card and flag never go while the rider's exit holds the projection, the 05 56 55 least of all`() {
+        val (s, fake) = streaming(on = true, timing = DashSession.Timing())
+        guide(s)
+        await("the flag, the card and the nav packet, once") { projectionFlags(fake) >= 1 && routeCards(fake) >= 1 && navPackets(fake) >= 1 }
+        // The reinforcement is on: wait for the flag to be said again, so that it is the loop's own beat that is held back next.
+        val flags0 = projectionFlags(fake)
+        await("the flag said again by the reinforcement", timeoutMs = 4_000) { projectionFlags(fake) > flags0 }
+        fake.pressButton(0x12)
+        await("the hold") { s.routeHold.isHeld }
+        Thread.sleep(300)
+        fun navOn() = fake.received.count { it.type == 0x06 && it.sub == 0x05 && it.value.singleOrNull()?.toInt()?.and(0xFF) == 0x55 }
         val flags = projectionFlags(fake)
-        val status = statuses(fake)
         val cards = routeCards(fake)
+        val navs = navPackets(fake)
+        val on = navOn()
+        val status = statuses(fake)
+        Thread.sleep(7_000) // three or four rounds of the reinforcement
+        guide(s) // Android Auto goes on with the route
+        Thread.sleep(2_500)
+        assertEquals("no 05 56 55", flags, projectionFlags(fake))
+        assertEquals("no route card", cards, routeCards(fake))
+        assertEquals("no nav packet", navs, navPackets(fake))
+        assertEquals("no 06 05 55", on, navOn())
+        assertTrue("the status goes on: ${statuses(fake) - status} in 9.5 s", statuses(fake) - status >= 3)
+        assertTrue(s.routeHold.isHeld)
+    }
+
+    @Test
+    fun `on, with nothing new the status goes every couple of seconds, so the dash never hears a long silence of the phone`() {
+        // Measured in the dash's behaviour (30/11/2026): after about 10 s without one command of the phone the dash drops its Wi-Fi, with the video flowing.
+        val (_, fake) = streaming(on = true, timing = DashSession.Timing())
+        Thread.sleep(1_500)
+        val status = statuses(fake)
         Thread.sleep(6_500)
         assertTrue("the status as the keep-alive: ${statuses(fake) - status} in 6.5 s", statuses(fake) - status in 2..4)
-        assertEquals("the projection flag stays a latch", flags, projectionFlags(fake))
-        assertEquals("and the route card is not repeated", cards, routeCards(fake))
     }
 
     @Test
     fun `on, the status goes on as the keep-alive while the projection is stopped by the rider's exit`() {
-        val (s, fake) = streaming(on = true)
+        val (s, fake) = streaming(on = true, timing = DashSession.Timing())
         guide(s)
         await("the nav packet") { navPackets(fake) >= 1 }
         fake.pressButton(0x12)
@@ -149,7 +219,7 @@ class DashSessionSendOnChangeTest {
         val s = DashSession(
             scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
             weatherProvider = { DashCommands.Weather(tempC = 25, icon = 0x05) },
-            timing = DashSession.Timing(keepAliveMs = 0L), // no keep-alive here: it would say the weather again by itself, 2 s later
+            timing = DashSession.Timing(reaffirmMs = 0L), // no reinforcement here: it would say the weather again by itself, 2 s later
         ).also { session = it }
         s.connect("DashFake")
         await("ready") { s.state.value == DashState.READY }
@@ -162,7 +232,7 @@ class DashSessionSendOnChangeTest {
 
     @Test
     fun `the dash that starts to show is told the time again, though it did not change and is not the status`() {
-        // The status goes again by itself (the keep-alive, and right after the burst), so it cannot tell whether everything is said again when the stream starts: the time can,
+        // The status goes again by itself (the burst, and the reinforcement when it is on), so it cannot tell whether everything is said again when the stream starts: the time can,
         // which the filter holds until its minute changes. The session's wall clock is a fixed one here (10:20:55, 5 s from the turn of the minute), so no turn of the minute can fall in
         // the middle of the test, whenever it runs.
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
@@ -170,6 +240,7 @@ class DashSessionSendOnChangeTest {
         val s = DashSession(
             scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
             calendarNow = { java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 1, 10, 20, 55) },
+            timing = CHANGES_ONLY, // the reinforcement says the time again every 2 s by itself: this test is about what the start of the show does
         ).also { session = it }
         s.idleCard = DashIdleCard.HIDDEN
         s.connect("DashFake")
@@ -236,8 +307,8 @@ class DashSessionSendOnChangeTest {
 
     @Test
     fun `a call going out once and a change of its state once more, the name never every second`() {
-        // No keep-alive here: the test counts the status that goes for the call, and only that.
-        val (s, fake) = streaming(on = true, timing = DashSession.Timing(keepAliveMs = 0L))
+        // No reinforcement here: the test counts the status that goes for the call, and only that.
+        val (s, fake) = streaming(on = true, timing = DashSession.Timing(reaffirmMs = 0L))
         Thread.sleep(500)
         s.showCaller("Ana")
         await("the name") { fake.countOf(0x05, 0x22) >= 1 }
@@ -335,7 +406,7 @@ class DashSessionSendOnChangeTest {
         val s = DashSession(
             scope, sendOnChange = { true }, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
             phoneStatusProvider = { DashCommands.PhoneStatus(80, charging = false, gpsOn = true, signalPresent = true, musicLevel = level) },
-            timing = DashSession.Timing(keepAliveMs = 0L), // no keep-alive here: the test counts the status that goes for a change, and only that
+            timing = DashSession.Timing(reaffirmMs = 0L), // no reinforcement here: the test counts the status that goes for a change, and only that
         ).also { session = it }
         s.idleCard = DashIdleCard.HIDDEN
         s.connect("DashFake")

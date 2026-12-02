@@ -105,10 +105,11 @@ class DashSession(
         val rtpStallMs: Long = RtpStall.LIMIT_MS,
         /** How long the dash has to answer through the local address ([LocalAddressRetry.PROOF_MS]) before the refusal stands. */
         val localProofMs: Long = LocalAddressRetry.PROOF_MS,
-        /** With "send only what changed" on, how long a command that did not change is held as sent before it goes again ([SendOnChange.refreshMs]). */
+        /**
+         * With "send only what changed" on, how long a shown field that did not change is held as sent before it goes again ([SendOnChange.refreshMs]): the dash clears a field
+         * it does not receive for about 10 s, so every 2 s (limit 1.5 s). The status, the sign of life of the link, is one of them.
+         */
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,
-        /** With "send only what changed" on, how long after it last went the status goes again unchanged: the sign of life the dash needs. */
-        val keepAliveMs: Long = SendOnChange.KEEP_ALIVE_MS,
         /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */
         val routeCardMs: Long = ROUTE_CARD_MS,
         /** The dash's own 0x0B that comes by itself after the rider's exit is ignored up to this long after it ([RouteHold.releaseAfterQuiet]). */
@@ -116,7 +117,7 @@ class DashSession(
     )
 
     /** What the dash was told in this session and has not forgotten: the commands go only when it changes ([SendOnChange]); everything with the switch off. */
-    internal val change = SendOnChange(refreshMs = timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)
+    internal val change = SendOnChange(refreshMs = timing.reaffirmMs)
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
@@ -928,7 +929,7 @@ class DashSession(
 
     /**
      * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has
-     * or as the keep-alive, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.KEEP_ALIVE_MS]; always, with the switch off). True when a send was made.
+     * or, as the keep-alive and the reinforcement of a shown field, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.REFRESH_MS]; always, with the switch off). True when a send was made.
      */
     private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?): Boolean {
         val packet = DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())
@@ -1939,7 +1940,8 @@ class DashSession(
 
     /**
      * Keeps the dash clock correct: it only shows what the phone feeds it. Every 30 s as it always was; with the switch "send only what changed" on, when the hour or the
-     * minute it shows changes (and at the first turn of the session), since the dash has no clock of its own.
+     * minute it shows changes (and at the first turn of the session) and, as every shown field, again every 2 s ([SendOnChange.REFRESH_MS]): the dash has no clock of its own and clears
+     * a field it does not receive for about 10 s.
      */
     private fun sendClock(sock: DashSocket, tick: Int) {
         if (change.enabled) {
@@ -2169,9 +2171,9 @@ class DashSession(
         projHbJob = scope.launch(Dispatchers.IO) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
-                // The projection flag (05 56 = 0x55): 4 Hz as it was, or a latch said once and again after each new link (switch "send only what changed").
+                // The projection flag (05 56 = 0x55): 4 Hz as it was, or (switch "send only what changed") when it changes, after each new link and every 2 s as every shown field.
                 val flag = DashCommands.projectionFrame()
-                // Not while the projection is stopped by the rider's exit: neither the 4 Hz flag nor the reaffirmation of every 30 s may say "projecting" then.
+                // Not while the projection is stopped by the rider's exit: neither the 4 Hz flag nor the reinforcement of every 2 s may say "projecting" then.
                 routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }
                 delay((PROJ_HB_MS - slid).coerceAtLeast(1L))
             }

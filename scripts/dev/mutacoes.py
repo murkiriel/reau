@@ -6656,9 +6656,9 @@ MUTATIONS += [
 # 30/11/2026: o estado vai também a cada 2 s, como sinal de vida (o painel derruba o Wi-Fi uns 10 s depois do último comando do celular).
 MUTATIONS += [
     ('SendOnChange: o mesmo conteúdo vai de novo', MAIN + "dash/SendOnChange.kt",
-     '!before.content.contentEquals(content) || due(before)', 'true', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
+     '!before.content.contentEquals(content) || due(key, before)', 'true', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
     ('SendOnChange: o conteúdo que mudou não vai', MAIN + "dash/SendOnChange.kt",
-     '!before.content.contentEquals(content) || due(before)', 'due(before)', ['SendOnChangeTest']),
+     '!before.content.contentEquals(content) || due(key, before)', 'due(key, before)', ['SendOnChangeTest']),
     ('SendOnChange: desligado, o que foi mandado fica guardado', MAIN + "dash/SendOnChange.kt",
      'if (enabled) last[key] = Held(content.copyOf(), nowMs())', 'last[key] = Held(content.copyOf(), nowMs())', ['SendOnChangeTest']),
     ('SendOnChange: desligado, não manda', MAIN + "dash/SendOnChange.kt",
@@ -6676,15 +6676,15 @@ MUTATIONS += [
     ('SendOnChange: o envio nunca diz que tentou', MAIN + "dash/SendOnChange.kt",
      '        if (send()) sent(key, content)\n        return true', '        if (send()) sent(key, content)\n        return false', ['SendOnChangeTest']),
     ('SendOnChange: o estado não vai como sinal de vida', MAIN + "dash/SendOnChange.kt",
-     '|| due(before) || keepAliveDue(key, before)', '|| due(before)', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
-    ('SendOnChange: o sinal de vida vale para qualquer chave', MAIN + "dash/SendOnChange.kt",
-     'key == STATUS && keepAliveMs > 0L && nowMs() - held.atMs >= keepAliveMs', 'keepAliveMs > 0L && nowMs() - held.atMs >= keepAliveMs', ['SendOnChangeTest']),
+     'fun shown(key: String): Boolean =\n            key in NAMED ||', 'fun shown(key: String): Boolean =\n            key in (NAMED - STATUS) ||', ['SendOnChangeTest', 'DashSessionSendOnChangeTest']),
+    ('SendOnChange: a chave de controle também é reforçada a cada 2 s', MAIN + "dash/SendOnChange.kt",
+     'fun shown(key: String): Boolean =\n            key in NAMED ||', 'fun shown(key: String): Boolean =\n            true ||', ['SendOnChangeTest']),
     ('SendOnChange: o sinal de vida vai um milissegundo antes', MAIN + "dash/SendOnChange.kt",
-     'nowMs() - held.atMs >= keepAliveMs', 'nowMs() - held.atMs >= keepAliveMs - 1', ['SendOnChangeTest']),
+     'return every > 0L && nowMs() - held.atMs >= every', 'return every > 0L && nowMs() - held.atMs >= every - 1', ['SendOnChangeTest']),
     ('SendOnChange: o sinal de vida a cada 5 s', MAIN + "dash/SendOnChange.kt",
-     'const val KEEP_ALIVE_MS = 1_500L', 'const val KEEP_ALIVE_MS = 5_000L', ['SendOnChangeTest']),
-    ('SendOnChange: a sessão não leva o tempo do sinal de vida', MAIN + "dash/DashSession.kt",
-     'timing.reaffirmMs, keepAliveMs = timing.keepAliveMs)', 'timing.reaffirmMs)', ['SendOnChangeJoinIsWiredTest', 'DashSessionSendOnChangeTest']),
+     'const val REFRESH_MS = 1_500L', 'const val REFRESH_MS = 5_000L', ['SendOnChangeTest']),
+    ('SendOnChange: a sessão não leva o tempo do reforço', MAIN + "dash/DashSession.kt",
+     'SendOnChange(refreshMs = timing.reaffirmMs)', 'SendOnChange()', ['SendOnChangeJoinIsWiredTest', 'DashSessionSendOnChangeTest']),
     ('SendOnChange: o estado não vai de novo depois da rajada inicial', MAIN + "dash/DashSession.kt",
      '        change.forget(SendOnChange.STATUS)\n        runCatching { sendStatus(sock, status = phoneStatusProvider()) }\n', '', ['DashSessionSendOnChangeTest']),
     ('SendOnChange: depois da rajada o estado continua dado como dito', MAIN + "dash/DashSession.kt",
@@ -6770,23 +6770,23 @@ MUTATIONS += [
     ('SendOnChange: o título em inglês perde o (experimental)', "app/src/main/res/values/strings.xml",
      'Send the dash only what changed (experimental)</string>', 'Send the dash only what changed</string>', ['ExperimentalMarkTest', 'SendOnChangeSettingTest']),
     ('SendOnChange: o texto longo em português perde a frase de que é um teste', "app/src/main/res/values-pt/strings.xml",
-     '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico, e o estado vai a cada 2 s para o painel manter o Wi-Fi no ar. Vale a partir da próxima projeção. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>', '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, e os sinais de projeção e de navegação uma vez, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 30 s o que não mudou; só o vídeo é periódico, e o estado vai a cada 2 s para o painel manter o Wi-Fi no ar. Vale a partir da próxima projeção. Vem ligado.</string>', ['ExperimentalMarkTest']),
+     '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 2 s o que não mudou, porque o painel apaga um campo que fica uns 10 s sem chegar; isso também mantém o Wi-Fi do painel no ar. Vale a partir da próxima projeção. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>', '<string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 2 s o que não mudou, porque o painel apaga um campo que fica uns 10 s sem chegar; isso também mantém o Wi-Fi do painel no ar. Vale a partir da próxima projeção. Vem ligado.</string>', ['ExperimentalMarkTest']),
 ]
 
 # 28/11/2026, revisão da 0.3.100: o reforço lento do "só o que mudou" (o que não mudou vai de novo a cada 30 s) e o seq do comando tomado depois da espera do espaçador.
 MUTATIONS += [
     ("SendOnChange 30 s: o valor que não mudou nunca vai de novo", MAIN + "dash/SendOnChange.kt",
-     "!before.content.contentEquals(content) || due(before)", "!before.content.contentEquals(content)", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
+     "!before.content.contentEquals(content) || due(key, before)", "!before.content.contentEquals(content)", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
     ("SendOnChange 30 s: o reforço vai um milissegundo depois", MAIN + "dash/SendOnChange.kt",
-     "nowMs() - held.atMs >= refreshMs", "nowMs() - held.atMs > refreshMs", ["SendOnChangeTest"]),
+     "nowMs() - held.atMs >= every\n", "nowMs() - held.atMs > every\n", ["SendOnChangeTest"]),
     ("SendOnChange 30 s: o reforço desligado (0) manda a cada pedido", MAIN + "dash/SendOnChange.kt",
-     "refreshMs > 0L && nowMs() - held.atMs", "nowMs() - held.atMs", ["SendOnChangeTest"]),
+     "every > 0L && nowMs() - held.atMs", "nowMs() - held.atMs", ["SendOnChangeTest"]),
     ("SendOnChange 30 s: a hora do envio não é guardada", MAIN + "dash/SendOnChange.kt",
      "last[key] = Held(content.copyOf(), nowMs())", "last[key] = Held(content.copyOf(), 0L)", ["SendOnChangeTest"]),
     ("SendOnChange 30 s: o reforço vira 1 s", MAIN + "dash/SendOnChange.kt",
-     "const val REFRESH_MS = 30_000L", "const val REFRESH_MS = 1_000L", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
+     "const val REFRESH_MS = 1_500L", "const val REFRESH_MS = 1_000L", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
     ("SendOnChange 30 s: a sessão não passa o seu tempo de reforço", MAIN + "dash/DashSession.kt",
-     "SendOnChange(refreshMs = timing.reaffirmMs, keepAliveMs", "SendOnChange(keepAliveMs", ["DashSessionSendOnChangeTest"]),
+     "SendOnChange(refreshMs = timing.reaffirmMs)", "SendOnChange(refreshMs = 30_000L)", ["SendOnChangeJoinIsWiredTest", "DashSessionSendOnChangeTest"]),
     ("SendOnChange 30 s: o padrão da sessão é sem reforço", MAIN + "dash/DashSession.kt",
      "val reaffirmMs: Long = SendOnChange.REFRESH_MS,", "val reaffirmMs: Long = 0L,", ["SendOnChangeTest"]),
     ("Espaçamento e seq: o seq do comando é tomado antes da espera", MAIN + "dash/DashSocket.kt",
@@ -6819,8 +6819,8 @@ MUTATIONS += [
 # 0.4.1 (28/11/2026), a junção: o hindi das linhas da 0.3.100, o toque do diálogo novo da 0.4.0 no bloqueio por inatividade.
 MUTATIONS += [
     ("junção 0.4.1 Hindi: o envio na mudança perde a frase de que é um teste", "app/src/main/res/values-hi/strings.xml",
-     "चालू रखे। यह अगले प्रोजेक्शन से लागू होता है। डिफ़ॉल्ट रूप से चालू, पर यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>",
-     "चालू रखे। यह अगले प्रोजेक्शन से लागू होता है।</string>", ["ExperimentalMarkTest"]),
+     "चालू रहता है। यह अगले प्रोजेक्शन से लागू होता है। डिफ़ॉल्ट रूप से चालू, पर यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>",
+     "चालू रहता है। यह अगले प्रोजेक्शन से लागू होता है।</string>", ["ExperimentalMarkTest"]),
     ("junção 0.4.1 Bloqueio: o toque no diálogo do servidor de rede não reinicia a contagem", MAIN + "ui/WebOnDialog.kt",
      "        modifier = Modifier.countsAsTouch(),\n", "", ["IdleTouchIsWiredTest"]),
     ("junção 0.4.1 Encaixe: a hora de chegada vai crua ao cartão (cada piscada é uma mudança para o envio na mudança)", MAIN + "dash/DashSession.kt",
@@ -8181,7 +8181,16 @@ MUTATIONS += [
 # 01/12/2026 (revisão): o sinal de vida sai a cada 2 giros do laço de 1 s, sempre (o limite de 2 s deixava o 2º giro, às vezes 1,86 s depois, dizer não).
 MUTATIONS += [
     ("SendOnChange: o sinal de vida volta ao limite de 2 s e às vezes só sai no 3º giro", MAIN + "dash/SendOnChange.kt",
-     "        const val KEEP_ALIVE_MS = 1_500L\n", "        const val KEEP_ALIVE_MS = 2_000L\n", ["SendOnChangeTest"]),
+     "        const val REFRESH_MS = 1_500L\n", "        const val REFRESH_MS = 2_000L\n", ["SendOnChangeTest"]),
+]
+
+
+# 01/12/2026 (a noite, o pisca do painel parado): o painel apaga cada campo exibido que fica uns 10 s sem chegar; todos (05xx e 06xx) vão de novo a cada 2 s, não a cada 30 s.
+MUTATIONS += [
+    ("SendOnChange 2 s: o reforço dos campos exibidos volta a 30 s", MAIN + "dash/SendOnChange.kt",
+     "        const val REFRESH_MS = 1_500L\n", "        const val REFRESH_MS = 30_000L\n", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
+    ("SendOnChange 2 s: o cartão de rota não é reforçado (fica na chave de controle)", MAIN + "dash/SendOnChange.kt",
+     "setOf(PROJECTION, STATUS, CLOCK, ROUTE_CARD, NAV, CALL, MUSIC)", "setOf(PROJECTION, STATUS, CLOCK, NAV, CALL, MUSIC)", ["SendOnChangeTest", "DashSessionSendOnChangeTest"]),
 ]
 
 
