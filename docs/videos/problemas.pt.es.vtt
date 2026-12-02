@@ -81,18 +81,18 @@ La primera vez, Android pregunta Conectar al dispositivo: toca Conectar
 8. Si aparece Otra app tiene el tablero, detén la transmisión de la otra app al tablero. REau reintenta solo
 
 21
-00:02:08.067 --> 00:02:14.600
-El tablero puede haberse trabado: apaga la moto con la llave, espera unos treinta segundos y enciéndela de nuevo
+00:02:08.067 --> 00:02:14.533
+El tablero puede haberse trabado: apaga la moto con la llave, espera unos veinte segundos y enciéndela de nuevo
 
 22
-00:02:14.600 --> 00:02:24.667
+00:02:14.533 --> 00:02:24.600
 9. Si el tablero muestra IMAGEN CONGELADA o la app dice Sin imagen nueva, Android Auto dejó de mandar la imagen. Normalmente vuelve sola
 
 23
-00:02:24.667 --> 00:02:31.533
+00:02:24.600 --> 00:02:31.467
 10. Si encendiste el servidor de red, REau no busca el tablero: apaga ese interruptor para usar la moto
 
 24
-00:02:31.533 --> 00:02:35.667
+00:02:31.467 --> 00:02:35.600
 Hay más respuestas en las preguntas frecuentes de REau
 

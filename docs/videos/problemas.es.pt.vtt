@@ -81,18 +81,18 @@ Na primeira vez, o Android pergunta Conectar ao dispositivo: toque em Conectar
 8. Se aparecer Outro app está com o painel, pare a transmissão do outro app para o painel. O REau tenta de novo sozinho
 
 21
-00:02:05.400 --> 00:02:12.867
-O painel pode ter travado: desligue a moto pela chave, espere uns trinta segundos e ligue de novo
+00:02:05.400 --> 00:02:12.800
+O painel pode ter travado: desligue a moto pela chave, espere uns vinte segundos e ligue de novo
 
 22
-00:02:12.867 --> 00:02:22.400
+00:02:12.800 --> 00:02:22.333
 9. Se o painel mostrar Imagem parada ou o app disser Sem imagem nova, o Android Auto parou de mandar imagem. Normalmente ela volta sozinha
 
 23
-00:02:22.400 --> 00:02:29.533
+00:02:22.333 --> 00:02:29.467
 10. Se ligou o servidor de rede, o REau não procura o painel: desligue essa chave para usar a moto
 
 24
-00:02:29.533 --> 00:02:33.667
+00:02:29.467 --> 00:02:33.600
 Mais respostas estão nas perguntas frequentes do REau
 
