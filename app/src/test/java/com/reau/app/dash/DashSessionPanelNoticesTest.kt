@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * The dash's `09 04` and `09 06` (ride logs of 13/10 to 28/11/2026, measured in the dash's behaviour): a `09 04` is the dash's echo of REau's navigation latch `06 05` (`55` on, in a pair 0.4 s apart; `AA` off),
+ * The dash's `09 04` and `09 06` (ride logs of 13/10 to 30/11/2026, measured in the dash's behaviour): a `09 04` is the dash's echo of REau's navigation latch `06 05` (`55` on, mostly in a pair 0.4 to 1 s apart; `AA` off),
  * and a `09 06 55` is a pair 5 to 10 s into the stream. The ride log says each one in every build, REau answers as it always did, and neither is counted as a frame the dash decoded:
  * not in `acks=` of the stats, not in the `dash=` of the stream's line, and not as the first frame of the stream.
  */

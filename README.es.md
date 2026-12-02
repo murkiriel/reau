@@ -70,7 +70,7 @@ REau no dibuja un mapa propio: repite en el tablero lo que la app de navegación
 ## Cómo empezar
 
 1. Un teléfono con **Android 10 o más nuevo** y **Android Auto**.
-2. Activa el modo de desarrollador de Android Auto y su **servidor de la unidad principal** (REau te abre esa pantalla).
+2. Activa el modo de desarrollador de Android Auto y su **servidor de unidad principal** (REau te abre esa pantalla).
 3. Instala el APK de [Releases](https://github.com/Murkiriel/reau/releases/latest), toca **Encender** y elige el Wi-Fi del tablero.
 
 La guía paso a paso, con imágenes, está en el [sitio web](https://murkiriel.github.io/reau/es/).
