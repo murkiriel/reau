@@ -24,7 +24,7 @@ TAXA = re.compile(r"^encoder rate: (.+), codec says (.+)$")
 SPS = re.compile(r"^encoder sps: profile=(\S+) level=(\S+) constraints=(\S+); original=([0-9A-F ]+); sent=([0-9A-F ]+)$")
 FORMA = re.compile(
     r"^video shape: frames=(\d+) keyframes=(\d+) keybytes avg=(\d+) max=(\d+) keypackets avg=([\d.]+) max=(\d+) "
-    r"slices=(\d+)(?: multi=(\d+)/(\d+))? peak1s=(\d+)kbps/(\d+)pkt$"
+    r"slices=(\d+)(?: multi=(\d+)/(\d+))? peak1s=(\d+)kbps/(\d+)pkt(?: frame_num gaps=\d+(?: repeated/backwards=\d+)?)?$"
 )
 PEDIDO = {"PHONE": "o do celular", "SOFTWARE": "o de software do Android"}
 TROCA = re.compile(r"^software encoder failed: the phone's own from now on$")

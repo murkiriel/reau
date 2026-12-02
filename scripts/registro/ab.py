@@ -29,6 +29,11 @@ O que sai por sessão (só o que o registro tem):
 - calor: o maior `temp=` (°C) das linhas `device` durante a sessão. É a temperatura da BATERIA, o calor do celular inteiro (não só do REau), então diz o quanto o celular esquentou, nos dois braços
   do mesmo jeito; `temp=?` não conta.
 
+Desde 02/12/2026 (a build de teste da 0.4.1, o caso da imagem congelada do piloto MediaTek, PENDENCIAS §23), por sessão também: a chave do vídeo leve 200/100 kbps (`leve`: `ligada`,
+`desligada` ou `sem registro`, de `numeracao.py`), os buracos de frame_num (o `frame_num gaps=` do fim do `video loop stop`/`video shape`, e por hora de STREAMING) e o kbps médio (o `kbps=`
+das linhas `video fps`); e, depois dos braços, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve: buracos por hora de vídeo, quadro-chave médio, kbps médio). Sessão de build
+anterior: «sem dados (build anterior)», fora da conta. Os braços (espaçamento × codificador) não mudaram.
+
 Por braço: as sessões, os minutos de STREAMING, os reinícios e os reinícios por hora, as medianas dos números acima (da CPU, a mediana das medianas e o maior máximo; do calor, o maior), e o AVISO «amostra pequena» com menos de `AMOSTRA_MINIMA` (10) sessões.
 
 Puro: recebe as linhas de cada projeção (qualquer objeto com `arquivo`, `hora`, `etiqueta`, `texto`) e os números que só o `ler_registro.py` sabe fazer (as quedas); não lê arquivo.
@@ -41,6 +46,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import chaves  # noqa: E402
 import codificador  # noqa: E402
+import numeracao  # noqa: E402
 import tempo  # noqa: E402
 
 AMOSTRA_MINIMA = 10
@@ -62,11 +68,12 @@ SEM_O_DE_SOFTWARE = "o de software pedido, mas o celular não lista um (ficou o 
 MISTURADO = "dois codificadores nas linhas de uso"
 CODIFICADOR_SEM = "codificador sem registro"
 A_PARTE = (TROCOU, SEM_O_DE_SOFTWARE, MISTURADO)
+LEVE_SEM = "sem registro"
 PRINCIPAIS = [(p, c) for c in (CELULAR, SOFTWARE) for p in (PACE_LIGADO, PACE_DESLIGADO)]
 
 
 def configuracao_por_projecao(linhas, blocos):
-    """[{"pace": bool|None, "codificador": "PHONE"|"SOFTWARE"|None}] alinhado a [blocos]: o que a última linha `settings in use:` até a projeção ligar (ou até `JANELA_INICIO_S` s depois
+    """[{"pace": bool|None, "codificador": "PHONE"|"SOFTWARE"|None, "leve": "ligada"|"desligada"|None}] alinhado a [blocos]: o que a última linha `settings in use:` até a projeção ligar (ou até `JANELA_INICIO_S` s depois
     dela, que é onde o app a escreve) diz; None onde ela não traz o campo (a build não o escrevia) ou não há a linha."""
     posicao = {id(x): k for k, x in enumerate(linhas)}
     linhas_de_chaves = [(k, x.segundos, x.texto) for k, x in enumerate(linhas) if x.texto.startswith(SETTINGS)]
@@ -83,7 +90,7 @@ def configuracao_por_projecao(linhas, blocos):
                 break
         pace = PACE_NA_LINHA.search(escolhida) if escolhida else None
         enc = CODIFICADOR_NA_LINHA.search(escolhida) if escolhida else None
-        saida.append({"pace": pace.group(1) == "true" if pace else None, "codificador": enc.group(1) if enc else None})
+        saida.append({"pace": pace.group(1) == "true" if pace else None, "codificador": enc.group(1) if enc else None, "leve": numeracao.leve_da_configuracao(escolhida)})
     return saida
 
 
@@ -137,6 +144,7 @@ def fatos(bloco, configuracao, quedas, reiniciou, religou, idades):
     temps = [float(m.group(1)) for t in aparelho for m in [TEMP.search(t)] if m]
     forma = next((m for x in reversed(bloco) if x.etiqueta == codificador.ETIQUETA for m in [codificador.FORMA.match(x.texto)] if m), None)
     codif, trocou = _braco_do_codificador(bloco, configuracao["codificador"])
+    dados = numeracao.analise(bloco, configuracao.get("leve"))
     pace = _braco_do_pace(bloco, configuracao["pace"])
     return {
         "arquivo": bloco[0].arquivo, "hora": bloco[0].hora, "pace": pace, "codificador": codif, "trocou": trocou,
@@ -153,6 +161,10 @@ def fatos(bloco, configuracao, quedas, reiniciou, religou, idades):
         "cpu_mediano": statistics.median(cpus) if cpus else None,
         "cpu_max": max(cpus) if cpus else None,
         "temp_max_c": max(temps) if temps else None,
+        # A numeração dos quadros e a chave do vídeo leve (as linhas novas da build de teste da 0.4.1; None/«sem registro» em registro de build anterior).
+        "leve": dados["leve"]["estado"] or LEVE_SEM,
+        "buracos": dados["buracos_total"],
+        "kbps_medio": numeracao.kbps_medio(bloco),
     }
 
 
@@ -182,6 +194,18 @@ def _min(s):
     return f"{tempo.dec(s / 60, 1)} min"
 
 
+def _por_hora(buracos, streaming_s):
+    return None if buracos is None or not streaming_s else buracos / (streaming_s / 3600.0)
+
+
+def _buracos_texto(s):
+    """`5 (4,6/h)`: os buracos de frame_num da sessão e por hora de STREAMING; sem o contador do app, «sem dados (build anterior)»."""
+    if s["buracos"] is None:
+        return numeracao.SEM_DADOS
+    por_hora = _por_hora(s["buracos"], s["streaming_s"])
+    return f"{s['buracos']}" + (f" ({_n(por_hora)}/h)" if por_hora is not None else "")
+
+
 def _por_sessao(s):
     pace = f"{s['pace_esperado_ms']} ms" if s["pace_esperado_ms"] is not None else "-"
     tick = f"{_n(s['tickwait_medio_ms'], 0)}/{_n(s['tickwait_max_ms'], 0)} ms" if s["tickwait_medio_ms"] is not None else "-"
@@ -193,7 +217,8 @@ def _por_sessao(s):
     calor = f"{_n(s['temp_max_c'])} °C" if s["temp_max_c"] is not None else "-"
     return (f"{s['arquivo']} {s['hora'][:8]}  [{rotulo(braco(s))}]  STREAMING {streaming}; {painel}; maior silêncio de vídeo {_n(s['silencio_s'])} s; "
             f"idade do painel na volta {_n(s['idade_painel_s'], 0) + ' s' if s['idade_painel_s'] is not None else '-'}; pace-waited {pace}; "
-            f"tickwait média/máx {tick}; quadro-chave médio/máx {chave}; CPU do REau mediana/máx {cpu}; calor máx da bateria {calor}")
+            f"tickwait média/máx {tick}; quadro-chave médio/máx {chave}; CPU do REau mediana/máx {cpu}; calor máx da bateria {calor}; "
+            f"chave 200/100 {s['leve']}; buracos de frame_num {_buracos_texto(s)}; kbps médio {_n(s['kbps_medio'], 0)}")
 
 
 def _do_braco(chave, sessoes):
@@ -224,6 +249,33 @@ def _do_braco(chave, sessoes):
     return saida
 
 
+def _por_codificador_e_chave(sessoes):
+    """O bloco «POR CODIFICADOR E CHAVE 200/100»: o codificador (o do celular × o de software), a chave do vídeo leve (ligada × desligada), os buracos de frame_num por hora de vídeo
+    (STREAMING), o quadro-chave médio e o kbps médio. A taxa de buracos só conta sessões com o contador do app e com o resumo (sem ele não há horas)."""
+    grupos = {}
+    for s in sessoes:
+        grupos.setdefault((s["codificador"], s["leve"]), []).append(s)
+    if not any(s["buracos"] is not None or s["leve"] != LEVE_SEM or s["kbps_medio"] is not None for s in sessoes):
+        return [f"POR CODIFICADOR E CHAVE 200/100: {numeracao.SEM_DADOS}: nenhuma sessão traz a numeração dos quadros, a chave do vídeo leve nem o kbps"]
+    ordem = {CELULAR: 0, SOFTWARE: 1}
+    leves = {"desligada": 0, "ligada": 1}
+    saida = ["POR CODIFICADOR E CHAVE 200/100 (o codificador do vídeo × a chave do vídeo leve; buracos por hora de STREAMING):"]
+    for chave in sorted(grupos, key=lambda c: (ordem.get(c[0], 2), c[0], leves.get(c[1], 2))):
+        deste = grupos[chave]
+        com_contador = [s for s in deste if s["buracos"] is not None and s["streaming_s"]]
+        horas = sum(s["streaming_s"] for s in com_contador) / 3600.0
+        buracos = sum(s["buracos"] for s in com_contador)
+        sem_contador = len(deste) - len(com_contador)
+        taxa = f"{buracos} buracos em {_n(horas * 60)} min = {_n(buracos / horas, 2)}/h" if horas > 0 else numeracao.SEM_DADOS
+        nota = f" ({sem_contador} sem o contador ou o resumo, fora da conta)" if sem_contador and com_contador else ""
+        cabeca = f"{chave[0]} + chave 200/100 {chave[1]}: {len(deste)} {'sessão' if len(deste) == 1 else 'sessões'}"
+        saida.append(f"  {cabeca}; buracos de frame_num {taxa}{nota}; "
+                     f"quadro-chave médio {_n(_mediana([s['chave_medio_b'] for s in deste]), 0)} B (mediana das sessões); kbps médio {_n(_mediana([s['kbps_medio'] for s in deste]), 0)} (mediana das sessões)")
+        if len(deste) < AMOSTRA_MINIMA:
+            saida.append(f"      AVISO: amostra pequena ({len(deste)} {'sessão' if len(deste) == 1 else 'sessões'}, o teste pede {AMOSTRA_MINIMA}): nenhuma conclusão sobre este grupo ainda")
+    return saida
+
+
 def texto(sessoes):
     """As linhas do relatório A/B: cada sessão, depois cada braço. Vazio sem nenhuma sessão."""
     if not sessoes:
@@ -238,4 +290,6 @@ def texto(sessoes):
     saida.append("POR BRAÇO (o espaçamento do envio × o codificador do vídeo):")
     for chave in sorted(por_braco, key=_ordem):
         saida += [f"  {t}" for t in _do_braco(chave, por_braco[chave])]
+    saida.append("")
+    saida += _por_codificador_e_chave(sessoes)
     return saida
