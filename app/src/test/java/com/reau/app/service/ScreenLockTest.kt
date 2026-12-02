@@ -212,6 +212,20 @@ class ScreenLockTest {
     }
 
     @Test
+    fun `the words of the track begin after the thumb at rest, go down a step when they overflow in lines or in height, and stay at their floor`() {
+        val thumbEnd = ScreenLock.TrackRotation.PAD_DP + ScreenLock.TrackRotation.THUMB_DP
+        assertTrue("never under the thumb at rest", ScreenLock.SLIDE_START_DP > thumbEnd)
+        assertEquals("the room is the track's height less its pad on both sides", 56f, ScreenLock.SLIDE_ROOM_DP, 0f)
+        assertEquals(2, ScreenLock.SLIDE_LINES)
+        assertEquals(13f, ScreenLock.smallerSlide(14f), 0f)
+        assertEquals("never under the floor", ScreenLock.SLIDE_MIN_SP, ScreenLock.smallerSlide(9.5f), 0f)
+        assertEquals("at the floor it stays", ScreenLock.SLIDE_MIN_SP, ScreenLock.smallerSlide(ScreenLock.SLIDE_MIN_SP), 0f)
+        assertFalse(ScreenLock.slideOverflows(linesOverflow = false, textPx = 100, roomPx = 100))
+        assertTrue("more lines than two", ScreenLock.slideOverflows(linesOverflow = true, textPx = 10, roomPx = 100))
+        assertTrue("two lines too tall for the track", ScreenLock.slideOverflows(linesOverflow = false, textPx = 101, roomPx = 100))
+    }
+
+    @Test
     fun `the battery line of the card says the percent and the temperature, and a dash for what is not known`() {
         assertEquals("64 % · 37 °C", ScreenLock.batteryText(64, 37.2f))
         assertEquals("64 % · 38 °C", ScreenLock.batteryText(64, 37.5f))

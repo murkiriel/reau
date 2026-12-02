@@ -8275,6 +8275,25 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 2): o texto da trilha fica só à direita do polegar, encolhe ou quebra em 2 linhas, nunca fica debaixo dele.
+MUTATIONS += [
+    ("Trilha: o texto começa antes do fim do polegar parado", MAIN + "service/ScreenLock.kt",
+     "const val SLIDE_START_DP = TrackRotation.PAD_DP + TrackRotation.THUMB_DP + SLIDE_GAP_DP", "const val SLIDE_START_DP = TrackRotation.PAD_DP + SLIDE_GAP_DP", ["ScreenLockTest"]),
+    ("Trilha: o texto de duas linhas altas demais para a faixa não encolhe", MAIN + "service/ScreenLock.kt",
+     "fun slideOverflows(linesOverflow: Boolean, textPx: Int, roomPx: Int): Boolean = linesOverflow || textPx > roomPx", "fun slideOverflows(linesOverflow: Boolean, textPx: Int, roomPx: Int): Boolean = linesOverflow", ["ScreenLockTest"]),
+    ("Trilha: o texto passa de duas linhas sem encolher", MAIN + "service/ScreenLock.kt",
+     "fun slideOverflows(linesOverflow: Boolean, textPx: Int, roomPx: Int): Boolean = linesOverflow || textPx > roomPx", "fun slideOverflows(linesOverflow: Boolean, textPx: Int, roomPx: Int): Boolean = textPx > roomPx", ["ScreenLockTest"]),
+    ("Trilha: o texto encolhe abaixo do piso", MAIN + "service/ScreenLock.kt",
+     "fun smallerSlide(sp: Float): Float = (sp - SLIDE_STEP_SP).coerceAtLeast(SLIDE_MIN_SP)", "fun smallerSlide(sp: Float): Float = (sp - SLIDE_STEP_SP)", ["ScreenLockTest"]),
+    ("Trilha: o texto volta a ocupar a faixa inteira, debaixo do polegar", MAIN + "ui/ScreenLockScreen.kt",
+     "padding(start = ScreenLock.SLIDE_START_DP.dp, end = ScreenLock.SLIDE_END_DP.dp)", "padding(start = 0.dp, end = 0.dp)", ["ScreenLockIsWiredTest"]),
+    ("Trilha: o texto não encolhe quando não cabe", MAIN + "ui/ScreenLockScreen.kt",
+     "if (ScreenLock.slideOverflows(it.hasVisualOverflow, it.size.height, roomPx)) size = ScreenLock.smallerSlide(size)", "", ["ScreenLockIsWiredTest"]),
+    ("Trilha: o texto fica em uma linha só", MAIN + "ui/ScreenLockScreen.kt",
+     "maxLines = ScreenLock.SLIDE_LINES, overflow = TextOverflow.Clip,", "maxLines = 1, overflow = TextOverflow.Clip,", ["ScreenLockIsWiredTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

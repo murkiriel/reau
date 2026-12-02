@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -614,7 +615,7 @@ private fun SlideTrack(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Text(stringResource(R.string.lock_slide), style = MaterialTheme.typography.bodyMedium, color = LockTrackText)
+        SlideWords()
         Box(
             Modifier.align(Alignment.CenterStart).offset { IntOffset((padPx + dragPx).roundToInt(), 0) }.size(THUMB).clip(CircleShape)
                 .background(LockThumb).testTag("lock_thumb"),
@@ -624,6 +625,31 @@ private fun SlideTrack(
         }
     }
 }
+
+/**
+ * "Arraste para desbloquear", only in the room to the right of the thumb at rest, centred in it, never under the thumb (0.4.1: at the font scale of 2.0 the words were
+ * centred in the whole track and the thumb covered their beginning). They may take two lines and, when two lines are still too much for the track's height or for its
+ * width (a long translation, the system's text at its largest), their size goes down a step at a time ([ScreenLock.smallerSlide]) until they fit.
+ */
+@Composable
+private fun BoxScope.SlideWords() {
+    val text = stringResource(R.string.lock_slide)
+    val density = LocalDensity.current
+    val roomPx = with(density) { ScreenLock.SLIDE_ROOM_DP.dp.roundToPx() }
+    var size by remember(text, density) { mutableFloatStateOf(ScreenLock.SLIDE_SP) }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = size.sp, lineHeight = (size * SLIDE_LINE_HEIGHT).sp),
+        color = LockTrackText, textAlign = TextAlign.Center, maxLines = ScreenLock.SLIDE_LINES, overflow = TextOverflow.Clip,
+        onTextLayout = {
+            if (ScreenLock.slideOverflows(it.hasVisualOverflow, it.size.height, roomPx)) size = ScreenLock.smallerSlide(size)
+        },
+        modifier = Modifier.align(Alignment.CenterEnd).padding(start = ScreenLock.SLIDE_START_DP.dp, end = ScreenLock.SLIDE_END_DP.dp)
+            .fillMaxWidth().testTag("lock_slide_text"),
+    )
+}
+
+private const val SLIDE_LINE_HEIGHT = 1.25f
 
 private val THUMB = ScreenLock.TrackRotation.THUMB_DP.dp
 

@@ -277,6 +277,34 @@ internal object ScreenLock {
     const val HINT_STEP_SP = 1f
     const val HINT_LINES = 2
 
+    /**
+     * The words on the track ("Arraste para desbloquear"): their size, the size they never go under, the step of each shrink and the most lines they take. They sit in the room
+     * to the right of the thumb at rest ([slideStartDp] from the track's start, [slideEndDp] from its end) and are centred in it: with the system's text at its largest the
+     * words were once under the rider's thumb ("raste para desbloquear", 0.4.1 on a 1080 by 2400 phone with the font scale at 2.0).
+     */
+    const val SLIDE_SP = 14f
+    const val SLIDE_MIN_SP = 9f
+    const val SLIDE_STEP_SP = 1f
+    const val SLIDE_LINES = 2
+
+    /** The gap between the thumb at rest and the words. */
+    private const val SLIDE_GAP_DP = 8f
+
+    /** Where the room of the words begins, from the track's start: the thumb's pad, the thumb and a gap. */
+    const val SLIDE_START_DP = TrackRotation.PAD_DP + TrackRotation.THUMB_DP + SLIDE_GAP_DP
+
+    /** Where it ends, from the track's end: half a thumb, which keeps the words out of the track's round end. */
+    const val SLIDE_END_DP = TrackRotation.THUMB_DP / 2
+
+    /** The tallest the words may be: the track's height less its pad on both sides. */
+    const val SLIDE_ROOM_DP = TrackRotation.HEIGHT_DP - 2 * TrackRotation.PAD_DP
+
+    /** The next size of the words that still overflow at [sp]: one step down, held at [SLIDE_MIN_SP] (there they stay and, if need be, are clipped). */
+    fun smallerSlide(sp: Float): Float = (sp - SLIDE_STEP_SP).coerceAtLeast(SLIDE_MIN_SP)
+
+    /** Whether the words of the track do not fit: they need more lines than [SLIDE_LINES] ([linesOverflow]) or come out [textPx] tall in a room of [roomPx] (the same unit). */
+    fun slideOverflows(linesOverflow: Boolean, textPx: Int, roomPx: Int): Boolean = linesOverflow || textPx > roomPx
+
     /** The next size of a hint that still overflows at [sp]: one step down, held at [HINT_MIN_SP] (there it stays and, if need be, is clipped). */
     fun smallerHint(sp: Float): Float = (sp - HINT_STEP_SP).coerceAtLeast(HINT_MIN_SP)
 

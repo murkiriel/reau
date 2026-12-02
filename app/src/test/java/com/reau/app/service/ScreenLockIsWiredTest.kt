@@ -104,6 +104,17 @@ class ScreenLockIsWiredTest {
     }
 
     @Test
+    fun `the words of the track sit in the room to the right of the thumb, centred, and shrink or break onto a second line instead of going under it`() {
+        val screen = code("ui/ScreenLockScreen.kt")
+        val words = screen.between("private fun BoxScope.SlideWords() {", "private val THUMB =")
+        assertTrue("only to the right of the thumb at rest, to the end of the track less half a thumb", "padding(start = ScreenLock.SLIDE_START_DP.dp, end = ScreenLock.SLIDE_END_DP.dp)" in words && "Alignment.CenterEnd" in words)
+        assertTrue("centred in that room, two lines at most", "textAlign = TextAlign.Center" in words && "maxLines = ScreenLock.SLIDE_LINES" in words)
+        assertTrue("the size goes down until it fits, by lines or by height, and begins again when the font or the density changes", "ScreenLock.slideOverflows(it.hasVisualOverflow, it.size.height, roomPx)" in words && "ScreenLock.smallerSlide(size)" in words && "remember(text, density)" in words)
+        assertTrue("the line height follows the size", "lineHeight = (size * SLIDE_LINE_HEIGHT).sp" in words)
+        assertTrue("the track draws them", "        SlideWords()\n" in screen)
+    }
+
+    @Test
     fun `the hint is whole on the screen and the texts go at the 5 s only out of a pocket`() {
         val screen = code("ui/ScreenLockScreen.kt")
         val hint = screen.between("internal fun LockHintText(", "private fun LockHeader(")
