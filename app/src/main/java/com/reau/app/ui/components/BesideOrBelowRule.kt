@@ -45,6 +45,64 @@ internal object BesideOrBelowRule {
 }
 
 /**
+ * The rule of a title with its badges (the chip and the (i)) after it: the badges stay beside the title while the title takes no more
+ * lines beside them than [maxLines] (or than it takes alone, if it needs more than that anyway); otherwise they go under it, where
+ * the title has the whole line (the "Legenda do joystick no painel" of a 360 dp phone at font 1,15 took three lines beside its chip, its (i) and its
+ * switch, banca of 02/12/2026). Heights are in px, as the texts are drawn: [lineHeightPx] one line, [besideHeightPx] the title in the room
+ * the badges leave, [aloneHeightPx] the title in the whole line.
+ */
+internal fun badgesBeside(lineHeightPx: Int, besideHeightPx: Int, aloneHeightPx: Int, maxLines: Int = TITLE_MAX_LINES): Boolean =
+    besideHeightPx <= maxOf(maxLines * lineHeightPx, aloneHeightPx)
+
+private const val TITLE_MAX_LINES = 2
+
+/**
+ * A title and what goes after it (its badges): beside it, or under it when [badgesBeside] says the title would take too many lines. Side by
+ * side the badges follow the title's last word (the title takes its own width, at most what the badges leave); stacked, both at the left,
+ * [stackGap] apart. With no [badges] the title has the whole line.
+ */
+@Composable
+internal fun TitleWithBadges(gap: Dp, stackGap: Dp, title: @Composable () -> Unit, badges: (@Composable () -> Unit)?) {
+    Layout(content = {
+        Box(propagateMinConstraints = true) { title() }
+        if (badges != null) Box(propagateMinConstraints = true) { badges() }
+    }) { measurables, constraints ->
+        val room = constraints.maxWidth
+        val titleBox = measurables[0]
+        val badgesBox = measurables.getOrNull(1)
+        if (badgesBox == null) {
+            val placed = titleBox.measure(Constraints(maxWidth = room))
+            return@Layout layout(placed.width, placed.height) { placed.placeRelative(0, 0) }
+        }
+        val gapPx = gap.roundToPx()
+        val badgesWidth = minOf(badgesBox.maxIntrinsicWidth(Constraints.Infinity), room)
+        val besideRoom = (room - gapPx - badgesWidth).coerceAtLeast(0)
+        val beside = badgesBeside(
+            lineHeightPx = titleBox.maxIntrinsicHeight(Constraints.Infinity),
+            besideHeightPx = titleBox.maxIntrinsicHeight(besideRoom),
+            aloneHeightPx = titleBox.maxIntrinsicHeight(room),
+        )
+        if (beside) {
+            val titlePlaced = titleBox.measure(Constraints(maxWidth = besideRoom))
+            val badgesPlaced = badgesBox.measure(Constraints(maxWidth = badgesWidth))
+            val height = maxOf(titlePlaced.height, badgesPlaced.height)
+            layout(titlePlaced.width + gapPx + badgesPlaced.width, height) {
+                titlePlaced.placeRelative(0, (height - titlePlaced.height) / 2)
+                badgesPlaced.placeRelative(titlePlaced.width + gapPx, (height - badgesPlaced.height) / 2)
+            }
+        } else {
+            val titlePlaced = titleBox.measure(Constraints(maxWidth = room))
+            val badgesPlaced = badgesBox.measure(Constraints(maxWidth = room))
+            val stack = stackGap.roundToPx()
+            layout(maxOf(titlePlaced.width, badgesPlaced.width), titlePlaced.height + stack + badgesPlaced.height) {
+                titlePlaced.placeRelative(0, 0)
+                badgesPlaced.placeRelative(0, titlePlaced.height + stack)
+            }
+        }
+    }
+}
+
+/**
  * [start] and [end] (one thing each) on one line, or [end] under [start] when [BesideOrBelowRule] says the words of one would be cut: the widest
  * word of each is the texts' own minimum width (the line breaker's), the end's line is its maximum. Side by side the look is the same as a [androidx.compose.foundation.layout.Row]'s
  * ([verticalAlignment] places them; with [BesideOrBelowRule.Split.END_NATURAL] the end at the right edge); stacked, both at the left, [stackGap] apart.

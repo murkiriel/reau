@@ -8658,6 +8658,12 @@ MUTATIONS += [
      'internal data class ForecastTexts(', 'internal class ForecastTexts(', ['ForecastLayoutTest']),
     ('revisao-041/G: o espaço das abas arredonda para o mais próximo e uma palavra de meio pixel quebra', MAIN + 'ui/components/Sheets.kt',
      'TabFit.textRoomDp(maxWidth.value, options.size).dp.toPx().toInt()', 'TabFit.textRoomDp(maxWidth.value, options.size).dp.roundToPx()', ['WordSafeLayoutTest']),
+    ('banca-aparelho/Título com selo: dois linhas beside deixam de caber (< em vez de <=)', MAIN + 'ui/components/BesideOrBelowRule.kt',
+     'besideHeightPx <= maxOf(maxLines * lineHeightPx, aloneHeightPx)', 'besideHeightPx < maxOf(maxLines * lineHeightPx, aloneHeightPx)', ['BesideOrBelowRuleTest']),
+    ('banca-aparelho/Título com selo: o título sozinho em três linhas não conta', MAIN + 'ui/components/BesideOrBelowRule.kt',
+     'besideHeightPx <= maxOf(maxLines * lineHeightPx, aloneHeightPx)', 'besideHeightPx <= maxLines * lineHeightPx', ['BesideOrBelowRuleTest']),
+    ('banca-aparelho/Título com selo: três linhas ao lado passam a valer', MAIN + 'ui/components/BesideOrBelowRule.kt',
+     'private const val TITLE_MAX_LINES = 2', 'private const val TITLE_MAX_LINES = 3', ['BesideOrBelowRuleTest']),
 ]
 
 

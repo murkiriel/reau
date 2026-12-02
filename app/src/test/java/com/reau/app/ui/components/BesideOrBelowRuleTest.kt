@@ -54,4 +54,19 @@ class BesideOrBelowRuleTest {
         assertFalse(plan.beside)
         assertEquals(0, plan.endPx)
     }
+
+    @Test
+    fun `the badges stay beside a title of two lines and go under one of three`() {
+        // The banca of 02/12 (360 dp, font 1,15): a line is 58 px, beside the chip, the (i) and the switch the title takes three, alone two.
+        assertFalse(badgesBeside(lineHeightPx = 58, besideHeightPx = 173, aloneHeightPx = 116))
+        assertTrue("two lines beside are fine", badgesBeside(lineHeightPx = 58, besideHeightPx = 116, aloneHeightPx = 116))
+        assertTrue("one line beside", badgesBeside(lineHeightPx = 58, besideHeightPx = 58, aloneHeightPx = 58))
+    }
+
+    @Test
+    fun `a title that takes three lines even alone keeps its badges beside it`() {
+        // Going under would not give the title fewer lines: the badges stay where they were.
+        assertTrue(badgesBeside(lineHeightPx = 58, besideHeightPx = 174, aloneHeightPx = 174))
+        assertFalse("but not four where alone it takes three", badgesBeside(lineHeightPx = 58, besideHeightPx = 232, aloneHeightPx = 174))
+    }
 }

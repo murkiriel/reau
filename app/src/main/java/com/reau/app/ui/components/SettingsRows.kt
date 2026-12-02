@@ -227,17 +227,31 @@ private fun RowTexts(title: String, sub: String?, now: Boolean, info: Info?, sub
     // An experimental or test setting has its letters in red (not standard, may be removed).
     val red = com.reau.app.ui.ExperimentalMark.marks(title, sub)
     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (title.isNotEmpty()) {
-                Text(
-                    title, style = MaterialTheme.typography.titleSmall,
-                    color = if (red) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.weight(1f, fill = false),
-                )
+        // The chip and the (i) beside the title, or under it when the title would take more than two lines beside them (a 360 dp phone at font 1,15).
+        val badges: (@Composable () -> Unit)? = if (now || info != null) {
+            {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    // Tagged `<row>_now_chip`: the tests list which rows carry the chip.
+                    if (now) NowChip(Modifier.testTag("${tag}_now_chip"))
+                    if (info != null) InfoButton(info, "${tag}_info")
+                }
             }
-            // Tagged `<row>_now_chip`: the tests list which rows carry the chip.
-            if (now) NowChip(Modifier.testTag("${tag}_now_chip"))
-            if (info != null) InfoButton(info, "${tag}_info")
+        } else {
+            null
+        }
+        if (title.isNotEmpty()) {
+            TitleWithBadges(
+                gap = 6.dp, stackGap = 3.dp,
+                title = {
+                    Text(
+                        title, style = MaterialTheme.typography.titleSmall,
+                        color = if (red) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                    )
+                },
+                badges = badges,
+            )
+        } else {
+            badges?.invoke()
         }
         sub?.let {
             val ink = if (red) MaterialTheme.colorScheme.error else subColor ?: MaterialTheme.colorScheme.onSurfaceVariant

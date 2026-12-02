@@ -9,6 +9,7 @@ import com.reau.app.MainActivity
 import com.reau.app.data.RideDiagnostics
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -146,6 +147,12 @@ class SystemEventsOnDeviceTest {
         shell("dumpsys battery unplug")
         shell("input keyevent KEYCODE_SLEEP")
         shell("dumpsys deviceidle force-idle")
+        // A phone on a cable with the real apps and a lock screen may not enter Doze at all (the screen is woken again, the cable is a charger):
+        // then there is no event to log, and the test says so instead of failing. When Doze did start, the line must be there.
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        val idleDeadline = System.currentTimeMillis() + 5_000
+        while (!power.isDeviceIdleMode && System.currentTimeMillis() < idleDeadline) Thread.sleep(200)
+        assumeTrue("this device did not enter Doze after 'deviceidle force-idle' (on a cable, or the screen was woken): skipped", power.isDeviceIdleMode)
         awaitLine("doze on")
         shell("dumpsys deviceidle unforce")
         shell("input keyevent KEYCODE_WAKEUP")

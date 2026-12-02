@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -87,6 +88,14 @@ class AaReceiverTest {
 
     private fun receiverOn(port: Int, timing: AaReceiver.Timing = quick, config: AaConfig = this.config) =
         AaReceiver(context, config, reader.surface, { states += it }, AaReceiver.Options(port, timing, wake = {})).also { receiver = it }
+
+    /** Whether the port can be bound on this machine now (a probe that is closed at once). */
+    private fun portIsFree(port: Int): Boolean = try {
+        ServerSocket().use { it.reuseAddress = true; it.bind(java.net.InetSocketAddress(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port)) }
+        true
+    } catch (_: java.net.BindException) {
+        false
+    }
 
     private fun peerOn(port: Int, script: FakeAndroidAutoPeer.Script = FakeAndroidAutoPeer.Script()) =
         FakeAndroidAutoPeer(script, listenOn = port).also { peers += it }
@@ -290,6 +299,9 @@ class AaReceiverTest {
 
     @Test
     fun withAndroidAutoListeningOn5277TheSessionBecomesActiveAndAnswers() {
+        // On a phone with the real Android Auto, its head unit server already holds 5277: there the fake cannot stand in its place (and
+        // must not: the receiver would dial the real one). Only the bind is tried; any other failure is still a failure.
+        assumeTrue("port 5277 is held by the real Android Auto's head unit server: skipped", portIsFree(5277))
         val peer = peerOn(5277)
         // No port given: the receiver's own default.
         val r = AaReceiver(context, config, reader.surface, { states += it }, AaReceiver.Options(wake = {})).also { receiver = it }
