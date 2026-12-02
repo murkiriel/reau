@@ -857,11 +857,12 @@ class DashWifiManager(
     @Suppress("TooGenericExceptionCaught") // whatever the builder throws for a hint it cannot take means the request goes out without it
     private fun applyHint(builder: WifiNetworkSpecifier.Builder, plan: WifiHint.Plan) {
         try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(ScanResult.WIFI_BAND_24_GHZ)
+            // One or the other, never both: Android 14's builder refuses a band together with preferred channels (IllegalStateException at build(),
+            // seen on the owner's phone, 02/12/2026). The channels are all 2.4 GHz ones, so they say the band as well.
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && plan.channels.isNotEmpty()) {
                 builder.setPreferredChannelsFrequenciesMhz(plan.channels.toIntArray())
-            }
-            builder.build() // the pair may be refused only here
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(ScanResult.WIFI_BAND_24_GHZ)
+            builder.build() // a hint the builder cannot take is refused only here
         } catch (e: RuntimeException) {
             throw HintBuildException(e)
         }

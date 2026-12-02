@@ -67,7 +67,7 @@ internal object WifiHint {
         refusedInAttempt -> off("refused earlier in this attempt")
         else -> {
             val plan = Plan(if (sdk >= CHANNELS_FROM_SDK) channels(last, maxChannels) else emptyList())
-            Decision(plan, "wifi hint: on band=2.4 channels=[${plan.channels.joinToString(",")}]")
+            Decision(plan, if (plan.channels.isEmpty()) "wifi hint: on band=2.4" else "wifi hint: on channels=[${plan.channels.joinToString(",")}]")
         }
     }
 

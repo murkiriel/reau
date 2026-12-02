@@ -64,7 +64,7 @@ class WifiHintTest {
     fun `in a debug build with the switch on the band and the channels are asked for`() {
         val d = decide(last = 2437, max = 4)
         assertEquals(listOf(2437, 2452, 2412, 2457), d.plan?.channels)
-        assertEquals("wifi hint: on band=2.4 channels=[2437,2452,2412,2457]", d.line)
+        assertEquals("wifi hint: on channels=[2437,2452,2412,2457]", d.line)
     }
 
     @Test
@@ -85,7 +85,7 @@ class WifiHintTest {
     fun `before Android 12 there is no hint, from 12 to 13 only the band, from 14 the channels too`() {
         assertNull(decide(sdk = 30).plan)
         assertEquals(emptyList<Int>(), decide(sdk = 31).plan?.channels)
-        assertEquals("wifi hint: on band=2.4 channels=[]", decide(sdk = 33).line)
+        assertEquals("wifi hint: on band=2.4", decide(sdk = 33).line)
         assertEquals(listOf(2452, 2412, 2457, 2417, 2422), decide(sdk = 34).plan?.channels)
         assertEquals(listOf(2452, 2412, 2457, 2417, 2422), decide(sdk = 36).plan?.channels)
     }

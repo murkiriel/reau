@@ -22,6 +22,8 @@ class WifiHintIsWiredTest {
         assertTrue(apply, "Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && plan.channels.isNotEmpty()" in apply)
         assertTrue(apply, "builder.setPreferredChannelsFrequenciesMhz(plan.channels.toIntArray())" in apply)
         assertEquals("the only call of the band", 1, Regex("""\.setBand\(""").findAll(manager).count())
+        // Never both: the band only where the channels do not go (Android 14 refuses the pair at build()).
+        assertTrue(apply, "} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(ScanResult.WIFI_BAND_24_GHZ)" in apply)
     }
 
     @Test

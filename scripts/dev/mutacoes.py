@@ -8524,6 +8524,8 @@ MUTATIONS += [
      'builder.setPreferredChannelsFrequenciesMhz(plan.channels.toIntArray())', 'Unit', ['WifiHintIsWiredTest']),
     ("0.4.1/Dica de rede: o pedido diz os canais sem checar o Android 14", MAIN + "dash/DashWifiManager.kt",
      'Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && plan.channels.isNotEmpty()', 'plan.channels.isNotEmpty()', ['WifiHintIsWiredTest']),
+    ("0.4.1/Dica de rede: o pedido volta a dizer a banda junto com os canais (o Android 14 recusa o par)", MAIN + "dash/DashWifiManager.kt",
+     '} else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(', '}\n            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(', ['WifiHintIsWiredTest']),
     ("0.4.1/Dica de rede: o interruptor é lido também na versão de release", MAIN + "dash/DashWifiManager.kt",
      'if (!BuildConfig.DEBUG) null else', 'if (false) null else', ['WifiHintIsWiredTest']),
     ("0.4.1/Dica de rede: o pedido recusado com a dica não é refeito sem ela", MAIN + "dash/DashWifiManager.kt",
