@@ -323,7 +323,7 @@
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
     <string name="send_on_change_title">Send the dash only what changed (experimental)</string>
-    <string name="send_on_change_sub">Commands only when they change; only the video is periodic</string>
+    <string name="send_on_change_sub">Control commands only when they change; every shown field again every 2 s</string>
     <string name="send_on_change">The dash keeps the last value it is given, so REau sends its commands (status, route card, music, call, time) only when they change, instead of every second or four times a second, and says again every 2 s what did not change, because the dash clears a field that goes about 10 s without arriving; that also keeps the Wi-Fi of the dash up. It counts from the next projection. On by default, but it is a test and may be removed in a later version.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>

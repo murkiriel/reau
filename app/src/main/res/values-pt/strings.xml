@@ -311,7 +311,7 @@
     <string name="video_encoder_software">Software do Android</string>
     <string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel. Este teste usa no lugar o codificador de software do Android, que deve manter a taxa estável e costuma fazer quadros-chave menores, com mais uso do processador; se o celular não tiver um, fica o dele. Vale a partir da próxima vez que o vídeo abrir; é um teste e pode sair numa próxima versão.</string>
     <string name="send_on_change_title">Mandar ao painel só o que mudou (experimental)</string>
-    <string name="send_on_change_sub">Comandos só quando mudam; só o vídeo é periódico</string>
+    <string name="send_on_change_sub">Comandos de controle só quando mudam; todo campo exibido volta a cada 2 s</string>
     <string name="send_on_change">O painel guarda o último valor que recebe, então o REau manda os comandos (estado, cartão de rota, música, chamada, hora) só quando mudam, em vez de a cada segundo ou quatro vezes por segundo, e repete a cada 2 s o que não mudou, porque o painel apaga um campo que fica uns 10 s sem chegar; isso também mantém o Wi-Fi do painel no ar. Vale a partir da próxima projeção. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>
     <string name="action_view_logs">Ver o registro</string>
     <string name="log_viewer_title">Registro</string>

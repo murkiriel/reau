@@ -312,7 +312,7 @@
     <string name="video_encoder_software">Software de Android</string>
     <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero. Esta prueba usa en su lugar el codificador de software de Android, que debe mantener la tasa estable y suele hacer cuadros clave más pequeños, con más uso del procesador; si el teléfono no tiene uno, se queda el suyo. Vale desde la próxima vez que se abra el video; es una prueba y puede salir en una próxima versión.</string>
     <string name="send_on_change_title">Mandar al tablero solo lo que cambió (experimental)</string>
-    <string name="send_on_change_sub">Comandos solo cuando cambian; solo el video es periódico</string>
+    <string name="send_on_change_sub">Comandos de control solo cuando cambian; todo campo mostrado vuelve cada 2 s</string>
     <string name="send_on_change">El tablero guarda el último valor que recibe, así que REau manda los comandos (estado, tarjeta de ruta, música, llamada, hora) solo cuando cambian, en vez de cada segundo o cuatro veces por segundo, y repite cada 2 s lo que no cambió, porque el tablero borra un campo que pasa unos 10 s sin llegar; eso también mantiene el Wi-Fi del tablero. Vale desde la próxima proyección. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
