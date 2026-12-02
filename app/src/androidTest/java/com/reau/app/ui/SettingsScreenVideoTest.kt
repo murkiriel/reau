@@ -43,7 +43,7 @@ class SettingsScreenVideoTest {
         for (tag in listOf("bitrate_mode", "keyframe")) {
             compose.onNodeWithTag("${tag}_locked").performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithTag("video_fixed").assertTextContains("Vídeo: perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304")
+        compose.onNodeWithTag("video_fixed").assertTextContains("Vídeo: perfil A 4 fps e 400 kbps, perfil B 2 fps e 200 kbps, 528×304")
         compose.onNodeWithTag("keyframe_locked").assertTextContains("1 s", substring = true)
         for (tag in listOf("fps", "fps_plus", "fps_minus", "bitrate", "bitrate_slider", "reserve_cap", "flicker_warning", "frame", "bitrate_vbr", "bitrate_cbr", "keyframe_1", "keyframe_2", "keyframe_auto")) {
             compose.onNodeWithTag(tag).assertDoesNotExist()
@@ -68,7 +68,7 @@ class SettingsScreenVideoTest {
     @Test
     fun detailsOpenAndCloseAndTheValuesInsideAreTheFixedOnes() {
         compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed().assertTextContains("perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304", substring = true)
+        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed().assertTextContains("perfil A 4 fps e 400 kbps, perfil B 2 fps e 200 kbps, 528×304", substring = true)
         compose.onNodeWithTag("keyframe_locked").assertTextContains("1 s", substring = true)
         compose.onNodeWithTag("profile_details").performScrollTo().performClick()
         compose.onNodeWithTag("video_fixed").assertDoesNotExist()
@@ -90,10 +90,10 @@ class SettingsScreenVideoTest {
         assertEquals(VideoPace.REAU, settings.videoPace)
         assertEquals("the pace of A is the pace picked", 6, settings.fpsCeiling)
         compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 6 fps, perfil B 3 fps, 400 kbps, 528×304", substring = true)
+        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 6 fps e 400 kbps, perfil B 3 fps e 200 kbps, 528×304", substring = true)
         compose.onNodeWithTag("video_pace_ORIGINAL").performScrollTo().performClick()
         assertEquals(VideoPace.ORIGINAL, settings.videoPace)
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304", substring = true)
+        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 4 fps e 400 kbps, perfil B 2 fps e 200 kbps, 528×304", substring = true)
     }
 
     @Test

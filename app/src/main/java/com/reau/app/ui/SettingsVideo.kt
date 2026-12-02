@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.dash.DashConfig
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.LockedRow
@@ -76,7 +77,7 @@ internal fun ProfileDetailsRow(s: REauSettings) {
 
 /**
  * The stream's values (REauSettings.sanitized), the same in a debug and in a release build and none of them a choice here (the pace is [VideoPaceChoice]'s):
- * one line to read ("Video: profile A 6 fps, profile B 3 fps, 400 kbps, 528x304", the pace of the rider's [REauSettings.videoPace]; tag `video_fixed`),
+ * one line to read ("Video: profile A 6 fps and 400 kbps, profile B 3 fps and 200 kbps, 528x304", the pace of the rider's [REauSettings.videoPace]; tag `video_fixed`),
  * then the bitrate mode and the keyframe, locked. The ceiling and the picture used to be choices of a debug build (plan 32); the dash showed why they are not (it does not stretch a smaller picture, it freezes when the size changes with the video
  * running, it ignores the buttons at 12 fps and flickers the reserve icon at 8). The navigation profiles below choose between A and B.
  */
@@ -85,7 +86,10 @@ internal fun StreamProfileRows(s: REauSettings) {
     val frame = s.frameSize
     val picture = "${frame.width}\u00d7${frame.height}"
     Text(
-        stringResource(R.string.video_fixed_line, s.videoPace.fullFps, s.videoPace.reducedFps, s.streamBitrateBps / KBPS, picture),
+        stringResource(
+            R.string.video_fixed_line, s.videoPace.fullFps, s.videoPace.reducedFps, s.streamBitrateBps / KBPS,
+            DashConfig.PROFILE_REDUCED_LIGHT_BPS / KBPS, picture,
+        ),
         Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp).testTag("video_fixed"),
         color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
     )

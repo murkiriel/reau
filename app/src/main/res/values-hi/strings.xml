@@ -429,15 +429,15 @@
     <string name="answer_title">कॉल उठाएँ</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">हैंडलबार जॉयस्टिक से</string>
-    <string name="video_fixed_line">वीडियो: प्रोफ़ाइल A %1$d fps, प्रोफ़ाइल B %2$d fps, %3$d kbps, %4$s</string>
+    <string name="video_fixed_line">वीडियो: प्रोफ़ाइल A %1$d fps और %3$d kbps, प्रोफ़ाइल B %2$d fps और %4$d kbps, %5$s</string>
     <string name="bitrate_mode_title">बिटरेट मोड</string>
     <string name="bitrate_cbr">स्थिर</string>
     <string name="keyframe_title">कीफ़्रेम</string>
     <string name="profiles_on">चालू</string>
     <string name="profile_a_title">प्रोफ़ाइल A</string>
-    <string name="profile_a_sub">ज़्यादा स्मूद तस्वीर</string>
+    <string name="profile_a_sub">ज़्यादा स्मूद तस्वीर, 400 kbps</string>
     <string name="profile_b_title">प्रोफ़ाइल B</string>
-    <string name="profile_b_sub">वाई-फ़ाई और डैश पर हल्की</string>
+    <string name="profile_b_sub">वाई-फ़ाई और डैश पर हल्की, 200 kbps</string>
     <string name="driving_side_title">ड्राइविंग की तरफ़</string>
     <string name="driving_side_sub">स्वचालित मोबाइल नेटवर्क या SIM के देश का इस्तेमाल करता है।</string>
     <string name="driving_side_auto">स्वचालित</string>
@@ -448,7 +448,7 @@
     <string name="video_pace_sub">ओरिजिनल (फ़ैक्टरी): A पर 4 fps और B पर 2, हल्का। REau: 6 और 3, ज़्यादा स्मूद।</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">ओरिजिनल</string>
-    <string name="video_pace_info">प्रोफ़ाइल A ज़्यादा स्मूद तस्वीर है; B, A की आधी गति से चलती है, हल्की है, और मोड़ से दूर या तेज़ रफ़्तार पर काम सँभालती है। ओरिजिनल फ़ैक्टरी गति है (A 4 fps पर, B 2 fps पर), डैश और वाई-फ़ाई पर हल्की; REau सबसे स्मूद है (A 6 fps पर, B 3 fps पर)। बदलाव प्रोजेक्शन बंद किए बिना तुरंत लागू होता है।</string>
+    <string name="video_pace_info">प्रोफ़ाइल A ज़्यादा स्मूद तस्वीर है; B, A की आधी गति से चलती है, हल्की है, और मोड़ से दूर या तेज़ रफ़्तार पर काम सँभालती है। ओरिजिनल फ़ैक्टरी गति है (A 4 fps पर, B 2 fps पर), डैश और वाई-फ़ाई पर हल्की; REau सबसे स्मूद है (A 6 fps पर, B 3 fps पर); दोनों में A 400 kbps पर और B 200 kbps पर चलता है। बदलाव प्रोजेक्शन बंद किए बिना तुरंत लागू होता है।</string>
     <string name="profile_fixed">तय</string>
     <string name="profile_details_title">ब्योरा</string>
     <string name="profile_details_sub">हर प्रोफ़ाइल के आँकड़े, जिन्हें बदला नहीं जा सकता</string>
@@ -952,7 +952,7 @@
     <string name="tip_gemini_swap_title">इंटरकॉम नहीं है? Gemini बदलें</string>
     <string name="tip_gemini_swap_text">Gemini आवाज़ से चलता है और उसके लिए हेलमेट में इंटरकॉम चाहिए। न हो, तो डैश जॉयस्टिक स्क्रीन (मीडिया कंट्रोल, नीचे का बटन) में Gemini की जगह \"मैप और संगीत बदलें\" चुन सकते हैं: एक टैप से आप मैप से संगीत ऐप पर जाते हैं और फिर वापस आते हैं।</string>
     <string name="tip_video_fps_title">वीडियो 6 fps से ऊपर क्यों नहीं जाता</string>
-    <string name="tip_video_fps_text">डैश इससे ज़्यादा फ़्रेम प्रति सेकंड ले लेता है, पर जो प्रोसेसर वीडियो दिखाता है वही स्क्रीन भी बनाता है और बटन भी सँभालता है। बाइक पर टेस्ट में 8 fps पर रिज़र्व आइकन टिमटिमाने लगा, और 12 fps पर डैश बटन को अनदेखा करने लगा। 6 fps पर सब कुछ बिना गड़बड़ी के चला, इसलिए REau इससे ऊपर कभी नहीं जाता। फिर भी ऐप ओरिजिनल गति के साथ आता है (A पर 4 fps, B पर 2), जो डैश पर हल्की है; ज़्यादा स्मूद तस्वीर के लिए \"वीडियो की गति\" सेटिंग में REau (A पर 6 fps, B पर 3) चुनें।</string>
+    <string name="tip_video_fps_text">डैश इससे ज़्यादा फ़्रेम प्रति सेकंड ले लेता है, पर जो प्रोसेसर वीडियो दिखाता है वही स्क्रीन भी बनाता है और बटन भी सँभालता है। बाइक पर टेस्ट में 8 fps पर रिज़र्व आइकन टिमटिमाने लगा, और 12 fps पर डैश बटन को अनदेखा करने लगा। 6 fps पर सब कुछ बिना गड़बड़ी के चला, इसलिए REau इससे ऊपर कभी नहीं जाता। फिर भी ऐप ओरिजिनल गति के साथ आता है (A पर 4 fps, B पर 2), जो डैश पर हल्की है; ज़्यादा स्मूद तस्वीर के लिए \"वीडियो की गति\" सेटिंग में REau (A पर 6 fps, B पर 3) चुनें। किसी भी गति में A 400 kbps और B 200 kbps इस्तेमाल करता है।</string>
     <string name="tip_destination_title">डेस्टिनेशन फ़ोन से चुनें</string>
     <string name="tip_destination_text">अगर Android Auto में खोज पर टैप करने से कुछ नहीं होता, तो यह सामान्य है: प्रोजेक्शन चालू होने पर Android Auto टाइप करने नहीं देता। डेस्टिनेशन फ़ोन के Google Maps में चुनें, और रूट डैश पर दिख जाएगा।</string>
     <string name="keepalive_title">REau को चालू रखें</string>
