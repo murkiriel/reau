@@ -1,8 +1,12 @@
 # The app's own baseline profile (the libraries bring theirs): what runs at the start of the app, on the main screen, and what runs for every
 # picture, packet and button while a projection is up. AGP packs it into the APK; the system compiles these methods ahead of time at install,
 # so the first tap on Ligar and the first joystick press do not run in the interpreter (audit of 26/10/2026: 87 ms for the first tap, 19 ms later).
-# H = hot, S = runs at startup, P = runs after startup, L = the class is loaded. A rule that names a package that does not exist is a mistake:
-# BaselineProfileTest reads this file.
+# H = hot, P = runs after startup, S = runs at startup. The `L` that follows the flags is not one: it is the first character of the class descriptor (`Lcom/...;`).
+# BaselineProfileTest reads this file. A rule that names a package that does not exist is a mistake.
+#
+# S is for what the opening runs (the application, the activity, the settings, the main screen, what they touch): the system compiles these first and keeps
+# them where the start reads them from, so a profile with S on the whole app spreads that over everything and helps nothing. The rest of the app is HP (hot,
+# compiled ahead of time, but not startup).
 
 # The start of the process and the main screen. A pattern that ends in ** also takes the classes the compiler makes from a class (`MainActivity$onCreate$1`,
 # `ComposableSingletons$MainScreenKt`, a lambda of a composable): the first composition is made of them, and a rule for `MainScreenKt;` alone left them out
@@ -12,19 +16,58 @@ HSPLcom/reau/app/MainActivity**;->**(**)**
 HSPLcom/reau/app/ScreenTheme**;->**(**)**
 HSPLcom/reau/app/DashSearch**;->**(**)**
 HSPLcom/reau/app/settings/**;->**(**)**
-HSPLcom/reau/app/ui/**;->**(**)**
-HSPLcom/reau/app/data/**;->**(**)**
-HSPLcom/reau/app/util/**;->**(**)**
-HSPLcom/reau/app/update/**;->**(**)**
-HSPLcom/reau/app/phone/**;->**(**)**
+HSPLcom/reau/app/ui/Main**;->**(**)**
+HSPLcom/reau/app/ui/theme/**;->**(**)**
+HSPLcom/reau/app/ui/components/**;->**(**)**
+HSPLcom/reau/app/ui/ScreenText**;->**(**)**
+HSPLcom/reau/app/ui/SystemBars**;->**(**)**
+HSPLcom/reau/app/ui/ScreenLockMode**;->**(**)**
+HSPLcom/reau/app/ui/LockOverHost**;->**(**)**
+HSPLcom/reau/app/ui/IdleLockWatch**;->**(**)**
+HSPLcom/reau/app/ui/BatteryWatch**;->**(**)**
+HSPLcom/reau/app/ui/NetworkTick**;->**(**)**
+HSPLcom/reau/app/ui/KeepAliveCard**;->**(**)**
+HSPLcom/reau/app/ui/KeepAliveGuide**;->**(**)**
+HSPLcom/reau/app/ui/FootLines**;->**(**)**
+HSPLcom/reau/app/data/Keystore**;->**(**)**
+HSPLcom/reau/app/data/RideDiagnostics**;->**(**)**
+HSPLcom/reau/app/data/DetailedLog**;->**(**)**
+HSPLcom/reau/app/data/CrashHandler**;->**(**)**
+HSPLcom/reau/app/data/OwnLogcat**;->**(**)**
+HSPLcom/reau/app/data/AppFolders**;->**(**)**
+HSPLcom/reau/app/data/SystemClosedRide**;->**(**)**
+HSPLcom/reau/app/data/KeepAliveNotice**;->**(**)**
+HSPLcom/reau/app/data/LockModeNotice**;->**(**)**
+HSPLcom/reau/app/data/ExitHistory**;->**(**)**
+HSPLcom/reau/app/data/LogsCleanup**;->**(**)**
+HSPLcom/reau/app/data/MemoryPressure**;->**(**)**
+HSPLcom/reau/app/util/StartupTiming**;->**(**)**
+HSPLcom/reau/app/util/MonotonicClock**;->**(**)**
+HSPLcom/reau/app/util/FrameJank**;->**(**)**
+HSPLcom/reau/app/util/Dbg**;->**(**)**
+HSPLcom/reau/app/util/Identity**;->**(**)**
+HSPLcom/reau/app/update/UpdateNoticeAndroid**;->**(**)**
+HSPLcom/reau/app/phone/PhoneCalls**;->**(**)**
+HSPLcom/reau/app/web/WebAccess**;->**(**)**
 HSPLcom/reau/app/dash/DashPairing**;->**(**)**
+HSPLcom/reau/app/dash/DashWifiSuggestions**;->**(**)**
+HSPLcom/reau/app/dash/DashName**;->**(**)**
+HSPLcom/reau/app/dash/DashFinder**;->**(**)**
+HSPLcom/reau/app/service/ProjectionService**;->**(**)**
+HSPLcom/reau/app/service/SystemEvents**;->**(**)**
+HSPLcom/reau/app/service/AlertChannelState**;->**(**)**
 
-# The projection service and the machine that drives it.
-HSPLcom/reau/app/service/**;->**(**)**
+# The rest of the app that runs once something is used: the other screens, the logs, the update, the phone and the service and its parts (the projection's own are below).
+HPLcom/reau/app/ui/**;->**(**)**
+HPLcom/reau/app/data/**;->**(**)**
+HPLcom/reau/app/util/**;->**(**)**
+HPLcom/reau/app/update/**;->**(**)**
+HPLcom/reau/app/phone/**;->**(**)**
+HPLcom/reau/app/service/**;->**(**)**
 
 # The projection: Android Auto's side (read, decrypt, reassemble, decode), the compositor and the encoder, the dash's packets and buttons.
-HSPLcom/reau/app/aa/**;->**(**)**
-HSPLcom/reau/app/video/**;->**(**)**
-HSPLcom/reau/app/stream/**;->**(**)**
-HSPLcom/reau/app/dash/**;->**(**)**
-HSPLcom/reau/app/weather/InfoRing**;->**(**)**
+HPLcom/reau/app/aa/**;->**(**)**
+HPLcom/reau/app/video/**;->**(**)**
+HPLcom/reau/app/stream/**;->**(**)**
+HPLcom/reau/app/dash/**;->**(**)**
+HPLcom/reau/app/weather/InfoRing**;->**(**)**

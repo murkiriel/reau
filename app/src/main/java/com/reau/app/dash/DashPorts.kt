@@ -65,9 +65,10 @@ object DashPorts {
         bind: (Int) -> String? = ::bindFailure,
         nowMs: () -> Long = MonotonicClock::nowMs,
         sleep: (Long) -> Unit = { Thread.sleep(it) },
+        ownNote: () -> String = { DashSocket.ownHoldNote() },
     ): PortState {
         val rx = bind(DASH_RX_PORT) ?: return PortState.FREE
-        val own = if (ownMayHold()) waitForOwnLink(rx, say, ownMayHold, waitMs, bind, nowMs, sleep) else null
+        val own = if (ownMayHold()) waitForOwnLink(rx, say, ownMayHold, waitMs, bind, nowMs, sleep, ownNote) else null
         return own ?: PortState.TAKEN.also {
             val tx = bind(DashSocket.CTRL_PORT)
             say("could not bind UDP $DASH_RX_PORT ($rx); UDP ${DashSocket.CTRL_PORT} " + (tx?.let { "fails too ($it)" } ?: "binds"))
@@ -81,6 +82,7 @@ object DashPorts {
     @Suppress("LongParameterList") // the same hands as the caller's
     private fun waitForOwnLink(
         rx: String, say: (String) -> Unit, ownMayHold: () -> Boolean, waitMs: Long, bind: (Int) -> String?, nowMs: () -> Long, sleep: (Long) -> Unit,
+        ownNote: () -> String,
     ): PortState? {
         val begun = nowMs()
         var freedAfter = -1L
@@ -89,9 +91,9 @@ object DashPorts {
             if (bind(DASH_RX_PORT) == null) freedAfter = nowMs() - begun
         }
         return when {
-            freedAfter >= 0 -> PortState.FREE.also { say("UDP $DASH_RX_PORT was still held by REau's own last link: free after $freedAfter ms") }
+            freedAfter >= 0 -> PortState.FREE.also { say("UDP $DASH_RX_PORT was still held by REau's own last link: free after $freedAfter ms (${ownNote()})") }
             ownMayHold() -> PortState.OWN.also {
-                say("UDP $DASH_RX_PORT ($rx) is still held after ${nowMs() - begun} ms, and REau's own link may be what holds it")
+                say("UDP $DASH_RX_PORT ($rx) is still held after ${nowMs() - begun} ms, and REau's own link may be what holds it (${ownNote()})")
             }
             else -> null
         }

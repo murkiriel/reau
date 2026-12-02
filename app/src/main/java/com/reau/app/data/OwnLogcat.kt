@@ -55,7 +55,7 @@ object OwnLogcat {
     /** The file being written, for tests. */
     internal fun currentFile(): File? = file
 
-    /** Test-only: a folder without a Context and without the logcat reader; the flush once a second runs. */
+    /** Test-only: a folder without a Context and without the logcat reader; the flush (every 250 ms) runs. */
     internal fun testOnlyUseDir(d: File) {
         synchronized(lock) {
             dir = d

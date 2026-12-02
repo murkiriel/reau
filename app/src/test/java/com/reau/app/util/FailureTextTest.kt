@@ -83,4 +83,84 @@ class FailureTextTest {
         assertEquals("Surface was abandoned", FailureText.clean("Surface was abandoned"))
         assertEquals("eglCreateContext failed", FailureText.clean("eglCreateContext failed"))
     }
+
+    private fun assertHidden(secret: String, message: String) {
+        val said = FailureText.clean(message)
+        assertFalse("'$secret' in: $said", said.contains(secret))
+    }
+
+    @Test
+    fun `a quoted name goes whatever its quotes are, and whatever is inside them`() {
+        assertHidden("Maria", "Failed to join \"Maria's iPhone\" now")
+        assertHidden("Maria", "Failed to join 'Maria's iPhone' now")
+        assertHidden("Maria", "Failed to join \u201CMaria's iPhone\u201D now")
+        assertHidden("Maria", "Failed to join `Maria's iPhone` now")
+        assertHidden("Casa", "no network 'Casa do Joao' in the scan")
+        // The text around a quote stays, and an apostrophe inside a word is no quote.
+        assertEquals("Failed to join '…' now", FailureText.clean("Failed to join \"Maria's iPhone\" now"))
+        assertEquals("can't open '…' for writing", FailureText.clean("can't open 'x.log' for writing"))
+        assertEquals("the app's surface was abandoned", FailureText.clean("the app's surface was abandoned"))
+        // A possessive plural ("users'") does not open a quote that runs to the next one.
+        assertEquals("the users' files, can't use '…'", FailureText.clean("the users' files, can't use 'x'"))
+        assertEquals("the users' files and the cats' toys", FailureText.clean("the users' files and the cats' toys"))
+    }
+
+    @Test
+    fun `a label hides what it names up to the end of its phrase`() {
+        for (message in listOf("SSID: Casa do Joao failed", "ssid=Casa.5G do Joao, retrying", "password: hunter 2 (wrong)", "token Abc 123; stop", "name Maria Silva")) {
+            val said = FailureText.clean(message)
+            assertTrue(said, said.contains("<hidden>"))
+            for (secret in listOf("Casa", "Joao", "hunter", "Abc", "Silva", "Maria")) assertFalse("$secret in: $said", said.contains(secret))
+        }
+        assertEquals("SSID <hidden>, retrying", FailureText.clean("SSID: Casa do Joao, retrying"))
+        assertEquals("user <hidden>", FailureText.clean("user: Joao da Silva"))
+    }
+
+    @Test
+    fun `a phone number goes in its usual forms, and the dash's ports stay`() {
+        for (phone in listOf("+5511999998888", "+55 (11) 99999-8888", "11 99999-8888", "(11) 99999-8888", "11999998888", "555-123-4567")) {
+            val said = FailureText.clean("calling $phone failed")
+            assertEquals(said, "calling <phone> failed", said)
+        }
+        assertEquals("ports 2000 2002 5000 5277 busy", FailureText.clean("ports 2000 2002 5000 5277 busy"))
+        assertEquals("ports 2000, 2002, 5000, 5277 busy", FailureText.clean("ports 2000, 2002, 5000, 5277 busy"))
+        assertEquals("Address 192.0.2.7 busy".replace("192.0.2.7", "<ip>"), FailureText.clean("Address 192.0.2.7 busy"))
+    }
+
+    @Test
+    fun `a position goes, with its label from two decimals and with none from four`() {
+        for (message in listOf("lat=-23.55 lng=-46.63", "latitude: 23.55, longitude: 46.63", "lon -46.63", "at -23.5561 -46.6388")) {
+            val said = FailureText.clean(message)
+            assertFalse(said, Regex("\\d\\.\\d\\d").containsMatchIn(said))
+        }
+        assertEquals("took 12.5 ms", FailureText.clean("took 12.5 ms"))
+        assertEquals("version 1.25 of the codec", FailureText.clean("version 1.25 of the codec"))
+        assertEquals("latency 12.50 ms", FailureText.clean("latency 12.50 ms"))
+    }
+
+    @Test
+    fun `an IPv6 address goes, a clock and a method reference stay`() {
+        for (address in listOf("fe80::1a2b:3c4d:5e6f:7a8b", "fe80::1a2b:3c4d:5e6f:7a8b%wlan0", "2001:db8:0:0:0:0:0:1", "::1", "2001:db8::")) {
+            assertEquals(address, "connect to <ip> refused", FailureText.clean("connect to $address refused"))
+        }
+        assertEquals("at 12:30:45 it failed", FailureText.clean("at 12:30:45 it failed"))
+        assertEquals("Foo::bar failed", FailureText.clean("Foo::bar failed"))
+    }
+
+    @Test
+    fun `the technical messages that tell what went wrong stay readable`() {
+        for (message in listOf(
+            "Address already in use",
+            "bind failed: EADDRINUSE (Address already in use)",
+            "java.net.BindException: bind failed: EADDRINUSE",
+            "Network is unreachable",
+            "network unreachable",
+            "com.reau.app.dash.DashSocket could not open port 2000",
+            "ports 2000/2002/5000/5277 are held",
+            "Cannot assign requested address",
+            "Failed to connect to the host on port 5277",
+        )) {
+            assertEquals(message, FailureText.clean(message))
+        }
+    }
 }

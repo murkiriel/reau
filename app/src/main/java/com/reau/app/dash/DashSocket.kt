@@ -70,6 +70,13 @@ class DashSocket(
         fun ownMayHoldPort(
             open: Int = openNow.get(), lastClosed: Long = lastClosedMs, now: Long = MonotonicClock.nowMs(), graceMs: Long = OWN_GRACE_MS,
         ): Boolean = open > 0 || (lastClosed != 0L && now - lastClosed < graceMs)
+
+        /**
+         * What the log says of REau's own sockets when it tells that its own link may hold the port: how many are open now and how long ago the last one closed, so
+         * a count that never goes back to zero (a socket opened and never closed) shows in the log.
+         */
+        fun ownHoldNote(open: Int = openNow.get(), lastClosed: Long = lastClosedMs, now: Long = MonotonicClock.nowMs()): String =
+            "dash sockets open now: $open, " + if (lastClosed == 0L) "none closed yet" else "last closed ${now - lastClosed} ms ago"
         private const val BUF             = 65535
         private const val RECV_TIMEOUT_MS = 500
         private const val TAG             = "DashSocket"

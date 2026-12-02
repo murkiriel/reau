@@ -611,13 +611,21 @@ class ProjectionService : Service() {
         val stopping = runCatching { worker.submit { controller.submit(ProjectionEvent.Stop) } }
         val begun = SystemClock.elapsedRealtime()
         // Here, on the main thread, before the release is handed to its own: the next instance (a Ligar right after this Desligar) waits for it before it builds (ReleaseGate).
-        ReleaseGate.shared.begin()
-        BackgroundRelease.run("projection-release", { log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: $it") }) {
-            try {
-                releaseAll(stopping, begun)
-            } finally {
-                ReleaseGate.shared.end()
+        // Of this instance: its own worker, if it is waiting for an earlier release just now, does not wait for this one (ReleaseGate.await).
+        ReleaseGate.shared.begin(this)
+        // A thread that could not be created (no memory) runs nothing, so nothing would end this release: it ends here, or every next start waits for the limit.
+        runCatching {
+            val failed = { e: Throwable -> log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: ${com.reau.app.util.FailureText.of(e)}") }
+            BackgroundRelease.run("projection-release", failed) {
+                try {
+                    releaseAll(stopping, begun)
+                } finally {
+                    ReleaseGate.shared.end(this)
+                }
             }
+        }.onFailure {
+            ReleaseGate.shared.end(this)
+            log("${RideDiagnostics.ERROR}projection: the release thread could not be started: ${com.reau.app.util.FailureText.of(it)}")
         }
         inForeground = false
         acceptedTypes = 0
@@ -674,12 +682,13 @@ class ProjectionService : Service() {
      */
     private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true) = worker.execute {
         command = commandId
+        val marks = fresh && sidesFor != null && resumable
+        val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)
+        // The earlier instance's release first: it forgets the resume mark (forgetResume), so a mark left before it ended would be erased by it.
+        if (marks || builds) awaitEarlierRelease()
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
-        if (fresh && sidesFor != null && resumable) runCatching { resumeBook.begin(System.currentTimeMillis(), card = sidesFor) }
-        if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) {
-            awaitEarlierRelease()
-            buildSides(card = sidesFor)
-        }
+        if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }
+        if (builds) sidesFor?.let { card -> buildSides(card) }
         controller.submit(event)
         if (event == ProjectionEvent.Stop && stopTappedAtMs != 0L) {
             log("projection: the stop was carried out ${SystemClock.elapsedRealtime() - stopTappedAtMs} ms after Desligar was tapped")
@@ -694,7 +703,7 @@ class ProjectionService : Service() {
      * when it had to wait, and when the wait ran out.
      */
     private fun awaitEarlierRelease() {
-        val waited = ReleaseGate.shared.await(RELEASE_WAIT_MS)
+        val waited = ReleaseGate.shared.await(RELEASE_WAIT_MS, ignoring = this)
         releaseWaitLine(waited)?.let(::log)
     }
 
@@ -719,7 +728,7 @@ class ProjectionService : Service() {
      */
     private fun sidesOfKind(card: Boolean) {
         if (sides != null && sidesForCard == card) return
-        sides?.let { old -> runCatching { old.release() }.onFailure { log("projection: releasing the sides failed: $it") } }
+        sides?.let { old -> runCatching { old.release() }.onFailure { log("projection: releasing the sides failed: ${com.reau.app.util.FailureText.of(it)}") } }
         sides = null // a factory that throws must not leave the sides just released in place
         val built = ++sidesBuilt
         val report: (ProjectionEvent) -> Unit = { event ->
@@ -771,7 +780,8 @@ class ProjectionService : Service() {
                 e
             }
             why = "${refusal.javaClass.simpleName}: ${refusal.message}"
-            log("${RideDiagnostics.ERROR}projection: foreground start refused for types $types — $why")
+            // `why` is what the rider reads on the screen ([Projection.problem]); the log gets it with nothing personal in it, as every failure text does.
+            log("${RideDiagnostics.ERROR}projection: foreground start refused for types $types — ${com.reau.app.util.FailureText.clean(why)}")
         }
         publish { current.value = Projection(problem = why) }
         return false

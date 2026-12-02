@@ -20,7 +20,8 @@ class DashPortsOwnTest {
         }
         val sleep: (Long) -> Unit = { now += it }
 
-        fun state(waitMs: Long = 2_000) = DashPorts.receivePortState(said::add, { ownMayHold }, waitMs, bind, { now }, sleep)
+        fun state(waitMs: Long = 2_000) =
+            DashPorts.receivePortState(said::add, { ownMayHold }, waitMs, bind, { now }, sleep, { "dash sockets open now: 2, last closed 40 ms ago" })
     }
 
     @Test
@@ -38,6 +39,7 @@ class DashPortsOwnTest {
         assertEquals(DashPorts.PortState.FREE, scene.state())
         assertEquals(1, scene.said.size)
         assertTrue(scene.said[0], scene.said[0].contains("REau's own") && scene.said[0].contains("ms"))
+        assertTrue("the count of open sockets is in the line: ${scene.said[0]}", scene.said[0].contains("open now: 2"))
         assertTrue("waited about 300 ms: ${scene.now}", scene.now in 300L..400L)
     }
 
@@ -47,6 +49,7 @@ class DashPortsOwnTest {
         assertEquals(DashPorts.PortState.OWN, scene.state(waitMs = 1_000))
         assertTrue("it waited the whole limit: ${scene.now}", scene.now >= 1_000)
         assertFalse("not told as another app: ${scene.said}", scene.said.any { it.contains("another") })
+        assertTrue("the count of open sockets and the last close are in the line: ${scene.said}", scene.said.single().contains("open now: 2, last closed 40 ms ago"))
     }
 
     @Test
@@ -65,5 +68,11 @@ class DashPortsOwnTest {
         assertTrue("closed a moment ago", DashSocket.ownMayHoldPort(open = 0, lastClosed = 9_000, now = 10_000, graceMs = 3_000))
         assertFalse("closed long ago", DashSocket.ownMayHoldPort(open = 0, lastClosed = 5_000, now = 10_000, graceMs = 3_000))
         assertFalse("never opened", DashSocket.ownMayHoldPort(open = 0, lastClosed = 0, now = 10_000, graceMs = 3_000))
+    }
+
+    @Test
+    fun `the note of the own sockets says how many are open and how long ago the last closed`() {
+        assertEquals("dash sockets open now: 1, last closed 250 ms ago", DashSocket.ownHoldNote(open = 1, lastClosed = 9_750, now = 10_000))
+        assertEquals("dash sockets open now: 0, none closed yet", DashSocket.ownHoldNote(open = 0, lastClosed = 0, now = 10_000))
     }
 }

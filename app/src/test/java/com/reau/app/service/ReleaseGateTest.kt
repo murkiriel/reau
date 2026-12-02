@@ -81,4 +81,54 @@ class ReleaseGateTest {
         assertFalse(waited.idle)
         assertTrue("${waited.ms} ms", waited.ms >= 1_500)
     }
+
+    @Test(timeout = 10_000)
+    fun `the release of the waiter's own instance is not waited for, another one's is, even when it begins while the waiter waits`() {
+        val gate = ReleaseGate()
+        val me = Any()
+        val other = Any()
+        gate.begin(other)
+        val result = arrayOfNulls<ReleaseGate.Waited>(1)
+        val started = CountDownLatch(1)
+        val waiter = thread {
+            started.countDown()
+            result[0] = gate.await(9_000, ignoring = me)
+        }
+        started.await()
+        Thread.sleep(100)
+        gate.begin(me) // the instance is destroyed while its own worker waits for the release before it
+        Thread.sleep(150)
+        assertTrue("still waiting for the other one's", waiter.isAlive)
+        gate.end(other)
+        waiter.join(5_000)
+        assertFalse("it does not wait for its own", waiter.isAlive)
+        assertTrue(result[0]!!.idle)
+        assertTrue("not the 9 s of the limit: ${result[0]!!.ms} ms", result[0]!!.ms < 3_000)
+        assertEquals("its own release is still going", 1, gate.going())
+    }
+
+    @Test(timeout = 10_000)
+    fun `with only its own release going a start has no wait at all`() {
+        val gate = ReleaseGate()
+        val me = Any()
+        gate.begin(me)
+        val waited = gate.await(5_000, ignoring = me)
+        assertTrue(waited.idle)
+        assertTrue("${waited.ms} ms", waited.ms < 500)
+        assertFalse("another instance does wait for it", gate.await(100).idle)
+    }
+
+    @Test(timeout = 10_000)
+    fun `an end takes away the release of its own owner and no other`() {
+        val gate = ReleaseGate()
+        val first = Any()
+        val second = Any()
+        gate.begin(first)
+        gate.begin(second)
+        gate.end(second)
+        assertEquals(1, gate.going())
+        assertFalse("the first is still going", gate.await(100, ignoring = second).idle)
+        gate.end(first)
+        assertTrue(gate.await(100).idle)
+    }
 }

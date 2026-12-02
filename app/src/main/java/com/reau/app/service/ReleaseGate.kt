@@ -19,32 +19,40 @@ import kotlin.concurrent.withLock
 internal class ReleaseGate(private val nowMs: () -> Long = { System.nanoTime() / NANOS_PER_MS }) {
     private val lock = ReentrantLock()
     private val over = lock.newCondition()
-    private var going = 0
+    private val going = mutableListOf<Any>()
 
-    /** A release begins. */
-    fun begin() {
-        lock.withLock { going++ }
+    /**
+     * A release begins, of [owner] (the service instance that lets go: a start of its own is not held by its own release, see [await]; with no owner the
+     * release is anonymous and held for by everyone).
+     */
+    fun begin(owner: Any = ANONYMOUS) {
+        lock.withLock { going.add(owner) }
     }
 
-    /** A release ended, or failed to: the starts waiting look again. */
-    fun end() {
+    /** The release of [owner] ended, or failed to: the starts waiting look again. */
+    fun end(owner: Any = ANONYMOUS) {
         lock.withLock {
-            if (going > 0) going--
+            val at = going.indexOfFirst { it === owner }
+            if (at >= 0) going.removeAt(at)
             over.signalAll()
         }
     }
 
     /** How many releases are going on now. */
-    fun going(): Int = lock.withLock { going }
+    fun going(): Int = lock.withLock { going.size }
 
     /** The result of [await]: how long it waited and whether the releases were over when it came back. */
     data class Waited(val ms: Long, val idle: Boolean)
 
-    /** Returns when no release is going on, or after [limitMs]; says how long it took and whether it ended on its own. */
-    fun await(limitMs: Long): Waited {
+    /**
+     * Returns when no release is going on, or after [limitMs]; says how long it took and whether it ended on its own. The release of [ignoring] does not
+     * count: an instance destroyed while its own worker waits here (a Desligar right after a Ligar) would otherwise make that worker wait for the release
+     * of the very instance it belongs to, up to the limit, and hold the stop and the release behind it.
+     */
+    fun await(limitMs: Long, ignoring: Any? = null): Waited {
         val begun = nowMs()
         lock.withLock {
-            while (going > 0) {
+            while (going.any { it !== ignoring }) {
                 val left = limitMs - (nowMs() - begun)
                 if (left <= 0) return Waited(nowMs() - begun, idle = false)
                 over.await(left, TimeUnit.MILLISECONDS)
@@ -55,6 +63,7 @@ internal class ReleaseGate(private val nowMs: () -> Long = { System.nanoTime() /
 
     companion object {
         private const val NANOS_PER_MS = 1_000_000L
+        private val ANONYMOUS = Any()
 
         /** The one gate of the process. */
         val shared = ReleaseGate()

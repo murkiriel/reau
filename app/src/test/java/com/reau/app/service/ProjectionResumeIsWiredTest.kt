@@ -37,9 +37,9 @@ class ProjectionResumeIsWiredTest {
         val start = body.between("ACTION_START, ACTION_START_CARD -> if (goForeground()) {", "ACTION_STOP ->")
         assertTrue(start, "resumable = resumeSwitchOn()" in start)
         assertTrue(start, "resumedAttempt = 0" in start)
-        val handle = body.between("private fun handle(", "buildSides(card = sidesFor)")
-        val begin = "if (fresh && sidesFor != null && resumable) runCatching { resumeBook.begin(System.currentTimeMillis(), card = sidesFor) }"
-        assertTrue(handle, begin in handle)
+        val handle = body.between("private fun handle(", "buildSides(card)")
+        val begin = "if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }"
+        assertTrue(handle, begin in handle && "val marks = fresh && sidesFor != null && resumable" in handle)
         val whole = body.between("private fun handle(", "private fun buildSides")
         assertTrue("the mark is written before the machine takes the start", whole.indexOf(begin) < whole.indexOf("controller.submit(event)"))
         assertEquals("one place writes a new mark", 1, Regex("resumeBook\\.begin\\(").findAll(body).count())
@@ -191,7 +191,7 @@ class ProjectionResumeIsWiredTest {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
         assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
         val handle = body.between("private fun handle(", "private fun buildSides")
-        assertTrue(handle, "if (sidesFor != null && buildsSides(sidesFor, controller.state.phase)) {" in handle && "buildSides(card = sidesFor)" in handle)
+        assertTrue(handle, "val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)" in handle && "if (builds) sidesFor?.let { card -> buildSides(card) }" in handle)
         val live = code(File(main, "service/LiveSides.kt").readText())
         val quick = live.between("quickUnresponsive = ", "),\n")
         assertTrue(quick, quick.trimStart().startsWith("com.reau.app.aa.FirstOfProcess.projection.take() &&"))

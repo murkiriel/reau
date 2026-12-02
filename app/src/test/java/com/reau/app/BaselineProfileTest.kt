@@ -38,11 +38,18 @@ class BaselineProfileTest {
     fun `the profile covers what the opening runs, the classes the compiler makes from a class too`() {
         // The first composition is made of lambdas (`MainActivity$onCreate$1`, `ComposableSingletons$MainScreenKt`): a rule for the class alone leaves them out (02/12/2026).
         val opening = listOf(
-            "com/reau/app/REauApp**", "com/reau/app/MainActivity**", "com/reau/app/settings/**", "com/reau/app/ui/**",
-            "com/reau/app/data/**", "com/reau/app/util/**", "com/reau/app/dash/DashPairing**", "com/reau/app/service/**",
+            "com/reau/app/REauApp**", "com/reau/app/MainActivity**", "com/reau/app/ScreenTheme**", "com/reau/app/settings/**", "com/reau/app/ui/Main**",
+            "com/reau/app/ui/components/**", "com/reau/app/data/Keystore**", "com/reau/app/data/RideDiagnostics**", "com/reau/app/dash/DashPairing**",
+            "com/reau/app/service/ProjectionService**",
         )
         for (cls in opening) {
-            assertTrue("no rule for $cls", rules.any { it.startsWith("HSPL$cls;->") })
+            assertTrue("no startup rule for $cls", rules.any { it.startsWith("HSPL$cls;->") })
+        }
+        // What the opening does not run is hot and compiled, but not marked as startup: S on the whole app spreads the startup compilation over everything (02/12/2026).
+        val afterwards = listOf("com/reau/app/ui/**", "com/reau/app/data/**", "com/reau/app/util/**", "com/reau/app/update/**", "com/reau/app/phone/**", "com/reau/app/service/**")
+        for (pkg in afterwards) {
+            assertTrue("no rule for $pkg, hot only", rules.any { it.startsWith("HPL$pkg;->") })
+            assertTrue("$pkg as a whole is not startup", rules.none { it.startsWith("HSPL$pkg;->") })
         }
         assertTrue("a rule that names one class only leaves its lambdas out: ${rules.filter { it.contains("MainScreenKt;") }}", rules.none { it.contains("MainScreenKt;") })
     }

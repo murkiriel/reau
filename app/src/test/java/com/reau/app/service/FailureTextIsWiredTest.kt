@@ -35,4 +35,14 @@ class FailureTextIsWiredTest {
         assertTrue("preparing failed: \${com.reau.app.util.FailureText.of(e)}" in controller)
         assertEquals("the rider's text of a refused start is unchanged", 1, Regex("\"\\$\\{e\\.javaClass\\.simpleName}: \\$\\{e\\.message}\"").findAll(controller).count())
     }
+
+    @Test
+    fun `what a refusal says reaches the screen as it is and the log without anything personal`() {
+        val service = source("ProjectionService.kt")
+        // Projection.problem is read on the screen and is not logged anywhere (the state is published, not written); the lines that tell the same failure clean it.
+        assertTrue("foreground start refused for types \$types — \${com.reau.app.util.FailureText.clean(why)}" in service)
+        assertTrue("publish { current.value = Projection(problem = why) }" in service)
+        assertTrue("releasing in onDestroy failed: \${com.reau.app.util.FailureText.of(e)}" in service)
+        assertTrue("releasing the sides failed: \${com.reau.app.util.FailureText.of(it)}" in service)
+    }
 }

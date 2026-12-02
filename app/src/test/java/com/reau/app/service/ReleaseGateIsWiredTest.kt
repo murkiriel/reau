@@ -35,13 +35,16 @@ class ReleaseGateIsWiredTest {
     @Test
     fun `the release is told to the gate on the main thread, before it is handed to its own thread, and ended however it ends`() {
         val destroy = service.between("override fun onDestroy() {", "private fun releaseAll(")
-        val begin = destroy.indexOf("ReleaseGate.shared.begin()")
+        val begin = destroy.indexOf("ReleaseGate.shared.begin(this)")
         assertTrue(destroy, begin >= 0)
         assertTrue("before the thread", begin < destroy.indexOf("BackgroundRelease.run("))
-        val run = destroy.substringAfter("BackgroundRelease.run(")
-        assertTrue(run, "try {" in run && "releaseAll(stopping, begun)" in run && "} finally {" in run && "ReleaseGate.shared.end()" in run)
-        assertEquals("one place begins and one ends", 1, Regex("ReleaseGate\\.shared\\.begin\\(\\)").findAll(service).count())
-        assertEquals(1, Regex("ReleaseGate\\.shared\\.end\\(\\)").findAll(service).count())
+        assertTrue("a thread that cannot be started is caught", destroy.substring(begin, destroy.indexOf("BackgroundRelease.run(")).contains("runCatching {"))
+        val run = destroy.substringAfter("BackgroundRelease.run(").substringBefore(".onFailure {")
+        assertTrue(run, "try {" in run && "releaseAll(stopping, begun)" in run && "} finally {" in run && "ReleaseGate.shared.end(this)" in run)
+        val failed = destroy.substringAfter(".onFailure {")
+        assertTrue("the release that never started is ended and told: $failed", "ReleaseGate.shared.end(this)" in failed && "the release thread could not be started" in failed)
+        assertEquals("one place begins, two end (the thread's finally, and the thread that never started)", 1, Regex("ReleaseGate\\.shared\\.begin\\(").findAll(service).count())
+        assertEquals(2, Regex("ReleaseGate\\.shared\\.end\\(").findAll(service).count())
     }
 
     @Test
@@ -49,10 +52,11 @@ class ReleaseGateIsWiredTest {
         val handle = service.between("private fun handle(", "private fun awaitEarlierRelease")
         val wait = handle.indexOf("awaitEarlierRelease()")
         assertTrue(handle, wait >= 0)
-        assertTrue("the wait comes before the sides are built", wait < handle.indexOf("buildSides(card = sidesFor)"))
+        assertTrue("the wait comes before the mark of the resume, which the earlier release forgets", wait < handle.indexOf("resumeBook.begin("))
+        assertTrue("the wait comes before the sides are built", wait < handle.indexOf("buildSides(card)"))
         assertTrue("and before the machine takes the start", wait < handle.indexOf("controller.submit(event)"))
         val await = service.between("private fun awaitEarlierRelease() {", "private fun buildSides")
-        assertTrue(await, "ReleaseGate.shared.await(RELEASE_WAIT_MS)" in await && "releaseWaitLine(waited)" in await)
+        assertTrue(await, "ReleaseGate.shared.await(RELEASE_WAIT_MS, ignoring = this)" in await && "releaseWaitLine(waited)" in await)
     }
 
     @Test
