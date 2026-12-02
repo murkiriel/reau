@@ -378,7 +378,8 @@ class FakePanel:
             self.notice(frame.key)
 
     def notice(self, keyframe):
-        """The dash's notice of a decoded frame: 09 06 55 for a keyframe, 09 04 55 for any other."""
+        """A notice per frame: 09 06 55 for a keyframe, 09 04 55 for any other. A simplification of this fake: the real dash sends
+        09 06 55 as a pair 5 to 10 s into the stream and 09 04 only as the echo of the navigation latch (06 05)."""
         key = p.NOTICE_IDR if keyframe else p.NOTICE_P
         if self._send(k1g.tlv(*key, p.ON)):
             self.notices[key] += 1

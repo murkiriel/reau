@@ -112,8 +112,8 @@ class FakeDashPeer(
 
     // ── streaming extras, off by default ─────────────────────────────────────────────────────────────
 
-    /** Answer every access unit with a decode ack (09 06 55 for a keyframe, 09 04 55 otherwise), as the real dash
-     *  does while streaming; without them the session's watchdogs end the stream. */
+    /** Answer every access unit with a notice (09 06 55 for a keyframe, 09 04 55 otherwise). A simplification of the fake: the
+     *  real dash sends 09 06 55 as a pair 5 to 10 s into the stream and 09 04 only as the echo of the navigation latch (06 05). */
     @Volatile var autoAck = false
 
     /** SystemClock.elapsedRealtime() of each access unit's last packet (RTP marker bit). */

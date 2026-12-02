@@ -187,7 +187,7 @@ class DashSession(
     // One-shot: the dash's 09 06 55 while streaming, taken as "the dash is showing the stream" (the pace and the first-ack watch wait for it). Not a proof of a decoded
     // frame: it is a pair 5 to 10 s into the stream, measured in the dash's behaviour. If it never comes, the dash never took the stream — the likely "Timeout!" cause.
     @Volatile private var loggedFirstAck = false
-    // No notice of the dash is the receipt of a decoded frame (09 04 55 is "stop the video", 09 06 55 comes 5 to 10 s into the stream, both measured in the dash's behaviour),
+    // No notice of the dash is the receipt of a decoded frame (09 04 echoes REau's navigation latch 06 05, 09 06 55 comes 5 to 10 s into the stream, both measured in the dash's behaviour),
     // so nothing counts frames the dash decoded: the 5 s line of the stream has no `dash=` and the line of the stats has `acks=0`. It stays here for the day a real receipt is known.
     val decodedFrameCount: Long get() = 0L
 
@@ -1829,10 +1829,11 @@ class DashSession(
             if (tlv.type == 0x09 && tlv.sub == 0x06) {
                 com.reau.app.data.RideDiagnostics.log("dash", panelNotices.unknownIdr(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
             }
-            // ── 09 04: the dash asks the phone to stop the video (09 04 55, in a pair 0.4 to 0.6 s apart): one line per notice, REau answers 06 12 and goes on with the video
-            // as it always did. Another value is told with its value and goes on with the telemetry. It is not the receipt of a decoded frame. ──
+            // ── 09 04: the dash's echo of the navigation latch REau sends (06 05), measured in the dash's behaviour; it asks for nothing and the video goes on. One line per
+            // notice: 55 (latch on) is answered 06 12 as it always was; AA (latch off, at once after REau's 06 05 AA) and any other value are told and go on with the
+            // telemetry. It is not the receipt of a decoded frame. ──
             if (tlv.type == 0x09 && tlv.sub == 0x04) {
-                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.stopVideo(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
+                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.latchEcho(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
                 if (PanelNoticeWatch.isFiftyFive(tlv.value)) {
                     sock.send(DashCommands.frameDecodedP())
                     continue

@@ -21,7 +21,7 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
 /**
- * The dash's `09 04` and `09 06` (ride logs of 13/10 to 28/11/2026, measured in the dash's behaviour): a `09 04 55` is the dash asking to stop the video, in a pair 0.4 to 0.6 s apart,
+ * The dash's `09 04` and `09 06` (ride logs of 13/10 to 28/11/2026, measured in the dash's behaviour): a `09 04` is the dash's echo of REau's navigation latch `06 05` (`55` on, in a pair 0.4 s apart; `AA` off),
  * and a `09 06 55` is a pair 5 to 10 s into the stream. The ride log says each one in every build, REau answers as it always did, and neither is counted as a frame the dash decoded:
  * not in `acks=` of the stats, not in the `dash=` of the stream's line, and not as the first frame of the stream.
  */
@@ -59,23 +59,23 @@ class DashSessionPanelNoticesTest {
         val f = file()
         session.dispatchIncoming(packet(0x09, 0x04, 0x55), sock)
         session.dispatchIncoming(packet(0x09, 0x04, 0x55), sock)
-        val said = lines(f, "dash asked to stop the video")
+        val said = lines(f, "dash echoed the navigation latch")
         assertEquals(said.toString(), 2, said.size)
-        assertTrue(said[0], "dash asked to stop the video (0904:55), answered 0612:55" in said[0])
+        assertTrue(said[0], "dash echoed the navigation latch on (0904:55), answered 0612:55" in said[0])
         assertFalse(said[0], "repeat" in said[0])
-        assertTrue(said[1], "dash asked to stop the video (0904:55) (repeat), answered 0612:55" in said[1])
+        assertTrue(said[1], "dash echoed the navigation latch on (0904:55) (repeat), answered 0612:55" in said[1])
         val tx = sent()
         assertTrue(tx, tx.endsWith("0612=2"))
     }
 
     @Test
-    fun `a 09 04 with another value says its value and is not answered`() {
+    fun `a 09 04 AA is the latch off, told and not answered`() {
         val f = file()
         session.dispatchIncoming(packet(0x09, 0x04, 0xAA), sock)
         val said = lines(f, "0904")
         assertEquals(said.toString(), 1, said.size)
-        assertTrue(said[0], "dash sent 0904:AA (unknown value)" in said[0])
-        assertFalse(said[0], "stop the video" in said[0] || "repeat" in said[0])
+        assertTrue(said[0], "dash echoed the navigation latch off (0904:AA)" in said[0])
+        assertFalse(said[0], "latch on" in said[0] || "repeat" in said[0])
         val tx = sent()
         assertFalse(tx, "0612" in tx)
     }

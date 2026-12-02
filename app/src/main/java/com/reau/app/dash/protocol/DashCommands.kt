@@ -120,7 +120,7 @@ object DashCommands {
     // ── Frame-decoded acknowledgements ────────────────────────────────────
     /** Mandatory reply to the dash's 09 06 55 per-IDR "frame decoded" notify. */
     fun frameDecodedIdr() = "0016000200000000020100054B314720000611000155".hexToBytes()
-    /** Reply to 09 04 55. */
+    /** Reply to 09 04 55 (the dash's echo of the navigation latch on). */
     fun frameDecodedP()   = "0016000200000000020100054B314720000612000155".hexToBytes()
 
     // ── Button / event acknowledgement: echo the code back in 06 80 ───────

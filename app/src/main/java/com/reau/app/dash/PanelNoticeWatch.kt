@@ -1,9 +1,11 @@
 package com.reau.app.dash
 
 /**
- * The dash's `09 04` and `09 06` notices, told in the ride log in every build. Measured in the dash's behaviour (not in what REau sends): `09 04 55` is the dash asking
- * the phone to stop the video, and it comes in a pair, 0.4 to 0.6 s apart; `09 06 55` is a pair too, 5 to 10 s after the stream began. Neither is the receipt of a decoded
- * frame, so no counter of frames takes them. A value other than `55` is told as it is. One instance per connection ([reset] at the start of each); pure, so the JVM tests cover it.
+ * The dash's `09 04` and `09 06` notices, told in the ride log in every build. Measured in the dash's behaviour: `09 04` is the dash's echo of the navigation latch REau
+ * sends (`06 05`). `09 04 AA` comes at once after REau sends `06 05 AA` (the rider leaves the navigation, or the link starts again); `09 04 55` comes rarely, a while after
+ * `06 05` went `55` (once in the ride logs, 83 s later, in a pair 0.4 s apart), and is answered `06 12 55` as it always was. Neither asks REau to stop the video, and the
+ * video goes on. `09 06 55` is a pair 5 to 10 s after the stream began. None is the receipt of a decoded frame, so no counter of frames takes them. Any other value is told
+ * as it is. One instance per connection ([reset] at the start of each); pure, so the JVM tests cover it.
  */
 internal class PanelNoticeWatch {
     private var stops = 0
@@ -22,13 +24,14 @@ internal class PanelNoticeWatch {
      * One `09 04` with [value] at [nowMs] (monotonic): the ride log's line, with [where] (how long into the stream, in which state) at the end. The second of a pair, less than
      * [REPEAT_MS] after another with the same value, says "(repeat)".
      */
-    fun stopVideo(value: ByteArray, nowMs: Long, where: String): String {
+    fun latchEcho(value: ByteArray, nowMs: Long, where: String): String {
         val text = hex(value)
         val repeat = repeated("0904:$text", nowMs)
-        val head = if (isFiftyFive(value)) {
-            "dash asked to stop the video (0904:55)${if (repeat) " (repeat)" else ""}, answered 0612:55"
-        } else {
-            "dash sent 0904:$text (unknown value)${if (repeat) " (repeat)" else ""}"
+        val again = if (repeat) " (repeat)" else ""
+        val head = when {
+            isFiftyFive(value) -> "dash echoed the navigation latch on (0904:55)$again, answered 0612:55"
+            isAa(value) -> "dash echoed the navigation latch off (0904:AA)$again"
+            else -> "dash sent 0904:$text (unknown value)$again"
         }
         return "$head [#${++stops}, $where]"
     }
@@ -52,11 +55,15 @@ internal class PanelNoticeWatch {
         const val REPEAT_MS = 1_000L
         private const val NEVER = Long.MIN_VALUE
         private const val FIFTY_FIVE = 0x55
+        private const val DOUBLE_A = 0xAA
         private const val BYTE = 0xFF
         private const val SHOWN_BYTES = 8
 
-        /** The notice's first byte is `55` (what the session answers, as it always did). */
+        /** The notice's first byte is `55`: the latch on (what the session answers, as it always did). */
         fun isFiftyFive(value: ByteArray): Boolean = value.firstOrNull()?.toInt() == FIFTY_FIVE
+
+        /** The notice's first byte is `AA`: the latch off (told, not answered). */
+        fun isAa(value: ByteArray): Boolean = (value.firstOrNull()?.toInt() ?: 0) and BYTE == DOUBLE_A
 
         /** The value in hexadecimal, at most [SHOWN_BYTES] bytes; "(empty)" for none. */
         fun hex(value: ByteArray): String =

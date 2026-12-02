@@ -28,7 +28,7 @@ class DashStats(
     private class Counts {
         val tx = TreeMap<String, Long>()
         val rx = TreeMap<String, Long>()
-        // No notice of the dash is the receipt of a decoded frame (09 04 55 asks to stop the video, 09 06 55 is a pair 5 to 10 s into the stream): nothing is counted, the field stays in the line.
+        // No notice of the dash is the receipt of a decoded frame (09 04 echoes the navigation latch 06 05, 09 06 55 is a pair 5 to 10 s into the stream): nothing is counted, the field stays in the line.
         val acks = 0L
         var buttons = 0L
         var telemetry = 0L
