@@ -8798,6 +8798,12 @@ MUTATIONS += [
      'open > 0 || (lastClosed != 0L', 'open > 99 || (lastClosed != 0L', ['DashPortsOwnTest']),
     ('registro-0207/2: o fechamento das portas conta duas vezes', MAIN + 'dash/DashSocket.kt',
      'if (closed.compareAndSet(false, true)) {', 'if (true) {', ['ReleaseGateIsWiredTest']),
+    ('registro-0207/3: o perfil de linha de base deixa de fora as classes da interface que a abertura monta', 'app/src/main/baseline-prof.txt',
+     'HSPLcom/reau/app/ui/**;->**(**)**\n', '', ['BaselineProfileTest']),
+    ('registro-0207/3: o perfil de linha de base deixa de fora as lambdas da MainActivity', 'app/src/main/baseline-prof.txt',
+     'HSPLcom/reau/app/MainActivity**;->**(**)**\n', 'HSPLcom/reau/app/MainActivity;->**(**)**\n', ['BaselineProfileTest']),
+    ('registro-0207/3: o perfil de linha de base deixa de fora o disco e os registros da abertura', 'app/src/main/baseline-prof.txt',
+     'HSPLcom/reau/app/data/**;->**(**)**\n', '', ['BaselineProfileTest']),
 ]
 
 

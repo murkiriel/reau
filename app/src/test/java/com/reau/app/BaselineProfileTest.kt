@@ -35,6 +35,19 @@ class BaselineProfileTest {
     }
 
     @Test
+    fun `the profile covers what the opening runs, the classes the compiler makes from a class too`() {
+        // The first composition is made of lambdas (`MainActivity$onCreate$1`, `ComposableSingletons$MainScreenKt`): a rule for the class alone leaves them out (02/12/2026).
+        val opening = listOf(
+            "com/reau/app/REauApp**", "com/reau/app/MainActivity**", "com/reau/app/settings/**", "com/reau/app/ui/**",
+            "com/reau/app/data/**", "com/reau/app/util/**", "com/reau/app/dash/DashPairing**", "com/reau/app/service/**",
+        )
+        for (cls in opening) {
+            assertTrue("no rule for $cls", rules.any { it.startsWith("HSPL$cls;->") })
+        }
+        assertTrue("a rule that names one class only leaves its lambdas out: ${rules.filter { it.contains("MainScreenKt;") }}", rules.none { it.contains("MainScreenKt;") })
+    }
+
+    @Test
     fun `the release can be profiled from the shell`() {
         val manifest = File(root(), "app/src/main/AndroidManifest.xml").readText()
         assertTrue(Regex("<profileable[^>]*android:shell=\"true\"").containsMatchIn(manifest))

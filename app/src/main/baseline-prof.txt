@@ -4,15 +4,20 @@
 # H = hot, S = runs at startup, P = runs after startup, L = the class is loaded. A rule that names a package that does not exist is a mistake:
 # BaselineProfileTest reads this file.
 
-# The start of the process and the main screen.
-HSPLcom/reau/app/REauApp;->**(**)**
-HSPLcom/reau/app/MainActivity;->**(**)**
+# The start of the process and the main screen. A pattern that ends in ** also takes the classes the compiler makes from a class (`MainActivity$onCreate$1`,
+# `ComposableSingletons$MainScreenKt`, a lambda of a composable): the first composition is made of them, and a rule for `MainScreenKt;` alone left them out
+# (the opening froze the screen for 0.8 to 1.5 s in a debug build, which has no profile; report of 02/12/2026).
+HSPLcom/reau/app/REauApp**;->**(**)**
+HSPLcom/reau/app/MainActivity**;->**(**)**
+HSPLcom/reau/app/ScreenTheme**;->**(**)**
+HSPLcom/reau/app/DashSearch**;->**(**)**
 HSPLcom/reau/app/settings/**;->**(**)**
-HSPLcom/reau/app/ui/MainScreenKt;->**(**)**
-HSPLcom/reau/app/ui/components/**;->**(**)**
-HSPLcom/reau/app/ui/theme/**;->**(**)**
-HSPLcom/reau/app/data/KeystoreBackedPrefs**;->**(**)**
-HSPLcom/reau/app/dash/DashPairing;->**(**)**
+HSPLcom/reau/app/ui/**;->**(**)**
+HSPLcom/reau/app/data/**;->**(**)**
+HSPLcom/reau/app/util/**;->**(**)**
+HSPLcom/reau/app/update/**;->**(**)**
+HSPLcom/reau/app/phone/**;->**(**)**
+HSPLcom/reau/app/dash/DashPairing**;->**(**)**
 
 # The projection service and the machine that drives it.
 HSPLcom/reau/app/service/**;->**(**)**
