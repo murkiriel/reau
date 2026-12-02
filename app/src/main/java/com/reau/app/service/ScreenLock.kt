@@ -32,6 +32,30 @@ internal object ScreenLock {
      */
     fun swipeAsksThePhone(overTheLock: Boolean, hasHost: Boolean): Boolean = overTheLock && hasHost
 
+    /**
+     * Whether the mode leaves after the phone's own lock screen could not be asked to go (the request failed, or there was nobody to ask): only if the phone is unlocked now
+     * ([keyguardLocked] false). With the lock screen still up, leaving would show the main screen of REau over it with no PIN: the mode stays and the thumb goes back, as for a cancelled prompt.
+     */
+    fun leavesAfterDismissFailed(keyguardLocked: Boolean): Boolean = !keyguardLocked
+
+    /** What the host does after a mode that began over the phone's own lock screen ended ([afterExit]). */
+    enum class AfterExit { NOTHING, ENTER_AGAIN, HIDE }
+
+    /**
+     * What has to happen when the mode ends, so that the activity (showWhenLocked while the screen-keep is armed) never shows its main screen over the phone's lock screen with no PIN.
+     * Nothing for a mode that did not begin over it ([wasOverTheLock]), for the exits that mean the lock screen is gone or being let go (swipe, unlocked, keep-off), when the
+     * screen-keep no longer holds the phone locked and armed ([overTheLockScreen]) and when the activity is not in front ([front]: its next onResume decides, [LockOverHost]).
+     * Otherwise the end of the projection hides the activity from the lock screen (the mode cannot begin without a projection; the arming ends with it), and any other (the screen going off
+     * with no pause of the activity to follow) takes the mode in again at once: the same screen over the lock screen, as the next resume would.
+     */
+    @Suppress("LongParameterList") // the reason and the four facts that decide it, all plain
+    fun afterExit(reason: Exit, wasOverTheLock: Boolean, armed: Boolean, keyguardLocked: Boolean, front: Boolean): AfterExit = when {
+        !wasOverTheLock || reason == Exit.SWIPE || reason == Exit.UNLOCKED || reason == Exit.KEEP_OFF -> AfterExit.NOTHING
+        !overTheLockScreen(armed, keyguardLocked) || !front -> AfterExit.NOTHING
+        reason == Exit.PROJECTION -> AfterExit.HIDE
+        else -> AfterExit.ENTER_AGAIN
+    }
+
     /** The line when the mode begins, and how. */
     fun onLine(entry: Entry) = "manual on reason=${entry.logName}"
 

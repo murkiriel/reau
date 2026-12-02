@@ -141,7 +141,26 @@ class ScreenKeepIsWiredTest {
         assertTrue(unlock, "if (!locked()) return onDismissed()" in unlock)
         val cancelled = unlock.substringAfter("override fun onDismissCancelled() {").substringBefore("override fun onDismissError()")
         assertTrue(cancelled, "onRefused()" in cancelled && "onDismissed()" !in cancelled)
-        assertTrue("the error and the failure to ask let the screen go", unlock.substringAfter("override fun onDismissError() {").substringBefore("}") .contains("onDismissed()") && unlock.substringAfter("}.onFailure {").contains("onDismissed()"))
+        val error = unlock.substringAfter("override fun onDismissError() {").substringBefore("}")
+        assertTrue("the error, the failure to ask and the missing manager ask the phone again before the screen goes", "failed(onDismissed, onRefused)" in error && "failed(onDismissed, onRefused)" in unlock.substringAfter("}.onFailure {") &&
+            "failed(onDismissed, onRefused)" in unlock.substringAfter("if (keyguard == null) {").substringBefore("log(LockLog.dismissLine(LockLog.DISMISS_ASKED))"))
+        assertFalse("none of the three goes out with no look at the phone's lock screen", "onDismissed()" in error || "onDismissed()" in unlock.substringAfter("}.onFailure {").substringBefore("private fun failed"))
+        val failed = over.substringAfter("private fun failed(").substringBefore("\n}\n")
+        assertTrue(failed, "if (ScreenLock.leavesAfterDismissFailed(locked())) onDismissed() else onRefused()" in failed)
+    }
+
+    @Test
+    fun `a mode that ends over the phone's lock screen with the activity in front takes REau's lock screen in again or hides the activity, and the mode tells the host last`() {
+        val mode = source("ui/ScreenLockMode.kt")
+        val exit = mode.substringAfter("fun exit(reason: ScreenLock.Exit) {").substringBefore("The thumb went past the end")
+        assertTrue("what it was is read before it is forgotten", exit.indexOf("val wasOverTheLock = overTheLock") in 0 until exit.indexOf("overTheLock = false"))
+        assertTrue("the host is told after the mode is out and the change is passed on", exit.indexOf("overLock?.exited(reason, wasOverTheLock, front())") > exit.indexOf("onChange?.invoke()"))
+        val over = source("ui/LockOverHost.kt")
+        val exited = over.substringAfter("fun exited(").substringBefore("fun paused()")
+        assertTrue(exited, "ScreenLock.afterExit(reason, wasOverTheLock, ScreenKeepFront.armed.value, locked(), front)" in exited)
+        assertTrue("the screen went off: the mode goes in again, as the screen-keep's entry", "log(ScreenKeepPolicy.AGAIN_LINE)" in exited && "mode?.enter(ScreenLock.Entry.KEEP)" in exited)
+        assertTrue("the projection ended: the activity leaves the lock screen", "log(ScreenKeepPolicy.HIDDEN_LINE)" in exited && "activity.setShowWhenLocked(false)" in exited)
+        assertTrue("back in front the lock screen's own is the arming's", "activity.setShowWhenLocked(ScreenKeepFront.armed.value)" in over.substringAfter("fun resumed()").substringBefore("fun exited("))
     }
 
     @Test

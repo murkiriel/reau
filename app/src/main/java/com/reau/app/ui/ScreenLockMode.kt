@@ -371,6 +371,7 @@ internal class ScreenLockMode(
      */
     fun exit(reason: ScreenLock.Exit) {
         if (!active) return
+        val wasOverTheLock = overTheLock
         active = false
         overTheLock = false
         trackUnlocked()
@@ -403,6 +404,8 @@ internal class ScreenLockMode(
         }.onFailure { log(LockLog.warnLine("summary", it)) }
         runCatching { ScreenWatch.end(ScreenWatch.SOURCE_LOCK) }.onFailure { log(LockLog.warnLine("state lines stop", it)) }
         onChange?.invoke()
+        // Last: a mode that ended over the phone's lock screen with the phone still locked never leaves the main screen of the activity there ([LockOverHost.exited]).
+        runCatching { overLock?.exited(reason, wasOverTheLock, front()) }.onFailure { log(LockLog.warnLine("lock screen after the exit", it)) }
     }
 
     /**

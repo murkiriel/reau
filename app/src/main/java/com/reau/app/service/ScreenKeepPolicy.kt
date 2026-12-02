@@ -139,6 +139,12 @@ internal object ScreenKeepPolicy {
     /** The app's activity set showWhenLocked and turnScreenOn (the function and its lock-screen choice are on and the projection runs). */
     const val ARMED_LINE = "lockui armed"
 
+    /** The mode ended over the lock screen with the activity still in front (the screen went off): REau's lock screen went in again, so the main screen is never over it. */
+    const val AGAIN_LINE = "lockui again"
+
+    /** The mode ended over the lock screen with the projection (the arming ends with it): the activity is no longer shown over the lock screen until it is resumed. */
+    const val HIDDEN_LINE = "lockui hidden"
+
     /** The app's activity was resumed over the lock screen and showed its screen of the function. */
     const val SHOWN_LINE = "lockui shown"
 

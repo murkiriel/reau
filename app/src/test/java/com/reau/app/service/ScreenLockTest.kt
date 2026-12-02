@@ -243,6 +243,27 @@ class ScreenLockTest {
     }
 
     @Test
+    fun `a failed request to the phone's lock screen lets the mode go only if the phone is unlocked now`() {
+        assertFalse("still locked: the screen of REau stays and the thumb goes back", ScreenLock.leavesAfterDismissFailed(keyguardLocked = true))
+        assertTrue(ScreenLock.leavesAfterDismissFailed(keyguardLocked = false))
+    }
+
+    @Test
+    fun `a mode that ends over the phone's lock screen goes in again or hides the activity only when the activity is in front and the phone locked and armed`() {
+        fun after(reason: ScreenLock.Exit, over: Boolean = true, armed: Boolean = true, locked: Boolean = true, front: Boolean = true) = ScreenLock.afterExit(reason, over, armed, locked, front)
+        assertEquals("the screen went off with no pause to follow", ScreenLock.AfterExit.ENTER_AGAIN, after(ScreenLock.Exit.SCREENOFF))
+        assertEquals(ScreenLock.AfterExit.ENTER_AGAIN, after(ScreenLock.Exit.LEFT))
+        assertEquals("the mode cannot begin without a projection", ScreenLock.AfterExit.HIDE, after(ScreenLock.Exit.PROJECTION))
+        for (gone in listOf(ScreenLock.Exit.SWIPE, ScreenLock.Exit.UNLOCKED, ScreenLock.Exit.KEEP_OFF)) assertEquals(gone.name, ScreenLock.AfterExit.NOTHING, after(gone))
+        for (reason in ScreenLock.Exit.entries) {
+            assertEquals("a mode of the button or the idle count: nothing", ScreenLock.AfterExit.NOTHING, after(reason, over = false))
+            assertEquals("not armed: the activity is not over the lock screen", ScreenLock.AfterExit.NOTHING, after(reason, armed = false))
+            assertEquals("unlocked: nothing is over", ScreenLock.AfterExit.NOTHING, after(reason, locked = false))
+            assertEquals("not in front: the next resume decides", ScreenLock.AfterExit.NOTHING, after(reason, front = false))
+        }
+    }
+
+    @Test
     fun `the thumb asks the phone's lock screen too only in a mode that went in over it and has the host that asks`() {
         assertTrue(ScreenLock.swipeAsksThePhone(overTheLock = true, hasHost = true))
         assertFalse("the button's and the idle count's mode leaves by the swipe alone", ScreenLock.swipeAsksThePhone(overTheLock = false, hasHost = true))
