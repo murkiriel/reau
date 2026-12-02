@@ -7,10 +7,13 @@ import java.util.concurrent.atomic.AtomicBoolean
  * "Recover the dash's picture", a debug build's tool (the owner's decision of 29/11/2026; nothing of it runs in a release): when the dash's picture froze while the
  * maneuvers went on (a pilot's report of 28/11: the decode of the dash stuck, its own ring still moving), the rider presses it and the session does, in this order,
  *
- *  1. "projection off" (05 56 = 0xAA) and, for the seconds that follow, nothing that would bring the dash back (no flag, card, nav packet or video);
+ *  1. "projection off" (05 56 = 0xAA) and the navigation latch off (06 05 = 0xAA), and, for the seconds that follow, nothing that would bring the dash back (no flag, card,
+ *     nav packet or video). Measured in the dash's behaviour, it is the 06 05 = 0xAA that makes the dash start its video over (it drops what it had and begins again when
+ *     the latch comes back to 0x55; one datagram is enough, with no minimum time); the 05 56 does nothing to the video, and no longer sending the 06 05 does not do it either;
  *  2. a wait of [OFF_WAIT_MS], the pause the dash needs between the two;
  *  3. "projection on" (05 56 = 0x55);
- *  4. with the navigation on, the navigation latch (06 05 = 0x55) and the route card as it is now, with the live maneuver ([DashSession.recoveryRouteCard]);
+ *  4. the navigation latch back (06 05 = 0x55), always (the dash had it on, with or without a guidance, and without it it shows no navigation video), and, with the
+ *     navigation on, the route card as it is now, with the live maneuver ([DashSession.recoveryRouteCard]);
  *  5. a wait of [KEYFRAME_WAIT_MS];
  *  6. the video again as a NEW stream, which opens with SPS, PPS and a keyframe and lets no other frame out before it ([com.reau.app.stream.RtpOutput]), and then the
  *     normal frames.
@@ -61,10 +64,13 @@ internal class PanelRecovery(
         /** 05 56 = 0xAA, and the hold of the cards from here until [projectionOn]. False: not sent. */
         fun projectionOff(): Boolean
 
+        /** 06 05 = 0xAA, the navigation latch off: what makes the dash start its video over (measured in the dash's behaviour). Sent right after [projectionOff]. False: not sent. */
+        fun navigationOff(): Boolean
+
         /** The hold ends and 05 56 = 0x55 goes. False: not sent. */
         fun projectionOn(): Boolean
 
-        /** 06 05 = 0x55. False: not sent. */
+        /** 06 05 = 0x55, the latch back on. False: not sent. */
         fun navigationOn(): Boolean
 
         /** The route card as it is now, with the live maneuver. False: not sent. */
@@ -136,15 +142,14 @@ internal class PanelRecovery(
             videoStopped = true
             steps += "video held"
             steps += step("05 56=AA", io.projectionOff())
+            steps += step("06 05=AA", io.navigationOff())
             wait(OFF_WAIT_MS)
             steps += "wait $OFF_WAIT_MS ms"
             steps += step("05 56=55", io.projectionOn())
-            if (navigating) {
-                steps += step("06 05=55", io.navigationOn())
-                steps += step("route card", io.routeCard())
-            } else {
-                steps += "no navigation: no 06 05=55, no route card"
-            }
+            // The 06 05 = AA took the dash out of the navigation it was in (the entry into the link puts it there, with a guidance or without one): the latch goes back
+            // in both cases, or the dash would stay without its navigation video. Only the route card needs a guidance, for the live maneuver it carries.
+            steps += step("06 05=55", io.navigationOn())
+            if (navigating) steps += step("route card", io.routeCard()) else steps += "no navigation: no route card"
             wait(KEYFRAME_WAIT_MS)
             steps += "wait $KEYFRAME_WAIT_MS ms"
             io.resumeVideo()

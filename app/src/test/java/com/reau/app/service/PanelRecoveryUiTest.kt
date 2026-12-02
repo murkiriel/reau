@@ -64,6 +64,13 @@ class PanelRecoveryUiTest {
     }
 
     @Test
+    fun `the sides hand the tool's 06 05 AA to the session, not a stub`() {
+        val sides = text("service/LiveSides.kt")
+        assertTrue(sides.contains("override fun navigationOff() = session.recoveryNavigationOff()"))
+        assertTrue(sides.contains("override fun projectionOff() = session.recoveryProjectionOff()"))
+    }
+
+    @Test
     fun `the action of the notification and the button of the screen ask the guards, not the build by hand`() {
         assertTrue(text("service/ProjectionNotification.kt").contains("if (PanelRecoveryUi.actionShown(headline, card))"))
         assertTrue(text("ui/MainModeButtons.kt").contains("PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)"))

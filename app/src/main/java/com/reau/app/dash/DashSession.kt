@@ -1022,8 +1022,8 @@ class DashSession(
     }
 
     // ── The recovery of the dash's picture (a debug build's tool, [PanelRecovery]) ─────────────────────────────────────────────────
-    // The same commands "Exit navigation" sends and the entry into the navigation makes ([DashCommands.projectionStop], [DashCommands.projectionFrame],
-    // [DashCommands.projectionOn], [entryRouteCard]); only the order and the pauses between them are the tool's.
+    // The same commands "Exit navigation" sends and the entry into the navigation makes ([DashCommands.projectionStop], [DashCommands.exitProjectionIdle],
+    // [DashCommands.projectionFrame], [DashCommands.projectionOn], [entryRouteCard]); only the order and the pauses between them are the tool's.
 
     /** Whether the dash is receiving and the rider's exit does not hold the projection: the recovery has something to act on. */
     internal fun recoveryReady(): Boolean = socket != null && _state.value == DashState.STREAMING
@@ -1051,6 +1051,12 @@ class DashSession(
         change.forget(SendOnChange.NAV)
         return sent
     }
+
+    /**
+     * The navigation latch off (06 05 = 0xAA, the one "Exit navigation" sends), right after [recoveryProjectionOff] and so inside its hold: measured in the dash's behaviour,
+     * it makes the dash start its video over, and it takes the latch coming back ([recoveryNavigationOn]) to begin the new one. False when it was not sent.
+     */
+    internal fun recoveryNavigationOff(): Boolean = socket?.send(DashCommands.exitProjectionIdle()) ?: false
 
     /** "Projection on" (05 56 = 0x55): the hold ends and the flag goes at once, whatever it said before. False when it was not sent. */
     internal fun recoveryProjectionOn(): Boolean {

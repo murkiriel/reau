@@ -993,6 +993,7 @@ internal class LiveSides(
         // The loop is stopped, not held: its encoder is let go and the new one opens the new stream with SPS, PPS and a keyframe, as after any pause ([projectionPaused]).
         override fun pauseVideo() = loops.stop()
         override fun projectionOff() = session.recoveryProjectionOff()
+        override fun navigationOff() = session.recoveryNavigationOff()
         override fun projectionOn() = session.recoveryProjectionOn()
         override fun navigationOn() = session.recoveryNavigationOn()
         override fun routeCard() = session.recoveryRouteCard()

@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * What the dash session does for "Recover the dash's picture" ([PanelRecovery]), on the wire: the same commands "Exit navigation" and the entry into the navigation send
- * (05 56 = 0xAA, 05 56 = 0x55, 06 05 = 0x55, the route card with the live maneuver), and while the projection is off nothing that would bring the dash back goes, though
+ * (05 56 = 0xAA, 06 05 = 0xAA, 05 56 = 0x55, 06 05 = 0x55, the route card with the live maneuver), and while the projection is off nothing that would bring the dash back goes, though
  * Android Auto goes on with its guidance. A real [DashSession] streaming to [FakeDashPeer] over the loopback, as [DashSessionExitNavigationTest] does.
  */
 class DashSessionRecoveryTest {
@@ -67,6 +67,7 @@ class DashSessionRecoveryTest {
 
     private fun flagOn(fake: FakeDashPeer) = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
     private fun flagOff(fake: FakeDashPeer) = fake.received.count { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+    private fun latchOff(fake: FakeDashPeer) = fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA }
     private fun latchOn(fake: FakeDashPeer) = fake.received.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
 
     /** Everything that would bring the dash back to the projection: the flag, the cards' and the packets' 06 05 = 0x55, a maneuver. */
@@ -80,8 +81,10 @@ class DashSessionRecoveryTest {
         assertTrue(s.recoveryReady())
         assertTrue(s.recoveryNavigating())
         val off = flagOff(fake)
+        val latchOffs = latchOff(fake)
         assertTrue("projection off was sent", s.recoveryProjectionOff())
-        await("05 56 AA on the wire") { flagOff(fake) == off + 1 }
+        assertTrue("the navigation latch off was sent", s.recoveryNavigationOff())
+        await("05 56 AA and 06 05 AA on the wire") { flagOff(fake) == off + 1 && latchOff(fake) == latchOffs + 1 }
         val back = bringsBack(fake)
         val until = System.nanoTime() + 2_200_000_000L
         while (System.nanoTime() < until) {
@@ -101,26 +104,28 @@ class DashSessionRecoveryTest {
     }
 
     @Test
-    fun `the order on the wire is 05 56 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
+    fun `the order on the wire is 05 56 AA, then 06 05 AA, then 05 56 55, then 06 05 55, then the card with the live maneuver`() {
         val (s, fake) = streaming(onChange = true)
         guide(s)
         await("the flag and the card, said once") { flagOn(fake) >= 1 && latchOn(fake) >= 1 }
         // With send-on-change the dash is not told again what it already has: the recovery makes it forget, so each step really goes.
         val start = fake.received.size
         assertTrue(s.recoveryProjectionOff())
+        assertTrue(s.recoveryNavigationOff())
         assertTrue(s.recoveryProjectionOn())
         assertTrue(s.recoveryNavigationOn())
         assertTrue(s.recoveryRouteCard())
-        await("the four steps") {
+        await("the five steps") {
             val tail = fake.received.drop(start)
-            tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 2
+            tail.any { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA } && tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 2
         }
         val tail = fake.received.drop(start)
         val off = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
+        val latchOff = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA }
         val on = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
         val latch = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
         val maneuver = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
-        assertTrue("projection off, projection on, the latch, the card: $off, $on, $latch, $maneuver", off in 0 until on && on < latch && latch < maneuver)
+        assertTrue("projection off, latch off, projection on, the latch, the card: $off, $latchOff, $on, $latch, $maneuver", off in 0 until latchOff && latchOff < on && on < latch && latch < maneuver)
     }
 
     @Test
@@ -137,6 +142,7 @@ class DashSessionRecoveryTest {
         val fresh = DashSession(scope)
         assertFalse("no link", fresh.recoveryReady())
         assertFalse(fresh.recoveryProjectionOff())
+        assertFalse(fresh.recoveryNavigationOff())
         assertFalse(fresh.recoveryProjectionOn())
         assertFalse(fresh.recoveryNavigationOn())
         assertFalse(fresh.recoveryRouteCard())
