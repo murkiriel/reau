@@ -80,7 +80,6 @@ internal class DashScan(
     @SuppressLint("MissingPermission")
     fun seenRecently(ssid: String, prefix: Boolean): Boolean {
         val seen = read()
-        WifiHint.noteSighting(seen, ssid, prefix)
         val nowUs = SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         // Every look of every watch passes here: the log says when the list moved, so the dash's age at REau's look is on record (ScanLookLog).
         scanLooks.line(seen, ssid, prefix, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("wifi", it) }

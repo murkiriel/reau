@@ -8,7 +8,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
-import android.net.wifi.ScanResult
 import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.net.wifi.WifiNetworkSpecifier
@@ -18,7 +17,6 @@ import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.RequiresApi
-import com.reau.app.BuildConfig
 import com.reau.app.dash.DashSsid.maskSsid
 import com.reau.app.dash.DashSsid.matchesPendingSsid
 import com.reau.app.dash.DashSsid.normalizeSsid
@@ -29,7 +27,6 @@ import com.reau.app.dash.JoinRules.reconnectDue
 import com.reau.app.dash.JoinRules.refusal
 import com.reau.app.dash.JoinRules.timeoutForAttempt
 import com.reau.app.util.MonotonicClock
-import java.io.File
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -140,9 +137,6 @@ class DashWifiManager(
     private val notes = NetNotes()
     // How many times a first connection's request was put out again because the dash was in the scan and had not joined (DashJoin.refileSightedAndSlow).
     @Volatile private var sightedRefiles = 0
-    // The band and channel hint (WifiHint, debug build only): the last request went out with it, and the system refused one in this attempt.
-    @Volatile private var requestHinted = false
-    @Volatile private var hintRefused = false
     // When the bike network was lost and has not come back since (0: it is there), for the pause between requests (ReconnectPace); said once.
     private val absence = AbsenceClock()
     // The network in use is one the phone had joined by itself (a suggestion, a saved one), not the answer to REau's own request.
@@ -206,7 +200,6 @@ class DashWifiManager(
         notes.forget()
         unavailableInARow = 0
         sightedRefiles = 0
-        hintRefused = false
         holdOffMs = 0L
         absence.back()
         DashHeard.forget()
@@ -674,7 +667,6 @@ class DashWifiManager(
             if (!wantConnected) return
             this@DashWifiManager.network = null
             val tookMs = MonotonicClock.nowMs() - requestStartMs
-            if (WifiHint.retryWithoutDue(requestHinted && networkCallback === this, hintRefused, tookMs)) return askAgainWithoutHint()
             var seenNow: Boolean? = null
             val early = earlyInARow(quickRefusals, tookMs, requestTimeoutMs)
             val outcome = JoinRules.onUnavailable(
@@ -792,7 +784,6 @@ class DashWifiManager(
      * the dash came back on it. [caps] null (Android has no snapshot yet) changes nothing.
      */
     private fun noteNetwork(caps: NetworkCapabilities?) {
-        (caps?.transportInfo as? WifiInfo)?.frequency?.takeIf { it > 0 }?.let { WifiHint.lastDashMhz = it }
         notes.note(caps?.let(::capsRead), MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("wifi", it) }
     }
 
@@ -814,66 +805,6 @@ class DashWifiManager(
      * password or a name Android refuses, or a blank name, is logged and shown as the ERROR state, never a crash.
      */
     private fun dashNetworkRequest(): NetworkRequest? {
-        val decision = WifiHint.decide(
-            BuildConfig.DEBUG, hintSwitchText(), Build.VERSION.SDK_INT, WifiHint.lastDashMhz, maxHintChannels(), hintRefused,
-        )
-        com.reau.app.data.RideDiagnostics.log("wifi", decision.line)
-        val plan = decision.plan
-        requestHinted = false
-        if (plan != null) {
-            try {
-                return buildDashRequest(plan).also { requestHinted = it != null }
-            } catch (e: HintBuildException) {
-                // The builder refused the hint: the same request goes out without it, once for this attempt.
-                Log.w(TAG, "the dash network request hint was refused: ${e.cause?.javaClass?.simpleName}")
-                hintRefused = true
-                com.reau.app.data.RideDiagnostics.log("wifi", WifiHint.REFUSED_LINE)
-            }
-        }
-        return buildDashRequest(null)
-    }
-
-    /** The builder refused the band or the channels of the hint ([cause]); the request is built again without it. */
-    private class HintBuildException(cause: Throwable) : Exception(cause)
-
-    /** The hint's switch file (debug build only), read at each request; null when it is not there or is not readable. */
-    private fun hintSwitchText(): String? =
-        if (!BuildConfig.DEBUG) null else runCatching { File(context.filesDir, WifiHint.FILE).takeIf { it.isFile }?.readText() }.getOrNull()
-
-    /** The most channels a request may name (Android 14); 0 where Android does not say. */
-    private fun maxHintChannels(): Int =
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) 0
-        else runCatching { wifi.maxNumberOfChannelsPerNetworkSpecifierRequest }.getOrDefault(0)
-
-    /** The system refused the request with the hint: it goes out again at once, the same without the hint (the next [dashNetworkRequest] says so). */
-    private fun askAgainWithoutHint() {
-        hintRefused = true
-        com.reau.app.data.RideDiagnostics.log("wifi", WifiHint.REFUSED_LINE)
-        val sent = requests
-        scope.launch { if (requests == sent) requestNetwork() }
-    }
-
-    /** Puts the band and channels of [plan] in [builder]; a refusal of the builder is a [HintBuildException]. */
-    @Suppress("TooGenericExceptionCaught") // whatever the builder throws for a hint it cannot take means the request goes out without it
-    private fun applyHint(builder: WifiNetworkSpecifier.Builder, plan: WifiHint.Plan) {
-        try {
-            // One or the other, never both: Android 14's builder refuses a band together with preferred channels (IllegalStateException at build(),
-            // seen on the owner's phone, 02/12/2026). The channels are all 2.4 GHz ones, so they say the band as well.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && plan.channels.isNotEmpty()) {
-                builder.setPreferredChannelsFrequenciesMhz(plan.channels.toIntArray())
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) builder.setBand(ScanResult.WIFI_BAND_24_GHZ)
-            builder.build() // a hint the builder cannot take is refused only here
-        } catch (e: RuntimeException) {
-            throw HintBuildException(e)
-        }
-    }
-
-    /**
-     * The request for the dash's network (its name or prefix, its password, no internet asked), with the hint of [plan] when there is one (a
-     * refusal of it is a [HintBuildException]), or null when it cannot be built: a password or a name Android refuses, or a blank name, is logged
-     * and shown as the ERROR state, never a crash.
-     */
-    private fun buildDashRequest(plan: WifiHint.Plan?): NetworkRequest? {
         val specBuilder = WifiNetworkSpecifier.Builder()
         if (pendingPassword.isNotBlank()) {
             // The builder throws for a passphrase it cannot take (not ASCII, as a pasted non-breaking space is);
@@ -892,7 +823,6 @@ class DashWifiManager(
         return JoinRules.requestOrRefusal(pendingSsid.isBlank()) {
             if (pendingPrefix) specBuilder.setSsidPattern(PatternMatcher(pendingSsid, PatternMatcher.PATTERN_PREFIX))
             else specBuilder.setSsid(pendingSsid)
-            if (plan != null) applyHint(specBuilder, plan)
             NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 // The dash hotspot has no WAN — it never gets NET_CAPABILITY_INTERNET. Requesting
