@@ -320,6 +320,8 @@ internal class AapControlGateway(
     private val touchControl: AapControl,
     private val sensorControl: AapControl,
     private val navigationControl: AapControl? = null,
+    /** The channels the service discovery response announced in this session ([ServiceDiscoveryResponse.announcedChannels]); a request to open any other is refused ([ChannelOpen]). */
+    private val announced: Set<Int> = emptySet(),
 ) : AapControl {
 
     constructor(
@@ -334,6 +336,7 @@ internal class AapControlGateway(
         AapControlTouch(aapTransport),
         AapControlSensor(aapTransport),
         onNavigation?.let { AapControlNavigation(it) },
+        ServiceDiscoveryResponse.announcedChannels(config),
     )
 
     override fun execute(message: AapMessage): Int {
@@ -354,12 +357,18 @@ internal class AapControlGateway(
 
     private fun channelOpenRequest(channel: Int): Int {
         AaLog.i("Channel Open Request on chan %d %s", channel, Channel.name(channel))
+        // Only a channel the service discovery response announced in this session opens: Android Auto may not take a sound sink REau left out of it.
+        val status = ChannelOpen.status(channel, announced)
         aapTransport.send(
             AapMessage(
                 channel, Control.ControlMsgType.MESSAGE_CHANNEL_OPEN_RESPONSE_VALUE,
-                Control.ChannelOpenResponse.newBuilder().setStatus(Common.MessageStatus.STATUS_SUCCESS).build()
+                Control.ChannelOpenResponse.newBuilder().setStatus(status).build()
             )
         )
+        if (status != Common.MessageStatus.STATUS_SUCCESS) {
+            AaLog.i("%s", ChannelOpen.refusedLine(channel))
+            return 0
+        }
         if (channel == Channel.ID_SEN) {
             aapTransport.send(DrivingStatusEvent(Sensors.SensorBatch.DrivingStatusData.Status.UNRESTRICTED))
         }

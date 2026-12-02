@@ -68,6 +68,7 @@ aparecem).
 - **O registro da viagem agora diz o código HTTP quando o serviço de clima recusa um pedido** ("the request failed: HTTP 429", "HTTP 503"), nunca o endereço, que tem o lugar.
 - **A linha de situação da tela Clima fica natural em espanhol e inglês:** "Actualizado el 1/12, 21:57" e "Updated on 12/1, 21:57" (dizia "a las" e "at" antes de uma data).
 - **O cartão "Dados da moto" da tela inicial agora mostra o painel aprendido na conexão** (**ainda não testado na moto**; continuava dizendo "Nenhum painel conhecido" com a projeção já "Pronto" até abrir a tela de Wi-Fi ou de ajustes). A tela passa a seguir o pareamento conforme o serviço da projeção o grava.
+- **O REau só aceita os canais que anunciou ao Android Auto.** Um pedido para abrir um canal que o REau deixou de fora do anúncio (a música do celular, a voz da navegação e a voz do assistente, que ficam no celular enquanto o som do servidor da rede está desligado) agora é recusado e escrito no registro da viagem ("channel open refused: chan 6 AUDIO (not announced)"); antes, todo pedido recebia um sim. Nunca tinha acontecido nos registros.
 
 ## [0.4.0]
 

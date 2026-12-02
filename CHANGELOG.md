@@ -67,6 +67,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The ride log now says the HTTP status when the weather service refuses a request** ("the request failed: HTTP 429", "HTTP 503"), never the address, which has the place.
 - **The weather screen's status line reads naturally in Spanish and English:** "Actualizado el 1/12, 21:57" and "Updated on 12/1, 21:57" (it said "a las" and "at" before a date).
 - **The main screen's "Bike data" card now shows the dash learned when it connects** (**not yet tried on the bike**; it kept saying "No known dash" with the projection already "Ready" until you opened the Wi-Fi or settings screen). The screen follows the pairing as the projection's service writes it.
+- **REau only accepts the channels it announced to Android Auto.** A request to open a channel REau left out of its announcement (the phone's music, the navigation voice and the assistant's voice, which stay on the phone while the web server's sound is off) is now refused and written in the ride log ("channel open refused: chan 6 AUDIO (not announced)"); before, every request was answered with a yes. It had never happened in the logs.
 
 ## [0.4.0]
 

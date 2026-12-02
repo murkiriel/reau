@@ -8391,6 +8391,31 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (item 11): o pedido de abrir canal só é aceito para canal anunciado na sessão; os demais levam STATUS_INVALID_CHANNEL e uma linha no registro.
+MUTATIONS += [
+    ("Canal: o pedido de abrir qualquer canal volta a ser aceito", MAIN + "aa/ChannelOpen.kt",
+     "if (channel in announced) Common.MessageStatus.STATUS_SUCCESS else Common.MessageStatus.STATUS_INVALID_CHANNEL", "Common.MessageStatus.STATUS_SUCCESS", ["ChannelOpenTest"]),
+    ("Canal: o canal de controle deixa de abrir", MAIN + "aa/ServiceDiscoveryResponse.kt",
+     "setOf(Channel.ID_CTR) + makeProto(config).servicesList.map { it.id }", "makeProto(config).servicesList.map { it.id }.toSet()", ["ChannelOpenTest"]),
+    ("Canal: o canal de música do celular é anunciado sem a chave de áudio", MAIN + "aa/ServiceDiscoveryResponse.kt",
+     "            if (config.audio) {\n                addServices(AudioServices.mediaAudio())", "            if (true) {\n                addServices(AudioServices.mediaAudio())", ["ChannelOpenTest"]),
+    ("Canal: o canal de navegação abre sem a chave de navegação", MAIN + "aa/ServiceDiscoveryResponse.kt",
+     "if (config.navigation) addServices(navigationStatus())", "addServices(navigationStatus())", ["ChannelOpenTest"]),
+    ("Canal: o canal de chamada abre sem a chave de telefone", MAIN + "aa/ServiceDiscoveryResponse.kt",
+     "if (config.phone) addServices(phoneStatus)", "addServices(phoneStatus)", ["ChannelOpenTest"]),
+    ("Canal: o canal da música do painel abre sem a chave de mídia", MAIN + "aa/ServiceDiscoveryResponse.kt",
+     "if (config.media) addServices(mediaPlaybackStatus)", "addServices(mediaPlaybackStatus)", ["ChannelOpenTest"]),
+    ("Canal: o gateway não passa os canais anunciados à regra", MAIN + "aa/AapControl.kt",
+     "        ServiceDiscoveryResponse.announcedChannels(config),\n", "        setOf(Channel.ID_CTR),\n", ["ChannelOpenTest"]),
+    ("Canal: o gateway responde sucesso fixo ao pedido", MAIN + "aa/AapControl.kt",
+     "Control.ChannelOpenResponse.newBuilder().setStatus(status).build()", "Control.ChannelOpenResponse.newBuilder().setStatus(Common.MessageStatus.STATUS_SUCCESS).build()", ["ChannelOpenTest"]),
+    ("Canal: a recusa não vai ao registro", MAIN + "aa/AapControl.kt",
+     "            AaLog.i(\"%s\", ChannelOpen.refusedLine(channel))\n", "", ["ChannelOpenTest"]),
+    ("Canal: a linha de recusa não diz o canal", MAIN + "aa/ChannelOpen.kt",
+     "\"channel open refused: chan $channel ${Channel.name(channel)} (not announced)\"", "\"channel open refused (not announced)\"", ["ChannelOpenTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

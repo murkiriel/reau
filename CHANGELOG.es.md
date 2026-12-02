@@ -67,6 +67,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **El registro del viaje ahora dice el código HTTP cuando el servicio del clima rechaza una petición** ("the request failed: HTTP 429", "HTTP 503"), nunca la dirección, que lleva el lugar.
 - **La línea de estado de la pantalla Clima suena natural en español e inglés:** "Actualizado el 1/12, 21:57" y "Updated on 12/1, 21:57" (decía "a las" y "at" antes de una fecha).
 - **La tarjeta "Datos de la moto" de la pantalla principal ahora muestra el panel aprendido al conectar** (**aún no probado en la moto**; seguía diciendo "Ningún panel conocido" con la proyección ya "Lista" hasta abrir la pantalla de Wi-Fi o de ajustes). La pantalla sigue el emparejamiento a medida que el servicio de la proyección lo escribe.
+- **REau solo acepta los canales que anunció a Android Auto.** Una petición para abrir un canal que REau dejó fuera del anuncio (la música del teléfono, la voz de la navegación y la voz del asistente, que se quedan en el teléfono mientras el sonido del servidor de red está apagado) ahora se rechaza y se escribe en el registro del viaje ("channel open refused: chan 6 AUDIO (not announced)"); antes, toda petición recibía un sí. Nunca había ocurrido en los registros.
 
 ## [0.4.0]
 
