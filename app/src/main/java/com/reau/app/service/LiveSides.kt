@@ -1265,7 +1265,7 @@ internal class LiveSides(
                 "scope" to { scope.cancel() },
                 "compositor" to { compositor.release() },
             ),
-        ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${e.javaClass.simpleName}") }
+        ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${com.reau.app.util.FailureText.of(e)}") }
         if (failed > 0) RideDiagnostics.warn("projection", "release: $failed step(s) failed, the others were carried out")
     }
 

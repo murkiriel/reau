@@ -86,6 +86,7 @@ class ProjectionController(
             val refusal = try {
                 ports.prepare()
             } catch (e: Exception) {
+                log("${RideDiagnostics.ERROR}projection: preparing failed: ${com.reau.app.util.FailureText.of(e)}")
                 "${e.javaClass.simpleName}: ${e.message}"
             }
             submit(if (refusal == null) ProjectionEvent.Prepared else ProjectionEvent.PrepareFailed(refusal))
@@ -137,7 +138,7 @@ class ProjectionController(
         try {
             block()
         } catch (e: Exception) {
-            log("${RideDiagnostics.ERROR}projection: $what failed: ${e.javaClass.simpleName}: ${e.message}")
+            log("${RideDiagnostics.ERROR}projection: $what failed: ${com.reau.app.util.FailureText.of(e)}")
         }
     }
 

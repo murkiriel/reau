@@ -617,7 +617,7 @@ class ProjectionService : Service() {
                         publish { if (current.value != Projection(problem = reason)) current.value = Projection(problem = reason) }
                     },
                 ),
-            ) { name, e -> log("${RideDiagnostics.WARN}projection: in onDestroy, $name failed: ${e.javaClass.simpleName}") }
+            ) { name, e -> log("${RideDiagnostics.WARN}projection: in onDestroy, $name failed: ${com.reau.app.util.FailureText.of(e)}") }
             log("projection: service gone, locks released")
         }
         inForeground = false
@@ -663,7 +663,7 @@ class ProjectionService : Service() {
             sidesOfKind(card)
             null
         } catch (e: Exception) {
-            log("${RideDiagnostics.ERROR}projection: the sides could not be built: ${e.javaClass.simpleName}")
+            log("${RideDiagnostics.ERROR}projection: the sides could not be built: ${com.reau.app.util.FailureText.of(e)}")
             "${e.javaClass.simpleName}: ${e.message}"
         }
     }
