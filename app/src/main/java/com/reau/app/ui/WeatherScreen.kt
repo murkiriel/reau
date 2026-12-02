@@ -7,6 +7,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -245,51 +248,105 @@ private fun NowGroup(now: CurrentWeather, u: WeatherUnits) {
     ), tag = "group_weather_now")
 }
 
+/** One line of the hours or the days, with what it says: the name ([label]), the weather [code], the chance of [rain], the temperature(s), the rain in mm. */
+@Suppress("LongParameterList") // one value for each thing a line shows
+private class ForecastEntry(
+    val label: String, val code: Int?, val rain: Int?, val first: String, val second: String?, val tag: String, val rainMm: Double?,
+)
+
 /**
- * One line of the hours and of the days (the columns and their widths: [ForecastLayout]): [label] at the left, then, with rain in the
- * forecast ([rainMm] at least [RainAmount.MIN_MM]), the pill with the amount just before the icon, the icon, the chance of rain and the
+ * One line of the hours and of the days (the columns and their widths: [ForecastLayout]): the label at the left, then, with rain in the
+ * forecast ([ForecastEntry.rainMm] at least [RainAmount.MIN_MM]), the pill with the amount just before the icon, the icon, the chance of rain and the
  * temperature(s). A line with no rain has no pill, and its icon is in the same place. The screen reader says the line with the amount in
- * words ("2,4 milímetros de chuva"), from the pill.
+ * words ("2,4 milímetros de chuva"), from the pill. With [twoLines] (the group's lines do not fit one, at a big system font) the name is on top and the rest under
+ * it, flush right, the pill still just before the icon; nothing is cut or hidden.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ForecastLine(label: String, code: Int?, rain: Int?, first: String, second: String?, tag: String, rainMm: Double? = null) {
-    val pill = RainAmount.pill(rainMm, displayLocale())
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = ForecastLayout.LINE_PADDING.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}.testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        for (column in ForecastLayout.columns(pill != null, second != null)) when (column) {
-            ForecastLayout.Column.LABEL -> Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).padding(end = ForecastLayout.LABEL_GAP.dp),
-            )
-            ForecastLayout.Column.PILL -> if (pill != null) {
-                RainPill(pill, "${tag}_rain")
-                Spacer(Modifier.width(ForecastLayout.PILL_TO_ICON.dp))
+private fun ForecastLine(entry: ForecastEntry, twoLines: Boolean) {
+    val pill = RainAmount.pill(entry.rainMm, displayLocale())
+    val hasSecond = entry.second != null
+    val modifier = Modifier.fillMaxWidth().padding(horizontal = ForecastLayout.LINE_PADDING.dp, vertical = 12.dp)
+        .semantics(mergeDescendants = true) {}.testTag(entry.tag)
+    if (twoLines) {
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(ForecastLayout.TWO_LINES_GAP.dp)) {
+            ForecastLabel(entry.label, Modifier)
+            FlowRow(
+                Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ForecastLayout.TWO_LINES_BETWEEN.dp, Alignment.End),
+                verticalArrangement = Arrangement.spacedBy(ForecastLayout.TWO_LINES_GAP.dp), itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                for (group in ForecastLayout.underLabel(pill != null, hasSecond)) Row(verticalAlignment = Alignment.CenterVertically) {
+                    for (column in group) ForecastCell(column, entry, pill)
+                }
             }
-            ForecastLayout.Column.ICON -> {
-                WeatherGlyph(WeatherCondition.forCode(code), conditionName(code), ForecastLayout.ICON.dp)
-                Spacer(Modifier.width(ForecastLayout.ICON_TO_CHANCE.dp))
+        }
+    } else {
+        Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+            for (column in ForecastLayout.columns(pill != null, hasSecond)) {
+                if (column == ForecastLayout.Column.LABEL) {
+                    ForecastLabel(entry.label, Modifier.weight(1f).padding(end = ForecastLayout.LABEL_GAP.dp))
+                } else {
+                    ForecastCell(column, entry, pill)
+                }
             }
-            ForecastLayout.Column.CHANCE -> Text(
-                rain?.let { stringResource(R.string.weather_rain_chance, it) } ?: "",
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = ForecastLayout.CHANCE_MIN.dp),
-            )
-            ForecastLayout.Column.FIRST -> Text(
-                first,
-                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.End, maxLines = 1, softWrap = false,
-                modifier = Modifier.padding(start = ForecastLayout.FIRST_GAP.dp).widthIn(min = ForecastLayout.TEMP_MIN.dp),
-            )
-            ForecastLayout.Column.SECOND -> if (second != null) Text(
-                second,
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.End, maxLines = 1, softWrap = false,
-                modifier = Modifier.padding(start = ForecastLayout.SECOND_GAP.dp).widthIn(min = ForecastLayout.TEMP_MIN.dp),
+        }
+    }
+}
+
+/** The hour or the day's name of a line. */
+@Composable
+private fun ForecastLabel(label: String, modifier: Modifier) {
+    Text(
+        label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.onSurface,
+        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = modifier,
+    )
+}
+
+/** One column of a line but the name (a column with nothing to show, a dry line's pill or a missing second temperature, draws nothing). */
+@Composable
+private fun ForecastCell(column: ForecastLayout.Column, entry: ForecastEntry, pill: RainAmount.Pill?) {
+    when (column) {
+        ForecastLayout.Column.LABEL -> Unit
+        ForecastLayout.Column.PILL -> if (pill != null) {
+            RainPill(pill, "${entry.tag}_rain")
+            Spacer(Modifier.width(ForecastLayout.PILL_TO_ICON.dp))
+        }
+        ForecastLayout.Column.ICON -> {
+            WeatherGlyph(WeatherCondition.forCode(entry.code), conditionName(entry.code), ForecastLayout.ICON.dp)
+            Spacer(Modifier.width(ForecastLayout.ICON_TO_CHANCE.dp))
+        }
+        ForecastLayout.Column.CHANCE -> Text(
+            entry.rain?.let { stringResource(R.string.weather_rain_chance, it) } ?: "",
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, softWrap = false, modifier = Modifier.widthIn(min = ForecastLayout.CHANCE_MIN.dp),
+        )
+        ForecastLayout.Column.FIRST -> Text(
+            entry.first,
+            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.End, maxLines = 1, softWrap = false,
+            modifier = Modifier.padding(start = ForecastLayout.FIRST_GAP.dp).widthIn(min = ForecastLayout.TEMP_MIN.dp),
+        )
+        ForecastLayout.Column.SECOND -> if (entry.second != null) Text(
+            entry.second,
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End, maxLines = 1, softWrap = false,
+            modifier = Modifier.padding(start = ForecastLayout.SECOND_GAP.dp).widthIn(min = ForecastLayout.TEMP_MIN.dp),
+        )
+    }
+}
+
+/** A group of the hours or the days: its lines are one line each, or two each when the widest does not fit one ([forecastTwoLines], measured). */
+@Composable
+private fun ForecastGroup(title: String, entries: List<ForecastEntry>, tag: String) {
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val locale = displayLocale()
+        val texts = entries.map { e ->
+            ForecastTexts(
+                e.label, RainAmount.pill(e.rainMm, locale)?.written, e.rain?.let { stringResource(R.string.weather_rain_chance, it) } ?: "", e.first, e.second,
             )
         }
+        val twoLines = forecastTwoLines(texts, maxWidth.value)
+        SettingsGroup(null, title, entries.map { e -> val row: @Composable () -> Unit = { ForecastLine(e, twoLines) }; row }, tag = tag)
     }
 }
 
@@ -318,15 +375,16 @@ private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits) {
     val from = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
     val hours = hourly.filter { runCatching { !LocalDateTime.parse(it.timeIso).isBefore(from) }.getOrDefault(false) }.take(HOURS_SHOWN)
     if (hours.isEmpty()) return
-    SettingsGroup(null, stringResource(R.string.weather_hours), hours.mapIndexed { i, h ->
-        val row: @Composable () -> Unit = {
-            ForecastLine(
+    ForecastGroup(
+        stringResource(R.string.weather_hours),
+        hours.mapIndexed { i, h ->
+            ForecastEntry(
                 h.timeIso.substringAfter('T').take(5), h.weatherCode, h.precipitationProbabilityPercent, u.temp(h.temperatureC), null,
                 "weather_hour_$i", h.precipitationMm,
             )
-        }
-        row
-    }, tag = "group_weather_hours")
+        },
+        "group_weather_hours",
+    )
 }
 
 /** The next [DAYS_SHOWN] days, today first, with the high and the low. */
@@ -334,21 +392,21 @@ private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits) {
 private fun DaysGroup(daily: List<DailyWeather>, u: WeatherUnits) {
     val days = daily.take(DAYS_SHOWN)
     if (days.isEmpty()) return
-    SettingsGroup(null, stringResource(R.string.weather_days), days.mapIndexed { i, d ->
-        val row: @Composable () -> Unit = {
+    val locale = displayLocale()
+    ForecastGroup(
+        stringResource(R.string.weather_days),
+        days.mapIndexed { i, d ->
             val date = runCatching { LocalDate.parse(d.dateIso) }.getOrNull()
-            val locale = displayLocale()
             val head = date?.let {
                 val weekday = it.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replaceFirstChar { c -> c.uppercase(locale) }
                 "%s %02d/%02d".format(weekday, it.dayOfMonth, it.monthValue)
             } ?: d.dateIso
-            ForecastLine(
-                head, d.weatherCode, d.precipitationProbabilityMaxPercent, u.temp(d.tempMaxC), u.temp(d.tempMinC), "weather_day_$i",
-                d.precipitationSumMm,
+            ForecastEntry(
+                head, d.weatherCode, d.precipitationProbabilityMaxPercent, u.temp(d.tempMaxC), u.temp(d.tempMinC), "weather_day_$i", d.precipitationSumMm,
             )
-        }
-        row
-    }, tag = "group_weather_days")
+        },
+        "group_weather_days",
+    )
 }
 
 /** The whole forecast's highs and lows as two lines (the 14-day chart). */

@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,20 +21,27 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.ui.countsAsTouch
@@ -125,41 +133,68 @@ private fun PickRow(label: String, chosen: Boolean, tag: String, onClick: () -> 
 data class TabOption(val label: String, val sub: String?, val tag: String)
 
 /**
- * A two-way rail (Modo mapa / Controle de mídia, Encaixe dos apps / do menu): a Carvão track with tabs of 44 dp; the
- * chosen one Grafite with Ouro text (Ouro with Grafite text in the light theme).
+ * A rail of tabs (Modo mapa / Mídia / Chamada, Encaixe dos apps / do menu): a Carvão track with tabs of 44 dp; the
+ * chosen one Grafite with Ouro text (Ouro with Grafite text in the light theme). All the tabs have the same text size, the biggest at which each label
+ * is on one line and no word is cut ([TabFit]; the usual size unless the system's font is big).
  */
 @Composable
 fun TabRail(options: List<TabOption>, selected: Int, onSelect: (Int) -> Unit) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
     val chrome = com.reau.app.ui.theme.LocalREauStatus.current
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(chrome.chrome).padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        options.forEachIndexed { i, (label, sub, tag) ->
-            val chosen = i == selected
-            val fill = when {
-                !chosen -> Color.Transparent
-                dark -> colors.background
-                else -> colors.primary
-            }
-            val ink = when {
-                !chosen -> chrome.onChrome
-                dark -> colors.primary
-                else -> colors.onPrimary
-            }
-            Column(
-                Modifier.weight(1f).heightIn(min = REauSpace.touch).clip(RoundedCornerShape(10.dp)).background(fill)
-                    .selectable(selected = chosen, role = Role.Tab) { onSelect(i) }.padding(6.dp).testTag(tag),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(label, color = ink, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Medium))
-                sub?.let { Text(it, color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall) }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelStyle = LocalTextStyle.current.merge(MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
+    val subStyle = LocalTextStyle.current.merge(MaterialTheme.typography.bodySmall)
+    BoxWithConstraints {
+        val room = with(density) { TabFit.textRoomDp(maxWidth.value, options.size).dp.roundToPx() }
+        val factor = remember(options, room, density, labelStyle, subStyle) {
+            fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            fun wide(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+            TabFit.choose(
+                oneLine = { f -> options.all { wide(it.label, labelStyle.scaledBy(f)) <= room } },
+                wordsFit = { f ->
+                    options.all { o ->
+                        words(o.label).all { wide(it, labelStyle.scaledBy(f)) <= room } && words(o.sub.orEmpty()).all { wide(it, subStyle.scaledBy(f)) <= room }
+                    }
+                },
+            )
+        }
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(chrome.chrome).padding(4.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            options.forEachIndexed { i, (label, sub, tag) ->
+                val chosen = i == selected
+                val fill = when {
+                    !chosen -> Color.Transparent
+                    dark -> colors.background
+                    else -> colors.primary
+                }
+                val ink = when {
+                    !chosen -> chrome.onChrome
+                    dark -> colors.primary
+                    else -> colors.onPrimary
+                }
+                Column(
+                    Modifier.weight(1f).heightIn(min = REauSpace.touch).clip(RoundedCornerShape(10.dp)).background(fill)
+                        .selectable(selected = chosen, role = Role.Tab) { onSelect(i) }.padding(6.dp).testTag(tag),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    Text(label, color = ink, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium).scaledBy(factor))
+                    sub?.let { Text(it, color = ink.copy(alpha = 0.75f), style = MaterialTheme.typography.bodySmall.scaledBy(factor)) }
+                }
             }
         }
     }
+}
+
+/** The style with its size and its line height times [factor] (1: as it is). */
+private fun TextStyle.scaledBy(factor: Float): TextStyle = when {
+    factor == 1f -> this
+    lineHeight.isSpecified -> copy(fontSize = fontSize * factor, lineHeight = lineHeight * factor)
+    else -> copy(fontSize = fontSize * factor)
 }
 
 /** A Material Symbols icon in a 40 dp circle with a thin Ouro suave border (the "Seus dados" summary lines). */

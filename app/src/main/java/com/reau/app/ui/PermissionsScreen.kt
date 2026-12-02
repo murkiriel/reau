@@ -16,7 +16,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -27,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.reau.app.R
 import com.reau.app.settings.AppPermissions
 import com.reau.app.settings.AppPermissions.Kind
+import com.reau.app.ui.components.BesideOrBelow
+import com.reau.app.ui.components.BesideOrBelowRule
 import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.GoldButton
 import com.reau.app.ui.components.NavRow
@@ -92,19 +93,24 @@ private fun Group(
 ) {
     val shape = MaterialTheme.shapes.large
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
+        // The section's name and its count side by side while the name's widest word fits beside the count; else the count goes under the name.
+        BesideOrBelow(
+            BesideOrBelowRule.Split.END_NATURAL, 8.dp,
             Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics(mergeDescendants = true) { heading() }.testTag("permissions_section_$kind"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                stringResource(sectionOf(kind)).uppercase(), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f),
-            )
-            Text(
-                stringResource(R.string.permissions_count, rows.count { it.granted }, rows.size),
-                style = REauMono, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            stackGap = 2.dp,
+            start = {
+                Text(
+                    stringResource(sectionOf(kind)).uppercase(), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+            end = {
+                Text(
+                    stringResource(R.string.permissions_count, rows.count { it.granted }, rows.size),
+                    style = REauMono, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            },
+        )
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             rows.forEachIndexed { i, row ->
                 if (i > 0) HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))

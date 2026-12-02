@@ -97,7 +97,7 @@ class RainAmountTest {
         assertTrue(models.contains("val precipitationMm: Double? = null"))
         assertTrue(models.contains("val precipitationSumMm: Double? = null"))
         val screen = File("src/main/java/com/reau/app/ui/WeatherScreen.kt").readText()
-        assertTrue(screen.contains("RainAmount.pill(rainMm"))
+        assertTrue(screen.contains("RainAmount.pill(entry.rainMm"))
         assertTrue(screen.contains("weather_rain_amount_cd"))
     }
 

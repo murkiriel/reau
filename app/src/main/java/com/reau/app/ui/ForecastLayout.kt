@@ -43,6 +43,40 @@ internal object ForecastLayout {
     const val TEMP_MIN = 46
     const val FIRST_GAP = 4
     const val SECOND_GAP = 8
+    const val TWO_LINES_GAP = 4
+    const val TWO_LINES_BETWEEN = 8
+
+    /**
+     * The widths in px, as the texts are drawn, of one line's pieces: [labelPx] (the hour or the day, on one line), [pillPx] (the pill's text; 0: no pill), [chancePx],
+     * [firstPx] and [secondPx] (0: none). Their columns' own minimums and gaps are [ForecastLayout]'s.
+     */
+    class Widths(val labelPx: Int, val pillPx: Int, val chancePx: Int, val firstPx: Int, val secondPx: Int)
+
+    /** What a line takes in px at [density] (px per dp), the label on one line: the pieces, the minimum widths of the columns and the gaps between them. */
+    fun neededPx(w: Widths, density: Float): Float {
+        var total = w.labelPx + LABEL_GAP * density
+        if (w.pillPx > 0) total += w.pillPx + (2 * (PILL_PADDING + PILL_BORDER) + PILL_TO_ICON) * density
+        total += (ICON + ICON_TO_CHANCE) * density + maxOf(CHANCE_MIN * density, w.chancePx.toFloat())
+        total += FIRST_GAP * density + maxOf(TEMP_MIN * density, w.firstPx.toFloat())
+        if (w.secondPx > 0) total += SECOND_GAP * density + maxOf(TEMP_MIN * density, w.secondPx.toFloat())
+        return total
+    }
+
+    /** The room of a line in a group [groupDp] wide (the card's border and the line's padding taken out). */
+    fun lineRoomDp(groupDp: Float): Float = groupDp - 2f * (CARD_BORDER + LINE_PADDING)
+
+    /**
+     * Whether the lines of a group go on two lines each (the name on top, the rest under it, flush right): when the widest of them, drawn on one line, does not fit
+     * the room. One answer for the whole group, so its lines are alike. A line that fills the room exactly fits.
+     */
+    fun twoLines(lines: List<Widths>, density: Float, groupDp: Float): Boolean =
+        lines.any { neededPx(it, density) > lineRoomDp(groupDp) * density }
+
+    /** The columns of a line on two lines: the pill, the icon and the chance of rain; and the temperatures (the name is the first line, on its own). */
+    fun underLabel(hasPill: Boolean, hasSecond: Boolean): List<List<Column>> {
+        val all = columns(hasPill, hasSecond)
+        return listOf(all.filter { it in setOf(Column.PILL, Column.ICON, Column.CHANCE) }, all.filter { it == Column.FIRST || it == Column.SECOND })
+    }
 
     private const val EM_PER_CHARACTER = 0.55
     private const val MEDIUM_EXTRA = 1.08
