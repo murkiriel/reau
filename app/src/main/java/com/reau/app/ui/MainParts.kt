@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -140,7 +142,9 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     } else {
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
-    TileRow({
+    // Two to a line while the longest word fits in half the width at the system's text size; else one to a line, so no word is broken in the middle.
+    val single = MainLook.tilesInOneColumn(LocalConfiguration.current.screenWidthDp - 2 * MainLook.SCREEN_MARGIN_DP, LocalDensity.current.fontScale)
+    TileRow(single, {
         ShortcutTile(
             R.drawable.ic_ms_fit_screen, screenTitle, stringResource(R.string.tile_aa_screen_sub), extras.onShowAndroidAuto, it,
             enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
@@ -152,7 +156,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             extras.onOpenWifi, it, tag = "tile_wifi",
         )
     })
-    TileRow({
+    TileRow(single, {
         ShortcutTile(
             R.drawable.ic_ms_directions_car, stringResource(R.string.tile_aa),
             stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing), onOpenAndroidAutoSettings, it,
@@ -164,7 +168,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             tag = "open_settings",
         )
     })
-    TileRow({
+    TileRow(single, {
         ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
     }, {
         ShortcutTile(
@@ -172,7 +176,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             tag = "open_about_data",
         )
     })
-    TileRow({
+    TileRow(single, {
         ShortcutTile(
             R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weatherSub(state.weatherOn), extras.onOpenWeather, it,
             tag = "tile_weather",
@@ -180,9 +184,15 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     }, null)
 }
 
-/** Two shortcuts side by side, of the same height. */
+/** Two shortcuts side by side, of the same height; or one to a line with [single]. */
 @Composable
-private fun TileRow(left: @Composable (Modifier) -> Unit, right: (@Composable (Modifier) -> Unit)?) {
+private fun TileRow(single: Boolean, left: @Composable (Modifier) -> Unit, right: (@Composable (Modifier) -> Unit)?) {
+    if (single) {
+        // One to a line, each at the full width ([MainLook.tilesInOneColumn]).
+        left(Modifier.fillMaxWidth())
+        right?.invoke(Modifier.fillMaxWidth())
+        return
+    }
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         left(Modifier.weight(1f).fillMaxHeight())
         // A last shortcut with no pair takes the whole line; with one more shortcut it is side by side again.

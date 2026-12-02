@@ -8294,6 +8294,21 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 3): com a fonte grande ou o cartão estreito os atalhos da tela inicial vão um por linha, sem quebrar palavra no meio.
+MUTATIONS += [
+    ("Atalhos: a regra não conta o tamanho da fonte", MAIN + "ui/MainLook.kt",
+     "return wordsDp < LONGEST_WORD_DP * fontScale", "return wordsDp < LONGEST_WORD_DP", ["MainLookTest"]),
+    ("Atalhos: a palavra que enche a sobra exata já manda para uma coluna", MAIN + "ui/MainLook.kt",
+     "return wordsDp < LONGEST_WORD_DP * fontScale", "return wordsDp <= LONGEST_WORD_DP * fontScale", ["MainLookTest"]),
+    ("Atalhos: a regra não conta a largura do cartão (só a fonte)", MAIN + "ui/MainLook.kt",
+     "val wordsDp = (containerDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP", "val wordsDp = 120f", ["MainLookTest"]),
+    ("Atalhos: a tela não pergunta a regra com o tamanho da fonte", MAIN + "ui/MainParts.kt",
+     "LocalDensity.current.fontScale)", "1f)", ["MainLookTest"]),
+    ("Atalhos: a fileira ignora a coluna única", MAIN + "ui/MainParts.kt",
+     "        left(Modifier.fillMaxWidth())\n", "        left(Modifier.fillMaxWidth().height(0.dp))\n", ["MainLookTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

@@ -60,6 +60,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **Two small text fixes.** "Salir de navegación" fits the Spanish legend (19 letters, the legend's limit), and the title "Resume by itself (experimental)" fits in two lines in Settings (it was "Resume if the system closes REau (experimental)", which took three or four beside the "LIVE" chip); the line under it still says what it is about.
 - **The music card now stays on the dash for 5 s after you pause the music** (**not yet tried on the bike**; the ride of 01/12 at night). With no music control on the joystick page, the card with the song and its buttons went away at the very moment of the pause; now it stays 5 s, the same time the joystick's keys already stayed, and goes only then. If the music plays again within the 5 s, or the song changes, it never goes away.
 - **The lock screen's "Slide to unlock" no longer ends up under your thumb with a large system font** (**not yet tried on the bike**; the font scale at 2.0 showed "lide to unlock"). The words now sit only in the room to the right of the thumb, centred there, and, when they do not fit, break onto a second line or shrink a step at a time (down to 9 sp).
+- **The shortcuts of the main screen no longer break words in the middle with a large system font** (**not yet tried on the bike**; "configuraç/ões", "Permissõ/es"). When the longest word does not fit in half the width at the phone's text size, the shortcuts go one to a line.
 
 ## [0.4.0]
 

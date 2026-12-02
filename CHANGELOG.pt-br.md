@@ -61,6 +61,7 @@ aparecem).
 - **Duas correções pequenas de texto.** "Salir de navegación" cabe na legenda em espanhol (19 letras, o limite da legenda), e o título "Retomar sozinho (experimental)" cabe em duas linhas nos Ajustes (antes "Retomar se o sistema fechar o REau (experimental)", que ocupava três ou quatro ao lado da etiqueta "NA HORA"); a linha de baixo continua dizendo do que se trata.
 - **O cartão de música agora fica no painel por 5 s depois que você pausa a música** (**ainda não testado na moto**; a viagem de 01/12 à noite). Sem controle de música na página do joystick, o cartão com a música e os botões sumia no instante da pausa; agora ele fica 5 s, o mesmo tempo em que as teclas do joystick já ficavam, e só então some. Se a música voltar a tocar dentro dos 5 s, ou a faixa mudar, ele não some.
 - **O "Arraste para desbloquear" da tela de bloqueio não fica mais debaixo do polegar com fonte grande no sistema** (**ainda não testado na moto**; com a fonte em 2,0 aparecia "raste para desbloquear"). O texto agora fica só na área à direita do polegar, centralizado nela, e, quando não cabe, quebra em duas linhas ou encolhe um passo de cada vez (até 9 sp).
+- **Os atalhos da tela inicial não quebram mais palavras no meio com fonte grande no sistema** (**ainda não testado na moto**; "configuraç/ões", "Permissõ/es"). Quando a palavra mais longa não cabe na metade da largura no tamanho de texto do celular, os atalhos passam a uma coluna.
 
 ## [0.4.0]
 

@@ -8,6 +8,8 @@ import com.reau.app.service.Projection
 import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.StatusKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -132,5 +134,39 @@ class MainLookTest {
         assertEquals(R.string.sub_unresponsive, MainLook.sub(running(aa = AaLinkState.UNRESPONSIVE)))
         assertEquals(R.string.sub_closing_previous, MainLook.sub(running(aa = AaLinkState.CLOSING_PREVIOUS)))
         assertEquals(R.string.sub_server_off, MainLook.sub(running(aa = AaLinkState.SERVER_OFF)))
+    }
+
+    // The banca's phone: 1080 by 2400 at 400 dpi is 432 dp wide, the column 392 dp, so each tile's words have (392 - 12) / 2 - 70 = 120 dp.
+    private val column = 432f - 2 * MainLook.SCREEN_MARGIN_DP
+
+    @Test
+    fun `the shortcuts go two to a line at the normal text size on a 432 dp phone`() {
+        assertFalse(MainLook.tilesInOneColumn(column, 1.0f))
+    }
+
+    @Test
+    fun `the shortcuts go one to a line when the longest word no longer fits in half the width`() {
+        // 120 dp of room: the 112 dp word fits up to the scale of 120 / 112 and no further.
+        assertFalse("the word fills the room exactly", MainLook.tilesInOneColumn(column, 120f / MainLook.LONGEST_WORD_DP))
+        assertTrue(MainLook.tilesInOneColumn(column, 1.1f))
+        assertTrue("the banca's font scale", MainLook.tilesInOneColumn(column, 2.0f))
+        assertTrue("the owner's 1.5", MainLook.tilesInOneColumn(column, 1.5f))
+    }
+
+    @Test
+    fun `a narrower phone goes one to a line sooner`() {
+        assertTrue("360 dp wide, text at the normal size", MainLook.tilesInOneColumn(360f - 2 * MainLook.SCREEN_MARGIN_DP, 1.0f))
+        assertFalse("600 dp wide, text a little larger", MainLook.tilesInOneColumn(600f - 2 * MainLook.SCREEN_MARGIN_DP, 1.3f))
+        assertTrue("600 dp wide, the text at 2.0", MainLook.tilesInOneColumn(600f - 2 * MainLook.SCREEN_MARGIN_DP, 2.0f))
+    }
+
+    @Test
+    fun `the main screen's shortcuts ask the rule with the width of the column and the font scale`() {
+        val parts = java.io.File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
+        assertTrue(parts.contains("MainLook.tilesInOneColumn(LocalConfiguration.current.screenWidthDp - 2 * MainLook.SCREEN_MARGIN_DP, LocalDensity.current.fontScale)"))
+        assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(parts).count())
+        assertTrue("one to a line, each at the full width", parts.contains("left(Modifier.fillMaxWidth())") && parts.contains("right?.invoke(Modifier.fillMaxWidth())"))
+        val screen = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
+        assertTrue("the column's margin is the rule's", screen.contains("start = 20.dp, end = 20.dp") && MainLook.SCREEN_MARGIN_DP == 20f)
     }
 }
