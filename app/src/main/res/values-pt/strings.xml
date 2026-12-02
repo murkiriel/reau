@@ -193,6 +193,7 @@
     <string name="joystick_action_volume_up">Aumentar volume</string>
     <string name="joystick_action_volume_down">Diminuir volume</string>
     <string name="joystick_action_assistant">Gemini (chave ligada)</string>
+    <string name="joystick_pad_assistant">Gemini (chave ligada)</string>
     <string name="joystick_action_zoom_in">Aproximar</string>
     <string name="joystick_action_zoom_out">Afastar</string>
     <string name="joystick_action_swap_map_music">Alternar mapa e música</string>

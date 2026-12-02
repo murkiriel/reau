@@ -8309,6 +8309,17 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 4): o rótulo do assistente no botão da cruz cabe (texto próprio, até 3 linhas), sem mudar o nome longo do seletor.
+MUTATIONS += [
+    ("Joystick: a cruz mostra o nome longo do assistente (cortado no botão)", MAIN + "ui/JoystickScreen.kt",
+     "if (action == Action.ASSISTANT) R.string.joystick_pad_assistant else ACTIONS.getValue(action)", "ACTIONS.getValue(action)", ["JoystickPadLabelsTest"]),
+    ("Joystick: os botões da cruz voltam a ter só 2 linhas", MAIN + "ui/components/DPad.kt",
+     "private const val LABEL_LINES = 3", "private const val LABEL_LINES = 2", ["JoystickPadLabelsTest"]),
+    ("Joystick: o texto do assistente na cruz volta a ser o longo em espanhol", "app/src/main/res/values-es/strings.xml",
+     "<string name=\"joystick_pad_assistant\">Gemini (si activo)</string>", "<string name=\"joystick_pad_assistant\">Gemini (con el interruptor activado)</string>", ["JoystickPadLabelsTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

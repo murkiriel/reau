@@ -137,11 +137,18 @@ private fun MusicCardNotice(switchOn: Boolean, controls: Boolean) {
 private fun padLabels(page: JoystickBindings, mode: Mode): Map<Control, String> = Control.entries.associateWith { control ->
     val slot = Slot(mode, control, Gesture.ONCE)
     when {
-        !JoystickBindings.isLocked(slot) -> stringResource(ACTIONS.getValue(page[slot]))
+        !JoystickBindings.isLocked(slot) -> stringResource(padLabelOf(page[slot]))
         control == Control.CENTER -> stringResource(R.string.joystick_locked_center_short)
         else -> stringResource(R.string.joystick_locked_up_short)
     }
 }
+
+/**
+ * The words on an action's button of the cross: the action's name ([ACTIONS]), except the assistant's, whose name ("Gemini (com a chave ligada)") is too long for a button of
+ * 76 dp in two languages and has a shorter text of its own ([R.string.joystick_pad_assistant]); the picker and the card under the cross say it whole.
+ */
+internal fun padLabelOf(action: Action): Int =
+    if (action == Action.ASSISTANT) R.string.joystick_pad_assistant else ACTIONS.getValue(action)
 
 private fun lockedOf(mode: Mode): Set<Control> = Control.entries.filter { JoystickBindings.isLocked(Slot(mode, it, Gesture.ONCE)) }.toSet()
 

@@ -61,6 +61,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **La tarjeta de música ahora se queda en el panel 5 s después de pausar la música** (**aún no probado en la moto**; el viaje del 01/12 por la noche). Sin control de música en la página del joystick, la tarjeta con la canción y los botones desaparecía en el instante de la pausa; ahora se queda 5 s, el mismo tiempo que las teclas del joystick ya se quedaban, y solo entonces desaparece. Si la música vuelve a sonar dentro de los 5 s, o la canción cambia, no desaparece.
 - **El "Desliza para desbloquear" de la pantalla de bloqueo ya no queda debajo del pulgar con fuente grande del sistema** (**aún no probado en la moto**; con la fuente en 2,0 aparecía "liza para desbloquear"). El texto ahora queda solo en el área a la derecha del pulgar, centrado en ella, y, cuando no cabe, se parte en dos líneas o se encoge un paso cada vez (hasta 9 sp).
 - **Los accesos de la pantalla principal ya no parten palabras por la mitad con fuente grande del sistema** (**aún no probado en la moto**; "configuraç/ões", "Permissõ/es"). Cuando la palabra más larga no cabe en la mitad del ancho con el tamaño de texto del teléfono, los accesos pasan a una columna.
+- **La cruz de la página del joystick ya no corta la etiqueta de Gemini** (**aún no probado en la moto**; "Gemini (chave" y "Gemini (con el"). Los botones admiten hasta tres líneas y el botón de Gemini tiene un texto más corto, propio, en los cuatro idiomas; el selector y la tarjeta conservan el nombre completo.
 
 ## [0.4.0]
 

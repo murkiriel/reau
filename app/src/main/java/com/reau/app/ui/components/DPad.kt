@@ -70,7 +70,7 @@ private fun PadButton(control: Control, label: String, locked: Boolean, chosen: 
             MsIcon(ICONS.getValue(control), 30.dp, ink.icon)
         }
         Text(
-            label, color = ink.label, textAlign = TextAlign.Center, maxLines = 2,
+            label, color = ink.label, textAlign = TextAlign.Center, maxLines = LABEL_LINES,
             // 12 sp, the app's floor (it was 10.5): the buttons are a fixed size, so "Aproximar" at a large font must still fit its 76 dp.
             style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
         )
@@ -94,6 +94,9 @@ private fun padInk(locked: Boolean, chosen: Boolean, dark: Boolean): PadInk {
         else -> PadInk(colors.primary, colors.primaryContainer, colors.onSurface, colors.onSurface)
     }
 }
+
+/** The most lines of a button's words: 6 + 30 (icon) + 2 + 3 x 14 + 6 = 86 dp in the 88 dp button; "Alternar mapa e música" and "Gemini (chave ligada)" take three. */
+private const val LABEL_LINES = 3
 
 private val DISC = 300.dp
 

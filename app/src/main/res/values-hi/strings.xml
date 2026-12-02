@@ -184,6 +184,7 @@
     <string name="joystick_action_volume_up">वॉल्यूम बढ़ाएँ</string>
     <string name="joystick_action_volume_down">वॉल्यूम घटाएँ</string>
     <string name="joystick_action_assistant">Gemini (स्विच चालू)</string>
+    <string name="joystick_pad_assistant">Gemini (स्विच चालू)</string>
     <string name="joystick_action_zoom_in">ज़ूम इन</string>
     <string name="joystick_action_zoom_out">ज़ूम आउट</string>
     <string name="joystick_action_swap_map_music">मैप और संगीत बदलें</string>

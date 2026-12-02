@@ -193,6 +193,7 @@
     <string name="joystick_action_volume_up">Subir volumen</string>
     <string name="joystick_action_volume_down">Bajar volumen</string>
     <string name="joystick_action_assistant">Gemini (con el interruptor activado)</string>
+    <string name="joystick_pad_assistant">Gemini (si activo)</string>
     <string name="joystick_action_zoom_in">Acercar</string>
     <string name="joystick_action_zoom_out">Alejar</string>
     <string name="joystick_action_swap_map_music">Alternar mapa y música</string>
