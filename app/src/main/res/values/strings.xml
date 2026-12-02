@@ -850,6 +850,8 @@
     <string name="weather_rain_amount_cd">%1$s millimeters of rain</string>
     <string name="weather_condition_clear">Clear sky</string>
     <string name="weather_condition_partly_cloudy">Partly cloudy</string>
+    <string name="weather_condition_clear_night">Clear sky, night</string>
+    <string name="weather_condition_partly_cloudy_night">Partly cloudy, night</string>
     <string name="weather_condition_cloudy">Cloudy</string>
     <string name="weather_condition_fog">Fog</string>
     <string name="weather_condition_drizzle">Drizzle</string>

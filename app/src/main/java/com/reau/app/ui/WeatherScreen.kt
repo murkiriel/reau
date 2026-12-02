@@ -71,6 +71,7 @@ import com.reau.app.weather.MoonPhaseCalculator
 import com.reau.app.weather.UvSeverity
 import com.reau.app.weather.WeatherCondition
 import com.reau.app.weather.WeatherKeeper
+import com.reau.app.weather.WeatherNight
 import com.reau.app.weather.WeatherUnits
 import com.reau.app.weather.windPointIndex
 import java.time.LocalDate
@@ -114,6 +115,7 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     LaunchedEffect(enabled) {
         if (enabled) runCatching { WeatherKeeper.refreshIfStale(context) }
     }
+    val place = if (enabled) SunPlace.saved(context, SettingsStore.open(context).load().useLocation) else null
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
         add {
             SwitchRow(
@@ -129,7 +131,6 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
             )
         }
         if (enabled) {
-            val place = SunPlace.saved(context, SettingsStore.open(context).load().useLocation)
             val locale = displayLocale()
             val state = when {
                 place == null -> stringResource(R.string.weather_state_no_place)
@@ -153,8 +154,11 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     val snapshot = kept
     val now = snapshot?.forecast?.current
     if (enabled && snapshot != null && now != null) {
-        NowGroup(now, u)
-        HoursGroup(snapshot.forecast.hourly, u)
+        // The moon of the night lines: the sunrise and the sunset of the forecast, or the sun at the saved place ([WeatherNight]).
+        val offset = snapshot.forecast.utcOffsetSeconds
+        val nowAtNight = WeatherNight.isNight(WeatherNight.placeNow(offset), snapshot.forecast.daily, place, offset)
+        NowGroup(now, u, nowAtNight)
+        HoursGroup(snapshot.forecast.hourly, u) { WeatherNight.isNight(it, snapshot.forecast.daily, place, offset) }
         DaysGroup(snapshot.forecast.daily, u)
         ChartGroup(snapshot.forecast.daily, u)
         WindGroup(now, u)
@@ -190,12 +194,15 @@ private fun iconName(icon: Int): String = stringResource(
     },
 )
 
-/** The name of a WMO code's condition, in the language of the screens. */
+/**
+ * The name of a WMO code's condition, in the language of the screens. With [night] the sky that shows the moon says so ("Céu limpo, noite"):
+ * that is the icon's description; the written name beside it stays "Céu limpo".
+ */
 @Composable
-internal fun conditionName(code: Int?): String = stringResource(
+internal fun conditionName(code: Int?, night: Boolean = false): String = stringResource(
     when (WeatherCondition.forCode(code)) {
-        WeatherCondition.CLEAR -> R.string.weather_condition_clear
-        WeatherCondition.PARTLY_CLOUDY -> R.string.weather_condition_partly_cloudy
+        WeatherCondition.CLEAR -> if (night) R.string.weather_condition_clear_night else R.string.weather_condition_clear
+        WeatherCondition.PARTLY_CLOUDY -> if (night) R.string.weather_condition_partly_cloudy_night else R.string.weather_condition_partly_cloudy
         WeatherCondition.CLOUDY -> R.string.weather_condition_cloudy
         WeatherCondition.FOG -> R.string.weather_condition_fog
         WeatherCondition.DRIZZLE -> R.string.weather_condition_drizzle
@@ -208,7 +215,7 @@ internal fun conditionName(code: Int?): String = stringResource(
 
 /** The header: the icon, the big temperature, the condition and the feel, then the rest of the current reading. (When it was read is in "Situação" above.) */
 @Composable
-private fun NowGroup(now: CurrentWeather, u: WeatherUnits) {
+private fun NowGroup(now: CurrentWeather, u: WeatherUnits, night: Boolean) {
     val locale = displayLocale()
     val none = stringResource(R.string.bike_not_said)
     val condition = WeatherCondition.forCode(now.weatherCode)
@@ -220,7 +227,7 @@ private fun NowGroup(now: CurrentWeather, u: WeatherUnits) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                WeatherGlyph(condition, name, 48.dp)
+                WeatherGlyph(condition, conditionName(now.weatherCode, night), 48.dp, night = night)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
                         u.temp(now.temperatureC),
@@ -248,10 +255,14 @@ private fun NowGroup(now: CurrentWeather, u: WeatherUnits) {
     ), tag = "group_weather_now")
 }
 
-/** One line of the hours or the days, with what it says: the name ([label]), the weather [code], the chance of [rain], the temperature(s), the rain in mm. */
+/**
+ * One line of the hours or the days, with what it says: the name ([label]), the weather [code], the chance of [rain], the temperature(s), the rain in mm,
+ * and whether the line is at [night] (its icon is the moon's; the days never are).
+ */
 @Suppress("LongParameterList") // one value for each thing a line shows
 private class ForecastEntry(
     val label: String, val code: Int?, val rain: Int?, val first: String, val second: String?, val tag: String, val rainMm: Double?,
+    val night: Boolean = false,
 )
 
 /**
@@ -312,7 +323,7 @@ private fun ForecastCell(column: ForecastLayout.Column, entry: ForecastEntry, pi
             Spacer(Modifier.width(ForecastLayout.PILL_TO_ICON.dp))
         }
         ForecastLayout.Column.ICON -> {
-            WeatherGlyph(WeatherCondition.forCode(entry.code), conditionName(entry.code), ForecastLayout.ICON.dp)
+            WeatherGlyph(WeatherCondition.forCode(entry.code), conditionName(entry.code, entry.night), ForecastLayout.ICON.dp, night = entry.night)
             Spacer(Modifier.width(ForecastLayout.ICON_TO_CHANCE.dp))
         }
         ForecastLayout.Column.CHANCE -> Text(
@@ -369,9 +380,9 @@ private fun RainPill(pill: RainAmount.Pill, tag: String) {
     }
 }
 
-/** The next [HOURS_SHOWN] hours from this one on, one under another (the times are the place's own). */
+/** The next [HOURS_SHOWN] hours from this one on, one under another (the times are the place's own); [atNight] says whether an hour is at night. */
 @Composable
-private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits) {
+private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits, atNight: (String) -> Boolean) {
     val from = LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
     val hours = hourly.filter { runCatching { !LocalDateTime.parse(it.timeIso).isBefore(from) }.getOrDefault(false) }.take(HOURS_SHOWN)
     if (hours.isEmpty()) return
@@ -380,7 +391,7 @@ private fun HoursGroup(hourly: List<HourlyWeather>, u: WeatherUnits) {
         hours.mapIndexed { i, h ->
             ForecastEntry(
                 h.timeIso.substringAfter('T').take(5), h.weatherCode, h.precipitationProbabilityPercent, u.temp(h.temperatureC), null,
-                "weather_hour_$i", h.precipitationMm,
+                "weather_hour_$i", h.precipitationMm, night = atNight(h.timeIso),
             )
         },
         "group_weather_hours",

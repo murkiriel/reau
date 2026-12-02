@@ -840,6 +840,8 @@
     <string name="weather_rain_amount_cd">%1$s milímetros de lluvia</string>
     <string name="weather_condition_clear">Cielo despejado</string>
     <string name="weather_condition_partly_cloudy">Parcialmente nublado</string>
+    <string name="weather_condition_clear_night">Cielo despejado, noche</string>
+    <string name="weather_condition_partly_cloudy_night">Parcialmente nublado, noche</string>
     <string name="weather_condition_cloudy">Nublado</string>
     <string name="weather_condition_fog">Niebla</string>
     <string name="weather_condition_drizzle">Llovizna</string>

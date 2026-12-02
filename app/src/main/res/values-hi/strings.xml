@@ -803,6 +803,8 @@
     <string name="weather_rain_amount_cd">%1$s मिलीमीटर बारिश</string>
     <string name="weather_condition_clear">साफ़ आसमान</string>
     <string name="weather_condition_partly_cloudy">आंशिक रूप से बादल</string>
+    <string name="weather_condition_clear_night">साफ़ आसमान, रात</string>
+    <string name="weather_condition_partly_cloudy_night">आंशिक रूप से बादल, रात</string>
     <string name="weather_condition_cloudy">बादल छाए</string>
     <string name="weather_condition_fog">कोहरा</string>
     <string name="weather_condition_drizzle">बूँदाबाँदी</string>

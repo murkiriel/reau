@@ -839,6 +839,8 @@
     <string name="weather_rain_amount_cd">%1$s milímetros de chuva</string>
     <string name="weather_condition_clear">Céu limpo</string>
     <string name="weather_condition_partly_cloudy">Poucas nuvens</string>
+    <string name="weather_condition_clear_night">Céu limpo, noite</string>
+    <string name="weather_condition_partly_cloudy_night">Poucas nuvens, noite</string>
     <string name="weather_condition_cloudy">Nublado</string>
     <string name="weather_condition_fog">Neblina</string>
     <string name="weather_condition_drizzle">Garoa</string>
