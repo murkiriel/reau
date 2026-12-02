@@ -270,6 +270,12 @@ class MainActivity : ComponentActivity() {
             val pairingStore = remember { DashPairing.open(this) }
             var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
             var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
+            // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
+            // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
+            androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
+                val watch = pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }
+                onDispose { watch.close() }
+            }
             com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
             // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
             var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }

@@ -66,6 +66,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - **El aviso "el sistema del teléfono cerró REau durante el viaje, mientras proyectaba" ya no aparece cuando no había proyección** (el viaje del 01/12 por la noche: un force stop con REau abierto y parado, en "Parado", se contó como muerte durante la proyección, porque una app al frente tiene la misma importancia que un servicio en primer plano). REau ahora pregunta si la proyección estaba encendida: primero por el resumen que el proceso dejó al sistema y, como un proceso que nunca proyectó no lo tiene, por la marca de la proyección guardada en el teléfono.
 - **El registro del viaje ahora dice el código HTTP cuando el servicio del clima rechaza una petición** ("the request failed: HTTP 429", "HTTP 503"), nunca la dirección, que lleva el lugar.
 - **La línea de estado de la pantalla Clima suena natural en español e inglés:** "Actualizado el 1/12, 21:57" y "Updated on 12/1, 21:57" (decía "a las" y "at" antes de una fecha).
+- **La tarjeta "Datos de la moto" de la pantalla principal ahora muestra el panel aprendido al conectar** (**aún no probado en la moto**; seguía diciendo "Ningún panel conocido" con la proyección ya "Lista" hasta abrir la pantalla de Wi-Fi o de ajustes). La pantalla sigue el emparejamiento a medida que el servicio de la proyección lo escribe.
 
 ## [0.4.0]
 

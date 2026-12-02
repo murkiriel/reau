@@ -66,6 +66,7 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 - **The "the phone's system closed REau during the trip, while it was projecting" notice no longer comes when there was no projection** (the ride of 01/12 at night: a force stop of REau open and stopped, on "Parado", was told as a death while projecting, because an app in front has the same importance as a foreground service). REau now asks whether the projection was on: first by the summary the process left for the system and, a process that never projected having none, by the projection's mark kept on the phone.
 - **The ride log now says the HTTP status when the weather service refuses a request** ("the request failed: HTTP 429", "HTTP 503"), never the address, which has the place.
 - **The weather screen's status line reads naturally in Spanish and English:** "Actualizado el 1/12, 21:57" and "Updated on 12/1, 21:57" (it said "a las" and "at" before a date).
+- **The main screen's "Bike data" card now shows the dash learned when it connects** (**not yet tried on the bike**; it kept saying "No known dash" with the projection already "Ready" until you opened the Wi-Fi or settings screen). The screen follows the pairing as the projection's service writes it.
 
 ## [0.4.0]
 

@@ -67,6 +67,7 @@ aparecem).
 - **O aviso "o sistema do celular fechou o REau durante a viagem, enquanto ele projetava" não vem mais quando não havia projeção** (a viagem de 01/12 à noite: um force stop com o REau aberto e parado, em "Parado", foi contado como morte durante a projeção, porque um app na frente tem a mesma importância de um serviço em primeiro plano). O REau agora pergunta se a projeção estava ligada: primeiro pelo resumo que o processo deixou para o sistema e, como um processo que nunca projetou não tem resumo, pela marca da projeção guardada no celular.
 - **O registro da viagem agora diz o código HTTP quando o serviço de clima recusa um pedido** ("the request failed: HTTP 429", "HTTP 503"), nunca o endereço, que tem o lugar.
 - **A linha de situação da tela Clima fica natural em espanhol e inglês:** "Actualizado el 1/12, 21:57" e "Updated on 12/1, 21:57" (dizia "a las" e "at" antes de uma data).
+- **O cartão "Dados da moto" da tela inicial agora mostra o painel aprendido na conexão** (**ainda não testado na moto**; continuava dizendo "Nenhum painel conhecido" com a projeção já "Pronto" até abrir a tela de Wi-Fi ou de ajustes). A tela passa a seguir o pareamento conforme o serviço da projeção o grava.
 
 ## [0.4.0]
 

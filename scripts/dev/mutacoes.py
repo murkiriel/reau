@@ -8376,6 +8376,21 @@ MUTATIONS += [
 ]
 
 
+# 01/12/2026 (banca, item 9): a tela inicial segue o pareamento gravado pelo serviço (o painel aprendido na conexão), sem abrir os ajustes.
+MUTATIONS += [
+    ("Pareamento: a escrita do serviço não avisa quem observa", MAIN + "dash/DashPairing.kt",
+     "if (key == null || key in KEYS) onChange()", "if (key == null) onChange()", ["DashPairingTest"]),
+    ("Pareamento: qualquer chave do arquivo avisa, não só as do pareamento", MAIN + "dash/DashPairing.kt",
+     "if (key == null || key in KEYS) onChange()", "onChange()", ["DashPairingTest"]),
+    ("Pareamento: quem fechou a observação ainda ouve", MAIN + "dash/DashPairing.kt",
+     "return AutoCloseable { prefs.unregisterOnSharedPreferenceChangeListener(listener) }", "return AutoCloseable { }", ["DashPairingTest"]),
+    ("Pareamento: a tela inicial não relê o pareamento quando o serviço o grava", MAIN + "MainActivity.kt",
+     "pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }", "pairingStore.watch { }", ["DashPairingTest"]),
+    ("Pareamento: a tela inicial não solta a observação ao sair", MAIN + "MainActivity.kt",
+     "onDispose { watch.close() }", "onDispose { }", ["DashPairingTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
