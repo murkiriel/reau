@@ -287,8 +287,7 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
 
 /**
  * The video's pace first (REau or Original, [VideoPaceChoice]: the one choice), then the two profiles, each by its name and one short line, the navigation
- * profiles that choose between them, and, behind "Detalhes" (closed at first), one line with the pace of A and of B, the bitrate and the picture, then
- * the mode and the keyframe. Everything but the pace is shown and locked.
+ * profiles that choose between them, then the rate control mode and the keyframe's interval, always in sight. Everything but the pace is shown and locked.
  */
 @Composable
 private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -297,7 +296,8 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
         { ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, "profile_a") },
         { ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, "profile_b") },
         { NavProfileRows() },
-        { ProfileDetailsRow(s) },
+        { BitrateModeRow() },
+        { KeyframeRow(s) },
     ), tag = "group_video_profiles")
 }
 

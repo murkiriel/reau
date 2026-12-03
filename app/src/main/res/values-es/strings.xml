@@ -441,7 +441,6 @@
     <string name="answer_title">Contestar llamadas</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">Con el joystick del manillar</string>
-    <string name="video_fixed_line">Video: perfil A %1$d fps y %3$d kbps, perfil B %2$d fps y %4$d kbps, %5$s</string>
     <string name="bitrate_mode_title">Modo de bitrate</string>
     <string name="bitrate_cbr">Constante</string>
     <string name="keyframe_title">Cuadro clave</string>
@@ -462,8 +461,6 @@
     <string name="video_pace_original">Original</string>
     <string name="video_pace_info">El perfil A es la imagen más fluida; el B tiene la mitad del ritmo del A, es más liviano y entra lejos de la maniobra o a velocidad alta. Original es el ritmo de fábrica (A a 4 fps, B a 2 fps), más liviano para el tablero y para el Wi-Fi; REau es el más fluido (A a 6 fps, B a 3 fps); en los dos, el A va a 400 kbps y el B a 200 kbps. El cambio vale al instante, sin apagar la proyección.</string>
     <string name="profile_fixed">Fijo</string>
-    <string name="profile_details_title">Detalles</string>
-    <string name="profile_details_sub">Los números de cada perfil, que no se cambian</string>
     <string name="maneuver_fps_title">Perfil por maniobra</string>
     <string name="maneuver_profile_info">Elige el perfil de video según la distancia a la próxima maniobra de la ruta: a menos de 1 km, A; más lejos, B, una vez que la distancia haya cambiado unos 200 m (para que no esté cambiando todo el tiempo). Solo decide mientras hay una ruta activa. Si el perfil por velocidad pide el B, gana el B.</string>
     <string name="speed_fps_title">Perfil por velocidad</string>

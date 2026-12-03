@@ -423,7 +423,6 @@
     <string name="answer_title">कॉल उठाएँ</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">हैंडलबार जॉयस्टिक से</string>
-    <string name="video_fixed_line">वीडियो: प्रोफ़ाइल A %1$d fps और %3$d kbps, प्रोफ़ाइल B %2$d fps और %4$d kbps, %5$s</string>
     <string name="bitrate_mode_title">बिटरेट मोड</string>
     <string name="bitrate_cbr">स्थिर</string>
     <string name="keyframe_title">कीफ़्रेम</string>
@@ -444,8 +443,6 @@
     <string name="video_pace_original">ओरिजिनल</string>
     <string name="video_pace_info">प्रोफ़ाइल A ज़्यादा स्मूद तस्वीर है; B, A की आधी गति से चलती है, हल्की है, और मोड़ से दूर या तेज़ रफ़्तार पर काम सँभालती है। ओरिजिनल फ़ैक्टरी गति है (A 4 fps पर, B 2 fps पर), डैश और वाई-फ़ाई पर हल्की; REau सबसे स्मूद है (A 6 fps पर, B 3 fps पर); दोनों में A 400 kbps पर और B 200 kbps पर चलती है। बदलाव प्रोजेक्शन बंद किए बिना तुरंत लागू होता है।</string>
     <string name="profile_fixed">तय</string>
-    <string name="profile_details_title">ब्योरा</string>
-    <string name="profile_details_sub">हर प्रोफ़ाइल के आँकड़े, जिन्हें बदला नहीं जा सकता</string>
     <string name="maneuver_fps_title">मोड़ के हिसाब से प्रोफ़ाइल</string>
     <string name="maneuver_profile_info">रूट के अगले मोड़ की दूरी से वीडियो प्रोफ़ाइल चुनता है: उसके 1 km के भीतर A; उससे दूर B, जब दूरी करीब 200 m बदल चुकी हो (ताकि बार-बार न बदले)। यह तभी तय करता है जब कोई रूट चालू हो। अगर रफ़्तार वाली प्रोफ़ाइल B माँगे, तो B ही चलती है।</string>
     <string name="speed_fps_title">रफ़्तार के हिसाब से प्रोफ़ाइल</string>

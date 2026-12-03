@@ -452,7 +452,6 @@
     <string name="answer_title">Answer calls</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">By handlebar joystick</string>
-    <string name="video_fixed_line">Video: profile A %1$d fps and %3$d kbps, profile B %2$d fps and %4$d kbps, %5$s</string>
     <string name="bitrate_mode_title">Bitrate mode</string>
     <string name="bitrate_cbr">Constant</string>
     <string name="keyframe_title">Keyframe</string>
@@ -473,8 +472,6 @@
     <string name="video_pace_original">Original</string>
     <string name="video_pace_info">Profile A is the smoother picture; B runs at half of A\'s pace, is lighter, and takes over far from the maneuver or at high speed. Original is the factory pace (A at 4 fps, B at 2 fps), lighter on the dash and on the Wi-Fi; REau is the smoothest (A at 6 fps, B at 3 fps); in both, A runs at 400 kbps and B at 200 kbps. The change takes effect right away, without turning the projection off.</string>
     <string name="profile_fixed">Fixed</string>
-    <string name="profile_details_title">Details</string>
-    <string name="profile_details_sub">The numbers of each profile, which cannot be changed</string>
     <string name="maneuver_fps_title">Profile by maneuver</string>
     <string name="maneuver_profile_info">Picks the video profile by the distance to the route’s next maneuver: within 1 km of it, A; farther away, B, once the distance has changed by about 200 m (so it doesn’t keep switching). It only decides while a route is active. If the speed profile asks for B, B wins.</string>
     <string name="speed_fps_title">Profile by speed</string>

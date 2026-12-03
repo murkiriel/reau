@@ -15,7 +15,7 @@ import java.io.File
  * The video of the stream is fixed (plan 32, 20/11/2026) and the same in a debug and in a release build: 4 fps by default (the Original pace; 6 in REau's), a 400 kbps ceiling, the 528x304 picture
  * ([REauSettings.fpsCeiling], [REauSettings.streamBitrateBps], [REauSettings.videoFrame]). What [REauSettings.sanitized] makes of any stored or set value, how the
  * store ignores (and does not write) the keys the choices used to live in, and how the fixed values reach the ride log, the live tuning and the video loop.
- * What the governor does with them is PaceGovernorTest's; the line that says them on the screen is ProfileDetailsTest's.
+ * What the governor does with them is PaceGovernorTest's; the rows and the lines that say them on the screen are VideoProfileRowsTest's.
  */
 class FixedVideoStoreTest {
     private val fixed = listOf(4, 400_000, "528x304")
