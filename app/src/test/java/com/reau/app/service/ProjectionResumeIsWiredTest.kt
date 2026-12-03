@@ -39,7 +39,8 @@ class ProjectionResumeIsWiredTest {
         assertTrue(start, "resumedAttempt = 0" in start)
         val handle = body.between("private fun handle(", "buildSides(card)")
         val begin = "if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }"
-        assertTrue(handle, begin in handle && "val marks = fresh && sidesFor != null && resumable" in handle)
+        assertTrue(handle, begin in handle && "val marks = fresh && sidesFor != null\n" in handle)
+        assertFalse("the mark does not wait for the switch: the release leaves it for the notice that the system closed REau", Regex("val marks = [^\\n]*resumable").containsMatchIn(handle))
         val whole = body.between("private fun handle(", "private fun buildSides")
         assertTrue("the mark is written before the machine takes the start", whole.indexOf(begin) < whole.indexOf("controller.submit(event)"))
         assertEquals("one place writes a new mark", 1, Regex("resumeBook\\.begin\\(").findAll(body).count())

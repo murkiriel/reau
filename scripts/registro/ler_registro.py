@@ -159,9 +159,9 @@ que só atendeu quando a tela do Android Auto abriu, menu lido pela metade (Andr
 
 Desde 03/12/2026 (três avisos que enganavam): (1) a seção «VÍDEO DO PAINEL» diz «sem vídeo nesta projeção (não transmitiu)» da projeção que nunca transmitiu (`streaming=0s frames=0` no resumo; sem ele,
 nenhum `→ STREAMING` nem linha do fluxo de vídeo) e deixa «sem dados (build anterior)» para a que transmitiu sem as linhas novas; (2) «CORRIDAS POR CHAVES EXPERIMENTAIS» reconhece a build em que «Só o
-que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas: a `settings in use:` sem `pacePackets=` nem `sendOnChange=` e com `videoEncoder=` ou `lightVideo=`, ou o `dash-stats` com `pace=on` e a linha
+que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas: a `settings in use:` sem `pacePackets=` nem `sendOnChange=` e com `lightVideo=` (o `videoEncoder=` sozinho não basta: as builds de 26/11 já o traziam), ou o `dash-stats` com `pace=on` e a linha
 `send-on-change on`) e diz que não há o que comparar, em vez de «build anterior»; (3) a queda do Wi-Fi do celular seguida de ao menos 2 varreduras sem o painel (`the dash not among them`, sem nenhuma que
-o visse antes) e do painel que não voltou, ou voltou recém-ligado (idade menor que o tempo desde a perda, ou queda de mais de 256 s), é o painel desligado: fim de viagem ou «painel desligou e religou», fora
+o visse antes) e do painel que não voltou (com a projeção desligada no registro e sem o sistema ter visto outra causa para a queda), ou voltou recém-ligado (idade menor que o tempo desde a perda, ou queda de mais de 256 s), é o painel desligado: fim de viagem ou «painel desligou e religou», fora
 das quedas e dos PROBLEMAS (`_sumiu_das_varreduras`). O painel visto nas varreduras depois da perda continua queda.
 """
 import re
@@ -1051,9 +1051,8 @@ def _resumo_da_queda(grupo, bloco):
         ligou = f"; a idade do painel no primeiro pacote mostra que ele ligou de novo {religou['religou']:.0f} s depois da queda" if religou["religou"] is not None else ""
         minimo = "; a queda passou de 256 s, o contador de idade do painel dá a volta e a idade é um mínimo: não se separa de um Wi-Fi do painel que reiniciou sozinho" if religou["minimo"] else ""
         if religou["varreduras"] is not None:
-            # The scans are what says it was the bike (the dash off), not the signature of the Wi-Fi: the age's wrap is told only if the scans do not settle it.
+            # The scans are what says it was the bike (the dash off), not the signature of the Wi-Fi; the age's wrap (a fall of more than 256 s: the age is a minimum) is still told.
             varreduras = f"o painel sumiu das varreduras ({religou['varreduras']} sem ele, `the dash not among them`) e voltou recém-ligado"
-            minimo = "" if religou["varreduras"] >= VARREDURAS_SEM_PAINEL else minimo
             saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; {varreduras}{ligou}{minimo}"]
         else:
             saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
@@ -1171,7 +1170,8 @@ def _painel_religou(grupo, bloco):
     achado = _religou_pela_assinatura(grupo, bloco)
     if achado is not None:
         return {**achado, "varreduras": None}
-    sumiu = _sumiu_das_varreduras(grupo, bloco)
+    # What the system saw comes first: a Wi-Fi that the phone itself turned off (or any other cause the system tells) is not the bike, whatever the scans say.
+    sumiu = None if grupo[0].sistema_viu_outra_causa else _sumiu_das_varreduras(grupo, bloco)
     if sumiu is not None and sumiu["voltou"] is not None:
         return {"voltou": sumiu["voltou"], "religou": sumiu["religou"], "minimo": sumiu["minimo"], "varreduras": sumiu["varreduras"]}
     return None
@@ -1254,12 +1254,14 @@ def _fim_de_viagem(grupo, bloco):
         return None
     if grupo[0].saiu_reason3:
         return f"o sistema registrou a saída do painel (reason 3) às {grupo[0].saiu_reason3}"
-    sumiu = _sumiu_das_varreduras(grupo, bloco)
-    if sumiu is not None and sumiu["voltou"] is None:
-        return f"o painel sumiu das varreduras depois da perda do Wi-Fi ({sumiu['varreduras']} varreduras sem ele, `the dash not among them`) e não voltou"
     if grupo[0].sistema_viu_outra_causa:
         return None
     fim = bloco[-1]
+    # "Did not come back" is only told of a log that shows the projection ended after it (the rider's Desligar, or the end of the projection's block): a log cut with the projection still on
+    # says nothing about the dash, with the scans so far.
+    sumiu = _sumiu_das_varreduras(grupo, bloco)
+    if sumiu is not None and sumiu["voltou"] is None and fim.texto.startswith(DESLIGOU):
+        return f"o painel sumiu das varreduras depois da perda do Wi-Fi ({sumiu['varreduras']} varreduras sem ele, `the dash not among them`) e não voltou"
     firme = (_sinal_antes_dbm(grupo, bloco) or -999) >= chaves.FIRME_DBM
     if firme and fim.texto.startswith(DESLIGOU) and 0 <= tempo.dif(fim.segundos, grupo[0].segundos) <= FIM_DO_DONO_S:
         return f"sem o log do sistema: o Wi-Fi estava firme, não voltou e o piloto desligou a projeção {tempo.dif(fim.segundos, grupo[0].segundos):.0f} s depois"
@@ -2402,10 +2404,15 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)])
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao = 0.0
-    # The last interruption is in the `dark=` only if the count has room for it: the app tells N interruptions and the log closed N already (and a few seconds of the rider's stop cannot be
-    # a count of minutes), as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of the Desligar) which the final one used to wipe out.
-    if final is not None and (n <= sum(1 for _, v in interrupcoes if v is not None) or tempo.dif(resumo.segundos, final[0].segundos) > maior + 5):
-        final = None
+    # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
+    # only if it is that longest one (to within 5 s). A few seconds of the rider's stop cannot be a count of minutes, as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of
+    # the Desligar) which the final one used to wipe out. The closed ones are not all the app's: a reconnection of Android Auto, a refit or a change of encoder also go from `video loop stop` to
+    # `→ STREAMING` without the dash going dark, so their number alone does not say that the final one is out of the count (two of those and a final dark of 7 min with dark=1/7m00s).
+    if final is not None:
+        fechadas_vistas = sum(1 for _, v in interrupcoes if v is not None)
+        duracao_final = tempo.dif(resumo.segundos, final[0].segundos)
+        if duracao_final > maior + 5 or (n <= fechadas_vistas and abs(maior - duracao_final) > 5):
+            final = None
     if final is not None:
         duracao = tempo.dif(resumo.segundos, final[0].segundos)
         n -= 1

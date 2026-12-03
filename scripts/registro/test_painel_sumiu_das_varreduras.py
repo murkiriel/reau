@@ -191,5 +191,46 @@ class SumiuDasVarredurasTest(unittest.TestCase):
         self.assertEqual([("10:01:00", True)], classe(lido(pasta_de(r))))
 
 
+class SistemaEProjecaoCortadaTest(unittest.TestCase):
+    """04/12/2026 (revisão): o que o sistema viu vale antes das varreduras, e o painel que «não voltou» precisa do fim da projeção no registro."""
+
+    def com_outra_causa(self, texto):
+        linhas = lido(pasta_de(texto))
+        for b in ler_registro.projecoes(linhas):
+            for g in ler_registro._grupos_de_queda(b):
+                g[0].sistema_viu_outra_causa = True  # o logcat/dumpsys do sistema viu a desconexão, por outro motivo (o Wi-Fi desligado no celular)
+        return linhas
+
+    def test_o_sistema_vendo_outra_causa_a_queda_sem_volta_nao_e_fim_de_viagem(self):
+        linhas = self.com_outra_causa(registro(varreduras_sem_painel(), fim="10:09:00.000"))
+        self.assertEqual([("10:01:00", False)], classe(linhas))
+        t = tempo_de(linhas)
+        self.assertNotIn("fim de viagem", t)
+        self.assertIn("queda (", t)
+
+    def test_o_sistema_vendo_outra_causa_o_painel_que_voltou_recem_ligado_nao_e_a_moto_religada(self):
+        linhas = self.com_outra_causa(registro(varreduras_sem_painel(), com_o_painel("10:06:25.000", 2, n=9), volta("10:06:30.000", 12)))
+        self.assertEqual([False], religou(linhas))
+        self.assertEqual([("10:01:00", False)], classe(linhas))
+        self.assertNotIn("painel desligou e religou", tempo_de(linhas))
+
+    def test_o_registro_cortado_com_a_projecao_ainda_ligada_nao_diz_fim_de_viagem(self):
+        linhas = lido(pasta_de(registro(varreduras_sem_painel(), fim=None)))
+        self.assertEqual([("10:01:00", False)], classe(linhas))
+        t = tempo_de(linhas)
+        self.assertNotIn("fim de viagem", t)
+        self.assertIn("queda (", t)
+
+    def test_o_desligar_do_piloto_depois_das_varreduras_continua_fim_de_viagem_e_a_volta_longa_diz_que_a_idade_e_um_minimo(self):
+        linhas = lido(pasta_de(registro(varreduras_sem_painel(), fim="10:20:00.000")))
+        self.assertEqual([("10:01:00", True)], classe(linhas))
+        self.assertIn("fim de viagem", tempo_de(linhas))
+        # Voltou em 330 s (mais de 256 s): o contador de idade deu a volta, e a leitura pelas varreduras ainda diz que a idade é um mínimo.
+        linhas = lido(pasta_de(registro(varreduras_sem_painel(), com_o_painel("10:06:25.000", 2, n=9), volta("10:06:30.000", 12))))
+        t = tempo_de(linhas)
+        self.assertIn("o painel sumiu das varreduras (3 sem ele, `the dash not among them`) e voltou recém-ligado", t)
+        self.assertIn("a queda passou de 256 s, o contador de idade do painel dá a volta e a idade é um mínimo", t)
+
+
 if __name__ == "__main__":
     unittest.main()

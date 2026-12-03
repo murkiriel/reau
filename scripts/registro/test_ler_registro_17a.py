@@ -191,6 +191,34 @@ class FalsosAlarmes(unittest.TestCase):
         self.assertIn("2 interrupções, 5m00s no total, a maior de 3m00s", p[0])
         self.assertNotIn("sem contar a última", p[0])
 
+    def test_duas_paradas_que_nao_escureceram_o_painel_nao_escondem_a_final_que_e_o_dark(self):
+        # As duas que voltaram (reconexão do Android Auto, refit) são `video loop stop` → STREAMING sem o painel escuro; o app contou só o painel escuro final, em aberto (dark=1/7m00s).
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:01:31.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:02:02.000", "session", "→ STREAMING"),
+            linha("10:02:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:30.000", "projection", resumo_com_dark("1/7m00s (max 7m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual([], p)
+
+    def test_a_final_que_nao_e_a_maior_com_tantas_fechadas_quanto_a_contagem_fica_como_o_app_contou(self):
+        # dark=2/9m00s (max 5m00s) com duas fechadas no registro: não dá para saber qual é do painel; a final (4 min, não a maior) não é descontada, o resumo fica como o app o contou.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:01:31.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:07:00.000", "session", "→ STREAMING"),
+            linha("10:07:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:11:30.000", "projection", resumo_com_dark("2/9m00s (max 5m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("2 interrupções, 9m00s no total, a maior de 5m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
     def test_a_final_mais_longa_que_a_maior_contada_nao_esta_no_dark(self):
         # A final de 6 min não cabe numa contagem cuja maior é 1 min: o app não a contou (por isso o dark= é só da primeira).
         texto = projecao(

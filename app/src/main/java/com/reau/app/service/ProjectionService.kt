@@ -695,7 +695,9 @@ class ProjectionService : Service() {
      */
     private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true) = worker.execute {
         command = commandId
-        val marks = fresh && sidesFor != null && resumable
+        // The rider's Ligar always leaves the mark, release included: it is the plan B of [com.reau.app.data.SystemClosedRide.projectionWasOn] for the notice that the system closed REau
+        // when the process left no state summary. Whether the service is sticky and resumes is [resumable]'s business, and a release never is ([resumeSwitchOn]).
+        val marks = fresh && sidesFor != null
         val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)
         // The earlier instance's release first: it forgets the resume mark (forgetResume), so a mark left before it ended would be erased by it.
         if (marks || builds) awaitEarlierRelease()

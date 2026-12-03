@@ -393,13 +393,23 @@ class ChavesFixasDaBuildNovaTest(unittest.TestCase):
         saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=6 lightVideo=false answerCalls=true")))
         self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
 
-    def test_a_linha_so_com_o_codificador_tambem_e_da_build_nova_sem_a_chave_do_video_leve(self):
-        # Se a chave do vídeo leve sair do app, a `settings in use:` da build nova segue sem `pacePackets=` e com `videoEncoder=`.
+    def test_a_linha_so_com_o_codificador_e_da_build_nova_so_com_as_duas_marcas_do_envio_fixo(self):
+        # Sem a chave do vídeo leve a build nova não traz `pacePackets=` nem `sendOnChange=`; o que a reconhece são o `dash-stats` com `pace=on` e a linha `send-on-change on`.
         sem_leve = "settings in use: density=180 fpsCeiling=6 videoPace=REAU videoEncoder=SOFTWARE answerCalls=true"
-        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve)))
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
         self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
-        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve + " pacePackets=true")))
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve + " pacePackets=true"), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
         self.assertNotIn("fixas nesta build", saida)
+
+    def test_a_linha_de_26_11_com_o_codificador_e_sem_as_chaves_nao_e_fixa(self):
+        # Entre 2638d58f e 555ac139 (26/11) a `settings in use:` já trazia `videoEncoder=` e ainda não trazia as chaves de envio; o envio por mudança nem existia.
+        de_26_11 = "settings in use: density=180 fpsCeiling=4 videoPace=REAU videoEncoder=PHONE answerCalls=true"
+        for meio in ((linha("10:00:00.004", "settings", de_26_11),),
+                     (linha("10:00:00.004", "settings", de_26_11), stats("10:00:10.000", "off")),
+                     (linha("10:00:00.004", "settings", de_26_11), stats("10:00:10.000"))):  # pace=on (o espaçamento de 26/11), mas sem a linha send-on-change
+            saida = self.rodar(self.projecao(*meio))
+            self.assertNotIn("fixas nesta build", saida)
+            self.assertIn(ANTERIOR, saida)
 
     def test_o_dash_stats_com_pace_on_e_a_linha_send_on_change_on_tambem_reconhecem_a_build_nova(self):
         antiga_sem_nada = linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4")

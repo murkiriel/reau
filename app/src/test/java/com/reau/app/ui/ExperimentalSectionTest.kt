@@ -65,7 +65,7 @@ class ExperimentalSectionTest {
         assertEquals("Phone compatibility", string("values", "group_screen_keep"))
         assertEquals("Compatibilidade do celular", string("values-pt", "group_screen_keep"))
         assertEquals("Compatibilidad del teléfono", string("values-es", "group_screen_keep"))
-        assertEquals("फ़ोन के साथ संगतता", string("values-hi", "group_screen_keep"))
+        assertEquals("फ़ोन संगतता", string("values-hi", "group_screen_keep"))
         for (folder in listOf("values", "values-pt", "values-es")) assertEquals(folder, "Experimental", string(folder, "group_experimental"))
         assertEquals("प्रायोगिक", string("values-hi", "group_experimental"))
         for (name in listOf("Celular bloqueado", "Locked phone", "Teléfono bloqueado", "लॉक किया हुआ फ़ोन")) {

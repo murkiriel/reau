@@ -78,11 +78,12 @@ PRINCIPAIS = [(p, c) for c in (CELULAR, SOFTWARE) for p in (PACE_LIGADO, PACE_DE
 
 def envio_fixo(escolhida, bloco):
     """True se a projeção é de uma build em que «Só o que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas): a `settings in use:` dela não traz `pacePackets=` nem `sendOnChange=`
-    e a build é reconhecida como a nova, pelas chaves que só ela traz na própria linha (o codificador `videoEncoder=` ou o vídeo leve `lightVideo=`; a build das duas chaves ainda como chaves traz `pacePackets=`) ou, sem elas, pelo `dash-stats` com `pace=on` (nunca `pace=off`) e a linha `send-on-change on`.
+    e a build é reconhecida como a nova, pela chave que só ela traz na própria linha (o vídeo leve `lightVideo=`, de 03/12; a build das duas chaves ainda como chaves traz `pacePackets=`) ou, sem ela, pelo `dash-stats` com `pace=on` (nunca `pace=off`) e a linha `send-on-change on`.
+    O codificador `videoEncoder=` sozinho não prova nada: as builds de 26/11 (de 2638d58f a 555ac139, antes de as chaves existirem) já o traziam, sem as duas chaves e sem o envio fixo.
     Registro de build anterior (a linha sem esses campos nem as chaves novas) e a build das duas chaves ainda como chaves: False."""
     if escolhida is not None and CHAVES_DE_ENVIO.search(escolhida):
         return False
-    if escolhida is not None and (numeracao.leve_da_configuracao(escolhida) is not None or CODIFICADOR_NA_LINHA.search(escolhida)):
+    if escolhida is not None and numeracao.leve_da_configuracao(escolhida) is not None:
         return True
     pace = {m.group(1) for x in bloco if x.etiqueta == "dash" and x.texto.startswith("dash-stats ") for m in [PACE_DO_DASH_STATS.search(x.texto)] if m}
     return pace == {"on"} and any(x.etiqueta == "dash" and x.texto.startswith(ENVIO_POR_MUDANCA_LIGADO) for x in bloco)

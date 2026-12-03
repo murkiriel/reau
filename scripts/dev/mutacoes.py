@@ -9082,6 +9082,8 @@ MUTATIONS += [
      '                log("recover: $action ignored, this build has no such tool")\n', '', ['PanelRecoveryUiTest']),
     ('Seções: a seção do modo de bloqueio volta a se chamar Celular bloqueado', 'app/src/main/res/values-pt/strings.xml',
      '<string name="group_screen_keep">Compatibilidade do celular</string>', '<string name="group_screen_keep">Celular bloqueado</string>', ['ExperimentalSectionTest']),
+    ('Revisão 03/12: a marca de retomada volta a depender da chave de retomar (a release deixa de gravá-la)', MAIN + 'service/ProjectionService.kt',
+     '        val marks = fresh && sidesFor != null\n', '        val marks = fresh && sidesFor != null && resumable\n', ['ProjectionResumeIsWiredTest']),
 ]
 
 

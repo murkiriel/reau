@@ -97,7 +97,7 @@ internal class VideoLoop(
         val clockSlowPercent: Int = 0,
         val bitrateBps: Int = DashConfig.MAX_STREAM_BITRATE_BPS,
         val bitrateMode: BitrateMode? = null,
-        /** Which encoder makes the video ([REauSettings.videoEncoder]; the experimental test of 26/11/2026): the phone's own unless the rider asked for Android's software one. */
+        /** Which encoder makes the video ([REauSettings.videoEncoder]: a setting of the rider's since 03/12/2026, in "Phone compatibility"; it began as an experimental test on 26/11/2026): the phone's own unless the rider asked for Android's software one. */
         val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
         val keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
         val windowMs: Long = StreamGovernor.WINDOW_MS,
