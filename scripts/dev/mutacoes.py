@@ -9147,6 +9147,18 @@ MUTATIONS += [
      'दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और कीफ़्रेम लगभग एक आकार के बनाए', 'सॉफ़्टवेयर एनकोडर छोटे कीफ़्रेम बनाता है', ['VideoEncoderSettingTest']),
 ]
 
+# Revisão de 0624cbf6 e 7e0f761a (03/12/2026): o teste de sincronia do painel falso confere que o ramo do 09 06 e do 09 04 com valor que não é 55 não responde.
+MUTATIONS += [
+    ("painel/sincronia: o 09 06 com outro valor que não é 55 também é respondido", MAIN + "dash/DashSession.kt",
+     '                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.unknownIdr(tlv.value, MonotonicClock.nowMs(), noticeWhere()))\n',
+     '                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.unknownIdr(tlv.value, MonotonicClock.nowMs(), noticeWhere()))\n'
+     '                sock.sendBatch(listOf(DashCommands.frameDecodedIdr()))\n', ["painel_falso/test_sincronia.py"]),
+    ("painel/sincronia: o 09 04 com outro valor que não é 55 também é respondido", MAIN + "dash/DashSession.kt",
+     '                    sock.send(DashCommands.frameDecodedP())\n                    continue\n                }\n',
+     '                    sock.send(DashCommands.frameDecodedP())\n                    continue\n                }\n'
+     '                sock.sendBatch(listOf(DashCommands.frameDecodedP()))\n', ["painel_falso/test_sincronia.py"]),
+]
+
 
 OFFLINE_VAR = "REAU_GRADLE_OFFLINE"
 
