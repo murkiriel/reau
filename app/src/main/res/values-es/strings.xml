@@ -308,9 +308,6 @@
     <string name="video_encoder_phone">Del teléfono</string>
     <string name="video_encoder_software">Software de Android</string>
     <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero. Esta prueba usa en su lugar el codificador de software de Android, que debe mantener la tasa estable y suele hacer cuadros clave más pequeños, con más uso del procesador; si el teléfono no tiene uno, se queda el suyo. Vale desde la próxima vez que se abra el video; es una prueba y puede salir en una próxima versión.</string>
-    <string name="light_video_title">Video más liviano: 200/100 kbps (experimental)</string>
-    <string name="light_video_sub">Pide al codificador 200 kbps en el perfil A y 100 en el B</string>
-    <string name="light_video">Al codificador de video se le piden 200 kbps en el perfil A y 100 kbps en el perfil B, en lugar de 400 y 200, incluso donde el ritmo pediría más; la imagen puede verse borrosa. Vale desde la próxima vez que se abra el video; es una prueba y puede salir en una próxima versión.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>

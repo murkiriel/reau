@@ -48,10 +48,7 @@ class KeyframeCapIsWiredTest {
     @Test
     fun `the encoder is built with no regulator by default, which asks exactly what it is asked`() {
         assertTrue("private val keyframeCap: KeyframeCap = KeyframeCap(enabled = false)," in encoder)
-        assertEquals(
-            "the codec is asked its bitrate live in two places only: the rate in force, and the debug build's light video test, once, right after the start",
-            2, Regex("""putInt\(MediaCodec\.PARAMETER_KEY_VIDEO_BITRATE""").findAll(encoder).count(),
-        )
+        assertEquals("the one place the codec is asked its bitrate live", 1, Regex("""putInt\(MediaCodec\.PARAMETER_KEY_VIDEO_BITRATE""").findAll(encoder).count())
         assertFalse("no quantizer is asked of the codec (the MediaTek one ignores it)", "KEY_VIDEO_QP" in encoder || "PARAMETER_KEY_VIDEO_QP" in encoder)
     }
 

@@ -24,6 +24,15 @@ class KeyframeCapTest {
     }
 
     @Test
+    fun `the bitrate asked is rounded to the nearest, not cut`() {
+        val c = KeyframeCap()
+        c.onKeyframe(73_000)
+        assertEquals(0.9 * 50_000 / 73_000, c.factor, 1e-9)
+        assertEquals("200 kbps x 0.6164 = 123287.67", 123_288, c.effective(200_000))
+        assertEquals("400 kbps x 0.6164 = 246575.34", 246_575, c.effective(400_000))
+    }
+
+    @Test
     fun `a bigger keyframe lowers it more, and the next one over the cap lowers what is left`() {
         val c = KeyframeCap()
         c.onKeyframe(80_000)

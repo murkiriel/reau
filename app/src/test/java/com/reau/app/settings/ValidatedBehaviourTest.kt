@@ -10,12 +10,13 @@ import org.junit.Test
 
 /**
  * The experiments the owner validated, after the rides of 28 to 30/11 (01/12/2026) and of 02/12: the keyframe's cap, profile B's own 200 kbps, the video stopped on the dash's analog
- * screen (with the quick keyframe when the focus comes back), the packets paced 2 ms apart and only what changed sent to the dash. They are the app's fixed behaviour in every build: no
+ * screen (with the quick keyframe when the focus comes back), the packets paced 2 ms apart and only what changed sent to the dash; and, on 03/12/2026, the debug build's "lighter video"
+ * test is gone for good (the owner: "não compensa"), not an experiment that became behaviour. They are the app's fixed behaviour in every build: no
  * setting, no row on the settings screen, no text, nothing in the ride log's settings line. What an older version stored for them is not read and does not break the load.
  */
 class ValidatedBehaviourTest {
-    private val gone = listOf("keyframeCap", "lighterProfileB", "analogStopsVideo", "pacePackets", "sendOnChange")
-    private val goneKeys = listOf("keyframe_cap", "lighter_profile_b", "analog_stops_video", "pace_packets", "send_on_change")
+    private val gone = listOf("keyframeCap", "lighterProfileB", "analogStopsVideo", "pacePackets", "sendOnChange", "lightVideo")
+    private val goneKeys = listOf("keyframe_cap", "lighter_profile_b", "analog_stops_video", "pace_packets", "send_on_change", "light_video")
 
     private fun main(path: String) = File("src/main/java/com/reau/app/$path").readText()
 
@@ -32,7 +33,7 @@ class ValidatedBehaviourTest {
     @Test
     fun `the settings screen has no row and the four languages no text for them`() {
         val screen = main("ui/SettingsScreen.kt") + main("ui/SettingsNoDashStop.kt")
-        for (row in listOf("KeyframeCapSwitch", "LighterProfileBSwitch", "analogStopsVideoRow", "AnalogStopsVideoSwitch", "SendOnChangeSwitch", "PacePackets(")) assertFalse(row, row in screen)
+        for (row in listOf("KeyframeCapSwitch", "LighterProfileBSwitch", "analogStopsVideoRow", "AnalogStopsVideoSwitch", "SendOnChangeSwitch", "PacePackets(", "LightVideoSwitch", "lightVideoRow")) assertFalse(row, row in screen)
         assertFalse(File("src/main/java/com/reau/app/ui/SettingsAnalog.kt").exists())
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
@@ -72,6 +73,23 @@ class ValidatedBehaviourTest {
         val store = SettingsStore(prefs)
         store.save(store.load())
         for (key in goneKeys) assertFalse(key, key in prefs.map)
+    }
+
+    @Test
+    fun `the light video test (the debug build 200 and 100 kbps switch) is gone, its stored value is ignored, the rates stay 400 and 200 and the next save clears it`() {
+        assertFalse(File("src/main/java/com/reau/app/dash/video/LightVideo.kt").exists())
+        val on = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("light_video", true).putInt("density", 200).apply() }
+        val store = SettingsStore(on)
+        val read = store.load()
+        assertEquals("the other settings are read as ever", 200, read.density)
+        // Even the debug build's stream asks what the rider chose and B's own 200 kbps: the old value changes nothing.
+        val stream = VideoLoop.Settings().withRider(read)
+        assertEquals(REauSettings().streamBitrateBps, stream.bitrateBps)
+        assertEquals(200_000, stream.profileBBps)
+        store.save(read)
+        assertFalse("light_video", "light_video" in on.map)
+        val odd = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("light_video", "yes").apply() }
+        assertEquals(REauSettings().sanitized().density, SettingsStore(odd).load().density)
     }
 
     @Test

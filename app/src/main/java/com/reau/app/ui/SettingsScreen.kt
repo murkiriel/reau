@@ -247,8 +247,6 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         // The video's encoder, an experimental test (26/11/2026): the phone's own or Android's software one; read when the video opens, so it counts from the next stream.
         // In a debug build only (28/11/2026): a release has no such row.
         videoEncoderRow(s, change),
-        // The light video test (02/12/2026), in a debug build only, in red: 200 kbps in profile A and 100 in B; read when the video opens, so it counts from the next stream.
-        lightVideoRow(s, change),
         // The notices said in the headset: off by default; read at each phrase, so it counts at once.
         {
             SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, "spoken_alerts", now = true) {

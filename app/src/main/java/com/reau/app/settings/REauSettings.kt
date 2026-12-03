@@ -122,12 +122,6 @@ data class REauSettings(
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
-     * The experimental test "Lighter video: 200/100 kbps" (the owner's decision of 02/12/2026, [com.reau.app.dash.video.LightVideo]): the encoder is asked for 200 kbps in profile A
-     * and 100 kbps in profile B, in place of 400 and 200. Off from the factory. Read when the video opens, so a change counts from the next stream. A debug build's choice only:
-     * what a release uses is [lightVideoInUse], off whatever is stored here.
-     */
-    val lightVideo: Boolean = false,
-    /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).
      */
@@ -312,9 +306,6 @@ data class REauSettings(
      */
     fun videoEncoderInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoEncoder = if (debugBuild) videoEncoder else VideoEncoder.PHONE
 
-    /** Whether the light video test is in force: the rider's choice ([lightVideo]) in a debug build, where the row is; never in a release, whatever an older build left stored. */
-    fun lightVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && lightVideo
-
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
 
@@ -461,7 +452,6 @@ data class REauSettings(
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
             // The choice of the encoder is a debug build's as well: a release reads, logs and stores the phone's own.
             videoEncoder = videoEncoderInUse(debugBuild),
-            lightVideo = lightVideoInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

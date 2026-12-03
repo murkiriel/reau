@@ -297,9 +297,6 @@
     <string name="video_encoder_phone">फ़ोन का</string>
     <string name="video_encoder_software">Android सॉफ़्टवेयर</string>
     <string name="video_encoder_info">डिफ़ॉल्ट रूप से डैश का वीडियो फ़ोन की अपनी चिप बनाती है। यह परीक्षण उसकी जगह Android का सॉफ़्टवेयर एनकोडर इस्तेमाल करता है, जिसे बिटरेट स्थिर रखना चाहिए और जो आम तौर पर छोटे कीफ़्रेम बनाता है, पर प्रोसेसर ज़्यादा इस्तेमाल करता है; फ़ोन में वह न हो तो फ़ोन का अपना ही रहता है। यह वीडियो के अगली बार खुलने से लागू होता है; यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>
-    <string name="light_video_title">हल्का वीडियो: 200/100 kbps (प्रायोगिक)</string>
-    <string name="light_video_sub">एनकोडर से प्रोफ़ाइल A में 200 kbps और B में 100 kbps माँगता है</string>
-    <string name="light_video">वीडियो एनकोडर से 400 और 200 की जगह प्रोफ़ाइल A में 200 kbps और प्रोफ़ाइल B में 100 kbps माँगा जाता है, भले ही गति के लिए इससे ज़्यादा चाहिए हो; तस्वीर धुंधली हो सकती है। यह वीडियो के अगली बार खुलने से लागू होता है; यह एक परीक्षण है और अगले संस्करण में हट सकता है।</string>
     <string name="action_view_logs">लॉग देखें</string>
     <string name="log_viewer_title">लॉग</string>
     <string name="log_viewer_none">अभी कोई लॉग नहीं।</string>

@@ -241,7 +241,6 @@ class SettingsStore(
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             // An unknown or missing name is the phone's own encoder.
             videoEncoder = enumOr(prefs.getString(KEY_VIDEO_ENCODER, null), defaults.videoEncoder),
-            lightVideo = prefs.getBoolean(KEY_LIGHT_VIDEO, defaults.lightVideo),
             answerCalls = prefs.getBoolean(KEY_ANSWER_CALLS, defaults.answerCalls),
             phoneTouch = prefs.getBoolean(KEY_PHONE_TOUCH, defaults.phoneTouch),
             dashMusic = prefs.getBoolean(KEY_DASH_MUSIC, defaults.dashMusic),
@@ -315,6 +314,7 @@ class SettingsStore(
             remove(OLD_KEY_ANALOG_STOPS_VIDEO)
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
+            remove(OLD_KEY_LIGHT_VIDEO)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
@@ -360,7 +360,6 @@ class SettingsStore(
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
-            putBoolean(KEY_LIGHT_VIDEO, s.lightVideo)
             putBoolean(KEY_ANSWER_CALLS, s.answerCalls)
             putBoolean(KEY_PHONE_TOUCH, s.phoneTouch)
             putBoolean(KEY_DASH_MUSIC, s.dashMusic)
@@ -492,8 +491,8 @@ class SettingsStore(
         private const val OLD_KEY_KEYFRAME_CAP = "keyframe_cap"
         private const val OLD_KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
         private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
-        /** "Vídeo mais leve: 200/100 kbps" (02/12/2026), a debug build's test: off unless it was turned on; a release saves what comes out of `sanitized()`, which turns it off. */
-        private const val KEY_LIGHT_VIDEO = "light_video"
+        /** "Vídeo mais leve" (02/12/2026), a debug build's test the owner removed on 03/12/2026 ("não compensa"): what an older build stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_LIGHT_VIDEO = "light_video"
         /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
         private const val OLD_KEY_PACE_PACKETS = "pace_packets"
         private const val OLD_KEY_SEND_ON_CHANGE = "send_on_change"
