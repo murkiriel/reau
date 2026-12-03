@@ -6562,7 +6562,7 @@ MUTATIONS += [
     ('Teto do quadro-chave: um pedido de bitrate dos outros não vira a base', MAIN + "dash/video/DashEncoder.kt",
      '        baseBps = bps\n        applyBitrate()', '        applyBitrate()', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o codec recebe a base sem o fator', MAIN + "dash/video/DashEncoder.kt",
-     'val bps = keyframeCap.effective(baseBps)', 'val bps = baseBps', ['KeyframeCapIsWiredTest']),
+     'private fun applyBitrate(): Int {\n        val bps = keyframeCap.effective(baseBps)', 'private fun applyBitrate(): Int {\n        val bps = baseBps', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o codificador novo esquece a base ao preparar', MAIN + "dash/video/DashEncoder.kt",
      '        baseBps = bitrateBps\n', '', ['KeyframeCapIsWiredTest']),
     ('Teto do quadro-chave: o codificador novo começa sem o fator já aprendido', MAIN + "dash/video/DashEncoder.kt",
