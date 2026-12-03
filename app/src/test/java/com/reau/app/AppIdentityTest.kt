@@ -74,14 +74,15 @@ class AppIdentityTest {
     }
 
     @Test
-    fun `the debug build has its own icon with the DEV seal and another ground, and the published icon is untouched`() {
+    fun `the debug build has its own icon with the DEV seal on the published ground, and the published icon is untouched`() {
         val main = File("src/main/res/drawable")
         val debug = File("src/debug/res/drawable")
-        for (name in listOf("ic_launcher_background", "ic_launcher_foreground", "ic_launcher_monochrome")) {
+        for (name in listOf("ic_launcher_foreground", "ic_launcher_monochrome")) {
             assertNotEquals(name, File(main, "$name.xml").readText(), File(debug, "$name.xml").readText())
         }
+        // The ground is the published one (03/12/2026): the debug build has no ground of its own, only the seal tells the two apart.
         assertTrue("the published ground is dark grey", "#FF121212" in File(main, "ic_launcher_background.xml").readText())
-        assertTrue("the Dev ground is another colour", "#FF121212" !in File(debug, "ic_launcher_background.xml").readText())
+        assertTrue("the Dev build has no ground of its own", !File(debug, "ic_launcher_background.xml").exists())
         assertTrue("the seal", "#FFE64A19" in File(debug, "ic_launcher_foreground.xml").readText() && "#FFE64A19" !in File(main, "ic_launcher_foreground.xml").readText())
         // The launcher's adaptive icon files are the published app's, shared: only the drawables they name differ in the debug build.
         assertTrue(File("src/main/res/mipmap-anydpi/ic_launcher.xml").readText().contains("@drawable/ic_launcher_foreground"))
