@@ -9121,7 +9121,7 @@ MUTATIONS += [
     ('MediaTek: a ajuda do codificador em português perde a frase do padrão', 'app/src/main/res/values-pt/strings.xml',
      ', exceto nos celulares com processador MediaTek, onde é o codificador de software do Android.', '.', ['MediaTekEncoderDefaultTest']),
     ('MediaTek: a ajuda do codificador em hindi perde a frase do padrão', 'app/src/main/res/values-hi/strings.xml',
-     ', पर MediaTek प्रोसेसर वाले फ़ोन में यह Android का सॉफ़्टवेयर एनकोडर बनाता है।', '।', ['MediaTekEncoderDefaultTest']),
+     ', पर MediaTek प्रोसेसर वाले फ़ोन में इसे Android का सॉफ़्टवेयर एनकोडर बनाता है।', '।', ['MediaTekEncoderDefaultTest']),
     ('MediaTek revisão: o nome do codificador deixa de valer em qualquer caixa', MAIN + 'settings/MediaTekPhone.kt',
      'name.trim().lowercase().let { lower ->', 'name.trim().let { lower ->', ['MediaTekEncoderDefaultTest']),
     ('MediaTek revisão: só o primeiro codificador AVC da lista vale (um MediaTek com outro na frente escapa)', MAIN + 'settings/MediaTekPhone.kt',
