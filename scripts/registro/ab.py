@@ -3,7 +3,8 @@
 Os dois experimentos (cada um pede ~10 viagens por braço):
 
 - o espaçamento do envio (`SendPacer`, 2 ms entre pacotes), ligado ou desligado: a linha `settings in use:` do começo da projeção traz `pacePackets=true|false`
-  (sem ela, o `pace=on|off` das linhas `dash-stats`);
+  (sem ela, o `pace=on|off` das linhas `dash-stats`). Desde a 0.4.1 (02/12/2026) o espaçamento é sempre ligado e a linha `settings in use:` NÃO traz mais `pacePackets=`: o braço
+  `PACE_DESLIGADO` só serve a registros de builds antigas;
 - o codificador do vídeo, «o do celular» (hardware, o padrão) ou «o de software do Android»: `videoEncoder=PHONE|SOFTWARE` da mesma linha (sem ela, o `asked=` da linha `encoder in use:`).
 
 «Sessão» aqui é uma projeção (da marca de ligar à de desligar), a mesma unidade de `codificador.texto` e de `chaves.py`. O braço é «espaçamento X + codificador Y». Ficam num grupo À PARTE
@@ -29,7 +30,7 @@ O que sai por sessão (só o que o registro tem):
 - calor: o maior `temp=` (°C) das linhas `device` durante a sessão. É a temperatura da BATERIA, o calor do celular inteiro (não só do REau), então diz o quanto o celular esquentou, nos dois braços
   do mesmo jeito; `temp=?` não conta.
 
-Desde 02/12/2026 (a build de teste da 0.4.1, o caso da imagem congelada do piloto MediaTek, PENDENCIAS §23), por sessão também: a chave do vídeo leve 200/100 kbps (`leve`: `ligada`,
+Desde 02/12/2026 (a build de teste da 0.4.1, o caso da imagem congelada em painéis MediaTek), por sessão também: a chave do vídeo leve 200/100 kbps (`leve`: `ligada`,
 `desligada` ou `sem registro`, de `numeracao.py`), os buracos de frame_num (o `frame_num gaps=` do fim do `video loop stop`/`video shape`, e por hora de STREAMING) e o kbps médio (o `kbps=`
 das linhas `video fps`); e, depois dos braços, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve: buracos por hora de vídeo, quadro-chave médio, kbps médio). Sessão de build
 anterior: «sem dados (build anterior)», fora da conta. Os braços (espaçamento × codificador) não mudaram.

@@ -145,12 +145,12 @@ núcleo) e o calor (`temp=` da bateria, o máximo); e, por braço, as sessões, 
 aviso «amostra pequena» com menos de 10 sessões. A sessão em que o codificador de software falhou e cedeu ao do celular, a que pediu o de software num celular que não lista um e a que tem dois codificadores
 nas linhas de uso ficam num grupo «à parte», que não serve para comparar os braços. Os critérios estão em `ab.py`. Sai com 0.
 
-Desde 02/12/2026 (a build de teste da 0.4.1, a imagem congelada do piloto MediaTek, PENDENCIAS §23): a seção «VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO» (`numeracao.py`), por projeção: o codificador
+Desde 02/12/2026 (a build de teste da 0.4.1, a imagem congelada em painéis MediaTek): a seção «VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO» (`numeracao.py`), por projeção: o codificador
 em uso, o SPS (`sps: log2_max_frame_num=… gaps_allowed=…`) e se ele permite buracos, o total de buracos de `frame_num` (`frame_num gaps=K` do `video loop stop`/`video shape`), cada linha de buraco
 (`frame_num gap: 41 -> 44 (2 missing) in a P frame, 12.3 s into the stream`) com a hora e os «s no fluxo», os escritos e os não escritos (`+N more gaps not written`), e, para cada um, os eventos de até
 30 s antes e depois (mudança de tela do `aa-screen:`, `nav profile:`, reconexão `→ STREAMING`, queda, uso do Recuperar), o que só mostra a vizinhança: o leitor não sabe quando a imagem congelou; os usos do
-«Recuperar imagem do painel» (`[recover]`) com os passos, o resultado e o que o piloto respondeu; a chave de teste «vídeo leve 200/100 kbps» (`light video 200/100 kbps`; formato combinado, ainda por conferir
-no código) e o resumo das chaves do codificador (`encoder keys:`). Registro de build anterior: «sem dados (build anterior)». No `--ab`, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve:
+«Recuperar imagem do painel» (`[recover]`) com os passos, o resultado e o que o piloto respondeu; a chave de teste «vídeo leve 200/100 kbps» (`light video 200/100 kbps`; formato conferido
+com o código) e o resumo das chaves do codificador (`encoder keys:`). Registro de build anterior: «sem dados (build anterior)». No `--ab`, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve:
 buracos por hora de vídeo, quadro-chave médio, kbps médio).
 
 Em registros de versões até a 0.2.0 (o serviço que ligava o servidor sozinho não existe mais), por Ligar, o bloco `servidor do AA:` conta a caminhada que liga o servidor do Android Auto (toque, início

@@ -56,7 +56,7 @@ object DashCommands {
      * of its own: it shows whatever the phone last fed it, so the dash keeps
      * feeding it. better-dash replays a hardcoded capture time (0x0e 0x33 0x34 =
      * 14:51:52) once, which left the dash clock wrong AND frozen. Build it from the
-     * real clock; DashSession re-sends it every 30 s (or, with "send only what changed", when the minute changes: [clockShown]).
+     * real clock; DashSession re-sends it every 30 s (or, when the minute changes: [clockShown]).
      */
     fun timeSync(cal: java.util.Calendar = java.util.Calendar.getInstance()): ByteArray {
         return K1GPacket.build(
@@ -70,8 +70,7 @@ object DashCommands {
     }
 
     /**
-     * What the dash shows of [timeSync]: the hour and the minute. The seconds are fed too but never drawn, so a send is due when this changes (the
-     * switch "send only what changed"), not every 30 s.
+     * What the dash shows of [timeSync]: the hour and the minute. The seconds are fed too but never drawn, so a send is due when this changes, not every 30 s.
      */
     fun clockShown(cal: java.util.Calendar = java.util.Calendar.getInstance()): ByteArray =
         byteArrayOf(cal.get(java.util.Calendar.HOUR_OF_DAY).toByte(), cal.get(java.util.Calendar.MINUTE).toByte())
@@ -108,7 +107,7 @@ object DashCommands {
 
     // ── Projection control ────────────────────────────────────────────────
     /**
-     * Projection flag 05 56 = 0x55. Sent at the encoder's frame rate (4 Hz) until the 0.3.100 test build; with the switch "send only what changed" it is a
+     * Projection flag 05 56 = 0x55. Sent at the encoder's frame rate (4 Hz) until the 0.3.100 test build; since then it is a
      * latch, said once when the projection starts and again after every new link, the video being what keeps the projection alive.
      */
     fun projectionFrame() = "0016000200000000020100054B314720000556000155".hexToBytes()

@@ -97,11 +97,23 @@ class LightVideoTest {
     @Test
     fun `the keyframe's regulator multiplies on top of the 200 and the 100`() {
         val cap = KeyframeCap(enabled = true)
-        assertEquals(200_000, cap.effective(LightVideo.FULL_BPS))
+        assertEquals("at 1.0 the rates are exactly the ones asked", 200_000, cap.effective(LightVideo.FULL_BPS))
         assertEquals(100_000, cap.effective(LightVideo.REDUCED_BPS))
+        // A keyframe of 73 kB, over the 50 kB cap: the factor goes to 0.9 x 50 / 73 = 0.6164 and the rates asked are the 200 and the 100 times it, rounded as the code does.
+        val change = cap.onKeyframe(73_000)
+        assertNotNull(change)
+        assertEquals(0.9 * 50_000 / 73_000, cap.factor, 1e-9)
+        assertEquals("200 kbps x 0.6164 = 123287.67, rounded", 123_288, cap.effective(LightVideo.FULL_BPS))
+        assertEquals("100 kbps x 0.6164 = 61643.84, rounded", 61_644, cap.effective(LightVideo.REDUCED_BPS))
+        assertEquals("keyframe cap: IDR of 73000 B over the 50000 B cap -> bitrate 123 kbps (idrcap=0.62)", KeyframeCap.changeLine(change!!, cap.effective(LightVideo.FULL_BPS)))
         val src = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
         assertTrue("the encoder is built from the regulator's effective rate of what it is given", src.contains("keyframeCap.effective(bitrateBps)"))
-        assertTrue("and the rate asked again after the start is the one the codec was configured with", src.contains("format.getInteger(MediaFormat.KEY_BIT_RATE)"))
+        // The path of the live asks: the profile's change (requestBitrate) and the regulator's both go through applyBitrate, which multiplies the base by the factor in force.
+        val request = src.substringAfter("fun requestBitrate(bps: Int) {").substringBefore("}")
+        assertTrue(request, "baseBps = bps" in request && "applyBitrate()" in request)
+        assertTrue("the regulator's change goes through applyBitrate", src.substringAfter("private fun regulateKeyframe(").substringBefore("\n    }").contains("applyBitrate()"))
+        assertTrue("applyBitrate asks the base times the factor", src.substringAfter("private fun applyBitrate(): Int {").substringBefore("return bps").contains("val bps = keyframeCap.effective(baseBps)"))
+        assertTrue("and the rate asked again after the start is the one in force then, not the one configured", src.substringAfter("private fun askRateAgain(").substringBefore(".onSuccess").contains("val bps = keyframeCap.effective(baseBps)"))
     }
 
     @Test
@@ -170,8 +182,8 @@ class LightVideoTest {
     fun `with the test on the rate is asked again right after the codec starts, after the output is being drained`() {
         val encoder = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
         val start = encoder.substringAfter("private fun startCodec(").substringBefore("/** With the light video test on")
-        assertTrue(start, start.indexOf("c.start()") in 0 until start.indexOf("if (lightVideo) askRateAgain(c, format)"))
-        assertTrue(start, start.indexOf(".also { it.start() }") in 0 until start.indexOf("if (lightVideo) askRateAgain(c, format)"))
+        assertTrue(start, start.indexOf("c.start()") in 0 until start.indexOf("if (lightVideo) askRateAgain(c)"))
+        assertTrue(start, start.indexOf(".also { it.start() }") in 0 until start.indexOf("if (lightVideo) askRateAgain(c)"))
         assertTrue("the rate asked again is the one the codec was configured with, not a number", encoder.contains("putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) }) }\n            .onSuccess"))
     }
 }

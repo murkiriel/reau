@@ -100,7 +100,7 @@ class DashSession(
         /** How long the dash has to answer through the local address ([LocalAddressRetry.PROOF_MS]) before the refusal stands. */
         val localProofMs: Long = LocalAddressRetry.PROOF_MS,
         /**
-         * With "send only what changed" on, how long a shown field that did not change is held as sent before it goes again ([SendOnChange.refreshMs]): the dash clears a field
+         * How long a shown field that did not change is held as sent before it goes again ([SendOnChange.refreshMs]): the dash clears a field
          * it does not receive for about 10 s (measured in the dash's behaviour), so every 2 s (limit 1.5 s). The status, the sign of life of the link, is one of them.
          */
         val reaffirmMs: Long = SendOnChange.REFRESH_MS,

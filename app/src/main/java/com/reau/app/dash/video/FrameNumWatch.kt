@@ -86,7 +86,10 @@ class FrameNumWatch(private val clockMs: () -> Long, private val log: (String) -
         return first == 0 && !reader.failed
     }
 
-    /** The frame just read follows the last reference frame, or [gapped] says how it does not: skipped frames, or the same number again or one behind. */
+    /**
+     * The frame just read follows the last reference frame, or [gapped] says how it does not: skipped frames, or the same number again or one behind. A distance over half of
+     * the `frame_num` range (`max / 2`) is read as a step BACKWARDS, not as that many skipped frames; with `log2_max_frame_num` 16 a real hole that large (over 32768 frames) does not occur.
+     */
     private fun follow(header: Int, f: SpsFields, now: Long) {
         val prev = lastRef
         val max = 1 shl f.log2MaxFrameNum

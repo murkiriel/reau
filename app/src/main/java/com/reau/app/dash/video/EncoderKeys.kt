@@ -34,8 +34,18 @@ internal object EncoderKeys {
     /** Whether the `encoder keys:` line is told: a debug build, with the codec reports on. */
     fun wanted(reportCodecs: Boolean, debugBuild: Boolean): Boolean = reportCodecs && debugBuild
 
-    /** The vendor parameters of [all] that matter to the rate and the quality: a name with one of [VENDOR_WORDS] in it, whatever the case, in the codec's order. */
-    fun relevantVendorKeys(all: List<String>): List<String> = all.filter { name -> VENDOR_WORDS.any { name.contains(it, ignoreCase = true) } }
+    /**
+     * The vendor parameters of [all] that matter to the rate and the quality: a name with one of [VENDOR_WORDS] in it, whatever the case, in the codec's order. The word `rc.` counts
+     * only as a segment of the name (at its start or after a `.`), so `vendor.x.src.mode` is not taken for rate control.
+     */
+    fun relevantVendorKeys(all: List<String>): List<String> =
+        all.filter { name -> VENDOR_WORDS.any { name.contains(it, ignoreCase = true) && startsSegment(name, it) } }
+
+    /** Whether [word] stands where a segment of [name] begins; only `rc.` is held to that, the other words are found anywhere. */
+    private fun startsSegment(name: String, word: String): Boolean =
+        word != RC_SEGMENT || name.startsWith(RC_SEGMENT, ignoreCase = true) || name.contains(".$RC_SEGMENT", ignoreCase = true)
+
+    private const val RC_SEGMENT = "rc."
 
     /**
      * The text of [report]: `encoder keys: c2.mtk.avc.encoder: vendor parameters: 3 of 41 match [a, b, c]; qp-bounds=yes, intra-refresh=no`. [all] is what the codec lists (null: the

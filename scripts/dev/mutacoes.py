@@ -8985,9 +8985,9 @@ MUTATIONS += [
     ('Vídeo leve: a linha encoder: não diz o vídeo leve', MAIN + 'dash/video/DashEncoder.kt',
      '+ LightVideo.suffix(lightVideo)', '', ['LightVideoTest']),
     ('Vídeo leve: a taxa não é pedida de novo depois do start', MAIN + 'dash/video/DashEncoder.kt',
-     '            if (lightVideo) askRateAgain(c, format)\n', '', ['LightVideoTest']),
+     '            if (lightVideo) askRateAgain(c)\n', '', ['LightVideoTest']),
     ('Vídeo leve: a taxa é pedida de novo mesmo com a chave desligada', MAIN + 'dash/video/DashEncoder.kt',
-     'if (lightVideo) askRateAgain(c, format)', 'askRateAgain(c, format)', ['LightVideoTest']),
+     'if (lightVideo) askRateAgain(c)', 'askRateAgain(c)', ['LightVideoTest']),
     ('Vídeo leve: a taxa de novo pede um valor fixo', MAIN + 'dash/video/DashEncoder.kt',
      'putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) }) }\n            .onSuccess', 'putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, 400_000) }) }\n            .onSuccess', ['LightVideoTest']),
     ('Vídeo leve: a release vale a chave gravada', MAIN + 'settings/REauSettings.kt',
@@ -9012,6 +9012,16 @@ MUTATIONS += [
      'Lighter video: 200/100 kbps (experimental)', 'Lighter video: 200/100 kbps', ['ExperimentalMarkTest']),
     ('Vídeo leve: o título em hindi perde o (प्रायोगिक)', 'app/src/main/res/values-hi/strings.xml',
      'हल्का वीडियो: 200/100 kbps (प्रायोगिक)', 'हल्का वीडियो: 200/100 kbps', ['ExperimentalMarkTest']),
+    ('Revisão ff982eee: o regulador da chave deixa de multiplicar o que o perfil pede (applyBitrate pede a base)', MAIN + 'dash/video/DashEncoder.kt',
+     'val bps = keyframeCap.effective(baseBps)\n        setBitrate(bps)', 'val bps = baseBps\n        setBitrate(bps)', ['LightVideoTest']),
+    ('Revisão ff982eee: a taxa pedida de novo ignora o fator do regulador', MAIN + 'dash/video/DashEncoder.kt',
+     'private fun askRateAgain(c: MediaCodec) {\n        val bps = keyframeCap.effective(baseBps)', 'private fun askRateAgain(c: MediaCodec) {\n        val bps = baseBps', ['LightVideoTest']),
+    ('Revisão ff982eee: o fator do regulador arredonda para baixo', MAIN + 'dash/video/KeyframeCap.kt',
+     'max(1, (baseBps * factor).roundToInt())', 'max(1, (baseBps * factor).toInt())', ['LightVideoTest']),
+    ('Revisão ff982eee: o rc. volta a casar dentro de src.', MAIN + 'dash/video/EncoderKeys.kt',
+     ' && startsSegment(name, it) }', ' }', ['EncoderKeysLineTest']),
+    ('Revisão ff982eee: o rc. só casa depois de um ponto, não no começo da chave', MAIN + 'dash/video/EncoderKeys.kt',
+     'name.startsWith(RC_SEGMENT, ignoreCase = true) || ', '', ['EncoderKeysLineTest']),
 ]
 
 

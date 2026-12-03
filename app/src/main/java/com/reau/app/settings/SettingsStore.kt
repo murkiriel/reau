@@ -492,9 +492,9 @@ class SettingsStore(
         private const val OLD_KEY_KEYFRAME_CAP = "keyframe_cap"
         private const val OLD_KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
         private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
-        /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
-        /** "Vídeo mais leve: 200/100 kbps" (02/12/2026), a debug build's test: off unless it was turned on; a release stores false. */
+        /** "Vídeo mais leve: 200/100 kbps" (02/12/2026), a debug build's test: off unless it was turned on; a release saves what comes out of `sanitized()`, which turns it off. */
         private const val KEY_LIGHT_VIDEO = "light_video"
+        /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
         private const val OLD_KEY_PACE_PACKETS = "pace_packets"
         private const val OLD_KEY_SEND_ON_CHANGE = "send_on_change"
         private const val KEY_ANSWER_CALLS = "answer_calls"

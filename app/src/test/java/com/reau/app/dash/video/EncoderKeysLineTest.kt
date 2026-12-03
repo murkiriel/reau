@@ -40,6 +40,8 @@ class EncoderKeysLineTest {
     @Test
     fun `the rc word is not found inside other words, source and force are left out, rc as a part of the name is kept`() {
         assertTrue(EncoderKeys.relevantVendorKeys(listOf("vendor.x.source.mode", "vendor.x.force-key", "vendor.x.resource", "vendor.source")).isEmpty())
+        assertTrue("rc. is a segment, not the end of src.", EncoderKeys.relevantVendorKeys(listOf("vendor.x.src.mode", "vendor.src.mode", "src.mode", "vendor.x.RSRC.mode")).isEmpty())
+        assertEquals(listOf("rc.mode", "vendor.x.RC.mode"), EncoderKeys.relevantVendorKeys(listOf("rc.mode", "vendor.x.RC.mode", "vendor.x.src.mode")))
         assertEquals(listOf("vendor.rc.mode", "vendor.x.rc"), EncoderKeys.relevantVendorKeys(listOf("vendor.rc.mode", "vendor.x.rc", "vendor.x.source")))
     }
 

@@ -1,5 +1,5 @@
 """O vídeo do painel por dentro, as linhas novas da build de teste da 0.4.1 (02/12/2026): a numeração dos quadros (`frame_num`), as chaves do codificador, o «Recuperar imagem do painel»
-e a chave de teste do vídeo leve. Serve ao caso da imagem congelada do piloto MediaTek (PENDENCIAS §23): o leitor não sabe QUANDO a imagem congelou, mas mostra o que há de errado na
+e a chave de teste do vídeo leve. Serve ao caso da imagem congelada em painéis MediaTek (02/12/2026): o leitor não sabe QUANDO a imagem congelou, mas mostra o que há de errado na
 numeração do fluxo e o que aconteceu em volta de cada buraco.
 
 As linhas que o app escreve (o texto final manda; o código é `FrameNumWatch.kt`, `EncoderKeys.kt`, `PanelRecovery.kt`):
@@ -12,9 +12,10 @@ As linhas que o app escreve (o texto final manda; o código é `FrameNumWatch.kt
   `vendor parameters: not available below API 31` e `vendor parameters: could not be read`);
 - `[recover] picture recovery at 21:24:41: video before: ...; steps: video held, 06 05=AA sent, 05 56=AA sent, wait 2000 ms, ...` (o uso do botão e os passos; `not run, the dash is not
   receiving`; `the rider's exit held the projection; released, ...`) e `picture recovery of 21:24:41: result=returned|not returned|no answer (por quê)` (a resposta do piloto);
-- a chave de teste «vídeo leve 200/100 kbps»: `light video 200/100 kbps (debug switch)` nas linhas `encoder:` e `video loop start`, e um nome novo na `settings in use`. ESTE FORMATO AINDA NÃO
-  EXISTIA NO CÓDIGO quando o leitor foi escrito (acordado, não conferido): o leitor é tolerante (`light video` com os números em qualquer ponto das linhas `encoder:` e `video loop start`, e
-  qualquer chave da `settings in use` cujo nome tenha «light» e «video», com true/false, on/off ou sim/não). Conferir quando o código existir;
+- a chave de teste «vídeo leve 200/100 kbps»: `light video 200/100 kbps (debug switch)` nas linhas `encoder:` e `video loop start`, e `lightVideo=true|false` na `settings in use`, mais a linha
+  `encoder rate asked again after start: 200 kbps (light video 200/100 kbps (debug switch))` logo depois do start do codec. Formato CONFERIDO com o código (`LightVideo.TEXT`,
+  `LightVideo.suffix`, `LightVideo.reaskLine`, `SettingsInUse`); o leitor continua tolerante (`light video` com os números em qualquer ponto das linhas `encoder:` e `video loop start`,
+  e qualquer chave da `settings in use` cujo nome tenha «light» e «video», com true/false, on/off ou sim/não);
 - o `encoder in use:` já existente (o codificador que abriu), mostrado na mesma seção.
 
 A correlação: para cada linha de buraco, os eventos de até `JANELA_S` (30) s antes e depois: a mudança da tela do Android Auto (`aa-screen:`, sem as confirmações pela imagem), o `nav profile:`,

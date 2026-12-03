@@ -333,7 +333,7 @@ class DashEncoder(
             }.also { it.start() }
             // After the output is being drained, so the line never delays it: the debug build's line of the codec's vendor keys, none in a release.
             EncoderKeys.report(c, reportCodecs = reportCodecs)
-            if (lightVideo) askRateAgain(c, format)
+            if (lightVideo) askRateAgain(c)
             c
         }.onFailure {
             runCatching { c.release() }
@@ -342,11 +342,14 @@ class DashEncoder(
     }
 
     /**
-     * With the light video test on, asks the started codec for the rate it was configured with, live ([MediaCodec.PARAMETER_KEY_VIDEO_BITRATE]):
-     * the one a codec that raised it at `configure` respects.
+     * With the light video test on, asks the started codec for the rate in force, live ([MediaCodec.PARAMETER_KEY_VIDEO_BITRATE]): the one a codec that raised it at `configure`
+     * respects. The rate is read here, at the ask ([KeyframeCap.effective] of [baseBps], what [applyBitrate] asks), not taken from the format that was configured: if the regulator's
+     * factor (or the profile's rate) moved between the `configure` and this ask, the codec is not left with the older value. Synchronized with [applyBitrate], so the two cannot
+     * cross; with the regulator off it is the very rate of the format ([baseBps] is what [prepare] was given).
      */
-    private fun askRateAgain(c: MediaCodec, format: MediaFormat) {
-        val bps = runCatching { format.getInteger(MediaFormat.KEY_BIT_RATE) }.getOrNull() ?: return
+    @Synchronized
+    private fun askRateAgain(c: MediaCodec) {
+        val bps = keyframeCap.effective(baseBps)
         runCatching { c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) }) }
             .onSuccess { com.reau.app.data.RideDiagnostics.log("stream", LightVideo.reaskLine(bps)) }
             .onFailure {
@@ -409,9 +412,9 @@ class DashEncoder(
 
     /**
      * Change the target bitrate live, without rebuilding the encoder. MediaCodec applies
-     * PARAMETER_KEY_VIDEO_BITRATE to the running session; no IDR or reconfigure needed. Today the stream
-     * calls it ONCE, with the bitrate the encoder was built for (the governor's SetBitrate at the start); the 400/200 kbps
-     * switch between profiles that this once served left with plan 32 (20/11/2026), and the dead poll-time path was cut on 26/11/2026.
+     * PARAMETER_KEY_VIDEO_BITRATE to the running session; no IDR or reconfigure needed. The stream
+     * calls it with the governor's SetBitrate: once at the start, with the bitrate the encoder was built for, and at every change between profile A and B while it runs (400/200 kbps,
+     * or 200/100 with the light video test); the keyframe's regulator multiplies what is given ([applyBitrate]). The dead poll-time path was cut on 26/11/2026.
      */
     fun requestBitrate(bps: Int) {
         baseBps = bps
