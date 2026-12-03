@@ -2289,7 +2289,7 @@ MUTATIONS = [
      '= com.reau.app.devtools.ArrowTrial.byte() ?: bubbleManeuver(ringOn, n.maneuver)', '= bubbleManeuver(ringOn, n.maneuver)',
      ['ArrowTrialTest']),
     ('Leva 3 11/11 Seta de teste: o teste apaga a navegação de verdade', 'app/src/main/java/com/reau/app/dash/DashSession.kt',
-     '            nav ?: NavFigures(\n                trial,', '            NavFigures(\n                trial,',
+     '        nav ?: NavFigures(\n            trial,', '        NavFigures(\n            trial,',
      ['ArrowTrialTest']),
     ('Leva 3 11/11 Seta de teste: sem navegação o teste não manda pacote', 'app/src/main/java/com/reau/app/dash/DashSession.kt',
      '    } ?: nav', '    } ?: null',
@@ -5892,23 +5892,6 @@ MUTATIONS += [
      "ActionLegend.card(map.legend(mode)) { com.reau.app.dash.ActionEchoText.text(ProtocolText.context(words), it) }", ["ProtocolTextTest"]),
     ("p33/D5 Vídeo: o anel desenhado na imagem também sai em inglês", MAIN + "service/InfoRingFeed.kt",
      "            words = words(context),\n            atMs = mono,", "            words = words(ProtocolText.context(context)),\n            atMs = mono,", ["ProtocolTextTest"]),
-    ("p33/D5 Rua em devanágari: o nome sai como Latin-1 (ponto de interrogação)", MAIN + "dash/protocol/DashCommands.kt",
-     "        com.reau.app.devtools.ArrowTrial.streetBytes(text, max)?.let { return it }\n", "", ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: a rua do teste não entra no lugar da rua", MAIN + "dash/DashSession.kt",
-     "return base.copy(road = street)", "return base", ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: o campo recebe o nome inteiro, além dos 19 bytes", "app/src/debug/java/com/reau/app/devtools/ArrowTrial.kt",
-     "if (out.size() + bytes.size > max) break", "if (out.size() + bytes.size > max + 20) break", ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: as outras ruas também saem em UTF-8", "app/src/debug/java/com/reau/app/devtools/ArrowTrial.kt",
-     "        if (text != streetNow.value) return null\n", "        if (streetNow.value == null) return null\n", ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: o gatilho não liga o teste", "app/src/debug/java/com/reau/app/devtools/DebugTriggers.kt",
-     "STREET_TEST -> ArrowTrial.sendStreet()", "STREET_TEST -> Unit", ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: o fim do teste não devolve a rua real", "app/src/debug/java/com/reau/app/devtools/ArrowTrial.kt",
-     '        streetNow.value = null\n        RideDiagnostics.log("debug", "street name test ended', '        RideDiagnostics.log("debug", "street name test ended', ["StreetTrialTest"]),
-    ("p33/D5 Rua em devanágari: a release responde que há uma rua de teste", "app/src/release/java/com/reau/app/devtools/ArrowTrial.kt",
-     "fun street(): String? = null", 'fun street(): String? = "x"', ["StreetTrialAbsenceInReleaseTest", "ArrowTrialAbsenceInReleaseTest"]),
-    ("p33/D5 Rua em devanágari: a release traz os bytes do teste", "app/src/release/java/com/reau/app/devtools/ArrowTrial.kt",
-     "fun streetBytes(text: String, max: Int): ByteArray? = null", "fun streetBytes(text: String, max: Int): ByteArray? = text.toByteArray()",
-     ["StreetTrialAbsenceInReleaseTest", "ArrowTrialAbsenceInReleaseTest"]),
     ("p33/D5 Textos em hindi: um texto some do arquivo", "app/src/main/res/values-hi/strings.xml",
      '    <string name="status_stopped">रुका हुआ</string>\n', '', ["StringsParityTest"]),
     ("p33/D5 Textos em hindi: um marcador de formato troca de tipo", "app/src/main/res/values-hi/strings.xml",
@@ -5922,7 +5905,7 @@ MUTATIONS += [
     ("p33/D5 Textos em hindi: o aviso de que ninguém nativo revisou some", "app/src/main/res/values-hi/strings_language.xml",
      "<!-- Tradução sem revisão de falante nativo (25/11/2026). -->\n", "", ["StringsParityTest"]),
     ("p33/D5 Textos de debug em hindi: um texto do gatilho some", "app/src/debug/res/values-hi/strings.xml",
-     '    <string name="debug_street_send">', '    <string name="debug_street_send_x">', ["DebugTriggersTextsTest"]),
+     '    <string name="debug_arrow_stop">', '    <string name="debug_arrow_stop_x">', ["DebugTriggersTextsTest"]),
 ]
 
 
@@ -8969,6 +8952,8 @@ MUTATIONS += [
      '"${s.keyframeSec} s", "keyframe")', '"${s.keyframeSec} s", "keyframes")', ['VideoProfileRowsTest']),
     ('Sem Detalhes: a linha do quadro-chave diz outro intervalo', MAIN + 'ui/SettingsVideo.kt',
      '"${s.keyframeSec} s"', '"2 s"', ['VideoProfileRowsTest']),
+    ('Sem teste de rua: o ArrowTrial da release volta a ter um nome de rua de teste', 'app/src/release/java/com/reau/app/devtools/ArrowTrial.kt',
+     '    fun byte(): Int? = null\n', '    fun byte(): Int? = null\n\n    fun street(): String? = null\n', ['ArrowTrialAbsenceInReleaseTest']),
 ]
 
 

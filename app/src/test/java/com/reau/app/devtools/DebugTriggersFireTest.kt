@@ -35,14 +35,12 @@ class DebugTriggersFireTest {
 
     @Before
     fun setUp() {
-        ArrowTrial.stopStreet()
         log = tmp.newFile("ride-fire.log")
         RideDiagnostics.testOnlySetFile(log)
     }
 
     @After
     fun tearDown() {
-        ArrowTrial.stopStreet()
         RideDiagnostics.testOnlyReset()
     }
 
@@ -63,7 +61,6 @@ class DebugTriggersFireTest {
             assertTrue(name, DebugTriggers.fire(context, name, recorder))
             assertEquals(name, listOf(call), recorder.calls)
         }
-        assertNull("no street test came with them", ArrowTrial.street())
     }
 
     @Test
@@ -77,15 +74,6 @@ class DebugTriggersFireTest {
     }
 
     @Test
-    fun `the street test posts no notice and starts the street name`() {
-        val recorder = Recorder()
-        assertTrue(DebugTriggers.fire(context, DebugTriggers.STREET_TEST, recorder))
-        assertEquals(emptyList<String>(), recorder.calls)
-        assertEquals(ArrowTrial.DEVANAGARI_STREET, ArrowTrial.street())
-        assertTrue(DebugTriggers.firedLine(DebugTriggers.STREET_TEST) in firedLines().single())
-    }
-
-    @Test
     fun `a name that is none of them returns false, posts nothing, writes nothing and starts no test`() {
         for (name in listOf("", "unknown", "Dash Stuck", "dash stuck ", "phone  hot", "debug_fire_dash_stuck")) {
             val recorder = Recorder()
@@ -93,6 +81,6 @@ class DebugTriggersFireTest {
             assertEquals("'$name'", emptyList<String>(), recorder.calls)
         }
         assertEquals(emptyList<String>(), firedLines())
-        assertNull(ArrowTrial.street())
+        assertNull("no arrow test was started", ArrowTrial.byte())
     }
 }

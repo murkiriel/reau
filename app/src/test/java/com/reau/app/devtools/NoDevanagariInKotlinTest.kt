@@ -7,8 +7,8 @@ import org.junit.Test
 
 /**
  * No Devanagari letter in the Kotlin of the app, comments and KDoc included (review of 26/11/2026, D2: a KDoc example in the main source had them). The street-name test of
- * the dash never exists in a release (StreetTrialAbsenceInReleaseTest reads the CODE of main and release); this one reads every line, so a letter in a comment, a string or
- * a sample cannot slip in either. The texts the rider reads are in the resources (values-hi), not in Kotlin; a sample in a comment is written with `\uXXXX` escapes.
+ * the dash (a debug tool, removed on 02/12/2026) was the one place with such a name; the dash draws no Devanagari (DashTransliteration writes it in the Latin alphabet), and this
+ * test reads every line, so a letter in a comment, a string or a sample cannot slip in. The texts the rider reads are in the resources (values-hi), not in Kotlin; a sample in a comment is written with `\uXXXX` escapes.
  */
 class NoDevanagariInKotlinTest {
     private val root = File("src")
