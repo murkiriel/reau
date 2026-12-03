@@ -8,6 +8,7 @@ import android.util.Log
 import android.view.Surface
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
+import com.reau.app.settings.MediaTekPhone
 import com.reau.app.util.CodecErrors
 import com.reau.app.util.CodecMetrics
 import com.reau.app.util.CodecNames
@@ -203,6 +204,9 @@ class DashEncoder(
      */
     var preference: VideoEncoder = VideoEncoder.PHONE
 
+    /** [preference] is the default of a MediaTek phone and not the rider's choice: only the line of the encoder in use says it ([EncoderReport.pick]). */
+    var preferenceIsMediaTekDefault: Boolean = false
+
     /** Set on a failed [prepare] — the caller logs this to RideDiagnostics (the on-disk ride log
      * pulled after the fact) since a live logcat isn't available once a rider is out on the road. */
     var lastPrepareError: String? = null
@@ -268,7 +272,7 @@ class DashEncoder(
                 codec = c
                 softwareInUse = c.name in softwareNames
                 if (reportCodecs) EncoderReport.choice(c, candidateReport, frame)
-                if (reportCodecs) EncoderReport.pick(preference, pick.note, c, rateSent)
+                if (reportCodecs) EncoderReport.pick(preference, MediaTekPhone.withDefaultNote(pick.note, preferenceIsMediaTekDefault), c, rateSent)
                 return true
             }
             val why = started.exceptionOrNull()?.let { CodecErrors.describe(it, name) }

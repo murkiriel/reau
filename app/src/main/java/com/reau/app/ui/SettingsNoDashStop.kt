@@ -48,7 +48,7 @@ internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit)
         stringResource(R.string.video_encoder_title),
         VideoEncoder.entries.map { stringResource(names.getValue(it)) to "video_encoder_${it.name}" },
         VideoEncoder.entries.indexOf(s.videoEncoder),
-        { change(s.copy(videoEncoder = VideoEncoder.entries[it])) },
+        { change(s.copy(videoEncoder = VideoEncoder.entries[it], videoEncoderMediaTekDefault = false)) },
         sub = stringResource(R.string.video_encoder_sub),
         info = Info(stringResource(R.string.video_encoder_title), stringResource(R.string.video_encoder_info)),
         tag = "video_encoder",

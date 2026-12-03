@@ -73,6 +73,14 @@ class OsBracos(unittest.TestCase):
         self.assertEqual([(ab.PACE_LIGADO, ab.CELULAR), (ab.PACE_DESLIGADO, ab.CELULAR), (ab.PACE_LIGADO, ab.SOFTWARE), (ab.PACE_DESLIGADO, ab.SOFTWARE)],
                          [ab.braco(s) for s in sessoes])
 
+    def test_o_codificador_que_veio_do_padrao_dos_celulares_mediatek_e_o_mesmo_braco_do_de_software(self):
+        # 0.4.1: `videoEncoder=SOFTWARE (default: MediaTek)` na linha de uso e `; default: MediaTek` na do codificador em uso: o braço é o do de software, como se o piloto tivesse escolhido.
+        uso = EM_USO_SW + "; default: MediaTek"
+        _, [padrao, escolhido] = lido(sessao(True, "SOFTWARE (default: MediaTek)", uso), sessao(True, "SOFTWARE", EM_USO_SW))
+        self.assertEqual(ab.SOFTWARE, padrao["codificador"])
+        self.assertEqual((ab.PACE_LIGADO, ab.SOFTWARE), ab.braco(padrao))
+        self.assertEqual(ab.braco(escolhido), ab.braco(padrao))
+
     def test_sem_a_linha_de_chaves_o_pace_vem_do_dash_stats_e_o_codificador_do_asked(self):
         stats = linha("10:00:10.000", "dash", STATS.format(pace="pace=on waited=4.0ms max=2.0ms ", total=" pace-waited=4ms"))
         _, [s] = lido(sessao(True, "SOFTWARE", EM_USO_SW, stats, faltando=True))

@@ -118,10 +118,16 @@ data class REauSettings(
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant
-     * bitrate and tends to make smaller keyframes; the phone's own when it lists none. The phone's own by default. Read when the video opens, so a change counts from the next stream,
-     * never live. A release uses the stored choice as a debug build does.
+     * bitrate and tends to make smaller keyframes; the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
+     * never live. A release uses the stored choice as a debug build does. The phone's own by default, except on a MediaTek phone, where the default is the software one (03/12/2026: [MediaTekPhone]); it only counts while the rider never chose, which the store knows ([SettingsStore]) and a plain class does not: the class's own default stays the phone's own.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
+    /**
+     * Not a setting, a fact the store reads (never stored): [videoEncoder] is the default of a MediaTek phone ([MediaTekPhone]: Android's software encoder, since the owner's decision of
+     * 03/12/2026) and the rider never chose one. Only the ride log reads it ([SettingsInUse.line] and the line of the encoder in use say `default: MediaTek`); every place that sets
+     * [videoEncoder] by the rider's hand sets it false with it, and a plain class has it false.
+     */
+    val videoEncoderMediaTekDefault: Boolean = false,
     /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).
@@ -393,7 +399,7 @@ data class REauSettings(
      * only as none, default or picked.
      */
     fun changesTo(other: REauSettings): List<String> =
-        changes(fieldsOf(toString()) - KEPT_MENU_FIT, fieldsOf(other.toString()) - KEPT_MENU_FIT, "")
+        changes(fieldsOf(toString()) - NOT_A_CHANGE, fieldsOf(other.toString()) - NOT_A_CHANGE, "")
 
     /** A field that holds another data class on both sides (the menu's [FitParams]) is said field by field, as
      *  `menuFit.cropX`; a side with none (null) is said whole. */
@@ -588,6 +594,9 @@ data class REauSettings(
 
         /** The field of the menu fit kept while off: not said in the change lines, [menuFit] is. */
         private const val KEPT_MENU_FIT = "menuFitKept"
+
+        /** What a change is not said of: the kept menu fit (a copy of the fit) and the fact that the encoder is the default ([videoEncoderMediaTekDefault]; the change of [videoEncoder] says it). */
+        private val NOT_A_CHANGE = setOf(KEPT_MENU_FIT, "videoEncoderMediaTekDefault")
 
         /**
          * The navigation apps' default fit: where Waze's and Google Maps' own fit starts (the owner's phone's: 25/10/2026, and 30/10/2026 with the

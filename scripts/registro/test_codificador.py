@@ -18,6 +18,7 @@ EM_USO_MTK = "encoder in use: asked=PHONE name=c2.mtk.avc.encoder kind=hw rate=C
 EM_USO_SW = "encoder in use: asked=SOFTWARE name=c2.android.avc.encoder kind=sw rate=CBR -> CBR; software encoder asked: c2.android.avc.encoder first"
 EM_USO_SEM = ("encoder in use: asked=SOFTWARE name=c2.mtk.avc.encoder kind=hw rate=CBR -> VBR (CBR not offered); "
               "software encoder asked, none in the phone's list: the phone's own is used")
+EM_USO_PADRAO = "encoder in use: asked=SOFTWARE name=c2.android.avc.encoder kind=sw rate=CBR -> CBR; software encoder asked: c2.android.avc.encoder first; default: MediaTek"
 TAXA_MTK = "encoder rate: CBR -> VBR (CBR not offered), codec says VBR"
 SPS_MTK = "encoder sps: profile=Baseline(66) level=4.1 constraints=0x00; original=67 42 00 29 11; sent=67 42 00 29 11"
 SPS_QTI = "encoder sps: profile=Baseline(66) level=4.1 constraints=0x80; original=67 42 80 29 11; sent=67 42 00 29 11"
@@ -45,6 +46,17 @@ class LinhasDoCodificador(unittest.TestCase):
         t, _ = lido(stream("10:00:03.000", EM_USO_SW))
         self.assertIn("pediu o de software do Android, abriu c2.android.avc.encoder (software); taxa pedida CBR, enviada CBR", t)
         self.assertNotIn("o celular não lista", t)
+
+    def test_o_codificador_que_veio_do_padrao_dos_celulares_mediatek_diz_isso_e_o_leitor_ainda_entende_a_linha(self):
+        t, linhas = lido(stream("10:00:03.000", EM_USO_PADRAO))
+        self.assertIn("pediu o de software do Android, abriu c2.android.avc.encoder (software); taxa pedida CBR, enviada CBR; veio do padrão dos celulares MediaTek (o piloto não escolheu o codificador)", t)
+        self.assertNotIn("o celular não lista", t)
+        m = codificador.EM_USO.match(EM_USO_PADRAO)
+        self.assertEqual(("SOFTWARE", "c2.android.avc.encoder", "sw", "CBR -> CBR"), m.groups()[:4])
+        self.assertIn("default: MediaTek", m.group(5))
+        # Sem o padrão, nada é dito (uma escolha do piloto).
+        t, _ = lido(stream("10:00:03.000", EM_USO_SW))
+        self.assertNotIn("MediaTek", t)
 
     def test_o_de_software_pedido_e_nao_achado_cai_no_do_celular_e_diz_na_linha_do_tempo(self):
         t, _ = lido(stream("10:00:03.000", EM_USO_SEM))

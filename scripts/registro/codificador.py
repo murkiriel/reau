@@ -3,7 +3,8 @@
 O app escreve, por sessão e igual para os dois codificadores (o do celular e o de software do Android, a opção experimental «Codificador de vídeo»):
 
 - `encoder in use: asked=SOFTWARE name=c2.android.avc.encoder kind=sw rate=CBR -> CBR; software encoder asked: c2.android.avc.encoder first`
-  (o que o piloto pediu, o codificador que abriu, hardware `hw` ou software `sw`, a taxa pedida e a enviada; depois do `;` a nota: o de software que não existe no celular cai no do celular);
+  (o que o piloto pediu, o codificador que abriu, hardware `hw` ou software `sw`, a taxa pedida e a enviada; depois do `;` a nota: o de software que não existe no celular cai no do celular;
+  `default: MediaTek` quando o pedido veio do padrão dos celulares MediaTek, o de software, e não de uma escolha do piloto, desde a 0.4.1);
 - `encoder rate: CBR -> VBR (CBR not offered), codec says VBR` (o modo de taxa que o codec devolveu);
 - `encoder sps: profile=Baseline(66) level=4.1 constraints=0x80; original=67 42 80 29 ...; sent=67 42 00 29 ...` (o SPS como o codificador fez e como vai ao painel);
 - `W: software encoder failed: the phone's own from now on` (o de software falhou na saída depois de abrir e o codificador refeito, e todo o resto da sessão, é o do celular; só nessa sessão);
@@ -29,6 +30,7 @@ FORMA = re.compile(
 PEDIDO = {"PHONE": "o do celular", "SOFTWARE": "o de software do Android"}
 TROCA = re.compile(r"^software encoder failed: the phone's own from now on$")
 SEM_SOFTWARE = "none in the phone's list"
+PADRAO_MEDIATEK = "default: MediaTek"
 
 
 def _dec(valor, casas=1):
@@ -48,6 +50,8 @@ def _em_uso(m):
     frase = f"codificador do vídeo: pediu {PEDIDO.get(pedido, pedido)}, abriu {nome} ({kind}); taxa {_taxa(taxa)}"
     if nota and SEM_SOFTWARE in nota:
         frase += "; o celular não lista um codificador de software do Android: ficou o do celular"
+    if nota and PADRAO_MEDIATEK in nota:
+        frase += "; veio do padrão dos celulares MediaTek (o piloto não escolheu o codificador)"
     return frase
 
 

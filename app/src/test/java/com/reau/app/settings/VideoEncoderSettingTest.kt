@@ -118,7 +118,7 @@ class VideoEncoderSettingTest {
         assertFalse("it left the group \"No painel\"", "VideoEncoderChoice" in screenMain)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun VideoEncoderChoice(")
         assertTrue(row, "VideoEncoder.entries.map { stringResource(names.getValue(it)) to \"video_encoder_\${it.name}\" }," in row)
-        assertTrue(row, "{ change(s.copy(videoEncoder = VideoEncoder.entries[it])) }," in row)
+        assertTrue(row, "{ change(s.copy(videoEncoder = VideoEncoder.entries[it], videoEncoderMediaTekDefault = false)) }," in row)
         assertTrue(row, "tag = \"video_encoder\"," in row)
         assertTrue(row, "Info(stringResource(R.string.video_encoder_title), stringResource(R.string.video_encoder_info))" in row)
         assertFalse("it does not apply at once", "now = true" in row)

@@ -119,7 +119,7 @@ class VideoEncoderChoiceTest {
         assertEquals("only the failure path drops it, not the governor's rebuild", 1, Regex("""stopAskingForSoftware\(\)""").findAll(loop.substringBefore("private fun stopAskingForSoftware")).count())
         val drop = loop.substringAfter("private fun stopAskingForSoftware() {").substringBefore("private fun logThermal")
         assertTrue(drop, "encoderAfterFailure(settings.videoEncoder, encoder?.softwareInUse == true)" in drop)
-        assertTrue(drop, "settings = settings.copy(videoEncoder = next)" in drop)
+        assertTrue(drop, "settings = settings.copy(videoEncoder = next, videoEncoderMediaTekDefault = false)" in drop)
         assertTrue(drop, "software encoder failed: the phone's own from now on" in drop)
         val encoder = File("src/main/java/com/reau/app/dash/video/DashEncoder.kt").readText()
         assertTrue("the encoder tells whether the one that opened is a software one", "softwareInUse = c.name in softwareNames" in encoder)

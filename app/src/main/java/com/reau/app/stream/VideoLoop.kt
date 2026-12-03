@@ -99,6 +99,8 @@ internal class VideoLoop(
         val bitrateMode: BitrateMode? = null,
         /** Which encoder makes the video ([REauSettings.videoEncoder]: a setting of the rider's since 03/12/2026, in "Phone compatibility"; it began as an experimental test on 26/11/2026): the phone's own unless the rider asked for Android's software one. */
         val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
+        /** [videoEncoder] is the default of a MediaTek phone, not the rider's choice ([REauSettings.videoEncoderMediaTekDefault]): only the ride log's line of the encoder in use says it. */
+        val videoEncoderMediaTekDefault: Boolean = false,
         val keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
         val windowMs: Long = StreamGovernor.WINDOW_MS,
         val recordFrames: Int = 0,
@@ -132,6 +134,7 @@ internal class VideoLoop(
             bitrateBps = rider.streamBitrateBps,
             bitrateMode = rider.bitrateMode,
             videoEncoder = rider.videoEncoder,
+            videoEncoderMediaTekDefault = rider.videoEncoderMediaTekDefault,
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
@@ -451,7 +454,7 @@ internal class VideoLoop(
     private fun stopAskingForSoftware() {
         val next = encoderAfterFailure(settings.videoEncoder, encoder?.softwareInUse == true)
         if (next == settings.videoEncoder) return
-        settings = settings.copy(videoEncoder = next)
+        settings = settings.copy(videoEncoder = next, videoEncoderMediaTekDefault = false)
         log("${RideDiagnostics.WARN}software encoder failed: the phone's own from now on")
     }
 
@@ -468,6 +471,7 @@ internal class VideoLoop(
         // The rider's experimental choice of the encoder (26/11/2026), taken when the stream starts; a rebuilt encoder keeps it,
         // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
         created.preference = settings.videoEncoder
+        created.preferenceIsMediaTekDefault = settings.videoEncoderMediaTekDefault
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")
         return null

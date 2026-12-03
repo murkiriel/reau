@@ -34,12 +34,17 @@ object SettingsInUse {
         "buttonX", "buttonY", "buttonSize", "joystick",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
+        // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).
+        "videoEncoderMediaTekDefault",
     )
 
     fun line(settings: REauSettings): String {
         val fields = settings.fieldsOf(settings.toString())
         val said = fields.filterKeys { it in LOGGED }.entries.joinToString(" ") { (name, value) ->
-            "$name=${if (name == "cardImage") card(value) else value}"
+            val shown = if (name == "cardImage") card(value) else value
+            // The encoder that came from the default of a MediaTek phone says so, so a log never leaves the doubt of a choice.
+            val note = if (name == "videoEncoder" && settings.videoEncoderMediaTekDefault) " (${MediaTekPhone.DEFAULT_NOTE})" else ""
+            "$name=$shown$note"
         }
         return "settings in use: $said"
     }

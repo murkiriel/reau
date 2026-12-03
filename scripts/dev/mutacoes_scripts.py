@@ -916,4 +916,6 @@ MUTATIONS_SCRIPTS = [
      'sumiu["voltou"] is None and fim.texto.startswith(DESLIGOU):', 'sumiu["voltou"] is None:', ['registro/test_painel_sumiu_das_varreduras.py']),
     ('0.4.1/AVISO39 leitor: a leitura por varreduras de uma volta de mais de 256 s perde a ressalva de a idade ser um mínimo', REG + 'ler_registro.py',
      'e voltou recém-ligado"\n', 'e voltou recém-ligado"\n            minimo = ""\n', ['registro/test_painel_sumiu_das_varreduras.py']),
+    ('0.4.1/MTK leitor: o codificador que veio do padrão dos celulares MediaTek deixa de ser dito na linha do tempo', REG + 'codificador.py',
+     'if nota and PADRAO_MEDIATEK in nota:', 'if False:', ['registro/test_codificador.py']),
 ]
