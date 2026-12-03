@@ -117,14 +117,14 @@ data class REauSettings(
     val resumeAfterKill: Boolean = true,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
-     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant
-     * bitrate and tends to make smaller keyframes; the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
+     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (in the test on a MediaTek phone
+     * it used about the same processor and made keyframes of similar size, and the dash's picture stopped freezing); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
      * never live. A release uses the stored choice as a debug build does. The phone's own by default, except on a MediaTek phone, where the default is the software one (03/12/2026: [MediaTekPhone]); it only counts while the rider never chose, which the store knows ([SettingsStore]) and a plain class does not: the class's own default stays the phone's own.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
-     * Not a setting, a fact the store reads (never stored): [videoEncoder] is the default of a MediaTek phone ([MediaTekPhone]: Android's software encoder, since the owner's decision of
-     * 03/12/2026) and the rider never chose one. Only the ride log reads it ([SettingsInUse.line] and the line of the encoder in use say `default: MediaTek`); every place that sets
+     * Not a setting, a fact the store reads (never stored): [videoEncoder] is the default of a MediaTek phone ([MediaTekPhone]: Android's software encoder, since 03/12/2026, because
+     * the dash's picture froze with the phone's own there) and the rider never chose one. Only the ride log reads it ([SettingsInUse.line] and the line of the encoder in use say `default: MediaTek`); every place that sets
      * [videoEncoder] by the rider's hand sets it false with it, and a plain class has it false.
      */
     val videoEncoderMediaTekDefault: Boolean = false,

@@ -330,8 +330,11 @@ class SettingsStore(
         val s = settings.sanitized()
         // Read before the fit below is written: from then on a fit is always stored.
         val assistantDone = fitAssistantDone(ownFit(s))
-        // The encoder the rider hands in is a choice only when it is not the one already in force (every save writes the key, and the settings come back from the store as they were read).
-        val encoderChosen = prefs.getBoolean(KEY_VIDEO_ENCODER_CHOSEN, false) || s.videoEncoder != encoderInForce()
+        // The encoder the rider hands in is a choice when it is not the one already in force (every save writes the key, and the settings come back from the store as they were read), or when it
+        // is the software one and no longer marked as the MediaTek default: the screen takes the mark away when the rider taps, so tapping "Software" while it was already in force by the default
+        // is a choice too.
+        val encoderChosen = prefs.getBoolean(KEY_VIDEO_ENCODER_CHOSEN, false) || s.videoEncoder != encoderInForce() ||
+            (s.videoEncoder == VideoEncoder.SOFTWARE && !s.videoEncoderMediaTekDefault)
         prefs.edit {
             putBoolean(KEY_FIT_ASSISTANT, assistantDone)
             // The frame size and the cluster experiment are no longer kept.

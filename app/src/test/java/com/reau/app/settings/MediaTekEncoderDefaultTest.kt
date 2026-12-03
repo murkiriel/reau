@@ -12,35 +12,57 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The video encoder's default by the phone's processor (the owner's decision of 03/12/2026): Android's software encoder on a MediaTek phone, the phone's own on any other, only while
+ * The video encoder's default by the phone's processor (since 03/12/2026): Android's software encoder on a MediaTek phone, the phone's own on any other, only while
  * the rider never chose one. The detection ([MediaTekPhone.isMediaTek]), the default per phone, the choice that is kept, the files of the builds before it, and the words of the ride log.
  */
 class MediaTekEncoderDefaultTest {
     private fun store(prefs: FakePrefs, mediaTek: Boolean) = SettingsStore(prefs, lockListed = { false }, mediaTek = { mediaTek })
 
     @Test
-    fun `the system's own word names the processor, whatever the case, and decides alone when it names a maker`() {
-        for (soc in listOf("Mediatek", "MediaTek", "MEDIATEK", "mediatek", "MTK", "mtk", " MediaTek ")) assertTrue(soc, MediaTekPhone.isMediaTek(soc, null))
-        for (soc in listOf("QTI", "Qualcomm", "Samsung", "Google", "Unisoc", "HiSilicon")) assertFalse(soc, MediaTekPhone.isMediaTek(soc, null))
-        // A maker named is the answer: no codec name overrules it either way.
-        assertFalse(MediaTekPhone.isMediaTek("Samsung", "c2.mtk.avc.encoder"))
-        assertFalse(MediaTekPhone.isMediaTek("QTI", "OMX.MTK.VIDEO.ENCODER.AVC"))
-        assertTrue(MediaTekPhone.isMediaTek("Mediatek", "c2.qti.avc.encoder"))
+    fun `the system's own word names the processor, whatever the case, and is enough alone`() {
+        for (soc in listOf("Mediatek", "MediaTek", "MEDIATEK", "mediatek", "MTK", "mtk", " MediaTek ", "MediaTek Inc.", "MTK6893")) assertTrue(soc, MediaTekPhone.isMediaTek(soc, emptyList()))
+        for (soc in listOf("QTI", "Qualcomm", "Samsung", "Google", "Unisoc", "HiSilicon", "", "unknown", null)) assertFalse("$soc", MediaTekPhone.isMediaTek(soc, emptyList()))
+        assertFalse("`mtk` only counts at the start", MediaTekPhone.isMediaTek("Xmtk", emptyList()))
+        // A MediaTek word is not overruled by the codecs' names.
+        assertTrue(MediaTekPhone.isMediaTek("Mediatek", listOf("c2.qti.avc.encoder")))
     }
 
     @Test
-    fun `with no word from the system, API 29 and 30 or an empty value, the default AVC encoder's name tells`() {
-        for (soc in listOf(null, "", "   ", "unknown", "UNKNOWN")) {
-            assertTrue("soc=$soc", MediaTekPhone.isMediaTek(soc, "c2.mtk.avc.encoder"))
-            assertTrue("soc=$soc", MediaTekPhone.isMediaTek(soc, "OMX.MTK.VIDEO.ENCODER.AVC"))
-            assertTrue("soc=$soc, any case", MediaTekPhone.isMediaTek(soc, "C2.MTK.AVC.ENCODER"))
-            assertTrue("soc=$soc, any case", MediaTekPhone.isMediaTek(soc, "omx.mtk.video.encoder.avc"))
-            for (name in listOf("c2.qti.avc.encoder", "OMX.qcom.video.encoder.avc", "c2.exynos.h264.encoder", "c2.android.avc.encoder", "OMX.google.h264.encoder", "", null)) {
-                assertFalse("soc=$soc name=$name", MediaTekPhone.isMediaTek(soc, name))
+    fun `any AVC encoder the phone lists that is a MediaTek one tells, whatever the system says and wherever it is in the list`() {
+        for (soc in listOf(null, "", "   ", "unknown", "UNKNOWN", "Samsung", "QTI")) {
+            assertTrue("soc=$soc", MediaTekPhone.isMediaTek(soc, listOf("c2.mtk.avc.encoder")))
+            assertTrue("soc=$soc", MediaTekPhone.isMediaTek(soc, listOf("OMX.MTK.VIDEO.ENCODER.AVC")))
+            assertTrue("soc=$soc, any case", MediaTekPhone.isMediaTek(soc, listOf("C2.MTK.AVC.ENCODER")))
+            assertTrue("soc=$soc, any case", MediaTekPhone.isMediaTek(soc, listOf("omx.mtk.video.encoder.avc")))
+            assertTrue("soc=$soc, not the first of the list", MediaTekPhone.isMediaTek(soc, listOf("c2.android.avc.encoder", "OMX.google.h264.encoder", "c2.mtk.avc.encoder")))
+            for (name in listOf("c2.qti.avc.encoder", "OMX.qcom.video.encoder.avc", "c2.exynos.h264.encoder", "c2.android.avc.encoder", "OMX.google.h264.encoder", "")) {
+                assertFalse("soc=$soc name=$name", MediaTekPhone.isMediaTek(null, listOf(name)))
             }
         }
-        assertFalse("a name that only mentions it later is no MediaTek's", MediaTekPhone.isMediaTek(null, "c2.vendor.mtk.avc.encoder"))
-        assertFalse("nothing known is not MediaTek", MediaTekPhone.isMediaTek(null, null))
+        assertFalse("a name that only mentions it later is no MediaTek's", MediaTekPhone.isMediaTek(null, listOf("c2.vendor.mtk.avc.encoder")))
+        assertFalse("nothing known is not MediaTek", MediaTekPhone.isMediaTek(null, emptyList()))
+        assertFalse("a Qualcomm phone lists no MediaTek encoder", MediaTekPhone.isMediaTek("QTI", listOf("c2.qti.avc.encoder", "c2.android.avc.encoder", "OMX.qcom.video.encoder.avc")))
+    }
+
+    @Test
+    fun `the phone's list gives every AVC encoder, in order, and only those, and the system's list is read once per process with a failure meaning not MediaTek`() {
+        fun codec(name: String, encoder: Boolean, vararg types: String) = MediaTekPhone.CodecEntry(name, encoder, types.toList())
+        val list = listOf(
+            codec("c2.android.avc.decoder", false, "video/avc"),
+            codec("c2.android.avc.encoder", true, "video/avc"),
+            codec("c2.android.hevc.encoder", true, "video/hevc"),
+            codec("OMX.google.aac.encoder", true, "audio/mp4a-latm"),
+            codec("c2.mtk.avc.encoder", true, "video/AVC", "video/mp4v-es"),
+            codec("c2.mtk.hevc.encoder", true, "video/hevc"),
+        )
+        assertEquals(listOf("c2.android.avc.encoder", "c2.mtk.avc.encoder"), MediaTekPhone.avcEncoderNames(list))
+        assertEquals(emptyList<String>(), MediaTekPhone.avcEncoderNames(emptyList()))
+        // The first AVC encoder is not a MediaTek one, the second is: the phone is MediaTek (the case of a list that puts Android's or a vendor's encoder first).
+        assertTrue(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list)))
+        assertFalse(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list.filter { "mtk" !in it.name })))
+        val phone = File("src/main/java/com/reau/app/settings/MediaTekPhone.kt").readText()
+        assertTrue("val current: Boolean by lazy {" in phone && "runCatching {" in phone && ".getOrDefault(false)" in phone)
+        assertTrue("socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())" in phone)
     }
 
     @Test
@@ -52,7 +74,9 @@ class MediaTekEncoderDefaultTest {
 
     @Test
     fun `on a new install the store reads the default of the phone, and says it is the default only on a MediaTek one`() {
-        val mtk = store(FakePrefs(), mediaTek = true).load()
+        val fresh = FakePrefs()
+        val mtk = store(fresh, mediaTek = true).load()
+        assertFalse("a load of a new install writes no mark of the rule: only its first save does", "video_encoder_default_0_4_1" in fresh.map || "video_encoder_chosen" in fresh.map)
         assertEquals(VideoEncoder.SOFTWARE, mtk.videoEncoder)
         assertTrue(mtk.videoEncoderMediaTekDefault)
         val other = store(FakePrefs(), mediaTek = false).load()
@@ -96,10 +120,31 @@ class MediaTekEncoderDefaultTest {
         assertFalse(store(other, false).load().videoEncoderMediaTekDefault)
         store(other, false).save(store(other, false).load().copy(videoEncoder = VideoEncoder.PHONE))
         assertEquals(VideoEncoder.PHONE, store(other, false).load().videoEncoder)
-        // MediaTek, the rider picks the software one that is already in force: nothing to choose, the default goes on being the default.
+        // MediaTek, the settings come back unchanged (the default still marked as the default): nothing was chosen, the default goes on being the default.
         val same = FakePrefs()
         store(same, true).save(store(same, true).load())
         assertEquals(false, same.map["video_encoder_chosen"])
+    }
+
+    @Test
+    fun `on a MediaTek phone, tapping Software when it is already in force by the default is a choice, and stays one on any phone`() {
+        // The screen takes the mark of the default away with the tap (videoEncoderMediaTekDefault = false): the same encoder, but now the rider's.
+        val prefs = FakePrefs()
+        val loaded = store(prefs, true).load()
+        assertEquals(VideoEncoder.SOFTWARE, loaded.videoEncoder)
+        assertTrue(loaded.videoEncoderMediaTekDefault)
+        store(prefs, true).save(loaded.copy(videoEncoder = VideoEncoder.SOFTWARE, videoEncoderMediaTekDefault = false))
+        assertEquals(true, prefs.map["video_encoder_chosen"])
+        val back = store(prefs, true).load()
+        assertEquals(VideoEncoder.SOFTWARE, back.videoEncoder)
+        assertFalse("no longer said to be the default", back.videoEncoderMediaTekDefault)
+        assertFalse(SettingsInUse.line(back), "(default: MediaTek)" in SettingsInUse.line(back))
+        // The same file on a phone that is not MediaTek (a restored backup): the choice is respected there.
+        assertEquals(VideoEncoder.SOFTWARE, store(prefs, false).load().videoEncoder)
+        // A save that only repeats the default (the mark still there) writes no choice, as before.
+        val untouched = FakePrefs()
+        store(untouched, true).save(store(untouched, true).load().copy(density = 190))
+        assertEquals(false, untouched.map["video_encoder_chosen"])
     }
 
     @Test

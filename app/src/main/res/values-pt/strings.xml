@@ -306,7 +306,7 @@
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>
     <string name="video_encoder_software">Software do Android</string>
-    <string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel, exceto nos celulares com processador MediaTek, onde é o codificador de software do Android. Esta opção escolhe entre os dois; o de software deve manter a taxa estável e costuma fazer quadros-chave menores, com mais uso do processador; se o celular não tiver um, fica o dele. Vale a partir da próxima vez que o vídeo abrir.</string>
+    <string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel, exceto nos celulares com processador MediaTek, onde é o codificador de software do Android. Esta opção escolhe entre os dois (se o celular não tiver o de software, fica o dele); nos nossos testes os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido. Vale a partir da próxima vez que o vídeo abrir.</string>
     <string name="action_view_logs">Ver o registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Ainda não há registros.</string>

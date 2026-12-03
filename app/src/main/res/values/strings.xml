@@ -320,7 +320,7 @@
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
-    <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash, except on phones with a MediaTek processor, where it is Android’s software encoder. This option chooses between them; the software encoder should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens.</string>
+    <string name="video_encoder_info">By default the phone’s own chip makes the video for the dash, except on phones with a MediaTek processor, where it is Android’s software encoder. This option chooses between the two (the phone’s own stays if it has no software encoder); in our tests they used about the same processor and made keyframes of similar size. It counts from the next time the video opens.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>
