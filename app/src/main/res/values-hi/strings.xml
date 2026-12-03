@@ -980,7 +980,7 @@
     <string name="warn_keepalive">आपके फ़ोन की कंपनी सफ़र के बीच में REau को बंद कर सकती है। कुछ सेटिंग्स, एक बार करने पर, इसकी संभावना घटा देती हैं। अगले सफ़र से पहले उन्हें देख लें।</string>
     <string name="keepalive_open_failed">फ़ोन की सेटिंग्स नहीं खुल सकीं। सेटिंग्स, फिर ऐप्स, फिर REau खोलें और वहीं से क़दम पूरे करें।</string>
     <!-- 0.4.1: o modo de bloqueio do REau e a tela de bloqueio, vindos da 0.3.100; o selo “reconectando” e os textos da opção, de 30/11/2026 (tradução sem revisão de falante nativo, 28/11/2026). -->
-    <string name="group_screen_keep">फ़ोन के साथ संगतता</string>
+    <string name="group_screen_keep">फ़ोन संगतता</string>
     <string name="group_experimental">प्रायोगिक</string>
     <string name="lock_mode_title">REau लॉक मोड</string>
     <string name="lock_mode_sub">कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन टूट जाता है। यह मोड फ़ोन को अनलॉक किए बिना स्क्रीन चालू रखता है। बैटरी ज़्यादा लग सकती है</string>
