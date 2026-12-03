@@ -115,25 +115,12 @@ data class REauSettings(
      */
     val resumeAfterKill: Boolean = true,
     /**
-     * REau leaves at least 2 ms between any two UDP packets to the dash, the video's RTP and the commands together ([com.reau.app.dash.SendPacer]; the owner's decision of
-     * 25/11/2026: the dash of some riders restarts a minute after the transmission starts, and the apps that stay up space their sends the same way). On by default; off, the packets
-     * leave back to back as before. Read when the session opens its sockets ([com.reau.app.service.LiveSides]), so a change counts from the next projection.
-     */
-    val pacePackets: Boolean = true,
-    /**
      * The experimental test of the video's encoder (the owner's decision of 26/11/2026): [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as
      * always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant bitrate and tends to make smaller keyframes (the test will show); the phone's own when it lists none.
      * The phone's own by default. Read when the video opens, so a change counts from the next stream, never live. A debug build's choice only (the owner's decision of
      * 28/11/2026): what a release uses is [videoEncoderInUse], the phone's own whatever is stored here.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
-    /**
-     * Only what changed goes to the dash (the owner's decision of 28/11/2026): the video is the one periodic send of a projection and keeps it alive; the projection and navigation flags
-     * (05 56, 06 05) are said once and again after each new link, the status (battery, volumes, call, weather, heading), the route card, the nav packet and the music and call cards
-     * when their content changes, the time when its minute does, and the bike's data is asked for once in the session. The dash holds the last value of each until it is replaced. On by default; off,
-     * everything goes on its old timers (4 Hz, 1 Hz, every 30 s, every 15 min). Read when the session opens its sockets ([com.reau.app.service.LiveSides]), so a change counts from the next projection.
-     */
-    val sendOnChange: Boolean = true,
     /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).

@@ -16,7 +16,7 @@ import org.junit.Test
 
 /**
  * Plan 35 S: [DashSocket] asks the one [SendPacer] before every packet it sends, the control channel's ([DashSocket.send], [DashSocket.sendBatch]) and the video's
- * ([DashSocket.sendRtp]) alike, so the 2 ms are between any two of them; and the rider's switch reaches it.
+ * ([DashSocket.sendRtp]) alike, so the 2 ms are between any two of them; always, in every build.
  */
 class DashSocketPacingTest {
     private var socket: DashSocket? = null
@@ -32,8 +32,8 @@ class DashSocketPacingTest {
         fakeDash?.close()
     }
 
-    private fun open(enabled: Boolean = true): DashSocket {
-        val pacer = SendPacer(enabled, nanoTime = { clock.get() }, waitUntil = { deadline ->
+    private fun open(): DashSocket {
+        val pacer = SendPacer(nanoTime = { clock.get() }, waitUntil = { deadline ->
             deadlines += deadline
             clock.set(maxOf(clock.get(), deadline))
         })
@@ -86,23 +86,9 @@ class DashSocketPacingTest {
     }
 
     @Test
-    fun `with the switch off nothing waits on either path`() {
-        val s = open(enabled = false)
-        repeat(3) {
-            s.send(command)
-            s.sendRtp(rtp)
-        }
-        s.sendBatch(listOf(command, command))
-        assertTrue(deadlines.isEmpty())
-    }
-
-    @Test
-    fun `the switch given to the socket is the pacer's, on unless it says off`() {
-        assertTrue(DashSocket(ctrlDest = loopback, rtpDest = loopback).also { socket = it }.pacer.enabled)
-        socket?.close()
-        assertFalse(DashSocket(ctrlDest = loopback, rtpDest = loopback, pacePackets = false).also { socket = it }.pacer.enabled)
-        socket?.close()
-        assertTrue(DashSocket(ctrlDest = loopback, rtpDest = loopback, pacePackets = true).also { socket = it }.pacer.enabled)
+    fun `a socket made with nothing given has the 2 ms pacer`() {
+        assertEquals(SendPacer.GAP_NS, 2_000_000L)
+        assertTrue(DashSocket(ctrlDest = loopback, rtpDest = loopback).also { socket = it }.pacer.windowText().startsWith("pace=on "))
     }
 
     /** A socket whose pacer and black box read the same test clock, so the black box's notes can be compared with the pacer's slots. */
@@ -170,7 +156,7 @@ class DashSocketPacingTest {
         var otherFinished = false
         var inTheWait = false
         lateinit var s: DashSocket
-        val pacer = SendPacer(true, nanoTime = { clock.get() }, waitUntil = { deadline ->
+        val pacer = SendPacer(nanoTime = { clock.get() }, waitUntil = { deadline ->
             clock.set(maxOf(clock.get(), deadline))
             // The other thread's own wait comes back here: it is not looked at again.
             if (!inTheWait) {
@@ -226,7 +212,7 @@ class DashSocketPacingTest {
         var inTheWait = false
         lateinit var s: DashSocket
         val flag = com.reau.app.dash.protocol.DashCommands.projectionFrame()
-        val pacer = SendPacer(true, nanoTime = { clock.get() }, waitUntil = { deadline ->
+        val pacer = SendPacer(nanoTime = { clock.get() }, waitUntil = { deadline ->
             clock.set(maxOf(clock.get(), deadline))
             // In the wait of the second command, another one is sent from another thread and leaves first (its own wait comes back here and is not looked at).
             if (!inTheWait) {
@@ -241,20 +227,19 @@ class DashSocketPacingTest {
     }
 
     @Test
-    fun `the setting reaches the socket each time the session opens its sockets, for both the network's and the local address's`() {
+    fun `the live sides open the sockets with the pacer, for both the network's and the local address's`() {
         val live = text("service/LiveSides.kt")
-        assertTrue(live, "val pace = { runCatching { SettingsStore.open(context).load().pacePackets }.getOrDefault(true) }" in live)
-        assertTrue(live, "dashSocket = { DashSocket(it, pacePackets = pace()) }," in live)
-        assertTrue(live, "localSocket = { DashSocket(null, localAddress = it, pacePackets = pace()) }," in live)
+        assertTrue(live, "dashSocket = { DashSocket(it) }," in live)
+        assertTrue(live, "localSocket = { DashSocket(null, localAddress = it) }," in live)
         assertTrue(live, "socketFactory = setup.dashSocket, localSocketFactory = setup.localSocket," in live)
     }
 
     @Test
-    fun `the session hands the pacer to the statistics, and the session's first line says if it is on`() {
+    fun `the session hands the pacer to the statistics, and the session's first line says it is on`() {
         assertTrue("stats.pacer = sock.pacer" in text("dash/DashSession.kt"))
         val socket = text("dash/DashSocket.kt")
         assertTrue(socket, "com.reau.app.data.RideDiagnostics.log(\"dash\", pacingLine())" in socket)
-        assertTrue(socket, "\"packet pacing on: at least" in socket && "\"packet pacing off:" in socket)
+        assertTrue(socket, "\"packet pacing on: at least" in socket && "packet pacing off" !in socket)
     }
 
     private companion object {

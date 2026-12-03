@@ -41,9 +41,9 @@ class DashSessionSendOnChangeJoinTest {
         }
     }
 
-    private fun streaming(on: Boolean): Pair<DashSession, FakeDashPeer> {
+    private fun streaming(): Pair<DashSession, FakeDashPeer> {
         val s = DashSession(
-            scope, sendOnChange = { on }, statsEveryMs = 3_600_000L,
+            scope, statsEveryMs = 3_600_000L,
             calendarNow = { java.util.GregorianCalendar(2026, java.util.Calendar.DECEMBER, 1, 10, 20, 30) }, // a real minute's turn would send the time again in the middle of a count
             timing = DashSession.Timing(reaffirmMs = 0L), // what changes, only: the reinforcement of every 2 s would add cards that these tests count
             socketFactory = { current!!.let { f -> DashSocket(null, ctrlDest = f.ctrlDest, rtpDest = f.rtpDest) } },
@@ -73,7 +73,7 @@ class DashSessionSendOnChangeJoinTest {
 
     @Test
     fun `on, the arrival time and the time left flickering by a minute send nothing new, a real change of the arrival sends one route card`() {
-        val (s, fake) = streaming(on = true)
+        val (s, fake) = streaming()
         guide(s, "06:59", 7 * 60L)
         await("the route card") { routeCards(fake) >= 1 }
         Thread.sleep(1_200)
@@ -92,21 +92,8 @@ class DashSessionSendOnChangeJoinTest {
     }
 
     @Test
-    fun `off, the same flicker goes on the old timer, a route card every second, as in 0_4_0`() {
-        val (s, fake) = streaming(on = false)
-        guide(s, "06:59", 7 * 60L)
-        await("the route card") { routeCards(fake) >= 1 }
-        val before = routeCards(fake)
-        repeat(6) { i ->
-            guide(s, if (i % 2 == 0) "07:00" else "06:59", 7 * 60L)
-            Thread.sleep(400)
-        }
-        assertTrue("every second: ${routeCards(fake) - before} in 2.4 s", routeCards(fake) - before >= 2)
-    }
-
-    @Test
     fun `on, a song with a name in another alphabet goes once as the 0_4_0 writes it for the dash, and the same song again says nothing`() {
-        val (s, fake) = streaming(on = true)
+        val (s, fake) = streaming()
         s.updateNowPlaying("चाँदनी चौक", "दिल्ली", "कोई", playing = true)
         await("the card") { fake.countOf(0x05, 0x0D) >= 1 }
         val text = fake.received.first { it.type == 0x05 && it.sub == 0x0D }.value

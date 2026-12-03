@@ -17,7 +17,7 @@ class SendPacerTest {
     private val clock = AtomicLong(0L)
     private val deadlines = ConcurrentLinkedQueue<Long>()
 
-    private fun pacer(enabled: Boolean = true) = SendPacer(enabled, nanoTime = { clock.get() }, waitUntil = { deadline ->
+    private fun pacer() = SendPacer(nanoTime = { clock.get() }, waitUntil = { deadline ->
         deadlines.add(deadline)
         clock.accumulateAndGet(deadline) { a, b -> maxOf(a, b) }
     })
@@ -89,16 +89,6 @@ class SendPacerTest {
         val video2 = p.reserve(clock.get())
         assertEquals(2 * ms, command)
         assertEquals(4 * ms, video2)
-    }
-
-    @Test
-    fun `with the switch off nothing waits and the line says off`() {
-        val p = pacer(enabled = false)
-        repeat(10) { assertEquals(0L, p.pace()) }
-        assertTrue(deadlines.isEmpty())
-        assertEquals(0L, clock.get())
-        assertEquals("pace=off", p.windowText())
-        assertFalse(p.enabled)
     }
 
     @Test

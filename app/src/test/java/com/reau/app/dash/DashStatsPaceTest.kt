@@ -8,7 +8,7 @@ import org.junit.Test
 /** Plan 35 S: the window's `dash-stats` line says whether the packets are paced, what the pacer waited and the longest wait of a packet; with no pacer it is the line it always was. */
 class DashStatsPaceTest {
     private val clock = AtomicLong(0L)
-    private fun pacer(enabled: Boolean = true) = SendPacer(enabled, nanoTime = { clock.get() }, waitUntil = { clock.set(it) })
+    private fun pacer() = SendPacer(nanoTime = { clock.get() }, waitUntil = { clock.set(it) })
 
     @Test
     fun `with no pacer the line has no pace part`() {
@@ -34,13 +34,5 @@ class DashStatsPaceTest {
         val second = stats.windowLine(5_000, 10_000)
         assertTrue(second, " pace=on waited=0.0ms max=0.0ms last-rx=" in second)
         assertTrue(second, second.endsWith(" pace-waited=2ms"))
-    }
-
-    @Test
-    fun `a pacer that is off says so and has no total`() {
-        val stats = DashStats().also { it.pacer = pacer(enabled = false) }
-        val line = stats.windowLine(5_000, 5_000)
-        assertTrue(line, " pace=off last-rx=" in line)
-        assertEquals(false, "pace-waited" in line)
     }
 }

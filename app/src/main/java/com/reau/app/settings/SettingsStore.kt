@@ -239,10 +239,8 @@ class SettingsStore(
             logKeepDays = prefs.getInt(KEY_LOG_KEEP_DAYS, defaults.logKeepDays),
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
-            pacePackets = prefs.getBoolean(KEY_PACE_PACKETS, defaults.pacePackets),
             // An unknown or missing name is the phone's own encoder.
             videoEncoder = enumOr(prefs.getString(KEY_VIDEO_ENCODER, null), defaults.videoEncoder),
-            sendOnChange = prefs.getBoolean(KEY_SEND_ON_CHANGE, defaults.sendOnChange),
             answerCalls = prefs.getBoolean(KEY_ANSWER_CALLS, defaults.answerCalls),
             phoneTouch = prefs.getBoolean(KEY_PHONE_TOUCH, defaults.phoneTouch),
             dashMusic = prefs.getBoolean(KEY_DASH_MUSIC, defaults.dashMusic),
@@ -314,6 +312,8 @@ class SettingsStore(
             remove(OLD_KEY_KEYFRAME_CAP)
             remove(OLD_KEY_LIGHTER_PROFILE_B)
             remove(OLD_KEY_ANALOG_STOPS_VIDEO)
+            remove(OLD_KEY_PACE_PACKETS)
+            remove(OLD_KEY_SEND_ON_CHANGE)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
@@ -358,9 +358,7 @@ class SettingsStore(
             putInt(KEY_LOG_KEEP_DAYS, s.logKeepDays)
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
-            putBoolean(KEY_PACE_PACKETS, s.pacePackets)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
-            putBoolean(KEY_SEND_ON_CHANGE, s.sendOnChange)
             putBoolean(KEY_ANSWER_CALLS, s.answerCalls)
             putBoolean(KEY_PHONE_TOUCH, s.phoneTouch)
             putBoolean(KEY_DASH_MUSIC, s.dashMusic)
@@ -488,14 +486,13 @@ class SettingsStore(
         private const val KEY_USE_LOCATION = "use_location"
         private const val KEY_LOG_KEEP_DAYS = "log_keep_days"
         private const val KEY_NO_DASH_STOP_MINUTES = "no_dash_stop_minutes"
-        /** "Espaçar os pacotes" (25/11/2026): 2 ms between any two packets to the dash; on unless the rider turned it off. */
-        private const val KEY_PACE_PACKETS = "pace_packets"
         /** The switches that became the app's fixed behaviour on 01/12/2026 (the keyframe's cap, the lighter profile B, the analog screen): what an older version stored is never read and is cleared at the next save. */
         private const val OLD_KEY_KEYFRAME_CAP = "keyframe_cap"
         private const val OLD_KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
         private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
-        /** "Mandar ao painel só o que mudou" (28/11/2026): the commands go on change, not on timers; on unless the rider turned it off. */
-        private const val KEY_SEND_ON_CHANGE = "send_on_change"
+        /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_PACE_PACKETS = "pace_packets"
+        private const val OLD_KEY_SEND_ON_CHANGE = "send_on_change"
         private const val KEY_ANSWER_CALLS = "answer_calls"
         private const val KEY_PHONE_TOUCH = "phone_touch"
         private const val KEY_DASH_MUSIC = "dash_music"

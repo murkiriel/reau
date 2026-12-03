@@ -49,7 +49,6 @@ class DashSessionExitNavigationTest {
     private val pauses = java.util.concurrent.CopyOnWriteArrayList<Boolean>()
 
     private fun streaming(
-        onChange: Boolean = false,
         reaffirmMs: Long = SendOnChange.REFRESH_MS,
         quietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
         beforeConnect: (DashSession) -> Unit = {},
@@ -58,7 +57,7 @@ class DashSessionExitNavigationTest {
         ImageGap.clock.forget()
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
-            scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) }, sendOnChange = { onChange },
+            scope, socketFactory = { DashSocket(null, ctrlDest = fakeDash!!.ctrlDest, rtpDest = fakeDash!!.rtpDest) },
             timing = DashSession.Timing(reaffirmMs = reaffirmMs, dashOwnOpenQuietMs = quietMs),
         ).also { session = it }
         s.onProjectionPaused = { pauses += it }
@@ -151,7 +150,7 @@ class DashSessionExitNavigationTest {
     @Test
     fun `with send-on-change, neither the change nor the reaffirmation says projecting or sends the card while it is stopped`() {
         // The reaffirmation of what did not change, every 30 s on the bike, every 400 ms here: three or more rounds of it pass while the projection is stopped.
-        val (s, fake) = streaming(onChange = true, reaffirmMs = 400)
+        val (s, fake) = streaming(reaffirmMs = 400)
         guide(s)
         await("the latch and the card, said and said again") { projecting(fake) >= 2 && navOn(fake) >= 2 }
         exit(s, fake)

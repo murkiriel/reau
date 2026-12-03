@@ -36,7 +36,7 @@ class DashSocketSeqOrderTest {
         val dash = DatagramSocket(InetSocketAddress(InetAddress.getLoopbackAddress(), 0)).also { fakeDash = it }
         dash.receiveBufferSize = RECEIVE_BUFFER
         val to = InetSocketAddress(InetAddress.getLoopbackAddress(), dash.localPort)
-        return DashSocket(ctrlDest = to, rtpDest = to, pacePackets = false).also { socket = it } to dash
+        return DashSocket(ctrlDest = to, rtpDest = to, pacer = SendPacer(gapNs = 0L)).also { socket = it } to dash
     }
 
     /** The seq byte of each K1G datagram [dash] hears until it is quiet for [quietMs], in the order they arrive. */

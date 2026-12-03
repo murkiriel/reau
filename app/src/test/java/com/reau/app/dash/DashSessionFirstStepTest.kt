@@ -43,7 +43,8 @@ class DashSessionFirstStepTest {
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
             scope, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) }, clockMs = { now.get() },
-            timing = DashSession.Timing(routeCardMs = routeCardMs),
+            // The reinforcement every lap (1 ms): the loops say what they have at each turn, and the 4 Hz flag below is the clock of the test.
+            timing = DashSession.Timing(routeCardMs = routeCardMs, reaffirmMs = 1L),
         ).also { session = it }
         s.connect("DashFake")
         await("the session to be ready") { s.state.value == DashState.READY || s.state.value == DashState.ERROR }

@@ -42,11 +42,9 @@ class DashSocket(
     // The phone's own address on the dash's network, for the one try REau makes when Android refuses to bind a socket to that network
     // ([LocalAddressRetry]): the control and video sockets are bound to it, not to the network (the receive socket stays on every address). Null (every other caller): the sockets are exactly what they were.
     private val localAddress: InetAddress? = null,
-    // The rider's switch "pace the packets" ([com.reau.app.settings.REauSettings.pacePackets]), read by the caller when it opens the sockets (25/11/2026): on, no two packets to the dash
-    // (RTP and commands together) leave less than 2 ms apart ([SendPacer]). Every caller that passes nothing gets it on, as the setting's default is.
-    pacePackets: Boolean = true,
-    // The pacer itself, given by a test with a clock and a wait of its own.
-    internal val pacer: SendPacer = SendPacer(pacePackets),
+    // The pacer ([SendPacer], 25/11/2026): no two packets to the dash (RTP and commands together) leave less than 2 ms apart, in every build and for every caller. A test gives one
+    // with a clock and a wait of its own.
+    internal val pacer: SendPacer = SendPacer(),
 ) : AutoCloseable {
     companion object {
         const val DASH_IP    = "192.168.1.1"
@@ -202,12 +200,8 @@ class DashSocket(
         return wired.size == packets.size
     }
 
-    /** What the session's first lines say about the pacing of the packets: whether it is on, and the gap. */
-    private fun pacingLine() = if (pacer.enabled) {
-        "packet pacing on: at least ${SendPacer.GAP_NS / NS_PER_MS} ms between any two packets (video and commands)"
-    } else {
-        "packet pacing off: packets leave back to back"
-    }
+    /** What the session's first lines say about the pacing of the packets: the gap. */
+    private fun pacingLine() = "packet pacing on: at least ${SendPacer.GAP_NS / NS_PER_MS} ms between any two packets (video and commands)"
 
     /** The packet on the wire, or null when it was not sent (the link is suppressed, or the send failed: counted and logged here). */
     @Suppress("TooGenericExceptionCaught") // a failed send is counted and logged; the link may be down

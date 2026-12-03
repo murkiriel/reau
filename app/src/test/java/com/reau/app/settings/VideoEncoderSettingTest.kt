@@ -49,9 +49,7 @@ class VideoEncoderSettingTest {
     fun `it does not touch the key of the other choices`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(prefs).save(software)
-        assertEquals(true, prefs.map["pace_packets"])
         assertEquals(true, prefs.map["resume_after_kill"])
-        assertTrue(SettingsStore(prefs).load().pacePackets)
     }
 
     @Test
@@ -117,9 +115,9 @@ class VideoEncoderSettingTest {
     }
 
     @Test
-    fun `the choice is on the settings screen, after the packets one, with no now chip because it counts from the next stream`() {
+    fun `the choice is on the settings screen, after the resume one, with no now chip because it counts from the next stream`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, screen.indexOf("{ PacePackets(s, change) },") in 0 until screen.indexOf("videoEncoderRow(s, change),"))
+        assertTrue(screen, screen.indexOf("{ ResumeAfterKill(s, change) },") in 0 until screen.indexOf("videoEncoderRow(s, change),"))
         assertFalse("the row enters the list only through the question of the build", "{ VideoEncoderChoice(s, change) }" in screen)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun VideoEncoderChoice(")
         assertTrue(row, "VideoEncoder.entries.map { stringResource(names.getValue(it)) to \"video_encoder_\${it.name}\" }," in row)

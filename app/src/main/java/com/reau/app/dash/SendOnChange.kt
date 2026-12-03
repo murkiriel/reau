@@ -3,7 +3,7 @@ package com.reau.app.dash
 import com.reau.app.util.MonotonicClock
 
 /**
- * "Send to the dash only what changed" ([com.reau.app.settings.REauSettings.sendOnChange]), as measured on the dash: every command is a value the dash
+ * "Send to the dash only what changed", as measured on the dash: every command is a value the dash
  * HOLDS until it is replaced (or, for a visibility latch, until the latch goes off). So a command is sent the first time of a session, again when its
  * content changes, and again after anything that makes the dash forget (a new link, the dash's own exit from the navigation), and not once a second.
  *
@@ -39,10 +39,9 @@ import com.reau.app.util.MonotonicClock
  * itself, or only the part of it that matters, as the time's hour and minute without the seconds, or a call's state and name without the random
  * IV of its encryption). Two threads may ask at once (the loops, the joystick's answers, a volume step), so every step is under one lock.
  *
- * Off ([enabled] false), [offer] always says yes and nothing is kept: the session sends exactly what it sent before this existed.
+ * Always on, in every build (the owner validated it on the bike on 02/12/2026; it was a switch before).
  */
 internal class SendOnChange(
-    enabled: Boolean = false,
     /** How long a SHOWN field is held as sent before it goes again unchanged ([shown]); 0 or less: never (only a change, or what makes the dash forget, sends it again). */
     private val refreshMs: Long = REFRESH_MS,
     private val nowMs: () -> Long = MonotonicClock::nowMs,
@@ -55,25 +54,17 @@ internal class SendOnChange(
     private val lock = Any()
     private val last = HashMap<String, Held>()
 
-    /** Whether commands are held back when nothing changed; set at the start of each session ([begin]). */
-    @Volatile var enabled: Boolean = enabled
-        private set
-
-    /** A new session (or a new link of the same one): the dash has nothing, so every command is the first again; [on] is the rider's switch as it is now. */
-    fun begin(on: Boolean) = synchronized(lock) {
-        enabled = on
-        last.clear()
-    }
+    /** A new session (or a new link of the same one): the dash has nothing, so every command is the first again. */
+    fun begin() = synchronized(lock) { last.clear() }
 
     /** Everything is to be sent again at the next ask (the dash was told something here that the commands do not know, or has just started to show). */
     fun reset() = synchronized(lock) { last.clear() }
 
     /**
      * Whether [key] with [content] is to be sent now: never sent in this session, its content changed since the last one that went, or that one went long enough
-     * ago ([refreshMs], 1.5 s, for a shown field; [controlRefreshMs] for any other). Always, when off.
+     * ago ([refreshMs], 1.5 s, for a shown field; [controlRefreshMs] for any other).
      */
     fun offer(key: String, content: ByteArray): Boolean = synchronized(lock) {
-        if (!enabled) return true
         val before = last[key] ?: return true
         !before.content.contentEquals(content) || due(key, before)
     }
@@ -84,9 +75,9 @@ internal class SendOnChange(
         return every > 0L && nowMs() - held.atMs >= every
     }
 
-    /** [content] of [key] reached the wire: the dash has it now (and its count for the reinforcement starts now). Nothing is kept when off. */
+    /** [content] of [key] reached the wire: the dash has it now (and its count for the reinforcement starts now). */
     fun sent(key: String, content: ByteArray) = synchronized(lock) {
-        if (enabled) last[key] = Held(content.copyOf(), nowMs())
+        last[key] = Held(content.copyOf(), nowMs())
     }
 
     /** [key] is to be sent at the next ask whatever it says (the dash lost it, or the thing it carries ended). */

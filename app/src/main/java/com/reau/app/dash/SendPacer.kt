@@ -20,12 +20,11 @@ import java.util.concurrent.locks.LockSupport
  * descheduled for longer than its slot between the wait and the send: the gap to the previous packet is then still kept, the one to the next
  * may be shorter by what the thread was late; no lock could fix that without holding it across a socket send.
  *
- * The clock and the wait are given ([nanoTime], [waitUntil]) so the tests need no real time. With [enabled] false nothing waits (and nothing is
- * counted but the packets). What it waited is counted for the `dash-stats` line ([windowText]): the total waited and the longest wait of one packet
+ * The clock and the wait are given ([nanoTime], [waitUntil]) so the tests need no real time; a test that wants no waiting gives a [gapNs] of 0. It is always on, in every build
+ * (the owner validated it on the bike on 02/12/2026; it was a switch before). What it waited is counted for the `dash-stats` line ([windowText]): the total waited and the longest wait of one packet
  * in the window.
  */
 class SendPacer(
-    val enabled: Boolean = true,
     private val gapNs: Long = GAP_NS,
     private val nanoTime: () -> Long = System::nanoTime,
     private val waitUntil: (deadlineNs: Long) -> Unit = { parkUntil(it) },
@@ -37,7 +36,6 @@ class SendPacer(
 
     /** Before one send: waits what is missing for [gapNs] to have passed since the previous packet's slot; returns the ns it waited (0: it did not). */
     fun pace(): Long {
-        if (!enabled) return 0L
         val now = nanoTime()
         val wait = reserve(now) - now
         if (wait > 0L) {
@@ -62,7 +60,7 @@ class SendPacer(
     fun windowText(): String {
         val waited = windowWaitedNs.getAndSet(0L)
         val max = windowMaxNs.getAndSet(0L)
-        return if (enabled) String.format(Locale.US, "pace=on waited=%.1fms max=%.1fms", waited / NS_PER_MS, max / NS_PER_MS) else "pace=off"
+        return String.format(Locale.US, "pace=on waited=%.1fms max=%.1fms", waited / NS_PER_MS, max / NS_PER_MS)
     }
 
     /** The total waited since the pacer was made, in ms, for the totals half of the line. */

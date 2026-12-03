@@ -170,11 +170,9 @@ internal class LiveSides(
                 // Gemini (behind its switch): the voice from the headset or the phone.
                 val voice: (() -> VoiceSource)? = { PhoneVoice(context) { RideDiagnostics.log("aa", it) } }
                     .takeIf { settings.gemini }
-                // The switch "Espaçar os pacotes" read each time the session opens its sockets (25/11/2026), not once for the projection: the retries of a ride follow it.
-                val pace = { runCatching { SettingsStore.open(context).load().pacePackets }.getOrDefault(true) }
                 return Setup(
-                    dashSocket = { DashSocket(it, pacePackets = pace()) },
-                    localSocket = { DashSocket(null, localAddress = it, pacePackets = pace()) },
+                    dashSocket = { DashSocket(it) },
+                    localSocket = { DashSocket(null, localAddress = it) },
                     aaConfig = settings.aaConfig,
                     aaOptions = AaReceiver.Options(
                         // Android Auto 17.3 or older: it dials in, asked by a broadcast. With a newer one the receiver dials the
@@ -342,8 +340,6 @@ internal class LiveSides(
         readings = setup.readings,
         // The speed the navigation gives, beside the changes of the dash's 09 08 in the ride log.
         speedProvider = { navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()) },
-        // The switch "Mandar ao painel só o que mudou", read each time the session opens its sockets (the retries of a ride follow it).
-        sendOnChange = { runCatching { SettingsStore.open(appContext).load().sendOnChange }.getOrDefault(true) },
         // The phone's network to the dash still known to Android (a lost one has no capabilities): what tells a silent dash from a gone one (SilentDash).
         networkUp = { network ->
             network != null && runCatching {

@@ -227,7 +227,7 @@ class DashSessionAnalogRingTest {
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
             scope, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) },
-            timing = DashSession.Timing(routeCardMs = loopMs),
+            timing = DashSession.Timing(routeCardMs = loopMs, reaffirmMs = 1L), // the flag goes at every lap (4 Hz): it is the test's clock
         ).also { session = it }
         s.maneuverCircleEnabled = on
         s.connect("DashFake")

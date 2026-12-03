@@ -82,12 +82,6 @@ class DashSession(
     private val networkFacts: (android.net.Network?) -> LocalAddressRetry.Facts = { LocalAddressRetry.NONE },
     /** The sockets bound to the phone's own address on the dash's network, for that one try; a test passes one that points at its fake dash. */
     private val localSocketFactory: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
-    /**
-     * The rider's switch "send only what changed" ([com.reau.app.settings.REauSettings.sendOnChange]), read each time the session opens its sockets, so a retry of a
-     * ride follows it. Off (the default here, what every test gets): everything goes on its timers as it always did. On: only the video is periodic, and the
-     * status as the keep-alive ([SendOnChange]).
-     */
-    private val sendOnChange: () -> Boolean = { false },
     /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
     private val clockMs: () -> Long = MonotonicClock::nowMs,
     /** The wall clock the dash is told the time from ([sendClock]); a test passes a fixed one, so a turn of the minute never falls in the middle of it. */
@@ -116,7 +110,7 @@ class DashSession(
         val dashOwnOpenQuietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
     )
 
-    /** What the dash was told in this session and has not forgotten: the commands go only when it changes ([SendOnChange]); everything with the switch off. */
+    /** What the dash was told in this session and has not forgotten: the commands go only when it changes, and again every 2 s as the reinforcement of a shown field ([SendOnChange]). */
     internal val change = SendOnChange(refreshMs = timing.reaffirmMs)
 
     /** What this session and the dash exchanged. */
@@ -929,7 +923,7 @@ class DashSession(
 
     /**
      * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has
-     * or, as the keep-alive and the reinforcement of a shown field, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.REFRESH_MS]; always, with the switch off). True when a send was made.
+     * or, as the keep-alive and the reinforcement of a shown field, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.REFRESH_MS]). True when a send was made.
      */
     private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?): Boolean {
         val packet = DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())
@@ -1143,7 +1137,7 @@ class DashSession(
         runCatching { routeHold.sendUnlessHeld { sendLiveCard(sock) } }
     }
 
-    /** The live route card, sent when it differs from the one the dash has (06 05 = 0x55, the "navigating" latch, rides in it); always, with the switch off. */
+    /** The live route card, sent when it differs from the one the dash has (06 05 = 0x55, the "navigating" latch, rides in it). */
     private fun sendLiveCard(sock: DashSocket) {
         if (firstStep.waiting(clockMs())) return // the first step of the route has 300 ms to come ([FirstStepWait])
         val card = liveRouteCard(projectionOn = true)
@@ -1443,8 +1437,8 @@ class DashSession(
                 channelTeller = ChannelCrowd.Teller()
                 launchStatsLine()
                 // A new link: the dash has been told nothing yet, so every command is the first again.
-                change.begin(runCatching(sendOnChange).getOrDefault(false))
-                com.reau.app.data.RideDiagnostics.log("dash", "send-on-change ${if (change.enabled) "on" else "off"}")
+                change.begin()
+                com.reau.app.data.RideDiagnostics.log("dash", "send-on-change on")
                 auth = DashAuth(ssid)
                 rxFailures.ok()
                 authConfirmed = false
@@ -1680,7 +1674,7 @@ class DashSession(
      * The burst, and right after it the status as it is now. The burst's last packet is a status too, with the phone's battery and signal but with "no weather"
      * (06 08 = 0xFF) and without what only the status loop knows, and it does not go through [change]: the loop's status, sent a moment before, was held as said
      * while the dash had just lost its weather (ride of 30/11/2026: no weather on the dash for about 3 s after every connection, until the streaming said
-     * everything again). So the status is forgotten and said again here, whatever the switch.
+     * everything again). So the status is forgotten and said again here.
      */
     private suspend fun sendInitialBurst(sock: DashSocket) {
         for (pkt in DashCommands.initialBurst(HOSTNAME, status = phoneStatusProvider())) {
@@ -1965,18 +1959,13 @@ class DashSession(
     }
 
     /**
-     * Keeps the dash clock correct: it only shows what the phone feeds it. Every 30 s as it always was; with the switch "send only what changed" on, when the hour or the
-     * minute it shows changes (and at the first turn of the session) and, as every shown field, again every 2 s ([SendOnChange.REFRESH_MS]): the dash has no clock of its own and clears
-     * a field it does not receive for about 10 s.
+     * Keeps the dash clock correct: it only shows what the phone feeds it. Sent when the hour or the minute it shows changes (and at the first turn of the session) and, as
+     * every shown field, again every 2 s ([SendOnChange.REFRESH_MS]): the dash has no clock of its own and clears a field it does not receive for about 10 s.
      */
-    private fun sendClock(sock: DashSocket, tick: Int) {
-        if (change.enabled) {
-            val now = calendarNow()
-            change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {
-                runCatching { sock.send(DashCommands.timeSync(now)) }.getOrDefault(false)
-            }
-        } else if (tick % 30 == 0) {
-            runCatching { sock.send(DashCommands.timeSync()) }
+    private fun sendClock(sock: DashSocket) {
+        val now = calendarNow()
+        change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {
+            runCatching { sock.send(DashCommands.timeSync(now)) }.getOrDefault(false)
         }
     }
 
@@ -1988,17 +1977,12 @@ class DashSession(
             while (isActive) {
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()
-                // The status packet: every second as it always was, or (switch "send only what changed") when it differs from the one the dash has and as the
-                // keep-alive, on every second lap (about 2 s; the limit is 1.5 s so that a lap moved by the keyframe wait does not push it to the third).
+                // The status packet: when it differs from the one the dash has and as the keep-alive, on every second lap (about 2 s; the limit is 1.5 s so that a lap moved by the keyframe wait does not push it to the third).
                 if (runCatching { sendStatus(sock, status) }.getOrDefault(true)) stats.heartbeat() // counts the status packets sent
                 // The second 1 Hz status packet the dash accepts is the weather's: the heartbeat above already carries both
                 // fields (06 08, 06 10), so it is not sent.
-                sendClock(sock, n)
-                // The bike's data, asked for again every 15 minutes while connected (the first time is the initial burst); with the switch on, only the burst's ask.
-                if (!change.enabled && dataRefreshDue(n, _state.value)) {
-                    runCatching { sock.send(DashCommands.versionQuery()) }
-                    com.reau.app.data.RideDiagnostics.log("dash", "bike data asked again (0A 02, ${n / DATA_REFRESH_TICKS} of every 15 min)")
-                }
+                sendClock(sock)
+                // The bike's data is asked for once, in the initial burst.
                 sampleLink(n)
                 runCatching { logChannel(n) } // only a log line: it never stops the heartbeat
                 n++
@@ -2197,9 +2181,9 @@ class DashSession(
         projHbJob = scope.launch(Dispatchers.IO) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
-                // The projection flag (05 56 = 0x55): 4 Hz as it was, or (switch "send only what changed") when it changes, after each new link and every 2 s as every shown field.
+                // The projection flag (05 56 = 0x55): when it changes, after each new link and every 2 s as every shown field.
                 val flag = DashCommands.projectionFrame()
-                // Not while the projection is stopped by the rider's exit: neither the 4 Hz flag nor the reinforcement of every 2 s may say "projecting" then.
+                // Not while the projection is stopped by the rider's exit: neither the flag nor the reinforcement of every 2 s may say "projecting" then.
                 routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }
                 delay((PROJ_HB_MS - slid).coerceAtLeast(1L))
             }
@@ -2590,16 +2574,6 @@ class DashSession(
         private const val MS_PER_SECOND = 1_000L
         /** A watchdog's failure and the [fail] that follows it are one event: the packet trail is written once for both. */
         private const val TRAIL_ONCE_MS = 2_000L
-        /** The bike's data is asked for again every 15 minutes while connected: 900 ticks of the 1 Hz heartbeat. */
-        const val DATA_REFRESH_TICKS = 900
-
-        /**
-         * Whether heartbeat tick [tick] (counted from the start of the session; tick 0 is the burst's own ask) is one for the
-         * bike's data, and the dash is connected and past the authentication.
-         */
-        internal fun dataRefreshDue(tick: Int, state: DashState): Boolean =
-            tick > 0 && tick % DATA_REFRESH_TICKS == 0 && (state == DashState.READY || state == DashState.STREAMING)
-
         // How long a disconnect on the main thread waits for the goodbye to leave: a handful of UDP sends.
         private const val GOODBYE_WAIT_MS = 400L
         // How long STREAMING can go without the dash EVER confirming it decoded a frame before

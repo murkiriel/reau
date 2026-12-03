@@ -16,7 +16,7 @@ class SendOnChangeTest {
     private var nowMs = 1_000_000L
 
     private fun on(refreshMs: Long = SendOnChange.REFRESH_MS, controlRefreshMs: Long = SendOnChange.CONTROL_REFRESH_MS) =
-        SendOnChange(enabled = true, refreshMs = refreshMs, nowMs = { nowMs }, controlRefreshMs = controlRefreshMs)
+        SendOnChange(refreshMs = refreshMs, nowMs = { nowMs }, controlRefreshMs = controlRefreshMs)
 
     private fun bytes(vararg b: Int) = ByteArray(b.size) { b[it].toByte() }
 
@@ -74,18 +74,17 @@ class SendOnChangeTest {
         val c = on()
         c.sent("0556", bytes(0x55))
         c.sent("status", bytes(1))
-        c.begin(on = true)
+        c.begin()
         assertTrue(c.offer("0556", bytes(0x55)))
         assertTrue(c.offer("status", bytes(1)))
         assertFalse(c.holds("0556"))
     }
 
     @Test
-    fun `reset says everything again without touching the switch`() {
+    fun `reset says everything again`() {
         val c = on()
         c.sent("nav", bytes(1))
         c.reset()
-        assertTrue(c.enabled)
         assertTrue(c.offer("nav", bytes(1)))
     }
 
@@ -97,29 +96,6 @@ class SendOnChangeTest {
         c.forget("card")
         assertTrue(c.offer("card", bytes(1)))
         assertFalse(c.offer("nav", bytes(2)))
-    }
-
-    @Test
-    fun `a session begins with the rider's switch as it is then, on or off`() {
-        val c = SendOnChange()
-        assertFalse("off by default: what every test and the old behaviour get", c.enabled)
-        c.begin(on = true)
-        assertTrue(c.enabled)
-        c.begin(on = false)
-        assertFalse(c.enabled)
-    }
-
-    @Test
-    fun `off, everything goes every time and nothing is kept`() {
-        val c = SendOnChange(enabled = false)
-        repeat(3) {
-            assertTrue(c.offer("status", bytes(1)))
-            c.sent("status", bytes(1))
-        }
-        assertFalse("nothing held", c.holds("status"))
-        var sent = 0
-        repeat(5) { assertTrue(c.attempt("0556", bytes(0x55)) { sent++; true }) }
-        assertEquals(5, sent)
     }
 
     @Test
@@ -349,10 +325,5 @@ class SendOnChangeTest {
         nowMs += 1_500
         assertTrue(c.attempt(SendOnChange.STATUS, bytes(1)) { false })
         assertTrue("the failed one did not restart the count", c.offer(SendOnChange.STATUS, bytes(1)))
-    }
-
-    @Test
-    fun `off there is nothing to keep alive, everything goes anyway`() {
-        assertTrue(SendOnChange(enabled = false).offer(SendOnChange.STATUS, bytes(1)))
     }
 }

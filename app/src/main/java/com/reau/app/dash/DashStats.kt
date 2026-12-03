@@ -135,7 +135,7 @@ class DashStats(
             (paced?.let { "${it.windowText()} " } ?: "") +
             "last-rx=$lastRx | total tx=${total.tx.values.sum()} rx=${total.rx.values.sum()} acks=${total.acks} " +
             "buttons=${total.buttons} telemetry=${total.telemetry} tx-fail=${total.txFailed}" +
-            (paced?.takeIf { it.enabled }?.let { " pace-waited=${it.totalWaitedMs()}ms" } ?: "")
+            (paced?.let { " pace-waited=${it.totalWaitedMs()}ms" } ?: "")
     }
 
     fun totals(): Totals = synchronized(lock) {

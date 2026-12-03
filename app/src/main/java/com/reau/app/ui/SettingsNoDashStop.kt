@@ -33,22 +33,6 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
     }
 }
 
-/** Only what changed goes to the dash, not everything on timers; on by default, read when the session opens its sockets, so it counts from the next projection (no "now" chip). */
-@Composable
-internal fun SendOnChangeSwitch(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingSwitch(R.string.send_on_change_title, R.string.send_on_change_sub, R.string.send_on_change, s.sendOnChange, "send_on_change") {
-        change(s.copy(sendOnChange = it))
-    }
-}
-
-/** 2 ms between any two packets to the dash (video and commands); on by default, read when the sockets open, so it counts from the next projection (no "now" chip). */
-@Composable
-internal fun PacePackets(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingSwitch(R.string.pace_packets_title, R.string.pace_packets_sub, R.string.pace_packets, s.pacePackets, "pace_packets") {
-        change(s.copy(pacePackets = it))
-    }
-}
-
 /**
  * The experimental test of the video's encoder (26/11/2026): the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`,
  * `video_encoder_SOFTWARE`). Read when the video opens, so it counts from the next stream (no "now" chip). The row of a debug build only ([videoEncoderRow]).
