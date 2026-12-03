@@ -319,6 +319,9 @@
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
     <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
+    <string name="light_video_title">Lighter video: 200/100 kbps (experimental)</string>
+    <string name="light_video_sub">Asks the encoder for 200 kbps in profile A and 100 in B</string>
+    <string name="light_video">The video encoder is asked for 200 kbps in profile A and 100 kbps in profile B, in place of 400 and 200, even where the pace would need more; the picture may blur. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>

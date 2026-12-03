@@ -7,6 +7,7 @@ import com.reau.app.dash.DashConfig
 import com.reau.app.dash.video.DashEncoder
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.dash.video.KeyframeCap
+import com.reau.app.dash.video.LightVideo
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.CodecErrors
 import com.reau.app.util.StageStats
@@ -120,25 +121,32 @@ internal class VideoLoop(
          * is, and what the plain `Settings()` hands the loop is that null.
          */
         val profileBBps: Int? = null,
+        /** The debug build's test "Lighter video: 200/100 kbps" ([LightVideo]): the bitrates are 200 and 100 kbps and win over the floor ([withRider]); never set in a release. */
+        val lightVideo: Boolean = false,
     ) {
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
          * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same. The encoder is the one in force
          * ([REauSettings.videoEncoderInUse]: the rider's choice where the app offers it, else the phone's own); this file asks nothing of the kind of build itself.
          */
-        fun withRider(rider: REauSettings): Settings = copy(
-            ceilingFps = rider.fpsCeiling,
-            clockSlowPercent = rider.clockSlowPercent,
-            bitrateBps = rider.streamBitrateBps,
-            bitrateMode = rider.bitrateMode,
-            videoEncoder = rider.videoEncoderInUse(),
-            keyframeSec = rider.keyframeSec,
-            lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
-            frame = rider.frameSize,
-            // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
-            keyframeCap = true,
-            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,
-        )
+        fun withRider(rider: REauSettings): Settings {
+            val light = rider.lightVideoInUse()
+            return copy(
+                ceilingFps = rider.fpsCeiling,
+                clockSlowPercent = rider.clockSlowPercent,
+                bitrateBps = if (light) LightVideo.FULL_BPS else rider.streamBitrateBps,
+                bitrateMode = rider.bitrateMode,
+                videoEncoder = rider.videoEncoderInUse(),
+                keyframeSec = rider.keyframeSec,
+                lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
+                frame = rider.frameSize,
+                // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
+                keyframeCap = true,
+                profileBBps = if (light) LightVideo.REDUCED_BPS else DashConfig.PROFILE_REDUCED_LIGHT_BPS,
+                // The debug build's test of the owner's (02/12/2026): the asked rate is 200 and 100 kbps, with the floor of bits a frame beaten; the rider's setting says it, never a release.
+                lightVideo = light,
+            )
+        }
 
         /**
          * These settings at the dash's own 526x300 frame, for when no encoder of the phone takes the picture that was chosen: the same pace and the same
@@ -185,7 +193,7 @@ internal class VideoLoop(
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,
+            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, lightVideo = settings.lightVideo,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
@@ -221,7 +229,7 @@ internal class VideoLoop(
                 "${videoChoiceText(settings.ceilingFps, settings.bitrateBps, settings.frame)}, keyframe ${g.keyframeSec}s fixed" +
                 " (encoder asked ${DashEncoder.iFrameIntervalText(g.encoderKeyframeSec, g.encoderFps)}, pace up to ${g.gopFps} fps)" +
                 ", ${g.activeBitrateBps / 1000} kbps (${settings.bitrateBps / 1000} chosen) ${settings.bitrateMode ?: "default"}, " +
-                "clock ${settings.clockSlowPercent}% slow",
+                "clock ${settings.clockSlowPercent}% slow${LightVideo.suffix(settings.lightVideo)}",
         )
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
@@ -468,6 +476,7 @@ internal class VideoLoop(
         // The rider's experimental choice of the encoder (26/11/2026), taken when the stream starts; a rebuilt encoder keeps it,
         // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
         created.preference = settings.videoEncoder
+        created.lightVideo = settings.lightVideo
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")
         return null

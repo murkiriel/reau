@@ -53,6 +53,11 @@ internal class StreamGovernor(
      * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
      */
     private val profileBBitrateBps: Int? = null,
+    /**
+     * The debug build's "Lighter video: 200/100 kbps" test ([com.reau.app.dash.video.LightVideo]): the ceiling given is A's bitrate as it is, with no raising to the floor of bits a frame
+     * ([DashLogic.effectiveActiveBitrate]), since the test is the owner's and has to win over it. False (always in a release, and in every test that does not give it): the floor holds.
+     */
+    private val lightVideo: Boolean = false,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -213,7 +218,7 @@ internal class StreamGovernor(
     /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the exact half of A's pace, A's bitrate or its own lighter one). */
     val profilesText: String
         get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
-            if (profileBBitrateBps != null) " (lighter B)" else ""
+            (if (profileBBitrateBps != null) " (lighter B)" else "") + com.reau.app.dash.video.LightVideo.suffix(lightVideo)
 
     /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
     private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps
@@ -269,7 +274,7 @@ internal class StreamGovernor(
     val encoderKeyframeSec: Int get() = DashLogic.encoderKeyframeSec(keyframeSec, gopFps, encoderFps)
 
     /** The bitrate the encoder is built for and the stream runs at: the ceiling, raised as needed so the pace keeps its bits per frame ([DashLogic.effectiveActiveBitrate]). */
-    val activeBitrateBps: Int get() = DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
+    val activeBitrateBps: Int get() = if (lightVideo) bitrateCeilingBps else DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
 
     /**
      * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is half of it ([profileBFps]), allowed down to [NAV_MIN_FPS] (2, REau's idle

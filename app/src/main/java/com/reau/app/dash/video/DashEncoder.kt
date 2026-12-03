@@ -203,6 +203,12 @@ class DashEncoder(
      */
     var preference: VideoEncoder = VideoEncoder.PHONE
 
+    /**
+     * The debug build's "Lighter video: 200/100 kbps" test ([LightVideo]): the `encoder:` line says it and, once the codec has started, the rate is asked of it again by
+     * `setParameters` (the MediaTek encoder raises the rate it is configured with to its own floor and respects the live one). Set before [prepare]; false in a release.
+     */
+    var lightVideo = false
+
     /** Set on a failed [prepare] — the caller logs this to RideDiagnostics (the on-disk ride log
      * pulled after the fact) since a live logcat isn't available once a rider is out on the road. */
     var lastPrepareError: String? = null
@@ -256,7 +262,7 @@ class DashEncoder(
             val rate = rateMode(wanted) { mode -> modeOffered(name, mode) }
             val detail = "size=${frame.width}x${frame.height} fpsHint=$fpsHint bitrateBps=$bitrateBps profile=baseline " +
                 "iFrameIntervalSec=${iFrameIntervalText(iFrameIntervalSec, fpsHint)} repeatAfterUs=$REPEAT_AFTER_US bitrateMode=${rate.label}" +
-                if (keyframeCap.enabled) " asked=${ask.bitrateBps} ${keyframeCap.text()}" else ""
+                (if (keyframeCap.enabled) " asked=${ask.bitrateBps} ${keyframeCap.text()}" else "") + LightVideo.suffix(lightVideo)
             val started = startNamed(name, rate, detail) { n, spec, d ->
                 // Set before each try, before the codec starts (the line that tells what it accepted comes from its output thread): the last rung of the ladder sends no
                 // mode at all, and the line must say so, not "CBR -> CBR" (review of 26/11/2026, D4).
@@ -327,11 +333,26 @@ class DashEncoder(
             }.also { it.start() }
             // After the output is being drained, so the line never delays it: the debug build's line of the codec's vendor keys, none in a release.
             EncoderKeys.report(c, reportCodecs = reportCodecs)
+            if (lightVideo) askRateAgain(c, format)
             c
         }.onFailure {
             runCatching { c.release() }
             inputSurface?.release(); inputSurface = null
         }.getOrThrow()
+    }
+
+    /**
+     * With the light video test on, asks the started codec for the rate it was configured with, live ([MediaCodec.PARAMETER_KEY_VIDEO_BITRATE]):
+     * the one a codec that raised it at `configure` respects.
+     */
+    private fun askRateAgain(c: MediaCodec, format: MediaFormat) {
+        val bps = runCatching { format.getInteger(MediaFormat.KEY_BIT_RATE) }.getOrNull() ?: return
+        runCatching { c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, bps) }) }
+            .onSuccess { com.reau.app.data.RideDiagnostics.log("stream", LightVideo.reaskLine(bps)) }
+            .onFailure {
+                val why = "${it.javaClass.simpleName}: ${it.message}"
+                com.reau.app.data.RideDiagnostics.warn("stream", "encoder rate asked again after start failed: $why")
+            }
     }
 
     /** Whether the encoder [name] offers the bitrate [mode]; null when that cannot be read (no name, no capabilities). */

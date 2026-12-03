@@ -52,8 +52,23 @@ internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit)
 }
 
 /**
+ * The debug build's test "Lighter video: 200/100 kbps" ([com.reau.app.dash.video.LightVideo]): a switch, off from the factory, red as the other experimental rows. Read when the video
+ * opens, so it counts from the next stream (no "now" chip).
+ */
+@Composable
+internal fun LightVideoSwitch(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(R.string.light_video_title, R.string.light_video_sub, R.string.light_video, s.lightVideo, "light_video") {
+        change(s.copy(lightVideo = it))
+    }
+}
+
+/**
  * The row of the encoder's choice for the settings' list, or none: it is shown only in a debug build ([debugBuild]; the owner's decision of 28/11/2026), in red and saying
  * "experimental" as its title does. A release has no row, and the encoder in force there is the phone's own ([REauSettings.videoEncoderInUse]).
  */
 internal fun videoEncoderRow(s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): (@Composable () -> Unit)? =
     if (debugBuild) ({ VideoEncoderChoice(s, change) }) else null
+
+/** The row of the light video test for the settings' list, or none: a debug build's only ([debugBuild]), like [videoEncoderRow]; a release has no row and takes no stored value ([REauSettings.lightVideoInUse]). */
+internal fun lightVideoRow(s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): (@Composable () -> Unit)? =
+    if (debugBuild) ({ LightVideoSwitch(s, change) }) else null

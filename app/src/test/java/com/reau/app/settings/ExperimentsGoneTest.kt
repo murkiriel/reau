@@ -97,7 +97,7 @@ class ExperimentsGoneTest {
         assertTrue("4 s of silence end the session", session.contains("rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)"))
         assertTrue("a refused bind goes straight to the holder of the network", session.contains("socketFactory(network)"))
         val loop = text("stream/VideoLoop.kt")
-        assertTrue(loop.contains("bitrateBps = rider.streamBitrateBps,"))
+        assertTrue(loop.contains("bitrateBps = if (light) LightVideo.FULL_BPS else rider.streamBitrateBps,"))
         assertTrue(loop.contains("created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)"))
         assertTrue("the packets go as they are made", text("stream/RtpOutput.kt").contains("packetsMade++\n        sendRtp(packet)"))
         assertTrue("the focus comes back after 100 ms", text("aa/AapTransport.kt").contains("val gapMs = FocusGap.DEFAULT_MS"))

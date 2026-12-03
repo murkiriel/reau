@@ -135,7 +135,7 @@ class LighterProfileBTest {
         assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings()).profileBBps)
         assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings(streamBitrateBps = 300_000, fpsCeiling = 4)).profileBBps)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
-        assertTrue("fixed, with no switch", "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS," in loop)
+        assertTrue("fixed, with no switch", "profileBBps = if (light) LightVideo.REDUCED_BPS else DashConfig.PROFILE_REDUCED_LIGHT_BPS," in loop)
         assertTrue("the governor gets it", "profileBBitrateBps = settings.profileBBps" in loop)
     }
 }
