@@ -118,6 +118,13 @@ class QuemUniuOPainel(unittest.TestCase):
         nomes = wifi_sistema.nomes_dos_uids(wifi_sistema.arquivo([raiz]))
         self.assertEqual({"10492"}, wifi_sistema.uids_do_reau([raiz], wifi_sistema.arquivo([raiz]), nomes))
 
+    def test_o_uid_da_build_de_teste_ao_lado_da_publicada_tambem_e_o_do_reau(self):
+        # 0.4.1: com.reau.app.dev, nas linhas do INFO.txt e nos nomes do dumpsys.
+        raiz = coleta(dumpsys(), info="user,com.reau.app.dev,10555\nuser,com.outro.app,10111\n")
+        nomes = wifi_sistema.nomes_dos_uids(wifi_sistema.arquivo([raiz]))
+        self.assertEqual({"10555"}, wifi_sistema.uids_do_reau([raiz], wifi_sistema.arquivo([raiz]), nomes))
+        self.assertEqual({"10600"}, wifi_sistema.uids_do_reau([], None, {"10600": "com.reau.app.dev", "10601": "com.reau.app.devtools"}))
+
     def test_nem_o_nome_da_rede_nem_o_bssid_saem(self):
         problemas, avisos = achados(coleta(dumpsys(uniao("3:10:5.000", 10492), uniao("4:10:5.000", 10223))))
         texto = "\n".join(problemas + avisos)

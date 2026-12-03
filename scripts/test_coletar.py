@@ -19,14 +19,17 @@ FORBIDDEN = ("battery set", "battery reset", "whitelist +", "whitelist -", "logc
              "am start", "appops set", "cmd appops set", "disable", "clear", "tcpip", "root", "remount")
 
 
-def fake_adb(directory: Path, devices: list[str]) -> Path:
+def fake_adb(directory: Path, devices: list[str], installed: tuple[str, ...] = ()) -> Path:
+    """[installed]: the packages `dumpsys package` knows on the fake phone (it answers a `versionName=` line for them)."""
     log = directory / "adb.log"
     listing = "".join(f"{d}\tdevice\n" for d in devices)
     adb = directory / "adb"
+    known = "".join(f'case "$*" in *"shell dumpsys package {pkg}") echo "    versionName=0.4.1"; exit 0;; esac\n' for pkg in installed)
     adb.write_text(
         "#!/usr/bin/env bash\n"
         f'echo "$*" >> "{log}"\n'
         f'if [ "$1" = devices ]; then printf "List of devices attached\\n{listing}"; exit 0; fi\n'
+        + known +
         "echo fake\n",
         encoding="utf-8",
     )
@@ -34,12 +37,12 @@ def fake_adb(directory: Path, devices: list[str]) -> Path:
     return log
 
 
-def run(devices, *args):
+def run(devices, *args, installed=(), extra_env=None):
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        log = fake_adb(tmp, devices)
+        log = fake_adb(tmp, devices, installed)
         out = tmp / "saida"
-        env = {**os.environ, "ADB": str(tmp / "adb"), "REAU_SAIDA": str(out)}
+        env = {**os.environ, "ADB": str(tmp / "adb"), "REAU_SAIDA": str(out), **(extra_env or {})}
         done = subprocess.run(["bash", str(SCRIPT), *args], env=env, capture_output=True, text=True)
         commands = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
         files = sorted(p.name for p in out.glob("*")) if out.exists() else []
@@ -106,7 +109,7 @@ class LocationAccessTest(unittest.TestCase):
 
     def test_the_location_dump_is_filtered_to_the_lines_of_the_app_before_it_is_written(self):
         script = SCRIPT.read_text(encoding="utf-8")
-        self.assertRegex(script, r'dumpsys location 2>&1 \| grep -i "com\\\.reau\\\.app" > "\$OUT/sistema/location-reau\.txt" \|\| true')
+        self.assertRegex(script, r'dumpsys location 2>&1 \| grep -i "\$PACOTE_GREP" > "\$OUT/sistema/location-reau\.txt" \|\| true')
         self.assertNotIn("dumpsys-location", script)  # the unfiltered dump (every app's use of the location) is not kept
 
     def test_the_settings_that_make_android_refuse_a_socket_on_a_network_are_read_into_the_info(self):
@@ -251,8 +254,64 @@ class ReadOnlyTest(unittest.TestCase):
     def test_it_reads_the_app_and_the_old_lite_one_if_it_is_still_installed_apart(self):
         # 0.3.0 made one app (com.reau.app); the old Lite (com.reau.app.lite) may still be on the phone, its logs go to antigo-lite/.
         script = SCRIPT.read_text(encoding="utf-8")
-        self.assertIn("for pkg in com.reau.app com.reau.app.lite; do", script)
+        self.assertIn('for pkg in "$PACOTE" com.reau.app.lite; do', script)
         self.assertIn("antigo-lite", script)
+
+
+class PackageChoiceTest(unittest.TestCase):
+    """0.4.1: the test build is its own app (com.reau.app.dev) beside the published one; the collection reads the one asked for, or by itself the test build if it is there."""
+
+    def collected(self, *args, installed=(), env=None):
+        done, commands, _ = run(["ABC123"], "ABC123", *args, installed=installed, extra_env=env)
+        self.assertEqual(0, done.returncode, done.stderr)
+        return commands
+
+    def test_without_a_parameter_the_test_build_is_taken_when_it_is_installed(self):
+        commands = self.collected(installed=("com.reau.app", "com.reau.app.dev"))
+        self.assertIn("-s ABC123 shell dumpsys activity exit-info com.reau.app.dev", commands)
+        self.assertIn("-s ABC123 shell cmd appops get com.reau.app.dev", commands)
+        self.assertIn("-s ABC123 exec-out run-as com.reau.app.dev tar c -C files diag", commands)
+        self.assertNotIn("-s ABC123 exec-out run-as com.reau.app tar c -C files diag", commands)
+
+    def test_without_a_parameter_and_without_the_test_build_the_published_app_is_taken(self):
+        commands = self.collected(installed=("com.reau.app",))
+        self.assertIn("-s ABC123 shell dumpsys activity exit-info com.reau.app", commands)
+        self.assertIn("-s ABC123 exec-out run-as com.reau.app tar c -C files diag", commands)
+        self.assertFalse([c for c in commands if "run-as com.reau.app.dev" in c], commands)
+
+    def test_the_third_argument_and_the_variable_choose_the_package_even_with_the_other_installed(self):
+        both = ("com.reau.app", "com.reau.app.dev")
+        with tempfile.TemporaryDirectory() as tmp:
+            done, commands, _ = run(["ABC123"], "ABC123", str(Path(tmp) / "pasta"), "com.reau.app", installed=both)
+        self.assertEqual(0, done.returncode, done.stderr)
+        self.assertIn("-s ABC123 shell dumpsys activity exit-info com.reau.app", commands)
+        self.assertIn("-s ABC123 exec-out run-as com.reau.app tar c -C files diag", commands)
+        self.assertFalse([c for c in commands if "run-as com.reau.app.dev" in c], commands)
+        commands = self.collected(installed=("com.reau.app",), env={"REAU_PACOTE": "com.reau.app.dev"})
+        self.assertIn("-s ABC123 exec-out run-as com.reau.app.dev tar c -C files diag", commands)
+
+    def test_the_choice_is_written_in_the_info_and_every_reau_package_still_shows_its_version(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            fake_adb(tmp, ["ABC123"], ("com.reau.app", "com.reau.app.dev"))
+            out = tmp / "saida"
+            env = {**os.environ, "ADB": str(tmp / "adb"), "REAU_SAIDA": str(out)}
+            done = subprocess.run(["bash", str(SCRIPT), "ABC123"], env=env, capture_output=True, text=True)
+            self.assertEqual(0, done.returncode, done.stderr)
+            info = (out / "INFO.txt").read_text(encoding="utf-8")
+        self.assertIn("pacote coletado (histórico de saídas, permissões, pastas de registro): com.reau.app.dev (automática: a build de teste está instalada)", info)
+        for pkg in ("com.reau.app", "com.reau.app.dev"):
+            self.assertIn(f"--- {pkg}\n    versionName=0.4.1", info)
+
+    def test_a_name_that_is_not_a_package_stops_the_script_before_any_command_of_the_phone_goes_with_it(self):
+        for bad in ("com.reau.app; rm -rf /", "$(id)", "semponto", "com..app", "com.reau.app "):
+            with tempfile.TemporaryDirectory() as tmp:
+                pasta = Path(tmp) / "pasta"
+                done, commands, _ = run(["ABC123"], "ABC123", str(pasta), bad, installed=("com.reau.app",))
+                self.assertEqual(2, done.returncode, (bad, done.stderr))
+                self.assertIn("nome de pacote inválido", done.stderr)
+                self.assertFalse([c for c in commands if "run-as" in c or "exit-info" in c or "dumpsys package" in c], (bad, commands))
+                self.assertFalse(pasta.exists(), "nothing was made before the name was checked")
 
 
 if __name__ == "__main__":

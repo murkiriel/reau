@@ -68,6 +68,8 @@ android {
 
     defaultConfig {
         applicationId = "com.reau.app"
+        // The package the app is known by (the shortcut of the icon names it: res/xml/shortcuts.xml); the debug build below has its own.
+        resValue("string", "reau_application_id", "com.reau.app")
         // API 29 is the real floor: the dash link is built on WifiNetworkSpecifier and
         // ConnectivityManager.requestNetwork(specifier), both added in API 29.
         minSdk = 29
@@ -79,7 +81,7 @@ android {
         testInstrumentationRunner = "com.reau.app.KeepAppStateRunner"
     }
 
-    // One app, com.reau.app, no product flavors (until 0.2.0 there were two editions; their sources are not in this repository
+    // One app, com.reau.app (and its debug build beside it, com.reau.app.dev), no product flavors (until 0.2.0 there were two editions; their sources are not in this repository
     // any more, only in the git history up to the commit of 20/10/2026). The app has no accessibility service (the one it had until 0.3.0 is
     // not in this repository either, only in that history).
 
@@ -112,6 +114,11 @@ android {
 
     buildTypes {
         debug {
+            // The test build is a second app, "REau Dev" (com.reau.app.dev): it installs beside the published one and neither replaces the other nor shares its
+            // settings, pairing or logs. The code keeps its namespace (R, BuildConfig stay com.reau.app); only the package the phone knows changes. The name and
+            // the icon of the Dev are in src/debug/res; the two cannot project at once (ProjectionLock).
+            applicationIdSuffix = ".dev"
+            resValue("string", "reau_application_id", "com.reau.app.dev")
             versionNameSuffix = "-dev+$buildTimestamp"
             // Only makes the JVM unit tests write their coverage data (see jacocoTestReport); the APK is not instrumented.
             enableUnitTestCoverage = true
@@ -139,6 +146,8 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+        // reau_application_id (the build's own package, read by the icon's shortcut): the only resValue.
+        resValues = true
     }
     // No baseline: a warning fails `lintDebug`. lint.xml switches off only what does not apply, each with its reason.
     lint {

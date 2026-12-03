@@ -124,6 +124,15 @@ class TravadasDoAppTest(unittest.TestCase):
         noventa = ls.Entrada(11, 8, "10:03:01.000", 4242, 4242, "I", "Choreographer", "Skipped 99 frames!")
         self.assertEqual(["10:03:00: o app pulou quadros (1× com 100 ou mais, o pior com 100)"], ls.travadas_do_app(base + [cem, noventa]))
 
+    def test_the_test_build_beside_the_published_app_is_the_apps_too_and_a_name_that_only_begins_like_it_is_not(self):
+        # com.reau.app.dev (0.4.1): the process the system starts for the test build. A package that merely extends the name is another app.
+        dev = [e._replace(texto=e.texto.replace("com.reau.app/", "com.reau.app.dev/")) for e in self.app()]
+        self.assertEqual(ls.travadas_do_app(self.app()), ls.travadas_do_app(dev))
+        outro = [e._replace(texto=e.texto.replace("com.reau.app/", "com.reau.app.devtools/")) for e in self.app()]
+        self.assertEqual([], ls.travadas_do_app(outro))
+        info = [ls.Entrada(11, 8, "10:00:00.000", 50, 50, "I", "am_proc_start", "[0,4242,10123,com.reau.app.dev,activity,{com.reau.app.dev/com.reau.app.MainActivity}]")]
+        self.assertEqual({4242}, ls.pids_do_app(info))
+
     def test_without_the_process_start_nothing_is_the_apps(self):
         self.assertEqual([], ls.travadas_do_app(self.app()[1:]))
 

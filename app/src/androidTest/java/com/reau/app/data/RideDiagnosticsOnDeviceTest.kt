@@ -12,7 +12,7 @@ import java.io.File
 
 /**
  * The log as it is pulled off the phone: one file per session under <external files>/diag, readable
- * with `adb pull /sdcard/Android/data/com.reau.app/files/diag`, holding what was logged before the session
+ * with `adb pull /sdcard/Android/data/com.reau.app.dev/files/diag`, holding what was logged before the session
  * opened as well as what came after.
  */
 @RunWith(AndroidJUnit4::class)

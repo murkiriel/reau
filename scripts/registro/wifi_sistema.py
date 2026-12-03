@@ -33,8 +33,9 @@ PAINEL = "RE_"
 NOME_DO_UID_WIFI = re.compile(r"\buid=(\d+) name=([\w.]+)")
 NOME_DO_UID_CONECTIVIDADE = re.compile(r"\bRequestorUid: (\d+) RequestorPkg: ([\w.]+)")
 # `INFO.txt` da coleta: `user,com.reau.app,10492` (pacote e uid do app instalado).
-UID_NO_INFO = re.compile(r"^\s*\w+,(com\.reau\.app(?:\.lite)?),(\d+)\s*$")
-PACOTE_DO_REAU = ("com.reau.app", "com.reau.app.lite")
+UID_NO_INFO = re.compile(r"^\s*\w+,(com\.reau\.app(?:\.lite|\.dev)?),(\d+)\s*$")
+# O app publicado, a build de teste ao lado dele (`.dev`, desde a 0.4.1) e a antiga Lite.
+PACOTE_DO_REAU = ("com.reau.app", "com.reau.app.dev", "com.reau.app.lite")
 CONECTIVIDADE = "dumpsys-connectivity"
 
 # Sem o ano: (mês, dia, hora, minuto, segundo, milissegundo) mais o que cada evento diz.

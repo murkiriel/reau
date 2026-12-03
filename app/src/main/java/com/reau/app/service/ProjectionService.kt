@@ -653,6 +653,8 @@ class ProjectionService : Service() {
                     log("projection: the sides were let go in ${SystemClock.elapsedRealtime() - begun} ms, off the main thread")
                 },
                 "locks" to { locks.release() },
+                // The lock that keeps the other REau app out while this one projects: the service gone, nothing is projecting.
+                "projection-lock" to { ProjectionLock.shared.release() },
                 "screen-keep" to { screenKeeper.stop() },
                 // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
                 // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
@@ -819,8 +821,28 @@ class ProjectionService : Service() {
             return null
         }
 
-        /** Why this start cannot go on, said to the rider; null when it can. */
-        private fun refusal(): String? = when {
+        /**
+         * Why this start cannot go on because the other REau app on the phone (the published one and the Dev build beside it) is projecting, said to the rider; null
+         * when it can. Taken here, before the sides touch the dash's Wi-Fi or Android Auto, and let go in [release] and when the service is destroyed ([ProjectionLock]).
+         */
+        private fun otherVersionRefusal(): String? {
+            val lock = ProjectionLock.shared
+            return when (lock.acquire()) {
+                ProjectionLock.Outcome.ACQUIRED -> null
+                ProjectionLock.Outcome.OTHER_HOLDS -> {
+                    log("${RideDiagnostics.WARN}projection: refused, the other REau app on this phone is projecting (the lock is held)")
+                    getString(R.string.problem_other_version)
+                }
+                ProjectionLock.Outcome.UNAVAILABLE -> {
+                    val why = lock.lastError?.let { com.reau.app.util.FailureText.of(it) }
+                    log("${RideDiagnostics.WARN}projection: the one-projection lock could not be opened ($why): going on without it")
+                    null
+                }
+            }
+        }
+
+        /** Why this start cannot go on, said to the rider; null when it can: the other REau app projecting first, then the sides. */
+        private fun refusal(): String? = otherVersionRefusal() ?: when {
             sidesFailure != null -> sidesFailure.also {
                 sidesFailure = null
                 log("${RideDiagnostics.ERROR}projection: refused, the sides could not be built")
@@ -884,6 +906,7 @@ class ProjectionService : Service() {
             deviceLook = null
             locks.release()
             screenKeeper.stop()
+            ProjectionLock.shared.release()
             // A start that came while this stop was carried out has taken the foreground; it stays.
             if (ForegroundHandover.dropsForeground(command, lastStart)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)

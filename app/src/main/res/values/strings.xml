@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">REau</string>
+    <!-- What the phone shows as the app's name (launcher, Quick Settings tile, settings): the Dev build (src/debug) says "REau Dev". The name inside the app stays app_name. -->
+    <string name="app_label" translatable="false">@string/app_name</string>
     <string name="status_stopped">Stopped</string>
 
     <!-- The projection's ongoing notification (ProjectionService, ProjectionNotification). -->

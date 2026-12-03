@@ -159,6 +159,18 @@ class PermissionsTest(unittest.TestCase):
         self.assertEqual(["android.permission.INTERNET", "com.reau.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"], found)
 
 
+    def test_the_debug_builds_own_permission_is_read_as_the_apps(self):
+        # The debug build is com.reau.app.dev (0.4.1): AndroidX names its receiver permission after that id, which is still the published app's one.
+        dump = "\n".join([
+            "uses-permission: name='android.permission.INTERNET'",
+            "uses-permission: name='com.reau.app.dev.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'",
+        ])
+        done = mock.Mock(stdout=dump)
+        with mock.patch.object(apk_audit.subprocess, "run", return_value=done):
+            found = apk_audit.permissions("aapt2", "x.apk")
+        self.assertEqual(["android.permission.INTERNET", "com.reau.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"], found)
+
+
 class CertificateTest(unittest.TestCase):
     def test_the_certificate_of_a_failed_apksigner_is_not_valid_and_of_a_good_one_is(self):
         def run(code):

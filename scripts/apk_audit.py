@@ -96,8 +96,9 @@ def permissions(aapt2: str, apk: str) -> list[str]:
     for line in out.splitlines():
         m = re.search(r"name='([^']+)'", line)
         if line.strip().startswith("uses-permission") and m:
-            # The old Lite edition (id com.reau.app.lite, until 0.2.0) named its own permission after that id: the same one. Kept so an old APK can still be audited.
-            found.add(m.group(1).replace("com.reau.app.lite.", "com.reau.app."))
+            # The old Lite edition (id com.reau.app.lite, until 0.2.0) and the debug build (id com.reau.app.dev, since 0.4.1) named their own permission after their id:
+            # the same one as the published app's. Kept so an old APK, and the debug APK (--apk-debug), can still be audited.
+            found.add(m.group(1).replace("com.reau.app.lite.", "com.reau.app.").replace("com.reau.app.dev.", "com.reau.app."))
     return sorted(found)
 
 

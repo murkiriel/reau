@@ -30,7 +30,7 @@ import java.io.File
  * The legibility pictures: the screens the legibility pass touches, on a 360 x 640 dp phone, in both themes and with the
  * font at 1.0 and at 1.3. They are saved in the app's files, "legibilidade/<label>/<screen>_<theme>_f<scale>.png", where
  * `<label>` is the instrumentation argument `fotos` ("depois" when absent), to be pulled with
- * `adb -s emulator-NNNN exec-out run-as com.reau.app cat …` and compared before and after. A screen that cannot be drawn fails.
+ * `adb -s emulator-NNNN exec-out run-as com.reau.app.dev cat …` and compared before and after. A screen that cannot be drawn fails.
  */
 @RunWith(AndroidJUnit4::class)
 class LegibilityShotsTest {

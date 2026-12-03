@@ -13,7 +13,7 @@ import java.util.Locale
  * Append-only ride/connection log written to the app's internal files dir so it can be pulled
  * off the phone after a ride without root:
  *
- *   adb exec-out run-as com.reau.app tar c files/diag | tar x   (internal storage: [AppFolders])
+ *   adb exec-out run-as com.reau.app.dev tar c files/diag | tar x   (internal storage: [AppFolders]; the debug build is com.reau.app.dev, the published app com.reau.app)
  *
  * Its main job is to localize the dash's "Timeout!": every connection stage is stamped with a
  * +millis offset from the session start, so the gap between "READY", "first video frame sent"

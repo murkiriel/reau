@@ -21,7 +21,8 @@ THREADTIME = re.compile(r"^(\d\d)-(\d\d) (\d\d:\d\d:\d\d\.\d{3})\s+(\d+)\s+(\d+)
 GEARHEAD = "com.google.android.projection.gearhead"
 PROCESSO = re.compile(r"^Process: ([\w.]+)(?::(\w+))?, PID: (\d+)")
 # The app's process: `am_cpu` and `am_proc_start` carry `[pid,uid,package` / `[0,pid,uid,package`; the system's `Start proc` too.
-PID_DO_APP = [re.compile(r"\[(?:0,)?(\d+),\d+,com\.reau\.app(?:\.lite)?[,\]]"), re.compile(r"Start proc (\d+):com\.reau\.app(?:\.lite)?[/ ]")]
+# The test build is another app beside the published one (`com.reau.app.dev`, since 0.4.1); the old Lite edition was `com.reau.app.lite`.
+PID_DO_APP = [re.compile(r"\[(?:0,)?(\d+),\d+,com\.reau\.app(?:\.lite|\.dev)?[,\]]"), re.compile(r"Start proc (\d+):com\.reau\.app(?:\.lite|\.dev)?[/ ]")]
 DAVEY = re.compile(r"Davey! duration=(\d+)ms")
 PULADOS = re.compile(r"Skipped (\d+) frames")
 PULADOS_MINIMO = 100

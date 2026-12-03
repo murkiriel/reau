@@ -13,7 +13,7 @@ import java.io.File
 
 /**
  * The legibility card as a PNG for the bench: the very picture the card mode sends, saved where
- * `adb pull` reaches it (`Android/data/com.reau.app/files/cartelas/cartela_legibilidade.png`), to go to the dash as
+ * `adb pull` reaches it (`Android/data/com.reau.app.dev/files/cartelas/cartela_legibilidade.png`), to go to the dash as
  * another app's wallpaper. The test checks that what is saved reads back the same.
  */
 @RunWith(AndroidJUnit4::class)

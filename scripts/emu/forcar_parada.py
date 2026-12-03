@@ -13,7 +13,7 @@ from pathlib import Path
 
 # Some Python installs do not put the script's folder on the path.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_instrumented import PACKAGE, SERIAL, adb, build, install, run
+from run_instrumented import APP_ID, PACKAGE, SERIAL, adb, build, install, run
 
 TEST = "com.reau.app.data.ExitHistoryTest#anExplicitForceStopIsToldByTheNextProjection"
 
@@ -21,7 +21,7 @@ TEST = "com.reau.app.data.ExitHistoryTest#anExplicitForceStopIsToldByTheNextProj
 def exittest_pid(timeout_s=15.0):
     deadline = time.monotonic() + timeout_s
     while time.monotonic() < deadline:
-        pid = adb("shell", "pidof", f"{PACKAGE}:exittest").stdout.strip()
+        pid = adb("shell", "pidof", f"{APP_ID}:exittest").stdout.strip()
         if pid:
             return pid
         time.sleep(0.2)
@@ -35,12 +35,12 @@ def main():
     else:
         build()
     install()
-    adb("shell", "am", "start", "-n", f"{PACKAGE}/.debug.ExitTestActivity")
+    adb("shell", "am", "start", "-n", f"{APP_ID}/{PACKAGE}.debug.ExitTestActivity")
     pid = exittest_pid()
     if not pid:
-        sys.exit(f"o processo {PACKAGE}:exittest não subiu em {SERIAL}")
-    adb("shell", "am", "force-stop", PACKAGE)
-    print(f"force-stop com {PACKAGE}:exittest no pid {pid}", flush=True)
+        sys.exit(f"o processo {APP_ID}:exittest não subiu em {SERIAL}")
+    adb("shell", "am", "force-stop", APP_ID)
+    print(f"force-stop com {APP_ID}:exittest no pid {pid}", flush=True)
     sys.exit(0 if run("forcar_parada", ["-e", "forceStoppedPid", pid, "-e", "class", TEST]) else 1)
 
 

@@ -4,6 +4,7 @@
     <string name="caller_private">Privado</string>
     <!-- Why a start failed: the main screen's line under "Problem". -->
     <string name="problem_compositor">el compositor de video (OpenGL) no arrancó: no hay imagen para el tablero</string>
+    <string name="problem_other_version">otra REau en este teléfono está proyectando: apágala antes de encender esta</string>
     <!-- The notification's line after the Mark button: the number of the mark and the time it was taken. -->
     <string name="notif_mark_done">Guardada a las %2$s como marca %1$d</string>
     <string name="notif_resumed">Retomado después de que el sistema cerró REau</string>
