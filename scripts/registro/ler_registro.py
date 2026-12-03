@@ -145,7 +145,7 @@ núcleo) e o calor (`temp=` da bateria, o máximo); e, por braço, as sessões, 
 aviso «amostra pequena» com menos de 10 sessões. A sessão em que o codificador de software falhou e cedeu ao do celular, a que pediu o de software num celular que não lista um e a que tem dois codificadores
 nas linhas de uso ficam num grupo «à parte», que não serve para comparar os braços. Os critérios estão em `ab.py`. Sai com 0.
 
-Desde 02/12/2026 (a build de teste da 0.4.1, a imagem congelada em painéis MediaTek): a seção «VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO» (`numeracao.py`), por projeção: o codificador
+Desde 02/12/2026 (a build de teste da 0.4.1, a imagem congelada com o codificador MediaTek do celular): a seção «VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO» (`numeracao.py`), por projeção: o codificador
 em uso, o SPS (`sps: log2_max_frame_num=… gaps_allowed=…`) e se ele permite buracos, o total de buracos de `frame_num` (`frame_num gaps=K` do `video loop stop`/`video shape`), cada linha de buraco
 (`frame_num gap: 41 -> 44 (2 missing) in a P frame, 12.3 s into the stream`) com a hora e os «s no fluxo», os escritos e os não escritos (`+N more gaps not written`), e, para cada um, os eventos de até
 30 s antes e depois (mudança de tela do `aa-screen:`, `nav profile:`, reconexão `→ STREAMING`, queda, uso do Recuperar), o que só mostra a vizinhança: o leitor não sabe quando a imagem congelou; os usos do

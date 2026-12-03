@@ -30,7 +30,7 @@ O que sai por sessão (só o que o registro tem):
 - calor: o maior `temp=` (°C) das linhas `device` durante a sessão. É a temperatura da BATERIA, o calor do celular inteiro (não só do REau), então diz o quanto o celular esquentou, nos dois braços
   do mesmo jeito; `temp=?` não conta.
 
-Desde 02/12/2026 (a build de teste da 0.4.1, o caso da imagem congelada em painéis MediaTek), por sessão também: a chave do vídeo leve 200/100 kbps (`leve`: `ligada`,
+Desde 02/12/2026 (a build de teste da 0.4.1, o caso da imagem congelada com o codificador MediaTek do celular), por sessão também: a chave do vídeo leve 200/100 kbps (`leve`: `ligada`,
 `desligada` ou `sem registro`, de `numeracao.py`), os buracos de frame_num (o `frame_num gaps=` do fim do `video loop stop`/`video shape`, e por hora de STREAMING) e o kbps médio (o `kbps=`
 das linhas `video fps`); e, depois dos braços, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve: buracos por hora de vídeo, quadro-chave médio, kbps médio). Sessão de build
 anterior: «sem dados (build anterior)», fora da conta. Os braços (espaçamento × codificador) não mudaram.

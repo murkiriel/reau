@@ -1,5 +1,5 @@
 """O vídeo do painel por dentro, as linhas novas da build de teste da 0.4.1 (02/12/2026): a numeração dos quadros (`frame_num`), as chaves do codificador, o «Recuperar imagem do painel»
-e a chave de teste do vídeo leve. Serve ao caso da imagem congelada em painéis MediaTek (02/12/2026): o leitor não sabe QUANDO a imagem congelou, mas mostra o que há de errado na
+e a chave de teste do vídeo leve. Serve ao caso da imagem congelada com o codificador MediaTek do celular (02/12/2026): o leitor não sabe QUANDO a imagem congelou, mas mostra o que há de errado na
 numeração do fluxo e o que aconteceu em volta de cada buraco.
 
 As linhas que o app escreve (o texto final manda; o código é `FrameNumWatch.kt`, `EncoderKeys.kt`, `PanelRecovery.kt`):

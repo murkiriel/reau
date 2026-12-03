@@ -16,7 +16,7 @@ object LightVideo {
     /** What the `encoder:` line and the `video loop start` line say when it is on. */
     const val TEXT = "light video 200/100 kbps (debug switch)"
 
-    /** The line of the rate asked again by `setParameters` right after the codec starts ([bps]: what the codec was configured with, the keyframe regulator's factor included). */
+    /** The line of the rate asked again by `setParameters` right after the codec starts ([bps]: the rate in force at the ask, the keyframe regulator's factor included). */
     fun reaskLine(bps: Int): String = "encoder rate asked again after start: ${bps / 1000} kbps ($TEXT)"
 
     /** [TEXT] with the comma and the space the lines put it behind, or nothing with the switch off. */
