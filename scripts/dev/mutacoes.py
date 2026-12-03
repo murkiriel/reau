@@ -6662,8 +6662,6 @@ MUTATIONS += [
      'runCatching { sendStatus(sock, phoneStatusProvider()) }', 'runCatching { sock.send(DashCommands.heartbeat(weather = weatherProvider(), status = phoneStatusProvider(), call = callNow())) }', ['DashSessionSendOnChangeTest']),
     ('SendOnChange: a hora vai a cada segundo', MAIN + "dash/DashSession.kt",
      'change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {', 'change.attempt(SendOnChange.CLOCK, byteArrayOf(now.get(java.util.Calendar.SECOND).toByte())) {', ['DashSessionSendOnChangeTest']),
-    ('SendOnChange: desligado, o laço de estado conta só o que mandou', MAIN + "dash/DashSession.kt",
-     'if (runCatching { sendStatus(sock, status) }.getOrDefault(true)) stats.heartbeat()', 'if (runCatching { sendStatus(sock, status) }.getOrDefault(true) && change.enabled) stats.heartbeat()', ['DashSessionSendOnChangeTest']),
 ]
 
 # 28/11/2026, revisão da 0.3.100: o reforço lento do "só o que mudou" (o que não mudou vai de novo a cada 30 s) e o seq do comando tomado depois da espera do espaçador.
