@@ -41,15 +41,15 @@ internal fun ColumnScope.ModeButtons(p: Projection, lockModeOn: Boolean, extras:
 }
 
 /**
- * "Recover the dash's picture", a debug build's tool ([com.reau.app.dash.PanelRecovery]): with the projection running and the dash ready, a small button and the line of what
- * to try, in order. A release never shows either ([PanelRecoveryUi.buttonShown]).
+ * "Recover the dash's picture (experimental)", a debug build's tool ([com.reau.app.dash.PanelRecovery]): with the projection running and the dash ready, a small button, in red
+ * as every experimental text, and the line of what to try, in order. A release never shows either ([PanelRecoveryUi.buttonShown]).
  */
 @Composable
 private fun ColumnScope.RecoverPicture(p: Projection, extras: MainExtras, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG) {
     if (!PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)) return
     GhostButton(
         R.drawable.ic_ms_restart_alt, stringResource(R.string.recover_button), "recover_picture", extras.onRecoverPicture,
-        Modifier.align(Alignment.CenterHorizontally),
+        Modifier.align(Alignment.CenterHorizontally), experimental = true,
     )
     Text(
         stringResource(R.string.recover_hint), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,

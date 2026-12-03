@@ -11,8 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The choice "Codificador de vídeo (experimental)" ([REauSettings.videoEncoder]), the test of the encoder the owner decided on 26/11/2026: the phone's own by default, kept on its own key,
- * in the ride log's settings line, read when the video opens (nothing to restart for a change), on the settings screen in the four languages. What each choice does to the
+ * The choice "Codificador de vídeo" ([REauSettings.videoEncoder]), a test of the encoder from 26/11/2026 and, since 03/12/2026 (the owner's decision), a setting of every build under
+ * the lock mode, no longer experimental: the phone's own by default, kept on its own key, in the ride log's settings line, read when the video opens (nothing to restart for a
+ * change), on the settings screen in the four languages. What each choice does to the
  * encoders is [com.reau.app.dash.video.VideoEncoderChoiceTest]'s.
  */
 class VideoEncoderSettingTest {
@@ -75,35 +76,30 @@ class VideoEncoderSettingTest {
     }
 
     @Test
-    fun `in a debug build the rider's choice is the encoder in force, all the way to the stream`() {
-        assertEquals(VideoEncoder.SOFTWARE, software.videoEncoderInUse(debugBuild = true))
+    fun `in every build the rider's choice is the encoder in force, all the way to the stream, a release as a debug build`() {
+        // The owner's decision of 03/12/2026: no longer a tool of the dev build. What a release stores, reads, logs and builds the stream with is the rider's choice.
         assertEquals(VideoEncoder.SOFTWARE, software.sanitized(debugBuild = true).videoEncoder)
-        assertEquals("the tests run as a debug build", VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
-        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = true))
-    }
-
-    @Test
-    fun `in a release the encoder in force is always the phone's own, even with the software one stored by an older build`() {
-        // The owner's decision of 28/11/2026: the choice is a tool of the dev build. A phone that stored SOFTWARE with the 0.4.0 or with a debug build keeps the key, and nothing reads it.
-        assertEquals(VideoEncoder.PHONE, software.videoEncoderInUse(debugBuild = false))
-        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoderInUse(debugBuild = false))
-        assertEquals("what the store, the screen and the log read", VideoEncoder.PHONE, software.sanitized(debugBuild = false).videoEncoder)
-        assertEquals("what the stream is built with: the settings a release hands it", VideoEncoder.PHONE, VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)).videoEncoder)
-        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
-        assertTrue("and the stream asks for the encoder in force, never for the stored field", "videoEncoder = rider.videoEncoderInUse()," in loop && "rider.videoEncoder," !in loop)
+        assertEquals("a release keeps the choice too", VideoEncoder.SOFTWARE, software.sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings().sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
+        assertEquals("what the stream is built with: the settings a release hands it", VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)).videoEncoder)
+        assertTrue("videoEncoder=SOFTWARE" in SettingsInUse.line(software.sanitized(debugBuild = false)))
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "SOFTWARE").apply() }
-        val read = SettingsStore(stored).load()
-        assertEquals("the stored name is still read as it is (a debug build's rule)", VideoEncoder.SOFTWARE, read.videoEncoder)
-        assertEquals(VideoEncoder.PHONE, read.sanitized(debugBuild = false).videoEncoder)
-        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(read.sanitized(debugBuild = false)))
-        assertEquals("nothing else of the stream changes with the build", VideoLoop.Settings().withRider(REauSettings()), VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)))
+        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(stored).load().sanitized(debugBuild = false).videoEncoder)
+        val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
+        assertTrue("the stream asks for the stored choice, with no question of the build", "videoEncoder = rider.videoEncoder," in loop && "videoEncoderInUse" !in loop)
+        val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
+        assertFalse("no \"in use\" function for the encoder any more", "fun videoEncoderInUse" in source)
+        assertEquals("only the encoder changes with the build: none", VideoLoop.Settings().withRider(REauSettings()), VideoLoop.Settings().withRider(REauSettings().sanitized(debugBuild = false)))
     }
 
     @Test
-    fun `the row is in the settings' list only in a debug build`() {
-        assertTrue(com.reau.app.ui.videoEncoderRow(REauSettings(), {}, debugBuild = true) != null)
-        assertEquals(null, com.reau.app.ui.videoEncoderRow(REauSettings(), {}, debugBuild = false))
-        assertEquals("with the software one stored too", null, com.reau.app.ui.videoEncoderRow(software, {}, debugBuild = false))
+    fun `the row is in the settings screen in every build, with no question of the build`() {
+        val screenSource = File("src/main/java/com/reau/app/ui/SettingsScreenKeep.kt").readText()
+        assertTrue(screenSource, "{ VideoEncoderChoice(s, change) }" in screenSource)
+        assertFalse(screenSource, "BuildConfig" in screenSource)
+        val noDashStop = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText()
+        assertFalse("no row-or-none function for the encoder any more", "videoEncoderRow" in noDashStop || "debugBuild" in noDashStop.substringAfter("internal fun VideoEncoderChoice("))
     }
 
     @Test
@@ -115,10 +111,11 @@ class VideoEncoderSettingTest {
     }
 
     @Test
-    fun `the choice is on the settings screen, after the resume one, with no now chip because it counts from the next stream`() {
-        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, screen.indexOf("{ ResumeAfterKill(s, change) },") in 0 until screen.indexOf("videoEncoderRow(s, change),"))
-        assertFalse("the row enters the list only through the question of the build", "{ VideoEncoderChoice(s, change) }" in screen)
+    fun `the choice is the second row of the section under the lock mode, with no now chip because it counts from the next stream`() {
+        val screen = File("src/main/java/com/reau/app/ui/SettingsScreenKeep.kt").readText()
+        assertTrue(screen, screen.indexOf("\"lock_mode\"") in 0 until screen.indexOf("{ VideoEncoderChoice(s, change) }"))
+        val screenMain = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
+        assertFalse("it left the group \"No painel\"", "VideoEncoderChoice" in screenMain)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun VideoEncoderChoice(")
         assertTrue(row, "VideoEncoder.entries.map { stringResource(names.getValue(it)) to \"video_encoder_\${it.name}\" }," in row)
         assertTrue(row, "{ change(s.copy(videoEncoder = VideoEncoder.entries[it])) }," in row)
@@ -131,11 +128,17 @@ class VideoEncoderSettingTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
-    fun `the texts are in the four languages and the title says experimental`() {
-        assertEquals("Video encoder (experimental)", string("values", "video_encoder_title"))
-        assertEquals("Codificador de vídeo (experimental)", string("values-pt", "video_encoder_title"))
-        assertEquals("Codificador de video (experimental)", string("values-es", "video_encoder_title"))
-        assertTrue(string("values-hi", "video_encoder_title").endsWith("(प्रायोगिक)"))
+    fun `the texts are in the four languages and nothing says experimental or test any more`() {
+        assertEquals("Video encoder", string("values", "video_encoder_title"))
+        assertEquals("Codificador de vídeo", string("values-pt", "video_encoder_title"))
+        assertEquals("Codificador de video", string("values-es", "video_encoder_title"))
+        assertEquals("वीडियो एनकोडर", string("values-hi", "video_encoder_title"))
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            for (name in listOf("video_encoder_title", "video_encoder_sub", "video_encoder_info")) {
+                assertFalse("$folder/$name is red", com.reau.app.ui.ExperimentalMark.marks(string(folder, name)))
+                assertFalse("$folder/$name says it may go", Regex("(?i)may be removed|pode sair|puede salir|हट सकता").containsMatchIn(string(folder, name)))
+            }
+        }
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             for (name in listOf("video_encoder_sub", "video_encoder_phone", "video_encoder_software", "video_encoder_info")) {
                 assertTrue("$folder/$name", string(folder, name).isNotBlank())
@@ -147,7 +150,7 @@ class VideoEncoderSettingTest {
     @Test
     fun `the long text says the other encoder is Android's software one, that the phone's own stays without one, and that it counts from the next time the video opens`() {
         assertTrue(string("values", "video_encoder_info").let { "software encoder" in it && "if the phone has none, its own stays" in it && "next time the video opens" in it })
-        assertTrue(string("values-pt", "video_encoder_info").let { "codificador de software do Android" in it && "se o celular não tiver um, fica o dele" in it && "próxima vez que o vídeo abrir" in it })
+        assertTrue(string("values-pt", "video_encoder_info").let { "codificador de software do Android" in it && "se o celular não tiver um, fica o dele" in it && "próxima vez que o vídeo abrir" in it && "Esta opção" in it })
         assertTrue(string("values-es", "video_encoder_info").let { "codificador de software de Android" in it && "si el teléfono no tiene uno, se queda el suyo" in it && "próxima vez que se abra el video" in it })
     }
 

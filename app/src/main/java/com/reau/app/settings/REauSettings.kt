@@ -111,14 +111,15 @@ data class REauSettings(
      * If the phone's system ends REau's process in the middle of a ride (a maker's battery manager) and starts the projection's service again, the projection
      * comes back by itself, as if the rider had tapped Ligar ([com.reau.app.service.ProjectionResume]: at most 3 times in 30 minutes, and never after
      * the rider's Desligar). It cannot come back from a force stop, which no app survives. On by default; read when the system restarts the service,
-     * so a change counts from the next kill.
+     * so a change counts from the next kill. An experiment of the debug build only (the owner's decision of 03/12/2026): what a release uses is [resumeAfterKillInUse],
+     * off whatever is stored here, so a release never resumes by itself.
      */
     val resumeAfterKill: Boolean = true,
     /**
-     * The experimental test of the video's encoder (the owner's decision of 26/11/2026): [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as
-     * always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant bitrate and tends to make smaller keyframes (the test will show); the phone's own when it lists none.
-     * The phone's own by default. Read when the video opens, so a change counts from the next stream, never live. A debug build's choice only (the owner's decision of
-     * 28/11/2026): what a release uses is [videoEncoderInUse], the phone's own whatever is stored here.
+     * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
+     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships, which should keep constant
+     * bitrate and tends to make smaller keyframes; the phone's own when it lists none. The phone's own by default. Read when the video opens, so a change counts from the next stream,
+     * never live. A release uses the stored choice as a debug build does.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
     /**
@@ -301,10 +302,10 @@ data class REauSettings(
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
     /**
-     * The encoder in force: the rider's choice ([videoEncoder]) in a debug build, where the row is; in a release always the phone's own, even with a value an older
-     * build (or a debug one) left stored. The owner's decision of 28/11/2026: the test of the encoder is a tool of the dev build, not a setting of the app.
+     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the section "Experimental");
+     * never in a release, whatever an older build left stored (the owner's decision of 03/12/2026).
      */
-    fun videoEncoderInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoEncoder = if (debugBuild) videoEncoder else VideoEncoder.PHONE
+    fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
@@ -450,8 +451,8 @@ data class REauSettings(
             // The test card is a debug build's too, and its pace is one of the offered.
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
-            // The choice of the encoder is a debug build's as well: a release reads, logs and stores the phone's own.
-            videoEncoder = videoEncoderInUse(debugBuild),
+            // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
+            resumeAfterKill = resumeAfterKillInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

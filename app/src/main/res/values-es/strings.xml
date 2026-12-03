@@ -64,7 +64,7 @@
     <string name="notif_action_stop">Apagar</string>
     <string name="notif_action_mark">Marcar</string>
     <string name="notif_action_recover">Recuperar imagen</string>
-    <string name="recover_button">Recuperar la imagen del tablero</string>
+    <string name="recover_button">Recuperar la imagen del tablero (experimental)</string>
     <string name="recover_hint">Intenta Recuperar; si no vuelve, apaga y enciende la proyección; si sigue igual, apaga la moto.</string>
     <string name="recover_question_title">¿Volvió la imagen?</string>
     <string name="recover_question_text">Responde cuando puedas. Intenta Recuperar; si no vuelve, apaga y enciende la proyección; si sigue igual, apaga la moto.</string>
@@ -303,11 +303,11 @@
     <string name="resume_after_kill_title">Retomar solo (experimental)</string>
     <string name="resume_after_kill_sub">Si el sistema del teléfono cierra REau en medio del viaje, la proyección vuelve sola</string>
     <string name="resume_after_kill">Cuando el sistema del teléfono cierra REau en medio del viaje y vuelve a iniciar su servicio, la proyección se enciende sola otra vez, como si hubieras tocado Encender: hasta 3 veces en 30 minutos, nunca después de que la apagues tú. No vuelve tras una detención forzada (algunos Xiaomi la hacen) y, retomada, queda sin micrófono (Gemini) y sin ubicación para la lista de Wi-Fi. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
-    <string name="video_encoder_title">Codificador de video (experimental)</string>
+    <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>
     <string name="video_encoder_software">Software de Android</string>
-    <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero. Esta prueba usa en su lugar el codificador de software de Android, que debe mantener la tasa estable y suele hacer cuadros clave más pequeños, con más uso del procesador; si el teléfono no tiene uno, se queda el suyo. Vale desde la próxima vez que se abra el video; es una prueba y puede salir en una próxima versión.</string>
+    <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero. Esta opción usa en su lugar el codificador de software de Android, que debe mantener la tasa estable y suele hacer cuadros clave más pequeños, con más uso del procesador; si el teléfono no tiene uno, se queda el suyo. Vale desde la próxima vez que se abra el video.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>
@@ -1025,7 +1025,8 @@
     <string name="warn_keepalive">El fabricante de tu teléfono puede cerrar REau en medio de un viaje. Unos ajustes, hechos una vez, reducen esa probabilidad. Míralos antes del próximo viaje.</string>
     <string name="keepalive_open_failed">No se pudo abrir los ajustes del teléfono. Abre Ajustes, luego Apps, luego REau, y sigue los pasos desde ahí.</string>
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
-    <string name="group_screen_keep">Teléfono bloqueado</string>
+    <string name="group_screen_keep">Compatibilidad del teléfono</string>
+    <string name="group_experimental">Experimental</string>
     <string name="lock_mode_title">Modo de bloqueo de REau</string>
     <string name="lock_mode_sub">Algunas marcas de teléfono cierran REau con la pantalla apagada, y la proyección se cae. Este modo mantiene la pantalla encendida sin desbloquear el teléfono. Puede gastar más batería</string>
     <string name="lock_mode_info">Algunas marcas de teléfono cierran REau cuando la pantalla se apaga, y la proyección se cae; este modo mantiene la pantalla encendida para evitarlo. Encendido, el botón “Bloquear la pantalla” aparece en la pantalla principal (con el tablero listo) y, con REau al frente, la pantalla entra en el bloqueo de REau en vez de apagarse, sin pedir el PIN; si se apaga igual (botón de encendido), REau la vuelve a encender sobre el bloqueo; en el bolsillo, la pantalla se apaga o queda negra sin bloquear el teléfono. Puede gastar más batería y solo vale con la proyección encendida.</string>

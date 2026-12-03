@@ -66,7 +66,7 @@
     <string name="notif_action_stop">Turn off</string>
     <string name="notif_action_mark">Mark</string>
     <string name="notif_action_recover">Recover picture</string>
-    <string name="recover_button">Recover the dash\'s picture</string>
+    <string name="recover_button">Recover the dash\'s picture (experimental)</string>
     <string name="recover_hint">Try Recover; if the picture does not come back, turn the projection off and on; if it still does not, turn the bike off.</string>
     <string name="recover_question_title">Did the picture come back?</string>
     <string name="recover_question_text">Answer when you can. Try Recover; if the picture does not come back, turn the projection off and on; if it still does not, turn the bike off.</string>
@@ -316,11 +316,11 @@
     <string name="resume_after_kill_title">Resume by itself (experimental)</string>
     <string name="resume_after_kill_sub">If the phone’s system ends REau in the middle of a ride, the projection comes back by itself</string>
     <string name="resume_after_kill">When the phone’s system closes REau in the middle of a ride and starts its service again, the projection turns itself on again, as if you had tapped Turn on: up to 3 times in 30 minutes, never after you turned it off yourself. It cannot come back after a force stop (some Xiaomi phones do one), and while resumed it has no microphone (Gemini) and no location for the Wi-Fi list. On by default, but it is a test and may be removed in a later version.</string>
-    <string name="video_encoder_title">Video encoder (experimental)</string>
+    <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
     <string name="video_encoder_software">Android software</string>
-    <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This test uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens; it is a test and may be removed in a later version.</string>
+    <string name="video_encoder_info">By default the phone’s own chip makes the video to the dash. This option uses Android’s software encoder instead, which should keep the bitrate steady and tends to make smaller keyframes, at the cost of more processor use; if the phone has none, its own stays. It counts from the next time the video opens.</string>
     <string name="action_view_logs">View the log</string>
     <string name="log_viewer_title">Log</string>
     <string name="log_viewer_none">No logs yet.</string>
@@ -1037,7 +1037,8 @@
     <string name="warn_keepalive">Your phone’s maker may close REau in the middle of a ride. A few settings, done once, lower the chance of that. See them before the next ride.</string>
     <string name="keepalive_open_failed">Could not open the phone’s settings. Open Settings, then Apps, then REau, and follow the steps from there.</string>
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
-    <string name="group_screen_keep">Locked phone</string>
+    <string name="group_screen_keep">Phone compatibility</string>
+    <string name="group_experimental">Experimental</string>
     <string name="lock_mode_title">REau lock mode</string>
     <string name="lock_mode_sub">Some phone brands close REau when the screen is off, and the projection drops. This mode keeps the screen on without unlocking the phone. May use more battery</string>
     <string name="lock_mode_info">Some phone brands close REau when the screen goes off, and the projection drops; this mode keeps the screen on so that does not happen. On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off, with no PIN asked; if it goes off anyway (power button), REau lights it again over the lock screen; in a pocket the screen goes off or black without locking the phone. It may use more battery and only works with the projection on.</string>

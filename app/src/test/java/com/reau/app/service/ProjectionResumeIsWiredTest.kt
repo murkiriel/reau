@@ -47,7 +47,7 @@ class ProjectionResumeIsWiredTest {
 
     @Test
     fun `the switch is read at each Ligar and a failure reads as off`() {
-        assertTrue(body, "private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKill }.getOrDefault(false)" in body)
+        assertTrue(body, "private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKillInUse() }.getOrDefault(false)" in body)
     }
 
     // ── every way the projection ends erases the mark ────────────────────────────────────────────────────
@@ -98,7 +98,7 @@ class ProjectionResumeIsWiredTest {
         assertTrue(body, "else -> if (intent != null || !resumeAfterRestart(startId)) stopSelf(startId)" in body)
         val restart = body.between("private fun resumeAfterRestart(startId: Int): Boolean {", "private fun resumeNow(")
         assertTrue(restart, "ProjectionResume.decide(resumeBook.read(), enabled, System.currentTimeMillis())" in restart)
-        assertTrue(restart, "SettingsStore.open(this).load().resumeAfterKill" in restart)
+        assertTrue(restart, "SettingsStore.open(this).load().resumeAfterKillInUse()" in restart)
         assertTrue("a no says why in the log", "is ProjectionResume.Verdict.Drop -> false.also { logResume(ProjectionResume.notResumedLine(verdict.why)) }" in restart)
         assertTrue("a no, and any failure, erases the mark", "if (!resumed) forgetResume()" in restart)
         assertEquals("the one place that resumes", 1, Regex("resumeNow\\(verdict, startId\\)").findAll(body).count())

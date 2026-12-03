@@ -52,7 +52,7 @@ class PanelRecoveryUiTest {
     fun `the main source reaches the tool in four places and each has its guard for a release`() {
         // The service ignores the three commands before anything else when it is not a debug build.
         val command = text("service/ProjectionService.kt").substringAfter("private fun recoverCommand(").substringBefore("private fun markNote")
-        assertTrue(command, command.contains("!PanelRecoveryUi.enabled() -> if (stopped) stopSelf(startId)"))
+        assertTrue(command, command.contains("!PanelRecoveryUi.enabled() -> {\n                log(\"recover: \$action ignored, this build has no such tool\")\n                if (stopped) stopSelf(startId)"))
         assertEquals("the guard is the first branch", 0, command.substringAfter("when {").trim().indexOf("!PanelRecoveryUi.enabled()"))
         // The activity does not send the press from a release.
         assertTrue(text("MainActivity.kt").substringAfter("private fun recoverPicture()").lines().take(2).joinToString("\n").contains("if (!com.reau.app.BuildConfig.DEBUG) return"))
@@ -75,6 +75,26 @@ class PanelRecoveryUiTest {
     fun `the action of the notification and the button of the screen ask the guards, not the build by hand`() {
         assertTrue(text("service/ProjectionNotification.kt").contains("if (PanelRecoveryUi.actionShown(headline, card))"))
         assertTrue(text("ui/MainModeButtons.kt").contains("PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)"))
+    }
+
+    @Test
+    fun `the button is experimental, in red, in the four languages, and the one that is not in a debug build is not drawn`() {
+        val button = text("ui/MainModeButtons.kt").substringAfter("private fun ColumnScope.RecoverPicture(")
+        assertTrue(button, "Modifier.align(Alignment.CenterHorizontally), experimental = true," in button)
+        assertTrue("a release draws nothing", button.substringBefore("GhostButton(").contains("if (!PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)) return"))
+        val cards = text("ui/components/Cards.kt").substringAfter("fun GhostButton(")
+        assertTrue(cards, "val ink = if (experimental) colors.error else" in cards)
+        for ((folder, word) in listOf("values" to "(experimental)", "values-pt" to "(experimental)", "values-es" to "(experimental)", "values-hi" to "(प्रायोगिक)")) {
+            val xml = File("src/main/res/$folder/strings.xml").readText()
+            val label = Regex("""<string name="recover_button">(.*?)</string>""").find(xml)!!.groupValues[1]
+            assertTrue("$folder: $label", label.endsWith(word) && com.reau.app.ui.ExperimentalMark.marks(label))
+        }
+    }
+
+    @Test
+    fun `a command that arrives in a release is ignored with a line in the log`() {
+        val command = text("service/ProjectionService.kt").substringAfter("private fun recoverCommand(").substringBefore("private fun markNote")
+        assertTrue(command, command.substringBefore("action == ACTION_RECOVER ->").contains("log(\"recover: \$action ignored, this build has no such tool\")"))
     }
 
     @Test

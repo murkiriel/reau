@@ -58,12 +58,14 @@ class ExperimentalMarkTest {
     fun `exactly the rows the app calls experimental are red today, in the four languages`() {
         // 26/11/2026 (the owner's request): what 0.4.0 added and the bike has not yet proved is red and says "(experimental)" in its title:
         // "Retomar se o sistema fechar o REau" and "Espaçar os pacotes para o painel"; and, from the same day, "Codificador de vídeo" (the test of the encoder, the owner's decision).
+        // 03/12/2026 (the owner): "Codificador de vídeo" is no longer experimental, with the lock mode in "Compatibilidade do celular", in every build; "Retomar sozinho" is the only
+        // experimental row left, in the section "Experimental" of the debug build (the button "Recuperar imagem do painel (experimental)" is red too, but it is an action of the main screen, not a row).
         // 0.4.1 (28/11/2026) brings "Mandar ao painel só o que mudou", red the same way. The keyframe's cap and the lighter profile B were red too until 01/12/2026,
         // when they became the app's fixed behaviour and lost their rows.
         // The pilots' "Modo de bloqueio do REau (teste)" is red in Portuguese only, as it was in the 0.3.100: "test" and "prueba" do not mark a row (the FPS test card would be red).
         // The other rows are plain ("Anunciar como moto" and the ring included).
         val experimental = setOf(
-            "resume_after_kill_title", "video_encoder_title",
+            "resume_after_kill_title",
         )
         for (folder in listOf("values", "values-es", "values-hi")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
@@ -78,7 +80,7 @@ class ExperimentalMarkTest {
     @Test
     fun `the Hindi titles of the experimental rows say prayogik, so they are red as the others`() {
         val hindi = File("src/main/res/values-hi/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "video_encoder_title")) {
+        for (name in listOf("resume_after_kill_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(hindi)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(प्रायोगिक)"))
             assertTrue(name, ExperimentalMark.marks(title))
@@ -94,7 +96,7 @@ class ExperimentalMarkTest {
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
-            for (name in listOf("resume_after_kill", "video_encoder_info")) {
+            for (name in listOf("resume_after_kill")) {
                 val long = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
                 assertTrue("$folder/$name: $long", phrase in long)
             }

@@ -80,7 +80,9 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     NowStrip()
-                    // The first setting of the screen since 0.4.1: REau's lock mode, an official feature now (it was the last, in red, in the test builds).
+                    // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
+                    ExperimentalGroup(settings, change)
+                    // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
                     ScreenKeepGroup(settings, change)
                     LanguageGroup(actions.onLanguage)
                     MapGroup(settings, change)
@@ -192,7 +194,7 @@ private fun MapGroup(s: REauSettings, change: (REauSettings) -> Unit) {
  */
 @Composable
 private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOfNotNull<@Composable () -> Unit>(
+    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOf<@Composable () -> Unit>(
         // The phone's real battery, GPS and signal.
         {
             SettingSwitch(
@@ -242,11 +244,6 @@ private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
         // The side of the road, for the arrows Android Auto gives no direction or side to (a roundabout without one, a U-turn): automatic or chosen.
         { DrivingSideChoice(s, change) },
         { NoDashStop(s, change) },
-        // The projection comes back by itself when the phone's system ends REau's process (read when the system restarts the service, so it counts at once).
-        { ResumeAfterKill(s, change) },
-        // The video's encoder, an experimental test (26/11/2026): the phone's own or Android's software one; read when the video opens, so it counts from the next stream.
-        // In a debug build only (28/11/2026): a release has no such row.
-        videoEncoderRow(s, change),
         // The notices said in the headset: off by default; read at each phrase, so it counts at once.
         {
             SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, "spoken_alerts", now = true) {

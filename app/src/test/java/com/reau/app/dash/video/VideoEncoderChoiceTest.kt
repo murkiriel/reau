@@ -87,7 +87,7 @@ class VideoEncoderChoiceTest {
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         // buildEncoder is the one place an encoder is made, for the start and for a rebuild alike.
         assertEquals(1, Regex("""created\.preference = settings\.videoEncoder""").findAll(loop).count())
-        assertTrue("the choice in force: the rider's in a debug build, the phone's own in a release", loop.contains("videoEncoder = rider.videoEncoderInUse(),"))
+        assertTrue("the choice in force: the rider's, in every build", loop.contains("videoEncoder = rider.videoEncoder,"))
         assertTrue(loop.substringAfter("private fun buildEncoder(").substringBefore("companion object").contains("created.preference = settings.videoEncoder"))
     }
 

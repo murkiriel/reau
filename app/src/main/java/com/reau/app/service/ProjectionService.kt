@@ -373,12 +373,15 @@ class ProjectionService : Service() {
     /** What the notification says after a mark (the service's context: the language the rider chose); null before the first. */
     /**
      * A command of the debug build's tool "Recover the dash's picture" (a button of the screen or of the notification, or an answer to its question). A release ignores all
-     * three; a debug build takes them while the projection runs. The service stops itself only when the projection is stopped and so there is nothing to act on.
+     * three, with one line in the log; a debug build takes them while the projection runs. The service stops itself only when the projection is stopped and so there is nothing to act on.
      */
     private fun recoverCommand(action: String, startId: Int) {
         val stopped = controller.state.phase == Phase.STOPPED
         when {
-            !PanelRecoveryUi.enabled() -> if (stopped) stopSelf(startId)
+            !PanelRecoveryUi.enabled() -> {
+                log("recover: $action ignored, this build has no such tool")
+                if (stopped) stopSelf(startId)
+            }
             action == ACTION_RECOVER ->
                 if (PanelRecoveryUi.commandApplies(controller.state.phase)) sides?.recoverPanelPicture() else if (stopped) stopSelf(startId)
             else -> {
@@ -523,8 +526,8 @@ class ProjectionService : Service() {
         return ProjectionResume.returnFor(resumable)
     }
 
-    /** Whether the rider's switch for resuming is on (read at each Ligar; a failure reads as off). */
-    private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKill }.getOrDefault(false)
+    /** Whether the rider's switch for resuming is on (read at each Ligar; a failure reads as off). A release never resumes by itself ([REauSettings.resumeAfterKillInUse]). */
+    private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKillInUse() }.getOrDefault(false)
 
     /**
      * A restart by the system, with no intent: the process was ended with the projection on. If [ProjectionResume.decide] says yes, the projection starts
@@ -534,7 +537,7 @@ class ProjectionService : Service() {
     @Suppress("TooGenericExceptionCaught") // whatever a resume throws ends here: a restart that crashes the process would be started again by the system
     private fun resumeAfterRestart(startId: Int): Boolean {
         val resumed = try {
-            val enabled = SettingsStore.open(this).load().resumeAfterKill
+            val enabled = SettingsStore.open(this).load().resumeAfterKillInUse()
             when (val verdict = ProjectionResume.decide(resumeBook.read(), enabled, System.currentTimeMillis())) {
                 is ProjectionResume.Verdict.Drop -> false.also { logResume(ProjectionResume.notResumedLine(verdict.why)) }
                 is ProjectionResume.Verdict.Resume -> resumeNow(verdict, startId)

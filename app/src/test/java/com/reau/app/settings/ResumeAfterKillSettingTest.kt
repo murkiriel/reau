@@ -9,6 +9,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
+ * From 03/12/2026 (the owner's decision) an experiment of the debug build only: the row is in the section "Experimental" ([com.reau.app.ui.ExperimentalGroup]) and a release neither shows it
+ * nor resumes by itself ([REauSettings.resumeAfterKillInUse]); on by default in a debug build.
+ *
  * The switch "Retomar sozinho" (before 28/11/2026 "Retomar se o sistema fechar o REau": shortened to fit beside the chip) ([REauSettings.resumeAfterKill]), plan 34 item 4: on by default, kept on its own key, in the ride log's settings line,
  * read by the service when the system restarts it (nothing to restart for a change), on the settings screen in the four languages. What it does is
  * [com.reau.app.service.ProjectionResumeTest]'s.
@@ -70,9 +73,30 @@ class ResumeAfterKillSettingTest {
     }
 
     @Test
-    fun `the switch is on the settings screen, after the time without the dash, and applies at once`() {
+    fun `a release never resumes by itself, whatever is stored, and a debug build follows the choice`() {
+        assertTrue(REauSettings().resumeAfterKillInUse(debugBuild = true))
+        assertFalse(off.resumeAfterKillInUse(debugBuild = true))
+        assertFalse("on by default, a release still does not", REauSettings().resumeAfterKillInUse(debugBuild = false))
+        assertFalse(REauSettings(resumeAfterKill = true).resumeAfterKillInUse(debugBuild = false))
+        assertFalse("what a release stores, reads and logs is off", REauSettings().sanitized(debugBuild = false).resumeAfterKill)
+        assertTrue(REauSettings().sanitized(debugBuild = true).resumeAfterKill)
+        assertTrue("resumeAfterKill=false" in SettingsInUse.line(REauSettings().sanitized(debugBuild = false)))
+        val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("resume_after_kill", true).apply() }
+        assertTrue("the stored value is still read as it is", SettingsStore(stored).load().resumeAfterKill)
+        assertFalse(SettingsStore(stored).load().resumeAfterKillInUse(debugBuild = false))
+        // The service decides with the question of the build, never with the stored field alone.
+        val service = File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
+        assertFalse(".resumeAfterKill\n" in service || ".resumeAfterKill)" in service || ".resumeAfterKill " in service)
+        assertEquals(2, Regex("""load\(\)\.resumeAfterKillInUse\(\)""").findAll(service).count())
+    }
+
+    @Test
+    fun `the switch is the row of the section Experimental, with the time without the dash left in the group on the dash, and applies at once`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen, screen.indexOf("{ NoDashStop(s, change) },") in 0 until screen.indexOf("{ ResumeAfterKill(s, change) },"))
+        assertTrue(screen, "{ NoDashStop(s, change) }," in screen)
+        assertFalse("it left the group on the dash", "ResumeAfterKill(" in screen)
+        val experimental = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
+        assertTrue(experimental, "if (debugBuild) listOf({ ResumeAfterKill(s, change) }) else emptyList()" in experimental)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText()
         assertTrue(row, "R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, \"resume_after_kill\", now = true," in row)
         assertTrue(row, "change(s.copy(resumeAfterKill = it))" in row)

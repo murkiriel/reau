@@ -85,12 +85,13 @@ class LockModeDefaultTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
-    fun `it is the first setting of the screen`() {
+    fun `it is the first setting of the screen, after the section Experimental of the debug build`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip()").substringBefore("SnackbarHost(")
         val groups = Regex("""\n\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
-        assertEquals("ScreenKeepGroup", groups.first())
+        // 03/12/2026: the section Experimental is above it, and it draws nothing in a release (ExperimentalSectionTest); in every build the lock mode is the first setting.
+        assertEquals("ExperimentalGroup", groups.first())
         assertEquals("and it is there once", 1, groups.count { it == "ScreenKeepGroup" })
-        assertEquals(listOf("ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(4))
+        assertEquals(listOf("ExperimentalGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
     }
 
     @Test

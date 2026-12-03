@@ -23,7 +23,10 @@ internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
     )
 }
 
-/** The projection comes back by itself when the phone's system ends REau in the middle of a ride; on by default. */
+/**
+ * The projection comes back by itself when the phone's system ends REau in the middle of a ride; on by default. An experiment of the debug build only (03/12/2026): its row is in the
+ * section "Experimental" ([ExperimentalGroup]), in red, and a release has neither the row nor the resuming ([REauSettings.resumeAfterKillInUse]).
+ */
 @Composable
 internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
     SettingSwitch(
@@ -34,8 +37,9 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * The experimental test of the video's encoder (26/11/2026): the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`,
- * `video_encoder_SOFTWARE`). Read when the video opens, so it counts from the next stream (no "now" chip). The row of a debug build only ([videoEncoderRow]).
+ * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
+ * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
+ * debug build until then).
  */
 @Composable
 internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -50,10 +54,3 @@ internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit)
         tag = "video_encoder",
     )
 }
-
-/**
- * The row of the encoder's choice for the settings' list, or none: it is shown only in a debug build ([debugBuild]; the owner's decision of 28/11/2026), in red and saying
- * "experimental" as its title does. A release has no row, and the encoder in force there is the phone's own ([REauSettings.videoEncoderInUse]).
- */
-internal fun videoEncoderRow(s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): (@Composable () -> Unit)? =
-    if (debugBuild) ({ VideoEncoderChoice(s, change) }) else null
