@@ -66,6 +66,14 @@ class AppIdentityTest {
     }
 
     @Test
+    fun `the notifications carry no app name of their own, so the phone's header (the manifest's app_label) is the one the rider reads`() {
+        for (name in listOf("service/ProjectionNotification.kt", "update/UpdateNoticeAndroid.kt")) {
+            val code = File("src/main/java/com/reau/app/$name").readText()
+            assertTrue(name, "R.string.app_name" !in code)
+        }
+    }
+
+    @Test
     fun `the debug build has its own icon with the DEV seal and another ground, and the published icon is untouched`() {
         val main = File("src/main/res/drawable")
         val debug = File("src/debug/res/drawable")

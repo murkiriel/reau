@@ -70,9 +70,9 @@ class SystemWifiTest(unittest.TestCase):
             self.assertEqual(0, done.returncode, done.stderr)
             names = sorted(p.name for p in (out / "sistema").glob("*"))
             self.assertEqual([
-                "appops-reau.mascarado.txt", "appops-reau.txt", "dumpsys-connectivity.mascarado.txt", "dumpsys-connectivity.txt",
-                "dumpsys-meminfo.txt", "dumpsys-wifi.mascarado.txt", "dumpsys-wifi.txt", "exit-info-gearhead.txt", "exit-info-reau.txt",
-                "location-reau.mascarado.txt", "location-reau.txt", "logcat-events.mascarado.txt", "logcat-events.txt",
+                "appops-com.reau.app.mascarado.txt", "appops-com.reau.app.txt", "dumpsys-connectivity.mascarado.txt", "dumpsys-connectivity.txt",
+                "dumpsys-meminfo.txt", "dumpsys-wifi.mascarado.txt", "dumpsys-wifi.txt", "exit-info-com.reau.app.txt", "exit-info-gearhead.txt",
+                "location-com.reau.app.mascarado.txt", "location-com.reau.app.txt", "logcat-events.mascarado.txt", "logcat-events.txt",
                 "logcat-kernel.mascarado.txt", "logcat-kernel.txt", "logcat-tamanho-dos-buffers.txt", "wifi-linhas.mascarado.txt", "wifi-linhas.txt",
             ], names)
             commands = log.read_text(encoding="utf-8").splitlines()
@@ -85,7 +85,8 @@ class SystemWifiTest(unittest.TestCase):
         script = SCRIPT.read_text(encoding="utf-8")
         self.assertIn("wpa_supplicant", script)
         self.assertIn("ConnectivityService", script)
-        self.assertIn('for arquivo in dumpsys-wifi dumpsys-connectivity wifi-linhas appops-reau location-reau', script)
+        self.assertIn('arquivos=(dumpsys-wifi dumpsys-connectivity wifi-linhas logcat-events logcat-kernel)', script)
+        self.assertIn('arquivos+=("appops-$pkg" "location-$pkg")', script)
         self.assertIn("logcat -b all -d -v threadtime", script)  # every buffer, as before
 
 
@@ -103,13 +104,15 @@ class LocationAccessTest(unittest.TestCase):
             commands = log.read_text(encoding="utf-8").splitlines()
             self.assertIn("-s ABC123 shell cmd appops get com.reau.app", commands)
             self.assertIn("-s ABC123 shell dumpsys location", commands)
-            self.assertEqual("fake", (out / "sistema" / "appops-reau.txt").read_text(encoding="utf-8").strip())
+            self.assertEqual("fake", (out / "sistema" / "appops-com.reau.app.txt").read_text(encoding="utf-8").strip())
             # the fake phone's answer ("fake") has no line about the REau: the filtered file is empty, and the script went on
-            self.assertEqual("", (out / "sistema" / "location-reau.txt").read_text(encoding="utf-8"))
+            self.assertEqual("", (out / "sistema" / "location-com.reau.app.txt").read_text(encoding="utf-8"))
 
     def test_the_location_dump_is_filtered_to_the_lines_of_the_app_before_it_is_written(self):
         script = SCRIPT.read_text(encoding="utf-8")
-        self.assertRegex(script, r'dumpsys location 2>&1 \| grep -i "\$PACOTE_GREP" > "\$OUT/sistema/location-reau\.txt" \|\| true')
+        # an anchored pattern per package: com.reau.app does not take the lines of com.reau.app.dev, nor the other way round (PackageAnchorTest runs it)
+        self.assertIn('grep -iE "$(padrao_pacote "$pkg")" > "$OUT/sistema/location-$pkg.txt" || true', script)
+        self.assertNotIn('grep -i "$PACOTE_GREP"', script)
         self.assertNotIn("dumpsys-location", script)  # the unfiltered dump (every app's use of the location) is not kept
 
     def test_the_settings_that_make_android_refuse_a_socket_on_a_network_are_read_into_the_info(self):
@@ -152,13 +155,13 @@ class MemoryAndDeathsTest(unittest.TestCase):
             for asked in ("logcat -b events -d -v threadtime", "logcat -b kernel -d -v threadtime", "shell dumpsys meminfo",
                           "shell dumpsys activity exit-info com.reau.app", "shell dumpsys activity exit-info com.google.android.projection.gearhead"):
                 self.assertIn(f"-s ABC123 {asked}", commands)
-            for name in ("logcat-events", "logcat-kernel", "dumpsys-meminfo", "exit-info-reau", "exit-info-gearhead"):
+            for name in ("logcat-events", "logcat-kernel", "dumpsys-meminfo", "exit-info-com.reau.app", "exit-info-gearhead"):
                 self.assertEqual("fake", (out / "sistema" / f"{name}.txt").read_text(encoding="utf-8").strip(), name)
             # the kernel and the events may carry the Wi-Fi name and the MAC: masked copies; the memory and the exit history speak only of processes
             self.assertTrue((out / "sistema" / "logcat-kernel.mascarado.txt").exists())
             self.assertTrue((out / "sistema" / "logcat-events.mascarado.txt").exists())
             self.assertFalse((out / "sistema" / "dumpsys-meminfo.mascarado.txt").exists())
-            self.assertFalse((out / "sistema" / "exit-info-reau.mascarado.txt").exists())
+            self.assertFalse((out / "sistema" / "exit-info-com.reau.app.mascarado.txt").exists())
 
     def test_the_dash_name_and_the_mac_of_the_kernel_log_are_masked_in_the_copy_only(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -256,6 +259,82 @@ class ReadOnlyTest(unittest.TestCase):
         script = SCRIPT.read_text(encoding="utf-8")
         self.assertIn('for pkg in "$PACOTE" com.reau.app.lite; do', script)
         self.assertIn("antigo-lite", script)
+
+
+class PackageAnchorTest(unittest.TestCase):
+    """The lines of `dumpsys location` of one package are not the lines of the other (com.reau.app is the start of com.reau.app.dev), and a package that is not
+    installed is told; with both installed, the exit history and the permissions of both are kept, apart, by the package name."""
+
+    LOCATION = ("    Package[com.reau.app] interval=1000\n"
+                "    Package[com.reau.app.dev] interval=2000\n"
+                "    com.reau.app.dev: last location\n"
+                "    com.reau.app: last location\n"
+                "    ends the sentence with com.reau.app.\n"
+                "    com.reau.app/Service stopped\n"
+                "    another.com.reau.app.x here\n"
+                "    com.reau.app.lite old\n"
+                "    com.other.app unrelated\n")
+
+    def collected(self, *args, installed=()):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+            fake_adb(tmp, ["ABC123"], installed)
+            adb = tmp / "adb"
+            body = adb.read_text(encoding="utf-8").replace(
+                "echo fake", f'case "$*" in *"shell dumpsys location") printf "%s" "{self.LOCATION}"; exit 0;; esac\necho fake', 1)
+            adb.write_text(body, encoding="utf-8")
+            out = tmp / "saida"
+            env = {**os.environ, "ADB": str(adb), "REAU_SAIDA": str(out)}
+            done = subprocess.run(["bash", str(SCRIPT), "ABC123", str(out), *args], env=env, capture_output=True, text=True)
+            self.assertEqual(0, done.returncode, done.stderr)
+            files = {p.name: p.read_text(encoding="utf-8") for p in (out / "sistema").glob("*.txt")}
+            return done, files, (out / "INFO.txt").read_text(encoding="utf-8")
+
+    def lines(self, files, name):
+        return [l.strip() for l in files[name].splitlines()]
+
+    def test_the_published_package_does_not_take_the_lines_of_the_test_build(self):
+        _, files, _ = self.collected("com.reau.app", installed=("com.reau.app",))
+        self.assertEqual([
+            "Package[com.reau.app] interval=1000", "com.reau.app: last location", "ends the sentence with com.reau.app.", "com.reau.app/Service stopped",
+        ], self.lines(files, "location-com.reau.app.txt"))
+
+    def test_the_test_build_does_not_take_the_lines_of_the_published_package(self):
+        _, files, _ = self.collected("com.reau.app.dev", installed=("com.reau.app.dev",))
+        self.assertEqual(["Package[com.reau.app.dev] interval=2000", "com.reau.app.dev: last location"], self.lines(files, "location-com.reau.app.dev.txt"))
+        self.assertNotIn("location-com.reau.app.txt", files)
+
+    def test_with_both_installed_the_exit_info_the_appops_and_the_location_of_both_are_kept_apart_by_the_package_name(self):
+        _, files, info = self.collected(installed=("com.reau.app", "com.reau.app.dev"))
+        for kind in ("exit-info", "appops", "location"):
+            for pkg in ("com.reau.app", "com.reau.app.dev"):
+                self.assertIn(f"{kind}-{pkg}.txt", files, kind)
+        self.assertEqual(["Package[com.reau.app.dev] interval=2000", "com.reau.app.dev: last location"], self.lines(files, "location-com.reau.app.dev.txt"))
+        self.assertEqual(4, len(self.lines(files, "location-com.reau.app.txt")))
+        self.assertIn("pacotes lidos em sistema/ (exit-info, appops, location): com.reau.app.dev com.reau.app", info)
+
+    def test_with_only_the_chosen_package_installed_the_other_one_is_not_asked(self):
+        done, files, _ = self.collected(installed=("com.reau.app",))
+        self.assertNotIn("exit-info-com.reau.app.dev.txt", files)
+        self.assertNotIn("appops-com.reau.app.dev.txt", files)
+
+    def test_a_chosen_package_that_is_not_installed_is_warned_on_the_screen_and_in_the_info_and_the_collection_goes_on(self):
+        done, files, info = self.collected("com.reau.app.dev", installed=("com.reau.app",))
+        self.assertIn("AVISO: o pacote com.reau.app.dev não está instalado neste aparelho", done.stderr)
+        self.assertIn("--- avisos da coleta", info)
+        self.assertIn("o pacote com.reau.app.dev não está instalado neste aparelho", info)
+        self.assertIn("exit-info-com.reau.app.dev.txt", files)
+        self.assertIn("exit-info-com.reau.app.txt", files)  # the other build is installed: read too
+
+    def test_an_installed_package_is_not_warned(self):
+        for chosen, installed in (("com.reau.app", ("com.reau.app",)), ("com.reau.app.dev", ("com.reau.app.dev",)), (None, ("com.reau.app.dev",))):
+            done, _, info = self.collected(*([chosen] if chosen else []), installed=installed)
+            self.assertNotIn("não está instalado neste aparelho", done.stderr + info, (chosen, installed))
+
+    def test_the_published_package_chosen_by_itself_that_is_not_installed_is_warned_too(self):
+        done, _, info = self.collected()
+        self.assertIn("o pacote com.reau.app não está instalado neste aparelho", done.stderr)
+        self.assertIn("o pacote com.reau.app não está instalado neste aparelho", info)
 
 
 class PackageChoiceTest(unittest.TestCase):

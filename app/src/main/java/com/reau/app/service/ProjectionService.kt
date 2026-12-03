@@ -332,6 +332,9 @@ class ProjectionService : Service() {
     private var sidesFailure: String? = null
     private val locks = ProjectionLocks(this)
 
+    /** This instance's token for the one-projection lock ([ProjectionLock]): only the instance that took it lets it go, so this one's late release never closes a next instance's. */
+    private val lockOwner = Any()
+
     // "Tela acesa com o celular bloqueado (teste)": made in onCreate (it needs the context); it runs on the main thread and is told from the worker.
     private lateinit var screenKeeper: ScreenKeeper
 
@@ -615,7 +618,11 @@ class ProjectionService : Service() {
         ReleaseGate.shared.begin(this)
         // A thread that could not be created (no memory) runs nothing, so nothing would end this release: it ends here, or every next start waits for the limit.
         runCatching {
-            val failed = { e: Throwable -> log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: ${com.reau.app.util.FailureText.of(e)}") }
+            val failed = { e: Throwable ->
+                log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: ${com.reau.app.util.FailureText.of(e)}")
+                // An Error that ended the release half-way does not keep the other REau app out: the lock goes (it is idempotent).
+                ProjectionLock.shared.release(lockOwner)
+            }
             BackgroundRelease.run("projection-release", failed) {
                 try {
                     releaseAll(stopping, begun)
@@ -625,6 +632,7 @@ class ProjectionService : Service() {
             }
         }.onFailure {
             ReleaseGate.shared.end(this)
+            ProjectionLock.shared.release(lockOwner)
             log("${RideDiagnostics.ERROR}projection: the release thread could not be started: ${com.reau.app.util.FailureText.of(it)}")
         }
         inForeground = false
@@ -653,8 +661,8 @@ class ProjectionService : Service() {
                     log("projection: the sides were let go in ${SystemClock.elapsedRealtime() - begun} ms, off the main thread")
                 },
                 "locks" to { locks.release() },
-                // The lock that keeps the other REau app out while this one projects: the service gone, nothing is projecting.
-                "projection-lock" to { ProjectionLock.shared.release() },
+                // The lock that keeps the other REau app out while this one projects: after the sides (the dash's Wi-Fi and the ports are free by now), never before.
+                "projection-lock" to { ProjectionLock.shared.release(lockOwner) },
                 "screen-keep" to { screenKeeper.stop() },
                 // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
                 // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
@@ -823,11 +831,13 @@ class ProjectionService : Service() {
 
         /**
          * Why this start cannot go on because the other REau app on the phone (the published one and the Dev build beside it) is projecting, said to the rider; null
-         * when it can. Taken here, before the sides touch the dash's Wi-Fi or Android Auto, and let go in [release] and when the service is destroyed ([ProjectionLock]).
+         * when it can. Taken here, before the sides touch the dash's Wi-Fi or Android Auto, and let go only when the service is destroyed, after the sides ([releaseAll]): not in
+         * [release], which comes while the sides still hold the dash's Wi-Fi and the ports, and the other app would start taking them. A start that comes before the destroy
+         * (a Ligar right after a Desligar, in the same instance) finds the lock still held and goes on with it ([ProjectionLock.acquire]).
          */
         private fun otherVersionRefusal(): String? {
             val lock = ProjectionLock.shared
-            return when (lock.acquire()) {
+            return when (lock.acquire(lockOwner)) {
                 ProjectionLock.Outcome.ACQUIRED -> null
                 ProjectionLock.Outcome.OTHER_HOLDS -> {
                     log("${RideDiagnostics.WARN}projection: refused, the other REau app on this phone is projecting (the lock is held)")
@@ -906,7 +916,7 @@ class ProjectionService : Service() {
             deviceLook = null
             locks.release()
             screenKeeper.stop()
-            ProjectionLock.shared.release()
+            // The one-projection lock is not let go here: the sides (Wi-Fi, ports) are let go only when the service is destroyed ([releaseAll] lets the lock go after them).
             // A start that came while this stop was carried out has taken the foreground; it stays.
             if (ForegroundHandover.dropsForeground(command, lastStart)) {
                 stopForeground(STOP_FOREGROUND_REMOVE)

@@ -1,5 +1,7 @@
 package com.reau.app.service
 
+import android.system.ErrnoException
+import android.system.OsConstants
 import java.io.Closeable
 import java.io.IOException
 import java.net.BindException
@@ -15,11 +17,16 @@ import java.net.ServerSocket
  * The lock is a TCP socket listening on the phone's own loopback address, on a port that is the same in both apps ([PORT]). A port can be bound by one
  * socket only, whichever app owns it, so the second bind fails at once with a [BindException] and the answer needs no message between the apps, no
  * permission, no file and no clock. And it cannot go stale: the kernel closes the socket when its process ends, however it ends (a force stop, the
- * system's kill, a crash), so a dead projection never leaves the other app locked out. Nothing ever connects to it. Only a refusal by
- * [BindException] (the address is in use) counts as "the other one holds it": any other failure to open it (no permission, no network stack) says nothing about the
- * other app, and the projection goes on as it always did ([Outcome.UNAVAILABLE]): the lock is there to avoid a clash, never to stop the rider.
+ * system's kill, a crash), so a dead projection never leaves the other app locked out. Nothing ever connects to it. Only a refusal for "address already in use"
+ * ([isAddressInUse]) counts as "the other one holds it": any other failure to open it says nothing about the other app (on Android the same [BindException] also carries
+ * EADDRNOTAVAIL, EPERM and EACCES, and a phone that refuses the loopback bind is not a phone with another REau projecting), and the projection goes on as it always did
+ * ([Outcome.UNAVAILABLE]): the lock is there to avoid a clash, never to stop the rider.
  *
- * Both apps carry this same code, so the published one holds it too: that is its only change for this feature.
+ * Who holds it is a token ([acquire]'s `owner`, one per service instance): only the one that took the lock lets it go, so a late release of an old instance of this same
+ * app (the service destroyed a moment ago, letting go of its sides for seconds) does not close the lock of the instance that took it after.
+ *
+ * Both apps carry this same code, so the published one holds it too: that is its only change for this feature. A version without it (0.4.0 and earlier) does not take the
+ * lock, so it is not kept out by it, nor does it keep this one out.
  */
 class ProjectionLock(
     private val open: () -> Closeable = { openLoopback(PORT) },
@@ -37,16 +44,24 @@ class ProjectionLock(
     }
 
     private var held: Closeable? = null
+    private var heldBy: Any? = null
 
-    /** Takes the lock; one already held by this app (a start right after a stop, in the same process) stays held. */
+    /**
+     * Takes the lock for [owner]; one already held by this app (a start right after a stop, in the same process) stays held, and passes to [owner]: the earlier one's
+     * late [release] then lets nothing go.
+     */
     @Synchronized
-    fun acquire(): Outcome {
-        if (held != null) return Outcome.ACQUIRED
+    fun acquire(owner: Any): Outcome {
+        if (held != null) {
+            heldBy = owner
+            return Outcome.ACQUIRED
+        }
         return try {
             held = open()
+            heldBy = owner
             Outcome.ACQUIRED
         } catch (e: BindException) {
-            Outcome.OTHER_HOLDS.also { lastError = e }
+            (if (isAddressInUse(e)) Outcome.OTHER_HOLDS else Outcome.UNAVAILABLE).also { lastError = e }
         } catch (e: IOException) {
             Outcome.UNAVAILABLE.also { lastError = e }
         } catch (e: SecurityException) {
@@ -54,11 +69,13 @@ class ProjectionLock(
         }
     }
 
-    /** Lets the lock go; safe when it is not held, and safe to say twice. */
+    /** Lets the lock go when [owner] is the one that holds it; safe when it is not held, when it is another's, and safe to say twice. */
     @Synchronized
-    fun release() {
+    fun release(owner: Any) {
         val lock = held ?: return
+        if (heldBy !== owner) return
         held = null
+        heldBy = null
         try {
             lock.close()
         } catch (_: IOException) {
@@ -86,5 +103,26 @@ class ProjectionLock(
         private val LOOPBACK = byteArrayOf(127, 0, 0, 1)
 
         internal fun openLoopback(port: Int): Closeable = ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK))
+
+        private const val DEPTH = 5
+
+        /**
+         * Whether [e] says "address already in use", the one answer that means another app holds the port. On Android `IoBridge.bind` turns EADDRINUSE, EADDRNOTAVAIL, EPERM and
+         * EACCES alike into a [BindException] whose cause is the `ErrnoException`: [errnoOf] reads the errno of a cause (null when it is not one) and [inUseErrno] is
+         * `OsConstants.EADDRINUSE`, asked only when an errno was found; with one, it alone decides. Without one (a JVM, where the message is the system's own: "Address already
+         * in use (Bind failed)") the message does: "in use" in any case, or the name EADDRINUSE.
+         */
+        internal fun isAddressInUse(
+            e: BindException,
+            errnoOf: (Throwable) -> Int? = ::androidErrno,
+            inUseErrno: () -> Int = { OsConstants.EADDRINUSE },
+        ): Boolean {
+            val errno = generateSequence<Throwable>(e) { it.cause }.take(DEPTH).firstNotNullOfOrNull(errnoOf)
+            if (errno != null) return errno == inUseErrno()
+            val message = e.message.orEmpty()
+            return message.contains("in use", ignoreCase = true) || message.contains("EADDRINUSE", ignoreCase = true)
+        }
+
+        private fun androidErrno(cause: Throwable): Int? = (cause as? ErrnoException)?.errno
     }
 }
