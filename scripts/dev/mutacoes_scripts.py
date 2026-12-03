@@ -899,4 +899,10 @@ MUTATIONS_SCRIPTS = [
      'elif "showed up in the scan" in x.texto or "dash visible and refusing" in x.texto:', 'elif "showed up in the scan" in x.texto:', ['registro/test_painel_sumiu_das_varreduras.py']),
     ('0.4.1/AVISO31 leitor: a assinatura do Wi-Fi vira a leitura por varreduras (o texto do reason 3 some)', REG + 'ler_registro.py',
      'return {**achado, "varreduras": None}', 'return {**achado, "varreduras": 0}', ['registro/test_a8_leitor.py']),
+    ('0.4.1/AVISO32 leitor: a parada final do Desligar sempre vale como contada no dark= do resumo', REG + 'ler_registro.py',
+     '    if final is not None and (n <= sum(1 for _, v in interrupcoes if v is not None) or tempo.dif(resumo.segundos, final[0].segundos) > maior + 5):\n        final = None', '    if False:\n        final = None', ['registro/test_ler_registro_17a.py']),
+    ('0.4.1/AVISO33 leitor: a final mais longa que a maior contada do dark= ainda vale como contada', REG + 'ler_registro.py',
+     ' or tempo.dif(resumo.segundos, final[0].segundos) > maior + 5):\n        final = None', '):\n        final = None', ['registro/test_ler_registro_17a.py']),
+    ('0.4.1/AVISO34 leitor: a final com o dark= de N e N já fechadas vale como contada', REG + 'ler_registro.py',
+     'if final is not None and (n <= sum(', 'if final is not None and (n < sum(', ['registro/test_ler_registro_17a.py']),
 ]

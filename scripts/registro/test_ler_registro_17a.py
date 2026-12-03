@@ -164,6 +164,61 @@ class FalsosAlarmes(unittest.TestCase):
         self.assertEqual(1, len(p), p)
         self.assertIn("sem contar a última, de 2 min 00 s, com a moto desligada", p[0])
 
+    def test_a_parada_final_curta_nao_zera_uma_interrupcao_de_minutos_do_dark(self):
+        # 03/12/2026 (dark=1/19m20s): uma interrupção que voltou e, no fim, o `video loop stop` de 0,2 s do Desligar. O app contou só a primeira; a final não está no `dark=`.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:03:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:06:00.000", "session", "→ STREAMING"),
+            linha("10:08:59.800", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/3m00s (max 3m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("1 interrupção, 3m00s no total, a maior de 3m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_final_curta_com_duas_contadas_e_duas_fechadas_tambem_fica_fora_da_conta(self):
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:04:00.000", "session", "→ STREAMING"),
+            linha("10:05:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:08:00.000", "session", "→ STREAMING"),
+            linha("10:08:59.900", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("2/5m00s (max 3m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("2 interrupções, 5m00s no total, a maior de 3m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_final_mais_longa_que_a_maior_contada_nao_esta_no_dark(self):
+        # A final de 6 min não cabe numa contagem cuja maior é 1 min: o app não a contou (por isso o dark= é só da primeira).
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:03:00.000", "session", "→ STREAMING"),
+            linha("10:03:00.500", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("2/1m00s (max 0m30s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_parada_final_curta_nao_esconde_a_interrupcao_da_moto_desligada_e_religada(self):
+        # O caso real das 08:07: a interrupção que voltou (moto desligada e ligada de novo) segue na linha, marcada, para o `main` pô-la na seção da moto.
+        ride = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:40.000", "link", "rssi=-58 dBm tx=72 rx=72 Mbps 2.4 GHz powersave=on screen=on | last 60 s, every 5 s: rssi -50 -58 -58 -58 -58 | tx 72 72 72 72 72"),
+            linha("10:02:00.000", "wifi", "W: link lost — reconnecting in 4000ms (after 59 s on 2447 MHz; rssi -42)"),
+            linha("10:02:00.003", "system", "bike network lost"),
+            linha("10:02:00.500", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:08:30.000", "wifi", "connected 'RE_****30' in 900ms"),
+            linha("10:08:34.000", "session", "→ STREAMING"),
+            linha("10:08:59.800", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/6m34s (max 6m34s)")))
+        p = [x for x in self.problemas(ride) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("painel sem imagem (moto desligada) — 1 interrupção", p[0])
+
 
 class TesteDoItem1a(unittest.TestCase):
     """O teste do item 1a, com o critério novo de 08/11/2026 (`varredura.py`)."""

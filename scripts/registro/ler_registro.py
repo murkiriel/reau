@@ -2402,6 +2402,10 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)])
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao = 0.0
+    # The last interruption is in the `dark=` only if the count has room for it: the app tells N interruptions and the log closed N already (and a few seconds of the rider's stop cannot be
+    # a count of minutes), as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of the Desligar) which the final one used to wipe out.
+    if final is not None and (n <= sum(1 for _, v in interrupcoes if v is not None) or tempo.dif(resumo.segundos, final[0].segundos) > maior + 5):
+        final = None
     if final is not None:
         duracao = tempo.dif(resumo.segundos, final[0].segundos)
         n -= 1
