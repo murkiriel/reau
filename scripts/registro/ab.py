@@ -56,6 +56,9 @@ SETTINGS = chaves.SETTINGS
 PACE_NA_LINHA = re.compile(r"\bpacePackets=(true|false)\b")
 CODIFICADOR_NA_LINHA = re.compile(r"\bvideoEncoder=(PHONE|SOFTWARE)\b")
 PACE_DO_DASH_STATS = re.compile(r"\bpace=(on|off)\b")
+# Desde a 0.4.1 (dev) «Só o que mudou» (`sendOnChange`) e «Espaçar os pacotes» (`pacePackets`) não são chaves, são sempre ligadas: a `settings in use:` não traz nenhuma das duas.
+CHAVES_DE_ENVIO = re.compile(r"\b(?:pacePackets|sendOnChange)=")
+ENVIO_POR_MUDANCA_LIGADO = "send-on-change on"
 PACE_ESPERADO = re.compile(r" pace-waited=(\d+)ms\b")
 TICKWAIT = re.compile(r"\btickwait=(\d+)/(\d+)/(\d+)ms\b")
 GAP = re.compile(r"\bgap max=([\d.]+)s\b")
@@ -73,8 +76,20 @@ LEVE_SEM = "sem registro"
 PRINCIPAIS = [(p, c) for c in (CELULAR, SOFTWARE) for p in (PACE_LIGADO, PACE_DESLIGADO)]
 
 
+def envio_fixo(escolhida, bloco):
+    """True se a projeção é de uma build em que «Só o que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas): a `settings in use:` dela não traz `pacePackets=` nem `sendOnChange=`
+    e a build é reconhecida como a nova, pelas chaves que só ela traz na própria linha (o codificador `videoEncoder=` ou o vídeo leve `lightVideo=`; a build das duas chaves ainda como chaves traz `pacePackets=`) ou, sem elas, pelo `dash-stats` com `pace=on` (nunca `pace=off`) e a linha `send-on-change on`.
+    Registro de build anterior (a linha sem esses campos nem as chaves novas) e a build das duas chaves ainda como chaves: False."""
+    if escolhida is not None and CHAVES_DE_ENVIO.search(escolhida):
+        return False
+    if escolhida is not None and (numeracao.leve_da_configuracao(escolhida) is not None or CODIFICADOR_NA_LINHA.search(escolhida)):
+        return True
+    pace = {m.group(1) for x in bloco if x.etiqueta == "dash" and x.texto.startswith("dash-stats ") for m in [PACE_DO_DASH_STATS.search(x.texto)] if m}
+    return pace == {"on"} and any(x.etiqueta == "dash" and x.texto.startswith(ENVIO_POR_MUDANCA_LIGADO) for x in bloco)
+
+
 def configuracao_por_projecao(linhas, blocos):
-    """[{"pace": bool|None, "codificador": "PHONE"|"SOFTWARE"|None, "leve": "ligada"|"desligada"|None}] alinhado a [blocos]: o que a última linha `settings in use:` até a projeção ligar (ou até `JANELA_INICIO_S` s depois
+    """[{"pace": bool|None, "codificador": "PHONE"|"SOFTWARE"|None, "leve": "ligada"|"desligada"|None, "envio_fixo": bool}] alinhado a [blocos]: o que a última linha `settings in use:` até a projeção ligar (ou até `JANELA_INICIO_S` s depois
     dela, que é onde o app a escreve) diz; None onde ela não traz o campo (a build não o escrevia) ou não há a linha."""
     posicao = {id(x): k for k, x in enumerate(linhas)}
     linhas_de_chaves = [(k, x.segundos, x.texto) for k, x in enumerate(linhas) if x.texto.startswith(SETTINGS)]
@@ -91,7 +106,8 @@ def configuracao_por_projecao(linhas, blocos):
                 break
         pace = PACE_NA_LINHA.search(escolhida) if escolhida else None
         enc = CODIFICADOR_NA_LINHA.search(escolhida) if escolhida else None
-        saida.append({"pace": pace.group(1) == "true" if pace else None, "codificador": enc.group(1) if enc else None, "leve": numeracao.leve_da_configuracao(escolhida)})
+        saida.append({"pace": pace.group(1) == "true" if pace else None, "codificador": enc.group(1) if enc else None, "leve": numeracao.leve_da_configuracao(escolhida),
+                      "envio_fixo": envio_fixo(escolhida, bloco)})
     return saida
 
 

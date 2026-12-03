@@ -21,7 +21,7 @@ As linhas que o app escreve (o texto final manda; o código é `FrameNumWatch.kt
 A correlação: para cada linha de buraco, os eventos de até `JANELA_S` (30) s antes e depois: a mudança da tela do Android Auto (`aa-screen:`, sem as confirmações pela imagem), o `nav profile:`,
 a reconexão (`→ STREAMING`), a queda (`RX watchdog`, `link lost`, `bike network lost`) e o uso do Recuperar. Só mostra a vizinhança; não diz que um causou o outro.
 
-Registro de build anterior (nenhuma dessas linhas): «sem dados (build anterior)», sem erro. Puro: recebe as linhas de uma projeção (qualquer objeto com `hora`, `segundos`, `etiqueta`,
+Registro de build anterior (nenhuma dessas linhas) que transmitiu: «sem dados (build anterior)», sem erro; projeção que nunca transmitiu (`streaming=0s frames=0` no resumo): «sem vídeo nesta projeção (não transmitiu)». Puro: recebe as linhas de uma projeção (qualquer objeto com `hora`, `segundos`, `etiqueta`,
 `texto`); não lê arquivo.
 """
 import re
@@ -36,6 +36,10 @@ JANELA_S = 30
 EVENTOS_POR_BURACO = 10
 LISTA_MAX = 40  # buracos listados por projeção; o resto é contado
 SEM_DADOS = "sem dados (build anterior)"
+# A projeção que nunca transmitiu (sem painel, a moto desligada: `resumo ... streaming=0s frames=0`) não tem vídeo a descrever: dizer «build anterior» dela seria falso (03/12/2026, a build nova).
+NAO_TRANSMITIU = "sem vídeo nesta projeção (não transmitiu)"
+RESUMO = re.compile(r"^resumo duration=\S+ streaming=(\S+) .*?\bframes=(\d+)")
+LINHAS_DE_VIDEO = ("video loop start", "video shape:", "sps:", "encoder:", "frame_num ")
 
 SPS = re.compile(r"^sps: log2_max_frame_num=(\d+) poc_type=(\d+) num_ref_frames=(\d+) gaps_allowed=([01])\b")
 BURACO = re.compile(
@@ -256,6 +260,15 @@ def kbps_medio(bloco):
     return sum(valores) / len(valores) if valores else None
 
 
+def transmitiu(bloco):
+    """A projeção chegou a mandar vídeo ao painel. O `resumo` do app manda (`streaming=0s frames=0`: não); sem ele (registro cortado), qualquer `→ STREAMING` ou linha do próprio
+    fluxo de vídeo (`video loop start`, `video shape:`, o SPS, o `encoder:`, os buracos de frame_num)."""
+    resumo = next((m for x in bloco for m in [RESUMO.match(x.texto)] if m), None)
+    if resumo:
+        return tempo.duracao_s(resumo.group(1)) > 0 or int(resumo.group(2)) > 0
+    return any("→ STREAMING" in x.texto or x.texto.startswith(LINHAS_DE_VIDEO) for x in bloco)
+
+
 def analise(bloco, leve_da_config=None):
     """Tudo o que as linhas novas dizem de uma projeção. `leve_da_config`: o `leve_da_configuracao` da linha `settings in use:` dela (ab.configuracao_por_projecao); None sem a chave.
     `leve` é {estado: ligada|desligada|None, kbps: (alto, baixo)|None}; `buracos_total` é None sem o contador do app (sem dados, ou o registro cortado antes do primeiro `video shape`)."""
@@ -272,6 +285,7 @@ def analise(bloco, leve_da_config=None):
         "buracos_total": totais[0] if totais else None, "repetidos_total": totais[1] if totais else None,
         "chaves": chaves, "recuperar": usos, "leve": leve,
         "tem_dados": bool(spss or buracos or totais or chaves or usos or estado),
+        "transmitiu": transmitiu(bloco),
     }
 
 
@@ -374,13 +388,13 @@ def _recuperar(u):
     return f"{u['relogio']}  {base}; {resposta}"
 
 
-def _chave_leve(leve):
+def _chave_leve(leve, sem=SEM_DADOS):
     if leve["estado"] == "ligada":
         k = f" ({leve['kbps'][0]}/{leve['kbps'][1]} kbps)" if leve["kbps"] else ""
         return f"chave do vídeo leve 200/100 kbps: LIGADA{k}"
     if leve["estado"] == "desligada":
         return "chave do vídeo leve 200/100 kbps: desligada"
-    return f"chave do vídeo leve 200/100 kbps: {SEM_DADOS}"
+    return f"chave do vídeo leve 200/100 kbps: {sem}"
 
 
 def _texto_da_chave(c):
@@ -394,43 +408,51 @@ def _texto_da_chave(c):
 def texto_da_projecao(bloco, a):
     """As linhas de uma projeção, sem o cabeçalho dela."""
     saida = []
-    saida.append(f"codificador em uso: {a['codificador'] or 'sem a linha `encoder in use` (build anterior)'}")
+    # Sem vídeo na projeção não há o que faltar da build: o que não existe é dito pelo que é, e «build anterior» fica para a projeção que transmitiu sem as linhas.
+    sem = SEM_DADOS if a["transmitiu"] else NAO_TRANSMITIU
+    saida.append(f"codificador em uso: {a['codificador'] or ('sem a linha `encoder in use` (build anterior)' if a['transmitiu'] else NAO_TRANSMITIU)}")
     if a["spss"]:
         for s in a["spss"]:
             saida.append(f"SPS ({s['linha'].hora[:8]}): log2_max_frame_num={s['log2']}, poc_type={s['poc']}, num_ref_frames={s['refs']}, "
                          f"permite buracos de frame_num (gaps_allowed): {'SIM' if s['permite'] else 'não'}")
     else:
-        saida.append(f"SPS do fluxo: {SEM_DADOS}")
-    saida.append(_resumo_dos_buracos(a) if (a["totais"] is not None or a["buracos"] or a["spss"]) else f"buracos de frame_num: {SEM_DADOS}")
+        saida.append(f"SPS do fluxo: {sem}")
+    saida.append(_resumo_dos_buracos(a) if (a["totais"] is not None or a["buracos"] or a["spss"]) else f"buracos de frame_num: {sem}")
     saida += ["  " + t for t in _linhas_dos_buracos(bloco, a)]
     if a["recuperar"]:
         saida.append(f"Recuperar imagem do painel: {len(a['recuperar'])} {'uso' if len(a['recuperar']) == 1 else 'usos'}")
         saida += ["  " + _recuperar(u) for u in a["recuperar"]]
     else:
         saida.append("Recuperar imagem do painel: não usado nesta projeção")
-    saida.append(_chave_leve(a["leve"]))
+    saida.append(_chave_leve(a["leve"], sem))
     if a["chaves"]:
         saida += [f"chaves do codificador: {_texto_da_chave(c)}" for c in a["chaves"]]
     else:
-        saida.append(f"chaves do codificador: {SEM_DADOS}")
+        saida.append(f"chaves do codificador: {sem}")
     return saida
 
 
 def secao(blocos, configuracoes=None):
     """As linhas da seção «Vídeo do painel: numeração e recuperação», por projeção; `configuracoes` é o `ab.configuracao_por_projecao` (alinhado a `blocos`; o que traz `leve`).
-    Vazio sem nenhuma projeção. Projeção sem nenhuma das linhas novas: «sem dados (build anterior)»; sem nenhuma com dados, uma linha só."""
+    Vazio sem nenhuma projeção. Projeção sem nenhuma das linhas novas: «sem dados (build anterior)» se transmitiu, «sem vídeo nesta projeção (não transmitiu)» se não (`transmitiu`); sem nenhuma com dados, uma linha só."""
     if not blocos:
         return []
     configuracoes = configuracoes or [{}] * len(blocos)
     feitos = [(b, analise(b, c.get("leve"))) for b, c in zip(blocos, configuracoes)]
     if not any(a["tem_dados"] for _, a in feitos):
+        if not any(a["transmitiu"] for _, a in feitos):
+            quais = "a projeção não transmitiu" if len(blocos) == 1 else f"nenhuma das {len(blocos)} projeções transmitiu"
+            return [f"{NAO_TRANSMITIU}: {quais} vídeo"]
         quais = "a projeção não traz" if len(blocos) == 1 else f"nenhuma das {len(blocos)} projeções traz"
-        return [f"{SEM_DADOS}: {quais} as linhas de frame_num, chaves do codificador nem Recuperar"]
+        sem_video = sum(1 for _, a in feitos if not a["transmitiu"])
+        # Part of them never transmitted: those are not «build anterior», and the line says how many.
+        misto = f" ({sem_video} delas nem transmitiu vídeo: sem vídeo, não é build anterior)" if sem_video else ""
+        return [f"{SEM_DADOS}: {quais} as linhas de frame_num, chaves do codificador nem Recuperar{misto}"]
     saida = []
     for b, a in feitos:
         cabeca = f"projeção de {b[0].hora} ({b[0].arquivo})"
         if not a["tem_dados"]:
-            saida.append(f"{cabeca}: {SEM_DADOS}" + (f"; {a['codificador']}" if a["codificador"] else ""))
+            saida.append(f"{cabeca}: {SEM_DADOS if a['transmitiu'] else NAO_TRANSMITIU}" + (f"; {a['codificador']}" if a["codificador"] else ""))
             continue
         saida.append(f"{cabeca}:")
         saida += ["  " + t for t in texto_da_projecao(b, a)]

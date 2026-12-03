@@ -156,6 +156,13 @@ buracos por hora de vídeo, quadro-chave médio, kbps médio).
 Em registros de versões até a 0.2.0 (o serviço que ligava o servidor sozinho não existe mais), por Ligar, o bloco `servidor do AA:` conta a caminhada que liga o servidor do Android Auto (toque, início
 da caminhada, clique em Iniciar, Voltar, fim, primeira conexão, em ms) e acusa a causa: porta fechada 5 s depois do clique, servidor
 que só atendeu quando a tela do Android Auto abriu, menu lido pela metade (Android Auto frio?). Sem linhas `aa-server` (o serviço desligado, o caso comum) não diz nada.
+
+Desde 03/12/2026 (três avisos que enganavam): (1) a seção «VÍDEO DO PAINEL» diz «sem vídeo nesta projeção (não transmitiu)» da projeção que nunca transmitiu (`streaming=0s frames=0` no resumo; sem ele,
+nenhum `→ STREAMING` nem linha do fluxo de vídeo) e deixa «sem dados (build anterior)» para a que transmitiu sem as linhas novas; (2) «CORRIDAS POR CHAVES EXPERIMENTAIS» reconhece a build em que «Só o
+que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas: a `settings in use:` sem `pacePackets=` nem `sendOnChange=` e com `videoEncoder=` ou `lightVideo=`, ou o `dash-stats` com `pace=on` e a linha
+`send-on-change on`) e diz que não há o que comparar, em vez de «build anterior»; (3) a queda do Wi-Fi do celular seguida de ao menos 2 varreduras sem o painel (`the dash not among them`, sem nenhuma que
+o visse antes) e do painel que não voltou, ou voltou recém-ligado (idade menor que o tempo desde a perda, ou queda de mais de 256 s), é o painel desligado: fim de viagem ou «painel desligou e religou», fora
+das quedas e dos PROBLEMAS (`_sumiu_das_varreduras`). O painel visto nas varreduras depois da perda continua queda.
 """
 import re
 import sys
@@ -424,6 +431,15 @@ SINAIS_DO_WIFI = ("link lost — reconnecting", "bike network lost", "RX watchdo
 #      de `quedas.interrupcoes`) ou se a queda passou de `CONTADOR_VOLTA_S` s, em que o contador de idade dá a volta e não separa as duas coisas (a leitura sai dita como
 #      "a idade é um mínimo"). Se a idade mostra o painel ligado o tempo todo, ou o registro não traz a idade, o Wi-Fi do painel reiniciou ou caiu e voltou, como antes.
 CONTADOR_VOLTA_S = quedas.CONTADOR_VOLTA_S
+# O painel que SUMIU DAS VARREDURAS depois da perda do Wi-Fi (03/12/2026, 08:07:34 do upload das 09:05: a perda com o painel falando 0,2 s antes, 41 varreduras seguidas com `the dash not
+# among them` em 19 min e, na volta, `dash heartbeat age 13 s at the first packet`): o painel desligou, é a moto desligada (fim de viagem ou parada), não queda. Vale quando, depois da perda
+# do Wi-Fi do celular, ao menos `VARREDURAS_SEM_PAINEL` varreduras seguidas não trouxeram o painel (`the dash not among them`) e nenhuma o trouxe antes delas: o painel visto de novo só na
+# volta dele não desmente, mas visto e depois ausente, ou visto quando a idade o dá desligado, deixa a queda como queda. E: o painel não voltou, ou voltou depois de `CONTADOR_VOLTA_S` s (a idade
+# dá a volta e não decide), ou voltou antes disso com a idade no primeiro pacote menor que o tempo desde a perda (ligou de novo: `religou` das `quedas.interrupcoes`, com a folga
+# `IDADE_FOLGA_S` de segundos inteiros). A idade sozinha NÃO basta, nem a assinatura do Wi-Fi: o critério acima continua o de antes (o sinal fraco não é a moto). A regra do painel calado
+# com o Wi-Fi ainda de pé não muda (o grupo da queda é o mesmo).
+VARREDURAS_SEM_PAINEL = 2
+IDADE_FOLGA_S = 1.0
 VOLTA_DO_PAINEL = ("bike network available", "→ STREAMING")
 # A request for the dash's Wi-Fi that ran out with the dash in the scan: what the driver said around it (`Join Failure Timeout`: the dash did not answer the join in time) and
 # whether another app had the dash's Wi-Fi in the 60 s before (the dash answers one phone at a time, and takes a moment to let go of the other).
@@ -1034,8 +1050,14 @@ def _resumo_da_queda(grupo, bloco):
         quando = volta or f"voltou em {religou['voltou']:.0f} s"
         ligou = f"; a idade do painel no primeiro pacote mostra que ele ligou de novo {religou['religou']:.0f} s depois da queda" if religou["religou"] is not None else ""
         minimo = "; a queda passou de 256 s, o contador de idade do painel dá a volta e a idade é um mínimo: não se separa de um Wi-Fi do painel que reiniciou sozinho" if religou["minimo"] else ""
-        saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
-                 f"{'o sistema registrou a saída do painel (reason 3) às ' + grupo[0].saiu_reason3 if grupo[0].saiu_reason3 else 'sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez'}{ligou}{minimo}"]
+        if religou["varreduras"] is not None:
+            # The scans are what says it was the bike (the dash off), not the signature of the Wi-Fi: the age's wrap is told only if the scans do not settle it.
+            varreduras = f"o painel sumiu das varreduras ({religou['varreduras']} sem ele, `the dash not among them`) e voltou recém-ligado"
+            minimo = "" if religou["varreduras"] >= VARREDURAS_SEM_PAINEL else minimo
+            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; {varreduras}{ligou}{minimo}"]
+        else:
+            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
+                     f"{'o sistema registrou a saída do painel (reason 3) às ' + grupo[0].saiu_reason3 if grupo[0].saiu_reason3 else 'sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez'}{ligou}{minimo}"]
     elif volta:
         # Another channel is the access point restarting; the same one, or none known, only says it came back.
         reiniciou = "→" in volta and "mesmo canal" not in volta
@@ -1142,6 +1164,62 @@ def _sumiu_de_uma_vez(grupo, bloco):
 
 
 def _painel_religou(grupo, bloco):
+    """A queda do painel que voltou e é a moto desligada e ligada de novo: pela assinatura (ver o CRITÉRIO DA QUEDA DO PAINEL, `_religou_pela_assinatura`) ou porque o painel sumiu das
+    varreduras e voltou recém-ligado (`_sumiu_das_varreduras`, com a chave "varreduras" no resultado: quantas varreduras sem ele). {"voltou": quanto depois da queda, em s, ou None,
+    "religou": quanto depois da queda a idade diz que o painel ligou, ou None, "minimo": o contador de idade deu a volta (a queda passou de 256 s) e a leitura é por isso,
+    "varreduras": None ou o número de varreduras sem o painel}; None se não é."""
+    achado = _religou_pela_assinatura(grupo, bloco)
+    if achado is not None:
+        return {**achado, "varreduras": None}
+    sumiu = _sumiu_das_varreduras(grupo, bloco)
+    if sumiu is not None and sumiu["voltou"] is not None:
+        return {"voltou": sumiu["voltou"], "religou": sumiu["religou"], "minimo": sumiu["minimo"], "varreduras": sumiu["varreduras"]}
+    return None
+
+
+def _sumiu_das_varreduras(grupo, bloco):
+    """O painel que desligou depois de o Wi-Fi do celular cair (ver `VARREDURAS_SEM_PAINEL`): {"varreduras": quantas das varreduras depois da perda não o trouxeram (`the dash not among
+    them`), "voltou": segundos da queda ao `→ STREAMING` ou None se o painel não voltou, "religou": quanto depois da queda a idade diz que o painel ligou ou None, "minimo": a idade dá a
+    volta (a queda passou de 256 s)}; None se não é. A queda tem de ter a perda do Wi-Fi do celular no grupo. O painel visto por uma varredura
+    DEPOIS da perda (o `seen N s ago` posterior a ela, ou `showed up in the scan`) só vale quando é a volta dele (depois de todas as varreduras sem ele; no caso da idade, depois de
+    ele ter ligado): visto e depois ausente de novo, ou visto enquanto a idade diz que estava desligado, deixa a queda como queda."""
+    if not any("link lost — reconnecting" in x.texto or "bike network lost" in x.texto for x in grupo):
+        return None
+    interrupcao = next(iter(quedas.interrupcoes(bloco, [grupo])), None)
+    if interrupcao is None:
+        return None
+    voltou = interrupcao["voltou"]
+    inicio = bloco.index(grupo[-1]) + 1
+    fim = bloco.index(voltou) if voltou is not None else len(bloco)
+    varridas, vistos = set(), []  # `varridas`: os instantes das varreduras sem o painel; `vistos`: quando (s depois da perda) cada varredura diz que o painel estava no ar
+    for x in bloco[inicio:fim]:
+        if PAINEL_FORA_DA_VARREDURA in x.texto:
+            if vistos:
+                return None  # visto e depois ausente de novo: o painel não desligou de vez, não se decide por aqui
+            # The pedido and the `unavailable` line that follows can tell of the same scan (`newest result N s old`): one scan is counted once.
+            velha = quedas.RESULTADO_VELHO.search(x.texto)
+            varridas.add(round(x.segundos - (int(velha.group(1)) if velha else 0)))
+            continue
+        visto = quedas.PAINEL_VISTO.search(x.texto)
+        if visto:
+            quando = tempo.assinado(x.segundos, interrupcao["perda"]) - int(visto.group(1))
+            if quando > IDADE_FOLGA_S:  # o `seen N s ago` de antes da perda é a lembrança do Android, não o painel no ar
+                vistos.append(quando)
+        elif "showed up in the scan" in x.texto or "dash visible and refusing" in x.texto:
+            vistos.append(tempo.assinado(x.segundos, interrupcao["perda"]))
+    longa = interrupcao["bruto"] >= CONTADOR_VOLTA_S
+    religou = interrupcao["religou"]
+    ausentes = len(varridas)
+    ok = ausentes >= VARREDURAS_SEM_PAINEL
+    if ok and voltou is not None and not longa:
+        # Voltou antes de a idade dar a volta: ela tem de dizer que o painel ligou depois da perda (`religou`), e uma varredura que o viu antes disso o desmente (ele estava no ar).
+        ok = religou is not None and religou > IDADE_FOLGA_S and all(v >= religou - IDADE_FOLGA_S for v in vistos)
+    if not ok:
+        return None
+    return {"varreduras": ausentes, "voltou": tempo.dif(voltou.segundos, grupo[0].segundos) if voltou is not None else None, "religou": religou, "minimo": longa}
+
+
+def _religou_pela_assinatura(grupo, bloco):
     """A queda do painel que voltou em até `VOLTA_S` s e é a moto desligada e ligada de novo (ver o CRITÉRIO DA QUEDA DO PAINEL): {"voltou": quanto depois da queda, em s, ou None,
     "religou": quanto depois da queda a idade diz que o painel ligou, ou None, "minimo": o contador de idade deu a volta (a queda passou de 256 s) e a leitura é por isso}; None se não é."""
     if not any(s in x.texto for x in grupo for s in SINAIS_DO_WIFI) or not _painel_voltou(grupo, bloco) or grupo[0].sistema_viu_outra_causa:
@@ -1176,6 +1254,9 @@ def _fim_de_viagem(grupo, bloco):
         return None
     if grupo[0].saiu_reason3:
         return f"o sistema registrou a saída do painel (reason 3) às {grupo[0].saiu_reason3}"
+    sumiu = _sumiu_das_varreduras(grupo, bloco)
+    if sumiu is not None and sumiu["voltou"] is None:
+        return f"o painel sumiu das varreduras depois da perda do Wi-Fi ({sumiu['varreduras']} varreduras sem ele, `the dash not among them`) e não voltou"
     if grupo[0].sistema_viu_outra_causa:
         return None
     fim = bloco[-1]
@@ -2999,10 +3080,12 @@ def corridas(linhas):
     com a moto), as com Wi-Fi firme (sinal de `chaves.FIRME_DBM` ou melhor antes da queda; sem sinal no registro não é firme), `late`, kbps e o tempo sem imagem."""
     blocos = projecoes(linhas)
     saida = []
-    for bloco, (ligadas, conhecido) in zip(blocos, chaves.por_projecao(linhas, blocos)):
+    for bloco, (ligadas, conhecido), configuracao in zip(blocos, chaves.por_projecao(linhas, blocos), ab.configuracao_por_projecao(linhas, blocos)):
         grupos = [g for g in _grupos_de_queda(bloco) if not _painel_desligou(g, bloco)]
         firmes = sum(1 for g in grupos if (_sinal_antes_dbm(g, bloco) or -999) >= chaves.FIRME_DBM)
-        saida.append(chaves.fatos(bloco, ligadas, conhecido, len(grupos), firmes))
+        fatos = chaves.fatos(bloco, ligadas, conhecido, len(grupos), firmes)
+        fatos["envio_fixo"] = configuracao["envio_fixo"]  # «Só o que mudou» e «Espaçar os pacotes» fixas (0.4.1): a build não tem as chaves, não é «anterior» a elas
+        saida.append(fatos)
     return saida
 
 
@@ -3159,7 +3242,14 @@ def main(argv):
         for t in chaves.texto(todas):
             print(f"  {t}")
     elif todas:
-        print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
+        fixas = sum(1 for c in todas if c["envio_fixo"])
+        if fixas == len(todas):
+            print("\nCORRIDAS POR CHAVES EXPERIMENTAIS: as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas nesta build (sempre ligadas): nada a comparar")
+        elif fixas:
+            print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: em {fixas} das {len(todas)} projeções as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas (build nova, sempre ligadas); "
+                  f"as outras {len(todas) - fixas} não trazem o estado das chaves (build anterior às chaves experimentais): nada a comparar")
+        else:
+            print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
     pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], projecoes(linhas))
     if pacotes:
         print("\nPACOTES DO PAINEL (registro `[detail]`: o batimento e o grupo 03 de cada conexão):")

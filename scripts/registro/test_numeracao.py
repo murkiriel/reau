@@ -515,5 +515,87 @@ class OAB(unittest.TestCase):
         self.assertEqual({(ab.PACE_LIGADO, ab.CELULAR)}, {ab.braco(s) for s in sessoes})
 
 
+RESUMO_SEM_VIDEO = "resumo duration=37s streaming=0s drops dash=0 aa=0 retries dash=5 watchdogs=0 frames=0 fps avg=- min=- gap max=- thermal max=none battery 51→50% (-1) marks=0"
+RESUMO_COM_VIDEO = "resumo duration=9m00s streaming=8m56s drops dash=0 aa=0 watchdogs=0 frames=8500 fps avg=5.9 min=5.0 gap max=0.3s thermal max=none battery 80→76% (-4) marks=1"
+
+
+class AProjecaoQueNuncaTransmitiu(unittest.TestCase):
+    """03/12/2026: a projeção da build nova sem painel (`streaming=0s frames=0`) saía «build anterior» em cada linha; não há vídeo, e a build não é anterior a nada."""
+    SEM_VIDEO = (linha("10:00:05.000", "projection", RESUMO_SEM_VIDEO),)
+    ANTIGA = (linha("10:00:03.000", "stream", EM_USO_PHONE), linha("10:00:04.000", "session", "AUTHENTICATING → STREAMING"), linha("10:00:50.000", "projection", RESUMO_COM_VIDEO))
+
+    def test_transmitiu_pelo_resumo_e_sem_resumo_pelas_linhas_do_fluxo(self):
+        self.assertFalse(numeracao.transmitiu(bloco_de(*self.SEM_VIDEO)))
+        self.assertTrue(numeracao.transmitiu(bloco_de(*self.ANTIGA)))
+        # sem resumo (registro cortado): o `→ STREAMING` ou uma linha do próprio vídeo
+        self.assertTrue(numeracao.transmitiu(bloco_de(linha("10:00:04.000", "session", "AUTHENTICATING → STREAMING"))))
+        self.assertTrue(numeracao.transmitiu(bloco_de(linha("10:00:04.000", "stream", SPS))))
+        self.assertFalse(numeracao.transmitiu(bloco_de(linha("10:00:04.000", "wifi", "painel visto"))))
+        # o resumo manda: `streaming=0s` e nenhum quadro é sem vídeo, mesmo com um `→ STREAMING` perdido no meio
+        self.assertFalse(numeracao.transmitiu(bloco_de(linha("10:00:04.000", "session", "AUTHENTICATING → STREAMING"), *self.SEM_VIDEO)))
+        # só os quadros ou só o tempo bastam
+        self.assertTrue(numeracao.transmitiu(bloco_de(linha("10:00:05.000", "projection", RESUMO_SEM_VIDEO.replace("streaming=0s", "streaming=3s")))))
+        self.assertTrue(numeracao.transmitiu(bloco_de(linha("10:00:05.000", "projection", RESUMO_SEM_VIDEO.replace("frames=0", "frames=12")))))
+
+    def test_sem_nenhuma_linha_nova_diz_que_nao_transmitiu_e_nao_build_anterior(self):
+        t = numeracao.secao([bloco_de(*self.SEM_VIDEO)])
+        self.assertEqual(["sem vídeo nesta projeção (não transmitiu): a projeção não transmitiu vídeo"], t)
+        self.assertNotIn("build anterior", "\n".join(t))
+
+    def test_varias_projecoes_sem_video_dizem_uma_linha_so(self):
+        b = bloco_de(*self.SEM_VIDEO)
+        self.assertEqual(["sem vídeo nesta projeção (não transmitiu): nenhuma das 2 projeções transmitiu vídeo"], numeracao.secao([b, b]))
+
+    def test_com_a_chave_do_video_leve_na_configuracao_cada_item_diz_sem_video_e_nenhum_diz_build_anterior(self):
+        t = texto_de(*self.SEM_VIDEO, config={"leve": "ligada"})
+        for esperado in ("codificador em uso: sem vídeo nesta projeção (não transmitiu)", "SPS do fluxo: sem vídeo nesta projeção (não transmitiu)",
+                         "buracos de frame_num: sem vídeo nesta projeção (não transmitiu)", "chaves do codificador: sem vídeo nesta projeção (não transmitiu)",
+                         "chave do vídeo leve 200/100 kbps: LIGADA"):
+            self.assertIn(esperado, t)
+        self.assertNotIn("build anterior", t)
+
+    def test_a_chave_do_video_leve_sem_dado_e_sem_video_diz_sem_video(self):
+        a = numeracao.analise(bloco_de(*self.SEM_VIDEO, linha("10:00:06.000", "recover", USO)))
+        self.assertTrue(a["tem_dados"])
+        t = texto_de(*self.SEM_VIDEO, linha("10:00:06.000", "recover", USO))
+        self.assertIn("chave do vídeo leve 200/100 kbps: sem vídeo nesta projeção (não transmitiu)", t)
+        self.assertNotIn("build anterior", t)
+
+    def test_a_projeção_que_transmitiu_sem_as_linhas_continua_build_anterior(self):
+        t = numeracao.secao([bloco_de(*self.ANTIGA)])
+        self.assertEqual(["sem dados (build anterior): a projeção não traz as linhas de frame_num, chaves do codificador nem Recuperar"], t)
+        # a projeção que transmitiu com a chave leve da configuração e sem as outras linhas: cada item continua «build anterior»
+        t = texto_de(*self.ANTIGA, config={"leve": "desligada"})
+        for esperado in ("SPS do fluxo: sem dados (build anterior)", "buracos de frame_num: sem dados (build anterior)", "chaves do codificador: sem dados (build anterior)"):
+            self.assertIn(esperado, t)
+        self.assertNotIn("não transmitiu", t)
+
+    def test_uma_sem_video_e_uma_antiga_que_transmitiu_a_linha_unica_diz_quantas_nem_transmitiram(self):
+        d = tempfile.mkdtemp()
+        escreve(d, "ride-20261108-100000.log", projecao(*self.SEM_VIDEO))
+        escreve(d, "ride-20261108-110000.log", projecao(linha("11:00:03.000", "stream", EM_USO_PHONE), linha("11:00:04.000", "session", "AUTHENTICATING → STREAMING")))
+        t = numeracao.secao(ler_registro.projecoes(ler_registro.ler([d])))
+        self.assertEqual(["sem dados (build anterior): nenhuma das 2 projeções traz as linhas de frame_num, chaves do codificador nem Recuperar "
+                          "(1 delas nem transmitiu vídeo: sem vídeo, não é build anterior)"], t)
+
+    def test_uma_sem_video_ao_lado_de_uma_nova_leva_a_sua_linha_de_sem_video(self):
+        d = tempfile.mkdtemp()
+        escreve(d, "ride-20261108-100000.log", projecao(*self.SEM_VIDEO))
+        escreve(d, "ride-20261108-110000.log", projecao(linha("11:00:04.000", "stream", SPS)))
+        t = numeracao.secao(ler_registro.projecoes(ler_registro.ler([d])))
+        self.assertEqual("projeção de 10:00:01.000 (ride-20261108-100000.log): sem vídeo nesta projeção (não transmitiu)", t[0])
+        self.assertEqual("projeção de 10:00:01.000 (ride-20261108-110000.log):", t[1])
+
+    def test_a_leitura_completa_diz_sem_video_e_nao_build_anterior(self):
+        d = Path(tempfile.mkdtemp())
+        escreve(d, "ride-20261108-100000.log", projecao(linha("10:00:02.000", "settings", "settings in use: density=180 lightVideo=true"), *self.SEM_VIDEO))
+        saida = io.StringIO()
+        with contextlib.redirect_stdout(saida):
+            ler_registro.main([str(d), "--tudo"])
+        corpo = saida.getvalue().split("VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO")[1]
+        self.assertIn("sem vídeo nesta projeção (não transmitiu)", corpo)
+        self.assertNotIn("build anterior", corpo)
+
+
 if __name__ == "__main__":
     unittest.main()
