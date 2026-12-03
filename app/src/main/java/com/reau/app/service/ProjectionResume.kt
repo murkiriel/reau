@@ -7,8 +7,9 @@ import android.os.Build
  * The partial resume of the projection after the system ended the process (a maker's battery manager: ColorOS "o-kill", reason OTHER (13)), as
  * the pure rule it is: no Android object, no clock, nothing kept here ([ProjectionResumeBook] keeps the mark).
  *
- * While the rider has the projection on, the service answers START_STICKY ([returnFor]) and a mark is kept on the phone: the instant of the
- * service's last sign of life, renewed about once a minute. When the process is killed the system starts the service again with no intent;
+ * While the rider has the projection on, a mark is kept on the phone in every build: the instant of the service's last sign of life, renewed
+ * about once a minute (a release keeps it only for the notice that the phone closed REau). Only in a development build, with the switch on, does
+ * the service also answer START_STICKY ([returnFor]) so that the system can bring it back. When the process is killed the system starts the service again with no intent;
  * [decide] says whether that is the rider's projection coming back. It is not for a force stop (Xiaomi's "FORCE STOP"): the package is then
  * "stopped" and no restart, alarm or job comes at all, which no code can change.
  *
