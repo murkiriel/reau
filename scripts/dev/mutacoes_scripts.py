@@ -298,6 +298,13 @@ MUTATIONS_SCRIPTS = [
      "        if got not in self.COMMANDS:\n            return None\n", "", ["painel_falso/test_painel.py"]),
     ("painel/painel: o fim de projeção antigo faz do eco do botão de voltar uma saída cortada", "scripts/painel_falso/painel.py",
      "        if 0 < self.at < self.UNMISTAKABLE and now - self.last_step >= EXIT_STALL_S:\n", "        if False:\n", ["painel_falso/test_painel.py"]),
+    # ── the notices of the dash that the app reads in PanelNoticeWatch and DashSession, and the 09 07 (03/12/2026) ──
+    ("painel/painel: o comando screen analog manda o valor da tela digital", "scripts/painel_falso/painel.py",
+     "k1g.tlv(*p.SCREEN, p.ON if analog else p.OFF)", "k1g.tlv(*p.SCREEN, p.OFF if analog else p.ON)", ["painel_falso/test_painel.py"]),
+    ("painel/sincronia: o aviso da tela do painel deixa de ser o 09 07 do app", "scripts/painel_falso/protocolo.py",
+     "SCREEN = (0x09, 0x07)", "SCREEN = (0x09, 0x08)", ["painel_falso/test_sincronia.py"]),
+    ("painel/sincronia: o aviso de quadro P do painel deixa de ser o 09 04 do app", "scripts/painel_falso/protocolo.py",
+     "NOTICE_P = (0x09, 0x04)", "NOTICE_P = (0x09, 0x05)", ["painel_falso/test_sincronia.py"]),
     ("registro/ler_registro: a sessão refeita pela troca de rede some da linha do tempo", "scripts/registro/ler_registro.py",
      '    ("the dash\'s Wi-Fi is now network", "sessão refeita: o Wi-Fi do painel voltou como outra rede"),\n', "", ["registro/test_ler_registro.py"]),
     ('aa-conserto/R3 leitor: a queda a 60 s exatos de um discar deixa de ser do REau', 'scripts/registro/logcat_sistema.py', 'for d in discagens if quando and 0 <= (quando - d).total_seconds() <= BYE_ATE_S]', 'for d in discagens if quando and 0 <= (quando - d).total_seconds() < BYE_ATE_S]', ['registro/test_ler_registro_1511.py']),
