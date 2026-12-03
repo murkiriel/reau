@@ -14,6 +14,7 @@ A run killed in the middle leaves one source file mutated: the next run puts it 
 """
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -9147,6 +9148,9 @@ MUTATIONS += [
 ]
 
 
+OFFLINE_VAR = "REAU_GRADLE_OFFLINE"
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go
@@ -9216,12 +9220,21 @@ def main(argv):
         for m in wanted:
             print(" ", m[0])
         return 0
+    # REAU_GRADLE_OFFLINE=1 means "offline after the baseline": the baseline run (the first Gradle, with nothing mutated) goes online and downloads what it needs;
+    # the mutations then run with --offline (run_unit.py), with no wait on the network at each Gradle start (03/12/2026: 2 min 35 s a mutation on GitHub).
+    offline = mutate.ENV.pop(OFFLINE_VAR, "") == "1"
     if not preflight(wanted):
         return 3
+    if offline:
+        mutate.ENV[OFFLINE_VAR] = "1"
     caught = 0
+    start = time.monotonic()
     for name, rel, old, new, classes in wanted:
         caught += mutate.run([(name, rel, old, new)], command_for(classes)) or 0
     print(f"\nTOTAL: {caught} de {len(wanted)} mutações pegas", flush=True)
+    if wanted:
+        # To see a slowdown early: each mutation took 8 s and, on 03/12/2026 on GitHub, 2 min 35 s.
+        print(f"Tempo médio por mutação: {(time.monotonic() - start) / len(wanted):.1f} s{' (Gradle offline)' if offline else ''}", flush=True)
     return 0 if caught == len(wanted) else 1
 
 
