@@ -211,7 +211,8 @@ class ProjectionLockTest {
     @Test
     fun `a bind refused for another reason than the port in use does not say the other app holds it`() {
         for (message in listOf("bind failed: EADDRNOTAVAIL (Cannot assign requested address)", "bind failed: EACCES (Permission denied)", "bind failed: EPERM (Operation not permitted)")) {
-            val lock = ProjectionLock { throw BindException(message) }
+            // even with something that answers the token on the port, a bind refused for another reason is not "the other REau holds it": the probe is never the one that decides
+            val lock = ProjectionLock(probe = { true }) { throw BindException(message) }
             assertEquals(message, ProjectionLock.Outcome.UNAVAILABLE, lock.acquire(OWNER))
             assertNotNull(lock.lastError)
             assertFalse(lock.holds())

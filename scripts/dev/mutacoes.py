@@ -9057,7 +9057,7 @@ MUTATIONS += [
     ('trava: o sondador espera a conexão sem limite curto', MAIN + 'service/ProjectionLock.kt',
      'const val PROBE_TIMEOUT_MS = 300', 'const val PROBE_TIMEOUT_MS = 3_000', ['ProjectionLockTokenTest']),
     ('trava: soltar a trava não fecha o servidor do token', MAIN + 'service/ProjectionLock.kt',
-     'override fun close() = server.close()', 'override fun close() = Unit', ['ProjectionLockTokenTest']),
+     '        server.close()\n        if (Thread.currentThread() === thread) return\n', '        if (Thread.currentThread() === thread) return\n', ['ProjectionLockTokenTest']),
     ('trava: a thread do token não acaba quando o servidor fecha', MAIN + 'service/ProjectionLock.kt',
      'while (!server.isClosed) {\n            try {', 'while (true) {\n            try {', ['ProjectionLockTokenTest']),
     ('trava: a thread do token segura o processo (não é daemon)', MAIN + 'service/ProjectionLock.kt',
