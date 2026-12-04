@@ -2,6 +2,7 @@ package com.reau.app.video
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -123,6 +124,28 @@ class PictureLookTest {
         assertEquals(ScreenNet.Screen.OTHER, into.screen)
         assertEquals("the map and the menu are not apps", PictureLook.Kind.MAP, PictureLook.of(flat(255), w, h, into))
         assertEquals(ScreenNet.Screen.NAV, into.screen)
+    }
+
+    @Test
+    fun `a look that stayed unsure keeps the class that almost won, and a gated or sure one has the plain answer`() {
+        val unsure = ScreenNet.classify(bars(100), w, h)
+        assertEquals(ScreenNet.Screen.UNSURE, unsure.screen)
+        assertEquals("the net leaned to the other app", ScreenNet.Screen.OTHER, unsure.best)
+        assertEquals("and the apps' kind is what the log says", PictureLook.Kind.APPS, PictureLook.bestKind(unsure))
+        val sure = ScreenNet.classify(flat(255), w, h)
+        assertEquals(ScreenNet.Screen.NAV, sure.best)
+        assertEquals(PictureLook.Kind.MAP, PictureLook.bestKind(sure))
+        val black = ScreenNet.classify(flat(0), w, h)
+        assertEquals("black: the net was not asked", ScreenNet.Screen.UNSURE, black.best)
+        assertNull(PictureLook.bestKind(black))
+        assertNull("another size", PictureLook.bestKind(ScreenNet.classify(ByteArray(3), 2, 2)))
+        val into = ScreenNet.Result()
+        ScreenNet.classify(bars(100), w, h, into)
+        ScreenNet.classify(flat(0), w, h, into)
+        assertEquals("a reused result forgets the best of the look before", ScreenNet.Screen.UNSURE, into.best)
+        ScreenNet.classify(bars(100), w, h, into)
+        ScreenNet.classify(ByteArray(3), 2, 2, into)
+        assertEquals("and so does a picture of the wrong size", ScreenNet.Screen.UNSURE, into.best)
     }
 
     @Test

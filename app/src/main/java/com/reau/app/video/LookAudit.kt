@@ -26,8 +26,12 @@ internal class LookAudit(
     private var minuteStartMs = Long.MIN_VALUE / 2
     private var lowsInMinute = 0
 
-    /** The line for this look ([p]: the net's confidence, 0 when the picture was gated as black), or null when there is nothing to say. */
-    fun line(kind: PictureLook.Kind, p: Float, nowMs: Long): String? {
+    /**
+     * The line for this look ([p]: the net's confidence, 0 when the picture was gated as black), or null when there is nothing to say. [best] is the class that almost
+     * won ([PictureLook.bestKind]): an UNSURE look says it with the p it had (`UNSURE p=0.897 (best: MENU 0.897, …)`), so the log shows which class the net
+     * was leaning to when it stayed under the limit. The same number of lines as without it.
+     */
+    fun line(kind: PictureLook.Kind, p: Float, nowMs: Long, best: PictureLook.Kind? = null): String? {
         val before = last
         last = kind
         val changed = before != kind
@@ -37,7 +41,7 @@ internal class LookAudit(
             lastLowAtMs = nowMs
             lowsInMinute++
         }
-        return write(kind, p, reason(before, changed, low))
+        return write(kind, p, reason(before, changed, low, nearlyWon(kind, p, best)))
     }
 
     private fun write(kind: PictureLook.Kind, p: Float, why: String): String {
@@ -68,11 +72,14 @@ internal class LookAudit(
         return "picture look: $maxLines lines written, no more in this session"
     }
 
-    private fun reason(before: PictureLook.Kind?, changed: Boolean, low: Boolean): String {
+    /** "MENU 0.897" for an UNSURE look the net had a class for (it was asked, p over 0); null for the others. */
+    private fun nearlyWon(kind: PictureLook.Kind, p: Float, best: PictureLook.Kind?): String? =
+        if (kind == PictureLook.Kind.UNSURE && p > 0f && best != null && best != PictureLook.Kind.UNSURE) String.format(Locale.US, "%s %.3f", best, p) else null
+
+    private fun reason(before: PictureLook.Kind?, changed: Boolean, low: Boolean, best: String?): String {
+        val parts = listOfNotNull(best?.let { "best: $it" }, if (changed) "was ${before ?: "nothing"}" else null, if (low) "p under $LOW_P" else null)
         val why = buildString {
-            if (changed) append("was ${before ?: "nothing"}")
-            if (changed && low) append(", ")
-            if (low) append("p under $LOW_P")
+            append(parts.joinToString(", "))
             if (skipped > 0) append("; $skipped looks not written")
         }
         skipped = 0

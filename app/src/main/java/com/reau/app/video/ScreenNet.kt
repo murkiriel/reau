@@ -48,8 +48,12 @@ object ScreenNet {
         val isApps: Boolean get() = this == SPOTIFY || this == OTHER
     }
 
-    /** The answer. Reuse one instance with the 4-argument [classify] to avoid any allocation. */
-    class Result(@JvmField var screen: Screen = Screen.UNSURE, @JvmField var confidence: Float = 0f)
+    /**
+     * The answer. Reuse one instance with the 4-argument [classify] to avoid any allocation. [best] is the class the net put first, also when it was
+     * not sure enough ([screen] is UNSURE then, and [confidence] is the best's): the class that almost won. UNSURE when the picture was gated (black, or another
+     * size), where the net was not asked.
+     */
+    class Result(@JvmField var screen: Screen = Screen.UNSURE, @JvmField var confidence: Float = 0f, @JvmField var best: Screen = Screen.UNSURE)
 
     /** The size of the tiny copy the compositor takes of the picture (the same as [PictureLook]). */
     const val SAMPLE_W = 64
@@ -83,15 +87,21 @@ object ScreenNet {
     @Synchronized
     fun classify(rgba: ByteArray, width: Int, height: Int, into: Result): Result {
         if (width != W || height != H || rgba.size < PIXELS * 4) {
-            into.screen = Screen.UNSURE; into.confidence = 0f
+            into.screen = Screen.UNSURE; into.confidence = 0f; into.best = Screen.UNSURE
             return into
         }
         val black = infer(rgba, outBuf)
         val k = decide(black, outBuf)
-        into.screen = when (k) { 0 -> Screen.NAV; 1 -> Screen.MENU; 2 -> Screen.SPOTIFY; 3 -> Screen.OTHER; else -> Screen.UNSURE }
+        into.screen = screenOf(k)
         into.confidence = outBuf[OUTPUTS]
+        // The class that almost won: the first of the logits (the same pick as `decide`), kept when the answer was UNSURE for lack of confidence; a gated picture (confidence 0) has none.
+        into.best = if (into.screen != Screen.UNSURE || into.confidence <= 0f) into.screen else screenOf(firstOf(outBuf))
         return into
     }
+
+    private fun firstOf(o: FloatArray): Int = (0 until OUTPUTS).maxByOrNull { o[it] } ?: 0
+
+    private fun screenOf(k: Int): Screen = when (k) { 0 -> Screen.NAV; 1 -> Screen.MENU; 2 -> Screen.SPOTIFY; 3 -> Screen.OTHER; else -> Screen.UNSURE }
 
     /** The four calibrated logits of the last call (for tests): NAV, MENU, SPOTIFY, OTHER. */
     fun lastLogits(): FloatArray = floatArrayOf(outBuf[0], outBuf[1], outBuf[2], outBuf[3])

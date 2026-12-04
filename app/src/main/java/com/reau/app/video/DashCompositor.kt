@@ -741,7 +741,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult) }
         lookClock.add(System.nanoTime() - startNs)
         // Debug build only: the net's class and p when the picture changes or the net is not sure, to audit what the offline replica cannot reproduce.
-        if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now)?.let(log)
+        if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)
         listener(kind ?: return)
     }
 

@@ -83,6 +83,17 @@ object PictureLook {
         }
     }
 
+    /**
+     * The class that almost won in [result] (the one the net put first, when it was not sure enough to say it: [Kind.UNSURE] answer), in the picture looks' own words
+     * ([LookAudit] writes it). Null when the net was not asked (a black picture, another size), where there is no such class; the class itself when the answer was sure.
+     */
+    fun bestKind(result: ScreenNet.Result): Kind? = when {
+        result.best.isApps -> Kind.APPS
+        result.best == ScreenNet.Screen.NAV -> Kind.MAP
+        result.best == ScreenNet.Screen.MENU -> Kind.MENU
+        else -> null
+    }
+
     /** [bottomUp] ([width]×[height] RGBA as `glReadPixels` returns it: the last row of the picture first) with its rows in the reverse order, in a new array. */
     fun topDown(bottomUp: ByteArray, width: Int, height: Int): ByteArray {
         val stride = width * BYTES_PER_PIXEL

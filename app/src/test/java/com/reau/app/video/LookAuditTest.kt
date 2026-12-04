@@ -58,6 +58,44 @@ class LookAuditTest {
     }
 
     @Test
+    fun `an unsure look says which class almost won and its p, in the same line`() {
+        val audit = LookAudit()
+        audit.line(PictureLook.Kind.APPS, 0.992f, 0)
+        assertEquals(
+            "picture look: UNSURE p=0.897 (best: MENU 0.897, was APPS, p under 0.98)",
+            audit.line(PictureLook.Kind.UNSURE, 0.897f, 250, PictureLook.Kind.MENU),
+        )
+        for (t in listOf(500L, 750L, 1_000L)) audit.line(PictureLook.Kind.UNSURE, 0.8f, t, PictureLook.Kind.MAP)
+        assertEquals(
+            "picture look: UNSURE p=0.812 (best: MAP 0.812, p under 0.98; 3 looks not written)",
+            audit.line(PictureLook.Kind.UNSURE, 0.812f, 1_250, PictureLook.Kind.MAP),
+        )
+    }
+
+    @Test
+    fun `the best class is said only for an unsure look the net was asked about`() {
+        val audit = LookAudit()
+        audit.line(PictureLook.Kind.MAP, 0.999f, 0)
+        assertEquals("a black picture has no class to name, whatever a caller hands in: the line is the old one", "picture look: UNSURE p=0.000 (was MAP)", audit.line(PictureLook.Kind.UNSURE, 0f, 250, PictureLook.Kind.MENU))
+        assertEquals("an unsure look with no class to name has the old line", "picture look: UNSURE p=0.860 (p under 0.98)", audit.line(PictureLook.Kind.UNSURE, 0.86f, 400, PictureLook.Kind.UNSURE))
+        assertEquals("a sure class does not repeat itself", "picture look: MENU p=0.950 (was UNSURE, p under 0.98)", audit.line(PictureLook.Kind.MENU, 0.95f, 500, PictureLook.Kind.MENU))
+        assertEquals("without the best (an older caller) the line is the old one", "picture look: UNSURE p=0.870 (was MENU, p under 0.98)", audit.line(PictureLook.Kind.UNSURE, 0.87f, 750))
+    }
+
+    @Test
+    fun `the best class adds no line and takes no line from the limits`() {
+        val with = LookAudit(lowPerMinute = 3)
+        val without = LookAudit(lowPerMinute = 3)
+        var a = 0
+        var b = 0
+        for (t in 0L..60_000L step 250L) {
+            if (with.line(PictureLook.Kind.UNSURE, 0.85f, t, PictureLook.Kind.MENU) != null) a++
+            if (without.line(PictureLook.Kind.UNSURE, 0.85f, t) != null) b++
+        }
+        assertEquals(b, a)
+    }
+
+    @Test
     fun `the limit is 0 98, the study's candidate for the net, not the abstention limit of 0 9`() {
         assertEquals(0.98f, LookAudit.LOW_P, 0f)
         assertTrue(LookAudit.LOW_P > ScreenNet.MIN_CONFIDENCE)

@@ -39,6 +39,7 @@ import tempo  # noqa: E402
 LEITURA = re.compile(r"^picture look: (\w+) p=([\d.]+) \((.*)\)$")
 NAO_ESCRITAS = re.compile(r"(\d+) looks? not written")
 ERA = re.compile(r"\bwas (\w+)")
+MELHOR = re.compile(r"\bbest: (\w+) ([\d.]+)")  # `UNSURE p=0.897 (best: MENU 0.897, was APPS, …)`: a classe que quase venceu (builds de 04/12/2026 em diante); registro antigo não tem
 CORTADA = re.compile(r"^picture look: (\d+) lines written, no more in this session$")
 LOOK_NA_JANELA = re.compile(r"\blook=(\d+)(?:/[\d.]+/[\d.]+ms)?")
 TELA_AA = re.compile(r"^aa-screen: (nav|menu|apps)\b")
@@ -58,7 +59,8 @@ LISTA_MAX = 40  # linhas da tabela por projeção; o resto é contado
 
 
 def leituras(bloco):
-    """As linhas `picture look:` de uma projeção, pela ordem: [{linha, classe, p, motivo, puladas, puladas_incertas, tela_aa}]. `tela_aa`: a última `aa-screen:` antes (nav, menu, apps) ou None.
+    """As linhas `picture look:` de uma projeção, pela ordem: [{linha, classe, p, motivo, puladas, puladas_incertas, tela_aa, melhor, melhor_p}]. `tela_aa`: a última `aa-screen:` antes (nav, menu, apps) ou None.
+    `melhor`/`melhor_p`: a classe que quase venceu numa leitura UNSURE e a confiança dela (`best: MENU 0.897`, das builds de 04/12/2026 em diante); None nas outras e nos registros antigos.
     `puladas_incertas`: das `puladas`, as que eram da classe UNSURE (p < 0,9): a classe das não escritas é a da linha de antes, que o `was X` da linha diz (sem `was`, a classe não mudou: é a dela)."""
     saida, tela = [], None
     for x in bloco:
@@ -73,8 +75,10 @@ def leituras(bloco):
         n = int(puladas.group(1)) if puladas else 0
         era = ERA.search(m.group(3))
         classe_das_puladas = era.group(1) if era else m.group(1)
+        melhor = MELHOR.search(m.group(3))
         saida.append({"linha": x, "classe": m.group(1), "p": float(m.group(2)), "motivo": m.group(3), "puladas": n,
-                      "puladas_incertas": n if classe_das_puladas == "UNSURE" else 0, "tela_aa": tela})
+                      "puladas_incertas": n if classe_das_puladas == "UNSURE" else 0, "tela_aa": tela,
+                      "melhor": melhor.group(1) if melhor else None, "melhor_p": float(melhor.group(2)) if melhor else None})
     return saida
 
 
@@ -190,10 +194,33 @@ def tabela(bloco):
         diverge = " (DIVERGE do aa-screen)" if esperada and r["tela_aa"] and esperada != r["tela_aa"] else ""
         extra = f"; {r['puladas']} leituras não escritas" if r["puladas"] else ""
         faixa = "  (faixa 0,90 a 0,98)" if r["classe"] != "UNSURE" else ""
-        saida.append(f"{r['linha'].hora[:8]}  {r['classe']:<6s} p={_v(r['p'])}  tela do AA: {tela}{diverge}{extra}{faixa}")
+        quase = ""
+        if r["melhor"] is not None:
+            quase = f"  quase {r['melhor']} ({_v(r['melhor_p'])})"
+            esperada_do_melhor = CLASSE_DA_TELA.get(r["melhor"])
+            if esperada_do_melhor and r["tela_aa"] and esperada_do_melhor != r["tela_aa"]:
+                quase += " (DIVERGE do aa-screen)"
+        saida.append(f"{r['linha'].hora[:8]}  {r['classe']:<6s} p={_v(r['p'])}{quase}  tela do AA: {tela}{diverge}{extra}{faixa}")
     if len(lidas) > LISTA_MAX:
         saida.append(f"(mais {len(lidas) - LISTA_MAX} leituras não listadas)")
+    resumo = _resumo_dos_quase(lidas)
+    if resumo:
+        saida.append(resumo)
     return saida
+
+
+def _resumo_dos_quase(lidas):
+    """`sem certeza por classe que quase venceu: MENU 4, MAP 3 (2 sem o campo: registro de uma build anterior)`; vazio quando nenhuma leitura UNSURE traz `best:` (registro antigo)."""
+    incertas = [r for r in lidas if r["classe"] == "UNSURE"]
+    contagem = {}
+    for r in incertas:
+        if r["melhor"] is not None:
+            contagem[r["melhor"]] = contagem.get(r["melhor"], 0) + 1
+    if not contagem:
+        return ""
+    sem = len(incertas) - sum(contagem.values())
+    texto = ", ".join(f"{c} {n}" for c, n in sorted(contagem.items(), key=lambda kv: (-kv[1], kv[0])))
+    return f"sem certeza por classe que quase venceu: {texto}" + (f" ({sem} sem o campo: registro de uma build anterior)" if sem else "")
 
 
 def problemas(blocos):

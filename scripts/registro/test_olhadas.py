@@ -72,6 +72,59 @@ class LeiturasTest(unittest.TestCase):
         self.assertIn("mais 50 leituras", t[-1])
 
 
+class QuaseVenceuTest(unittest.TestCase):
+    """04/12/2026: a linha UNSURE do app passou a dizer a classe que quase venceu (`best: MENU 0.897`); o leitor a lê e continua lendo o registro antigo, sem o campo."""
+
+    def test_the_best_class_and_its_p_are_read_from_the_new_line(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.897, "best: MENU 0.897, was APPS, p under 0.98; 9 looks not written"))
+        r = olhadas.leituras(b)[0]
+        self.assertEqual(("UNSURE", 0.897, "MENU", 0.897, 9), (r["classe"], r["p"], r["melhor"], r["melhor_p"], r["puladas"]))
+        self.assertEqual(0, r["puladas_incertas"], "the 9 looks left out are of the class before (APPS), not unsure")
+
+    def test_an_old_line_has_no_best_and_reads_as_before(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.897, "was APPS, p under 0.98; 2 looks not written"))
+        r = olhadas.leituras(b)[0]
+        self.assertEqual((None, None, 2), (r["melhor"], r["melhor_p"], r["puladas"]))
+        t = olhadas.tabela(b)
+        self.assertEqual(1, len(t))
+        self.assertNotIn("quase", t[0])
+
+    def test_the_looks_left_out_after_a_best_line_are_of_the_class_the_line_says_it_was_not_the_best(self):
+        # `was APPS` says the class before; the best is another thing and must not be taken for the class of the skipped looks.
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.88, "best: MENU 0.880, was APPS, p under 0.98; 4 looks not written"),
+                     look("10:01:05.000", "UNSURE", 0.87, "best: MENU 0.870, p under 0.98; 6 looks not written"))
+        r = olhadas.leituras(b)
+        self.assertEqual([0, 6], [x["puladas_incertas"] for x in r])  # the first: the 4 are of APPS (the class before); the second: the same class (UNSURE)
+
+    def test_the_table_names_the_class_that_almost_won_and_flags_the_one_that_disagrees_with_aa_screen(self):
+        b = bloco_de(linha("10:00:50.000", "aa", "aa-screen: nav (by the picture)"),
+                     look("10:01:00.000", "UNSURE", 0.897, "best: MENU 0.897, p under 0.98"),
+                     look("10:01:10.000", "UNSURE", 0.850, "best: MAP 0.850, p under 0.98"))
+        t = olhadas.tabela(b)
+        self.assertIn("UNSURE p=0,897  quase MENU (0,897) (DIVERGE do aa-screen)  tela do AA: mapa", t[0])
+        self.assertIn("quase MAP (0,850)  tela do AA: mapa", t[1])
+        self.assertNotIn("DIVERGE", t[1])
+        self.assertEqual("sem certeza por classe que quase venceu: MAP 1, MENU 1", t[2])
+
+    def test_the_summary_counts_by_class_and_tells_how_many_lines_have_no_field(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.89, "best: MENU 0.890, p under 0.98"),
+                     look("10:01:10.000", "UNSURE", 0.88, "best: MENU 0.880, p under 0.98"),
+                     look("10:01:20.000", "UNSURE", 0.87, "best: APPS 0.870, p under 0.98"),
+                     look("10:01:30.000", "UNSURE", 0.86, "p under 0.98"),
+                     look("10:01:40.000", "MAP", 0.95))
+        self.assertEqual("sem certeza por classe que quase venceu: MENU 2, APPS 1 (1 sem o campo: registro de uma build anterior)", olhadas.tabela(b)[-1])
+
+    def test_a_projection_with_only_old_lines_prints_no_summary(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.89, "p under 0.98"), look("10:01:10.000", "MAP", 0.95))
+        self.assertNotIn("quase venceu", " ".join(olhadas.tabela(b)))
+
+    def test_the_rate_and_the_alarm_do_not_change_with_the_field(self):
+        com = bloco_de(*[look(f"10:01:{s:02d}.000", "UNSURE", 0.85, "best: MENU 0.850, p under 0.98") for s in range(0, 30)])
+        sem = bloco_de(*[look(f"10:01:{s:02d}.000", "UNSURE", 0.85, "p under 0.98") for s in range(0, 30)])
+        self.assertEqual(olhadas.taxa(sem)["sem_certeza"], olhadas.taxa(com)["sem_certeza"])
+        self.assertEqual(olhadas.taxa(sem)["minimo_p"], olhadas.taxa(com)["minimo_p"])
+
+
 class TaxaTest(unittest.TestCase):
     def dezenas(self, n, p=0.85, extra="", classe="UNSURE"):
         """`n` readings the app is not sure of (the class UNSURE, p < 0.9: what alarms since 15/11/2026; before, a MAP at 0.95 was counted too)."""
