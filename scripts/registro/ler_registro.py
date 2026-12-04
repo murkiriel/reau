@@ -1041,11 +1041,12 @@ def _resumo_da_queda(grupo, bloco):
     causas = []
     for x in grupo:
         nome = _causa_da_queda(x)
-        # The Android Auto session that ends with the USB changing (the charger, the data link) is that, not a fall of its own: Android Auto closes its sessions on every USB change.
-        if nome == "Android Auto caiu" and quedas.troca_de_usb(bloco, x) is not None:
-            nome = "Android Auto caiu: troca de USB"
         if nome not in [c for c, _ in causas]:
             causas.append((nome, x.segundos - grupo[0].segundos))
+    # The Android Auto session that ends with the USB changing (the charger, the data link) is that, not a fall of its own: Android Auto closes its sessions on every USB change.
+    # One cause, said once, however many of its session ends the group has (`Android Auto caiu por troca de USB`, not two causes side by side).
+    if any(quedas.SESSAO_AA_FECHOU in x.texto and quedas.troca_de_usb(bloco, x) is not None for x in grupo):
+        causas = [("Android Auto caiu por troca de USB" if nome == "Android Auto caiu" else nome, atraso) for nome, atraso in causas]
     partes = [nome if atraso < 0.5 else f"{nome} {atraso:.0f} s depois" for nome, atraso in causas]
     volta = _voltou(grupo, bloco)
     religou = _painel_religou(grupo, bloco)

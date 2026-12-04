@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numeracao  # noqa: E402
 import proposito  # noqa: E402
 import tempo  # noqa: E402
 
@@ -38,13 +39,17 @@ PAINEL_AUSENTE = ("the dash not among them", "→ not found")
 RESULTADO_VELHO = re.compile(r"newest result (\d+) s old")
 
 
-# The signs that the USB changed around the end of an Android Auto session (it closes its sessions on every USB change, `UsbSessionEnd` of the app): the charger plugged or unplugged,
-# the data link, or the app's own `the Android Auto session ended N ms after the USB changed`. Seconds before and after the line that says the session ended.
-SINAIS_DE_USB = ("charger in", "charger out", "usb connected", "usb disconnected")
+# The signs that the USB changed around the end of an Android Auto session (it closes its sessions on every USB change, `UsbSessionEnd` of the app): the same ones the app counts
+# (`SystemEvents.changesTheUsb`): the data link (`usb connected`, `usb disconnected`) and a charger plugged as a USB one (`charger in (usb)`; `charger out (usb)` is its undoing),
+# or the app's own `the Android Auto session ended N ms after the USB changed`. A charger of another kind (`(ac)`, `(wireless)`, `(dock)`) or of an older build that does not say
+# the kind is not a sign. Seconds before and after the line that says the session ended.
+SINAIS_DE_USB = ("charger in (usb)", "charger out (usb)", "usb connected", "usb disconnected")
 USB_MUDOU = "after the USB changed"
 USB_ANTES_S = 5.0
 USB_DEPOIS_S = 2.0
 SESSAO_AA_FECHOU = "AaReceiver: session ended"
+# The Android Auto session answered again (the same text as `ler_registro.NEGOCIACAO_OK`, which a test keeps equal): after it the Android Auto was back, so a later end of the image is not its drop.
+NEGOCIACAO_OK = "Handshake successful"
 
 
 def troca_de_usb(bloco, linha):
@@ -96,13 +101,20 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
         unido = next((x for x in entre if x.etiqueta == "wifi" and x.texto.startswith(UNIDO)), None)
         item = {"queda": inicio, "voltou": voltou, "final": voltou is None, "total": tempo.dif(fim.segundos, perda), "com_painel": None, "religou": None,
                 "idade": None, "origem": "calculado", "perda": perda, "unido": unido, "minimo": False}
-        # A queda do Android Auto sem painel: a projeção que nunca transmitiu (nenhum `→ STREAMING` antes da queda, e a final nem depois) não tinha imagem para perder, e o painel
-        # não é o assunto; a sessão do Android Auto que fecha com a troca de USB é dita pelo que é (a mesma, com o painel transmitindo, não é «o painel não voltou»).
+        # A queda do Android Auto sem painel: a projeção que nunca transmitiu não tinha imagem para perder, e o painel não é o assunto; a sessão do Android Auto que fecha com a troca de
+        # USB é dita pelo que é (a mesma, com o painel transmitindo, não é «o painel não voltou»). `transmitia` é a mesma conta do alarme do classificador (`numeracao.transmitiu`: o
+        # resumo, ou o `→ STREAMING`/as linhas do vídeo): só pesa na última interrupção, e nela nada transmitiu depois da queda. `so_fim_da_sessao`: o grupo é só o fim da sessão do Android
+        # Auto (nenhuma linha de Wi-Fi da moto nem de painel calado junto). `so_android_auto`: além disso nada veio depois dentro da interrupção, nem outra queda nem o Android Auto de volta
+        # (`Handshake successful`), senão o fim da imagem pode ser de outra coisa (a moto desligada depois) e o texto antigo vale. Sem painel ter transmitido, só a outra queda impede o texto
+        # «não há imagem perdida» (o Android Auto de volta não muda que o painel nunca recebeu vídeo).
         fechos = [x for x in g if SESSAO_AA_FECHOU in x.texto]
-        item["transmitia"] = any("→ STREAMING" in x.texto for x in bloco[:bloco.index(inicio)])
-        item["so_android_auto"] = bool(fechos) and len(fechos) == len(g)
-        item["usb"] = troca_de_usb(bloco, fechos[0]) if fechos else None
-        item["fechou_aa"] = bool(fechos)
+        ids_de_outras_quedas = {id(x) for outro in grupos if outro is not g for x in outro}
+        outra_queda_depois = any(id(x) in ids_de_outras_quedas for x in entre)
+        android_auto_voltou = any(NEGOCIACAO_OK in x.texto for x in entre)
+        item["transmitia"] = numeracao.transmitiu(bloco)
+        item["so_fim_da_sessao"] = bool(fechos) and len(fechos) == len(g) and not outra_queda_depois
+        item["so_android_auto"] = item["so_fim_da_sessao"] and not android_auto_voltou
+        item["usb"] = next((u for x in fechos for u in [troca_de_usb(bloco, x)] if u is not None), None)
         if idade is not None:
             n, linha_idade = idade
             item["idade"] = n
@@ -138,7 +150,7 @@ def texto_da_interrupcao(i):
     if i["final"]:
         fora = f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda" if de_proposito else ""
         usb = " por troca de USB (o Android Auto fecha a sessão a cada troca de USB)" if i["usb"] is not None else ""
-        if not i["transmitia"] and i["fechou_aa"]:
+        if not i["transmitia"] and i["so_fim_da_sessao"]:
             return (f"o Android Auto caiu às {hora}{usb} e a projeção seguiu até o fim ({tempo.segundos_texto(i['total'])}) sem transmitir ao painel: não há imagem perdida, "
                     f"o painel não entra nesta queda (a última interrupção, que o resumo não conta{fora}{preso})")
         if i["so_android_auto"]:
