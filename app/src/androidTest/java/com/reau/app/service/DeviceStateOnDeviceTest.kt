@@ -40,6 +40,7 @@ class DeviceStateOnDeviceTest {
         ProjectionService.stop(context)
         await("stopped") { ProjectionService.projection.value.phase == Phase.STOPPED }
         ProjectionService.sidesFactory = originalSides
+        ProjectionService.testOnlyHousekeepingMs = 0
     }
 
     @Test
@@ -85,17 +86,30 @@ class DeviceStateOnDeviceTest {
     @Test
     fun withTheProjectionOnTheDeviceLineGoesToTheRideLog() {
         ProjectionService.sidesFactory = { _, _ -> ProjectionSides.None }
+        ProjectionService.testOnlyHousekeepingMs = 0 // no leftover delay of another test between the start and the first look at the phone
         RideDiagnostics.startProcess("test")
         val diag = File(context.filesDir, "diag")
         shell("dumpsys battery unplug")
         ProjectionService.start(context)
         await("running") { ProjectionService.projection.value.phase == Phase.RUNNING }
+        val newest = { diag.listFiles { f -> f.name.startsWith("ride-") }?.maxByOrNull { it.lastModified() } }
+        val text = { newest()?.readText().orEmpty().substringAfterLast("projeção ligada") }
+        // The first look at the phone is not at the RUNNING: it comes from the worker's 5 s poll, behind the housekeeping. Touching the charger before it makes the
+        // `[start]` line already say charging=yes and no `[change: charging]` ever comes (found on a real phone). So the charger waits for the `[start]` line with it off.
+        await("the start line, with the charger still off", LOOK_TIMEOUT_MS) {
+            text().lines().any { "[device] device battery=" in it && " [start]" in it && "charging=no" in it }
+        }
         shell("dumpsys battery set level 37")
         shell("dumpsys battery set ac 1") // a change of charger: a line at once
-        val newest = { diag.listFiles { f -> f.name.startsWith("ride-") }?.maxByOrNull { it.lastModified() } }
-        await("the start line and the charger change") {
-            val text = newest()?.readText().orEmpty().substringAfterLast("projeção ligada")
-            "[device] device battery=" in text && " [start]" in text && "battery=37%" in text && "[change: charging]" in text
+        // On a real phone other changes (screen, thermal, saver) may share the same line: `[change: screen, charging]`.
+        val chargingChange = Regex("""\[change: [^\]]*charging""")
+        await("the charger change, with the new level", LOOK_TIMEOUT_MS) {
+            val lines = text().lines().filter { "[device] device battery=" in it }
+            lines.any { "battery=37%" in it && chargingChange.containsMatchIn(it) }
         }
+    }
+
+    private companion object {
+        const val LOOK_TIMEOUT_MS = 25_000L
     }
 }
