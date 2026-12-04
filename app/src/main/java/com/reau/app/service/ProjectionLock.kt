@@ -209,9 +209,22 @@ internal class TokenServer(private val server: ServerSocket) : Closeable {
 
     internal fun isServing(): Boolean = thread.isAlive
 
-    override fun close() = server.close()
+    /**
+     * Closes the server and waits (at most [JOIN_MS]) for the thread to end: the JDK closes a listening socket for good only when the thread blocked in its `accept` has left it, so
+     * without the wait the port could still be taken a moment after the release, and the same process taking the lock again at once would find it "in use".
+     */
+    override fun close() {
+        server.close()
+        if (Thread.currentThread() === thread) return
+        try {
+            thread.join(JOIN_MS)
+        } catch (_: InterruptedException) {
+            Thread.currentThread().interrupt()
+        }
+    }
 
     private companion object {
         const val RETRY_MS = 50L
+        const val JOIN_MS = 500L
     }
 }

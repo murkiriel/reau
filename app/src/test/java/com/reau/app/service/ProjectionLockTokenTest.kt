@@ -120,17 +120,14 @@ class ProjectionLockTokenTest {
         assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
         assertTrue(threadsOfTheLock(port) >= 1)
         assertTrue(lock.release(owner))
-        // the port is free the moment the release returns...
+        // the release waits for the thread to end: the port is free the moment it returns, and nothing is left of the thread...
+        assertEquals(0, threadsOfTheLock(port))
         ServerSocket(port, 1, loopback).close()
         assertFalse(ProjectionLock.probeLoopback(port))
-        // ...and the thread that accepted is gone shortly after (it ends when its accept fails)
-        waitUntil { threadsOfTheLock(port) == 0 }
-        assertEquals(0, threadsOfTheLock(port))
         // the same lock (the same process) opens again after the release, and answers again
         assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
         assertTrue(ProjectionLock.probeLoopback(port))
         lock.release(owner)
-        waitUntil { threadsOfTheLock(port) == 0 }
         assertEquals("no thread left behind after many rounds", 0, threadsOfTheLock(port))
     }
 
@@ -138,12 +135,11 @@ class ProjectionLockTokenTest {
     fun `many acquires and releases leave no thread nor port behind`() {
         val port = freePort()
         val lock = realLock(port)
-        repeat(30) {
+        repeat(300) {
             assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
             assertTrue(lock.release(owner))
+            assertEquals("each release leaves nothing behind, and the next acquire finds the port free", 0, threadsOfTheLock(port))
         }
-        waitUntil { threadsOfTheLock(port) == 0 }
-        assertEquals(0, threadsOfTheLock(port))
         ServerSocket(port, 1, loopback).close()
     }
 
@@ -176,9 +172,4 @@ class ProjectionLockTokenTest {
     }
 
     private fun threadsOfTheLock(port: Int): Int = Thread.getAllStackTraces().keys.count { it.name == "projection-lock-$port" && it.isAlive }
-
-    private fun waitUntil(condition: () -> Boolean) {
-        val end = System.nanoTime() + 3_000_000_000L
-        while (!condition() && System.nanoTime() < end) Thread.sleep(20)
-    }
 }

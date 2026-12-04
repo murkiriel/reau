@@ -9066,6 +9066,8 @@ MUTATIONS += [
      'TokenServer(ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK)))', 'TokenServer(ServerSocket(port, 1, null))', ['ProjectionLockTokenTest', 'ProjectionLockTest']),
     ('trava: a conexão que não lê segura a thread do token', MAIN + 'service/ProjectionLock.kt',
      'server.accept().use { it.getOutputStream().write("${ProjectionLock.TOKEN}\\n".toByteArray(Charsets.US_ASCII)) }', 'server.accept().use { it.getInputStream().read(); it.getOutputStream().write("${ProjectionLock.TOKEN}\\n".toByteArray(Charsets.US_ASCII)) }', ['ProjectionLockTokenTest']),
+    ('trava: soltar a trava não espera a thread do token acabar', MAIN + 'service/ProjectionLock.kt',
+     '            thread.join(JOIN_MS)\n', '            Unit\n', ['ProjectionLockTokenTest']),
     ('dev ao lado: a trava solta por qualquer um que a peça (sem dono)', MAIN + "service/ProjectionLock.kt",
      '        if (heldBy !== owner) return false\n', '', ['ProjectionLockTest']),
     ('dev ao lado: quem pega a trava de novo não vira o dono (o release atrasado do velho fecha a do novo)', MAIN + "service/ProjectionLock.kt",
