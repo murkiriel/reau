@@ -134,7 +134,7 @@ class SilenceHoldTest {
         val loop = File(dir + "stream/VideoLoop.kt").readText()
         val resume = loop.substringAfter("fun resumeAfterSilence(").substringBefore("\n    }\n")
         assertTrue(resume, "encoder?.startRamp()" in resume && "restartStream(reason)" in resume)
-        assertTrue("if (settings.rampKeyframes) keyframeCap.startRamp()" in loop)
+        assertTrue("if (settings.rampKeyframes) rampTheKeyframes()" in loop && "keyframeCap.startRamp()?.let { log(\"stream restart" in loop)
         val ramp = File(dir + "dash/video/DashEncoder.kt").readText().substringAfter("fun startRamp() {").substringBefore("\n    }\n")
         assertTrue(ramp, "keyframeCap.startRamp() ?: return" in ramp && "val bps = applyBitrate()" in ramp && "KeyframeCap.changeLine(change, bps)" in ramp)
     }

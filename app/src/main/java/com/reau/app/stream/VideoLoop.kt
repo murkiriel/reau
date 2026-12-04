@@ -188,7 +188,7 @@ internal class VideoLoop(
     fun start(): Boolean {
         if (governor != null) return true
         keyframeCap = KeyframeCap(settings.keyframeCap)
-        if (settings.rampKeyframes) keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
+        if (settings.rampKeyframes) rampTheKeyframes()
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
@@ -278,6 +278,11 @@ internal class VideoLoop(
     private fun keyframeWentOut(bytes: Int, packets: Int) {
         dash.keyframeSent(bytes, packets)
         onKeyframeOut()
+    }
+
+    /** The stream is a restart: its first keyframes are asked small and climb ([KeyframeCap.startRamp]); the ride log says so. */
+    private fun rampTheKeyframes() {
+        keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
     }
 
     /**

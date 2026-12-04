@@ -35,11 +35,18 @@ internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, priv
             paused = false
             return Look(Step.NONE)
         }
-        if (paused) {
-            if (lastRxMs == rxAtPauseMs) return Look(Step.NONE)
-            paused = false
-            return Look(Step.RESUME, nowMs - pausedAtMs)
-        }
+        return if (paused) resume(lastRxMs, nowMs) else pause(lastRxMs, nowMs, heartbeatsSinceRx)
+    }
+
+    /** Held: the video goes again as soon as the dash has said anything since the pause. */
+    private fun resume(lastRxMs: Long, nowMs: Long): Look {
+        if (lastRxMs == rxAtPauseMs) return Look(Step.NONE)
+        paused = false
+        return Look(Step.RESUME, nowMs - pausedAtMs)
+    }
+
+    /** Not held: the video is held when the dash has been silent [pauseAfterMs] and the phone has been sending all along. */
+    private fun pause(lastRxMs: Long, nowMs: Long, heartbeatsSinceRx: Int): Look {
         val silentMs = nowMs - lastRxMs
         if (silentMs < pauseAfterMs || heartbeatsSinceRx < minHeartbeats) return Look(Step.NONE)
         paused = true

@@ -137,14 +137,16 @@ internal class RefusalLadder {
         private const val MICROS_PER_MILLI = 1_000L
 
         /** The pause after [refusals] refusals in a row: [RECONNECT_DELAY] up to [FREE_REFUSALS], then doubled for each one more (8, 16, 32 s) up to [CAP_MS]. */
-        fun pauseFor(refusals: Int): Long =
-            if (refusals <= FREE_REFUSALS) RECONNECT_DELAY else minOf(CAP_MS, RECONNECT_DELAY shl (refusals - FREE_REFUSALS).coerceAtMost(MAX_SHIFT))
+        fun pauseFor(refusals: Int): Long {
+            if (refusals <= FREE_REFUSALS) return RECONNECT_DELAY
+            return minOf(CAP_MS, RECONNECT_DELAY shl (refusals - FREE_REFUSALS).coerceAtMost(MAX_SHIFT))
+        }
 
         private const val MAX_SHIFT = 4
 
         /** The ride log's line when the pause starts to grow. */
         fun line(refusals: Int, pauseMs: Long): String =
-            "the dash is in sight and has refused $refusals requests in a row: the pause between requests grows (now ${pauseMs / 1_000} s, up to ${CAP_MS / 1_000} s); " +
-                "a sighting after ${AWAY_MS / 1_000} s away brings it back at once"
+            "the dash is in sight and has refused $refusals requests in a row: the pause between requests grows " +
+                "(now ${pauseMs / 1_000} s, up to ${CAP_MS / 1_000} s); a sighting after ${AWAY_MS / 1_000} s away brings it back at once"
     }
 }

@@ -271,10 +271,15 @@ internal class StuckDashWatch {
         count(nowMs, sighting)
         val visible = firstSeenAtMs?.let { nowMs - it } ?: 0L
         val byTime = tries >= DashStuck.MIN_TRIES && visible >= DashStuck.MIN_VISIBLE_MS
-        val byJoins = unfinishedJoins >= DashStuck.MIN_UNFINISHED_JOINS && visible >= DashStuck.JOINS_MIN_VISIBLE_MS
-        if (sighting == DashStuck.Sighting.GONE || !(byTime || byJoins)) return null
+        if (!isHung(sighting, byTime, unfinishedJoins, visible)) return null
         told = true
         return DashStuck.Verdict(tries, absentMs = nowMs - lostAt, visibleMs = visible, joins = if (byTime) 0 else unfinishedJoins)
+    }
+
+    /** Whether this try is the verdict: not on a miss of the list, and by the time ([byTime]) or by the joins that never reached the handshake. */
+    private fun isHung(sighting: DashStuck.Sighting, byTime: Boolean, unfinishedJoins: Int, visibleMs: Long): Boolean {
+        val byJoins = unfinishedJoins >= DashStuck.MIN_UNFINISHED_JOINS && visibleMs >= DashStuck.JOINS_MIN_VISIBLE_MS
+        return sighting != DashStuck.Sighting.GONE && (byTime || byJoins)
     }
 
     /** The verdict [StuckMemory] gives at once: said, so said once. */
