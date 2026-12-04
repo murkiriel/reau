@@ -1,0 +1,118 @@
+"""O que o app faz com o painel mudo e o Wi-Fi unido (retenção do vídeo, retomada, rampa dos quadros-chave) lido do registro. Linhas sintéticas, no texto que o app escreve
+(`SilenceHold.pausedLine`/`resumedLine`, `VideoLoop`): ainda não há registro real com elas."""
+import sys
+import unittest
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+import ler_registro  # noqa: E402
+import painel_mudo  # noqa: E402
+from test_ler_registro import linha, projecao  # noqa: E402
+from test_ler_registro_17a import lido  # noqa: E402
+
+STREAMING = linha("10:00:00.000", "session", "AUTHENTICATING → STREAMING")
+
+
+def pausa(hora, s=2, wifi=True):
+    return linha(hora, "session", f"dash silent {s} s{' with the Wi-Fi joined' if wifi else ''}: video paused, heartbeat kept")
+
+
+def retomada(hora, s):
+    return linha(hora, "session", f"dash spoke again after the video was held {s} s: video resumes with a small keyframe, no reconnection")
+
+
+def rampa(hora, pct=40):
+    return linha(hora, "stream", f"stream restart: the keyframes start at {pct} % of the bitrate and climb")
+
+
+def reinicio(hora, motivo="the dash spoke again"):
+    return linha(hora, "stream", f"stream restart ({motivo}): keyframe requested, output held until it comes")
+
+
+def resumo(hora="10:30:00.000", streaming="29m00s"):
+    return linha(hora, "projection", f"resumo duration=30m00s streaming={streaming} drops dash=0 aa=0 retries dash=0 watchdogs=0 frames=5000 fps avg=3.5 min=2.8 gap max=0.5s thermal max=none")
+
+
+def bloco(*meio):
+    return ler_registro.projecoes(lido(projecao(STREAMING, *meio)))[0]
+
+
+class PainelMudo(unittest.TestCase):
+    def test_sem_nenhuma_das_linhas_nao_diz_nada(self):
+        self.assertIsNone(painel_mudo.analise(bloco(linha("10:01:00.000", "session", "algo qualquer"))))
+        self.assertEqual([], painel_mudo.texto(bloco()))
+
+    def test_conta_retencoes_retomadas_e_o_tempo_segurado_pelas_linhas_de_retomada(self):
+        a = painel_mudo.analise(bloco(pausa("10:01:00.000"), retomada("10:01:04.000", 4), pausa("10:05:00.000"), retomada("10:05:03.000", 3), pausa("10:09:00.000", wifi=False), retomada("10:09:08.000", 8)))
+        self.assertEqual((3, 2, 3, 15.0, 8.0, 0), (a["pausas"], a["pausas_com_wifi"], a["retomadas"], a["segurado_s"], a["maior_s"], a["sem_retomada"]))
+
+    def test_a_retencao_sem_retomada_vai_ate_a_conexao_refeita_e_conta_a_parte(self):
+        a = painel_mudo.analise(bloco(pausa("10:01:00.000"), linha("10:01:09.000", "error", "E: RX watchdog: dash silent 10s → link lost"), pausa("10:05:00.000"), retomada("10:05:02.000", 2)))
+        self.assertEqual((2, 1, 11.0, 9.0, 1), (a["pausas"], a["retomadas"], a["segurado_s"], a["maior_s"], a["sem_retomada"]))
+
+    def test_a_retencao_que_a_projecao_deixa_aberta_vai_ate_o_desligar(self):
+        # The `projecao` helper closes the projection at 10:09:00: the hold lasted 8 minutes.
+        a = painel_mudo.analise(bloco(pausa("10:01:00.000"), linha("10:01:07.000", "aa", "[AA] Nav: state steps=1 maneuver=STRAIGHT")))
+        self.assertEqual((1, 0, 480.0, 1), (a["pausas"], a["retomadas"], a["segurado_s"], a["sem_retomada"]))
+
+    def test_a_rampa_e_os_reinicios_por_motivo(self):
+        a = painel_mudo.analise(bloco(reinicio("10:01:00.000"), rampa("10:01:00.001"), reinicio("10:02:00.000", "focus back"), rampa("10:02:00.001", 25), reinicio("10:03:00.000")))
+        self.assertEqual([40, 25], a["rampas"])
+        self.assertEqual({"the dash spoke again": 2, "focus back": 1}, a["reinicios"])
+
+    NOVA = "reaction to a quiet dash: new (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)"
+    ANTIGA = "reaction to a quiet dash: old (video not held, the session redone after 4 s of silence)"
+
+    def test_a_reacao_que_vale_e_a_linha_do_app_e_na_falta_dela_a_chave_dos_ajustes(self):
+        a = painel_mudo.analise(bloco(linha("10:00:02.000", "session", self.NOVA)))
+        self.assertEqual(["nova (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)"], a["reacoes"])
+        a = painel_mudo.analise(bloco(linha("10:00:02.000", "session", self.ANTIGA)))
+        self.assertEqual(["antiga (video not held, the session redone after 4 s of silence)"], a["reacoes"])
+        a = painel_mudo.analise(bloco(linha("10:00:02.000", "settings", "settings in use: density=200 quietReaction=true videoEncoder=SOFTWARE")))
+        self.assertEqual(["nova (pela chave quietReaction)"], a["reacoes"])
+        a = painel_mudo.analise(bloco(linha("10:00:02.000", "settings", "settings in use: density=200 quietReaction=false")))
+        self.assertEqual(["antiga (pela chave quietReaction)"], a["reacoes"])
+
+    def test_a_mesma_reacao_dita_duas_vezes_conta_uma_e_a_que_muda_vem_em_ordem(self):
+        a = painel_mudo.analise(bloco(linha("10:00:30.000", "session", self.NOVA), linha("10:01:30.000", "session", self.NOVA), linha("10:02:30.000", "session", self.ANTIGA)))
+        self.assertEqual(2, len(a["reacoes"]))
+        t = painel_mudo.texto(bloco(linha("10:00:30.000", "session", self.NOVA), linha("10:02:30.000", "session", self.ANTIGA)))[0]
+        self.assertTrue(t.startswith("reação ao painel mudo que valia: nova ("), t)
+        self.assertTrue(t.endswith("(mudou durante a projeção)"), t)
+        self.assertIn(" → antiga (", t)
+
+    def test_a_linha_de_painel_mudo_nao_e_a_reacao_e_outras_linhas_calados_tambem_nao(self):
+        a = painel_mudo.analise(bloco(pausa("10:01:00.000"), retomada("10:01:04.000", 4), linha("10:02:00.000", "session", "W: the dash has been silent 4 s while its Wi-Fi is still joined (session 1 in a row; the rider is told at 3)")))
+        self.assertEqual([], a["reacoes"])
+
+    def test_o_texto_diz_a_retencao_o_tempo_o_custo_e_a_reacao(self):
+        t = painel_mudo.texto(bloco(linha("10:00:30.000", "session", self.NOVA), pausa("10:01:00.000"), retomada("10:01:04.000", 4), reinicio("10:01:04.001"), rampa("10:01:04.002"),
+                                     pausa("10:05:00.000"), retomada("10:05:06.000", 6), reinicio("10:05:06.001"), rampa("10:05:06.002"), resumo(streaming="10m00s")))
+        self.assertEqual("reação ao painel mudo que valia: nova (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)", t[0])
+        self.assertEqual("painel mudo: 2 retenções do vídeo (2 com o Wi-Fi unido), 2 retomadas sem refazer a conexão; vídeo segurado 10 s no total, o maior 6 s, 1,67 % dos 10 min 00 s transmitindo", t[1])
+        self.assertEqual("reinícios do fluxo: 2 (the dash spoke again ×2); 2 rampas de quadros-chave pequenos (partindo de 40 % da taxa)", t[2])
+
+    def test_sem_a_linha_da_chave_o_texto_diz_que_o_registro_nao_traz_a_reacao_e_no_singular(self):
+        t = painel_mudo.texto(bloco(pausa("10:01:00.000"), retomada("10:01:03.000", 3)))
+        self.assertEqual("reação ao painel mudo: o registro não diz qual valia (linha da chave ausente)", t[0])
+        self.assertIn("1 retenção do vídeo (1 com o Wi-Fi unido), 1 retomada sem refazer a conexão; vídeo segurado 3 s no total, o maior 3 s", t[1])
+        self.assertNotIn("transmitindo", t[1])
+
+    def test_a_retencao_sem_retomada_aparece_no_texto(self):
+        t = painel_mudo.texto(bloco(pausa("10:01:00.000"), linha("10:01:05.000", "error", "E: RX watchdog: dash silent 10s → link lost")))
+        self.assertIn("1 sem retomada (a conexão refez, o fluxo parou ou a projeção acabou)", t[1])
+
+    def test_a_linha_do_tempo_traz_o_texto_antes_de_projecao_desligada(self):
+        d = linha("10:20:00.000", "projection", "---- projeção desligada")
+        texto = "\n".join(ler_registro.linha_do_tempo(lido(projecao(STREAMING, pausa("10:01:00.000"), retomada("10:01:04.000", 4), d))))
+        self.assertIn("painel mudo: 1 retenção do vídeo", texto)
+
+    def test_registro_sem_as_linhas_nao_muda_a_linha_do_tempo(self):
+        texto = "\n".join(ler_registro.linha_do_tempo(lido(projecao(STREAMING))))
+        self.assertNotIn("painel mudo", texto)
+        self.assertNotIn("reação ao painel mudo", texto)
+
+
+if __name__ == "__main__":
+    unittest.main()

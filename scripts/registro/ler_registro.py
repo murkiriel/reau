@@ -169,7 +169,8 @@ ended in DISCONNECTED`, nenhuma COMPLETED, e uma linha do painel na lista: `qued
 contar a última» do resumo; (2) as paradas `[FORCE STOP] … due to finished inst` / `start instr` (o `am instrument` parando o app ao terminar ou começar uma rodada de testes) saem dos PROBLEMAS e
 do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `from pid N` (um `am force-stop` de quem opera, que corta a rodada) continua problema; (3) o «buraco de X s sem quadro (resumo)»
 vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
-nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era.
+nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era. (5) o painel mudo com o Wi-Fi unido (`painel_mudo.py`): por projeção, as retenções do vídeo (`dash silent N s with the Wi-Fi joined: video paused`), as retomadas, o tempo segurado e a
+parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens.
 """
 import re
 import sys
@@ -192,6 +193,7 @@ import logcat_sistema  # noqa: E402
 import mortes  # noqa: E402
 import numeracao  # noqa: E402
 import olhadas  # noqa: E402
+import painel_mudo  # noqa: E402
 import proposito  # noqa: E402
 import quedas  # noqa: E402
 import tempo  # noqa: E402
@@ -1553,6 +1555,7 @@ def linha_do_tempo(linhas):
                     saida.append(f"{x.hora}  bateria {bateria[0]}% → {bateria[-1]}%")
                 saida += [f"{x.hora}  {linha}" for linha in corrente.texto(bloco)]  # the current, the charge and the CPU of the REau (the device line's new fields; nothing in an old log)
                 saida += [f"{x.hora}  {linha}" for linha in gps_chave.texto(bloco)]  # the time the GPS was on because of the speed key (nothing without it)
+                saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
                 presa = _leitura_presa(bloco)
                 if presa:
                     saida.append(f"{x.hora}  {presa}")
