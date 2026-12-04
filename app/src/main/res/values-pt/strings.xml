@@ -303,8 +303,8 @@
     <string name="resume_after_kill_sub">Se o sistema do celular encerrar o REau no meio da viagem, a projeção volta sozinha</string>
     <string name="resume_after_kill">Quando o sistema do celular fecha o REau no meio da viagem e inicia o serviço dele de novo, a projeção se liga sozinha outra vez, como se você tivesse tocado em Ligar: até 3 vezes em 30 minutos, nunca depois de você mesmo desligar. Não volta depois de uma parada forçada (alguns Xiaomi fazem uma) e, retomada, fica sem microfone (Gemini) e sem localização para a lista de Wi-Fi. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>
     <string name="quiet_reaction_title">Reação ao painel mudo (experimental)</string>
-    <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e espera antes de reconectar</string>
-    <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua), manda de novo com uma primeira imagem pequena se o painel falar, e só refaz a conexão depois de 10 s. Desligado, refaz depois de 4 s com o vídeo seguindo. Isto é um teste e pode sair numa próxima versão; só existe na versão de teste, para comparar as duas nas viagens.</string>
+    <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e dá tempo para ele reiniciar antes de reconectar</string>
+    <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 75 s do último sinal dele (sem conexão e sem pedir o Wi-Fi), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode sair numa próxima versão, só na versão de teste, para comparar nas viagens.</string>
     <string name="video_encoder_title">Codificador de vídeo</string>
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>

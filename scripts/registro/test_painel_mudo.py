@@ -22,6 +22,22 @@ def retomada(hora, s):
     return linha(hora, "session", f"dash spoke again after the video was held {s} s: video resumes with a small keyframe, no reconnection")
 
 
+def espera(hora, restam=64):
+    return linha(hora, "session", f"dash quiet: staying out of its way 75 s so it can restart itself (no connection and no Wi-Fi request until 75 s after its last datagram, {restam} s left)")
+
+
+def segurada(hora, o_que, restam):
+    return linha(hora, "projection", f"dash quiet: {o_que} held back, {restam} s left of the wait for the dash to restart itself")
+
+
+def fim_da_espera(hora, s=64):
+    return linha(hora, "wifi", f"dash quiet: waited {s} s out of its way, the dash is tried again")
+
+
+def ignicao(hora):
+    return linha(hora, "session", "dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung")
+
+
 def rampa(hora, pct=40):
     return linha(hora, "stream", f"stream restart: the keyframes start at {pct} % of the bitrate and climb")
 
@@ -39,6 +55,25 @@ def bloco(*meio):
 
 
 class PainelMudo(unittest.TestCase):
+    def test_a_espera_de_sair_da_frente_da_tarde_de_04_12(self):
+        # 16:22:15 the watchdog ends the session (64 s of the 75 s left), the connection at 16:22:17 and the requests of the lost Wi-Fi are held back, the wait ends at 16:23:19.
+        a = painel_mudo.analise(bloco(espera("10:01:00.000"), segurada("10:01:02.200", "the connection", 62), segurada("10:01:15.000", "the request for the dash's network", 49),
+                                     fim_da_espera("10:02:04.000", 64)))
+        self.assertEqual((1, [64], 0, {"the connection": 1, "the request for the dash's network": 1}, 0), (a["esperas"], a["esperados_s"], a["esperas_sem_fim"], a["seguradas"], a["ignicoes"]))
+        self.assertEqual("painel mudo, espera: 1 espera para o painel reiniciar sozinho (sem conexão nem pedido de Wi-Fi); esperou 64 s; "
+                         "tentativas seguradas: the connection ×1, the request for the dash's network ×1", painel_mudo.texto_espera(a))
+
+    def test_a_espera_que_a_projecao_deixa_sem_fim_e_a_ignicao_que_a_dispensa(self):
+        a = painel_mudo.analise(bloco(espera("10:01:00.000", 65), ignicao("10:05:00.000")))
+        self.assertEqual((1, [], 1, 1), (a["esperas"], a["esperados_s"], a["esperas_sem_fim"], a["ignicoes"]))
+        self.assertIn("1 sem fim (a projeção acabou antes)", painel_mudo.texto_espera(a))
+        self.assertIn("1 vez a ignição desligada dispensou a espera", painel_mudo.texto_espera(a))
+
+    def test_a_espera_entra_no_resumo_da_projecao_e_sem_a_linha_nada_muda(self):
+        linhas = painel_mudo.texto(bloco(espera("10:01:00.000"), fim_da_espera("10:02:04.000")))
+        self.assertTrue(any(l.startswith("painel mudo, espera: 1 espera") for l in linhas), linhas)
+        self.assertFalse(any("espera" in l for l in painel_mudo.texto(bloco(pausa("10:01:00.000"), retomada("10:01:03.000", 3)))))
+
     def test_sem_nenhuma_das_linhas_nao_diz_nada(self):
         self.assertIsNone(painel_mudo.analise(bloco(linha("10:01:00.000", "session", "algo qualquer"))))
         self.assertEqual([], painel_mudo.texto(bloco()))

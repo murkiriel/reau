@@ -917,6 +917,8 @@ class ProjectionService : Service() {
             ProjectionNotification.clearAaRepair(this@ProjectionService)
             // The notices about the dash that stay for the rider to read go with the projection.
             com.reau.app.dash.SilentDash.shared.reset()
+            // The wait for a quiet dash to restart itself belongs to this projection.
+            com.reau.app.dash.QuietGrace.shared.clear()
             if (taken.end()) ProjectionNotification.clearDashTaken(this@ProjectionService)
             voice.release()
             RideDiagnostics.log(
@@ -954,6 +956,8 @@ class ProjectionService : Service() {
         override fun stopVideo() = sides?.stopVideo() ?: Unit
 
         override fun dashVisible(): Boolean = sides?.dashVisible ?: false
+
+        override fun quietGraceMs(): Long = com.reau.app.dash.QuietGrace.shared.remainingMs()
 
         override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {
             if (worker.isShutdown) return {}

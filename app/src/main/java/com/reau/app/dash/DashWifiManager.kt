@@ -238,7 +238,7 @@ class DashWifiManager(
         reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
-    private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs())
+    private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
 
     fun disconnect() {
         Log.i(TAG, "Disconnect requested")
@@ -266,9 +266,30 @@ class DashWifiManager(
 
     /** Asks for the bike's network, unless the rider has switched off since this was due (the check and the request are one step). */
     private fun requestNetwork() = synchronized(requestLock) {
-        if (wantConnected) {
+        if (wantConnected && !heldForQuietDash()) {
             if (wifi.isWifiEnabled) askForTheNetwork() else radioOffNoRequest()
         }
+    }
+
+    /**
+     * A dash that went quiet is given time to restart itself ([QuietGrace]): no request for its Wi-Fi, so no association, until the wait is over. Held, the request is made when
+     * it ends; the first one after it says so in the ride log. True when this request is held.
+     */
+    private fun heldForQuietDash(): Boolean {
+        val remaining = QuietGrace.shared.remainingMs()
+        if (remaining <= 0L) {
+            QuietGrace.shared.takeEnded()?.let { com.reau.app.data.RideDiagnostics.log("wifi", QuietGrace.endLine(it)) }
+            return false
+        }
+        com.reau.app.data.RideDiagnostics.log("wifi", QuietGrace.heldLine("the request for the dash's network", remaining))
+        reconnectJob?.cancel()
+        val scheduledAt = requests
+        reconnectJob = scope.launch {
+            delay(remaining)
+            holdOffMs = 0L
+            if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()
+        }
+        return true
     }
 
     /**
@@ -934,6 +955,8 @@ class DashWifiManager(
         val pause = reconnectJob?.isActive == true
         val sinceLostMs = (nowUs - lostAtUs) / MICROS_PER_MILLI
         val sightingUs = scan.newestSightingUs(pendingSsid, pendingPrefix)
+        // A dash that went quiet is not asked for at its sightings while it is given time to restart itself (QuietGrace).
+        if (QuietGrace.shared.remainingMs() > 0L) return false
         // A dash that refuses again and again is not asked again at each of its sightings: only one that was away from the list first (RefusalLadder).
         if (!ladder.allowsRefile(sightingUs)) return false
         // How long ago the phone left another network (SystemEvents): a join of the dash's Wi-Fi is about to begin, so the request is not let go yet.

@@ -2004,6 +2004,7 @@ class DashSession(
                     probePanel(silent)
                     if (silenceIsTheWatchdogs(wifiLostAgoMs)) com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
                     noteSilentEnd(silent, dashSpoke = true, mine)
+                    beginQuietGrace(wifiLostAgoMs)
                     fail("Dash stopped responding — connection lost", mine)
                     break
                 }
@@ -2175,6 +2176,19 @@ class DashSession(
                 runCatching { onVideoResume?.invoke() }
             }
             SilenceHold.Step.NONE -> Unit
+        }
+    }
+
+    /**
+     * The quiet watchdog ended the session with the dash's Wi-Fi still joined and the reaction on: the app stays out of the dash's way until [QuietGrace.GRACE_MS] after its last
+     * datagram, so that the dash's own watch can restart it ([QuietGrace]). A silence after the Wi-Fi was lost, or a release, begins nothing.
+     */
+    private fun beginQuietGrace(wifiLostAgoMs: Long?) {
+        if (!quietNow() || !silenceIsTheWatchdogs(wifiLostAgoMs)) return
+        when (QuietGrace.shared.begin(lastRxMs)) {
+            QuietGrace.Begin.WAIT -> com.reau.app.data.RideDiagnostics.warn("session", QuietGrace.beginLine(QuietGrace.shared.remainingMs()))
+            QuietGrace.Begin.IGNITION -> com.reau.app.data.RideDiagnostics.log("session", QuietGrace.ignitionLine())
+            QuietGrace.Begin.OVER -> Unit
         }
     }
 

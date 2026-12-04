@@ -718,6 +718,8 @@ internal class LiveSides(
             loops.loop?.resumeAfterSilence("the dash spoke again")?.let { RideDiagnostics.log("stream", "video held: $it frames dropped, whole ones") }
         }
         session.quietReaction = { tuned?.quietReactionInUse() == true }
+        // The wait for a quiet dash to restart itself is part of the same reaction: off, there is none.
+        com.reau.app.dash.QuietGrace.shared.switchOn = { tuned?.quietReactionInUse() == true }
         // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen
         receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
@@ -1086,6 +1088,15 @@ internal class LiveSides(
     }
 
     override fun startDash() {
+        // A dash that went quiet and was lost is given time to restart itself: no connection, no burst of authentication, no request for its Wi-Fi, until the wait is over
+        // (QuietGrace). The machine is told it dropped, so it tries again when the wait ends (its retry waits at least as long).
+        val grace = com.reau.app.dash.QuietGrace.shared.remainingMs()
+        if (grace > 0L) {
+            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.heldLine("the connection", grace))
+            report(ProjectionEvent.DashChanged(DashLink.DROPPED))
+            return
+        }
+        com.reau.app.dash.QuietGrace.shared.takeEnded()?.let { RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.endLine(it)) }
         // Another app holding the dash's port (another dash app, streaming): both would get the dash's packets. Not
         // even the bike's Wi-Fi is asked for; the machine tries again later. REau's own last link still letting go of it is not another app: it is waited for
         // ([DashPorts.receivePortState]), and if it is still held the try fails as any other, with no notice to the rider.

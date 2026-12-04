@@ -39,6 +39,9 @@ class ProjectionController(
 
         /** The last try found the dash's Wi-Fi in the scan and was refused (stuck or busy): it is there. */
         fun dashVisible(): Boolean = false
+
+        /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace]), a test build's: no connection until it is over. 0: none. */
+        fun quietGraceMs(): Long = 0L
     }
 
     @Volatile var state = Projection()
@@ -115,9 +118,15 @@ class ProjectionController(
                     // A dash's Wi-Fi was once seen in the scan but refusing the join for two minutes: a dash
                     // that is there and refusing is tried again at most every VISIBLE_RETRY_MS, to catch it the moment it
                     // is back. The slow minute of the long absence (no dash in the scan) stays.
-                    val wait = retryWait(effect.delayMs, ports.dashVisible())
+                    val paced = retryWait(effect.delayMs, ports.dashVisible())
+                    // A quiet dash is given time to restart itself: no try before the wait is over, whatever pace the machine asked for.
+                    val grace = ports.quietGraceMs()
+                    val wait = maxOf(paced, grace)
                     // Each try's wait in the ride log, to see the pace when the bike is gone.
-                    log("projection: the dash is tried again in ${wait / 1_000}s" + if (wait != effect.delayMs) " (it is in the scan, refusing)" else "")
+                    log(
+                        "projection: the dash is tried again in ${wait / 1_000}s" +
+                            if (grace > paced) " (it is given time to restart itself)" else if (wait != effect.delayMs) " (it is in the scan, refusing)" else "",
+                    )
                     calledOff?.invoke()
                     val mine = ++retryNumber
                     calledOff = ports.schedule(wait) { if (mine == retryNumber) submit(ProjectionEvent.DashRetryDue) }

@@ -21,6 +21,7 @@ import androidx.core.content.ContextCompat
 import com.reau.app.aa.UsbSessionEnd
 import com.reau.app.dash.JoinTries
 import com.reau.app.dash.PhoneLeftNetwork
+import com.reau.app.dash.QuietGrace
 import com.reau.app.data.RideDiagnostics
 
 /**
@@ -91,6 +92,8 @@ object SystemEvents {
                     USB_STATE -> log(usbLine(intent.extras?.keySet().orEmpty().associateWith { intent.extras?.getBoolean(it) == true }))
                     else -> {
                         if (action == Intent.ACTION_POWER_CONNECTED) battery.charger()
+                        // The USB power going out near a quiet dash's last datagram is the ignition, not a hung dash (QuietGrace).
+                        if (action == Intent.ACTION_POWER_DISCONNECTED) QuietGrace.shared.powerLost()
                         // The plug said with the line: what the charger is (USB, a wall charger, wireless), as the sticky battery broadcast says.
                         describe(action, dozing, saver)?.let { log(it + plugSuffix(action, plugged(app))) }
                     }

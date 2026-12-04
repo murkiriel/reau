@@ -33,6 +33,7 @@ class DashSessionFakeDashTest {
 
     @After
     fun tearDown() {
+        QuietGrace.shared.clear()
         session?.disconnect()
         scope.cancel()
         fakeDash?.close()
@@ -284,6 +285,43 @@ class DashSessionFakeDashTest {
         waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
         s.startStreaming()
         assertEquals("the next stream starts with nothing held: the loop built for it is not held and the hold's state is clean", false, s.holdingVideo)
+    }
+
+    @Test
+    fun withTheReactionOnTheQuietWatchdogEndsTheSessionAndTheAppStaysOutOfTheDashsWayAndTheIgnitionDispensesTheWait() {
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 400, quietWatchdogMs = 1_500, reaffirmMs = 300)
+        for (powerOut in listOf(false, true)) {
+            QuietGrace.shared.clear()
+            session?.disconnect()
+            fakeDash?.close()
+            val (s, fake) = newSession(timing = timing)
+            s.quietReaction = { true }
+            s.connect("DashFake")
+            waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+            s.startStreaming()
+            fake.ackIdrFrame()
+            if (powerOut) QuietGrace.shared.powerLost() // the USB power out around the last datagram: the ignition
+            val state = waitUntil(timeoutMs = 8_000, state = { s.state.value }, predicate = { it == DashState.ERROR })
+            assertEquals(DashState.ERROR, state)
+            if (powerOut) {
+                assertEquals("the ignition: no wait", 0L, QuietGrace.shared.remainingMs())
+            } else {
+                assertTrue("a dash quiet with its Wi-Fi joined is given time to restart itself: ${QuietGrace.shared.remainingMs()}", QuietGrace.shared.remainingMs() in 60_000L..75_000L)
+            }
+        }
+    }
+
+    @Test
+    fun withTheReactionOffTheOldWatchdogEndsTheSessionAndNoWaitBegins() {
+        val timing = DashSession.Timing(rxWatchdogMs = 1_000, watchdogTickMs = 250)
+        val (s, fake) = newSession(timing = timing)
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+        val state = waitUntil(timeoutMs = 5_000, state = { s.state.value }, predicate = { it == DashState.ERROR })
+        assertEquals(DashState.ERROR, state)
+        assertEquals("a release: nothing is waited for", 0L, QuietGrace.shared.remainingMs())
     }
 
     @Test

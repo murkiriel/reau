@@ -317,8 +317,8 @@
     <string name="resume_after_kill_sub">If the phone’s system ends REau in the middle of a ride, the projection comes back by itself</string>
     <string name="resume_after_kill">When the phone’s system closes REau in the middle of a ride and starts its service again, the projection turns itself on again, as if you had tapped Turn on: up to 3 times in 30 minutes, never after you turned it off yourself. It cannot come back after a force stop (some Xiaomi phones do one), and while resumed it has no microphone (Gemini) and no location for the Wi-Fi list. On by default, but it is a test and may be removed in a later version.</string>
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
-    <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and wait before reconnecting</string>
-    <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on), sends it again with a small first picture if the dash speaks, and redoes the connection only after 10 s. Off, it redoes it after 4 s with the video going on. This is a test and may be removed in a later version; it is only in the test build, to compare the two on the rides.</string>
+    <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
+    <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 75 s after its last sign (no connection, no Wi-Fi request), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, only in the test build, to compare the two on the rides.</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
