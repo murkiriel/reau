@@ -793,6 +793,9 @@ def avisos_da_leitura(caminhos, linhas, janela=None):
     for bloco in projecoes(linhas):
         saida += _apps_provisorio(bloco)
         saida += _informes(bloco)
+    sem_painel = olhadas.contagem_sem_painel(projecoes(linhas))  # the alarm is silent without a dash; the count of the ones that would alarm keeps a regression visible at home
+    if sem_painel:
+        saida.append(sem_painel)
     saida += olhadas.avisos(projecoes(linhas))  # the app's audit of the picture classifier hit its line limit: the count after it is incomplete
     saida += _bateria_do_android_auto(caminhos)
     saida += [achado for achado, do_app in _crash_da_coleta(caminhos, linhas) if not do_app]

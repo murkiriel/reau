@@ -211,6 +211,19 @@ def avisos(blocos):
     return [f"projeção de {b[0].hora} ({b[0].arquivo}): leituras do classificador — {_texto_do_corte(x)}" for b in blocos for x in [cortada(b)] if x is not None]
 
 
+def contagem_sem_painel(blocos):
+    """A linha dos avisos da coleta com quantas projeções SEM painel passariam do limite do classificador pela taxa (o alarme calado nelas: `taxa`), ou None se nenhuma: o alarme não vale
+    sem painel, mas uma regressão do classificador em teste em casa (só projeções sem painel) não pode sumir; a conta junta, sem listar cada uma (a seção do classificador as lista).
+    Não conta a projeção de outra densidade (a dúvida é do teste de densidade)."""
+    taxas = [taxa(b) for b in blocos]
+    n = sum(1 for t in taxas if not t["transmitiu"] and t["alarme_pela_taxa"] and t["densidade_fora"] is None)
+    if not n:
+        return None
+    de = sum(1 for t in taxas if not t["transmitiu"])
+    return (f"{n} {'projeção sem painel passaria' if n == 1 else 'projeções sem painel passariam'} do limite do classificador de imagem pela taxa de «sem certeza» "
+            f"(de {de} sem painel; o alarme fica calado nelas porque nada ia ao painel, mas uma regressão do classificador em teste em casa aparece aqui)")
+
+
 def secao(blocos):
     """As linhas da seção "LEITURAS DO CLASSIFICADOR": por projeção que tem alguma leitura abaixo de `P_BAIXO`, a taxa e a tabela. Vazio sem nenhuma."""
     saida = []

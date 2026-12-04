@@ -303,6 +303,31 @@ class ProjecaoSemPainelTest(unittest.TestCase):
         self.assertNotIn("não transmitiu", texto)
         self.assertNotIn("material para treinar", texto)
 
+    def test_o_resumo_junta_quantas_projecoes_sem_painel_passariam_do_limite(self):
+        sem = bloco_de(*self.incertas(), transmitiu=False)
+        sem_poucas = bloco_de(*self.incertas(3), transmitiu=False)
+        com = bloco_de(*self.incertas())
+        self.assertIsNone(olhadas.contagem_sem_painel([com]))  # com painel alarma em PROBLEMAS: não entra na conta dos sem painel
+        self.assertIsNone(olhadas.contagem_sem_painel([sem_poucas]))
+        self.assertIsNone(olhadas.contagem_sem_painel([]))
+        um = olhadas.contagem_sem_painel([sem, sem_poucas, com])
+        self.assertTrue(um.startswith("1 projeção sem painel passaria do limite do classificador de imagem pela taxa"), um)
+        self.assertIn("(de 2 sem painel;", um)
+        dois = olhadas.contagem_sem_painel([sem, sem, com])
+        self.assertTrue(dois.startswith("2 projeções sem painel passariam do limite"), dois)
+
+    def test_a_projecao_de_outra_densidade_nao_entra_na_conta(self):
+        outra = bloco_de(linha("10:00:03.000", "settings", "settings in use: density=170 marginW=0"), *self.incertas(), transmitiu=False)
+        self.assertIsNone(olhadas.contagem_sem_painel([outra]))
+
+    def test_o_resumo_da_coleta_traz_a_contagem_nos_avisos_da_leitura(self):
+        d = tempfile.mkdtemp()
+        escreve(d, "ride-20261108-100000.log", projecao(*self.incertas()))
+        linhas = ler_registro.ler([d])
+        avisos = ler_registro.avisos_da_leitura([d], linhas)
+        self.assertEqual(1, len([a for a in avisos if "projeção sem painel passaria do limite do classificador" in a]), avisos)
+        self.assertEqual([], [p for p in ler_registro.problemas(linhas) if "sem certeza demais" in p])
+
     def test_a_secao_continua_listando_as_leituras_da_projecao_sem_painel(self):
         s = olhadas.secao([bloco_de(*self.incertas(12), transmitiu=False)])
         self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não transmitiu ao painel" in s[0], s)
