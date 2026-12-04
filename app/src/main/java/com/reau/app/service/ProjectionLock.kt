@@ -63,11 +63,17 @@ class ProjectionLock(
      * late [release] then lets nothing go. The answer is the fact itself, told by this very call (no state to read after it that another instance could have changed).
      * With the port in use the probe runs outside the lock's own synchronization, so a release is never kept waiting for it.
      */
-    fun acquire(owner: Any): Outcome = openOrKeep(owner) ?: if (probe()) {
-        Outcome.OTHER_HOLDS
-    } else {
-        lastError = IOException("the lock's port is in use by something that is not a REau app (it did not answer with the token)")
-        Outcome.UNAVAILABLE
+    fun acquire(owner: Any): Outcome = openOrKeep(owner) ?: whoHolds(owner)
+
+    /**
+     * The port is in use: the holder's token says it is the other REau. Without it the one that held the port may simply have let go between the refused bind and the probe (the
+     * probe found nothing to connect to), so the bind is tried once more before concluding that something that is not REau has the port.
+     */
+    private fun whoHolds(owner: Any): Outcome {
+        if (probe()) return Outcome.OTHER_HOLDS
+        return openOrKeep(owner) ?: Outcome.UNAVAILABLE.also {
+            lastError = IOException("the lock's port is in use by something that is not a REau app (it did not answer with the token)")
+        }
     }
 
     /** [Outcome.KEPT], [Outcome.ACQUIRED] or [Outcome.UNAVAILABLE]; null when the port is in use, for [acquire] to ask who holds it. */
@@ -133,15 +139,47 @@ class ProjectionLock(
         /** The wait of the probe, for the connection and again for the line: a holder on this phone answers at once; a silent socket must not hold the start. */
         internal const val PROBE_TIMEOUT_MS = 300
 
-        /** The lock: the loopback server and the thread that answers with the [TOKEN]; closing it closes the server, which ends the thread. */
-        internal fun openLoopback(port: Int): Closeable = TokenServer(ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK)))
+        /**
+         * The lock: the loopback server and the thread that answers with the [TOKEN]; closing it closes the server, which ends the thread. The socket is made unbound, with
+         * SO_REUSEADDR set on purpose before the bind: the holder closes first after writing the token, so every probe leaves a TIME_WAIT on its side for about a minute, and a Ligar
+         * soon after a release must not find the port refused for that (whether the platform turns the option on by itself or not is not left to chance).
+         */
+        internal fun openLoopback(port: Int): Closeable {
+            val server = ServerSocket()
+            var bound = false
+            try {
+                server.reuseAddress = true
+                server.bind(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), 1)
+                bound = true
+            } finally {
+                if (!bound) runCatching { server.close() }
+            }
+            return TokenServer(server)
+        }
 
-        /** Whether what holds [port] on the loopback says the [TOKEN] within [PROBE_TIMEOUT_MS] (twice that at most). Any error or other answer is "no". */
+        /** The most the probe reads: the token's line is six bytes, and anything longer is not it. */
+        private const val PROBE_MAX_BYTES = 8
+
+        /** The answer of the holder: the [TOKEN] and a newline, exactly. */
+        private val ANSWER = "$TOKEN\n".toByteArray(Charsets.US_ASCII)
+
+        /**
+         * Whether what holds [port] on the loopback answers exactly the [TOKEN] and a newline within [PROBE_TIMEOUT_MS] (twice that at most). At most [PROBE_MAX_BYTES] are read: a stranger
+         * that floods the connection is stopped there, and one that sends anything but those six bytes is not the other REau. Any error is "no".
+         */
         internal fun probeLoopback(port: Int): Boolean = try {
             Socket().use { socket ->
                 socket.soTimeout = PROBE_TIMEOUT_MS
                 socket.connect(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), PROBE_TIMEOUT_MS)
-                socket.getInputStream().bufferedReader(Charsets.US_ASCII).readLine() == TOKEN
+                val input = socket.getInputStream()
+                val answer = ByteArray(PROBE_MAX_BYTES)
+                var got = 0
+                while (got < PROBE_MAX_BYTES) {
+                    val n = input.read(answer, got, PROBE_MAX_BYTES - got)
+                    if (n < 0) break
+                    got += n
+                }
+                answer.copyOfRange(0, got).contentEquals(ANSWER)
             }
         } catch (_: IOException) {
             false
@@ -182,28 +220,53 @@ class ProjectionLock(
 }
 
 /**
- * The lock's server: a listening loopback socket and a daemon thread that accepts each connection, writes [ProjectionLock.TOKEN] and a newline, and closes it. Nothing is read from
- * the client, the line is a few bytes that the socket buffers, so no client can hold the thread. [close] closes the server socket: the thread's `accept` then fails and the thread
+ * The lock's server: a listening loopback socket and a daemon thread that accepts each connection, writes [ProjectionLock.TOKEN] and a newline, and closes it (so the holder is the side
+ * that closes first). Nothing is read from the client, the line is a few bytes that the socket buffers, so no client can hold the thread. [close] closes the server socket: the thread's `accept` then fails and the thread
  * ends (nothing holds the port, the thread does not leak), and the port is free again at once for the same process.
  */
-internal class TokenServer(private val server: ServerSocket) : Closeable {
+internal class TokenServer(
+    private val server: ServerSocket,
+    /** Makes the answering thread; the tests give one that cannot start. */
+    threadFactory: (Runnable) -> Thread = { Thread(it, "projection-lock-${server.localPort}").apply { isDaemon = true } },
+) : Closeable {
     /** The listening socket, for the tests that look at where the lock listens. */
     internal val socket: ServerSocket get() = server
 
-    private val thread = Thread(::serve, "projection-lock-${server.localPort}").apply { isDaemon = true }
+    private val thread = threadFactory(::serve)
 
     init {
-        thread.start()
+        // A thread that cannot start (no memory, an Error too) leaves a listening port that nobody answers: the port is let go and the open fails as an IOException, which the lock takes as
+        // "could not be opened" and the projection goes on without it.
+        @Suppress("TooGenericExceptionCaught")
+        try {
+            thread.start()
+        } catch (e: Throwable) {
+            runCatching { server.close() }
+            throw IOException("the lock's answering thread could not be started", e)
+        }
     }
 
+    /**
+     * Accepts, writes the token and closes, until the server is closed. Anything unexpected ends it and closes the server (a port freed is better than a port held with nobody to answer
+     * at it, which would make the other app take a held port for a stranger's): a runtime exception of the accept, or an interrupt of the wait between two failed accepts. Nothing
+     * escapes the thread, so nothing reaches the app's uncaught-exception handler.
+     */
     private fun serve() {
-        while (!server.isClosed) {
-            try {
-                server.accept().use { it.getOutputStream().write("${ProjectionLock.TOKEN}\n".toByteArray(Charsets.US_ASCII)) }
-            } catch (_: IOException) {
-                // closed (the end) or one connection that went wrong: the next accept tells which
-                if (!server.isClosed) Thread.sleep(RETRY_MS)
+        try {
+            while (!server.isClosed) {
+                try {
+                    server.accept().use { it.getOutputStream().write(ANSWER_BYTES) }
+                } catch (_: IOException) {
+                    // closed (the end) or one connection that went wrong: the next accept tells which
+                    if (!server.isClosed) Thread.sleep(RETRY_MS)
+                }
             }
+        } catch (_: InterruptedException) {
+            // told to stop: the server is closed below
+        } catch (_: RuntimeException) {
+            // unexpected: the server is closed below
+        } finally {
+            runCatching { server.close() }
         }
     }
 
@@ -226,5 +289,6 @@ internal class TokenServer(private val server: ServerSocket) : Closeable {
     private companion object {
         const val RETRY_MS = 50L
         const val JOIN_MS = 500L
+        val ANSWER_BYTES = "${ProjectionLock.TOKEN}\n".toByteArray(Charsets.US_ASCII)
     }
 }
