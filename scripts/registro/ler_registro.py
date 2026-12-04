@@ -291,6 +291,7 @@ VIDEO_JANELA = re.compile(r"\((\d+)frames/([\d.]+)s\)")
 QUADROS_CHAVE_6FPS_MAX = 1.2
 QUADROS_CHAVE_JANELAS_MIN = 2
 # The dash showed in the scan, and the next request for its Wi-Fi went out this long after it was seen.
+VISTO_PERTO_DO_LIMITE_S = 1.0  # |idade do resultado da varredura − tempo desde a olhada sem ele| abaixo disto: perto do limite, sem veredito
 APP_TARDE_S = 10
 PEDIDO_COM_PAINEL = re.compile(r"request #(\d+).*?the dash: '[^']*' -?\d+ dBm \d+ MHz seen (\d+) s ago")
 PAINEL_FORA_DA_VARREDURA = "the dash not among them"
@@ -1930,25 +1931,37 @@ def _painel_visto_tarde(bloco):
     """O painel apareceu na varredura há mais de 10 s e o pedido de rede só saiu agora. Vale o pedido que vê o painel (`the dash: … seen N s ago`, N > 10) depois de uma
     olhada do app que não o viu: um pedido anterior sem ele na varredura (01/11/2026, 18:45:57 visto, 18:46:08 pedido: a pausa entre pedidos) ou a olhada da própria espera
     (`scan lookup … → not found`, 03/11/2026: visto às 07:44:46,8, pedido às 07:44:59,8; a pausa de 30 s só foi cortada quando a tela acendeu). Sem olhada anterior sem vê-lo
-    (o primeiro pedido da projeção) ou com o painel já visto no pedido anterior (recusando) não é atraso do app."""
+    (o primeiro pedido da projeção) ou com o painel já visto no pedido anterior (recusando) não é atraso do app.
+
+    Devolve [(texto, do_app)]. O N de `seen N s ago` é a idade do RESULTADO da varredura do Android, não a espera do app. Comparado com o tempo desde a última olhada sem ele (M):
+    N < M − 1 s: o painel foi visto depois dessa olhada, então a pausa entre as olhadas pode ter segurado o app (`do_app`, vai a PROBLEMAS); N > M + 1 s: o painel já estava visto
+    antes da olhada e ela não o trouxe, a lista de redes do Android é que atrasou (informação: «atraso da lista de redes do Android», 03/12/2026, 20:43:05: visto há 17 s, olhada
+    11 s antes); |N − M| < 1 s: perto do limite, sem veredito (também informação)."""
     saida = []
     for pedido, visto_s, anterior, unido in _pedidos_com_painel(bloco):
         if visto_s <= APP_TARDE_S or anterior is None:
             continue
-        depois = f"{pedido.segundos - anterior.segundos:.0f} s depois do anterior" if PEDIDO_DE_REDE.search(anterior.texto) \
-            else f"{pedido.segundos - anterior.segundos:.0f} s depois da última olhada sem vê-lo"
+        desde_a_olhada = pedido.segundos - anterior.segundos
+        depois = f"{desde_a_olhada:.0f} s depois do anterior" if PEDIDO_DE_REDE.search(anterior.texto) else f"{desde_a_olhada:.0f} s depois da última olhada sem vê-lo"
         n = PEDIDO_DE_REDE.search(pedido.texto).group(1)
         medida = f"; visto→pedido {visto_s} s" + (f", pedido→unido {tempo.dec(tempo.dif(unido.segundos, pedido.segundos))} s" if unido is not None else "")
-        # The N of `seen N s ago` is the age of the Android's scan RESULT, not of the app's wait: when the dash was "seen" before the app's last look that did not list it, the app was not
-        # the one holding back, the list the Android handed over just did not have the dash yet (03/12/2026, 20:43:05: seen 17 s ago, the look 11 s earlier had not found it).
-        desde_a_olhada = pedido.segundos - anterior.segundos
-        if visto_s < desde_a_olhada:
-            quem = "o painel foi visto depois da última olhada sem ele, então a pausa entre as olhadas pode ter segurado o app"
+        idade = f"painel visto na varredura há {visto_s} s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #{n}, {depois})"
+        diferenca = visto_s - desde_a_olhada
+        if abs(diferenca) < VISTO_PERTO_DO_LIMITE_S:
+            texto = (f"{pedido.hora}: {idade}: perto do limite (visto há {visto_s} s e a última olhada sem ele há {desde_a_olhada:.0f} s, quase o mesmo instante): "
+                     f"não dá para dizer se foi a pausa do app ou a lista do Android{medida}")
+            saida.append((texto, False))
+        elif diferenca < 0:
+            saida.append((f"{pedido.hora}: {idade}: o painel foi visto depois da última olhada sem ele, então a pausa entre as olhadas pode ter segurado o app{medida}", True))
         else:
-            quem = ("o painel já estava visto antes dessa olhada e ela não o trouxe: a lista de redes do Android é que só o trouxe agora, a espera não prova pausa do app")
-        saida.append(f"{pedido.hora}: painel visto na varredura há {visto_s} s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede "
-                     f"(pedido #{n}, {depois}): {quem}{medida}")
+            saida.append((f"{pedido.hora}: atraso da lista de redes do Android: {idade}: o painel já estava visto antes dessa olhada e ela não o trouxe, então a lista de redes do "
+                          f"Android é que só o trouxe agora; a espera não prova pausa do app{medida}", False))
     return saida
+
+
+def _lista_de_redes_tardia(bloco):
+    """O que `_painel_visto_tarde` não põe em PROBLEMAS (o atraso é da lista de redes do Android, ou está perto do limite): informação, nos avisos."""
+    return [f"projeção de {bloco[0].hora} ({bloco[0].arquivo}): {texto}" for texto, do_app in _painel_visto_tarde(bloco) if not do_app]
 
 
 def problemas(linhas, caminhos=()):
@@ -1984,7 +1997,7 @@ def problemas(linhas, caminhos=()):
         saida += _sem_imagem(bloco) + _buracos(bloco) + _quedas(bloco) + _temperatura(bloco) + _sem_resposta(bloco)
         saida += _painel_travado(bloco) + _eperm_repetido(bloco) + _eperm_espera(bloco)
         saida += _envio_por_politica(bloco) + thread_principal.problemas(bloco)
-        saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + _painel_visto_tarde(bloco) + _apps_recorte_errado_problemas(bloco)
+        saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + [t for t, do_app in _painel_visto_tarde(bloco) if do_app] + _apps_recorte_errado_problemas(bloco)
         saida += [f"projeção de {inicio}: servidor do AA — {causa}" for causa in _servidor_aa(bloco)[1]]
     saida += _sistema_fechou(linhas, caminhos)
     # The test of item 1a (the Wi-Fi list with the app behind) fails here, with the reasons; its whole account is in `teste_1a`.
@@ -2753,7 +2766,7 @@ def _temperatura_sem_painel(bloco):
 
 def _informes(bloco):
     """Tudo o que o registro de uma projeção conta e não é defeito: o painel que calou primeiro, o menu sem tecla, os cartões de chamada, o doze, a economia de bateria e a temperatura que sobe sem painel."""
-    return _painel_calou_primeiro(bloco) + _menu_sem_tecla(bloco) + _cartoes_de_chamada(bloco) + _doze(bloco) + _economia(bloco) + _temperatura_sem_painel(bloco)
+    return _painel_calou_primeiro(bloco) + _menu_sem_tecla(bloco) + _cartoes_de_chamada(bloco) + _doze(bloco) + _economia(bloco) + _temperatura_sem_painel(bloco) + _lista_de_redes_tardia(bloco)
 
 
 def _eventos_do_painel(t):

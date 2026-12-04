@@ -1518,17 +1518,47 @@ class RegrasNovas(unittest.TestCase):
         self.assertTrue(p[0].startswith("10:02:08.700: painel visto na varredura há 11 s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #7, 69 s depois do anterior)"), p)
         self.assertIn("a pausa entre as olhadas pode ter segurado o app", p[0])  # visto 11 s < 69 s desde o pedido anterior: o painel apareceu depois da última olhada sem ele
 
-    def test_o_painel_visto_antes_da_olhada_que_nao_o_trouxe_nao_acusa_a_pausa_do_app_20_43_05(self):
+    def informes(self, texto):
+        d = Path(tempfile.mkdtemp())
+        (d / "ride-20261004-100000.log").write_text(texto, encoding="utf-8")
+        linhas = ler_registro.ler([d])
+        return [x for b in ler_registro.projecoes(linhas) for x in ler_registro._informes(b)], ler_registro.avisos_da_leitura([d], linhas), ler_registro.problemas(linhas)
+
+    def test_o_painel_visto_antes_da_olhada_que_nao_o_trouxe_e_atraso_da_lista_do_android_e_nao_problema_20_43_05(self):
         # 03/12/2026 20:43:05: a olhada sem o painel 11 s antes do pedido, e o pedido o traz visto há 17 s: o painel já estava na varredura do Android antes dessa olhada e ela não o
-        # trouxe, então a demora é da lista que o Android entregou, e a idade é a do resultado da varredura: o texto não afirma que a pausa do app segurou o pedido.
+        # trouxe, então a demora é da lista que o Android entregou (a idade é a do resultado da varredura): informação, não PROBLEMAS, e não afirma pausa do app.
         texto = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"),
                          self.pedido("10:01:11.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 17 s ago"))
-        p = [x for x in self.problemas(texto) if "painel visto na varredura" in x]
-        self.assertEqual(1, len(p), p)
-        self.assertIn("painel visto na varredura há 17 s (a idade do resultado da varredura do Android, não a espera do app)", p[0])
-        self.assertIn("a lista de redes do Android é que só o trouxe agora, a espera não prova pausa do app", p[0])
-        self.assertNotIn("a pausa entre as olhadas segurou o app", p[0])
-        self.assertNotIn("pode ter segurado", p[0])
+        informes, avisos, problemas = self.informes(texto)
+        self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x or "atraso da lista de redes" in x])
+        achados = [x for x in informes if "atraso da lista de redes do Android" in x]
+        self.assertEqual(1, len(achados), informes)
+        self.assertIn("painel visto na varredura há 17 s (a idade do resultado da varredura do Android, não a espera do app)", achados[0])
+        self.assertIn("a espera não prova pausa do app", achados[0])
+        self.assertNotIn("pode ter segurado", achados[0])
+        self.assertIn(achados[0], avisos)  # e chega aos AVISOS DA LEITURA
+
+    def test_perto_do_limite_diz_que_nao_da_para_dizer_e_e_so_informacao(self):
+        # visto há 12 s e a olhada sem ele há 12 s (ou 11,4 s): quase o mesmo instante, sem veredito
+        for visto, ate in ((12, "10:01:12.000"), (12, "10:01:12.400"), (13, "10:01:12.200")):
+            texto = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido(ate, 2, f"the dash: 'RE_****30' -57 dBm 2422 MHz seen {visto} s ago"))
+            informes, _, problemas = self.informes(texto)
+            self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x], (visto, ate))
+            achados = [x for x in informes if "perto do limite" in x]
+            self.assertEqual(1, len(achados), (visto, ate, informes))
+            self.assertIn("não dá para dizer se foi a pausa do app ou a lista do Android", achados[0])
+            self.assertNotIn("atraso da lista de redes do Android", achados[0])
+
+    def test_a_um_segundo_do_limite_ja_ha_veredito(self):
+        # M = 12 s: visto há 11 s (1 s abaixo) acusa o app; visto há 13 s (1 s acima) é a lista do Android
+        app = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido("10:01:12.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 11 s ago"))
+        informes, _, problemas = self.informes(app)
+        self.assertEqual(1, len([x for x in problemas if "pode ter segurado o app" in x]), problemas)
+        self.assertEqual([], [x for x in informes if "perto do limite" in x or "atraso da lista" in x or "pode ter segurado" in x])  # o que acusa o app não vai aos avisos
+        android = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido("10:01:12.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 13 s ago"))
+        informes, _, problemas = self.informes(android)
+        self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x])
+        self.assertEqual(1, len([x for x in informes if "atraso da lista de redes do Android" in x]), informes)
 
     def test_o_painel_visto_ha_10_s_ou_menos_ou_sem_pedido_anterior_sem_ele_nao_alarma(self):
         visto = lambda n: f"the dash: 'RE_****30' -57 dBm 2422 MHz seen {n} s ago"
