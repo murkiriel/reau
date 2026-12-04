@@ -29,7 +29,7 @@ class ProjectionLockTest {
      * is given the English words the system's own message has everywhere else; what is real here is the port, held by one socket only. How Android words it (by errno) is
      * the test of [ProjectionLock.isAddressInUse] below.
      */
-    private fun lockOn(port: Int) = ProjectionLock {
+    private fun lockOn(port: Int) = ProjectionLock(probe = { ProjectionLock.probeLoopback(port) }) {
         try {
             ProjectionLock.openLoopback(port)
         } catch (e: BindException) {
@@ -69,10 +69,10 @@ class ProjectionLockTest {
         val port = freePort()
         val a = lockOn(port)
         assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
-        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
+        assertEquals(ProjectionLock.Outcome.KEPT, a.acquire(OWNER))
         a.release(OWNER)
         assertFalse(a.holds())
-        assertEquals("the one release was enough: the other can take it", ProjectionLock.Outcome.ACQUIRED, lockOn(port).also { it.acquire(OWNER) }.acquire(OWNER))
+        assertEquals("the one release was enough: the other can take it", ProjectionLock.Outcome.KEPT, lockOn(port).also { it.acquire(OWNER) }.acquire(OWNER))
     }
 
     @Test
@@ -90,9 +90,12 @@ class ProjectionLockTest {
 
     @Test
     fun `only a port in use says the other app holds it, any other failure lets the projection go on`() {
-        val inUse = ProjectionLock { throw BindException("Address already in use") }
+        val inUse = ProjectionLock(probe = { true }) { throw BindException("Address already in use") }
         assertEquals(ProjectionLock.Outcome.OTHER_HOLDS, inUse.acquire(OWNER))
-        assertNotNull(inUse.lastError)
+        assertNull("the other REau holding it is no failure to open it", inUse.lastError)
+        val notTheOther = ProjectionLock(probe = { false }) { throw BindException("Address already in use") }
+        assertEquals("a port in use that does not answer with the token is not the other REau", ProjectionLock.Outcome.UNAVAILABLE, notTheOther.acquire(OWNER))
+        assertNotNull(notTheOther.lastError)
         for (failure in listOf<Exception>(IOException("Permission denied"), java.net.SocketException("no network stack"), SecurityException("denied"))) {
             val lock = ProjectionLock { throw failure }
             assertEquals(failure.toString(), ProjectionLock.Outcome.UNAVAILABLE, lock.acquire(OWNER))
@@ -110,7 +113,7 @@ class ProjectionLockTest {
         val dev = lockOn(port)
         assertEquals(ProjectionLock.Outcome.ACQUIRED, published.acquire(old))
         // the new instance of the same app asks while the old one is still being destroyed: it goes on with the lock held...
-        assertEquals(ProjectionLock.Outcome.ACQUIRED, published.acquire(new))
+        assertEquals(ProjectionLock.Outcome.KEPT, published.acquire(new))
         // ...and the old one's late release lets nothing go
         published.release(old)
         assertTrue(published.holds())
@@ -145,31 +148,39 @@ class ProjectionLockTest {
     }
 
     @Test
-    fun `the acquire says whether it kept a lock this app already held, for the line in the log`() {
+    fun `the acquire itself says whether it took the lock or kept the one this app already held, with no state to read after it`() {
+        val port = freePort()
+        val a = lockOn(port)
+        val next = Any()
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
+        assertEquals("a start right after a stop finds it held and keeps it", ProjectionLock.Outcome.KEPT, a.acquire(next))
+        assertEquals("and again", ProjectionLock.Outcome.KEPT, a.acquire(OWNER))
+        a.release(OWNER)
+        assertFalse(a.holds())
+        assertEquals("opened again after a release: taken, not kept", ProjectionLock.Outcome.ACQUIRED, a.acquire(next))
+        a.release(next)
+    }
+
+    @Test
+    fun `a lock kept and then let go is not kept when the other app took the port, it is held by the other`() {
         val port = freePort()
         val a = lockOn(port)
         val b = lockOn(port)
-        assertFalse(a.keptByLastAcquire)
         assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
-        assertFalse("it opened the lock: not kept", a.keptByLastAcquire)
-        val next = Any()
-        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(next))
-        assertTrue("a start right after a stop finds it held and keeps it", a.keptByLastAcquire)
-        assertEquals(ProjectionLock.Outcome.OTHER_HOLDS, b.acquire(OWNER))
-        assertFalse("the other app's refusal kept nothing", b.keptByLastAcquire)
-        val unavailable = ProjectionLock { throw IOException("no") }
-        assertEquals(ProjectionLock.Outcome.UNAVAILABLE, unavailable.acquire(OWNER))
-        assertFalse("a lock that could not be opened kept nothing", unavailable.keptByLastAcquire)
-        a.release(next)
+        assertEquals(ProjectionLock.Outcome.KEPT, a.acquire(OWNER))
+        assertTrue(a.release(OWNER))
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, b.acquire(OWNER))
+        assertEquals("the other REau took it: this one is refused, not told it kept anything", ProjectionLock.Outcome.OTHER_HOLDS, a.acquire(OWNER))
+        assertFalse(a.holds())
+        b.release(OWNER)
         assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
-        assertFalse("a lock opened again after a release does not carry the 'kept' of the acquire before", a.keptByLastAcquire)
         a.release(OWNER)
     }
 
     @Test
     fun `the lines of the log say the lock was taken, kept from an earlier instance, and let go, with no other text`() {
-        assertEquals("projection: the one-projection lock was taken", ProjectionLock.takenLine(alreadyHeld = false))
-        assertEquals("projection: the one-projection lock was already held by this app, kept for this start", ProjectionLock.takenLine(alreadyHeld = true))
+        assertEquals("projection: the one-projection lock was taken", ProjectionLock.TAKEN_LINE)
+        assertEquals("projection: the one-projection lock was already held by this app, kept for this start", ProjectionLock.KEPT_LINE)
         assertEquals("projection: the one-projection lock was let go", ProjectionLock.RELEASED_LINE)
     }
 
@@ -233,9 +244,9 @@ class ProjectionLockTest {
         assertTrue("not the dash's nor Android Auto's", ProjectionLock.PORT !in listOf(2_000, 2_002, 5_000, 5_277))
         // The real thing opens on the loopback address only: nothing outside the phone can reach it, nor take it.
         val port = freePort()
-        (ProjectionLock.openLoopback(port) as ServerSocket).use { socket ->
-            assertTrue(socket.inetAddress.isLoopbackAddress)
-            assertEquals(port, socket.localPort)
+        (ProjectionLock.openLoopback(port) as TokenServer).use { lock ->
+            assertTrue(lock.socket.inetAddress.isLoopbackAddress)
+            assertEquals(port, lock.socket.localPort)
         }
         assertNull(ProjectionLock().lastError)
     }

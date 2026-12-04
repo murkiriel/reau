@@ -844,7 +844,11 @@ class ProjectionService : Service() {
             val lock = ProjectionLock.shared
             return when (lock.acquire(lockOwner)) {
                 ProjectionLock.Outcome.ACQUIRED -> {
-                    log(ProjectionLock.takenLine(lock.keptByLastAcquire))
+                    log(ProjectionLock.TAKEN_LINE)
+                    null
+                }
+                ProjectionLock.Outcome.KEPT -> {
+                    log(ProjectionLock.KEPT_LINE)
                     null
                 }
                 ProjectionLock.Outcome.OTHER_HOLDS -> {

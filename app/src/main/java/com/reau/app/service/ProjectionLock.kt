@@ -6,7 +6,9 @@ import java.io.Closeable
 import java.io.IOException
 import java.net.BindException
 import java.net.InetAddress
+import java.net.InetSocketAddress
 import java.net.ServerSocket
+import java.net.Socket
 
 /**
  * "One projection at a time" between two REau apps installed on the same phone (the published one, `com.reau.app`, and the Dev build beside it,
@@ -15,12 +17,17 @@ import java.net.ServerSocket
  * and the other app, finding it held, refuses to start and says why (the rider's problem text), before it touches the Wi-Fi, the dash or Android Auto.
  *
  * The lock is a TCP socket listening on the phone's own loopback address, on a port that is the same in both apps ([PORT]). A port can be bound by one
- * socket only, whichever app owns it, so the second bind fails at once with a [BindException] and the answer needs no message between the apps, no
- * permission, no file and no clock. And it cannot go stale: the kernel closes the socket when its process ends, however it ends (a force stop, the
- * system's kill, a crash), so a dead projection never leaves the other app locked out. Nothing ever connects to it. Only a refusal for "address already in use"
- * ([isAddressInUse]) counts as "the other one holds it": any other failure to open it says nothing about the other app (on Android the same [BindException] also carries
+ * socket only, whichever app owns it, so the second bind fails at once with a [BindException]. And it cannot go stale: the kernel closes the socket when its process
+ * ends, however it ends (a force stop, the system's kill, a crash), so a dead projection never leaves the other app locked out. Only a refusal for "address already in use"
+ * ([isAddressInUse]) can mean "the other one holds it": any other failure to open it says nothing about the other app (on Android the same [BindException] also carries
  * EADDRNOTAVAIL, EPERM and EACCES, and a phone that refuses the loopback bind is not a phone with another REau projecting), and the projection goes on as it always did
  * ([Outcome.UNAVAILABLE]): the lock is there to avoid a clash, never to stop the rider.
+ *
+ * A port in use is not yet proof of the other REau: any other app that listens on that port (on the loopback or on every address) would make both REau apps refuse for good
+ * with a text that blames a projection that does not exist. So the holder answers: a thread of its own accepts the connections and writes one short line, [TOKEN], and
+ * closes; the one that lost the bind connects, reads it with a short timeout ([PROBE_TIMEOUT_MS]) and only with the token says "the other REau is projecting"
+ * ([Outcome.OTHER_HOLDS]). No token (a silent socket, garbage, a refused connection, a timeout) is [Outcome.UNAVAILABLE]: the projection goes on without the lock and the log says so.
+ * The server closes with the lock, so the accepting thread ends with it and the port is free for the same process to take again at once.
  *
  * Who holds it is a token ([acquire]'s `owner`, one per service instance): only the one that took the lock lets it go, so a late release of an old instance of this same
  * app (the service destroyed a moment ago, letting go of its sides for seconds) does not close the lock of the instance that took it after.
@@ -29,17 +36,22 @@ import java.net.ServerSocket
  * lock, so it is not kept out by it, nor does it keep this one out.
  */
 class ProjectionLock(
+    /** Whether whoever holds the port answers with the [TOKEN] (it is the other REau). Asked only after a bind refused for "address in use", off the main thread: it may wait [PROBE_TIMEOUT_MS] twice. */
+    private val probe: () -> Boolean = { probeLoopback(PORT) },
     private val open: () -> Closeable = { openLoopback(PORT) },
 ) {
     /** What an [acquire] found. */
     enum class Outcome {
-        /** This app holds the lock now (or already did): the projection may go on. */
+        /** This app took the lock now: the projection may go on. */
         ACQUIRED,
 
-        /** Another app holds it: the other REau is projecting. */
+        /** This app already held it (a start right after a stop, in the same process) and keeps it for this start: the projection may go on. */
+        KEPT,
+
+        /** Another app holds it, and answered with the token: the other REau is projecting. */
         OTHER_HOLDS,
 
-        /** The lock could not be opened for a reason that is not "in use": the projection goes on without it. */
+        /** The lock could not be opened for a reason that is not "the other REau holds it" (an error, or a port held by something that is not REau): the projection goes on without it. */
         UNAVAILABLE,
     }
 
@@ -47,23 +59,30 @@ class ProjectionLock(
     private var heldBy: Any? = null
 
     /**
-     * Takes the lock for [owner]; one already held by this app (a start right after a stop, in the same process) stays held, and passes to [owner]: the earlier one's
-     * late [release] then lets nothing go.
+     * Takes the lock for [owner]; one already held by this app (a start right after a stop, in the same process) stays held and passes to [owner] ([Outcome.KEPT]): the earlier one's
+     * late [release] then lets nothing go. The answer is the fact itself, told by this very call (no state to read after it that another instance could have changed).
+     * With the port in use the probe runs outside the lock's own synchronization, so a release is never kept waiting for it.
      */
+    fun acquire(owner: Any): Outcome = openOrKeep(owner) ?: if (probe()) {
+        Outcome.OTHER_HOLDS
+    } else {
+        lastError = IOException("the lock's port is in use by something that is not a REau app (it did not answer with the token)")
+        Outcome.UNAVAILABLE
+    }
+
+    /** [Outcome.KEPT], [Outcome.ACQUIRED] or [Outcome.UNAVAILABLE]; null when the port is in use, for [acquire] to ask who holds it. */
     @Synchronized
-    fun acquire(owner: Any): Outcome {
-        keptByLastAcquire = false
+    private fun openOrKeep(owner: Any): Outcome? {
         if (held != null) {
             heldBy = owner
-            keptByLastAcquire = true
-            return Outcome.ACQUIRED
+            return Outcome.KEPT
         }
         return try {
             held = open()
             heldBy = owner
             Outcome.ACQUIRED
         } catch (e: BindException) {
-            (if (isAddressInUse(e)) Outcome.OTHER_HOLDS else Outcome.UNAVAILABLE).also { lastError = e }
+            if (isAddressInUse(e)) null else Outcome.UNAVAILABLE.also { lastError = e }
         } catch (e: IOException) {
             Outcome.UNAVAILABLE.also { lastError = e }
         } catch (e: SecurityException) {
@@ -92,13 +111,6 @@ class ProjectionLock(
     @Synchronized
     fun holds(): Boolean = held != null
 
-    /**
-     * Whether the last [acquire] found the lock already held by this app and kept it (a start right after a stop, in the same process), instead of opening it. Set inside the same
-     * synchronized step as the acquire, so the log's line is told by what that acquire did and not by a look at [holds] before it (which another thread could make stale).
-     */
-    @Volatile var keptByLastAcquire: Boolean = false
-        private set
-
     /** Why the last [acquire] that did not take the lock failed, for the log. */
     @Volatile var lastError: Exception? = null
         private set
@@ -115,17 +127,35 @@ class ProjectionLock(
 
         private val LOOPBACK = byteArrayOf(127, 0, 0, 1)
 
-        internal fun openLoopback(port: Int): Closeable = ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK))
+        /** The line the holder answers with. */
+        internal const val TOKEN = "REAU1"
+
+        /** The wait of the probe, for the connection and again for the line: a holder on this phone answers at once; a silent socket must not hold the start. */
+        internal const val PROBE_TIMEOUT_MS = 300
+
+        /** The lock: the loopback server and the thread that answers with the [TOKEN]; closing it closes the server, which ends the thread. */
+        internal fun openLoopback(port: Int): Closeable = TokenServer(ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK)))
+
+        /** Whether what holds [port] on the loopback says the [TOKEN] within [PROBE_TIMEOUT_MS] (twice that at most). Any error or other answer is "no". */
+        internal fun probeLoopback(port: Int): Boolean = try {
+            Socket().use { socket ->
+                socket.soTimeout = PROBE_TIMEOUT_MS
+                socket.connect(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), PROBE_TIMEOUT_MS)
+                socket.getInputStream().bufferedReader(Charsets.US_ASCII).readLine() == TOKEN
+            }
+        } catch (_: IOException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
 
         private const val DEPTH = 5
 
-        /** The ride log's line when this app takes the lock, [alreadyHeld] when it still held it from an instance that just stopped (a Ligar right after a Desligar). */
-        internal fun takenLine(alreadyHeld: Boolean): String =
-            if (alreadyHeld) {
-                "projection: the one-projection lock was already held by this app, kept for this start"
-            } else {
-                "projection: the one-projection lock was taken"
-            }
+        /** The ride log's line when this app takes the lock. */
+        internal const val TAKEN_LINE = "projection: the one-projection lock was taken"
+
+        /** The ride log's line when this app still held the lock from an instance that just stopped (a Ligar right after a Desligar) and keeps it for this start. */
+        internal const val KEPT_LINE = "projection: the one-projection lock was already held by this app, kept for this start"
 
         /** The ride log's line when the lock is let go, after the sides. */
         internal const val RELEASED_LINE = "projection: the one-projection lock was let go"
@@ -148,5 +178,40 @@ class ProjectionLock(
         }
 
         private fun androidErrno(cause: Throwable): Int? = (cause as? ErrnoException)?.errno
+    }
+}
+
+/**
+ * The lock's server: a listening loopback socket and a daemon thread that accepts each connection, writes [ProjectionLock.TOKEN] and a newline, and closes it. Nothing is read from
+ * the client, the line is a few bytes that the socket buffers, so no client can hold the thread. [close] closes the server socket: the thread's `accept` then fails and the thread
+ * ends (nothing holds the port, the thread does not leak), and the port is free again at once for the same process.
+ */
+internal class TokenServer(private val server: ServerSocket) : Closeable {
+    /** The listening socket, for the tests that look at where the lock listens. */
+    internal val socket: ServerSocket get() = server
+
+    private val thread = Thread(::serve, "projection-lock-${server.localPort}").apply { isDaemon = true }
+
+    init {
+        thread.start()
+    }
+
+    private fun serve() {
+        while (!server.isClosed) {
+            try {
+                server.accept().use { it.getOutputStream().write("${ProjectionLock.TOKEN}\n".toByteArray(Charsets.US_ASCII)) }
+            } catch (_: IOException) {
+                // closed (the end) or one connection that went wrong: the next accept tells which
+                if (!server.isClosed) Thread.sleep(RETRY_MS)
+            }
+        }
+    }
+
+    internal fun isServing(): Boolean = thread.isAlive
+
+    override fun close() = server.close()
+
+    private companion object {
+        const val RETRY_MS = 50L
     }
 }
