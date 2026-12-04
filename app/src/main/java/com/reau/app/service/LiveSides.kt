@@ -714,7 +714,9 @@ internal class LiveSides(
         session.onProjectionPaused = ::projectionPaused
         // The dash spoke again after a silence in which the video was held: the stream starts again on the running encoder, a small keyframe first (SilenceHold).
         session.onVideoHold = { loops.loop?.holdVideo() }
-        session.onVideoResume = { loops.loop?.resumeAfterSilence("the dash spoke again")?.let { RideDiagnostics.log("stream", "video held: $it frames dropped, whole ones") } }
+        session.onVideoResume = {
+            loops.loop?.resumeAfterSilence("the dash spoke again")?.let { RideDiagnostics.log("stream", "video held: $it frames dropped, whole ones") }
+        }
         session.quietReaction = { tuned?.quietReactionInUse() == true }
         // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen

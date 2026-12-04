@@ -2184,7 +2184,8 @@ class DashSession(
         val since = streamingStartMs
         val now = MonotonicClock.nowMs()
         val heard = lastRxMs > 0L && now - lastRxMs <= STEADY_HEARD_MS
-        if (_state.value == DashState.STREAMING && since > 0L && heard && !silenceHold.paused) runCatching { silentDash.steady(now - since) }
+        val talking = heard && !silenceHold.paused
+        if (_state.value == DashState.STREAMING && since > 0L && talking) runCatching { silentDash.steady(now - since) }
     }
 
     /** The session of the last silent end noted ([noteSilentEnd]), so that [fail] does not count it as another kind of end. */

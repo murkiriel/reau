@@ -81,7 +81,8 @@ internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, priv
         /** The ride log's line that says which reaction to a quiet dash is in force: at the start of a session and when the rider's switch changes. */
         fun reactionLine(on: Boolean): String =
             if (on) {
-                "reaction to a quiet dash: new (video held from ${PAUSE_AFTER_MS / 1_000} s, heartbeat kept, the session redone after ${DashSession.QUIET_WATCHDOG_MS / 1_000} s of silence)"
+                "reaction to a quiet dash: new (video held from ${PAUSE_AFTER_MS / 1_000} s, heartbeat kept, " +
+                    "the session redone after ${DashSession.QUIET_WATCHDOG_MS / 1_000} s of silence)"
             } else {
                 "reaction to a quiet dash: old (video not held, the session redone after ${DashSession.RX_WATCHDOG_MS / 1_000} s of silence)"
             }

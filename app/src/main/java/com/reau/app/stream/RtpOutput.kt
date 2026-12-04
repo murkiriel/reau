@@ -19,7 +19,8 @@ import com.reau.app.dash.video.SpsReport
  *
  * Every method may be called from any thread; the encoders' output threads call [onEncoded].
  */
-@Suppress("LongParameterList") // optional hooks with defaults, each one listener of the sent stream; a holder class would only move them (26/11/2026)
+// Optional hooks with defaults, each one listener of the sent stream; a holder class would only move them (26/11/2026). One method each for the gate, the hold and the counts.
+@Suppress("LongParameterList", "TooManyFunctions")
 internal class RtpOutput(
     private val tap: ((ByteArray, Boolean, Long) -> Unit)? = null,
     /** Told after each keyframe went out: its bytes and how many RTP packets it took (for the line written when the dash goes quiet). */

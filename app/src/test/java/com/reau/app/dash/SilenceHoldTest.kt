@@ -167,7 +167,7 @@ class SilenceHoldTest {
     fun `the service holds and resumes the video of the running loop, and only the first loop of a reconnection is built with the ramp`() {
         val live = File(dir + "service/LiveSides.kt").readText()
         assertTrue("session.onVideoHold = { loops.loop?.holdVideo() }" in live)
-        assertTrue("session.onVideoResume = { loops.loop?.resumeAfterSilence(\"the dash spoke again\")" in live)
+        assertTrue("session.onVideoResume = {\n            loops.loop?.resumeAfterSilence(\"the dash spoke again\")" in live)
         assertTrue("session.quietReaction = { tuned?.quietReactionInUse() == true }" in live)
         assertTrue("val loopSettings = if (session.takeRestream()) videoSettings.copy(rampKeyframes = true) else videoSettings" in live)
         assertTrue("VideoLoop(compositor, dash, loopSettings, thermalStatus," in live)
@@ -180,6 +180,7 @@ class SilenceHoldTest {
     fun `the steady stream resets the silent run only while the dash talks and the video is not held, and never throws`() {
         val steady = session.substringAfter("private fun noteSteadyStream() {").substringBefore("\n    }\n")
         assertTrue(steady, "val heard = lastRxMs > 0L && now - lastRxMs <= STEADY_HEARD_MS" in steady)
-        assertTrue(steady, "if (_state.value == DashState.STREAMING && since > 0L && heard && !silenceHold.paused) runCatching { silentDash.steady(now - since) }" in steady)
+        assertTrue(steady, "val talking = heard && !silenceHold.paused" in steady)
+        assertTrue(steady, "if (_state.value == DashState.STREAMING && since > 0L && talking) runCatching { silentDash.steady(now - since) }" in steady)
     }
 }
