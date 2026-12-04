@@ -21,9 +21,13 @@ def janela(hora, looks):
     return linha(hora, "stream", f"video fps target=4 sent=2.0 (10frames/5.1s) kbps=107 late=0 full=false look={looks}/3.44/7.61ms latch=153/0.31/1.42ms")
 
 
-def bloco_de(*meio):
+STREAMING = linha("10:00:02.000", "session", "AUTHENTICATING → STREAMING")
+
+
+def bloco_de(*meio, transmitiu=True):
+    """A projeção com as `meio` linhas; com o `→ STREAMING` no começo (o painel recebeu vídeo) a menos que `transmitiu=False` (a projeção sem painel: o alarme não vale)."""
     d = tempfile.mkdtemp()
-    escreve(d, "ride-20261108-100000.log", projecao(*meio))
+    escreve(d, "ride-20261108-100000.log", projecao(*(((STREAMING,) if transmitiu else ()) + meio)))
     return ler_registro.projecoes(ler_registro.ler([d]))[0]
 
 
@@ -141,7 +145,7 @@ class SecaoEProblemasTest(unittest.TestCase):
 
     def test_the_reader_puts_the_alarm_in_the_problems_and_the_table_in_its_own_section(self):
         d = tempfile.mkdtemp()
-        escreve(d, "ride-20261108-100000.log", projecao(*[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
+        escreve(d, "ride-20261108-100000.log", projecao(STREAMING, *[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
         achados = ler_registro.problemas(ler_registro.ler([d]))
         self.assertTrue([a for a in achados if "sem certeza demais" in a], achados)
         import subprocess
@@ -251,6 +255,50 @@ class AlarmeSoComUnsureTest(unittest.TestCase):
         avisos = feito.stdout.split("AVISOS DA LEITURA")[-1]
         self.assertIn("a auditoria do app parou às 10:07:30", avisos)
         self.assertNotIn("sem certeza demais", feito.stdout)
+
+
+
+class ProjecaoSemPainelTest(unittest.TestCase):
+    """03/12/2026: o alarme do classificador disparou em 3 projeções sem painel (59, 309 e 115 por minuto); lá a tela é o menu e os apps, a leitura não vai a lugar nenhum e as
+    «sem certeza» são o material de treino do dono."""
+
+    def incertas(self, n=100):
+        return [look(f"10:01:{k % 60:02d}.{k:03d}", "UNSURE", 0.85, "p under 0.98") for k in range(n)]
+
+    def test_a_projecao_que_nao_transmitiu_nao_alarma_e_a_que_transmitiu_com_as_mesmas_leituras_alarma(self):
+        sem = olhadas.taxa(bloco_de(*self.incertas(), transmitiu=False))
+        com = olhadas.taxa(bloco_de(*self.incertas()))
+        self.assertTrue(com["alarme"])
+        self.assertFalse(sem["alarme"])
+        self.assertTrue(sem["alarme_pela_taxa"])  # pela taxa alarmaria: o texto diz
+        self.assertEqual((False, True), (sem["transmitiu"], com["transmitiu"]))
+
+    def test_o_resumo_do_app_com_nenhum_quadro_vale_como_nao_transmitiu(self):
+        resumo = linha("10:08:00.000", "session", "resumo duration=16m39s streaming=0s drops dash=0 aa=1 retries dash=15 watchdogs=0 frames=0 fps avg=- min=- gap max=- thermal max=none")
+        b = bloco_de(STREAMING, *self.incertas(), resumo)  # (o `→ STREAMING` sozinho não basta contra o resumo que diz 0 s e 0 quadros)
+        self.assertFalse(olhadas.taxa(b)["transmitiu"])
+        self.assertEqual([], olhadas.problemas([b]))
+
+    def test_os_problemas_so_trazem_a_projecao_que_transmitiu(self):
+        sem = bloco_de(*self.incertas(), transmitiu=False)
+        com = bloco_de(*self.incertas())
+        self.assertEqual([], olhadas.problemas([sem]))
+        self.assertEqual(1, len(olhadas.problemas([com])))
+        self.assertEqual(1, len(olhadas.problemas([sem, com])))
+
+    def test_o_texto_da_taxa_diz_que_nao_transmitiu_e_que_pela_taxa_alarmaria_so_na_que_alarmaria(self):
+        texto = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(), transmitiu=False)))
+        self.assertIn("a projeção não transmitiu ao painel", texto)
+        self.assertIn("material para treinar o classificador, não alarma (pela taxa alarmaria)", texto)
+        poucas = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(3), transmitiu=False)))
+        self.assertIn("a projeção não transmitiu ao painel", poucas)
+        self.assertNotIn("pela taxa alarmaria", poucas)
+        self.assertNotIn("não transmitiu", olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas()))))
+
+    def test_a_secao_continua_listando_as_leituras_da_projecao_sem_painel(self):
+        s = olhadas.secao([bloco_de(*self.incertas(12), transmitiu=False)])
+        self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não transmitiu ao painel" in s[0], s)
+        self.assertEqual(13, len(s))
 
 
 if __name__ == "__main__":

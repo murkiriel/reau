@@ -128,7 +128,8 @@ def muitas_incertas(n=40):
 class DensidadeDiferenteNaoAlarmaTest(unittest.TestCase):
     def blocos(self, *meio):
         d = Path(tempfile.mkdtemp())
-        (d / "ride-20261004-100000.log").write_text(projecao(*meio, fim="10:02:00.000"), encoding="utf-8")  # 2 min: 40 doubts are 20 a minute, over the limit of 7
+        # 2 min: 40 doubts are 20 a minute, over the limit of 7; with the dash receiving video (a projection that never streamed does not alarm: olhadas.py)
+        (d / "ride-20261004-100000.log").write_text(projecao(linha("10:00:03.000", "session", "AUTHENTICATING → STREAMING"), *meio, fim="10:02:00.000"), encoding="utf-8")
         return ler_registro.projecoes(ler_registro.ler([d]))
 
     def test_the_same_doubt_alarms_with_the_density_of_the_training(self):

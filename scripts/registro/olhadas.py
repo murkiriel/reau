@@ -21,6 +21,10 @@ Sem as linhas `video fps` (o celular sem o painel, em casa) a medida é por minu
 por janela de 5 s; fora do painel o ritmo pode ser outro, e a medida é só uma segunda opinião). Nenhum dos dois alarma com menos de `MINIMO_BAIXAS` leituras sem certeza (uma projeção
 curta com duas dúvidas não é taxa). Os limites estão aqui e valem até haver mais coletas com o J4; mudá-los é mudar este arquivo.
 
+Projeção que não transmitiu ao painel (`streaming=0s frames=0` no resumo, ou sem nenhum `→ STREAMING`; `numeracao.transmitiu`): sem painel a tela é quase sempre o menu e os apps com papel de
+parede, a leitura não vai a lugar nenhum e as «sem certeza» são justamente o material que o dono separa para treinar o classificador. O alarme não vale (03/12/2026: disparou em 3 projeções sem
+painel, 59, 309 e 115 por minuto); o texto da taxa diz isso, e «(pela taxa alarmaria)» quando passaria do limite.
+
 Auditoria cortada: o app pára de escrever ao chegar no teto de linhas (`picture look: 300 lines written, no more in this session`, 300 até 14/11/2026, 3 000 depois) e dali em diante a
 conta está incompleta (uma corrida de 52 min foi cortada aos 14); `avisos` diz isso.
 """
@@ -29,6 +33,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numeracao  # noqa: E402
 import tempo  # noqa: E402
 
 LEITURA = re.compile(r"^picture look: (\w+) p=([\d.]+) \((.*)\)$")
@@ -131,11 +136,14 @@ def taxa(bloco, lidas=None):
     alarme_pela_taxa = alarme
     if densidade is not None:
         alarme = False  # a test with another density: the net was not trained for it, so its doubt is not the classifier's defect
+    transmitiu = numeracao.transmitiu(bloco)
+    if not transmitiu:
+        alarme = False  # a projection that never sent video to the dash: the looks go nowhere, and the doubtful ones are the training material
     return {"sem_certeza": incerto, "sem_certeza_escritas": len(incertas_escritas), "sem_certeza_puladas": incertas_puladas, "faixa": total - incerto, "baixas": total,
             "escritas": len(escritas), "puladas": puladas, "pretas": sum(1 for r in lidas if r["p"] == 0), "incertas": sum(1 for r in lidas if r["classe"] == "UNSURE"),
             "feitas": feitas, "pct": pct, "minutos": minutos, "por_minuto": por_minuto, "alarme": alarme,
             "minimo_p": min((r["p"] for r in incertas_escritas), default=None), "cortada": cortada(bloco),
-            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa}
+            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa, "transmitiu": transmitiu}
 
 
 def _v(n, casas=3):
@@ -157,6 +165,9 @@ def texto_da_taxa(t):
     if t["densidade_fora"] is not None:
         base += (f"; densidade {t['densidade_fora']} nesta projeção e o classificador foi treinado a {DENSIDADE_DO_TREINO}: a dúvida é do teste de densidade, não alarma"
                  + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] else ""))
+    if not t["transmitiu"]:
+        base += ("; a projeção não transmitiu ao painel: a leitura não vai a lugar nenhum e as sem certeza são o material para treinar o classificador, não alarma"
+                 + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))
     if t["cortada"] is not None:
         base += f"; {_texto_do_corte(t['cortada'])}"
     return base

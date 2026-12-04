@@ -951,4 +951,12 @@ MUTATIONS_SCRIPTS = [
      'if nome == "Android Auto caiu" and quedas.troca_de_usb(bloco, x) is not None:', 'if nome == "Android Auto caiu":', ['registro/test_queda_do_android_auto.py']),
     ('0.4.1/LEITOR-USB leitor: a queda do Wi-Fi perto do carregador vira troca de USB', REG + 'ler_registro.py',
      'if nome == "Android Auto caiu" and quedas.troca_de_usb(bloco, x) is not None:', 'if quedas.troca_de_usb(bloco, x) is not None:', ['registro/test_queda_do_android_auto.py']),
+    ('0.4.1/LEITOR-OLHADAS olhadas: o alarme do classificador volta em projeção que não transmitiu', REG + 'olhadas.py',
+     '    if not transmitiu:\n        alarme = False', '    if not transmitiu:\n        pass', ['registro/test_olhadas.py']),
+    ('0.4.1/LEITOR-OLHADAS olhadas: toda projeção vale como transmitindo', REG + 'olhadas.py',
+     'transmitiu = numeracao.transmitiu(bloco)', 'transmitiu = True', ['registro/test_olhadas.py']),
+    ('0.4.1/LEITOR-OLHADAS olhadas: o texto da taxa não diz que a projeção não transmitiu', REG + 'olhadas.py',
+     'if not t["transmitiu"]:', 'if False:', ['registro/test_olhadas.py']),
+    ('0.4.1/LEITOR-OLHADAS olhadas: o texto diz que alarmaria também onde não alarmaria', REG + 'olhadas.py',
+     '+ (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))', '+ " (pela taxa alarmaria)")', ['registro/test_olhadas.py']),
 ]
