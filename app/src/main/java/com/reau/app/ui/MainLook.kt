@@ -83,7 +83,7 @@ object MainLook {
 
     /**
      * [vpn]: REau's own traffic goes into a VPN, which keeps it off the bike's Wi-Fi. [locationOff]: Android's Location switch is off although REau has the permission ([LocationSwitch]).
-     * [wifiRadioOff]: the phone's Wi-Fi radio is off; it matters here only with the projection stopped (running, [Projection.wifiOffAlarm] decides).
+     * [wifiRadioOff]: the phone's Wi-Fi radio is off; it shows with the projection stopped or preparing, and running too unless the dash is ready or the network server is on ([Projection.wifiOffAlarm] decides the rest).
      */
     fun warnings(
         p: Projection,
@@ -101,8 +101,10 @@ object MainLook {
         Warning.NO_VIDEO.takeIf { p.headline == Headline.ANDROID_AUTO_NO_VIDEO },
         Warning.BATTERY_EXEMPTION.takeIf { BatteryNotice.NOT_EXEMPT in battery.notices },
         Warning.BATTERY_SAVER.takeIf { BatteryNotice.SAVER_ON in battery.notices },
-        // With the projection on, its own alarm (the dash not reached with the radio off); stopped, the radio itself: the rider is told before tapping Turn on.
-        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm || wifiRadioOff && p.phase == Phase.STOPPED },
+        // The projection's own alarm (the dash not reached with the radio off), or the radio itself: the rider is told before tapping Turn on and while the projection prepares
+        // (the alarm lights only a moment later, and when is not guaranteed). Not with the network server on (it has no use for the dash's Wi-Fi), and not with the dash ready:
+        // a ready dash proves the radio is on, whatever the flow missed (a broadcast that came late to a frozen app).
+        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm || wifiRadioOff && p.dash != DashLink.READY && !(p.phase == Phase.RUNNING && p.networkServer) },
         Warning.DASH_TAKEN.takeIf { p.dash == DashLink.TAKEN },
         Warning.NAME_NEEDED.takeIf { p.dash == DashLink.NAME_NEEDED },
         Warning.VPN.takeIf { vpn },

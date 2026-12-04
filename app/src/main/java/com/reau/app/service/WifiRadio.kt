@@ -47,6 +47,12 @@ internal object WifiRadio {
     }
 
     /**
+     * What the screen reads from [WifiManager.getWifiState] when it comes back: on while enabled and also while it is coming up (back from Android's Wi-Fi panel the radio
+     * is still enabling for a second or two, and the card must not stay up for it); off when disabled, disabling or unknown.
+     */
+    fun readOn(state: Int): Boolean = state == WifiManager.WIFI_STATE_ENABLED || state == WifiManager.WIFI_STATE_ENABLING
+
+    /**
      * What a `wifi_state` of [WifiManager.WIFI_STATE_CHANGED_ACTION] says: on only when enabled, off from the moment it starts going down, and nothing
      * while it is coming up or unknown (the enabled that follows says it).
      */

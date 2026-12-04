@@ -86,8 +86,8 @@ class WifiOffAndVoiceAreWiredTest {
         val main = source("MainActivity.kt")
         val resume = main.substringAfter("private fun resume() {").substringBefore("learnDashName()")
         assertTrue("read at each return", "readWifiRadio()" in resume)
-        assertTrue("from Android, no permission beyond ACCESS_WIFI_STATE", "getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled" in main)
-        assertTrue("told to the flow", "com.reau.app.service.WifiRadio.read(it)" in main)
+        assertTrue("from Android, no permission beyond ACCESS_WIFI_STATE", "getSystemService(android.net.wifi.WifiManager::class.java).wifiState" in main)
+        assertTrue("enabled or enabling is on, told to the flow", "com.reau.app.service.WifiRadio.read(com.reau.app.service.WifiRadio.readOn(it))" in main)
         assertTrue("followed while the screen is started", "repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED)" in main &&
             "com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }" in main)
         assertTrue("into the main screen's state", "wifiRadioOff = wifiRadioOff,\n            alertLevel" in main)

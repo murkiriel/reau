@@ -38,9 +38,10 @@ class DeviceStateOnDeviceTest {
         shell("dumpsys battery reset")
         shell("cmd power set-mode 0")
         ProjectionService.stop(context)
-        await("stopped") { ProjectionService.projection.value.phase == Phase.STOPPED }
+        // What the tests swapped goes back before the wait: a wait that fails must not leave it swapped for the next test.
         ProjectionService.sidesFactory = originalSides
         ProjectionService.testOnlyHousekeepingMs = 0
+        await("stopped") { ProjectionService.projection.value.phase == Phase.STOPPED }
     }
 
     @Test

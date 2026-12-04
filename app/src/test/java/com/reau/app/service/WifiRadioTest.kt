@@ -18,13 +18,34 @@ class WifiRadioTest {
     }
 
     @Test
-    fun `the screens' flow follows what is heard, with or without a projection listening, and a state that says nothing leaves it`() {
+    fun `the screens' flow follows what is heard with no projection listening, and a state that says nothing leaves it`() {
         WifiRadio.heard(false)
         assertEquals(false, WifiRadio.radioOn.value)
         WifiRadio.heard(null)
         assertEquals("coming up says nothing yet", false, WifiRadio.radioOn.value)
         WifiRadio.heard(true)
         assertEquals(true, WifiRadio.radioOn.value)
+    }
+
+    @Test
+    fun `with a projection listening the flow follows too, and the listener hears the same words`() {
+        WifiRadio.listener = { heard += it }
+        WifiRadio.heard(false)
+        assertEquals(false, WifiRadio.radioOn.value)
+        WifiRadio.heard(null)
+        assertEquals(false, WifiRadio.radioOn.value)
+        WifiRadio.heard(true)
+        assertEquals(true, WifiRadio.radioOn.value)
+        assertEquals(listOf(false, true), heard)
+    }
+
+    @Test
+    fun `back from the Wi-Fi panel the radio still coming up counts as on, and disabled, disabling and unknown as off`() {
+        assertEquals(true, WifiRadio.readOn(WifiManager.WIFI_STATE_ENABLED))
+        assertEquals(true, WifiRadio.readOn(WifiManager.WIFI_STATE_ENABLING))
+        assertEquals(false, WifiRadio.readOn(WifiManager.WIFI_STATE_DISABLED))
+        assertEquals(false, WifiRadio.readOn(WifiManager.WIFI_STATE_DISABLING))
+        assertEquals(false, WifiRadio.readOn(WifiManager.WIFI_STATE_UNKNOWN))
     }
 
     @Test

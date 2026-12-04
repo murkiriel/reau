@@ -141,6 +141,17 @@ class MainLookTest {
         assertEquals("the dash ready, the radio is on whatever was read", emptyList<Warning>(), MainLook.warnings(running(AaLinkState.ACTIVE, DashLink.READY), fine, wifiRadioOff = true))
     }
 
+    /** At the tap on Turn on the card must not go away until the projection's alarm lights (when it does is not guaranteed). */
+    @Test
+    fun `the Wi-Fi off card stays while the projection prepares and in its first moments, and goes with the network server`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(Projection(phase = Phase.PREPARING), fine, wifiRadioOff = true))
+        assertEquals("running, the alarm not lit yet", listOf(Warning.WIFI_OFF), MainLook.warnings(running(), fine, wifiRadioOff = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(phase = Phase.PREPARING), fine, wifiRadioOff = false))
+        val server = running().copy(networkServer = true)
+        assertEquals("the network server has no use for the dash's Wi-Fi", emptyList<Warning>(), MainLook.warnings(server, fine, wifiRadioOff = true))
+    }
+
     @Test
     fun `a VPN holding REau is said, after the other warnings`() {
         val fine = BatteryUi(saverOn = false, exempt = true)

@@ -475,12 +475,12 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * The phone's Wi-Fi radio, as Android says it now ([android.net.wifi.WifiManager.isWifiEnabled], no permission beyond the one held): switching it off in the quick
+     * The phone's Wi-Fi radio, as Android says it now ([android.net.wifi.WifiManager.getWifiState], enabled or still enabling counts as on; no permission beyond the one held): switching it off in the quick
      * settings does not pause this screen, so the flow of [com.reau.app.service.WifiRadio] (fed by the broadcast that [com.reau.app.service.SystemEvents] hears) carries the changes after this read.
      */
     private fun readWifiRadio() {
-        runCatching { applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled }
-            .onSuccess { com.reau.app.service.WifiRadio.read(it) }
+        runCatching { applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).wifiState }
+            .onSuccess { com.reau.app.service.WifiRadio.read(com.reau.app.service.WifiRadio.readOn(it)) }
     }
 
     /** Reads whether the alert channel would be heard; the ride log says it when it changes (and the main screen's card follows [alertLevel]). */
