@@ -156,6 +156,9 @@ class DashWifiManager(
     @Volatile private var holdOffMs = 0L
     // The dash that is in the scan and refuses every join (its Wi-Fi hung), told to the rider once for an absence (DashStuck).
     private val stuck = StuckDashWatch()
+
+    /** The pause between requests for a dash that is in sight and refuses again and again: it grows ([RefusalLadder]). */
+    private val ladder = RefusalLadder()
     // For the log of a re-join by the system ([SystemRejoin]): the network that went, when, and the request that was out then.
     @Volatile private var rejoinLoss: SystemRejoin.Loss? = null
     // The network whose Wi-Fi settings entry was judged already (once for each network), and the watcher being set up to keep it ([handOver]).
@@ -202,6 +205,7 @@ class DashWifiManager(
         sightedRefiles = 0
         holdOffMs = 0L
         absence.back()
+        ladder.reset()
         DashHeard.forget()
         SilentDash.shared.reset() // a fresh attempt: the run of silent sessions starts over
         pendingSsid      = ssid
@@ -234,7 +238,7 @@ class DashWifiManager(
         reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
-    private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs)
+    private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs())
 
     fun disconnect() {
         Log.i(TAG, "Disconnect requested")
@@ -930,6 +934,8 @@ class DashWifiManager(
         val pause = reconnectJob?.isActive == true
         val sinceLostMs = (nowUs - lostAtUs) / MICROS_PER_MILLI
         val sightingUs = scan.newestSightingUs(pendingSsid, pendingPrefix)
+        // A dash that refuses again and again is not asked again at each of its sightings: only one that was away from the list first (RefusalLadder).
+        if (!ladder.allowsRefile(sightingUs)) return false
         // How long ago the phone left another network (SystemEvents): a join of the dash's Wi-Fi is about to begin, so the request is not let go yet.
         val leftMs = PhoneLeftNetwork.shared.sinceMs()
         val decision = DashJoin.refileAfterLossHeld(
@@ -944,6 +950,8 @@ class DashWifiManager(
             DashJoin.LossRefile.HELD_FIRST_LEAVING -> com.reau.app.data.RideDiagnostics.log("wifi", PhoneLeftNetwork.line(leftMs ?: 0L))
             DashJoin.LossRefile.HELD_FIRST -> com.reau.app.data.RideDiagnostics.log("wifi", joins.probe.lossLine(sinceLostMs, requests, maskSsid(pendingSsid)))
             DashJoin.LossRefile.REFILE -> {
+                // A refiling the ladder let through (the dash was away and is back) starts the count over; the ones of a dash that refuses are what it counts.
+                if (ladder.active()) ladder.reset()
                 lastRefileMs = nowMs
                 reconnectJob?.cancel()
                 // Log only: what the scan and the phone said at the look that asks again (the dash's result age, the loss and the screen).
@@ -1089,6 +1097,15 @@ class DashWifiManager(
     private fun noteFailedTry() {
         val look = scan.stuckLook(pendingSsid, pendingPrefix)
         judgeStuck(look.seen, look.sighting)
+        noteRefusal(look.sighting)
+    }
+
+    /** A request ended with the dash in sight: one more refusal for [ladder]; the ride log says it once, when the pause starts to grow. */
+    private fun noteRefusal(sighting: DashStuck.Sighting) {
+        if (sighting != DashStuck.Sighting.GOOD) return
+        val wasActive = ladder.active()
+        ladder.refused(scan.newestSightingUs(pendingSsid, pendingPrefix))
+        if (!wasActive && ladder.active()) com.reau.app.data.RideDiagnostics.log("wifi", RefusalLadder.line(ladder.count(), ladder.pauseMs()))
     }
 
     /**
@@ -1134,6 +1151,7 @@ class DashWifiManager(
      * really back, so [StuckMemory] lets go too; the manual disconnect keeps it.
      */
     private fun clearStuck(forgetVerdict: Boolean = true) {
+        ladder.reset()
         if (forgetVerdict) StuckMemory.forget()
         if (stuck.back()) {
             com.reau.app.data.RideDiagnostics.log("wifi", "the dash is back (or REau was switched off): the notice of the hung dash is taken away")
