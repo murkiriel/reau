@@ -19,6 +19,7 @@ import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.reau.app.aa.UsbSessionEnd
+import com.reau.app.dash.JoinTries
 import com.reau.app.dash.PhoneLeftNetwork
 import com.reau.app.data.RideDiagnostics
 
@@ -215,6 +216,8 @@ object SystemEvents {
             intent, WifiManager.EXTRA_NEW_STATE, android.net.wifi.SupplicantState::class.java,
         )
         if (WifiEvents.leavesANetwork(state?.name)) PhoneLeftNetwork.shared.left()
+        // The joins that begin and never reach the handshake: the second evidence of a hung dash (StuckDashWatch).
+        JoinTries.shared.state(state?.name)
         val error = intent.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0)
         // How long each step of a join took, written once when the join ends (the flight recorder's tag, to read next to what came before a silence).
         join.state(state?.name, error, SystemClock.elapsedRealtime())?.let { RideDiagnostics.log(com.reau.app.dash.BlackBoxReport.TAG, it) }

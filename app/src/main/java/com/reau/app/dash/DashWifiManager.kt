@@ -1099,11 +1099,13 @@ class DashWifiManager(
     private fun judgeStuck(seen: List<ScanSeen>?, sighting: DashStuck.Sighting): DashStuck.Verdict? {
         val nowMs = MonotonicClock.nowMs()
         val since = StuckMemory.sinceVerdictMs(pendingSsid, pendingPrefix, sighting, nowMs)
-        val verdict = stuck.failedTry(nowMs, sighting, remembered = since != null) ?: return null
+        val unfinishedJoins = JoinTries.shared.unfinished(DashStuck.JOINS_WINDOW_MS)
+        val verdict = stuck.failedTry(nowMs, sighting, remembered = since != null, unfinishedJoins = unfinishedJoins) ?: return null
         val rssi = seen.orEmpty().filter { matchesPendingSsid(it.ssid, pendingSsid, pendingPrefix) }.maxOfOrNull { it.level }
         com.reau.app.data.RideDiagnostics.warn(
             "wifi",
-            if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi) else DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi),
+            if (verdict.remembered) DashStuck.rememberedLine(since ?: 0L, rssi)
+            else DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi, verdict.joins),
         )
         StuckMemory.remember(pendingSsid, pendingPrefix, nowMs)
         onDashStuck?.invoke(true)

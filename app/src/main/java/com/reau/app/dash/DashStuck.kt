@@ -30,6 +30,32 @@ internal object DashStuck {
      */
     const val MIN_VISIBLE_MS = 120_000L
 
+    /**
+     * A dash missing from the scan list only counts as gone (the bike off, the dash away: the count and the clock of the first sighting start over)
+     * when it has been missing this long since the last time it was in sight at a good signal. Measured in the dash's behaviour (ride log of
+     * 04/12/2026, a hung dash with a signal of -48 to -60 dBm the whole time): the list lost it for three tries in a row (45, 59 and 73 s after the
+     * loss, 47 s between two sightings) and once more for one try (26 s between two sightings), and each of those readings used to start the
+     * 120 s over, the last of them 4 s before the verdict. 60 s is above the 47 s of the longest run of scans that missed a dash that was there,
+     * and equals [DashJoin.SIGHTING_FRESH_MS], the age at which the list itself lets go of a dash: a bike switched off for longer than that is still
+     * gone as before (the log of 29/11/2026, nine minutes out of the scan, is the same case).
+     */
+    const val GONE_AFTER_MS = 60_000L
+
+    /**
+     * Second evidence of a hung dash, next to [MIN_TRIES] and [MIN_VISIBLE_MS]: this many joins of the phone's Wi-Fi in a row that ended without
+     * reaching the handshake ([JoinTries]), within [JOINS_WINDOW_MS], with the dash in sight for [JOINS_MIN_VISIBLE_MS]. Ride log of 04/12/2026: 30 joins in
+     * 3 min 50 s, none of them past the association, the sixth 55 s after the first. A dash that is only coming back (log of 29/11/2026) also
+     * fails some joins at first, 6 in 43 s, and then reaches the handshake, which starts the count over; the 60 s in sight are the margin for the join
+     * that is about to work.
+     */
+    const val MIN_UNFINISHED_JOINS = 6
+
+    /** The joins of [MIN_UNFINISHED_JOINS] must all be in this last stretch: 6 in 120 s is a join about every 20 s, and a hung dash gives 8 a minute. */
+    const val JOINS_WINDOW_MS = 120_000L
+
+    /** And the dash must have been in sight at least this long since its first sighting (half of [MIN_VISIBLE_MS]: no handshake at all is more than a refusal). */
+    const val JOINS_MIN_VISIBLE_MS = 60_000L
+
     /** A signal at least this good is a dash within reach: one that refuses is not too far to join. */
     const val GOOD_SIGNAL_DBM = -75
 
@@ -82,17 +108,28 @@ internal object DashStuck {
             .all { it.timestampUs in 1..nowUs && newest - it.timestampUs > MISSED_BY_MS * MICROS_PER_MILLI }
     }
 
-    /** The line for the ride log, said once for an absence: the time since the first sighting ([visibleMs], what the verdict stands on) and the one since the loss. */
-    fun line(visibleMs: Long, absentMs: Long, tries: Int, rssiDbm: Int?): String =
+    /**
+     * The line for the ride log, said once for an absence: the time since the first sighting ([visibleMs], what the verdict stands on) and the one since the
+     * loss. [joins]: the verdict stands on the joins of the phone's Wi-Fi that ended before the handshake ([Verdict.joins]), said at the end of the brackets.
+     */
+    fun line(visibleMs: Long, absentMs: Long, tries: Int, rssiDbm: Int?, joins: Int = 0): String =
         "dash visible and refusing for ${visibleMs / 1_000} s since first seen (${absentMs / 1_000} s since the Wi-Fi was lost; " +
-            "$tries tries${rssiDbm?.let { ", $it dBm" } ?: ""}) — dash Wi-Fi likely hung; rider told to cycle ignition"
+            "$tries tries${rssiDbm?.let { ", $it dBm" } ?: ""}${if (joins > 0) "; $joins joins of the phone's Wi-Fi ended before the handshake" else ""}) — " +
+            "dash Wi-Fi likely hung; rider told to cycle ignition"
 
     /**
      * What a verdict says: how many tries and how long, since the dash was first seen after the loss ([visibleMs]) and since the loss
      * ([absentMs]). [remembered]: it was given at the first try because [StuckMemory] still held the last verdict of the same dash, not because
      * [MIN_TRIES] tries and [MIN_VISIBLE_MS] went by (then [visibleMs] is only what the watch happens to know).
      */
-    data class Verdict(val tries: Int, val absentMs: Long, val remembered: Boolean = false, val visibleMs: Long = 0L)
+    data class Verdict(
+        val tries: Int,
+        val absentMs: Long,
+        val remembered: Boolean = false,
+        val visibleMs: Long = 0L,
+        /** The joins that ended without the handshake when the verdict stands on them ([MIN_UNFINISHED_JOINS]), 0 when it stands on the tries and the time. */
+        val joins: Int = 0,
+    )
 
     /** The line for the ride log of a verdict given at once by [StuckMemory]: [sinceMs] after the last one, with the dash at [rssiDbm]. */
     fun rememberedLine(sinceMs: Long, rssiDbm: Int?): String =
@@ -182,8 +219,15 @@ internal object StuckMemory {
  * was out of the scan for minutes and then refuses for a few seconds is a dash that is coming back (ride of 29/11/2026). A try with the dash
  * gone from the scan (no result of it for [DashJoin.SIGHTING_FRESH_MS]: in the ride logs the newest result of a dash that is in sight is never
  * over 49 s old, and the gaps of 10 to 44 s in the lists are scans that missed it, not the dash leaving) starts the count over, tries and
- * sighting clock both: that is the bike switched off, and the next sighting starts the clock again. Times are given (monotonic milliseconds),
- * not read. Thread-safe: the system's callbacks and the watch call it.
+ * sighting clock both: that is the bike switched off, and the next sighting starts the clock again. A dash missing from a list for less than
+ * [DashStuck.GONE_AFTER_MS] since it was last in sight is not that: scans do miss a dash that is there (ride of 04/12/2026: three tries in a row, and
+ * one more later, with the dash at -60 dBm in the lists on both sides), and each such miss used to throw the whole count away, the last one 4 s before
+ * the verdict.
+ *
+ * A second evidence stands beside the clock: [DashStuck.MIN_UNFINISHED_JOINS] joins of the phone's Wi-Fi in a row that ended before the handshake
+ * ([failedTry]'s `unfinishedJoins`, from [JoinTries]), with the dash in sight for [DashStuck.JOINS_MIN_VISIBLE_MS]. The same guards hold for both:
+ * the dash had spoken, the first sighting counts from the loss or from the last long absence, and the rider is told once for an absence. Times are
+ * given (monotonic milliseconds), not read. Thread-safe: the system's callbacks and the watch call it.
  */
 internal class StuckDashWatch {
     private var lostAtMs: Long? = null
@@ -194,6 +238,9 @@ internal class StuckDashWatch {
     /** When the dash was first seen in the scan, at a good signal, since the loss or since it last left the scan; null while it is not in sight. */
     private var firstSeenAtMs: Long? = null
 
+    /** The last try that saw the dash at a good signal, since the loss; null before the first. The misses of the list are measured from it ([DashStuck.GONE_AFTER_MS]). */
+    private var lastGoodAtMs: Long? = null
+
     /** The Wi-Fi was lost at [nowMs]; [dashSpoke]: the dash had spoken in this projection. Only the first loss of an absence counts. */
     @Synchronized
     fun lost(nowMs: Long, dashSpoke: Boolean) {
@@ -202,6 +249,7 @@ internal class StuckDashWatch {
         spoke = dashSpoke
         tries = 0
         firstSeenAtMs = null
+        lastGoodAtMs = null
         told = false
     }
 
@@ -211,17 +259,22 @@ internal class StuckDashWatch {
      * [DashStuck.MIN_VISIBLE_MS] starts there.
      * [remembered]: [StuckMemory] still holds a verdict of this dash. Then the first try with the dash [DashStuck.Sighting.GOOD] is the verdict,
      * with no loss, no speech and no count needed (21/11/2026: a new start after the rider switched the projection off is not a new absence).
+     * [unfinishedJoins]: how many joins of the phone's Wi-Fi in the last [DashStuck.JOINS_WINDOW_MS] ended before the handshake ([JoinTries]);
+     * [DashStuck.MIN_UNFINISHED_JOINS] of them with the dash in sight for [DashStuck.JOINS_MIN_VISIBLE_MS] is a verdict too. No verdict on a try that
+     * finds the dash missing from the list: it is not seen then.
      */
     @Synchronized
-    fun failedTry(nowMs: Long, sighting: DashStuck.Sighting, remembered: Boolean = false): DashStuck.Verdict? {
+    fun failedTry(nowMs: Long, sighting: DashStuck.Sighting, remembered: Boolean = false, unfinishedJoins: Int = 0): DashStuck.Verdict? {
         if (remembered && sighting == DashStuck.Sighting.GOOD && !told) return rememberedVerdict(nowMs)
         val lostAt = lostAtMs ?: return null
         if (!spoke || told) return null
         count(nowMs, sighting)
         val visible = firstSeenAtMs?.let { nowMs - it } ?: 0L
-        if (tries < DashStuck.MIN_TRIES || visible < DashStuck.MIN_VISIBLE_MS) return null
+        val byTime = tries >= DashStuck.MIN_TRIES && visible >= DashStuck.MIN_VISIBLE_MS
+        val byJoins = unfinishedJoins >= DashStuck.MIN_UNFINISHED_JOINS && visible >= DashStuck.JOINS_MIN_VISIBLE_MS
+        if (sighting == DashStuck.Sighting.GONE || !(byTime || byJoins)) return null
         told = true
-        return DashStuck.Verdict(tries, absentMs = nowMs - lostAt, visibleMs = visible)
+        return DashStuck.Verdict(tries, absentMs = nowMs - lostAt, visibleMs = visible, joins = if (byTime) 0 else unfinishedJoins)
     }
 
     /** The verdict [StuckMemory] gives at once: said, so said once. */
@@ -232,16 +285,24 @@ internal class StuckDashWatch {
         )
     }
 
-    /** What the scan says of the dash at the end of this try, on the count: gone starts it over (and the clock of the first sighting), good counts. */
+    /**
+     * What the scan says of the dash at the end of this try, on the count: good counts, and gone starts it over (and the clock of the first sighting)
+     * only when the dash has been missing for [DashStuck.GONE_AFTER_MS] since the last good one; a shorter miss changes nothing (and with no good one yet there is nothing to start over).
+     */
     private fun count(nowMs: Long, sighting: DashStuck.Sighting) {
         when (sighting) {
             DashStuck.Sighting.GONE -> {
-                tries = 0
-                firstSeenAtMs = null
+                val lastGood = lastGoodAtMs
+                if (lastGood != null && nowMs - lastGood >= DashStuck.GONE_AFTER_MS) {
+                    tries = 0
+                    firstSeenAtMs = null
+                    lastGoodAtMs = null
+                }
             }
             DashStuck.Sighting.UNKNOWN -> Unit
             DashStuck.Sighting.GOOD -> {
                 if (firstSeenAtMs == null) firstSeenAtMs = nowMs
+                lastGoodAtMs = nowMs
                 tries++
             }
         }
@@ -255,6 +316,7 @@ internal class StuckDashWatch {
         spoke = false
         tries = 0
         firstSeenAtMs = null
+        lastGoodAtMs = null
         told = false
         return wasTold
     }
