@@ -46,6 +46,7 @@ class ThreadCensusTest {
         Entry("dash/DashSession.kt", "DashGoodbye", "the goodbye packets, off the main thread (bounded wait)"),
         Entry("dash/DashReadings.kt", "dash-readings-save", "saves the readings off the caller"),
         Entry("service/ProjectionService.kt", "projection", "the single executor every projection event goes through"),
+        Entry("service/ProjectionLock.kt", "projection-lock-", "answers the one-projection lock's token to whoever connects (blocking accept, a daemon); it ends when the lock is released and its server closes"),
         Entry("service/BackgroundRelease.kt", "name", "named by the caller (projection-release)"),
         Entry("util/BoundedRelease.kt", "threadName", "named by the caller, default AaDecoderRelease"),
         Entry("video/DashCompositor.kt", "dash-compositor", "the GL thread; every GL call is on it"),
