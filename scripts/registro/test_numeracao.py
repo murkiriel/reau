@@ -283,7 +283,7 @@ class AChaveDoVideoLeve(unittest.TestCase):
         self.assertEqual("desligada", self.estado(linha("10:00:03.000", "stream", SPS), config="desligada")["estado"])
 
     def test_sem_nada_diz_sem_dados(self):
-        # O vídeo leve saiu do app (03/12/2026): sem a chave no registro a linha não existe mais, nem como «sem dados (build anterior)».
+        # O vídeo leve saiu do app (04/12/2026): sem a chave no registro a linha não existe mais, nem como «sem dados (build anterior)».
         self.assertNotIn("chave do vídeo leve", texto_de(linha("10:00:04.000", "stream", SPS)))
         self.assertIsNone(numeracao._chave_leve({"estado": None, "kbps": None}))
         self.assertIn("chave do vídeo leve 200/100 kbps: desligada", texto_de(linha("10:00:04.000", "stream", SPS), config={"leve": "desligada"}))

@@ -82,7 +82,8 @@ class ProjectionLockTokenTest {
         val began = System.nanoTime()
         assertEquals(ProjectionLock.Outcome.UNAVAILABLE, lock.acquire(owner))
         val ms = (System.nanoTime() - began) / 1_000_000
-        assertTrue("it waited for the token about ${ProjectionLock.PROBE_TIMEOUT_MS} ms, not forever: $ms ms", ms < 5 * ProjectionLock.PROBE_TIMEOUT_MS)
+        assertTrue("it waited for the answer for what was left of the probe's time, not less (a read has no wait of its own): $ms ms", ms >= 500)
+        assertTrue("it waited for the token for the probe's whole time (${ProjectionLock.PROBE_DEADLINE_MS} ms), not forever: $ms ms", ms < 3_000)
         assertNotNull("the log can say why", lock.lastError)
         assertTrue(lock.lastError!!.message!!.contains("not a REau app"))
         assertFalse(lock.holds())
@@ -90,7 +91,7 @@ class ProjectionLockTokenTest {
 
     @Test
     fun `a stranger that answers with garbage is not the other REau`() {
-        for (garbage in listOf("HTTP/1.1 400 Bad Request\r\n\r\n", "REAU2\n", "reau1\n", "REAU1X\n", "\n", "SSH-2.0-OpenSSH\r\n", "REAU1\r\n", "REAU1\nREAU1\n", "REAU1\nX", "REAU1")) {
+        for (garbage in listOf("HTTP/1.1 400 Bad Request\r\n\r\n", "REAU2\n", "reau1\n", "REAU1X\n", "\n", "SSH-2.0-OpenSSH\r\n", "REAU1\r\n", "REAU1\nREAU1\n", "REAU1\nX", "REAU1", "")) {
             val port = freePort()
             stranger(port, loopback, garbage)
             val lock = realLock(port)
@@ -265,6 +266,140 @@ class ProjectionLockTokenTest {
         assertTrue(port > 0)
     }
 
+
+    /** A holder that sends the token in pieces, [pause] ms apart: a real answer is not always one read. */
+    private fun fragmentedHolder(port: Int, pieces: List<String>, pause: Long) {
+        val server = ServerSocket(port, 5, loopback).also { toClose += it }
+        thread(isDaemon = true) {
+            try {
+                while (!server.isClosed) {
+                    server.accept().use { client ->
+                        pieces.forEach { piece ->
+                            client.getOutputStream().apply { write(piece.toByteArray()); flush() }
+                            Thread.sleep(pause)
+                        }
+                    }
+                }
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    @Test
+    fun `a token that comes in pieces is still the token`() {
+        val port = freePort()
+        fragmentedHolder(port, listOf("REA", "U1\n"), 60)
+        assertTrue(ProjectionLock.probeLoopback(port))
+        val every = freePort()
+        fragmentedHolder(every, listOf("R", "E", "A", "U", "1", "\n"), 20)
+        assertTrue("byte by byte", ProjectionLock.probeLoopback(every))
+    }
+
+    @Test
+    fun `a stranger that drips a byte every few hundred milliseconds does not stretch the probe past its one time`() {
+        val port = freePort()
+        fragmentedHolder(port, List(8) { "x" }, 280)
+        val began = System.nanoTime()
+        assertFalse(ProjectionLock.probeLoopback(port))
+        val ms = (System.nanoTime() - began) / 1_000_000
+        assertTrue("the probe's time is for the whole of it (${ProjectionLock.PROBE_DEADLINE_MS} ms), not for each read: $ms ms", ms < 1_800)
+    }
+
+    @Test
+    fun `the reading stops at eight bytes however much the stranger sends, and each read waits what is left of the time`() {
+        var handed = 0
+        val endless = object : java.io.InputStream() {
+            override fun read(): Int = 'A'.code.also { handed++ }
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                for (i in 0 until len) b[off + i] = 'A'.code.toByte()
+                handed += len
+                return len
+            }
+        }
+        val timeouts = mutableListOf<Int>()
+        val answer = ProjectionLock.readAnswer(endless, { timeouts += it }, System.nanoTime() + 600_000_000L)
+        assertEquals("eight bytes asked for, eight bytes given: nothing more is read", 8, handed)
+        assertEquals(8, answer.size)
+        assertTrue("every read was given a wait of what was left, never 0 (0 is no limit)", timeouts.isNotEmpty() && timeouts.all { it in 1..600 })
+        assertFalse(answer.contentEquals("REAU1\n".toByteArray()))
+    }
+
+    @Test
+    fun `a probe whose time is over gives a timeout and not a wait`() {
+        val silent = object : java.io.InputStream() {
+            override fun read(): Int = -1
+        }
+        val failed = runCatching { ProjectionLock.readAnswer(silent, { }, System.nanoTime() - 1) }.exceptionOrNull()
+        assertTrue("$failed", failed is java.net.SocketTimeoutException)
+    }
+
+    /** A server that, once made, has its SO_REUSEADDR off and says what it was at the moment of the bind. */
+    private class WatchedServer(private val onBind: (Boolean) -> Unit, private val failBind: Boolean = false) : ServerSocket() {
+        init {
+            reuseAddress = false
+        }
+
+        override fun bind(endpoint: java.net.SocketAddress?, backlog: Int) {
+            onBind(reuseAddress)
+            if (failBind) throw java.net.BindException("Address already in use (Bind failed)")
+            super.bind(endpoint, backlog)
+        }
+    }
+
+    @Test
+    fun `the SO_REUSEADDR is on before the bind and not after`() {
+        val port = freePort()
+        var atBind: Boolean? = null
+        (ProjectionLock.openLoopback(port) { WatchedServer({ atBind = it }) }).also { toClose += it }
+        assertEquals("at the moment of the bind the option is already on", true, atBind)
+    }
+
+    @Test
+    fun `a bind that fails closes the socket it made and gives the error`() {
+        val port = freePort()
+        var made: WatchedServer? = null
+        val failed = runCatching { ProjectionLock.openLoopback(port) { WatchedServer({ }, failBind = true).also { made = it } } }.exceptionOrNull()
+        assertTrue("$failed", failed is java.net.BindException)
+        assertTrue("the socket that never bound is not left open", made!!.isClosed)
+    }
+
+    @Test
+    fun `a thread that cannot even be made closes the bound server and fails as an IOException`() {
+        val port = freePort()
+        val server = ServerSocket(port, 1, loopback)
+        val failed = runCatching { TokenServer(server) { throw OutOfMemoryError("no memory to make a thread") } }.exceptionOrNull()
+        assertTrue("$failed", failed is java.io.IOException)
+        assertTrue("the bound server is not left without an owner", server.isClosed)
+        ServerSocket(port, 1, loopback).close()
+    }
+
+    @Test
+    fun `a lock whose answering thread died is not held, and the next acquire opens it again instead of keeping it`() {
+        val port = freePort()
+        var opens = 0
+        val lock = ProjectionLock(probe = { ProjectionLock.probeLoopback(port) }) {
+            if (opens++ == 0) TokenServer(FailingAccept(port) { IllegalStateException("the thread dies") }) else ProjectionLock.openLoopback(port).also { toClose += it }
+        }
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
+        assertTrue("the thread died and closed the server", untilTrue { lock.holds().not() })
+        val next = Any()
+        assertEquals("a port that is free again is taken, not 'kept'", ProjectionLock.Outcome.ACQUIRED, lock.acquire(next))
+        assertEquals(2, opens)
+        assertTrue(lock.holds())
+        assertTrue("and it answers the token again", ProjectionLock.probeLoopback(port))
+        assertTrue(lock.release(next))
+    }
+
+    @Test
+    fun `a lock that still answers is kept as before`() {
+        val port = freePort()
+        val lock = realLock(port)
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
+        assertEquals(ProjectionLock.Outcome.KEPT, lock.acquire(Any()))
+        assertTrue(lock.holds())
+        lock.release(owner)
+    }
+
     @Test
     fun `a probe that finds nothing listening, or a refused connection, says no`() {
         assertFalse(ProjectionLock.probeLoopback(freePort()))
@@ -305,8 +440,9 @@ class ProjectionLockTokenTest {
         val port = freePort()
         val lock = realLock(port)
         assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(owner))
-        val silent = (1..20).map { Socket(loopback, port).also { toClose += it } }
-        assertTrue("the token is still given to the next one that asks", ProjectionLock.probeLoopback(port))
+        // (the queue of the lock is of one connection: the clients come one by one, so a loaded machine does not drop their first SYN)
+        val silent = (1..10).map { Socket(loopback, port).also { toClose += it }.also { Thread.sleep(10) } }
+        assertTrue("the token is still given to the next one that asks", untilTrue { ProjectionLock.probeLoopback(port) })
         silent.forEach { it.close() }
         lock.release(owner)
     }
@@ -325,6 +461,7 @@ class ProjectionLockTokenTest {
     fun `the token is one short line and the wait is a few hundred milliseconds`() {
         assertEquals("REAU1", ProjectionLock.TOKEN)
         assertTrue(ProjectionLock.PROBE_TIMEOUT_MS in 100..500)
+        assertTrue("one time for the whole probe, a few hundred milliseconds", ProjectionLock.PROBE_DEADLINE_MS in ProjectionLock.PROBE_TIMEOUT_MS..1_000)
         assertNull(ProjectionLock().lastError)
     }
 

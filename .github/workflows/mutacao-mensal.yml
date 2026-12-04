@@ -35,7 +35,7 @@ jobs:
   mutacao:
     name: Mutação da fatia do mês
     runs-on: ubuntu-24.04
-    # Em 03/12/2026 a lista tem 4 519 mutações, então uma fatia de um doze avos tem 377 (4 519 / 12 = 376,6, o teto é 377). Com o Gradle offline (REAU_GRADLE_OFFLINE, abaixo) cada
+    # Em 04/12/2026 a lista tem 4 526 mutações, então uma fatia de um doze avos tem 378 (4 526 / 12 = 377,2, o teto é 378). Com o Gradle offline (REAU_GRADLE_OFFLINE, abaixo) cada
     # mutação leva de 4 a 10 s, ou seja, de 25 a 62 min; sem o offline, na lentidão do GitHub de 03/12 (2 min 35 s cada), passaria de 15 horas. 240 min dão até 39 s por mutação,
     # com folga para a partida e para o pior caso, e ficam dentro do máximo de 360 do GitHub. Se a lista crescer, conte de novo (ver o comentário do qualidade.yml).
     timeout-minutes: 240

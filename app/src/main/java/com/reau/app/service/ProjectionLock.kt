@@ -37,7 +37,7 @@ import java.net.Socket
  * lock, so it is not kept out by it, nor does it keep this one out.
  */
 class ProjectionLock(
-    /** Whether whoever holds the port answers with the [TOKEN] (it is the other REau). Asked only after a bind refused for "address in use", off the main thread: it may wait [PROBE_TIMEOUT_MS] twice. */
+    /** Whether whoever holds the port answers with the [TOKEN] (it is the other REau). Asked only after a bind refused for "address in use", off the main thread: it may wait up to [PROBE_DEADLINE_MS] in all. */
     private val probe: () -> Boolean = { probeLoopback(PORT) },
     private val open: () -> Closeable = { openLoopback(PORT) },
 ) {
@@ -80,9 +80,16 @@ class ProjectionLock(
     /** [Outcome.KEPT], [Outcome.ACQUIRED] or [Outcome.UNAVAILABLE]; null when the port is in use, for [acquire] to ask who holds it. */
     @Synchronized
     private fun openOrKeep(owner: Any): Outcome? {
-        if (held != null) {
+        val before = held
+        if (before != null && isServing(before)) {
             heldBy = owner
             return Outcome.KEPT
+        }
+        if (before != null) {
+            // what was held is not answering any more (its thread died and closed the server): the lock is not held, whoever says so; it is let go and taken again
+            held = null
+            heldBy = null
+            runCatching { before.close() }
         }
         return try {
             held = open()
@@ -116,7 +123,10 @@ class ProjectionLock(
     }
 
     @Synchronized
-    fun holds(): Boolean = held != null
+    fun holds(): Boolean = held?.let(::isServing) == true
+
+    /** Whether what is held still answers: a [TokenServer] whose thread died has closed its server and holds nothing; any other [Closeable] (the tests') is held while it is not let go. */
+    private fun isServing(lock: Closeable): Boolean = lock !is TokenServer || lock.isServing()
 
     /** Why the last [acquire] that did not take the lock failed, for the log. */
     @Volatile var lastError: Exception? = null
@@ -137,16 +147,23 @@ class ProjectionLock(
         /** The line the holder answers with. */
         internal const val TOKEN = "REAU1"
 
-        /** The wait of the probe, for the connection and again for the line: a holder on this phone answers at once; a silent socket must not hold the start. */
+        /** The wait of the probe for the connection: a holder on this phone accepts at once. */
         internal const val PROBE_TIMEOUT_MS = 300
+
+        /**
+         * The whole time of a probe, from the start of the connect to the end of the reading: a holder on this phone answers at once, and a silent or slow socket (one that sends a byte now
+         * and then) must not hold the start longer than this, whatever the number of its reads. A start that finds the port in use waits this long at most for the answer, and one more
+         * bind follows ([ProjectionLock.acquire]).
+         */
+        internal const val PROBE_DEADLINE_MS = 600
 
         /**
          * The lock: the loopback server and the thread that answers with the [TOKEN]; closing it closes the server, which ends the thread. The socket is made unbound, with
          * SO_REUSEADDR set on purpose before the bind: the holder closes first after writing the token, so every probe leaves a TIME_WAIT on its side for about a minute, and a Ligar
          * soon after a release must not find the port refused for that (whether the platform turns the option on by itself or not is not left to chance).
          */
-        internal fun openLoopback(port: Int): Closeable {
-            val server = ServerSocket()
+        internal fun openLoopback(port: Int, newServer: () -> ServerSocket = { ServerSocket() }): Closeable {
+            val server = newServer()
             var bound = false
             try {
                 server.reuseAddress = true
@@ -165,14 +182,16 @@ class ProjectionLock(
         private val ANSWER = "$TOKEN\n".toByteArray(Charsets.US_ASCII)
 
         /**
-         * Whether what holds [port] on the loopback answers exactly the [TOKEN] and a newline within [PROBE_TIMEOUT_MS] (twice that at most). At most [PROBE_MAX_BYTES] are read: a stranger
-         * that floods the connection is stopped there, and one that sends anything but those six bytes is not the other REau. Any error is "no".
+         * Whether what holds [port] on the loopback answers exactly the [TOKEN] and a newline, all within [PROBE_DEADLINE_MS] from the start of the connect (the connect itself waits at most
+         * [PROBE_TIMEOUT_MS]): the time is one for the whole probe, not one for each read, so a stranger that drips a byte every few hundred milliseconds does not stretch it. At most
+         * [PROBE_MAX_BYTES] are read: a stranger that floods the connection is stopped there, and one that sends anything but those six bytes is not the other REau. The answer may come in
+         * pieces. Any error is "no".
          */
         internal fun probeLoopback(port: Int): Boolean = try {
             Socket().use { socket ->
-                socket.soTimeout = PROBE_TIMEOUT_MS
+                val endNs = System.nanoTime() + PROBE_DEADLINE_MS * NS_PER_MS
                 socket.connect(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), PROBE_TIMEOUT_MS)
-                readAnswer(socket.getInputStream()).contentEquals(ANSWER)
+                readAnswer(socket.getInputStream(), { socket.soTimeout = it }, endNs).contentEquals(ANSWER)
             }
         } catch (_: IOException) {
             false
@@ -180,11 +199,19 @@ class ProjectionLock(
             false
         }
 
-        /** What the holder sent, up to [PROBE_MAX_BYTES] bytes or the end of the connection, whichever comes first. */
-        private fun readAnswer(input: InputStream): ByteArray {
+        private const val NS_PER_MS = 1_000_000L
+
+        /**
+         * What the holder sent, up to [PROBE_MAX_BYTES] bytes or the end of the connection, whichever comes first, in as many reads as it takes and before [endNs] (the time of
+         * [System.nanoTime]): each read waits only what is left of it ([setTimeout] gives that to the socket), and none is left to wait: a [java.net.SocketTimeoutException].
+         */
+        internal fun readAnswer(input: InputStream, setTimeout: (Int) -> Unit, endNs: Long): ByteArray {
             val answer = ByteArray(PROBE_MAX_BYTES)
             var got = 0
             while (got < PROBE_MAX_BYTES) {
+                val leftMs = (endNs - System.nanoTime()) / NS_PER_MS
+                if (leftMs <= 0) throw java.net.SocketTimeoutException("the probe's time is over")
+                setTimeout(leftMs.toInt())
                 val n = input.read(answer, got, PROBE_MAX_BYTES - got)
                 if (n < 0) break
                 got += n
@@ -237,18 +264,18 @@ internal class TokenServer(
     /** The listening socket, for the tests that look at where the lock listens. */
     internal val socket: ServerSocket get() = server
 
-    private val thread = threadFactory(::serve)
+    private val thread: Thread = startThread(threadFactory)
 
-    init {
-        // A thread that cannot start (no memory, an Error too) leaves a listening port that nobody answers: the port is let go and the open fails as an IOException, which the lock takes as
-        // "could not be opened" and the projection goes on without it.
-        @Suppress("TooGenericExceptionCaught")
-        try {
-            thread.start()
-        } catch (e: Throwable) {
-            runCatching { server.close() }
-            throw IOException("the lock's answering thread could not be started", e)
-        }
+    /**
+     * Makes and starts the answering thread. One that cannot be made or started (no memory, an Error too) leaves a listening port that nobody answers: the port is let go and the open
+     * fails as an IOException, which the lock takes as "could not be opened" and the projection goes on without it.
+     */
+    @Suppress("TooGenericExceptionCaught")
+    private fun startThread(threadFactory: (Runnable) -> Thread): Thread = try {
+        threadFactory(::serve).also { it.start() }
+    } catch (e: Throwable) {
+        runCatching { server.close() }
+        throw IOException("the lock's answering thread could not be started", e)
     }
 
     /**
@@ -278,7 +305,7 @@ internal class TokenServer(
         }
     }
 
-    internal fun isServing(): Boolean = thread.isAlive
+    internal fun isServing(): Boolean = thread.isAlive && !server.isClosed
 
     /**
      * Closes the server and waits (at most [JOIN_MS]) for the thread to end: the JDK closes a listening socket for good only when the thread blocked in its `accept` has left it, so
