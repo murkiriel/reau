@@ -73,8 +73,11 @@ internal class LookAudit(
     }
 
     /** "MENU 0.897" for an UNSURE look the net had a class for (it was asked, p over 0); null for the others. */
-    private fun nearlyWon(kind: PictureLook.Kind, p: Float, best: PictureLook.Kind?): String? =
-        if (kind == PictureLook.Kind.UNSURE && p > 0f && best != null && best != PictureLook.Kind.UNSURE) String.format(Locale.US, "%s %.3f", best, p) else null
+    private fun nearlyWon(kind: PictureLook.Kind, p: Float, best: PictureLook.Kind?): String? {
+        if (kind != PictureLook.Kind.UNSURE || p <= 0f) return null
+        val named = best?.takeIf { it != PictureLook.Kind.UNSURE } ?: return null
+        return String.format(Locale.US, "%s %.3f", named, p)
+    }
 
     private fun reason(before: PictureLook.Kind?, changed: Boolean, low: Boolean, best: String?): String {
         val parts = listOfNotNull(best?.let { "best: $it" }, if (changed) "was ${before ?: "nothing"}" else null, if (low) "p under $LOW_P" else null)
