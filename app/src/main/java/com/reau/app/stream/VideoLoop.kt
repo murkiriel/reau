@@ -17,6 +17,7 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 /**
  * The video stream to the dash, from the compositor's output to RTP packets:
@@ -122,6 +123,11 @@ internal class VideoLoop(
          * is, and what the plain `Settings()` hands the loop is that null.
          */
         val profileBBps: Int? = null,
+        /**
+         * The stream is a new one for a dash that was already shown a picture in this projection (a reconnection): its keyframes start small and climb
+         * ([KeyframeCap.startRamp]), where the first stream of a projection starts at the full bitrate.
+         */
+        val rampKeyframes: Boolean = false,
     ) {
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
@@ -182,6 +188,7 @@ internal class VideoLoop(
     fun start(): Boolean {
         if (governor != null) return true
         keyframeCap = KeyframeCap(settings.keyframeCap)
+        if (settings.rampKeyframes) keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
@@ -271,6 +278,16 @@ internal class VideoLoop(
     private fun keyframeWentOut(bytes: Int, packets: Int) {
         dash.keyframeSent(bytes, packets)
         onKeyframeOut()
+    }
+
+    /**
+     * The dash spoke again after a silence in which the video was not sent ([com.reau.app.dash.SilenceHold]): the stream starts again on the running encoder, with the
+     * output held until a keyframe and the keyframes small at first ([restartStream], [DashEncoder.startRamp]).
+     */
+    @Synchronized
+    fun resumeAfterSilence(reason: String) {
+        encoder?.startRamp()
+        restartStream(reason)
     }
 
     /**

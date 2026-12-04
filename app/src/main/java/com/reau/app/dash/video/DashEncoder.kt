@@ -411,6 +411,16 @@ class DashEncoder(
         com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
     }
 
+    /**
+     * The stream starts again on this running encoder (the dash was quiet and spoke again): the next keyframes are asked small and climb ([KeyframeCap.startRamp]),
+     * the bitrate in force is asked of the codec now, and the change goes to the ride log. Nothing when the regulator is off or already that low.
+     */
+    fun startRamp() {
+        val change = keyframeCap.startRamp() ?: return
+        val bps = applyBitrate()
+        com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
+    }
+
     /** Asks the codec for what the others want times the regulator's factor in force; the one place that does, so two threads cannot leave the older value behind. Returns what was asked. */
     @Synchronized
     private fun applyBitrate(): Int {

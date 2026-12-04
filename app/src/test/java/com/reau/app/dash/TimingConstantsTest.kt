@@ -15,17 +15,21 @@ class TimingConstantsTest {
     private val streaming = DashState.STREAMING
 
     @Test
-    fun `with the session's own watchdog, four seconds of silence are not yet a lost dash, a moment more is`() {
+    fun `with the session's own watchdog, ten seconds of silence are not yet a lost dash, a moment more is`() {
+        // 4 s until 04/12/2026: the dash that went quiet with its Wi-Fi joined (ride of that day) was reconnected at 4.9 s and went quiet again 5.4 s after the picture came back; it is
+        // now given 10 s to recompose itself, with the video held from 2 s of silence ([SilenceHold]) and the heartbeat going on.
         val last = 10_000L
-        assertEquals(false, DashSession.rxSilenceFails(streaming, last, last + 4_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 5))
-        assertEquals(true, DashSession.rxSilenceFails(streaming, last, last + 4_001, defaults.rxWatchdogMs, heartbeatsSinceRx = 5))
+        assertEquals(10_000L, defaults.rxWatchdogMs)
+        assertEquals(false, DashSession.rxSilenceFails(streaming, last, last + 4_001, defaults.rxWatchdogMs, heartbeatsSinceRx = 5))
+        assertEquals(false, DashSession.rxSilenceFails(streaming, last, last + 10_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 5))
+        assertEquals(true, DashSession.rxSilenceFails(streaming, last, last + 10_001, defaults.rxWatchdogMs, heartbeatsSinceRx = 5))
     }
 
     @Test
     fun `a silence counts against the dash only after four heartbeats sent`() {
         val last = 10_000L
-        assertEquals("three: the phone may have been paused", false, DashSession.rxSilenceFails(streaming, last, last + 9_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 3))
-        assertEquals(true, DashSession.rxSilenceFails(streaming, last, last + 9_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 4))
+        assertEquals("three: the phone may have been paused", false, DashSession.rxSilenceFails(streaming, last, last + 20_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 3))
+        assertEquals(true, DashSession.rxSilenceFails(streaming, last, last + 20_000, defaults.rxWatchdogMs, heartbeatsSinceRx = 4))
     }
 
     @Test

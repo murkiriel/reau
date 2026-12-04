@@ -1218,6 +1218,8 @@ class DashSession(
     fun startStreaming() {
         if (_state.value != DashState.READY) return
         _state.value = DashState.STREAMING
+        silenceHold.reset()
+        streamsStarted++
         streamingStartMs = MonotonicClock.nowMs()
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
@@ -1235,9 +1237,12 @@ class DashSession(
         launchCards()
     }
 
-    /** A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here). */
+    /**
+     * A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here), and
+     * nothing while the dash is quiet ([silenceHold]: the heartbeat and the state go on).
+     */
     fun sendRtp(packet: ByteArray) {
-        if (routeHold.isHeld) return
+        if (routeHold.isHeld || silenceHold.paused) return
         socket?.sendRtp(packet)
     }
 
@@ -1981,6 +1986,7 @@ class DashSession(
                 // dropped (out of range / off). UDP gives no error, so detect it here and fail the
                 // session instead of streaming into the void while the UI still says "connected".
                 val heartbeatsSinceRx = sentSinceRx.tick(lastRxMs)
+                noteSilence(heartbeatsSinceRx)
                 if (rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)) {
                     val silent = (MonotonicClock.nowMs() - lastRxMs) / 1000
                     // The Wi-Fi itself was lost a moment ago (the manager said so): the silence is the Wi-Fi's loss, told as that and not counted as a watchdog.
@@ -2086,6 +2092,34 @@ class DashSession(
         channelLogged = true
         val nowUs = android.os.SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         channelTeller.look(channelScan(), mhz, linkSsid, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("link", it) }
+    }
+
+    /** The video is held while the dash is quiet and sent again when it speaks ([SilenceHold]). */
+    private val silenceHold = SilenceHold()
+
+    /**
+     * Told, outside every lock, when the dash spoke again after the video was held ([SilenceHold.Step.RESUME]): whoever makes the video starts the stream again on its
+     * running encoder, with a small keyframe.
+     */
+    @Volatile var onVideoResume: (() -> Unit)? = null
+
+    /** How many times a stream has started in this session object, a reconnection being another: from the second, the new stream's keyframes start small. */
+    @Volatile private var streamsStarted = 0
+
+    /** Whether the stream that starts now is a restart for a dash that was already shown a picture in this projection ([streamsStarted]). */
+    val isRestream: Boolean get() = streamsStarted > 1
+
+    /** One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks. */
+    private fun noteSilence(heartbeatsSinceRx: Int) {
+        val look = silenceHold.look(_state.value == DashState.STREAMING, lastRxMs, MonotonicClock.nowMs(), heartbeatsSinceRx)
+        when (look.step) {
+            SilenceHold.Step.PAUSE -> com.reau.app.data.RideDiagnostics.warn("session", SilenceHold.pausedLine(look.ms, networkUp(linkNetwork)))
+            SilenceHold.Step.RESUME -> {
+                com.reau.app.data.RideDiagnostics.log("session", SilenceHold.resumedLine(look.ms))
+                runCatching { onVideoResume?.invoke() }
+            }
+            SilenceHold.Step.NONE -> Unit
+        }
     }
 
     /** The session has been STREAMING for a while: from [SilentDash.STEADY_MS] on the dash is talking again, and the run of silent sessions ends ([SilentDash.steady]). */
@@ -2301,6 +2335,7 @@ class DashSession(
             return
         }
         Log.e(TAG, "ERROR — $msg")
+        silenceHold.reset()
         ImageGap.clock.lost(MonotonicClock.nowMs(), DashHeard.agoMs(MonotonicClock.nowMs()))
         // A session that ends with the dash silent (noted just before: [noteSilentEnd]) writes the flight recorder, once (the RX watchdog already did), and before the
         // trail, so that the fine tail stays out of a silence ([DashHeard.claimDetail]).
@@ -2562,11 +2597,13 @@ class DashSession(
         // While streaming, the dash sends something several times a second (its 1 Hz 0101 heartbeat and the 0C
         // telemetry; frame acks only for the first keyframe). If it all STOPS for this long the dash is gone (out of
         // range / powered off) — but over UDP there's no socket error, so without this watchdog the app streams into
-        // the void showing "connected". Checked once a second by the status heartbeat, so it fires 4-5 s in.
-        // 4 s, not 6 s: in the ride logs (157 files, 27,192 gaps while
-        // streaming) the longest silence with the dash still there was 2.96 s; every one from 3.47 s up was a real
-        // loss (blocked network, Android Auto restarting, the bike off).
-        internal const val RX_WATCHDOG_MS = 4_000L
+        // the void showing "connected". Checked once a second by the status heartbeat, so it fires 10-11 s in.
+        // 4 s until 04/12/2026 (in the ride logs, 157 files, 27,192 gaps while streaming, the longest silence with the dash still there was 2.96 s; every one from
+        // 3.47 s up was a real loss). The ride of 04/12 (08:56:44 to 08:57:17) showed what the 4 s cost: the dash went quiet with its Wi-Fi joined, was sent 40 kB/s
+        // of video for 4.9 s, was reconnected with the whole burst and a big keyframe, and went quiet again. Now the video is held from 2 s ([SilenceHold]), the heartbeat
+        // goes on, and the dash is given 10 s to recompose itself (measured in the dash's behaviour it also drops its own Wi-Fi after 10 s with no datagram accepted,
+        // which the heartbeat prevents); if it speaks before, nothing is redone.
+        internal const val RX_WATCHDOG_MS = 10_000L
         private const val WATCHDOG_TICK_MS = 1_000L
         private const val MS_PER_SECOND = 1_000L
         /** A watchdog's failure and the [fail] that follows it are one event: the packet trail is written once for both. */

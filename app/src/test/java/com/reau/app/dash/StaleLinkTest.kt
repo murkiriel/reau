@@ -97,9 +97,10 @@ class StaleLinkTest {
     }
 
     @Test
-    fun `the limit is five seconds, above the silence watch`() {
+    fun `the limit is five seconds, above the longest silence of a dash that was still there, and under the silence watch`() {
         assertEquals(5_000L, RtpStall.LIMIT_MS)
-        assertTrue(RtpStall.LIMIT_MS > DashSession.RX_WATCHDOG_MS)
+        assertTrue("the longest silence with the dash still there was 2.96 s in 27 192 gaps", RtpStall.LIMIT_MS > 2_960L)
+        assertTrue("the video's own net acts first on a link that fails at every send; the silence watch is for a dash that is only quiet", RtpStall.LIMIT_MS < DashSession.RX_WATCHDOG_MS)
     }
 
     @Test

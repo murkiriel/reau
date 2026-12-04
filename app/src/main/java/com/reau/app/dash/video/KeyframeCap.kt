@@ -21,10 +21,14 @@ import kotlin.math.roundToInt
  */
 class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_BYTES, private val minChange: Double = MIN_CHANGE) {
     /** One change of the factor to be applied to the codec: the keyframe that caused it and whether it was over the cap (reduction) or the calm that recovers it. */
-    class Change(val factor: Double, val keyframeBytes: Int, val overCap: Boolean, val capBytes: Int)
+    class Change(val factor: Double, val keyframeBytes: Int, val overCap: Boolean, val capBytes: Int, val ramp: Boolean = false)
 
     private var wanted = 1.0
     private var calm = 0
+
+    /** A restart's ramp is on ([startRamp]): each keyframe that is not over the cap raises the factor by [RAMP_STEP] up to [rampGoal]. */
+    private var ramping = false
+    private var rampGoal = 1.0
 
     /** The factor the codec was last asked with (1.0 until a change): [effective] is the bitrate asked times it. Read by the loop for the `idrcap=` of the log line. */
     @Volatile var factor = 1.0
@@ -38,10 +42,17 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     fun onKeyframe(bytes: Int): Change? {
         if (!enabled || bytes <= 0) return null
         val over = bytes > capBytes
+        val climbing = ramping && !over
         when {
             over -> {
                 wanted = max(FLOOR, wanted * OVERSHOOT_AIM * capBytes / bytes)
                 calm = 0
+                ramping = false
+            }
+            climbing -> {
+                wanted = min(rampGoal, wanted + RAMP_STEP)
+                calm = 0
+                if (wanted >= rampGoal) ramping = false
             }
             bytes < capBytes * CALM_RATIO -> if (++calm >= CALM_KEYFRAMES) wanted = min(1.0, wanted + RECOVER_STEP)
             else -> calm = 0
@@ -49,7 +60,25 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
         val atEdge = (wanted == 1.0 || wanted == FLOOR) && factor != wanted
         if (!atEdge && abs(wanted - factor) < minChange) return null
         factor = wanted
-        return Change(factor, bytes, over, capBytes)
+        return Change(factor, bytes, over, capBytes, ramp = climbing)
+    }
+
+    /**
+     * The stream starts again for a dash that was quiet or lost (ride of 04/12/2026: the first keyframe after the reconnection was about 15 kB, 5 s before the dash
+     * went quiet again): the next keyframes are asked at [RAMP_START] of the bitrate and each one that comes out under the cap raises it by [RAMP_STEP], up to the
+     * factor that was in force (so a phone whose keyframes needed the cap keeps it). Returns the change to ask of the codec now, or null when nothing changes (off, or
+     * already at or under [RAMP_START]).
+     */
+    @Synchronized
+    fun startRamp(): Change? {
+        if (!enabled) return null
+        rampGoal = max(wanted, RAMP_START)
+        wanted = min(wanted, RAMP_START)
+        calm = 0
+        ramping = wanted < rampGoal
+        if (wanted == factor) return null
+        factor = wanted
+        return Change(factor, 0, overCap = false, capBytes = capBytes, ramp = true)
     }
 
     /** The bitrate to ask the codec for when the others want [baseBps]: theirs times the factor in force; theirs exactly when off or at 1.0. */
@@ -77,6 +106,12 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
         /** What the factor recovers at each calm keyframe after that. */
         const val RECOVER_STEP = 0.05
 
+        /** A restart's keyframes begin at this share of the bitrate ([startRamp]): the same as the floor, a keyframe about 40 % of the size. */
+        const val RAMP_START = 0.4
+
+        /** And each keyframe after it, 1 s apart, gives back this much: from the start to the full bitrate in 3 s. */
+        const val RAMP_STEP = 0.2
+
         /** The codec is not asked again for a change of the factor smaller than this (except at 1.0 or the floor). */
         const val MIN_CHANGE = 0.03
 
@@ -84,6 +119,8 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
         fun changeLine(change: Change, bps: Int): String {
             val cause = if (change.overCap) {
                 "IDR of ${change.keyframeBytes} B over the ${change.capBytes} B cap"
+            } else if (change.ramp) {
+                if (change.keyframeBytes > 0) "IDR of ${change.keyframeBytes} B, restart ramp climbing" else "stream restart, the first keyframes start small"
             } else {
                 "IDR of ${change.keyframeBytes} B, calm, giving the bitrate back"
             }

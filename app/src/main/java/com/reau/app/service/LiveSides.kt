@@ -712,6 +712,8 @@ internal class LiveSides(
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
         // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
         session.onProjectionPaused = ::projectionPaused
+        // The dash spoke again after a silence in which the video was held: the stream starts again on the running encoder, a small keyframe first (SilenceHold).
+        session.onVideoResume = { loops.loop?.resumeAfterSilence("the dash spoke again") }
         // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen
         receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
@@ -1429,7 +1431,9 @@ internal class LiveSides(
                 override val firstFrameConfirmed: Boolean get() = session.firstFrameConfirmed
                 override val decodedFrameCount: Long get() = session.decodedFrameCount
             }
-            val fresh = VideoLoop(compositor, dash, videoSettings, thermalStatus, link = linkSample, navSample = navSample,
+            // A stream that starts again for a dash already shown a picture in this projection (a reconnection) opens with small keyframes that climb (KeyframeCap.startRamp).
+            val loopSettings = if (session.isRestream) videoSettings.copy(rampKeyframes = true) else videoSettings
+            val fresh = VideoLoop(compositor, dash, loopSettings, thermalStatus, link = linkSample, navSample = navSample,
                 lightScreen = { com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value) },
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.

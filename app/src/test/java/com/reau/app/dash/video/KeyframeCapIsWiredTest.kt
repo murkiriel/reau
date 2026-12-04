@@ -24,7 +24,7 @@ class KeyframeCapIsWiredTest {
         assertTrue(emit, "if (isFrame && isKeyFrame(info.flags)) regulateKeyframe(data)" in emit)
         assertTrue("after the send, so the keyframe is not held back by the regulator", emit.indexOf("onFrame(data, isKeyFrame(info.flags), lastPtsMs)") in 0 until emit.indexOf("regulateKeyframe(data)"))
         assertTrue("the SPS/PPS buffer's size is kept for the sum", "parameterSetBytes = data.size" in emit && "BUFFER_FLAG_CODEC_CONFIG" in emit)
-        val regulate = encoder.between("private fun regulateKeyframe(", "private fun setBitrate(")
+        val regulate = encoder.between("private fun regulateKeyframe(", "The stream starts again on this running encoder")
         assertTrue(regulate, "keyframeCap.onKeyframe(KeyframeCap.sentBytes(data, parameterSetBytes)) ?: return" in regulate)
         assertTrue(regulate, "RideDiagnostics.log(\"stream\", KeyframeCap.changeLine(change, bps))" in regulate)
     }
