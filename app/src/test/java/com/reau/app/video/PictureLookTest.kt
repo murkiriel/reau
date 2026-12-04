@@ -81,7 +81,7 @@ class PictureLookTest {
     @Test
     fun `the net says what the independent C reference says on twelve synthetic pictures`() {
         // values of the 04/12 weights (the net of 30/11 read the noise as unsure, 0.856; this one reads it as the menu, 0.938: a picture no screen has, so the change means nothing;
-        // the gradient, white-over-dark and the dark top are less sure than before); synthetic pictures, not real screens
+        // the gradient and white-over-dark are less sure than before); synthetic pictures, not real screens
         val nav = ScreenNet.Screen.NAV
         val menu = ScreenNet.Screen.MENU
         val spotify = ScreenNet.Screen.SPOTIFY
