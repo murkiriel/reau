@@ -87,7 +87,7 @@ class DashRecoveryIsWiredTest {
 
     @Test
     fun `the log line of the hung dash is given the time since the first sighting and the time since the loss, in that order`() {
-        assertTrue(wifi.between("private fun judgeStuck(", "private fun stuckAtFirstTry(").contains("DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi)"))
+        assertTrue(wifi.between("private fun judgeStuck(", "private fun stuckAtFirstTry(").contains("DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi, verdict.joins)"))
     }
 
     @Test

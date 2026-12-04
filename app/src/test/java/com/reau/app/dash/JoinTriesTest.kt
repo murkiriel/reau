@@ -75,6 +75,6 @@ class JoinTriesTest {
         val judge = manager.substringAfter("private fun judgeStuck(").substringBefore("StuckMemory.remember(")
         assertTrue(judge.contains("JoinTries.shared.unfinished(DashStuck.JOINS_WINDOW_MS)"))
         assertTrue(judge.contains("unfinishedJoins = unfinishedJoins"))
-        assertTrue(judge.contains("verdict.joins > 0 -> DashStuck.joinsLine("))
+        assertTrue(judge.contains("DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi, verdict.joins)"))
     }
 }
