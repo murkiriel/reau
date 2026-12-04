@@ -860,8 +860,6 @@ MUTATIONS_SCRIPTS = [
      'SEM_DADOS if a[\'transmitiu\'] else NAO_TRANSMITIU}" + (f"; {a[\'codificador\']}"', 'SEM_DADOS}" + (f"; {a[\'codificador\']}"', ['registro/test_numeracao.py']),
     ('0.4.1/AVISO9 leitor: a linha única mista não diz quantas projeções nem transmitiram', REG + 'numeracao.py',
      'sem_video = sum(1 for _, a in feitos if not a["transmitiu"])', 'sem_video = 0', ['registro/test_numeracao.py']),
-    ('0.4.1/AVISO10 leitor: a chave do vídeo leve sem dado da projeção sem vídeo diz build anterior', REG + 'numeracao.py',
-     'saida.append(_chave_leve(a["leve"], sem))', 'saida.append(_chave_leve(a["leve"]))', ['registro/test_numeracao.py']),
     ('0.4.1/AVISO11 leitor: a build das duas chaves ainda como chaves (pacePackets= na linha) vale como a de chaves fixas', REG + 'ab.py',
      '    if escolhida is not None and CHAVES_DE_ENVIO.search(escolhida):\n        return False\n', '', ['registro/test_chaves.py']),
     ('0.4.1/AVISO12 leitor: a lightVideo= na settings in use não reconhece a build nova', REG + 'ab.py',
@@ -959,4 +957,8 @@ MUTATIONS_SCRIPTS = [
      'if not t["transmitiu"]:', 'if False:', ['registro/test_olhadas.py']),
     ('0.4.1/LEITOR-OLHADAS olhadas: o texto diz que alarmaria também onde não alarmaria', REG + 'olhadas.py',
      '+ (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))', '+ " (pela taxa alarmaria)")', ['registro/test_olhadas.py']),
+    ('0.4.1/LEITOR-LEVE numeracao: a linha da chave do vídeo leve volta com «sem dados (build anterior)»', REG + 'numeracao.py',
+     '        return "chave do vídeo leve 200/100 kbps: desligada"\n    return None', '        return "chave do vídeo leve 200/100 kbps: desligada"\n    return "chave do vídeo leve 200/100 kbps: sem dados (build anterior)"', ['registro/test_numeracao.py']),
+    ('0.4.1/LEITOR-LEVE numeracao: a chave do vídeo leve ligada some da linha', REG + 'numeracao.py',
+     'return f"chave do vídeo leve 200/100 kbps: LIGADA{k}"', 'return None', ['registro/test_numeracao.py']),
 ]

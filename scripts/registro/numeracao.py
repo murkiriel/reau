@@ -388,13 +388,14 @@ def _recuperar(u):
     return f"{u['relogio']}  {base}; {resposta}"
 
 
-def _chave_leve(leve, sem=SEM_DADOS):
+def _chave_leve(leve):
+    """A linha da chave do vídeo leve, ou None quando o registro não diz nada dela: o vídeo leve saiu do app, então «sem dados (build anterior)» (a linha de toda projeção de hoje) ficou velha e não se escreve mais."""
     if leve["estado"] == "ligada":
         k = f" ({leve['kbps'][0]}/{leve['kbps'][1]} kbps)" if leve["kbps"] else ""
         return f"chave do vídeo leve 200/100 kbps: LIGADA{k}"
     if leve["estado"] == "desligada":
         return "chave do vídeo leve 200/100 kbps: desligada"
-    return f"chave do vídeo leve 200/100 kbps: {sem}"
+    return None
 
 
 def _texto_da_chave(c):
@@ -424,7 +425,9 @@ def texto_da_projecao(bloco, a):
         saida += ["  " + _recuperar(u) for u in a["recuperar"]]
     else:
         saida.append("Recuperar imagem do painel: não usado nesta projeção")
-    saida.append(_chave_leve(a["leve"], sem))
+    chave_leve = _chave_leve(a["leve"])
+    if chave_leve:
+        saida.append(chave_leve)
     if a["chaves"]:
         saida += [f"chaves do codificador: {_texto_da_chave(c)}" for c in a["chaves"]]
     else:

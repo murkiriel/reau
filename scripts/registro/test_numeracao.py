@@ -283,7 +283,9 @@ class AChaveDoVideoLeve(unittest.TestCase):
         self.assertEqual("desligada", self.estado(linha("10:00:03.000", "stream", SPS), config="desligada")["estado"])
 
     def test_sem_nada_diz_sem_dados(self):
-        self.assertIn("chave do vídeo leve 200/100 kbps: sem dados (build anterior)", texto_de(linha("10:00:04.000", "stream", SPS)))
+        # O vídeo leve saiu do app (03/12/2026): sem a chave no registro a linha não existe mais, nem como «sem dados (build anterior)».
+        self.assertNotIn("chave do vídeo leve", texto_de(linha("10:00:04.000", "stream", SPS)))
+        self.assertIsNone(numeracao._chave_leve({"estado": None, "kbps": None}))
         self.assertIn("chave do vídeo leve 200/100 kbps: desligada", texto_de(linha("10:00:04.000", "stream", SPS), config={"leve": "desligada"}))
 
 
@@ -554,11 +556,11 @@ class AProjecaoQueNuncaTransmitiu(unittest.TestCase):
             self.assertIn(esperado, t)
         self.assertNotIn("build anterior", t)
 
-    def test_a_chave_do_video_leve_sem_dado_e_sem_video_diz_sem_video(self):
+    def test_a_chave_do_video_leve_sem_dado_e_sem_video_nao_tem_linha(self):
         a = numeracao.analise(bloco_de(*self.SEM_VIDEO, linha("10:00:06.000", "recover", USO)))
         self.assertTrue(a["tem_dados"])
         t = texto_de(*self.SEM_VIDEO, linha("10:00:06.000", "recover", USO))
-        self.assertIn("chave do vídeo leve 200/100 kbps: sem vídeo nesta projeção (não transmitiu)", t)
+        self.assertNotIn("chave do vídeo leve", t)
         self.assertNotIn("build anterior", t)
 
     def test_a_projeção_que_transmitiu_sem_as_linhas_continua_build_anterior(self):
