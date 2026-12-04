@@ -266,6 +266,27 @@ class DashSessionFakeDashTest {
     }
 
     @Test
+    fun aSessionTornDownWithTheVideoHeldStartsTheNextStreamWithNothingHeld() {
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 600, quietWatchdogMs = 20_000, reaffirmMs = 300)
+        val (s, fake) = newSession(timing = timing)
+        val held = java.util.concurrent.atomic.AtomicInteger()
+        s.quietReaction = { true }
+        s.onVideoHold = { held.incrementAndGet() }
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+        waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
+        assertEquals("the video is held", true, s.holdingVideo)
+
+        s.disconnect()
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        assertEquals("the next stream starts with nothing held: the loop built for it is not held and the hold's state is clean", false, s.holdingVideo)
+    }
+
+    @Test
     fun theRiderSwitchingTheReactionOffWhileTheVideoIsHeldLetsItGoAgain() {
         val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 600, quietWatchdogMs = 20_000, reaffirmMs = 300)
         val (s, fake) = newSession(timing = timing)

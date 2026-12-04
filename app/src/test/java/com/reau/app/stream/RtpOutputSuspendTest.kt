@@ -133,6 +133,28 @@ class RtpOutputSuspendTest {
     }
 
     @Test
+    fun `a loop built after the session fell with the video held starts with an output that is not held, its gate closed until the keyframe`() {
+        feedLive(config, false)
+        feedLive(idr(1), true)
+        output.suspend()
+        feedLive(p(2), false)
+        assertEquals("the old output holds", 3, packets.size)
+
+        // The session falls, the loop is built again: a new output, as VideoLoop.start makes it, for a new encoder.
+        val sent = mutableListOf<ByteArray>()
+        val fresh = Any()
+        val reborn = RtpOutput { sent += it }.also { it.switchTo(fresh) }
+        reborn.onEncoded(fresh, config, false, 0L)
+        reborn.onEncoded(fresh, p(1), false, 0L)
+        assertTrue("no P frame before the keyframe: the gate starts closed", sent.isEmpty())
+        reborn.onEncoded(fresh, idr(2), true, 0L)
+        assertEquals("not held: the keyframe goes out at once, and so does the frame after it", 3, sent.size)
+        reborn.onEncoded(fresh, p(3), false, 0L)
+        assertEquals(6, sent.size)
+        assertEquals("the old output is still the one held", 3, packets.size)
+    }
+
+    @Test
     fun `a switch of the encoder does not end the hold, the resume does`() {
         output.suspend()
         val fresh = Any()

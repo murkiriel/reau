@@ -155,6 +155,16 @@ class SilenceHoldTest {
     }
 
     @Test
+    fun `a loop built after the session fell with the video held starts with its output not held, and the hold is the output's own`() {
+        val start = loop.substringAfter("fun start(): Boolean {").substringBefore("output = out")
+        assertTrue("a new stream gets a new output, not held", "val out = RtpOutput(" in start)
+        assertFalse("nothing suspends the output a loop builds: its gate starts closed, and the keyframe opens it", "suspend()" in start)
+        val out = File(dir + "stream/RtpOutput.kt").readText()
+        assertFalse("not held at birth", Regex("""private var suspended = true""").containsMatchIn(out))
+        assertTrue("private var suspended = false" in out)
+    }
+
+    @Test
     fun `a stream that starts, or a session that fails, clears the hold, and the first loop of a reconnection is the one that ramps`() {
         val streaming = session.substringAfter("fun startStreaming()").substringBefore("TimeToPicture")
         assertTrue(streaming, "silenceHold.reset()" in streaming && "restreamPending = streamsStarted > 0" in streaming && "streamsStarted++" in streaming)

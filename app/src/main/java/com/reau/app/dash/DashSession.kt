@@ -2102,6 +2102,9 @@ class DashSession(
     /** The state of the reaction to a quiet dash: the video held from 2 s and sent again when the dash speaks ([SilenceHold]). */
     private val silenceHold = SilenceHold(timing.silencePauseMs)
 
+    /** Whether the reaction to a quiet dash is holding the video now; false from the start of every stream (for the tests). */
+    internal val holdingVideo: Boolean get() = silenceHold.paused
+
     /**
      * Whether the reaction to a quiet dash is on (the rider's switch in the section "Experimental" of the test build; a release never has it): the video held from 2 s,
      * the silence watch at 10 s. Off, the dash that goes quiet is lost at 4 s with the video going on, as it was. Read at each beat, so a change counts at once.

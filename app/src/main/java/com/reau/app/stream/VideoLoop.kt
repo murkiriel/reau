@@ -288,6 +288,10 @@ internal class VideoLoop(
     /**
      * The dash is quiet ([com.reau.app.dash.SilenceHold]): the video stops going out, whole frames, and stays stopped, whatever keyframe the encoder makes by itself, until
      * [resumeAfterSilence]. The output's gate is closed at once, before anything else, so no frame that refers to one the dash did not get can follow.
+     *
+     * The hold belongs to the output of THIS loop: a loop built again while it lasts (a change of pace, the navigation opened again, the analog screen left) has a new output, which is not
+     * held ([RtpOutput] starts each stream with `suspended` false) and so does not hold the video in that rare window. That is safe: its gate starts closed, so what goes out first is its
+     * keyframe, a stream of its own; and a session that fell while the video was held is redone with a new loop and a clean [com.reau.app.dash.SilenceHold] ([DashSession.startStreaming]).
      */
     @Synchronized
     fun holdVideo() {
