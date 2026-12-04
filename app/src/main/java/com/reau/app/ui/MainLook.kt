@@ -83,12 +83,14 @@ object MainLook {
 
     /**
      * [vpn]: REau's own traffic goes into a VPN, which keeps it off the bike's Wi-Fi. [locationOff]: Android's Location switch is off although REau has the permission ([LocationSwitch]).
+     * [wifiRadioOff]: the phone's Wi-Fi radio is off; it matters here only with the projection stopped (running, [Projection.wifiOffAlarm] decides).
      */
     fun warnings(
         p: Projection,
         battery: BatteryUi,
         vpn: Boolean = false,
         locationOff: Boolean = false,
+        wifiRadioOff: Boolean = false,
     ): List<Warning> = listOfNotNull(
         // First: the guided repair says the exact steps, and the "not responding" card of the negotiation after it would say the same twice.
         Warning.REPAIR.takeIf { p.repairAlarm },
@@ -99,7 +101,8 @@ object MainLook {
         Warning.NO_VIDEO.takeIf { p.headline == Headline.ANDROID_AUTO_NO_VIDEO },
         Warning.BATTERY_EXEMPTION.takeIf { BatteryNotice.NOT_EXEMPT in battery.notices },
         Warning.BATTERY_SAVER.takeIf { BatteryNotice.SAVER_ON in battery.notices },
-        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm },
+        // With the projection on, its own alarm (the dash not reached with the radio off); stopped, the radio itself: the rider is told before tapping Turn on.
+        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm || wifiRadioOff && p.phase == Phase.STOPPED },
         Warning.DASH_TAKEN.takeIf { p.dash == DashLink.TAKEN },
         Warning.NAME_NEEDED.takeIf { p.dash == DashLink.NAME_NEEDED },
         Warning.VPN.takeIf { vpn },

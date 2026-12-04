@@ -14,6 +14,25 @@ class WifiRadioTest {
     @After
     fun tearDown() {
         WifiRadio.listener = null
+        WifiRadio.read(true)
+    }
+
+    @Test
+    fun `the screens' flow follows what is heard, with or without a projection listening, and a state that says nothing leaves it`() {
+        WifiRadio.heard(false)
+        assertEquals(false, WifiRadio.radioOn.value)
+        WifiRadio.heard(null)
+        assertEquals("coming up says nothing yet", false, WifiRadio.radioOn.value)
+        WifiRadio.heard(true)
+        assertEquals(true, WifiRadio.radioOn.value)
+    }
+
+    @Test
+    fun `what the screen reads from Android moves the flow and never the projection's listener`() {
+        WifiRadio.listener = { heard += it }
+        WifiRadio.read(false)
+        assertEquals(false, WifiRadio.radioOn.value)
+        assertEquals(emptyList<Boolean>(), heard)
     }
 
     @Test

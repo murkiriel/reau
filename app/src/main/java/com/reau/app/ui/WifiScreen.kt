@@ -48,7 +48,7 @@ import com.reau.app.ui.theme.REauSpace
 @Composable
 fun WifiScreen(
     settings: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean = true, projectionRunning: Boolean = false,
-    onBack: () -> Unit,
+    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, onBack: () -> Unit,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -58,7 +58,7 @@ fun WifiScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning)
+                WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
                 // Everything the dash says goes on this screen.
                 BikeDataGroups()
             }
@@ -71,7 +71,10 @@ fun WifiScreen(
  * ([scanAllowed] false), with the way to allow the location (only for that list), and a field for the name.
  */
 @Composable
-private fun WifiGroup(s: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean, projectionRunning: Boolean) {
+private fun WifiGroup(
+    s: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean, projectionRunning: Boolean,
+    wifiRadioOff: Boolean, onOpenWifiPanel: () -> Unit,
+) {
     val known = pairing.ssid.isNotBlank()
     // Forgetting the dash with the projection on cuts it mid-reconnection: it asks first.
     var confirmForget by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +86,8 @@ private fun WifiGroup(s: REauSettings, pairing: PairingUi, actions: SettingsActi
     val finding = listOfNotNull<@Composable () -> Unit>(
         when {
             known -> null
+            // With the phone's radio off there is nothing to search with: the way to switch it on, in place of the search.
+            wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })
             // REau finds and fills in the Wi-Fi by itself (DashFinder).
             scanAllowed -> ({ Searching() })
             else -> ({ FindDashHelp(actions.onAskWifiList) })
@@ -137,6 +142,18 @@ private fun Searching() {
         stringResource(R.string.dash_searching), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface,
         modifier = Modifier.fillMaxWidth().padding(16.dp).testTag("dash_searching"),
     )
+}
+
+/** The phone's Wi-Fi is off, so the dash cannot be found: says so, with the button that opens Android's Wi-Fi panel. */
+@Composable
+private fun RadioOff(onOpenWifiPanel: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(
+            stringResource(R.string.wifi_off_warning), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.testTag("wifi_radio_off"),
+        )
+        SupportButton(CardAction(stringResource(R.string.action_wifi_on), "turn_on_wifi", onOpenWifiPanel))
+    }
 }
 
 /** Why the dash is not found yet and the way to the location, asked only for the Wi-Fi list. */

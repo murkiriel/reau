@@ -38,6 +38,7 @@ class UiStateTest {
         assertFalse(state.weatherOn)
         assertFalse(state.vpnHoldsREau)
         assertFalse(state.locationOff)
+        assertFalse("the radio is taken as on until read", state.wifiRadioOff)
         assertEquals("", state.dashName)
         assertEquals(0, state.permissionsMissing)
     }

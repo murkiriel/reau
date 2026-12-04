@@ -75,6 +75,31 @@ class WifiOffAndVoiceAreWiredTest {
         assertTrue("CardAction(stringResource(R.string.action_wifi_on), \"turn_on_wifi\", extras.onOpenWifiPanel)" in source("ui/MainParts.kt"))
     }
 
+    /** The user who had the Wi-Fi off saw nothing with the projection stopped: the radio reaches the screens through a flow of its own, read at each return. */
+    @Test
+    fun `the radio reaches the main screen and the dash's Wi-Fi screen with the projection stopped too`() {
+        val events = source("service/SystemEvents.kt")
+        val branch = events.substringAfter("WifiManager.WIFI_STATE_CHANGED_ACTION -> {").substringBefore("WifiManager.SUPPLICANT_STATE_CHANGED_ACTION ->")
+        assertTrue("the broadcast feeds WifiRadio.heard, which sets the flow before the listener", "WifiRadio.heard(WifiRadio.of(radio))" in branch)
+        val radio = source("service/WifiRadio.kt")
+        assertTrue("the flow is set in heard", "radio.value = on\n        listener?.invoke(on)" in radio)
+        val main = source("MainActivity.kt")
+        val resume = main.substringAfter("private fun resume() {").substringBefore("learnDashName()")
+        assertTrue("read at each return", "readWifiRadio()" in resume)
+        assertTrue("from Android, no permission beyond ACCESS_WIFI_STATE", "getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled" in main)
+        assertTrue("told to the flow", "com.reau.app.service.WifiRadio.read(it)" in main)
+        assertTrue("followed while the screen is started", "repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED)" in main &&
+            "com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }" in main)
+        assertTrue("into the main screen's state", "wifiRadioOff = wifiRadioOff,\n            alertLevel" in main)
+        assertTrue("and the dash's Wi-Fi screen, with the way to the panel",
+            "wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) }" in main)
+        assertTrue("the card's rule reads the state", "MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff)" in source("ui/MainScreen.kt"))
+        val screen = source("ui/WifiScreen.kt")
+        assertTrue("in place of the search", "wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })" in screen)
+        assertTrue("with the card's own words, no new text", "stringResource(R.string.wifi_off_warning)" in screen)
+        assertTrue("and the button that opens the panel", "CardAction(stringResource(R.string.action_wifi_on), \"turn_on_wifi\", onOpenWifiPanel)" in screen)
+    }
+
     @Test
     fun `nothing in the app switches the Wi-Fi on by itself, which Android does not allow an app since version 10`() {
         val offenders = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && "setWifiEnabled" in it.readText() }.map { it.name }.toList()

@@ -121,6 +121,26 @@ class MainLookTest {
         assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, locationOff = false))
     }
 
+    /** A user with the Wi-Fi off saw nothing on the main screen: with the projection stopped, the radio off is said too (the projection on keeps its own alarm). */
+    @Test
+    fun `the phone's Wi-Fi off is said with the projection stopped, once, and not when it is on`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(Projection(), fine, wifiRadioOff = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, wifiRadioOff = false))
+        assertEquals(listOf(Warning.WIFI_OFF, Warning.VPN), MainLook.warnings(Projection(), fine, vpn = true, wifiRadioOff = true))
+        assertFalse("the radio is not an alarm of the projection", Projection().wifiOffAlarm)
+    }
+
+    @Test
+    fun `with the projection on, the Wi-Fi off card is the projection's own and never twice`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        val alarm = running(AaLinkState.ACTIVE, DashLink.DROPPED).copy(wifiOff = true)
+        assertTrue(alarm.wifiOffAlarm)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = true))
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = false))
+        assertEquals("the dash ready, the radio is on whatever was read", emptyList<Warning>(), MainLook.warnings(running(AaLinkState.ACTIVE, DashLink.READY), fine, wifiRadioOff = true))
+    }
+
     @Test
     fun `a VPN holding REau is said, after the other warnings`() {
         val fine = BatteryUi(saverOn = false, exempt = true)

@@ -23,6 +23,8 @@ data class MainUiState(
     val vpnHoldsREau: Boolean = false,
     /** Android's Location switch is off although REau has the permission. */
     val locationOff: Boolean = false,
+    /** The phone's Wi-Fi radio is off (as read when the screen came back and as the broadcast told it since): the card says so with the projection stopped too. */
+    val wifiRadioOff: Boolean = false,
     /** Whether the alert channel (stuck dash, refused network, hot phone) would be heard, or is muted or blocked in Android. */
     val alertLevel: com.reau.app.service.AlertChannelState.Level = com.reau.app.service.AlertChannelState.Level.LOUD,
     /** What the alert card's button does ([AlertRoute]): asking for the notification permission changes its words. */

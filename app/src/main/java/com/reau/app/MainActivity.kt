@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.reau.app.phone.PhoneCalls
@@ -140,6 +141,9 @@ class MainActivity : ComponentActivity() {
     private var vpnHoldsREau by mutableStateOf(false)
     private var locationOff by mutableStateOf(false)
 
+    /** The phone's Wi-Fi radio is off ([com.reau.app.service.WifiRadio.radioOn]: read at each return, then followed while the screen is started). */
+    private var wifiRadioOff by mutableStateOf(false)
+
     // Whether the alert channel would be heard (read at each return to the screen): muted or blocked in Android, the main screen says so.
     private var alertLevel by mutableStateOf(com.reau.app.service.AlertChannelState.Level.LOUD)
     private var alertRoute by mutableStateOf(com.reau.app.ui.AlertRoute.Route.NONE)
@@ -236,6 +240,11 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
         lifecycle.addObserver(dashSearch)
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }
+            }
+        }
         if (savedInstanceState == null) quickStart(intent)
         openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
@@ -337,6 +346,7 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.ui.WifiScreen(
                     settings, pairing, actions, scanAllowed,
                     projectionRunning = projection.phase != com.reau.app.service.Phase.STOPPED,
+                    wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
                 ) { page = SettingsPage.NONE }
             } else if (page == SettingsPage.WEATHER) {
                 BackHandler { page = SettingsPage.NONE }
@@ -444,6 +454,7 @@ class MainActivity : ComponentActivity() {
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
             locationOff = locationOff,
+            wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute,
             weatherOn = settings.dashWeather,
@@ -461,6 +472,15 @@ class MainActivity : ComponentActivity() {
         }
         if (updated && !aaUpdatedServerOff) RideDiagnostics.log("aa-server", com.reau.app.aa.AaUpdatedServerOff.LOG_LINE)
         return updated
+    }
+
+    /**
+     * The phone's Wi-Fi radio, as Android says it now ([android.net.wifi.WifiManager.isWifiEnabled], no permission beyond the one held): switching it off in the quick
+     * settings does not pause this screen, so the flow of [com.reau.app.service.WifiRadio] (fed by the broadcast that [com.reau.app.service.SystemEvents] hears) carries the changes after this read.
+     */
+    private fun readWifiRadio() {
+        runCatching { applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled }
+            .onSuccess { com.reau.app.service.WifiRadio.read(it) }
     }
 
     /** Reads whether the alert channel would be heard; the ride log says it when it changes (and the main screen's card follows [alertLevel]). */
@@ -723,6 +743,7 @@ class MainActivity : ComponentActivity() {
         locationOff = com.reau.app.ui.LocationSwitch.read(this)
         readAlertLevel()
         permissionRows = PermissionRows.read(this)
+        readWifiRadio()
         // The phone may have joined the dash for the first time while REau was behind another app: the notice before the first ride is due from then (KeepAliveNotice).
         // Off the main thread like the one at the opening: on a Xiaomi or realme phone `refresh` reads the keystore-backed pairing and the kept file, the disk (review of 26/11/2026, D1).
         val context = applicationContext
