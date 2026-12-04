@@ -99,6 +99,13 @@ class PainelMudo(unittest.TestCase):
         self.assertIn("1 retenção do vídeo (1 com o Wi-Fi unido), 1 retomada sem refazer a conexão; vídeo segurado 3 s no total, o maior 3 s", t[1])
         self.assertNotIn("transmitindo", t[1])
 
+    def test_os_quadros_inteiros_descartados_na_retencao_somam_e_aparecem_no_texto(self):
+        descartou = lambda hora, n: linha(hora, "stream", f"video held: {n} frames dropped, whole ones")  # noqa: E731
+        meio = (pausa("10:01:00.000"), retomada("10:01:04.000", 4), descartou("10:01:04.010", 7), pausa("10:05:00.000"), retomada("10:05:03.000", 3), descartou("10:05:03.010", 5))
+        self.assertEqual(12, painel_mudo.analise(bloco(*meio))["descartados"])
+        self.assertIn("; 12 quadros inteiros descartados na retenção", painel_mudo.texto(bloco(*meio))[1])
+        self.assertNotIn("descartados", painel_mudo.texto(bloco(pausa("10:01:00.000"), retomada("10:01:04.000", 4)))[1])
+
     def test_a_retencao_sem_retomada_aparece_no_texto(self):
         t = painel_mudo.texto(bloco(pausa("10:01:00.000"), linha("10:01:05.000", "error", "E: RX watchdog: dash silent 10s → link lost")))
         self.assertIn("1 sem retomada (a conexão refez, o fluxo parou ou a projeção acabou)", t[1])

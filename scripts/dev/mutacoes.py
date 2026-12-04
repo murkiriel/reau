@@ -9763,6 +9763,10 @@ MUTATIONS += [
      'RAMPA = re.compile(r"^stream restart: the keyframes start at', 'RAMPA = re.compile(r"^stream restart now: the keyframes start at', ['registro/test_painel_mudo.py']),
     ('Painel mudo no leitor: o resumo da projeção não traz o painel mudo', 'scripts/registro/ler_registro.py',
      '                saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]', '                saida += []', ['registro/test_painel_mudo.py']),
+    ('Painel mudo no leitor: os quadros descartados na retenção não somam', 'scripts/registro/painel_mudo.py',
+     'descartados += int(m.group(1))', 'descartados += 0', ['registro/test_painel_mudo.py']),
+    ('Painel mudo no leitor: os quadros descartados não aparecem no texto', 'scripts/registro/painel_mudo.py',
+     'if a["descartados"] else ""', 'if False else ""', ['registro/test_painel_mudo.py']),
 ]
 
 

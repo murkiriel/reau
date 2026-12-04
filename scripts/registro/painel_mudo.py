@@ -4,6 +4,7 @@ O app escreve (`SilenceHold`, `VideoLoop`):
   - `dash silent 2 s with the Wi-Fi joined: video paused, heartbeat kept`: o painel calou há N s e o vídeo foi segurado (o batimento continua); sem `with the Wi-Fi joined` o Wi-Fi do
     celular também tinha caído, e a conta é a da queda, não a da retenção;
   - `dash spoke again after the video was held 4 s: video resumes with a small keyframe, no reconnection`: o painel falou de novo, o vídeo recomeça sem refazer a conexão (a retomada);
+  - `video held: N frames dropped, whole ones`: os quadros inteiros que a retenção descartou (somados por projeção);
   - `stream restart: the keyframes start at 40 % of the bitrate and climb`: o fluxo recomeça com quadros-chave pequenos (a rampa); `stream restart (<motivo>): keyframe requested, output
     held until it comes` é o pedido do quadro-chave de cada reinício, contado por motivo;
   - `reaction to a quiet dash: new (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)` ou `… old (video not held, the session redone after 4 s of silence)`: a
@@ -20,6 +21,7 @@ import tempo
 PAUSA = re.compile(r"^dash silent (\d+) s( with the Wi-Fi joined)?: video paused, heartbeat kept")
 RETOMADA = re.compile(r"^dash spoke again after the video was held (\d+) s: video resumes with a small keyframe, no reconnection")
 RAMPA = re.compile(r"^stream restart: the keyframes start at (\d+) % of the bitrate and climb")
+DESCARTADOS = re.compile(r"^video held: (\d+) frames dropped, whole ones")
 REINICIO = re.compile(r"^stream restart \(([^)]*)\): keyframe requested")
 # A reação ao painel mudo que vale: a linha própria do app e, na falta dela, a chave da `settings in use:`.
 REACAO = re.compile(r"^reaction to a quiet dash: (new|old)(?: \((.*)\))?")
@@ -39,6 +41,7 @@ def analise(bloco):
     pausas, retomadas, rampas, reinicios, reacoes = [], [], [], {}, []
     segurado, maior, sem_retomada, aberta = 0.0, 0.0, 0, None
     transmitindo = None
+    descartados = 0
     for x in bloco:
         t = x.texto
         if aberta is not None and any(t.startswith(p) or p in t for p in ENCERRA):
@@ -61,6 +64,10 @@ def analise(bloco):
         if m:
             rampas.append((x, int(m.group(1))))
             continue
+        m = DESCARTADOS.match(t)
+        if m:
+            descartados += int(m.group(1))
+            continue
         m = REINICIO.match(t)
         if m:
             reinicios[m.group(1)] = reinicios.get(m.group(1), 0) + 1
@@ -82,7 +89,7 @@ def analise(bloco):
     if not (pausas or retomadas or rampas or reinicios or reacoes):
         return None
     return {"pausas": len(pausas), "pausas_com_wifi": sum(1 for p in pausas if p[2]), "retomadas": len(retomadas), "segurado_s": segurado, "maior_s": maior,
-            "sem_retomada": sem_retomada, "rampas": [p for _, p in rampas], "reinicios": reinicios, "reacoes": reacoes, "transmitindo_s": transmitindo}
+            "sem_retomada": sem_retomada, "descartados": descartados, "rampas": [p for _, p in rampas], "reinicios": reinicios, "reacoes": reacoes, "transmitindo_s": transmitindo}
 
 
 def _v(valor, casas=1):
@@ -103,10 +110,11 @@ def texto(bloco):
         parte = ""
         if a["transmitindo_s"]:
             parte = f", {_v(100.0 * a['segurado_s'] / a['transmitindo_s'], 2)} % dos {tempo.duracao_texto(a['transmitindo_s'])} transmitindo"
+        quadros = f"; {a['descartados']} quadros inteiros descartados na retenção" if a["descartados"] else ""
         sem = f"; {a['sem_retomada']} sem retomada (a conexão refez, o fluxo parou ou a projeção acabou)" if a["sem_retomada"] else ""
         saida.append(f"painel mudo: {a['pausas']} {'retenção' if a['pausas'] == 1 else 'retenções'} do vídeo ({a['pausas_com_wifi']} com o Wi-Fi unido), "
                      f"{a['retomadas']} {'retomada' if a['retomadas'] == 1 else 'retomadas'} sem refazer a conexão; vídeo segurado {tempo.duracao_texto(a['segurado_s'])} no total, "
-                     f"o maior {tempo.duracao_texto(a['maior_s'])}{parte}{sem}")
+                     f"o maior {tempo.duracao_texto(a['maior_s'])}{parte}{quadros}{sem}")
     if a["rampas"] or a["reinicios"]:
         rampa = f"{len(a['rampas'])} {'rampa' if len(a['rampas']) == 1 else 'rampas'} de quadros-chave pequenos (partindo de {', '.join(str(p) + ' %' for p in sorted(set(a['rampas'])))} da taxa)" if a["rampas"] else "nenhuma rampa de quadros-chave"
         por = ", ".join(f"{m} ×{n}" for m, n in sorted(a["reinicios"].items(), key=lambda kv: (-kv[1], kv[0])))
