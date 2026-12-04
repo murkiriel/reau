@@ -285,7 +285,7 @@
     <string name="credits_dash">Painel Tripper</string>
     <string name="credits_libraries">Bibliotecas e fontes</string>
     <string name="permissions_ask_all_note">Pede de uma vez as que o Android pergunta; a bateria tem o botão na própria linha. Se o Android não mostrar o pedido (você recusou antes), use \"Abrir as permissões do REau no Android\".</string>
-    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. Com o tema pelo sol, o REau lê, ao abrir, a última posição que o Android já tem, sem ligar o GPS, para saber o nascer e o pôr do sol onde você está; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, mesmo atrás de outro app, sem ler a posição; o Android pode mostrar o ícone.</string>
+    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. O REau lê, ao abrir, a última posição que o Android tem e, com o clima ligado, pede uma atual antes de cada atualização (a cada 10 minutos durante a projeção), para o tema pelo sol e o clima; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, sem ler a posição; o Android pode mostrar o ícone.</string>
     <string name="log_keep_days">Apaga sozinho o registro e as gravações mais velhos que o prazo escolhido (vale na hora ao escolher e, de novo, ao abrir o app e a cada arquivo novo). Passando de %1$d MB, os registros mais antigos saem primeiro, qualquer que seja o prazo; as gravações têm o teto delas, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d dia</item>
@@ -484,7 +484,7 @@
     <string name="section_info_ring">Anel de informações no painel</string>
     <string name="info_ring_title">Anel de informações</string>
     <string name="info_ring_sub">Todos os cartões ligados por padrão (chuva, vento, trovoada, UV, ar, sol, temperaturas, estado do celular), no título do painel; você desmarca os que não quer</string>
-    <string name="info_ring_info">Desenha um anel à direita da imagem do painel, onde o painel não desenha nada, com uma coisa de cada vez que importa na estrada: o clima (chuva, vento, trovoada, UV, ar, sol, temperaturas) e a bateria, o sinal e o GPS do celular. O botão para baixo do painel no modo mapa o mostra e o esconde; contorno tracejado quer dizer previsão velha. Consulta o Open-Meteo a cada 15 minutos, no lugar arredondado de \"Usar a localização\"; desligado, nada é consultado nem guardado, a não ser que \"Clima no painel\" esteja ligado.</string>
+    <string name="info_ring_info">Desenha um anel à direita da imagem do painel, onde o painel não desenha nada, com uma coisa de cada vez que importa na estrada: o clima (chuva, vento, trovoada, UV, ar, sol, temperaturas) e a bateria, o sinal e o GPS do celular. O botão para baixo do painel no modo mapa o mostra e o esconde; contorno tracejado quer dizer previsão velha. Consulta o Open-Meteo a cada 10 minutos, no lugar arredondado de \"Usar a localização\"; desligado, nada é consultado nem guardado, a não ser que \"Clima no painel\" esteja ligado.</string>
     <string name="info_ring_needs_location">Precisa de \"Usar a localização\" ligado (Ajustes \u2192 Tema) e de internet no celular.</string>
     <string name="info_ring_place_title">No lugar do anel de manobras</string>
     <string name="info_ring_place_sub">À esquerda, onde o painel desenha as manobras. Os dois se revezam</string>
@@ -803,7 +803,7 @@
     <string name="tile_weather_failed">Sem resposta</string>
     <string name="weather_title">Clima no painel</string>
     <string name="weather_sub">Temperatura e ícone do tempo, pela internet</string>
-    <string name="weather_info">Ligado, o REau consulta o serviço Open-Meteo quando você abre o REau e a cada 15 minutos, e manda ao painel a temperatura de agora e um ícone (sol, nublado, chuva, tempestade ou neve); desligado, o painel não recebe nada e o clima guardado é apagado. Precisa de \"Usar a localização\" ligado e de internet; sem internet, vale o último clima por até 3 horas. A temperatura da barra de cima do painel continua sendo a do termômetro da própria moto; a que você vê aqui é a do serviço de clima.</string>
+    <string name="weather_info">Ligado, o REau consulta o serviço Open-Meteo quando você abre o REau e a cada 10 minutos, e manda ao painel a temperatura de agora e um ícone (sol, nublado, chuva, tempestade ou neve); desligado, o painel não recebe nada e o clima guardado é apagado. Precisa de \"Usar a localização\" ligado e de internet; sem internet, vale o último clima por até 3 horas. A temperatura da barra de cima do painel continua sendo a do termômetro da própria moto; a que você vê aqui é a do serviço de clima.</string>
     <string name="weather_state_title">Situação</string>
     <string name="weather_state_no_place">Falta a posição: libere a permissão de localização, deixe \"Usar a localização\" ligada (Ajustes, Tema) e abra o REau uma vez</string>
     <string name="weather_state_no_network">Sem internet no celular agora; vale o último clima por até 3 horas</string>

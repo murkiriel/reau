@@ -102,8 +102,17 @@ class WeatherKeeperTest {
         assertEquals(WeatherKeeper.USABLE_MS + 1, fetched.ageMs(wallAfterSetBack, monoLater))
         assertNull("too old to tell the dash", WeatherKeeper.forDash(fetched, wallAfterSetBack, monoLater))
         assertEquals("a fresh one still goes", DashCommands.Weather(24, 3), WeatherKeeper.forDash(fetched, wallAfterSetBack, 61_000L))
-        assertTrue("and is not asked for again at 15 minutes less a second",
+        assertTrue("and is not asked for again at 10 minutes less a second",
             fetched.ageMs(wallAfterSetBack, 1_000L + WeatherKeeper.REFRESH_MS - 1_000) < WeatherKeeper.REFRESH_MS)
+    }
+
+    /** Request of 04/12/2026: the forecast is fetched every ten minutes (it was fifteen), each fetch after a current place. */
+    @Test
+    fun `the forecast is fetched every ten minutes`() {
+        assertEquals(10 * 60_000L, WeatherKeeper.REFRESH_MS)
+        assertEquals("opening is still not spam", 60_000L, WeatherKeeper.OPEN_GAP_MS)
+        assertTrue("the backoff's ceiling is above the pace, so a failing service is asked less often than a working one",
+            WeatherBackoff.STEPS_MS.last() > WeatherKeeper.REFRESH_MS)
     }
 
     @Test

@@ -1,0 +1,53 @@
+package com.reau.app.weather
+
+import com.reau.app.service.DayNight
+import com.reau.app.service.PlaceNow
+
+/**
+ * The step of [WeatherKeeper.refreshIfStale] that comes before the request: the place kept goes through the [WeatherGate]; if a request is about to
+ * go out (or there is no place at all) a current place is asked of Android ([PlaceNow]) once in [PlaceAskPacing.GAP_MS] at most, and if one came the
+ * gate is asked again with it. The place kept stays when none comes (in time, or with the phone's location off, or where Android gives none).
+ * Only a line to [resolve]'s `log` says whether it was refreshed or the last one kept, never the place. Touched only inside the keeper's lock.
+ */
+internal class WeatherPlaceStep(private val pacing: PlaceAskPacing = PlaceAskPacing()) {
+    /** The place to go on with and the gate's verdict for it. */
+    data class Resolved(val place: DayNight.Place?, val verdict: WeatherGate.Verdict)
+
+    /**
+     * [saved] gives the place kept now (through the permission check); [ask] asks Android for a current one and keeps it; [stillWanted] says whether
+     * the weather is still on once the answer is in (the rider may have switched it off meanwhile): when not, the result is null and nothing goes on.
+     */
+    @Suppress("LongParameterList") // the keeper's state and the three questions to Android and the settings, handed in so a test can walk each
+    suspend fun resolve(
+        gate: WeatherGate,
+        kept: WeatherKeeper.Snapshot?,
+        keptPlace: DayNight.Place?,
+        nowMs: Long,
+        monoNowMs: Long,
+        saved: () -> DayNight.Place?,
+        ask: suspend () -> PlaceNow.Outcome,
+        stillWanted: () -> Boolean,
+        log: (String) -> Unit,
+    ): Resolved? {
+        var place = saved()
+        var verdict = gate.verdict(place, kept, keptPlace, nowMs, monoNowMs)
+        if (verdict.asksForPlace && pacing.mayAsk(monoNowMs)) {
+            pacing.asked(monoNowMs)
+            val outcome = ask()
+            when (outcome) {
+                PlaceNow.Outcome.REFRESHED -> log("location refreshed before the fetch")
+                PlaceNow.Outcome.KEPT_LAST -> log("location not refreshed: kept the last one")
+                PlaceNow.Outcome.NOT_ALLOWED -> Unit
+            }
+            if (!stillWanted()) return null
+            if (outcome == PlaceNow.Outcome.REFRESHED) {
+                place = saved()
+                verdict = gate.verdict(place, kept, keptPlace, nowMs, monoNowMs)
+            }
+        }
+        return Resolved(place, verdict)
+    }
+
+    /** The weather was switched off: the next ask is not held back. */
+    fun reset() = pacing.reset()
+}

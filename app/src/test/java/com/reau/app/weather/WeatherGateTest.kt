@@ -60,4 +60,18 @@ class WeatherGateTest {
         val backoff = WeatherBackoff().also { it.failed(10_000_000L) }
         assertEquals(Gate.FRESH_ENOUGH, gate(kept = snapshot(9_999_000L), keptPlace = place, respectBackoff = true, backoff = backoff))
     }
+
+    @Test
+    fun `a current place is asked only when a request is about to go out or there is no place at all`() {
+        assertEquals(true, Gate.GO.asksForPlace)
+        assertEquals(true, Gate.NO_PLACE.asksForPlace)
+        assertEquals("nothing is fetched, so nothing is worth asking", false, Gate.FRESH_ENOUGH.asksForPlace)
+        assertEquals("the wait after a failure is a wait", false, Gate.BACKING_OFF.asksForPlace)
+    }
+
+    @Test
+    fun `the weather of ten minutes ago is stale at ten minutes and fresh a second before`() {
+        assertEquals(Gate.FRESH_ENOUGH, gate(kept = snapshot(10_000_000L - 600_000L + 1), keptPlace = place))
+        assertEquals(Gate.GO, gate(kept = snapshot(10_000_000L - 600_000L), keptPlace = place))
+    }
 }
