@@ -37,6 +37,13 @@ PAINEL_VISTO = re.compile(r"the dash: '[^']*' -?\d+ dBm \d+ MHz seen (\d+) s ago
 PAINEL_AUSENTE = ("the dash not among them", "→ not found")
 # `(newest result N s old)` in the same line: the scan can be N s older than the line that tells of it (Android throttles the apps' scans), so the proof of «the dash was off» is from N s earlier.
 RESULTADO_VELHO = re.compile(r"newest result (\d+) s old")
+# The dash in the list but not taking the phone (04/12/2026, 08:57:03 of the ride of 07:29): the dash went silent with its Wi-Fi joined, the phone left it and then saw it again in the scan
+# at -48 to -60 dBm, and every join ended in DISCONNECTED (`[blackbox] wifi join ended in DISCONNECTED after 6892 ms: ASSOCIATING, ASSOCIATED +3047 ms, DISCONNECTED +3845 ms`: none got to COMPLETED,
+# the 4-way never passed). 30 of them in 4 min 35 s; the old text called that «o painel não voltou (moto desligada?)». A bike that is off is not in the scan: it is not what this is.
+JUNCAO_RECUSADA = re.compile(r"wifi join ended in DISCONNECTED after \d+ ms")
+JUNCAO_COMPLETA = re.compile(r"wifi join ended in COMPLETED after \d+ ms")
+PAINEL_NA_LISTA = ("the dash showed up in the scan", "scan look: the dash is in the list", "seenInScan=true")
+RECUSAS_MIN = 3  # joins that ended without COMPLETED, with the dash in the scan, to say «recusou as associações»
 
 
 # The signs that the USB changed around the end of an Android Auto session (it closes its sessions on every USB change, `UsbSessionEnd` of the app). The reader takes the ones the app
@@ -123,6 +130,10 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
         item["transmitia"] = numeracao.transmitiu(bloco)
         item["so_fim_da_sessao"] = bool(fechos) and len(fechos) == len(g) and not outra_queda_depois
         item["so_android_auto"] = item["so_fim_da_sessao"] and not android_auto_voltou
+        # The dash that stays in the scan and refuses every join: only in the last interruption (the image never came back) and only with no join that completed after the drop.
+        item["recusas"] = sum(1 for x in depois if JUNCAO_RECUSADA.search(x.texto))
+        item["recusada"] = (voltou is None and item["recusas"] >= RECUSAS_MIN and not any(JUNCAO_COMPLETA.search(x.texto) for x in depois)
+                            and any(p in x.texto for x in depois for p in PAINEL_NA_LISTA))
         item["usb"] = next((u for x in fechos for u in [troca_de_usb(bloco, x)] if u is not None), None)
         if idade is not None:
             n, linha_idade = idade
@@ -173,6 +184,9 @@ def texto_da_interrupcao(i):
         if i["unido"] is not None:
             return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel voltou ao Wi-Fi às {i['unido'].hora[:8]} mas a imagem não voltou "
                     f"(a última interrupção, que o resumo não conta{fora}{preso})")
+        if i["recusada"]:
+            return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): painel travado (recusou as associações): ele estava na varredura e "
+                    f"{i['recusas']} associações terminaram sem chegar a COMPLETED, não é a moto desligada (a última interrupção, que o resumo não conta{fora}{preso})")
         return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel não voltou (moto desligada?) "
                 f"(a última interrupção, que o resumo não conta{fora}{preso})")
     longa = i["bruto"] >= CONTADOR_VOLTA_S

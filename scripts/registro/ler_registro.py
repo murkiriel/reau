@@ -163,6 +163,13 @@ que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas: a `settings in
 `send-on-change on`) e diz que não há o que comparar, em vez de «build anterior»; (3) a queda do Wi-Fi do celular seguida de ao menos 2 varreduras sem o painel (`the dash not among them`, sem nenhuma que
 o visse antes) e do painel que não voltou (com a projeção desligada no registro e sem o sistema ter visto outra causa para a queda), ou voltou recém-ligado (idade menor que o tempo desde a perda, ou queda de mais de 256 s), é o painel desligado: fim de viagem ou «painel desligou e religou», fora
 das quedas e dos PROBLEMAS (`_sumiu_das_varreduras`). O painel visto nas varreduras depois da perda continua queda.
+
+Desde 04/12/2026 (a tarde de testes de aparelho no celular do dono): (1) a última interrupção da imagem de um painel que ficou na varredura e recusou as associações (ao menos 3 `wifi join
+ended in DISCONNECTED`, nenhuma COMPLETED, e uma linha do painel na lista: `quedas.py`, `recusada`) diz «painel travado (recusou as associações)», e não «moto desligada?», no texto dela e no «sem
+contar a última» do resumo; (2) as paradas `[FORCE STOP] … due to finished inst` / `start instr` (o `am instrument` parando o app ao terminar ou começar uma rodada de testes) saem dos PROBLEMAS e
+do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `from pid N` (um `am force-stop` de quem opera, que corta a rodada) continua problema; (3) o «buraco de X s sem quadro (resumo)»
+vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
+nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era.
 """
 import re
 import sys
@@ -215,6 +222,11 @@ SAIDA_DO_PROCESSO_LINHAS = 60  # how far after the `process start` the app tells
 SAIDA_PELO_SISTEMA = {2, 3, 9, 10, 11, 12, 13, 14}
 SAIDA_IMPORTANCIA_MAX = 125  # PROJECTING_IMPORTANCE
 SAIDA_PELO_PILOTO = ("remove task", "swipeupclean")  # BY_THE_RIDER: o piloto tirou o app dos recentes
+# A parada que o próprio `am instrument` faz ao terminar (`finished inst`) ou ao começar (`start instr`) uma rodada de testes de aparelho: o app é forçado a parar para o processo do teste
+# nascer limpo. Em 04/12/2026 foram 47 numa tarde de testes no celular do dono, uma por arquivo, e escondiam o que importava nos PROBLEMAS. Não é defeito nem do app nem do piloto: é
+# ferramenta de desenvolvimento. (`from pid N`, um `am force-stop` de quem opera, fica como era: corta uma rodada no meio.)
+SAIDA_DE_TESTE = ("finished inst", "start instr")
+PARADA_DE_TESTE = "(parada de teste)"
 SAIDA_IMPORTANCIA = re.compile(r", was (.*?) \((\d+)\)")
 SAIDA_DESCRICAO = re.compile(r', "(.*)"(?:, trace in \S+)?$')
 IMPORTANCIA_DO_APP = {100: "em primeiro plano", 125: "serviço em primeiro plano"}
@@ -994,6 +1006,10 @@ def _sistema_fechou(linhas, caminhos=()):
         if chave in vistas:
             continue
         vistas.add(chave)
+        if any(p in descricao.lower() for p in SAIDA_DE_TESTE):
+            saida.append(f"{quando}: {PARADA_DE_TESTE} o `am instrument` parou o app ({MOTIVO_DA_SAIDA.get(motivo, f'motivo {motivo}')} ({motivo}), \"{descricao}\"); "
+                         f"o app só soube ao recomeçar, às {x.hora[:8]} ({x.arquivo})")
+            continue
         if entradas_do_app is None:
             entradas_do_app = logcat_sistema.ler(caminhos, so_do_app=True) if caminhos else []
         data = mortes.SAIDA_QUANDO.search(x.texto)
@@ -1008,6 +1024,19 @@ def _sistema_fechou(linhas, caminhos=()):
         saida.append(f"{quando}: o sistema fechou o REau — {MOTIVO_DA_SAIDA.get(motivo, f'motivo {motivo}')} ({motivo}), com o app como {nome} ({grau}); "
                      f"o app só soube ao recomeçar, às {x.hora[:8]} ({x.arquivo}); {sobre}")
     return saida + ([padrao] if (padrao := mortes.padrao(intervalos)) else [])
+
+
+def _resumo_das_paradas_de_teste(linhas_):
+    """Uma linha só: `47 paradas de teste, de 05:47:36 a 05:54:24 (finished inst ×45, start instr ×2)`; cada parada começa com a hora da saída."""
+    horas = sorted(x.split(":", 3)[0] + ":" + x.split(":", 3)[1] + ":" + x.split(":", 3)[2][:2] for x in linhas_)
+    motivos = {}
+    for x in linhas_:
+        for p in SAIDA_DE_TESTE:
+            if p in x:
+                motivos[p] = motivos.get(p, 0) + 1
+    por = ", ".join(f"{p} ×{n}" for p, n in sorted(motivos.items(), key=lambda kv: (-kv[1], kv[0])))
+    plural = "parada de teste" if len(linhas_) == 1 else "paradas de teste"
+    return [f"{len(linhas_)} {plural}, de {horas[0]} a {horas[-1]} ({por})"]
 
 
 def _do_desligamento(x, bloco):
@@ -2399,11 +2428,77 @@ def _buracos(bloco):
     for x in bloco:
         m = re.search(r"gap max=([\d.]+)s", x.texto)
         if x.texto.startswith("resumo ") and m and float(m.group(1)) > 1.0:
-            saida.append(f"{x.hora}: buraco de {float(m.group(1)):.1f} s sem quadro (resumo)")
+            saida.append(f"{x.hora}: buraco de {float(m.group(1)):.1f} s sem quadro (resumo){_o_que_as_janelas_dizem_do_buraco(bloco, x, float(m.group(1)))}")
         escuro = DARK.search(x.texto) if x.texto.startswith("resumo ") else None
         if escuro:
             saida += _sem_imagem_do_resumo(escuro, x, bloco)
     return saida
+
+
+JANELA_DE_VIDEO = re.compile(r"^video fps target=\d+ sent=[\d.]+ \((\d+)frames/([\d.]+)s\).*? repeated=(\d+)")
+TIQUE_DO_VIDEO = re.compile(r"^pace: a tick every (\d+) ms")
+GAP_TOLERANCIA_S = 0.6  # a olhada do laço de vídeo é de 250 ms (`VideoLoop.POLL_MS`) e o quadro pode cair antes ou depois dela: uma janela dentro disto do buraco o confirma
+
+
+def _quadros_esperados(ritmos, inicio, fim):
+    """Os quadros que o ritmo dos `pace: a tick every N ms` dá entre `inicio` e `fim` (segundos do dia), ou None quando algum trecho não tem ritmo (antes da primeira linha da sessão).
+    `ritmos`: [(quando, fps)] em ordem, com `(quando, None)` na partida do laço. Devolve também o ritmo mais lento que valeu no trecho."""
+    total, lento, t = 0.0, None, inicio
+    ativo = None
+    for quando, fps in ritmos:
+        if tempo.assinado(quando, inicio) <= 0:
+            ativo = fps
+            continue
+        if tempo.assinado(quando, fim) >= 0:
+            break
+        if ativo is None:
+            return None
+        total += ativo * tempo.dif(quando, t)
+        lento = ativo if lento is None else min(lento, ativo)
+        t, ativo = quando, fps
+    if ativo is None:
+        return None
+    total += ativo * tempo.dif(fim, t)
+    return total, (ativo if lento is None else min(lento, ativo))
+
+
+def _o_que_as_janelas_dizem_do_buraco(bloco, resumo, gap_s):
+    """O `gap max` do resumo (`RideSummary`) é o maior intervalo entre duas olhadas do laço de vídeo (a cada 250 ms) que acharam quadros novos, em STREAMING; não é o intervalo entre dois
+    quadros, e uma olhada atrasada o levanta sem quadro nenhum faltar. As janelas `video fps … (Nframes/Ws) … repeated=R` dizem se faltou quadro de verdade, mas só as SEM repetição
+    provam: com `repeated=0` cada tique desenhou um quadro novo, então a janela tem tantos quadros quanto o ritmo (`pace: a tick every N ms`, que muda no meio da janela a cada troca de perfil e
+    que o `target=` da linha não acompanha) dá, e um buraco de G s tira G×ritmo deles; com repetição o laço pode dar menos (a repetição vai à metade do ritmo) e a janela não prova nada. Devolve o
+    complemento da linha: vazio sem janela alguma (registro antigo), a janela que o confirma, ou o que as janelas dizem quando nenhuma o confirma (04/12/2026: 1,7 s no resumo de 91 min,
+    nenhuma das janelas sem repetição tem mais de 0,3 s a menos)."""
+    ritmos, janelas = [], []
+    for x in bloco[:bloco.index(resumo)]:
+        if x.texto.startswith("video loop start"):
+            ritmos.append((x.segundos, None))
+            continue
+        tique = TIQUE_DO_VIDEO.match(x.texto)
+        if tique:
+            ritmos.append((x.segundos, 1000.0 / int(tique.group(1))))
+            continue
+        m = JANELA_DE_VIDEO.match(x.texto)
+        if not m or int(m.group(3)) != 0:
+            if m:
+                janelas.append(None)  # a window with repeated frames: counts as seen, proves nothing
+            continue
+        quadros, largura = int(m.group(1)), float(m.group(2))
+        esperado = _quadros_esperados(ritmos, x.segundos - largura, x.segundos)
+        if esperado is None:
+            continue
+        total, lento = esperado
+        janelas.append((x, quadros, round(total), max(0.0, (total - quadros) / lento) if lento else 0.0))
+    vistas = len(janelas)
+    provam = [j for j in janelas if j is not None]
+    if not vistas:
+        return ""
+    pior = max(provam, key=lambda j: j[3], default=None)
+    if pior is not None and pior[3] >= gap_s - GAP_TOLERANCIA_S:
+        return f"; a janela de 5 s das {pior[0].hora[:8]} (sem repetição de quadro) confirma: {pior[1]} quadros contra {pior[2]} do ritmo dela ({pior[3]:.1f} s a menos)"
+    quanto = f", a pior com {pior[1]} quadros contra {pior[2]} esperados ({pior[3]:.1f} s a menos, às {pior[0].hora[:8]})" if pior is not None else ""
+    return (f"; as janelas de 5 s não o confirmam: {len(provam)} das {vistas} provam (as sem repetição de quadro){quanto}. O resumo mede entre duas olhadas de 250 ms do laço de vídeo "
+            "que acharam quadros, então uma olhada atrasada (o laço preso um instante) também o levanta sem quadro nenhum faltar; o índice do vídeo (`video/*.csv`) tira a dúvida")
 
 
 def _interrupcoes_da_imagem(bloco):
@@ -2471,7 +2566,10 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     maior_texto = escuro.group(3) if final is None and explicado is None else tempo.duracao_resumo(maior)
     plural = "interrupção" if n == 1 else "interrupções"
     # The last one (the bike switched off, the image never back) is not counted, and the line says so with its size (item 17a: it was left out without a word).
-    sem_contar = f"; sem contar a última, de {tempo.duracao_texto(duracao)}, com a moto desligada" if final is not None else ""
+    # The last one is "with the bike off" unless the dash was in the scan refusing every join (a dash hung, 04/12/2026 08:57): then it says so (`quedas.py`, `recusada`).
+    travado = final is not None and any(i["final"] and i["recusada"] for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)))
+    sem_contar = (f"; sem contar a última, de {tempo.duracao_texto(duracao)}, {'do painel travado (recusou as associações)' if travado else 'com a moto desligada'}"
+                  if final is not None else "")
     # The old build's defect (the rider's exit stuck through the reconnections) stays in the figure, and the line says how much of it is that, up to the resumo.
     presos = [(p, proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)) for p in proposito.presos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
     if presos:
@@ -3259,6 +3357,9 @@ def main(argv):
     achados = explicar_pedidos_expirados(achados, caminhos, linhas, janela)
     moto = [a for a in achados if MOTO_DESLIGADA in a]
     achados = [a for a in achados if MOTO_DESLIGADA not in a]
+    # As paradas que o `am instrument` faz (rodada de testes de aparelho) não são problema: uma seção só, resumida.
+    testes = [a for a in achados if PARADA_DE_TESTE in a]
+    achados = [a for a in achados if PARADA_DE_TESTE not in a]
     # A queda do Android Auto que o REau não causou (nenhum discar nem byebye dele nos 60 s antes) é informação, não defeito: vai para os avisos.
     do_android_auto = [a for a in achados if logcat_sistema.NAO_E_DO_REAU in a]
     achados = [a for a in achados if logcat_sistema.NAO_E_DO_REAU not in a]
@@ -3269,6 +3370,10 @@ def main(argv):
         print("\nMOTO DESLIGADA (o painel sumiu junto com a moto: não é defeito do app, não conta no código de saída):")
         for m in moto:
             print(f"  - {m}")
+    if testes:
+        print("\nPARADAS DE TESTE (o `am instrument` forçou a parada do app ao terminar ou ao começar uma rodada de testes: não é defeito, não conta no código de saída):")
+        for t in _resumo_das_paradas_de_teste(testes):
+            print(f"  - {t}")
     teste = varredura.texto_do_teste(varredura.teste_1a(linhas))
     if teste:
         print("\nTESTE DO ITEM 1a (busca de redes com o app atrás):")
