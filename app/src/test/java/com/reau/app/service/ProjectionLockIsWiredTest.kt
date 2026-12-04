@@ -37,7 +37,8 @@ class ProjectionLockIsWiredTest {
         val held = refusal.between("ProjectionLock.Outcome.OTHER_HOLDS ->", "ProjectionLock.Outcome.UNAVAILABLE ->")
         assertTrue("the rider reads why: $held", "getString(R.string.problem_other_version)" in held)
         val acquired = refusal.between("ProjectionLock.Outcome.ACQUIRED ->", "ProjectionLock.Outcome.OTHER_HOLDS ->")
-        assertTrue("the start goes on: $acquired", acquired.trim() == "null")
+        assertTrue("the start goes on, with a line in the log that the lock was taken: $acquired", acquired.trim().removeSuffix("}").trim().endsWith("null") && "log(ProjectionLock.takenLine(alreadyHeld))" in acquired)
+        assertTrue("whether this app still held it is read before the acquire: $refusal", refusal.indexOf("val alreadyHeld = lock.holds()") in 0 until refusal.indexOf("lock.acquire(lockOwner)"))
         val unavailable = refusal.substringAfter("ProjectionLock.Outcome.UNAVAILABLE ->")
         assertTrue("a lock that cannot be opened does not stop the rider: $unavailable", "problem_other_version" !in unavailable && "going on without it" in unavailable)
     }
@@ -47,7 +48,7 @@ class ProjectionLockIsWiredTest {
         val release = service.between("override fun release() {", "override fun startAndroidAuto()")
         assertTrue("the sides are still holding the dash's Wi-Fi and the ports at the release: the lock stays until the destroy: $release", "ProjectionLock" !in release)
         val all = service.between("private fun releaseAll(", "private fun noteTapDuringStop")
-        assertTrue(all, "\"projection-lock\" to { ProjectionLock.shared.release(lockOwner) }" in all)
+        assertTrue(all, "\"projection-lock\" to { if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE) }" in all)
         val sides = all.indexOf("\"sides\" to {")
         val locks = all.indexOf("\"projection-lock\" to")
         assertTrue("the sides are let go first: $all", sides in 0 until locks)

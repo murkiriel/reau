@@ -69,11 +69,14 @@ class ProjectionLock(
         }
     }
 
-    /** Lets the lock go when [owner] is the one that holds it; safe when it is not held, when it is another's, and safe to say twice. */
+    /**
+     * Lets the lock go when [owner] is the one that holds it; safe when it is not held, when it is another's, and safe to say twice. True only when this call
+     * let it go (the service writes its line in the log then, and never for a release that had nothing to let go).
+     */
     @Synchronized
-    fun release(owner: Any) {
-        val lock = held ?: return
-        if (heldBy !== owner) return
+    fun release(owner: Any): Boolean {
+        val lock = held ?: return false
+        if (heldBy !== owner) return false
         held = null
         heldBy = null
         try {
@@ -81,6 +84,7 @@ class ProjectionLock(
         } catch (_: IOException) {
             // already closed
         }
+        return true
     }
 
     @Synchronized
@@ -105,6 +109,17 @@ class ProjectionLock(
         internal fun openLoopback(port: Int): Closeable = ServerSocket(port, 1, InetAddress.getByAddress(LOOPBACK))
 
         private const val DEPTH = 5
+
+        /** The ride log's line when this app takes the lock, [alreadyHeld] when it still held it from an instance that just stopped (a Ligar right after a Desligar). */
+        internal fun takenLine(alreadyHeld: Boolean): String =
+            if (alreadyHeld) {
+                "projection: the one-projection lock was already held by this app, kept for this start"
+            } else {
+                "projection: the one-projection lock was taken"
+            }
+
+        /** The ride log's line when the lock is let go, after the sides. */
+        internal const val RELEASED_LINE = "projection: the one-projection lock was let go"
 
         /**
          * Whether [e] says "address already in use", the one answer that means another app holds the port. On Android `IoBridge.bind` turns EADDRINUSE, EADDRNOTAVAIL, EPERM and

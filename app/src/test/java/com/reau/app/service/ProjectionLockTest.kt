@@ -134,6 +134,24 @@ class ProjectionLockTest {
     }
 
     @Test
+    fun `a release says whether it let the lock go, for the line in the log, and only the holder's does`() {
+        val lock = ProjectionLock { Closeable { } }
+        assertFalse("nothing held: nothing let go", lock.release(OWNER))
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, lock.acquire(OWNER))
+        assertFalse("another owner's late release lets nothing go", lock.release(Any()))
+        assertTrue(lock.holds())
+        assertTrue("the holder's release lets it go", lock.release(OWNER))
+        assertFalse("twice: nothing left to let go", lock.release(OWNER))
+    }
+
+    @Test
+    fun `the lines of the log say the lock was taken, kept from an earlier instance, and let go, with no other text`() {
+        assertEquals("projection: the one-projection lock was taken", ProjectionLock.takenLine(alreadyHeld = false))
+        assertEquals("projection: the one-projection lock was already held by this app, kept for this start", ProjectionLock.takenLine(alreadyHeld = true))
+        assertEquals("projection: the one-projection lock was let go", ProjectionLock.RELEASED_LINE)
+    }
+
+    @Test
     fun `address in use is told by the errno when Android gives one, and by the words when it does not`() {
         val inUse = 98
         val notAvailable = 99

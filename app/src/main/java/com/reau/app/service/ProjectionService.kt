@@ -625,6 +625,7 @@ class ProjectionService : Service() {
                 log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: ${com.reau.app.util.FailureText.of(e)}")
                 // An Error that ended the release half-way does not keep the other REau app out: the lock goes (it is idempotent).
                 ProjectionLock.shared.release(lockOwner)
+                Unit
             }
             BackgroundRelease.run("projection-release", failed) {
                 try {
@@ -665,7 +666,7 @@ class ProjectionService : Service() {
                 },
                 "locks" to { locks.release() },
                 // The lock that keeps the other REau app out while this one projects: after the sides (the dash's Wi-Fi and the ports are free by now), never before.
-                "projection-lock" to { ProjectionLock.shared.release(lockOwner) },
+                "projection-lock" to { if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE) },
                 "screen-keep" to { screenKeeper.stop() },
                 // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
                 // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
@@ -842,8 +843,12 @@ class ProjectionService : Service() {
          */
         private fun otherVersionRefusal(): String? {
             val lock = ProjectionLock.shared
+            val alreadyHeld = lock.holds()
             return when (lock.acquire(lockOwner)) {
-                ProjectionLock.Outcome.ACQUIRED -> null
+                ProjectionLock.Outcome.ACQUIRED -> {
+                    log(ProjectionLock.takenLine(alreadyHeld))
+                    null
+                }
                 ProjectionLock.Outcome.OTHER_HOLDS -> {
                     log("${RideDiagnostics.WARN}projection: refused, the other REau app on this phone is projecting (the lock is held)")
                     getString(R.string.problem_other_version)
