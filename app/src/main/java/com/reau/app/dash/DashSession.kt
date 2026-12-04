@@ -1218,7 +1218,6 @@ class DashSession(
     fun startStreaming() {
         if (_state.value != DashState.READY) return
         _state.value = DashState.STREAMING
-        silentDash.reset() // the dash is talking: a notice about its silence goes
         streamingStartMs = MonotonicClock.nowMs()
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
@@ -1976,6 +1975,7 @@ class DashSession(
                 // The bike's data is asked for once, in the initial burst.
                 sampleLink(n)
                 runCatching { logChannel(n) } // only a log line: it never stops the heartbeat
+                noteSteadyStream()
                 n++
                 // RX watchdog: once the dash has spoken at all (rxSilenceFails), a long silence means it
                 // dropped (out of range / off). UDP gives no error, so detect it here and fail the
@@ -2086,6 +2086,12 @@ class DashSession(
         channelLogged = true
         val nowUs = android.os.SystemClock.elapsedRealtime() * MICROS_PER_MILLI
         channelTeller.look(channelScan(), mhz, linkSsid, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("link", it) }
+    }
+
+    /** The session has been STREAMING for a while: from [SilentDash.STEADY_MS] on the dash is talking again, and the run of silent sessions ends ([SilentDash.steady]). */
+    private fun noteSteadyStream() {
+        val since = streamingStartMs
+        if (_state.value == DashState.STREAMING && since > 0L) silentDash.steady(MonotonicClock.nowMs() - since)
     }
 
     /** The session of the last silent end noted ([noteSilentEnd]), so that [fail] does not count it as another kind of end. */
