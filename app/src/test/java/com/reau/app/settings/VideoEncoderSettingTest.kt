@@ -162,7 +162,7 @@ class VideoEncoderSettingTest {
         assertTrue("in our tests they used about the same processor and made keyframes of similar size" in string("values", "video_encoder_info"))
         assertTrue("nos nossos testes os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido" in string("values-pt", "video_encoder_info"))
         assertTrue("en nuestras pruebas los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido" in string("values-es", "video_encoder_info"))
-        assertTrue("हमारे परीक्षणों में दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और कीफ़्रेम लगभग एक आकार के बनाए" in string("values-hi", "video_encoder_info"))
+        assertTrue("हमारे परीक्षणों में दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए" in string("values-hi", "video_encoder_info"))
         val facts = listOf("keeps the bitrate steady", "mantém a taxa estável", "mantiene la tasa estable", "बिटरेट को स्थिर रखता है", "makes smaller keyframes", "faz quadros-chave menores",
             "hace cuadros clave más pequeños", "should keep the bitrate steady", "tends to make smaller keyframes", "deve manter a taxa estável", "costuma fazer quadros-chave menores",
             "debe mantener la tasa estable", "suele hacer cuadros clave más pequeños", "स्थिर रखना चाहिए", "आम तौर पर छोटे कीफ़्रेम", "more processor use", "mais uso do processador", "más uso del procesador")
