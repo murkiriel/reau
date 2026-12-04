@@ -136,6 +136,58 @@ class Ler(unittest.TestCase):
         self.assertIn("painel calado", tempo[0])
         self.assertTrue(tempo[0].startswith("10:01:00.000"), tempo[0])
 
+    def test_o_vigia_e_a_perda_do_wifi_que_vem_dele_sao_uma_queda_so(self):
+        # Registro de 04/12/2026 (16:22): o último pacote do painel às 16:22:04, o vigia às 16:22:15 e, 15 s depois, a perda do Wi-Fi que o painel provocou ao derrubar o
+        # próprio Wi-Fi. A perda diz `last dash packet 26.0 s before`: o painel não falou entre o vigia e ela, então é a mesma queda (antes saía "quedas seguidas, 15 s depois").
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; rssi -65, mechanism=unknown, validated=true, restricted=false, last dash packet 26.0 s before, screen=on)"),
+            linha("10:01:30.310", "system", "bike network lost"),
+        )
+        self.assertFalse(any("quedas seguidas" in x for x in self.problemas(texto)))
+
+    def test_o_vigia_e_uma_perda_do_wifi_com_o_painel_falando_no_meio_continuam_seguidas(self):
+        # Aqui o último pacote do painel veio 3 s antes da perda (depois do vigia): foi outra queda, e as duas continuam sendo "seguidas".
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; rssi -65, mechanism=unknown, validated=true, restricted=false, last dash packet 3.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("15 s depois da anterior", seguidas[0])
+
+    def test_a_perda_do_wifi_do_vigia_une_so_uma_vez_e_a_queda_seguinte_continua_contando(self):
+        # O vigia + a perda dele são uma queda; uma terceira 20 s depois do fim dela ainda é "seguida" (contada do fim da queda unida, 10:01:30.3).
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 26.0 s before, screen=on)"),
+            linha("10:01:50.300", "wifi", "W: link lost — reconnecting in 4000ms (after 10 s on 2457 MHz; last dash packet 0.4 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("20 s depois da anterior", seguidas[0])
+
+    def test_so_o_vigia_abre_a_queda_que_a_perda_do_wifi_une(self):
+        # Uma queda que não começou pelo vigia (aqui a rede da moto perdida) não une a perda do Wi-Fi que vem 40 s depois, mesmo com o último pacote de antes dela.
+        texto = projecao(
+            linha("10:01:00.000", "system", "bike network lost"),
+            linha("10:01:40.000", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 50.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("40 s depois da anterior", seguidas[0])
+
+    def test_a_queda_do_vigia_que_ja_trouxe_a_perda_do_wifi_nao_une_a_perda_seguinte(self):
+        # O vigia e a perda do Wi-Fi dele (5 s depois, na mesma queda) já são o grupo; uma segunda perda 30 s depois, mesmo dizendo um último pacote de antes do vigia, é outra queda.
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:20.000", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 16.0 s before, screen=on)"),
+            linha("10:01:50.000", "wifi", "W: link lost — reconnecting in 4000ms (after 10 s on 2457 MHz; last dash packet 40.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("30 s depois da anterior", seguidas[0])
+
     def test_duas_quedas_separadas_continuam_sendo_seguidas(self):
         texto = projecao(
             linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"),

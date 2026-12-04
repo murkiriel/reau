@@ -2592,8 +2592,23 @@ def _todas_da_moto(bloco, interrupcoes_):
     return all(id(i["queda"]) in da_moto for i in interrupcoes_)
 
 
+def _wifi_caiu_por_causa_do_vigia(a, b):
+    """O grupo `b` é a perda do Wi-Fi que o vigia do grupo `a` anunciou: `a` abre com o `RX watchdog`, `b` abre com a perda do Wi-Fi e o último pacote do painel que ela diz
+    (`last dash packet N s before`) é de antes do vigia, ou seja, o painel não falou entre o vigia e a perda (o painel derruba o próprio Wi-Fi 10 s depois de calar: 04/12/2026, o
+    vigia às 16:22:15 e a perda às 16:22:30, 15 s depois, com o último pacote às 16:22:04). Uma perda com o painel falando depois do vigia é outra queda."""
+    if "RX watchdog" not in a[0].texto or any("link lost — reconnecting" in x.texto for x in a):
+        return False
+    ultimo = quedas.ULTIMO_PACOTE.search(b[0].texto)
+    return ultimo is not None and b[0].segundos - float(ultimo.group(1)) <= a[0].segundos
+
+
 def _quedas(bloco):
-    grupos = _grupos_de_queda(bloco)
+    grupos = []
+    for g in _grupos_de_queda(bloco):
+        if grupos and _wifi_caiu_por_causa_do_vigia(grupos[-1], g):
+            grupos[-1] = grupos[-1] + g  # o vigia e a perda do Wi-Fi que vem dele são uma queda só
+        else:
+            grupos.append(g)
     return [f"{b[0].hora}: quedas seguidas — {b[0].segundos - a[-1].segundos:.0f} s depois da anterior"
             for a, b in zip(grupos, grupos[1:]) if b[0].segundos - a[-1].segundos < QUEDAS_SEGUIDAS_S]
 

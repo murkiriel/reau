@@ -80,8 +80,13 @@ def analise(bloco):
         if valor is None:
             c = REACAO_CHAVE.search(t) if t.startswith("settings in use:") else None
             valor = ("nova" if c.group(1) == "true" else "antiga") + " (pela chave quietReaction)" if c else None
-        if valor is not None and valor not in reacoes:
-            reacoes.append(valor)
+        if valor is not None:
+            # Só muda se o valor (nova ou antiga) for outro: a chave dos ajustes e a linha do app que dizem a mesma reação são uma só, e a linha do app, que diz mais, fica.
+            if reacoes and reacoes[-1].split(" ")[0] == valor.split(" ")[0]:
+                if "(pela chave quietReaction)" in reacoes[-1] and "(pela chave quietReaction)" not in valor:
+                    reacoes[-1] = valor
+            else:
+                reacoes.append(valor)
     if aberta is not None:  # a retenção que a projeção deixou aberta: até a última linha
         sem_retomada += 1
         duracao = _segundos_de(aberta, bloco[-1])

@@ -82,6 +82,24 @@ class PainelMudo(unittest.TestCase):
         self.assertTrue(t.endswith("(mudou durante a projeção)"), t)
         self.assertIn(" → antiga (", t)
 
+    def test_a_linha_do_app_e_a_chave_dos_ajustes_da_mesma_reacao_nao_sao_uma_mudanca(self):
+        # Registro de 04/12/2026: a `settings in use:` diz quietReaction=true e a linha do app diz `new (...)`: as duas são a reação nova, e o texto não diz "mudou".
+        chave = linha("10:00:01.000", "settings", "settings in use: density=200 quietReaction=true videoEncoder=SOFTWARE")
+        a = painel_mudo.analise(bloco(chave, linha("10:00:02.000", "session", self.NOVA)))
+        texto_do_app = "nova (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)"
+        self.assertEqual([texto_do_app], a["reacoes"])  # a linha do app, que diz mais, fica no lugar da chave
+        for ordem in ((chave, linha("10:00:02.000", "session", self.NOVA)), (linha("10:00:02.000", "session", self.NOVA), chave)):
+            t = painel_mudo.texto(bloco(*ordem))[0]
+            self.assertEqual(f"reação ao painel mudo que valia: {texto_do_app}", t)
+        self.assertEqual(["nova (pela chave quietReaction)"], painel_mudo.analise(bloco(chave, chave))["reacoes"])  # só a chave, duas vezes: uma só
+        outra = "reaction to a quiet dash: new (video held from 3 s, heartbeat kept, the session redone after 12 s of silence)"
+        a = painel_mudo.analise(bloco(linha("10:00:02.000", "session", self.NOVA), linha("10:00:03.000", "session", outra)))
+        self.assertEqual([texto_do_app], a["reacoes"])  # duas linhas do app da mesma reação: fica a primeira
+
+    def test_a_chave_que_contradiz_a_linha_do_app_e_uma_mudanca(self):
+        t = painel_mudo.texto(bloco(linha("10:00:02.000", "session", self.NOVA), linha("10:00:03.000", "settings", "settings in use: density=200 quietReaction=false")))[0]
+        self.assertTrue(t.endswith("(mudou durante a projeção)"), t)
+
     def test_a_linha_de_painel_mudo_nao_e_a_reacao_e_outras_linhas_calados_tambem_nao(self):
         a = painel_mudo.analise(bloco(pausa("10:01:00.000"), retomada("10:01:04.000", 4), linha("10:02:00.000", "session", "W: the dash has been silent 4 s while its Wi-Fi is still joined (session 1 in a row; the rider is told at 3)")))
         self.assertEqual([], a["reacoes"])
