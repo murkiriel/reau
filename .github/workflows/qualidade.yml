@@ -178,11 +178,11 @@ jobs:
   mutacao:
     name: Teste de mutação (fatia ${{ matrix.fatia }} de 44)
     runs-on: ubuntu-24.04
-    # 4 458 mutações em 03/12/2026, na 0.4.1 (conte sem efeito colateral: python3 -B -I -c "import sys; sys.path.insert(0, 'scripts/dev'); import mutacoes; print(len(mutacoes.MUTATIONS))";
+    # 4 474 mutações em 03/12/2026, na 0.4.1 (conte sem efeito colateral: python3 -B -I -c "import sys; sys.path.insert(0, 'scripts/dev'); import mutacoes; print(len(mutacoes.MUTATIONS))";
     # o --lista também funciona, mas chama mutate.recover), cada uma um Gradle de testes. Com o daemon ligado e o código já compilado cada uma leva de 10 a 60 s; uma fatia de
-    # um quarenta e quatro avos (101 ou 102: 4 458 / 44 = 101,3, o teto é 102) leva de 17 a 100 min no pior caso, dentro do limite de 120, com 20 min de folga para a partida.
+    # um quarenta e quatro avos (101 ou 102: 4 474 / 44 = 101,7, o teto é 102) leva de 17 a 100 min no pior caso, dentro do limite de 120, com 20 min de folga para a partida.
     # Histórico: 24 fatias até 26/11/2026, depois 26, depois 28 (2 949 a 2 975 mutações), depois 32 (3 265), depois 34 (3 396, 28/11/2026: a folga de 14 min para a partida acabava
-    # perto de 3 604, 34 fatias de 106). Em 03/12/2026 a lista chegou a 4 458: com 34 seriam fatias de 132, e com 44 são de 102, perto das 100 de antes; a folga de 14 min para a partida
+    # perto de 3 604, 34 fatias de 106). Em 03/12/2026 a lista chegou a 4 474: com 34 seriam fatias de 132, e com 44 são de 102, perto das 100 de antes; a folga de 14 min para a partida
     # acaba perto de 4 664 mutações (44 fatias de 106).
     # Em 03/12/2026 cada mutação passou a levar 2 min 35 s no GitHub (antes uns 8 s; local, de 8 a 18 s), e o mesmo dia teve falhas ao resolver o plugin
     # org.gradle.toolchains.foojay-resolver-convention no Plugin Portal: o Gradle esperava a rede a cada partida. Por isso REAU_GRADLE_OFFLINE=1 (abaixo): a linha de base
