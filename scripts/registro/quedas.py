@@ -38,6 +38,27 @@ PAINEL_AUSENTE = ("the dash not among them", "→ not found")
 RESULTADO_VELHO = re.compile(r"newest result (\d+) s old")
 
 
+# The signs that the USB changed around the end of an Android Auto session (it closes its sessions on every USB change, `UsbSessionEnd` of the app): the charger plugged or unplugged,
+# the data link, or the app's own `the Android Auto session ended N ms after the USB changed`. Seconds before and after the line that says the session ended.
+SINAIS_DE_USB = ("charger in", "charger out", "usb connected", "usb disconnected")
+USB_MUDOU = "after the USB changed"
+USB_ANTES_S = 5.0
+USB_DEPOIS_S = 2.0
+SESSAO_AA_FECHOU = "AaReceiver: session ended"
+
+
+def troca_de_usb(bloco, linha):
+    """A linha que mostra a troca de USB perto de `linha` (o fim da sessão do Android Auto): `charger in`/`charger out`/`usb connected`/`usb disconnected` até `USB_ANTES_S` s antes
+    ou `USB_DEPOIS_S` s depois, ou a do app que diz `ended N ms after the USB changed`; None sem nenhuma. Só a hora do registro, nada de dado pessoal."""
+    for y in bloco:
+        passou = tempo.assinado(y.segundos, linha.segundos)
+        if not -USB_ANTES_S <= passou <= USB_DEPOIS_S:
+            continue
+        if y.texto.startswith(SINAIS_DE_USB) or USB_MUDOU in y.texto:
+            return y
+    return None
+
+
 def _com_o_painel(fim_s, perda_s, idade_s, depois_da_queda_s):
     """Quanto da queda o painel esteve ligado: (segundos, quanto depois da queda ele ligou ou None se já estava ligado). `idade_s` é a idade no primeiro pacote, lido
     em `depois_da_queda_s` depois da queda."""
@@ -75,6 +96,13 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
         unido = next((x for x in entre if x.etiqueta == "wifi" and x.texto.startswith(UNIDO)), None)
         item = {"queda": inicio, "voltou": voltou, "final": voltou is None, "total": tempo.dif(fim.segundos, perda), "com_painel": None, "religou": None,
                 "idade": None, "origem": "calculado", "perda": perda, "unido": unido, "minimo": False}
+        # A queda do Android Auto sem painel: a projeção que nunca transmitiu (nenhum `→ STREAMING` antes da queda, e a final nem depois) não tinha imagem para perder, e o painel
+        # não é o assunto; a sessão do Android Auto que fecha com a troca de USB é dita pelo que é (a mesma, com o painel transmitindo, não é «o painel não voltou»).
+        fechos = [x for x in g if SESSAO_AA_FECHOU in x.texto]
+        item["transmitia"] = any("→ STREAMING" in x.texto for x in bloco[:bloco.index(inicio)])
+        item["so_android_auto"] = bool(fechos) and len(fechos) == len(g)
+        item["usb"] = troca_de_usb(bloco, fechos[0]) if fechos else None
+        item["fechou_aa"] = bool(fechos)
         if idade is not None:
             n, linha_idade = idade
             item["idade"] = n
@@ -109,6 +137,13 @@ def texto_da_interrupcao(i):
     preso = f"; {proposito.SAIR_PRESO_NOME} {tempo.segundos_texto(i['preso'])}, que continuam contando como sem imagem" if i["preso"] else ""
     if i["final"]:
         fora = f"; fora da conta, de propósito: {de_proposito}, de {tempo.segundos_texto(i['bruto'])} desde a queda" if de_proposito else ""
+        usb = " por troca de USB (o Android Auto fecha a sessão a cada troca de USB)" if i["usb"] is not None else ""
+        if not i["transmitia"] and i["fechou_aa"]:
+            return (f"o Android Auto caiu às {hora}{usb} e a projeção seguiu até o fim ({tempo.segundos_texto(i['total'])}) sem transmitir ao painel: não há imagem perdida, "
+                    f"o painel não entra nesta queda (a última interrupção, que o resumo não conta{fora}{preso})")
+        if i["so_android_auto"]:
+            return (f"sem imagem desde a queda do Android Auto das {hora}{usb} até o fim da projeção ({tempo.segundos_texto(i['total'])}): a sessão do Android Auto não voltou, "
+                    f"o fim da imagem não é do painel (a última interrupção, que o resumo não conta{fora}{preso})")
         if i["unido"] is not None:
             return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel voltou ao Wi-Fi às {i['unido'].hora[:8]} mas a imagem não voltou "
                     f"(a última interrupção, que o resumo não conta{fora}{preso})")
