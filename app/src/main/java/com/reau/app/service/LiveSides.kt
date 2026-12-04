@@ -719,7 +719,7 @@ internal class LiveSides(
         }
         session.quietReaction = { tuned?.quietReactionInUse() == true }
         // The wait for a quiet dash to restart itself is part of the same reaction: off, there is none.
-        com.reau.app.dash.QuietGrace.shared.switchOn = { tuned?.quietReactionInUse() == true }
+        com.reau.app.dash.QuietGrace.shared.reactionOn = { tuned?.quietReactionInUse() == true }
         // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen
         receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }

@@ -106,9 +106,9 @@ class QuietGraceTest {
         assertEquals("the projection ended: none is left", 0L, grace.remainingMs())
         assertNull(grace.takeEnded())
         grace.begin(lastRx)
-        grace.switchOn = { false }
+        grace.reactionOn = { false }
         assertEquals("the switch off: no wait whatever was begun", 0L, grace.remainingMs())
-        grace.switchOn = { true }
+        grace.reactionOn = { true }
         assertTrue(grace.remainingMs() > 0)
     }
 
@@ -132,7 +132,7 @@ class QuietGraceTest {
             "dash quiet: staying out of its way 75 s so it can restart itself (no connection and no Wi-Fi request until 75 s after its last datagram, 64 s left)",
             QuietGrace.beginLine(64_300),
         )
-        assertEquals("dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung", QuietGrace.ignitionLine())
+        assertEquals("dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung", QuietGrace.IGNITION_LINE)
         assertEquals("dash quiet: the connection held back, 50 s left of the wait for the dash to restart itself", QuietGrace.heldLine("the connection", 49_001))
         assertEquals("dash quiet: waited 64 s out of its way, the dash is tried again", QuietGrace.endLine(64_300))
     }
@@ -169,12 +169,11 @@ class QuietGraceTest {
             scheduled += delayMs to action
             return {}
         }
-        override fun quietGraceMs(): Long = graceMs
     }
 
     @Test
     fun `the retry after the watchdog waits for the end of the wait, not the 2 s the machine asks for, and an ordinary drop keeps its 2 s`() {
-        val c = ProjectionController(Ports(), { log += it }, {}, clock = { now })
+        val c = ProjectionController(Ports(), { log += it }, {}, clock = { now }, quietGraceMs = { graceMs })
         c.submit(ProjectionEvent.Start)
         c.submit(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
         c.submit(ProjectionEvent.DashChanged(DashLink.READY))
@@ -213,7 +212,7 @@ class QuietGraceTest {
         val start = live.substringAfter("override fun startDash() {").substringBefore("when (setup.dashPort())")
         assertTrue(start, "val grace = com.reau.app.dash.QuietGrace.shared.remainingMs()\n        if (grace > 0L) {" in start && "report(ProjectionEvent.DashChanged(DashLink.DROPPED))\n            return" in start)
         assertTrue("the end of the wait is told once, at the first connection after it", "QuietGrace.shared.takeEnded()?.let { RideDiagnostics.log(\"projection\", com.reau.app.dash.QuietGrace.endLine(it)) }" in live)
-        assertTrue("QuietGrace.shared.switchOn = { tuned?.quietReactionInUse() == true }" in live)
+        assertTrue("QuietGrace.shared.reactionOn = { tuned?.quietReactionInUse() == true }" in live)
         val manager = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue("ladder.pauseMs(), QuietGrace.shared.remainingMs())" in manager)
         val held = manager.substringAfter("private fun heldForQuietDash(): Boolean {").substringBefore("\n    }\n")
@@ -222,9 +221,9 @@ class QuietGraceTest {
         val request = manager.substringAfter("private fun requestNetwork()").substringBefore("private fun heldForQuietDash")
         assertTrue(request, "if (wantConnected && !heldForQuietDash()) {" in request)
         val refile = manager.substringAfter("private fun refileForSighting(").substringBefore("return decision == DashJoin.LossRefile.REFILE")
-        assertTrue(refile, "if (QuietGrace.shared.remainingMs() > 0L) return false" in refile)
+        assertTrue(refile, "if (QuietGrace.shared.remainingMs() > 0L || !ladder.allowsRefile(sightingUs)) return false" in refile)
         val service = File(dir + "service/ProjectionService.kt").readText()
-        assertTrue("override fun quietGraceMs(): Long = com.reau.app.dash.QuietGrace.shared.remainingMs()" in service)
+        assertTrue("quietGraceMs = { com.reau.app.dash.QuietGrace.shared.remainingMs() }," in service)
         assertTrue(service.substringAfter("override fun release() {").substringBefore("deviceLook = null").contains("QuietGrace.shared.clear()"))
         val controller = File(dir + "service/ProjectionController.kt").readText()
         assertTrue("val wait = maxOf(paced, grace)" in controller)

@@ -2187,7 +2187,7 @@ class DashSession(
         if (!quietNow() || !silenceIsTheWatchdogs(wifiLostAgoMs)) return
         when (QuietGrace.shared.begin(lastRxMs)) {
             QuietGrace.Begin.WAIT -> com.reau.app.data.RideDiagnostics.warn("session", QuietGrace.beginLine(QuietGrace.shared.remainingMs()))
-            QuietGrace.Begin.IGNITION -> com.reau.app.data.RideDiagnostics.log("session", QuietGrace.ignitionLine())
+            QuietGrace.Begin.IGNITION -> com.reau.app.data.RideDiagnostics.log("session", QuietGrace.IGNITION_LINE)
             QuietGrace.Begin.OVER -> Unit
         }
     }

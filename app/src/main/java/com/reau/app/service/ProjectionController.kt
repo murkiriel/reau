@@ -12,6 +12,8 @@ import com.reau.app.util.MonotonicClock
  * A port that throws costs its own effect and a line in [log], never the rest of the step: the dash side starts
  * even if Android Auto's receiver could not. A [Ports.prepare] that throws counts as one that said no.
  */
+// Seven parameters: the ports and six optional hooks with defaults (the log, the state, the clock, the two stops, the quiet dash's wait); a holder class would only move them.
+@Suppress("LongParameterList")
 class ProjectionController(
     private val ports: Ports,
     private val log: (String) -> Unit = {},
@@ -21,6 +23,8 @@ class ProjectionController(
     private val onNoDashStop: (minutes: Int) -> Unit = {},
     /** How long a gone dash is waited for, in milliseconds, read when a retry falls due (the rider's setting); 0 is as long as it takes. */
     private val noDashStopMs: () -> Long = { ProjectionMachine.NO_DASH_STOP_MS },
+    /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace], a test build's): no connection before it is over; 0: none. */
+    private val quietGraceMs: () -> Long = { 0L },
 ) {
     /** What the effects do. The service implements them; a test records them. */
     interface Ports {
@@ -39,9 +43,6 @@ class ProjectionController(
 
         /** The last try found the dash's Wi-Fi in the scan and was refused (stuck or busy): it is there. */
         fun dashVisible(): Boolean = false
-
-        /** How long the app still stays out of a quiet dash's way ([com.reau.app.dash.QuietGrace]), a test build's: no connection until it is over. 0: none. */
-        fun quietGraceMs(): Long = 0L
     }
 
     @Volatile var state = Projection()
@@ -120,13 +121,15 @@ class ProjectionController(
                     // is back. The slow minute of the long absence (no dash in the scan) stays.
                     val paced = retryWait(effect.delayMs, ports.dashVisible())
                     // A quiet dash is given time to restart itself: no try before the wait is over, whatever pace the machine asked for.
-                    val grace = ports.quietGraceMs()
+                    val grace = quietGraceMs()
                     val wait = maxOf(paced, grace)
                     // Each try's wait in the ride log, to see the pace when the bike is gone.
-                    log(
-                        "projection: the dash is tried again in ${wait / 1_000}s" +
-                            if (grace > paced) " (it is given time to restart itself)" else if (wait != effect.delayMs) " (it is in the scan, refusing)" else "",
-                    )
+                    val why = when {
+                        grace > paced -> " (it is given time to restart itself)"
+                        wait != effect.delayMs -> " (it is in the scan, refusing)"
+                        else -> ""
+                    }
+                    log("projection: the dash is tried again in ${wait / 1_000}s$why")
                     calledOff?.invoke()
                     val mine = ++retryNumber
                     calledOff = ports.schedule(wait) { if (mine == retryNumber) submit(ProjectionEvent.DashRetryDue) }

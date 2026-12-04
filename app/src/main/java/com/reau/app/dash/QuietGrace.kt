@@ -18,7 +18,7 @@ import com.reau.app.util.MonotonicClock
  * What ends it: the phone's USB power going out between [POWER_WINDOW_MS] before the last datagram and the end of the wait ([powerLost]): the ignition was switched off, the dash is
  * not hung but off, and nothing is waited for (a switch off and on is a restart as clean as any; the paced tries of the app find the dash when it is up, which takes about as long
  * as the wait anyway). The end of a ride is another path: the Wi-Fi goes away first and the quiet watchdog is not the one that ends the session, so no wait begins. The rider's own
- * Desligar ends it ([clear]), and so does turning the switch off ([switchOn]).
+ * Desligar ends it ([clear]), and so does turning the switch off ([reactionOn]).
  *
  * The clock is a parameter (the app's monotonic ms; the tests count their own). Process-wide ([shared]) because the dash session, the projection's retries and the Wi-Fi manager all ask
  * it. Only times are kept.
@@ -34,7 +34,7 @@ internal class QuietGrace(private val clock: () -> Long) {
     private var endSaid = true
 
     /** Whether the reaction is on now (the rider's switch, through the build): off, there is no wait whatever was begun. Set by the live sides. */
-    @Volatile var switchOn: () -> Boolean = { true }
+    @Volatile var reactionOn: () -> Boolean = { true }
 
     /**
      * The session was ended by the quiet watchdog, the dash having last spoken at [lastRxMs] (the clock's ms): the wait begins, unless the USB power went out around that last datagram
@@ -43,21 +43,26 @@ internal class QuietGrace(private val clock: () -> Long) {
     @Synchronized
     fun begin(lastRxMs: Long): Begin {
         clearTimes()
-        if (powerWentOutSince(lastRxMs)) return Begin.IGNITION
-        val until = lastRxMs + GRACE_MS
         val now = clock()
-        if (until <= now) return Begin.OVER
-        this.lastRxMs = lastRxMs
-        beganMs = now
-        untilMs = until
-        endSaid = false
-        return Begin.WAIT
+        val until = lastRxMs + GRACE_MS
+        val decided = when {
+            powerWentOutSince(lastRxMs) -> Begin.IGNITION
+            until <= now -> Begin.OVER
+            else -> Begin.WAIT
+        }
+        if (decided == Begin.WAIT) {
+            this.lastRxMs = lastRxMs
+            beganMs = now
+            untilMs = until
+            endSaid = false
+        }
+        return decided
     }
 
     /** How long the app still has to stay out of the dash's way; 0 when there is no wait, it is over, the USB power went out, or the switch is off. */
     @Synchronized
     fun remainingMs(): Long {
-        if (untilMs == 0L || !switchOn() || powerWentOutSince(lastRxMs)) return 0L
+        if (untilMs == 0L || !reactionOn() || powerWentOutSince(lastRxMs)) return 0L
         return (untilMs - clock()).coerceAtLeast(0L)
     }
 
@@ -107,14 +112,15 @@ internal class QuietGrace(private val clock: () -> Long) {
 
         /** The ride log's line when the wait begins: [remainingMs] left of the [GRACE_MS] since the dash's last datagram. */
         fun beginLine(remainingMs: Long): String =
-            "dash quiet: staying out of its way ${GRACE_MS / 1_000} s so it can restart itself (no connection and no Wi-Fi request until ${GRACE_MS / 1_000} s after its last datagram, " +
-                "${remainingMs / 1_000} s left)"
+            "dash quiet: staying out of its way ${GRACE_MS / 1_000} s so it can restart itself " +
+                "(no connection and no Wi-Fi request until ${GRACE_MS / 1_000} s after its last datagram, ${remainingMs / 1_000} s left)"
 
         /** The ride log's line when the wait does not begin because the USB power went out around the dash's last datagram. */
-        fun ignitionLine(): String = "dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung"
+        const val IGNITION_LINE = "dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung"
 
         /** The ride log's line for a try that was held back: [what] is held, [remainingMs] left. */
-        fun heldLine(what: String, remainingMs: Long): String = "dash quiet: $what held back, ${(remainingMs + 999) / 1_000} s left of the wait for the dash to restart itself"
+        fun heldLine(what: String, remainingMs: Long): String =
+            "dash quiet: $what held back, ${(remainingMs + 999) / 1_000} s left of the wait for the dash to restart itself"
 
         /** The ride log's line when the wait is over after [waitedMs] since it began. */
         fun endLine(waitedMs: Long): String = "dash quiet: waited ${waitedMs / 1_000} s out of its way, the dash is tried again"

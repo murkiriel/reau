@@ -92,14 +92,14 @@ class RefusalLadderTest {
 
     @Test
     fun `the manager counts the refusals with the dash in sight, grows the pause and keeps the sighting from cutting it`() {
-        assertTrue("private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs())" in manager)
+        assertTrue("private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())" in manager)
         val failed = manager.substringAfter("private fun noteFailedTry()").substringBefore("private fun judgeStuck(")
         assertTrue(failed, "noteRefusal(look.sighting)" in failed)
         assertTrue(failed, "if (sighting != DashStuck.Sighting.GOOD) return" in failed)
         assertTrue(failed, "ladder.refused(scan.newestSightingUs(pendingSsid, pendingPrefix))" in failed)
         assertTrue(failed, "RefusalLadder.line(ladder.count(), ladder.pauseMs())" in failed)
         val refile = manager.substringAfter("private fun refileForSighting(").substringBefore("return decision == DashJoin.LossRefile.REFILE")
-        assertTrue(refile, "if (!ladder.allowsRefile(sightingUs)) return false" in refile)
+        assertTrue(refile, "if (QuietGrace.shared.remainingMs() > 0L || !ladder.allowsRefile(sightingUs)) return false" in refile)
         assertTrue(refile, "if (ladder.active()) {\n                    ladder.reset()\n                    JoinTries.shared.clear()\n                }" in refile)
         assertTrue("the dash that was away starts the joins over too", "StuckDashWatch(onAway = { JoinTries.shared.clear() })" in manager)
         val clear = manager.substringAfter("private fun clearStuck(").substringBefore("if (forgetVerdict)")

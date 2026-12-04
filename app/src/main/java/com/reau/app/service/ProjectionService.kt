@@ -452,6 +452,7 @@ class ProjectionService : Service() {
             Ports(), ::log,
             onNoDashStop = { minutes -> ProjectionNotification.showStoppedNoDash(this, minutes) },
             noDashStopMs = { SettingsStore.open(this).load().noDashStopMinutes * MS_PER_MINUTE },
+            quietGraceMs = { com.reau.app.dash.QuietGrace.shared.remainingMs() },
             onChange = { state ->
                 publish {
                     countDash(current.value.dash, state.dash)
@@ -956,8 +957,6 @@ class ProjectionService : Service() {
         override fun stopVideo() = sides?.stopVideo() ?: Unit
 
         override fun dashVisible(): Boolean = sides?.dashVisible ?: false
-
-        override fun quietGraceMs(): Long = com.reau.app.dash.QuietGrace.shared.remainingMs()
 
         override fun schedule(delayMs: Long, action: () -> Unit): () -> Unit {
             if (worker.isShutdown) return {}

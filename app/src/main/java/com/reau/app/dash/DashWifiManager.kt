@@ -955,10 +955,9 @@ class DashWifiManager(
         val pause = reconnectJob?.isActive == true
         val sinceLostMs = (nowUs - lostAtUs) / MICROS_PER_MILLI
         val sightingUs = scan.newestSightingUs(pendingSsid, pendingPrefix)
-        // A dash that went quiet is not asked for at its sightings while it is given time to restart itself (QuietGrace).
-        if (QuietGrace.shared.remainingMs() > 0L) return false
-        // A dash that refuses again and again is not asked again at each of its sightings: only one that was away from the list first (RefusalLadder).
-        if (!ladder.allowsRefile(sightingUs)) return false
+        // A dash that went quiet is not asked for at its sightings while it is given time to restart itself (QuietGrace), and one that refuses again and again is not asked
+        // again at each of its sightings: only one that was away from the list first (RefusalLadder).
+        if (QuietGrace.shared.remainingMs() > 0L || !ladder.allowsRefile(sightingUs)) return false
         // How long ago the phone left another network (SystemEvents): a join of the dash's Wi-Fi is about to begin, so the request is not let go yet.
         val leftMs = PhoneLeftNetwork.shared.sinceMs()
         val decision = DashJoin.refileAfterLossHeld(
