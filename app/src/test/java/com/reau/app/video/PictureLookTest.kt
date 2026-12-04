@@ -149,6 +149,14 @@ class PictureLookTest {
     }
 
     @Test
+    fun `the class that almost won is found by a plain loop, with nothing allocated on the compositor thread`() {
+        val source = java.io.File("src/main/java/com/reau/app/video/ScreenNet.kt").readText()
+        val body = source.substringAfter("private fun firstOf(o: FloatArray): Int {").substringBefore("private fun screenOf")
+        assertTrue(body, "while (c < OUTPUTS)" in body && "if (o[c] > o[best]) best = c" in body)
+        assertTrue("no range, iterator or boxed Float: $body", listOf("until", "maxBy", "indices", "forEach", "?.let").none { it in body })
+    }
+
+    @Test
     fun `only Spotify and the other app are apps for the net`() {
         assertEquals(listOf(ScreenNet.Screen.SPOTIFY, ScreenNet.Screen.OTHER), ScreenNet.Screen.entries.filter { it.isApps })
     }

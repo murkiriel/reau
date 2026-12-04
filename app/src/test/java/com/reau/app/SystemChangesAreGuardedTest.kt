@@ -41,6 +41,15 @@ class SystemChangesAreGuardedTest {
     }
 
     @Test
+    fun `the test that adds and removes the real Wi-Fi suggestions asks first and puts the rider's suggestion back`() {
+        val text = File(root, "com/reau/app/dash/DashWifiSuggestionsTest.kt").readText()
+        val test = text.substringAfter("fun syncAgainstTheRealWifiManagerDoesNotThrowInAnyState()")
+        assertTrue("asks first", test.indexOf("TestDevice.mayChangeTheSystem") in 0 until test.indexOf("DashWifiSuggestions.apply("))
+        val tearDown = text.substringAfter("fun tearDown()").substringBefore("@Test")
+        assertTrue("the tearDown brings the suggestion the app wants back, it does not remove it: $tearDown", "DashWifiSuggestions.sync(context)" in tearDown && "enabled = false" !in tearDown)
+    }
+
+    @Test
     fun `no test sleeps the screen or simulates the battery by calling the shell directly`() {
         val direct = Regex("""shell\("(dumpsys battery (unplug|set )|svc wifi disable|input keyevent KEYCODE_SLEEP|dumpsys deviceidle force-idle|cmd location set-location-enabled)""")
         assertEquals(emptyList<String>(), files.filter { it.name != "SystemChanges.kt" && direct.containsMatchIn(it.readText()) }.map { it.name })

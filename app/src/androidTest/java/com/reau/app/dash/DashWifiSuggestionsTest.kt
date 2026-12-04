@@ -2,15 +2,21 @@ package com.reau.app.dash
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.DeviceKind
+import com.reau.app.TestDevice
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
  * The dash's Wi-Fi suggestion is a function of (switch, name, password), so nothing is saved and restored around
  * each test; the factory prefix alone is no dash name and gets no suggestion.
+ *
+ * The one test that talks to the real WifiManager adds and removes suggestions of this app, and removing the others (the rider's own dash among them) can drop the Wi-Fi association
+ * it was joined by: it runs on an emulator, or on a phone only with `-e allowDeviceChanges true`, and the tearDown puts the suggestion the app wants (from the rider's settings) back.
  */
 @RunWith(AndroidJUnit4::class)
 class DashWifiSuggestionsTest {
@@ -18,8 +24,8 @@ class DashWifiSuggestionsTest {
 
     @After
     fun tearDown() {
-        // Leave no suggestion of the test's behind.
-        DashWifiSuggestions.apply(context, enabled = false, ssid = "", password = "")
+        // Leave no suggestion of the test's behind, and the one the app wants (the rider's dash, from the settings and the pairing) as it was: sync leaves a registered one alone.
+        DashWifiSuggestions.sync(context)
     }
 
     @Test
@@ -44,6 +50,10 @@ class DashWifiSuggestionsTest {
 
     @Test
     fun syncAgainstTheRealWifiManagerDoesNotThrowInAnyState() {
+        assumeTrue(
+            "skipped on a phone: this test adds and removes Wi-Fi suggestions of the device; it runs on an emulator, or on a phone only with `-e ${DeviceKind.ALLOW_ARGUMENT} true`",
+            TestDevice.mayChangeTheSystem,
+        )
         DashWifiSuggestions.apply(context, enabled = false, ssid = "RE_TEST1234", password = "") // off, nothing to add
         DashWifiSuggestions.apply(context, enabled = true, ssid = "", password = "") // on, name unknown yet
         DashWifiSuggestions.apply(context, enabled = true, ssid = "RE_TEST1234", password = "12345678") // adds one

@@ -7,6 +7,7 @@ import android.database.Cursor
 import android.net.Uri
 import android.os.Build
 import android.os.LocaleList
+import android.util.Log
 
 /**
  * Debug builds only (04/12/2026): when the process starts, puts back the state that an instrumented run which died left beside the app's preferences
@@ -18,7 +19,10 @@ class TestStateStarter : ContentProvider() {
     override fun onCreate(): Boolean {
         val app = context ?: return true
         val dataDir = app.dataDir
-        runCatching { TestStateKeeper.putBackPrefs(dataDir) }
+        runCatching { TestStateKeeper.putBackPrefs(dataDir) }.onSuccess { done ->
+            // The ride log is not open yet: logcat says what was done (an old copy is dropped, not put back over what the rider has set since).
+            if (done != TestStateKeeper.PutBack.NOTHING) Log.w("TestState", "copy of a test run: $done")
+        }
         runCatching {
             TestStateKeeper.putBackLocale(dataDir) { tags ->
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

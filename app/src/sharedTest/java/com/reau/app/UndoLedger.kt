@@ -75,3 +75,21 @@ class UndoLedger(private val file: File) {
         fun isAllowed(command: String): Boolean = ALLOWED.any { it.matches(command) }
     }
 }
+
+/**
+ * The undo of a switch the tests turn: always the state it was in BEFORE the test touched it, whichever way the test turned it (a switch that was on goes back on, one that was off goes
+ * back off). `SystemChanges` writes these in the [UndoLedger] before the change.
+ */
+object UndoCommands {
+    /** Battery saver as it was: `cmd power set-mode 1` when it was on, `0` when it was off. */
+    fun saver(wasOn: Boolean) = "cmd power set-mode ${if (wasOn) 1 else 0}"
+
+    /** The Wi-Fi radio as it was. */
+    fun wifi(wasOn: Boolean) = "svc wifi ${if (wasOn) "enable" else "disable"}"
+
+    /** The system's location as it was. */
+    fun location(wasOn: Boolean) = "cmd location set-location-enabled $wasOn"
+
+    /** The app's battery exemption as it was: `+` gives it back, `-` takes it away. */
+    fun exemption(packageName: String, wasExempt: Boolean) = "dumpsys deviceidle whitelist ${if (wasExempt) "+" else "-"}$packageName"
+}

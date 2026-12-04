@@ -88,3 +88,32 @@ class UndoLedgerTest {
         assertFalse(File(tmp.root, "undo.txt.tmp").exists())
     }
 }
+
+/** The undo of a switch goes back to how it was before the test, in either direction, and is a command the ledger takes. */
+class UndoCommandsTest {
+    @Test
+    fun `each switch goes back to the state it had`() {
+        assertEquals("cmd power set-mode 1", UndoCommands.saver(wasOn = true))
+        assertEquals("cmd power set-mode 0", UndoCommands.saver(wasOn = false))
+        assertEquals("svc wifi enable", UndoCommands.wifi(wasOn = true))
+        assertEquals("svc wifi disable", UndoCommands.wifi(wasOn = false))
+        assertEquals("cmd location set-location-enabled true", UndoCommands.location(wasOn = true))
+        assertEquals("cmd location set-location-enabled false", UndoCommands.location(wasOn = false))
+        assertEquals("dumpsys deviceidle whitelist +com.reau.app.dev", UndoCommands.exemption("com.reau.app.dev", wasExempt = true))
+        assertEquals("dumpsys deviceidle whitelist -com.reau.app.dev", UndoCommands.exemption("com.reau.app.dev", wasExempt = false))
+    }
+
+    @Test
+    fun `every undo is a command the ledger accepts`() {
+        for (on in listOf(true, false)) {
+            for (c in listOf(UndoCommands.saver(on), UndoCommands.wifi(on), UndoCommands.location(on), UndoCommands.exemption("com.reau.app.dev", on))) assertTrue(c, UndoLedger.isAllowed(c))
+        }
+    }
+
+    @Test
+    fun `SystemChanges writes the state before in both directions, through these commands`() {
+        val text = File("src/androidTest/java/com/reau/app/SystemChanges.kt").readText()
+        for (name in listOf("saver", "wifi", "location", "exemption")) assertTrue(name, "UndoCommands.$name(" in text)
+        assertTrue("no change written only for one direction", !Regex("""if \((on|!on) && """).containsMatchIn(text))
+    }
+}

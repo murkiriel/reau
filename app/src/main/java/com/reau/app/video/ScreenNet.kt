@@ -99,7 +99,16 @@ object ScreenNet {
         return into
     }
 
-    private fun firstOf(o: FloatArray): Int = (0 until OUTPUTS).maxByOrNull { o[it] } ?: 0
+    /** The index of the first largest of the four logits (a tie goes to the first, as in `decide`); a plain loop, because a look is taken on the compositor thread and allocates nothing. */
+    private fun firstOf(o: FloatArray): Int {
+        var best = 0
+        var c = 1
+        while (c < OUTPUTS) {
+            if (o[c] > o[best]) best = c
+            c++
+        }
+        return best
+    }
 
     private fun screenOf(k: Int): Screen = when (k) { 0 -> Screen.NAV; 1 -> Screen.MENU; 2 -> Screen.SPOTIFY; 3 -> Screen.OTHER; else -> Screen.UNSURE }
 

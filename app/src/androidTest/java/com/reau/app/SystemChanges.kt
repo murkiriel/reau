@@ -54,30 +54,30 @@ object SystemChanges {
         shell("input keyevent KEYCODE_SLEEP")
     }
 
-    /** Battery saver on or off. Turning it on is undone (off) only when it was off before the test. */
+    /** Battery saver on or off. The state before is written first, in either direction (the first write of the test wins), and the undo goes back to it. */
     fun saver(on: Boolean) {
-        if (on && !context.getSystemService(PowerManager::class.java).isPowerSaveMode) ledger().record("saver", "cmd power set-mode 0")
+        ledger().record("saver", UndoCommands.saver(context.getSystemService(PowerManager::class.java).isPowerSaveMode))
         shell("cmd power set-mode ${if (on) 1 else 0}")
     }
 
-    /** The Wi-Fi radio on or off. Turning it off is undone (on) only when it was on before the test. */
+    /** The Wi-Fi radio on or off; the state before is written first, in either direction, and the undo goes back to it. */
     @Suppress("DEPRECATION") // WifiManager.isWifiEnabled is the plain read of the radio; the test itself uses the shell for the change
     fun wifi(on: Boolean) {
-        if (!on && context.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled) ledger().record("wifi", "svc wifi enable")
+        ledger().record("wifi", UndoCommands.wifi(context.getSystemService(android.net.wifi.WifiManager::class.java).isWifiEnabled))
         shell("svc wifi ${if (on) "enable" else "disable"}")
     }
 
-    /** The system's location switched on, undone (off) only when it was off before the test. */
+    /** The system's location switched on; the state before is written first and the undo goes back to it. */
     fun locationOn() {
         val manager = context.getSystemService(android.location.LocationManager::class.java)
-        if (!manager.isLocationEnabled) ledger().record("location", "cmd location set-location-enabled false")
+        ledger().record("location", UndoCommands.location(manager.isLocationEnabled))
         shell("cmd location set-location-enabled true")
     }
 
     /** The app given or taken out of the battery exemption; undone to how it was when the first change was made. */
     fun exemption(give: Boolean) {
         val was = BatteryWatch.read(context).exempt
-        ledger().record("exemption", "dumpsys deviceidle whitelist ${if (was) "+" else "-"}${context.packageName}")
+        ledger().record("exemption", UndoCommands.exemption(context.packageName, was))
         shell("dumpsys deviceidle whitelist ${if (give) "+" else "-"}${context.packageName}")
     }
 }

@@ -24,21 +24,37 @@ object TestStateKeeper {
     private fun kept(dataDir: File) = File(dataDir, KEPT_PREFS)
     private fun keptLocale(dataDir: File) = File(dataDir, KEPT_LOCALE)
 
+    /**
+     * A copy older than this is not put back: a run lasts minutes, so a copy hours old is one that nobody ever put back (a runner of before this mechanism, a phone that sat for a
+     * week) and would be put over what the rider has set since. It is taken away instead, and [PutBack.TOO_OLD] says so.
+     */
+    const val MAX_AGE_MS = 6L * 60 * 60 * 1000
+
+    /** What [putBackPrefs] did. */
+    enum class PutBack { NOTHING, RESTORED, TOO_OLD }
+
     /** True while a copy of a run is beside the preferences: a run is in progress, or one died without putting it back. */
     fun hasLeftover(dataDir: File): Boolean = kept(dataDir).isDirectory
 
     /**
-     * Puts the copy back in place of the preferences and removes it; false when there is none. Safe to be killed in the middle: the copy is removed only after
-     * the preferences are whole again, so the next start does it again.
+     * Puts the copy back in place of the preferences and removes it. Safe to be killed in the middle: the copy is removed only after the preferences are whole again, so the
+     * next start does it again. A copy older than [MAX_AGE_MS] (by the folder's own time, which the rename keeps) is removed and NOT put back ([PutBack.TOO_OLD]).
      */
-    fun putBackPrefs(dataDir: File): Boolean {
+    fun putBackPrefs(dataDir: File, nowMs: Long = System.currentTimeMillis()): PutBack {
         val kept = kept(dataDir)
-        if (!kept.isDirectory) return false
-        val prefs = prefs(dataDir)
-        prefs.deleteRecursively()
-        kept.copyRecursively(prefs, overwrite = true)
-        kept.deleteRecursively()
-        return true
+        val verdict = when {
+            !kept.isDirectory -> PutBack.NOTHING
+            nowMs - kept.lastModified() > MAX_AGE_MS -> PutBack.TOO_OLD
+            else -> PutBack.RESTORED
+        }
+        if (verdict == PutBack.RESTORED) {
+            val prefs = prefs(dataDir)
+            prefs.deleteRecursively()
+            kept.copyRecursively(prefs, overwrite = true)
+        }
+        // Removed only after the preferences are whole again (restored), or at once when the copy is too old to be put back.
+        if (verdict != PutBack.NOTHING) kept.deleteRecursively()
+        return verdict
     }
 
     /**

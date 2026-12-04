@@ -33,7 +33,7 @@ class TestStateKeeperTest {
         assertTrue(TestStateKeeper.hasLeftover(data))
         write("settings.xml", "test plan")
         write("added_by_test.xml", "x")
-        assertTrue(TestStateKeeper.putBackPrefs(data))
+        assertEquals(TestStateKeeper.PutBack.RESTORED, TestStateKeeper.putBackPrefs(data))
         assertEquals("rider", prefs("settings.xml").readText())
         assertEquals("xiaomi", prefs("reau_debug_brand.xml").readText())
         assertFalse("what the test added goes", prefs("added_by_test.xml").exists())
@@ -46,16 +46,62 @@ class TestStateKeeperTest {
         TestStateKeeper.keepPrefs(data)
         write("settings.xml", "videoPace=ORIGINAL fpsCeiling=4") // the run changed it and died: nothing put it back
         // The next process (a run's or the rider's opening) starts: the starter puts it back first.
-        assertTrue(TestStateKeeper.putBackPrefs(data))
+        assertEquals(TestStateKeeper.PutBack.RESTORED, TestStateKeeper.putBackPrefs(data))
         assertEquals("rider", prefs("settings.xml").readText())
-        assertFalse("nothing is left to put back twice", TestStateKeeper.putBackPrefs(data))
+        assertEquals("nothing is left to put back twice", TestStateKeeper.PutBack.NOTHING, TestStateKeeper.putBackPrefs(data))
     }
 
     @Test
     fun `with no copy nothing is touched`() {
         write("settings.xml", "rider")
-        assertFalse(TestStateKeeper.putBackPrefs(data))
+        assertEquals(TestStateKeeper.PutBack.NOTHING, TestStateKeeper.putBackPrefs(data))
         assertEquals("rider", prefs("settings.xml").readText())
+    }
+
+    @Test
+    fun `a copy older than six hours is dropped and not put back over what the rider has set since`() {
+        write("settings.xml", "rider of last week")
+        TestStateKeeper.keepPrefs(data)
+        write("settings.xml", "rider today")
+        val kept = File(data, "shared_prefs.kept-by-tests")
+        val now = 10_000_000_000L
+        kept.setLastModified(now - TestStateKeeper.MAX_AGE_MS - 1)
+        assertEquals(TestStateKeeper.PutBack.TOO_OLD, TestStateKeeper.putBackPrefs(data, now))
+        assertEquals("what the rider has now stays", "rider today", prefs("settings.xml").readText())
+        assertFalse("and the old copy is gone, not left to be put back later", kept.exists())
+        assertEquals(TestStateKeeper.PutBack.NOTHING, TestStateKeeper.putBackPrefs(data, now))
+    }
+
+    @Test
+    fun `the limit is six hours`() {
+        assertEquals(21_600_000L, TestStateKeeper.MAX_AGE_MS)
+    }
+
+    @Test
+    fun `a copy of exactly six hours and a younger one are put back`() {
+        for (age in listOf(TestStateKeeper.MAX_AGE_MS, 60_000L, 0L)) {
+            write("settings.xml", "rider")
+            TestStateKeeper.keepPrefs(data)
+            write("settings.xml", "test plan")
+            val now = 10_000_000_000L
+            File(data, "shared_prefs.kept-by-tests").setLastModified(now - age)
+            assertEquals("age $age", TestStateKeeper.PutBack.RESTORED, TestStateKeeper.putBackPrefs(data, now))
+            assertEquals("age $age", "rider", prefs("settings.xml").readText())
+        }
+    }
+
+    @Test
+    fun `a copy just made is as young as now, so a run that dies in a minute is put back`() {
+        write("settings.xml", "rider")
+        TestStateKeeper.keepPrefs(data)
+        val age = System.currentTimeMillis() - File(data, "shared_prefs.kept-by-tests").lastModified()
+        assertTrue("age $age ms", age in -2_000..60_000)
+    }
+
+    @Test
+    fun `the starter says in logcat what it did with the copy`() {
+        val starter = File("src/debug/java/com/reau/app/debug/TestStateStarter.kt").readText()
+        assertTrue("PutBack.NOTHING" in starter && "Log.w(" in starter)
     }
 
     @Test
@@ -74,7 +120,7 @@ class TestStateKeeperTest {
         File(data, "shared_prefs.kept-by-tests.partial").mkdirs()
         File(data, "shared_prefs.kept-by-tests.partial/settings.xml").writeText("half")
         assertFalse(TestStateKeeper.hasLeftover(data))
-        assertFalse(TestStateKeeper.putBackPrefs(data))
+        assertEquals(TestStateKeeper.PutBack.NOTHING, TestStateKeeper.putBackPrefs(data))
         assertEquals("rider", prefs("settings.xml").readText())
         // The next copy starts over, and leaves no partial one behind.
         TestStateKeeper.keepPrefs(data)
