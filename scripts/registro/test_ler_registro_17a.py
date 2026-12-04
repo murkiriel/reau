@@ -560,12 +560,23 @@ class TempoSemImagemPorQueda(unittest.TestCase):
         self.assertIn("pelo menos 21,0 s com o painel ligado", quedas.texto_da_interrupcao(self.interrupcoes(bloco)[0]))
 
     def test_a_ultima_queda_sem_a_imagem_voltar_e_a_ultima_interrupcao_e_diz_se_o_painel_voltou_ao_wifi(self):
-        bloco = self.bloco(self.QUEDA("10:05:00.000"))
+        bloco = self.bloco(self.STREAM("10:04:00.000"), self.QUEDA("10:05:00.000"))
         i = self.interrupcoes(bloco)[0]
         self.assertTrue(i["final"])
         self.assertIn("o painel não voltou (moto desligada?)", quedas.texto_da_interrupcao(i))
-        unido = self.bloco(self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
+        unido = self.bloco(self.STREAM("10:04:00.000"), self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
         self.assertIn("o painel voltou ao Wi-Fi às 10:05:20", quedas.texto_da_interrupcao(self.interrupcoes(unido)[0]))
+
+    def test_a_projecao_que_nunca_transmitiu_nunca_diz_que_o_painel_nao_voltou(self):
+        bloco = self.bloco(self.QUEDA("10:05:00.000"))
+        texto = quedas.texto_da_interrupcao(self.interrupcoes(bloco)[0])
+        self.assertNotIn("o painel não voltou", texto)
+        self.assertNotIn("sem imagem desde", texto)
+        self.assertIn("a projeção não chegou a transmitir ao painel, então não há imagem perdida", texto)
+        unido = self.bloco(self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
+        texto = quedas.texto_da_interrupcao(self.interrupcoes(unido)[0])
+        self.assertIn("o painel voltou ao Wi-Fi às 10:05:20", texto)
+        self.assertNotIn("o painel não voltou", texto)
 
     def test_duas_quedas_antes_de_a_imagem_voltar_sao_uma_interrupcao_so(self):
         bloco = self.bloco(self.QUEDA("10:01:00.000"), self.QUEDA("10:01:30.000"), self.STREAM("10:02:00.000"))

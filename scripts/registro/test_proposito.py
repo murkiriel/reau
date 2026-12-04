@@ -219,7 +219,7 @@ class AsInterrupcoes(unittest.TestCase):
         self.assertAlmostEqual(12.0, i["com_painel"], places=1)
 
     def test_a_ultima_interrupcao_dentro_do_sair_diz_quanto_e_de_proposito(self):
-        b = bloco(SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"))
+        b = bloco(STREAM("10:00:30.000"), SAIR("10:01:00.000"), QUEDA_ATRAS("10:02:00.000", "20.0"))  # (a projeção que transmitiu: a que nunca transmitiu não diz «sem imagem»)
         i = self.interrupcoes(b)[0]
         self.assertTrue(i["final"])
         texto = quedas.texto_da_interrupcao(i)
