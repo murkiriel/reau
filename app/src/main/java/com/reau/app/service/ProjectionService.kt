@@ -624,8 +624,7 @@ class ProjectionService : Service() {
             val failed = { e: Throwable ->
                 log("${RideDiagnostics.WARN}projection: releasing in onDestroy failed: ${com.reau.app.util.FailureText.of(e)}")
                 // An Error that ended the release half-way does not keep the other REau app out: the lock goes (it is idempotent).
-                ProjectionLock.shared.release(lockOwner)
-                Unit
+                releaseProjectionLock()
             }
             BackgroundRelease.run("projection-release", failed) {
                 try {
@@ -636,7 +635,7 @@ class ProjectionService : Service() {
             }
         }.onFailure {
             ReleaseGate.shared.end(this)
-            ProjectionLock.shared.release(lockOwner)
+            releaseProjectionLock()
             log("${RideDiagnostics.ERROR}projection: the release thread could not be started: ${com.reau.app.util.FailureText.of(it)}")
         }
         inForeground = false
@@ -666,7 +665,7 @@ class ProjectionService : Service() {
                 },
                 "locks" to { locks.release() },
                 // The lock that keeps the other REau app out while this one projects: after the sides (the dash's Wi-Fi and the ports are free by now), never before.
-                "projection-lock" to { if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE) },
+                "projection-lock" to { releaseProjectionLock() },
                 "screen-keep" to { screenKeeper.stop() },
                 // Also a stop left half-way ("Desligando"): the screen never stays on it once the service is gone. What went wrong with a
                 // start that was refused (no compositor, no sides) stays to be read: the service leaves at once, and the reason would go with it.
@@ -843,10 +842,9 @@ class ProjectionService : Service() {
          */
         private fun otherVersionRefusal(): String? {
             val lock = ProjectionLock.shared
-            val alreadyHeld = lock.holds()
             return when (lock.acquire(lockOwner)) {
                 ProjectionLock.Outcome.ACQUIRED -> {
-                    log(ProjectionLock.takenLine(alreadyHeld))
+                    log(ProjectionLock.takenLine(lock.keptByLastAcquire))
                     null
                 }
                 ProjectionLock.Outcome.OTHER_HOLDS -> {
@@ -1144,4 +1142,12 @@ class ProjectionService : Service() {
     }
 
     private fun log(line: String) = RideDiagnostics.log("projection", line)
+
+    /**
+     * Lets the one-projection lock go as this instance's owner, and writes the line that it was let go only when this call did let it go (a late or a second release has nothing to say).
+     * The one place that releases it: the release step, the way out of a release that died half-way and the one of a release thread that could not be started.
+     */
+    private fun releaseProjectionLock() {
+        if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE)
+    }
 }

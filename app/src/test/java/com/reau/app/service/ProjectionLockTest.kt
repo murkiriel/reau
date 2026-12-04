@@ -145,6 +145,28 @@ class ProjectionLockTest {
     }
 
     @Test
+    fun `the acquire says whether it kept a lock this app already held, for the line in the log`() {
+        val port = freePort()
+        val a = lockOn(port)
+        val b = lockOn(port)
+        assertFalse(a.keptByLastAcquire)
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
+        assertFalse("it opened the lock: not kept", a.keptByLastAcquire)
+        val next = Any()
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(next))
+        assertTrue("a start right after a stop finds it held and keeps it", a.keptByLastAcquire)
+        assertEquals(ProjectionLock.Outcome.OTHER_HOLDS, b.acquire(OWNER))
+        assertFalse("the other app's refusal kept nothing", b.keptByLastAcquire)
+        val unavailable = ProjectionLock { throw IOException("no") }
+        assertEquals(ProjectionLock.Outcome.UNAVAILABLE, unavailable.acquire(OWNER))
+        assertFalse("a lock that could not be opened kept nothing", unavailable.keptByLastAcquire)
+        a.release(next)
+        assertEquals(ProjectionLock.Outcome.ACQUIRED, a.acquire(OWNER))
+        assertFalse("a lock opened again after a release does not carry the 'kept' of the acquire before", a.keptByLastAcquire)
+        a.release(OWNER)
+    }
+
+    @Test
     fun `the lines of the log say the lock was taken, kept from an earlier instance, and let go, with no other text`() {
         assertEquals("projection: the one-projection lock was taken", ProjectionLock.takenLine(alreadyHeld = false))
         assertEquals("projection: the one-projection lock was already held by this app, kept for this start", ProjectionLock.takenLine(alreadyHeld = true))

@@ -37,8 +37,8 @@ class ProjectionLockIsWiredTest {
         val held = refusal.between("ProjectionLock.Outcome.OTHER_HOLDS ->", "ProjectionLock.Outcome.UNAVAILABLE ->")
         assertTrue("the rider reads why: $held", "getString(R.string.problem_other_version)" in held)
         val acquired = refusal.between("ProjectionLock.Outcome.ACQUIRED ->", "ProjectionLock.Outcome.OTHER_HOLDS ->")
-        assertTrue("the start goes on, with a line in the log that the lock was taken: $acquired", acquired.trim().removeSuffix("}").trim().endsWith("null") && "log(ProjectionLock.takenLine(alreadyHeld))" in acquired)
-        assertTrue("whether this app still held it is read before the acquire: $refusal", refusal.indexOf("val alreadyHeld = lock.holds()") in 0 until refusal.indexOf("lock.acquire(lockOwner)"))
+        assertTrue("the start goes on, with a line in the log that the lock was taken: $acquired", acquired.trim().removeSuffix("}").trim().endsWith("null") && "log(ProjectionLock.takenLine(lock.keptByLastAcquire))" in acquired)
+        assertTrue("what the line says comes from the acquire itself, not from a look at holds() before it: $refusal", "holds()" !in refusal)
         val unavailable = refusal.substringAfter("ProjectionLock.Outcome.UNAVAILABLE ->")
         assertTrue("a lock that cannot be opened does not stop the rider: $unavailable", "problem_other_version" !in unavailable && "going on without it" in unavailable)
     }
@@ -48,20 +48,23 @@ class ProjectionLockIsWiredTest {
         val release = service.between("override fun release() {", "override fun startAndroidAuto()")
         assertTrue("the sides are still holding the dash's Wi-Fi and the ports at the release: the lock stays until the destroy: $release", "ProjectionLock" !in release)
         val all = service.between("private fun releaseAll(", "private fun noteTapDuringStop")
-        assertTrue(all, "\"projection-lock\" to { if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE) }" in all)
+        assertTrue(all, "\"projection-lock\" to { releaseProjectionLock() }" in all)
         val sides = all.indexOf("\"sides\" to {")
         val locks = all.indexOf("\"projection-lock\" to")
         assertTrue("the sides are let go first: $all", sides in 0 until locks)
         assertEquals("one step in the list", 1, Regex("\"projection-lock\" to").findAll(all).count())
         assertEquals("the service takes it in one place", 1, Regex("ProjectionLock\\.shared\\.acquire\\(|lock\\.acquire\\(").findAll(service).count())
         assertTrue("with its own token", "lock.acquire(lockOwner)" in service && "private val lockOwner = Any()" in service)
-        // Whatever ends the release half-way (an Error, no thread for it) lets the lock go as well, and always as the owner.
-        assertEquals("the step and the two ways the release can fail", 3, Regex("ProjectionLock\\.shared\\.release\\(lockOwner\\)").findAll(service).count())
-        assertEquals("no release without the token", 3, Regex("ProjectionLock\\.shared\\.release\\(").findAll(service).count())
+        // Whatever ends the release half-way (an Error, no thread for it) lets the lock go as well, always as the owner and always through the one function that writes the line.
+        assertEquals("the one place that releases it, as the owner", 1, Regex("ProjectionLock\\.shared\\.release\\(lockOwner\\)").findAll(service).count())
+        assertEquals("no release without the token", 1, Regex("ProjectionLock\\.shared\\.release\\(").findAll(service).count())
+        val helper = service.between("private fun releaseProjectionLock() {", "\n    }")
+        assertTrue("the line only when this call let it go: $helper", "if (ProjectionLock.shared.release(lockOwner)) log(ProjectionLock.RELEASED_LINE)" in helper)
+        assertEquals("the step and the two ways the release can fail", 3, Regex("releaseProjectionLock\\(\\)").findAll(service).count() - 1)
         val failing = service.between("val failed = { e: Throwable ->", "BackgroundRelease.run(")
-        assertTrue(failing, "ProjectionLock.shared.release(lockOwner)" in failing)
+        assertTrue(failing, "releaseProjectionLock()" in failing)
         val noThread = service.between("}.onFailure {\n            ReleaseGate.shared.end(this)", "log(")
-        assertTrue(noThread, "ProjectionLock.shared.release(lockOwner)" in noThread)
+        assertTrue(noThread, "releaseProjectionLock()" in noThread)
     }
 
     @Test

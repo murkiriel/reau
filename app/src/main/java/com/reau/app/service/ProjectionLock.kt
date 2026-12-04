@@ -52,8 +52,10 @@ class ProjectionLock(
      */
     @Synchronized
     fun acquire(owner: Any): Outcome {
+        keptByLastAcquire = false
         if (held != null) {
             heldBy = owner
+            keptByLastAcquire = true
             return Outcome.ACQUIRED
         }
         return try {
@@ -89,6 +91,13 @@ class ProjectionLock(
 
     @Synchronized
     fun holds(): Boolean = held != null
+
+    /**
+     * Whether the last [acquire] found the lock already held by this app and kept it (a start right after a stop, in the same process), instead of opening it. Set inside the same
+     * synchronized step as the acquire, so the log's line is told by what that acquire did and not by a look at [holds] before it (which another thread could make stale).
+     */
+    @Volatile var keptByLastAcquire: Boolean = false
+        private set
 
     /** Why the last [acquire] that did not take the lock failed, for the log. */
     @Volatile var lastError: Exception? = null
