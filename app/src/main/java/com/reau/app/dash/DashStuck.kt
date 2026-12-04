@@ -31,15 +31,14 @@ internal object DashStuck {
     const val MIN_VISIBLE_MS = 120_000L
 
     /**
-     * A dash missing from the scan list only counts as gone (the bike off, the dash away: the count and the clock of the first sighting start over)
-     * when it has been missing this long since the last time it was in sight at a good signal. Measured in the dash's behaviour (ride log of
-     * 04/12/2026, a hung dash with a signal of -48 to -60 dBm the whole time): the list lost it for three tries in a row (45, 59 and 73 s after the
-     * loss, 47 s between two sightings) and once more for one try (26 s between two sightings), and each of those readings used to start the
-     * 120 s over, the last of them 4 s before the verdict. 60 s is above the 47 s of the longest run of scans that missed a dash that was there,
-     * and equals [DashJoin.SIGHTING_FRESH_MS], the age at which the list itself lets go of a dash: a bike switched off for longer than that is still
-     * gone as before (the log of 29/11/2026, nine minutes out of the scan, is the same case).
+     * The one rule of "the dash was away": a dash missing from the scan list counts as gone (the bike off: the count, the clock of the first sighting and the joins that never
+     * reached the handshake start over, [StuckDashWatch.count]; and the growing pause of [RefusalLadder] goes back to the usual one) only when it has been missing this long since the last
+     * time it was in sight at a good signal. A quick off and on of the ignition keeps its Wi-Fi off the air for about 25 to 30 s, so 20 s is the shortest absence that can be one, and the dash
+     * that comes back refusing for its first half minute must not be told as a hung one. Shorter than that it is a scan that missed the dash (ride log of 04/12/2026, a hung dash at -48 to
+     * -60 dBm the whole time: the list lost it for one try 14 s after it was seen, and later 26 s between two sightings), and the count goes on. The log of 29/11/2026, nine minutes out
+     * of the scan, is far over it.
      */
-    const val GONE_AFTER_MS = 60_000L
+    const val GONE_AFTER_MS = 20_000L
 
     /**
      * Second evidence of a hung dash, next to [MIN_TRIES] and [MIN_VISIBLE_MS]: this many joins of the phone's Wi-Fi in a row that ended without
@@ -229,7 +228,10 @@ internal object StuckMemory {
  * the dash had spoken, the first sighting counts from the loss or from the last long absence, and the rider is told once for an absence. Times are
  * given (monotonic milliseconds), not read. Thread-safe: the system's callbacks and the watch call it.
  */
-internal class StuckDashWatch {
+internal class StuckDashWatch(
+    /** Told when the dash has been away ([DashStuck.GONE_AFTER_MS]): what else counts a dash in sight starts over too (the joins of [JoinTries]). */
+    private val onAway: () -> Unit = {},
+) {
     private var lostAtMs: Long? = null
     private var spoke = false
     private var tries = 0
@@ -302,6 +304,7 @@ internal class StuckDashWatch {
                     tries = 0
                     firstSeenAtMs = null
                     lastGoodAtMs = null
+                    onAway()
                 }
             }
             DashStuck.Sighting.UNKNOWN -> Unit

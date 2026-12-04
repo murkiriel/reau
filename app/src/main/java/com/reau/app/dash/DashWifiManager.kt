@@ -155,7 +155,7 @@ class DashWifiManager(
     // The pause after a refusal that is not asked again at once (BindRefusals), added to the pace of the requests; 0 when there is none.
     @Volatile private var holdOffMs = 0L
     // The dash that is in the scan and refuses every join (its Wi-Fi hung), told to the rider once for an absence (DashStuck).
-    private val stuck = StuckDashWatch()
+    private val stuck = StuckDashWatch(onAway = { JoinTries.shared.clear() })
 
     /** The pause between requests for a dash that is in sight and refuses again and again: it grows ([RefusalLadder]). */
     private val ladder = RefusalLadder()
@@ -951,7 +951,10 @@ class DashWifiManager(
             DashJoin.LossRefile.HELD_FIRST -> com.reau.app.data.RideDiagnostics.log("wifi", joins.probe.lossLine(sinceLostMs, requests, maskSsid(pendingSsid)))
             DashJoin.LossRefile.REFILE -> {
                 // A refiling the ladder let through (the dash was away and is back) starts the count over; the ones of a dash that refuses are what it counts.
-                if (ladder.active()) ladder.reset()
+                if (ladder.active()) {
+                    ladder.reset()
+                    JoinTries.shared.clear()
+                }
                 lastRefileMs = nowMs
                 reconnectJob?.cancel()
                 // Log only: what the scan and the phone said at the look that asks again (the dash's result age, the loss and the screen).

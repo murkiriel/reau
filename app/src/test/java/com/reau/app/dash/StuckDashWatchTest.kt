@@ -118,30 +118,30 @@ class StuckDashWatchTest {
     }
 
     @Test
-    fun `a dash that leaves the scan for a minute starts the count over, it is the bike switched off, and the clock starts at its next sighting`() {
+    fun `a dash that leaves the scan for 20 s starts the count over, it is the bike switched off, and the clock starts at its next sighting`() {
         val watch = StuckDashWatch()
         watch.lost(0L, dashSpoke = true)
         // 100 s in sight (the last good one at 100 s): not yet.
         assertTrue(tries(watch, 0L, 10_000L, 10).all { it == null })
-        assertNull("59 s 999 ms since the last good one: still a miss of the list", watch.failedTry(159_999L, DashStuck.Sighting.GONE))
-        assertNull("a minute since the last good one: the bike is off", watch.failedTry(160_000L, DashStuck.Sighting.GONE))
-        // Back in sight at 200 s: the 100 s before do not count, and 120 s from here are needed.
-        assertNull(watch.failedTry(200_000L, DashStuck.Sighting.GOOD))
-        assertTrue("two more are not three", listOf(240_000L, 280_000L).map { watch.failedTry(it, DashStuck.Sighting.GOOD) }.all { it == null })
-        assertNull("119 s since the new first sighting", watch.failedTry(319_000L, DashStuck.Sighting.GOOD))
-        val verdict = watch.failedTry(320_000L, DashStuck.Sighting.GOOD)
+        assertNull("19 s 999 ms since the last good one: still a miss of the list", watch.failedTry(119_999L, DashStuck.Sighting.GONE))
+        assertNull("20 s since the last good one: the bike is off", watch.failedTry(120_000L, DashStuck.Sighting.GONE))
+        // Back in sight at 160 s: the 100 s before do not count, and 120 s from here are needed.
+        assertNull(watch.failedTry(160_000L, DashStuck.Sighting.GOOD))
+        assertTrue("two more are not three", listOf(200_000L, 240_000L).map { watch.failedTry(it, DashStuck.Sighting.GOOD) }.all { it == null })
+        assertNull("119 s since the new first sighting", watch.failedTry(279_000L, DashStuck.Sighting.GOOD))
+        val verdict = watch.failedTry(280_000L, DashStuck.Sighting.GOOD)
         assertNotNull(verdict)
-        assertEquals("counted from 200 s, not from 10 s", 120_000L, verdict!!.visibleMs)
+        assertEquals("counted from 160 s, not from 10 s", 120_000L, verdict!!.visibleMs)
         assertEquals(5, verdict.tries)
-        assertEquals("the loss stays where it was", 320_000L, verdict.absentMs)
+        assertEquals("the loss stays where it was", 280_000L, verdict.absentMs)
     }
 
     @Test
-    fun `a dash missing from the list for less than a minute is a scan that missed it, the count and the clock go on`() {
+    fun `a dash missing from the list for less than 20 s is a scan that missed it, the count and the clock go on`() {
         val watch = StuckDashWatch()
         watch.lost(0L, dashSpoke = true)
         tries(watch, 0L, 10_000L, 3)
-        assertNull(watch.failedTry(89_999L, DashStuck.Sighting.GONE))
+        assertNull(watch.failedTry(49_999L, DashStuck.Sighting.GONE))
         val verdict = watch.failedTry(130_000L, DashStuck.Sighting.GOOD)
         assertNotNull("120 s since the first sighting at 10 s, the miss in between did not start it over", verdict)
         assertEquals(120_000L, verdict!!.visibleMs)
@@ -150,17 +150,33 @@ class StuckDashWatchTest {
         val over = StuckDashWatch()
         over.lost(0L, dashSpoke = true)
         tries(over, 0L, 10_000L, 3)
-        assertNull(over.failedTry(90_000L, DashStuck.Sighting.GONE))
+        assertNull(over.failedTry(50_000L, DashStuck.Sighting.GONE))
         assertNull(over.failedTry(130_000L, DashStuck.Sighting.GOOD))
+    }
+
+    @Test
+    fun `the dash that was away is told to whoever counts the joins, and a miss of the list is not`() {
+        var away = 0
+        val watch = StuckDashWatch(onAway = { away++ })
+        watch.lost(0L, dashSpoke = true)
+        assertNull(watch.failedTry(10_000L, DashStuck.Sighting.GONE))
+        assertEquals("never in sight: nothing was counted, nothing to start over", 0, away)
+        watch.failedTry(20_000L, DashStuck.Sighting.GOOD)
+        watch.failedTry(39_999L, DashStuck.Sighting.GONE)
+        assertEquals("19 s 999 ms: a miss", 0, away)
+        watch.failedTry(40_000L, DashStuck.Sighting.GONE)
+        assertEquals("20 s: the dash was away", 1, away)
+        watch.failedTry(55_000L, DashStuck.Sighting.GONE)
+        assertEquals("said once for each absence", 1, away)
     }
 
     @Test
     fun `a try that finds the dash missing from the list never gives the verdict, even inside the grace`() {
         val watch = StuckDashWatch()
         watch.lost(0L, dashSpoke = true)
-        listOf(10_000L, 20_000L, 80_000L).forEach { assertNull(watch.failedTry(it, DashStuck.Sighting.GOOD)) }
-        assertNull("129 s since the first sighting and three tries, but the dash is not in this list", watch.failedTry(139_000L, DashStuck.Sighting.GONE))
-        assertNotNull("the next try with the dash in sight tells", watch.failedTry(140_000L, DashStuck.Sighting.GOOD))
+        listOf(10_000L, 20_000L, 115_000L).forEach { assertNull(watch.failedTry(it, DashStuck.Sighting.GOOD)) }
+        assertNull("124 s since the first sighting and three tries, but the dash is not in this list", watch.failedTry(134_000L, DashStuck.Sighting.GONE))
+        assertNotNull("the next try with the dash in sight tells", watch.failedTry(135_000L, DashStuck.Sighting.GOOD))
     }
 
     @Test
@@ -251,7 +267,8 @@ class StuckDashWatchTest {
         assertEquals(120_000L, DashStuck.MIN_VISIBLE_MS)
         assertEquals(-75, DashStuck.GOOD_SIGNAL_DBM)
         assertEquals(15_000L, DashStuck.FRESH_SIGHTING_MS)
-        assertEquals("above the 47 s the list missed a dash that was there (ride of 04/12)", 60_000L, DashStuck.GONE_AFTER_MS)
+        assertEquals("the one rule of a dash that was away: the shortest absence of an ignition cycle", 20_000L, DashStuck.GONE_AFTER_MS)
+        assertEquals("and the ladder's is that one", DashStuck.GONE_AFTER_MS, RefusalLadder.AWAY_MS)
         assertEquals(6, DashStuck.MIN_UNFINISHED_JOINS)
         assertEquals(120_000L, DashStuck.JOINS_WINDOW_MS)
         assertEquals(60_000L, DashStuck.JOINS_MIN_VISIBLE_MS)
@@ -305,13 +322,13 @@ class StuckDashWatchTest {
         watch.lost(0L, dashSpoke = true)
         assertNull(byJoins(watch, 10_000L, 2))
         assertNull(byJoins(watch, 40_000L, 2))
-        assertNull("a miss of the list: no verdict on it", byJoins(watch, 75_000L, 8, DashStuck.Sighting.GONE))
+        assertNull("a miss of the list: no verdict on it", byJoins(watch, 55_000L, 8, DashStuck.Sighting.GONE))
         assertNotNull("the next try in sight, 70 s after the first sighting", byJoins(watch, 80_000L, 8))
         val long = StuckDashWatch()
         long.lost(0L, dashSpoke = true)
         assertNull(byJoins(long, 10_000L, 2))
-        assertNull(byJoins(long, 70_000L, 8, DashStuck.Sighting.GONE))
-        assertNull("the bike was off for a minute: the sighting is new, and a minute from here is needed", byJoins(long, 100_000L, 8))
+        assertNull(byJoins(long, 30_000L, 8, DashStuck.Sighting.GONE))
+        assertNull("the bike was off for 20 s: the sighting is new, and a minute from here is needed", byJoins(long, 100_000L, 8))
         assertNotNull(byJoins(long, 160_000L, 8))
     }
 

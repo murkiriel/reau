@@ -54,6 +54,16 @@ class JoinTriesTest {
     }
 
     @Test
+    fun `the dash that was away starts the count over, and the join that follows is the first`() {
+        at(1_000, "ASSOCIATING", "DISCONNECTED", "ASSOCIATING", "DISCONNECTED")
+        assertEquals(2, tries.unfinished(10_000))
+        tries.clear()
+        assertEquals(0, tries.unfinished(10_000))
+        at(2_000, "ASSOCIATING")
+        assertEquals(1, tries.unfinished(10_000))
+    }
+
+    @Test
     fun `a state the broadcast does not name changes nothing and a repeated join after it counts`() {
         at(1_000, "ASSOCIATING")
         tries.state(null)

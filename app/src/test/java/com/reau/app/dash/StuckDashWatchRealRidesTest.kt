@@ -29,7 +29,7 @@ class StuckDashWatchRealRidesTest {
     private fun run(events: List<Event>, lostMs: Long, withJoins: Boolean = true): Result? {
         var clock = 0L
         val counter = JoinTries { clock }
-        val watch = StuckDashWatch()
+        val watch = StuckDashWatch(onAway = counter::clear)
         watch.lost(lostMs, dashSpoke = true)
         for (e in events.sortedBy { it.atMs }) {
             clock = e.atMs
@@ -72,28 +72,28 @@ class StuckDashWatchRealRidesTest {
     private val lost1204 = t1204(57, 17.07)
 
     @Test
-    fun `the log of 04 12 gives the verdict by the time at 08 59 55, the lists that missed the dash no longer start it over`() {
+    fun `the log of 04 12 gives the verdict by the time at 09 00 40, a list that missed the dash for 14 s does not start it over`() {
         val result = run(tries1204 + joins1204, lost1204, withJoins = false)
         assertNotNull("the notice that never came", result)
-        assertEquals(t1204(59, 55.766), result!!.atMs)
-        assertEquals("from the first sighting at 08:57:48", 127_313L, result.verdict.visibleMs)
-        assertEquals("and 158 s since the Wi-Fi was lost", 158_696L, result.verdict.absentMs)
-        assertEquals(6, result.verdict.tries)
+        assertEquals(t1204(60, 40.604), result!!.atMs)
+        assertEquals("from the first sighting after the 28 s the lists had no dash, at 08:58:35", 124_719L, result.verdict.visibleMs)
+        assertEquals("and 203 s since the Wi-Fi was lost", 203_533L, result.verdict.absentMs)
+        assertEquals(7, result.verdict.tries)
         assertEquals("by the time", 0, result.verdict.joins)
     }
 
     @Test
-    fun `the log of 04 12 gives the verdict by the joins a minute after the dash came back, 93 s after the loss`() {
+    fun `the log of 04 12 gives the verdict by the joins a minute after the dash came back, 146 s after the loss`() {
         val result = run(tries1204 + joins1204, lost1204)
         assertNotNull(result)
-        assertEquals("the first try after a minute in sight, with six joins in the last two minutes", t1204(58, 49.946), result!!.atMs)
-        assertEquals(6, result.verdict.joins)
-        assertEquals(61_493L, result.verdict.visibleMs)
-        assertEquals(92_876L, result.verdict.absentMs)
+        assertEquals("the first try after a minute in sight, with the joins since the dash was away", t1204(59, 43.078), result!!.atMs)
+        assertEquals(14, result.verdict.joins)
+        assertEquals(67_194L, result.verdict.visibleMs)
+        assertEquals(146_008L, result.verdict.absentMs)
     }
 
     @Test
-    fun `a bike off for a minute or more is still a new sighting, in the same tries`() {
+    fun `a bike off for 20 s or more is still a new sighting, in the same tries`() {
         // The dash missing from every list from 08:58:00 to 08:59:56 (the 22nd request's, which says nothing, stays): the bike was off, nothing to tell.
         val off = tries1204.map { if (it.atMs in t1204(58, 0.0)..t1204(59, 56.0) && it.sighting != unknown) Event(it.atMs, gone) else it }
         assertNull(run(off + joins1204.filter { it.atMs < t1204(58, 0.0) }, lost1204))

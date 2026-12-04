@@ -28,6 +28,12 @@ internal class JoinTries(private val clock: () -> Long) {
         last = state
     }
 
+    /** The dash was away (a switched-off one that comes back): the joins counted so far were a dash that is no longer there, and the count starts over. */
+    @Synchronized
+    fun clear() {
+        starts.clear()
+    }
+
     /** How many joins began in the last [withinMs] ms and, with none of them (or of any join since) reaching the handshake, have not worked. */
     @Synchronized
     fun unfinished(withinMs: Long): Int {

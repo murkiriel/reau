@@ -131,8 +131,8 @@ internal class RefusalLadder {
         /** The longest pause of the ladder: 30 s, the same as the controller's longest wait for a dash that is not there ([ReconnectPace.BACKOFF_PAUSE_MS] comes after 3 minutes away). */
         const val CAP_MS = 30_000L
 
-        /** A hole of this much in the sightings of the dash is a dash that was away (a switched-off one takes about this long to stop and start): a scan that missed it is shorter. */
-        const val AWAY_MS = 20_000L
+        /** A hole of this much in the sightings of the dash is a dash that was away: the same rule as [StuckDashWatch]'s ([DashStuck.GONE_AFTER_MS]). */
+        const val AWAY_MS = DashStuck.GONE_AFTER_MS
 
         private const val MICROS_PER_MILLI = 1_000L
 
