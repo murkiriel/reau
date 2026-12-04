@@ -144,7 +144,10 @@ class ProjectionLock(
 
         private val LOOPBACK = byteArrayOf(127, 0, 0, 1)
 
-        /** The line the holder answers with. */
+        /**
+         * The line the holder answers with. It must never change between versions: a new version that asked for another token would see the old one's lock as a stranger's (it answers with the
+         * old token), would not refuse to start, and the two apps would project together, which is what the lock is for. A change of the protocol needs another way (a second line, a new port).
+         */
         internal const val TOKEN = "REAU1"
 
         /** The wait of the probe for the connection: a holder on this phone accepts at once. */
@@ -167,13 +170,19 @@ class ProjectionLock(
             var bound = false
             try {
                 server.reuseAddress = true
-                server.bind(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), 1)
+                server.bind(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), ACCEPT_BACKLOG)
                 bound = true
             } finally {
                 if (!bound) runCatching { server.close() }
             }
             return TokenServer(server)
         }
+
+        /**
+         * The queue of connections the holder has not accepted yet. One was too short: a flood of connections (a stranger's, or the probes of a restarting service) filled it, the probe's
+         * connect then waited for room and the probe ran out of its time, which would say "no token" of a legitimate holder. Sixteen is far over what the probes ever queue.
+         */
+        internal const val ACCEPT_BACKLOG = 16
 
         /** The most the probe reads: the token's line is six bytes, and anything longer is not it. */
         private const val PROBE_MAX_BYTES = 8
@@ -182,10 +191,10 @@ class ProjectionLock(
         private val ANSWER = "$TOKEN\n".toByteArray(Charsets.US_ASCII)
 
         /**
-         * Whether what holds [port] on the loopback answers exactly the [TOKEN] and a newline, all within [PROBE_DEADLINE_MS] from the start of the connect (the connect itself waits at most
-         * [PROBE_TIMEOUT_MS]): the time is one for the whole probe, not one for each read, so a stranger that drips a byte every few hundred milliseconds does not stretch it. At most
-         * [PROBE_MAX_BYTES] are read: a stranger that floods the connection is stopped there, and one that sends anything but those six bytes is not the other REau. The answer may come in
-         * pieces. Any error is "no".
+         * Whether what holds [port] on the loopback answers with the [TOKEN] and a newline as its first line, all within [PROBE_DEADLINE_MS] from the start of the connect (the connect itself
+         * waits at most [PROBE_TIMEOUT_MS]): the time is one for the whole probe, not one for each read, so a stranger that drips a byte every few hundred milliseconds does not stretch it. The
+         * reading stops at the newline (it does not wait for the holder to close the connection, which a slow but legitimate holder may take its time to do) or at [PROBE_MAX_BYTES]: a stranger
+         * that floods the connection is stopped there, and one whose first line is anything but those six bytes is not the other REau. The answer may come in pieces. Any error is "no".
          */
         internal fun probeLoopback(port: Int): Boolean = try {
             Socket().use { socket ->
@@ -202,8 +211,10 @@ class ProjectionLock(
         private const val NS_PER_MS = 1_000_000L
 
         /**
-         * What the holder sent, up to [PROBE_MAX_BYTES] bytes or the end of the connection, whichever comes first, in as many reads as it takes and before [endNs] (the time of
-         * [System.nanoTime]): each read waits only what is left of it ([setTimeout] gives that to the socket), and none is left to wait: a [java.net.SocketTimeoutException].
+         * The first line the holder sent, newline included, or what came before [PROBE_MAX_BYTES] bytes or the end of the connection when there was no newline, in as many reads as it takes and
+         * before [endNs] (the time of [System.nanoTime]): each read waits only what is left of it ([setTimeout] gives that to the socket), and none is left to wait: a
+         * [java.net.SocketTimeoutException]. It stops at the first newline without waiting for more: a TCP stream has no message boundaries, so whether bytes after the newline arrive in the
+         * same read or later is only timing, and the answer must not depend on it; what follows the first line is not part of it and is never looked at.
          */
         internal fun readAnswer(input: InputStream, setTimeout: (Int) -> Unit, endNs: Long): ByteArray {
             val answer = ByteArray(PROBE_MAX_BYTES)
@@ -215,6 +226,8 @@ class ProjectionLock(
                 val n = input.read(answer, got, PROBE_MAX_BYTES - got)
                 if (n < 0) break
                 got += n
+                val end = answer.indexOf('\n'.code.toByte())
+                if (end in 0 until got) return answer.copyOfRange(0, end + 1)
             }
             return answer.copyOfRange(0, got)
         }

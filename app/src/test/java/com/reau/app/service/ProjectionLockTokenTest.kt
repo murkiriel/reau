@@ -91,7 +91,7 @@ class ProjectionLockTokenTest {
 
     @Test
     fun `a stranger that answers with garbage is not the other REau`() {
-        for (garbage in listOf("HTTP/1.1 400 Bad Request\r\n\r\n", "REAU2\n", "reau1\n", "REAU1X\n", "\n", "SSH-2.0-OpenSSH\r\n", "REAU1\r\n", "REAU1\nREAU1\n", "REAU1\nX", "REAU1", "")) {
+        for (garbage in listOf("HTTP/1.1 400 Bad Request\r\n\r\n", "REAU2\n", "reau1\n", "REAU1X\n", "\n", "SSH-2.0-OpenSSH\r\n", "REAU1\r\n", "REAU1", "REAU1X", "XREAU1\n", " REAU1\n", "")) {
             val port = freePort()
             stranger(port, loopback, garbage)
             val lock = realLock(port)
@@ -113,10 +113,67 @@ class ProjectionLockTokenTest {
     @Test
     fun `a stranger that floods the connection is stopped at a few bytes and is not the other REau`() {
         val port = freePort()
-        stranger(port, loopback, "REAU1\n".repeat(20_000))
+        stranger(port, loopback, "REAU1".repeat(20_000))
         val began = System.nanoTime()
         assertFalse(ProjectionLock.probeLoopback(port))
         assertTrue("it read a few bytes and went, it did not drain the flood", (System.nanoTime() - began) / 1_000_000 < 1_500)
+    }
+
+    @Test
+    fun `the first line decides, the token and a newline are the other REau whatever follows the newline, which is never looked at`() {
+        // a TCP stream has no message boundaries: whether bytes after the newline come in the same read or later is timing, so the answer does not depend on them
+        for (answer in listOf("REAU1\nREAU1\n", "REAU1\nX", "REAU1\nXXXXXXXXXXXXXXXX")) {
+            val port = freePort()
+            stranger(port, loopback, answer)
+            assertTrue(answer, ProjectionLock.probeLoopback(port))
+        }
+    }
+
+    @Test
+    fun `the reading stops at the first newline and does not read again, so the end of the connection is not waited for`() {
+        var reads = 0
+        val input = object : java.io.InputStream() {
+            override fun read(): Int = throw AssertionError("read one byte")
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                reads++
+                if (reads > 1) throw AssertionError("a second read, after the newline")
+                val bytes = "REAU1\nXY".toByteArray()
+                bytes.copyInto(b, off, 0, minOf(len, bytes.size))
+                return minOf(len, bytes.size)
+            }
+        }
+        val answer = ProjectionLock.readAnswer(input, { }, System.nanoTime() + 600_000_000L)
+        assertEquals("REAU1\n", String(answer))
+        assertEquals(1, reads)
+    }
+
+    @Test
+    fun `a holder that writes the token and keeps the connection open for two seconds is recognised at once, not after it closes`() {
+        val port = freePort()
+        fragmentedHolder(port, listOf("REAU1\n"), 2_000)
+        val began = System.nanoTime()
+        assertTrue(ProjectionLock.probeLoopback(port))
+        val ms = (System.nanoTime() - began) / 1_000_000
+        assertTrue("recognised long before the probe's ${ProjectionLock.PROBE_DEADLINE_MS} ms and the holder's 2 s: $ms ms", ms < 400)
+    }
+
+    @Test
+    fun `a holder that writes the token one piece at a time and then keeps the connection open is recognised at the newline`() {
+        val port = freePort()
+        fragmentedHolder(port, listOf("REA", "U1", "\n", "ignored"), 150)
+        val began = System.nanoTime()
+        assertTrue(ProjectionLock.probeLoopback(port))
+        val ms = (System.nanoTime() - began) / 1_000_000
+        assertTrue("it did not wait for what came after the newline: $ms ms", ms < 500)
+    }
+
+    @Test
+    fun `the holder's queue of connections is sixteen, not one`() {
+        assertEquals(16, ProjectionLock.ACCEPT_BACKLOG)
+        val port = freePort()
+        var backlog = -1
+        (ProjectionLock.openLoopback(port) { WatchedServer({ }, onBacklog = { backlog = it }) }).also { toClose += it }
+        assertEquals("the bind asks for the queue the lock says", ProjectionLock.ACCEPT_BACKLOG, backlog)
     }
 
     @Test
@@ -334,13 +391,18 @@ class ProjectionLockTokenTest {
     }
 
     /** A server that, once made, has its SO_REUSEADDR off and says what it was at the moment of the bind. */
-    private class WatchedServer(private val onBind: (Boolean) -> Unit, private val failBind: Boolean = false) : ServerSocket() {
+    private class WatchedServer(
+        private val onBind: (Boolean) -> Unit,
+        private val failBind: Boolean = false,
+        private val onBacklog: (Int) -> Unit = { },
+    ) : ServerSocket() {
         init {
             reuseAddress = false
         }
 
         override fun bind(endpoint: java.net.SocketAddress?, backlog: Int) {
             onBind(reuseAddress)
+            onBacklog(backlog)
             if (failBind) throw java.net.BindException("Address already in use (Bind failed)")
             super.bind(endpoint, backlog)
         }
