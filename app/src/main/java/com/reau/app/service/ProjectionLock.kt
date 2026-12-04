@@ -4,6 +4,7 @@ import android.system.ErrnoException
 import android.system.OsConstants
 import java.io.Closeable
 import java.io.IOException
+import java.io.InputStream
 import java.net.BindException
 import java.net.InetAddress
 import java.net.InetSocketAddress
@@ -171,20 +172,24 @@ class ProjectionLock(
             Socket().use { socket ->
                 socket.soTimeout = PROBE_TIMEOUT_MS
                 socket.connect(InetSocketAddress(InetAddress.getByAddress(LOOPBACK), port), PROBE_TIMEOUT_MS)
-                val input = socket.getInputStream()
-                val answer = ByteArray(PROBE_MAX_BYTES)
-                var got = 0
-                while (got < PROBE_MAX_BYTES) {
-                    val n = input.read(answer, got, PROBE_MAX_BYTES - got)
-                    if (n < 0) break
-                    got += n
-                }
-                answer.copyOfRange(0, got).contentEquals(ANSWER)
+                readAnswer(socket.getInputStream()).contentEquals(ANSWER)
             }
         } catch (_: IOException) {
             false
         } catch (_: SecurityException) {
             false
+        }
+
+        /** What the holder sent, up to [PROBE_MAX_BYTES] bytes or the end of the connection, whichever comes first. */
+        private fun readAnswer(input: InputStream): ByteArray {
+            val answer = ByteArray(PROBE_MAX_BYTES)
+            var got = 0
+            while (got < PROBE_MAX_BYTES) {
+                val n = input.read(answer, got, PROBE_MAX_BYTES - got)
+                if (n < 0) break
+                got += n
+            }
+            return answer.copyOfRange(0, got)
         }
 
         private const val DEPTH = 5
@@ -253,20 +258,23 @@ internal class TokenServer(
      */
     private fun serve() {
         try {
-            while (!server.isClosed) {
-                try {
-                    server.accept().use { it.getOutputStream().write(ANSWER_BYTES) }
-                } catch (_: IOException) {
-                    // closed (the end) or one connection that went wrong: the next accept tells which
-                    if (!server.isClosed) Thread.sleep(RETRY_MS)
-                }
-            }
+            while (!server.isClosed) answerOne()
         } catch (_: InterruptedException) {
             // told to stop: the server is closed below
         } catch (_: RuntimeException) {
             // unexpected: the server is closed below
         } finally {
             runCatching { server.close() }
+        }
+    }
+
+    /** One connection: accepts it, writes the token and closes it. A failure of the accept or of the write waits a moment and goes on, unless the server is closed (the end). */
+    private fun answerOne() {
+        try {
+            server.accept().use { it.getOutputStream().write(ANSWER_BYTES) }
+        } catch (_: IOException) {
+            // closed (the end) or one connection that went wrong: the next accept tells which
+            if (!server.isClosed) Thread.sleep(RETRY_MS)
         }
     }
 
