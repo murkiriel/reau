@@ -7,9 +7,11 @@ package com.reau.app.dash
  * the dash's behaviour, takes the traffic it cannot answer badly; what it asks of the phone is a datagram now and then (the heartbeat and the state fields, sent every
  * 2 s: the dash drops its own Wi-Fi after 10 s with none accepted).
  *
- * So, from [PAUSE_AFTER_MS] of silence (and only when the phone itself has been sending all along, [MIN_HEARTBEATS], as the watchdog does) the video is not sent, and the
- * heartbeat and the state fields go on; when the dash speaks again the video starts again with a small keyframe ([Step.RESUME]); and the watchdog, [DashSession.RX_WATCHDOG_MS],
- * gives it the time to recompose itself before the session is redone. Pure: the times are given, not read ([DashSession] looks once a second, in its heartbeat loop).
+ * So, with the reaction on (a test build's switch, [com.reau.app.settings.REauSettings.quietReaction]), from [PAUSE_AFTER_MS] of silence (and only when the phone itself has been sending
+ * all along, [MIN_HEARTBEATS], as the watchdog does) the video is held, and the heartbeat and the state fields go on; when the dash speaks again the video starts again with a small
+ * keyframe ([Step.RESUME]); and the watchdog, [DashSession.QUIET_WATCHDOG_MS], gives it the time to recompose itself before the session is redone. The video is held by the output's gate
+ * ([com.reau.app.stream.RtpOutput.suspend]), a whole frame at a time, and opened again only by the keyframe asked for at the resume; this class only says when. Pure: the times are given,
+ * not read ([DashSession] looks once a second, in its heartbeat loop).
  */
 internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, private val minHeartbeats: Int = MIN_HEARTBEATS) {
     /** What a look asks of the session: nothing, to stop sending the video, or to send it again. */
@@ -18,7 +20,7 @@ internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, priv
     /** The [step] and the time that matters to its log line: the silence at the pause, or how long the video was held at the resume. */
     data class Look(val step: Step, val ms: Long = 0L)
 
-    /** Whether the video is held now; read by the thread that sends it. */
+    /** Whether the video is held now (the state of this machine; the hold itself is the output's gate). */
     @Volatile var paused = false
         private set
 
@@ -75,6 +77,14 @@ internal class SilenceHold(private val pauseAfterMs: Long = PAUSE_AFTER_MS, priv
         /** The ride log's line for the pause: [silentMs] of silence, and whether the phone's Wi-Fi to the dash is still joined. */
         fun pausedLine(silentMs: Long, joined: Boolean): String =
             "dash silent ${silentMs / 1_000} s${if (joined) " with the Wi-Fi joined" else ""}: video paused, heartbeat kept"
+
+        /** The ride log's line that says which reaction to a quiet dash is in force: at the start of a session and when the rider's switch changes. */
+        fun reactionLine(on: Boolean): String =
+            if (on) {
+                "reaction to a quiet dash: new (video held from ${PAUSE_AFTER_MS / 1_000} s, heartbeat kept, the session redone after ${DashSession.QUIET_WATCHDOG_MS / 1_000} s of silence)"
+            } else {
+                "reaction to a quiet dash: old (video not held, the session redone after ${DashSession.RX_WATCHDOG_MS / 1_000} s of silence)"
+            }
 
         /** The ride log's line for the resume: the dash spoke again after [heldMs] of the video held. */
         fun resumedLine(heldMs: Long): String =

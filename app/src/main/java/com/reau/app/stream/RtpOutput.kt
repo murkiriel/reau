@@ -115,10 +115,43 @@ internal class RtpOutput(
         gate.close()
     }
 
+    // Set while the dash is quiet ([suspend]): not even a keyframe the encoder makes by itself opens the gate. Whole buffers are dropped, never a part of one.
+    private var suspended = false
+
+    /** Frames dropped while [suspended], since it began; told by [resume]. */
+    private var droppedWhileSuspended = 0
+
+    /**
+     * The dash is quiet (measured in the dash's behaviour it takes badly the traffic it cannot answer): from the next buffer of the encoder nothing but parameter sets is heard,
+     * no frame passes whatever keyframe comes by itself, and the gate is closed again by [resume]. Taken under this object's lock, so the buffer being sent when it is called goes out whole and the next one is the first
+     * dropped: no part of a frame is ever left out, and no frame that refers to one the dash did not get goes out after it. [resume] ends it.
+     */
+    @Synchronized
+    fun suspend() {
+        suspended = true
+        droppedWhileSuspended = 0
+    }
+
+    /**
+     * The dash spoke again: the output is heard again but the gate stays closed until a keyframe comes (the caller asks for one, small: [com.reau.app.dash.video.KeyframeCap.startRamp]).
+     * Returns how many frames were dropped while suspended, for the ride log.
+     */
+    @Synchronized
+    fun resume(): Int {
+        suspended = false
+        gate.close()
+        return droppedWhileSuspended
+    }
+
     /** One buffer of [from]'s output (Annex-B), with the time its frame was stamped with. */
     @Synchronized
     fun onEncoded(from: Any, annexB: ByteArray, isKey: Boolean, ptsMs: Long) {
-        if (from !== encoder || !gate.admit(annexB, isKey)) return
+        if (from !== encoder) return
+        if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) {
+            droppedWhileSuspended++
+            return
+        }
+        if (!gate.admit(annexB, isKey)) return
         framePtsMs = ptsMs
         val withheldBefore = nalProcessor.withheldIdr
         val packetsBefore = packetsMade

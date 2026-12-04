@@ -235,6 +235,91 @@ class DashSessionFakeDashTest {
         assertEquals(DashState.ERROR, state)
     }
 
+    @Test
+    fun withTheReactionOnAQuietDashHoldsTheVideoButNotTheHeartbeat_AndWhenItSpeaksTheVideoGoesAgainWithNoReconnection() {
+        // The ride of 04/12/2026: the dash quiet with its Wi-Fi joined. The hold of the video is the output's (RtpOutputSuspendTest); here the session's part: it says so at once, the
+        // heartbeat (the status the dash drops its Wi-Fi without) goes on to the quiet dash, the session is not lost, and the dash speaking again is told.
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 600, quietWatchdogMs = 20_000, reaffirmMs = 300)
+        val (s, fake) = newSession(timing = timing)
+        val held = java.util.concurrent.atomic.AtomicInteger()
+        val resumed = java.util.concurrent.atomic.AtomicInteger()
+        s.quietReaction = { true }
+        s.onVideoHold = { held.incrementAndGet() }
+        s.onVideoResume = { resumed.incrementAndGet() }
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+
+        waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
+        assertEquals("the video is held once for the silence", 1, held.get())
+        val beatsAtTheHold = fake.countOf(0x06, 0x08)
+        runBlocking { delay(1_500) }
+        assertTrue("the heartbeat's status went on to the quiet dash", fake.countOf(0x06, 0x08) >= beatsAtTheHold + 2)
+        assertEquals("the quiet dash is not lost at 1.5 s of silence", DashState.STREAMING, s.state.value)
+        assertEquals(0, resumed.get())
+
+        fake.ackIdrFrame()
+        waitUntil(timeoutMs = 4_000, state = { resumed.get() }, predicate = { it >= 1 })
+        assertEquals("the dash spoke: the video goes again, told once", 1, resumed.get())
+        assertEquals(DashState.STREAMING, s.state.value)
+    }
+
+    @Test
+    fun theRiderSwitchingTheReactionOffWhileTheVideoIsHeldLetsItGoAgain() {
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 600, quietWatchdogMs = 20_000, reaffirmMs = 300)
+        val (s, fake) = newSession(timing = timing)
+        val held = java.util.concurrent.atomic.AtomicInteger()
+        val resumed = java.util.concurrent.atomic.AtomicInteger()
+        val on = java.util.concurrent.atomic.AtomicBoolean(true)
+        s.quietReaction = { on.get() }
+        s.onVideoHold = { held.incrementAndGet() }
+        s.onVideoResume = { resumed.incrementAndGet() }
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+        waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
+        assertEquals(0, resumed.get())
+
+        on.set(false)
+        waitUntil(timeoutMs = 3_000, state = { resumed.get() }, predicate = { it >= 1 })
+        assertEquals("what was held goes again, once", 1, resumed.get())
+        runBlocking { delay(800) }
+        assertEquals("and it is not held again while the switch is off", 1, held.get())
+    }
+
+    @Test
+    fun withTheReactionOffAQuietDashIsNotHeldAndIsLostAtTheOldLimit() {
+        val timing = DashSession.Timing(rxWatchdogMs = 1_000, watchdogTickMs = 250, silencePauseMs = 300)
+        val (s, fake) = newSession(timing = timing)
+        val held = java.util.concurrent.atomic.AtomicInteger()
+        s.onVideoHold = { held.incrementAndGet() }
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+
+        val state = waitUntil(timeoutMs = 5_000, state = { s.state.value }, predicate = { it == DashState.ERROR })
+        assertEquals(DashState.ERROR, state)
+        assertEquals("nothing was held: a release keeps the old reaction", 0, held.get())
+    }
+
+    @Test
+    fun onlyTheFirstVideoLoopOfAReconnectionIsToRampItsKeyframes() {
+        val (s, _) = newSession()
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        assertEquals("the first stream of the projection starts at the full bitrate", false, s.takeRestream())
+        s.disconnect()
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        assertEquals("the stream after a reconnection ramps", true, s.takeRestream())
+        assertEquals("the loops built again for a change of pace do not", false, s.takeRestream())
+    }
+
     // ── what the frame loop reads to keep the rate inside what the dash takes ──
 
     @Test

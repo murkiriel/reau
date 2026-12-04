@@ -72,7 +72,8 @@ class KeyframeCap(val enabled: Boolean = true, private val capBytes: Int = CAP_B
     @Synchronized
     fun startRamp(): Change? {
         if (!enabled) return null
-        rampGoal = max(wanted, RAMP_START)
+        // A second restart in the middle of a ramp starts it over but keeps its goal: the factor in force before the first one, not the low one it had climbed to.
+        if (!ramping) rampGoal = max(wanted, RAMP_START)
         wanted = min(wanted, RAMP_START)
         calm = 0
         ramping = wanted < rampGoal

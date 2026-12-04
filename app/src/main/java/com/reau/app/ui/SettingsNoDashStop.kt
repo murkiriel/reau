@@ -37,6 +37,20 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
+ * An experiment of the debug build only (04/12/2026), to compare on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the reaction
+ * ([REauSettings.quietReactionInUse]).
+ */
+@Composable
+internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.quiet_reaction_title, R.string.quiet_reaction_sub, R.string.quiet_reaction, s.quietReaction, "quiet_reaction", now = true,
+    ) {
+        change(s.copy(quietReaction = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

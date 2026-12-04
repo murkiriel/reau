@@ -288,7 +288,8 @@ class SilentDashTest {
         val heartbeat = sessionSource.substringAfter("private fun launchStatusHeartbeat(").substringBefore("rxSilenceFails(_state.value")
         assertTrue(heartbeat.contains("noteSteadyStream()"))
         val steady = sessionSource.substringAfter("private fun noteSteadyStream()").substringBefore("\n    }\n")
-        assertTrue(steady.contains("if (_state.value == DashState.STREAMING && since > 0L) silentDash.steady(MonotonicClock.nowMs() - since)"))
+        assertTrue("only while STREAMING, with the dash heard now and the video not held, and it never throws into the heartbeat",
+            steady.contains("if (_state.value == DashState.STREAMING && since > 0L && heard && !silenceHold.paused) runCatching { silentDash.steady(now - since) }"))
         val wifi = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue(wifi.substringAfter("fun connect(ssid: String").substringBefore("requestNetwork()").contains("SilentDash.shared.reset()"))
         assertTrue(wifi.substringAfter("private fun bikeLost()").substringBefore("scheduleReconnect()").contains("SilentDash.shared.reset()"))

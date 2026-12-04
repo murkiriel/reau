@@ -116,6 +116,13 @@ data class REauSettings(
      */
     val resumeAfterKill: Boolean = true,
     /**
+     * The reaction to a dash that goes quiet with its Wi-Fi joined (ride of 04/12/2026): the video is held from 2 s of silence (whole frames, the heartbeat and the state going on),
+     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). On by default; read at each beat of the
+     * session, so a change counts at once. An experiment of the debug build only (the owner's decision of 04/12/2026, to compare it on the rides): what a release uses is
+     * [quietReactionInUse], off whatever is stored here, so a release keeps the old reaction (the session redone after 4 s, the video going on).
+     */
+    val quietReaction: Boolean = true,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -313,6 +320,9 @@ data class REauSettings(
      */
     fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill
 
+    /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
+    fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
+
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
 
@@ -459,6 +469,8 @@ data class REauSettings(
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
             // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
+            // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
+            quietReaction = quietReactionInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

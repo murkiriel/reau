@@ -72,12 +72,38 @@ class KeyframeCapRampTest {
     }
 
     @Test
-    fun `starting the ramp twice is the same ramp`() {
+    fun `a second restart in the middle of the ramp starts it over and keeps its goal, not the low factor it had climbed to`() {
+        val c = KeyframeCap()
+        c.onKeyframe(62_500)
+        assertEquals(0.72, c.factor, 1e-9)
+        assertNotNull(c.startRamp())
+        assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals("a second restart goes back to the start", 0.4, c.startRamp()!!.factor, 1e-9)
+        assertEquals(0.6, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertEquals("the goal is still the factor before the first restart", 0.72, c.onKeyframe(7_000)!!.factor, 1e-9)
+        assertNull(c.onKeyframe(7_000))
+        assertEquals(0.72, c.factor, 1e-9)
+    }
+
+    @Test
+    fun `starting the ramp twice with no keyframe in between is the same ramp`() {
         val c = KeyframeCap()
         assertNotNull(c.startRamp())
-        c.onKeyframe(7_000)
-        assertEquals("a second restart goes back to the start", 0.4, c.startRamp()!!.factor, 1e-9)
         assertNull(c.startRamp())
+        assertEquals(1.0, listOf(7_000, 7_000, 7_000).map { c.onKeyframe(it)!!.factor }.last(), 1e-9)
+    }
+
+    @Test
+    fun `after a ramp that reached its goal a new restart takes the factor then in force as the goal`() {
+        val c = KeyframeCap()
+        c.startRamp()
+        repeat(3) { c.onKeyframe(7_000) }
+        assertEquals(1.0, c.factor, 1e-9)
+        c.onKeyframe(62_500)
+        assertEquals(0.72, c.factor, 1e-9)
+        c.startRamp()
+        repeat(2) { c.onKeyframe(7_000) }
+        assertEquals(0.72, c.factor, 1e-9)
     }
 
     @Test

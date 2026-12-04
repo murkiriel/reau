@@ -272,6 +272,7 @@ class SettingsStore(
             logKeepDays = prefs.getInt(KEY_LOG_KEEP_DAYS, defaults.logKeepDays),
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
+            quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -398,6 +399,7 @@ class SettingsStore(
             putInt(KEY_LOG_KEEP_DAYS, s.logKeepDays)
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
+            putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -577,6 +579,7 @@ class SettingsStore(
         private const val KEY_LOCK_MODE_0_3_100 = "lock_mode_on_0_3_100"
         private const val KEY_UPDATE_NOTICE = "update_notice"
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
+        private const val KEY_QUIET_REACTION = "quiet_reaction"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

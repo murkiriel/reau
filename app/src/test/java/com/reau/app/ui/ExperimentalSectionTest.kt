@@ -19,7 +19,7 @@ class ExperimentalSectionTest {
     @Test
     fun `a debug build has the rows of the section and a release has none`() {
         val s = com.reau.app.settings.REauSettings()
-        assertEquals(1, experimentalRows(s, {}, debugBuild = true).size)
+        assertEquals(2, experimentalRows(s, {}, debugBuild = true).size)
         assertEquals("a release has no experimental row", 0, experimentalRows(s, {}, debugBuild = false).size)
     }
 
@@ -47,7 +47,7 @@ class ExperimentalSectionTest {
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
-            assertEquals(folder, setOf("resume_after_kill"), red)
+            assertEquals(folder, setOf("resume_after_kill", "quiet_reaction"), red)
         }
     }
 

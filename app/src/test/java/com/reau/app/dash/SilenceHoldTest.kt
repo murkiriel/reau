@@ -95,47 +95,91 @@ class SilenceHoldTest {
     fun `the numbers of the ride`() {
         assertEquals(2_000L, SilenceHold.PAUSE_AFTER_MS)
         assertEquals(2, SilenceHold.MIN_HEARTBEATS)
-        assertEquals(10_000L, DashSession.RX_WATCHDOG_MS)
-        assertTrue("2nd drop of 04/12: a silence of 4.9 s no longer ends the session, 10 s do", !DashSession.rxSilenceFails(DashState.STREAMING, 44_600, 49_500, DashSession.RX_WATCHDOG_MS, 5))
-        assertTrue(DashSession.rxSilenceFails(DashState.STREAMING, 44_600, 54_700, DashSession.RX_WATCHDOG_MS, 10))
+        assertEquals("the old watchdog is what a release keeps", 4_000L, DashSession.RX_WATCHDOG_MS)
+        assertEquals(10_000L, DashSession.QUIET_WATCHDOG_MS)
+        val defaults = DashSession.Timing()
+        assertEquals(4_000L, defaults.rxWatchdogMs)
+        assertEquals(10_000L, defaults.quietWatchdogMs)
+        assertEquals(2_000L, defaults.silencePauseMs)
+        assertTrue("2nd drop of 04/12: with the reaction on a silence of 4.9 s no longer ends the session, 10 s do", !DashSession.rxSilenceFails(DashState.STREAMING, 44_600, 49_500, defaults.quietWatchdogMs, 5))
+        assertTrue(DashSession.rxSilenceFails(DashState.STREAMING, 44_600, 54_700, defaults.quietWatchdogMs, 10))
+        assertTrue("with it off, as it was", DashSession.rxSilenceFails(DashState.STREAMING, 44_600, 49_500, defaults.rxWatchdogMs, 5))
+    }
+
+    @Test
+    fun `the ride log says which reaction is in force`() {
+        assertEquals("reaction to a quiet dash: new (video held from 2 s, heartbeat kept, the session redone after 10 s of silence)", SilenceHold.reactionLine(true))
+        assertEquals("reaction to a quiet dash: old (video not held, the session redone after 4 s of silence)", SilenceHold.reactionLine(false))
     }
 
     // ── The wiring, read from the source ────────────────────────────────────────────────────────────────
 
     private val dir = "src/main/java/com/reau/app/"
     private val session = File(dir + "dash/DashSession.kt").readText()
+    private val loop = File(dir + "stream/VideoLoop.kt").readText()
 
     @Test
-    fun `the video is not sent while it is held, and the heartbeat is looked at before the watchdog`() {
+    fun `the session holds the video by the output's gate, not packet by packet, and looks at the silence before the watchdog`() {
         val send = session.substringAfter("fun sendRtp(packet: ByteArray) {").substringBefore("\n    }\n")
-        assertTrue(send, "if (routeHold.isHeld || silenceHold.paused) return" in send)
+        assertTrue("a packet at a time would leave half a frame", "silenceHold" !in send && "if (routeHold.isHeld) return" in send)
         val heartbeat = session.substringAfter("private fun launchStatusHeartbeat(").substringBefore("if (rtpStallFails(sock, mine)) break")
         assertTrue(heartbeat.indexOf("noteSilence(heartbeatsSinceRx)") in 0 until heartbeat.indexOf("if (rxSilenceFails("))
-        assertTrue("the heartbeat's own sends are not gated by the pause", "sendStatus(sock, status)" in heartbeat && "sendClock(sock)" in heartbeat)
+        assertTrue("the watchdog's limit is the one of the reaction in force", "MonotonicClock.nowMs(), rxLimitMs(), heartbeatsSinceRx" in heartbeat)
+        assertTrue("the heartbeat's own sends are not touched by the hold", "sendStatus(sock, status)" in heartbeat && "sendClock(sock)" in heartbeat)
         val note = session.substringAfter("private fun noteSilence(").substringBefore("\n    }\n")
-        assertTrue(note, "SilenceHold.pausedLine(look.ms, networkUp(linkNetwork))" in note && "SilenceHold.resumedLine(look.ms)" in note && "onVideoResume?.invoke()" in note)
+        assertTrue(note, note.indexOf("onVideoHold?.invoke()") in 0 until note.indexOf("SilenceHold.pausedLine("))
+        assertTrue("the failures before the hold do not count against the first send after it", Regex("""rtpStall\?\.sent\(\)""").findAll(note).count() == 2)
+        assertTrue(note, "SilenceHold.resumedLine(look.ms)" in note && "onVideoResume?.invoke()" in note)
+        assertTrue("with the reaction off nothing is held, and what was held goes again", note.substringBefore("val look").let { "if (!quietNow())" in it && "silenceHold.reset()" in it && "onVideoResume" in it })
     }
 
     @Test
-    fun `a stream that starts, or a session that fails, clears the hold, and a restream is the second stream of the session`() {
+    fun `the ride log is told which reaction is in force when the session begins and each time the switch changes`() {
+        val quiet = session.substringAfter("private fun quietNow(): Boolean {").substringBefore("\n    }\n")
+        assertTrue(quiet, "if (on != quietSaid) {" in quiet && "quietSaid = on" in quiet && "RideDiagnostics.log(\"session\", SilenceHold.reactionLine(on))" in quiet)
+        assertTrue("a failure of the reader of the switch reads as off", "runCatching { quietReaction() }.getOrDefault(false)" in quiet)
+    }
+
+    @Test
+    fun `the hold of the output is closed before the heartbeat says anything of it, and the resume opens nothing`() {
+        val hold = loop.substringAfter("fun holdVideo() {").substringBefore("\n    }\n")
+        assertEquals("output?.suspend()", hold.trim())
+        val resume = loop.substringAfter("fun resumeAfterSilence(").substringBefore("\n    }\n")
+        // The ramp first (the keyframe made next is already small), then the output is heard with its gate closed, then the keyframe is asked: the gate opens on it alone.
+        assertTrue(resume, resume.indexOf("encoder?.startRamp()") in 0 until resume.indexOf("output?.resume()"))
+        assertTrue(resume, resume.indexOf("output?.resume()") in 0 until resume.indexOf("restartStream(reason)"))
+        val output = File(dir + "stream/RtpOutput.kt").readText()
+        assertTrue("a frame at a time, under the output's lock", "@Synchronized\n    fun suspend()" in output && "@Synchronized\n    fun resume(): Int" in output)
+        assertTrue("the gate is closed again by the resume: only the keyframe asked for opens it", output.substringAfter("fun resume()").substringBefore("return droppedWhileSuspended").contains("gate.close()"))
+        assertTrue("whole buffers only, parameter sets kept", "if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) {" in output)
+    }
+
+    @Test
+    fun `a stream that starts, or a session that fails, clears the hold, and the first loop of a reconnection is the one that ramps`() {
         val streaming = session.substringAfter("fun startStreaming()").substringBefore("TimeToPicture")
-        assertTrue(streaming, "silenceHold.reset()" in streaming && "streamsStarted++" in streaming)
+        assertTrue(streaming, "silenceHold.reset()" in streaming && "restreamPending = streamsStarted > 0" in streaming && "streamsStarted++" in streaming)
         val fail = session.substringAfter("internal fun fail(msg: String").substringBefore("ImageGap.clock.lost(")
         assertTrue(fail, "silenceHold.reset()" in fail)
-        assertTrue("val isRestream: Boolean get() = streamsStarted > 1" in session)
+        assertTrue("once for each reconnection", "fun takeRestream(): Boolean = restreamPending.also { restreamPending = false }" in session)
     }
 
     @Test
-    fun `the service starts the stream again on the running encoder when the dash speaks, and a reconnection's loop is built with the ramp`() {
+    fun `the service holds and resumes the video of the running loop, and only the first loop of a reconnection is built with the ramp`() {
         val live = File(dir + "service/LiveSides.kt").readText()
-        assertTrue("session.onVideoResume = { loops.loop?.resumeAfterSilence(\"the dash spoke again\") }" in live)
-        assertTrue("val loopSettings = if (session.isRestream) videoSettings.copy(rampKeyframes = true) else videoSettings" in live)
+        assertTrue("session.onVideoHold = { loops.loop?.holdVideo() }" in live)
+        assertTrue("session.onVideoResume = { loops.loop?.resumeAfterSilence(\"the dash spoke again\")" in live)
+        assertTrue("session.quietReaction = { tuned?.quietReactionInUse() == true }" in live)
+        assertTrue("val loopSettings = if (session.takeRestream()) videoSettings.copy(rampKeyframes = true) else videoSettings" in live)
         assertTrue("VideoLoop(compositor, dash, loopSettings, thermalStatus," in live)
-        val loop = File(dir + "stream/VideoLoop.kt").readText()
-        val resume = loop.substringAfter("fun resumeAfterSilence(").substringBefore("\n    }\n")
-        assertTrue(resume, "encoder?.startRamp()" in resume && "restartStream(reason)" in resume)
         assertTrue("if (settings.rampKeyframes) rampTheKeyframes()" in loop && "keyframeCap.startRamp()?.let { log(\"stream restart" in loop)
         val ramp = File(dir + "dash/video/DashEncoder.kt").readText().substringAfter("fun startRamp() {").substringBefore("\n    }\n")
         assertTrue(ramp, "keyframeCap.startRamp() ?: return" in ramp && "val bps = applyBitrate()" in ramp && "KeyframeCap.changeLine(change, bps)" in ramp)
+    }
+
+    @Test
+    fun `the steady stream resets the silent run only while the dash talks and the video is not held, and never throws`() {
+        val steady = session.substringAfter("private fun noteSteadyStream() {").substringBefore("\n    }\n")
+        assertTrue(steady, "val heard = lastRxMs > 0L && now - lastRxMs <= STEADY_HEARD_MS" in steady)
+        assertTrue(steady, "if (_state.value == DashState.STREAMING && since > 0L && heard && !silenceHold.paused) runCatching { silentDash.steady(now - since) }" in steady)
     }
 }

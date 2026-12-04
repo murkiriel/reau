@@ -94,7 +94,7 @@ class ExperimentsGoneTest {
         assertTrue("guidance: each one goes straight to the dash", live.contains("val guidance: (com.reau.app.aa.NavGuidance) -> Unit = show"))
         assertTrue("day and night: every look starts as day", live.contains("DayNight.isNightNow(settings.mapTheme, SunPlace.saved(context, settings.useLocation))"))
         val session = text("dash/DashSession.kt")
-        assertTrue("4 s of silence end the session", session.contains("rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)"))
+        assertTrue("the silence limit of the reaction in force ends the session (4 s; 10 s with the new reaction of the test build)", session.contains("rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), rxLimitMs(), heartbeatsSinceRx)"))
         assertTrue("a refused bind goes straight to the holder of the network", session.contains("socketFactory(network)"))
         val loop = text("stream/VideoLoop.kt")
         assertTrue(loop.contains("bitrateBps = rider.streamBitrateBps,"))

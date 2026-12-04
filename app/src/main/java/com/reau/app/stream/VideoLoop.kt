@@ -286,13 +286,25 @@ internal class VideoLoop(
     }
 
     /**
-     * The dash spoke again after a silence in which the video was not sent ([com.reau.app.dash.SilenceHold]): the stream starts again on the running encoder, with the
-     * output held until a keyframe and the keyframes small at first ([restartStream], [DashEncoder.startRamp]).
+     * The dash is quiet ([com.reau.app.dash.SilenceHold]): the video stops going out, whole frames, and stays stopped, whatever keyframe the encoder makes by itself, until
+     * [resumeAfterSilence]. The output's gate is closed at once, before anything else, so no frame that refers to one the dash did not get can follow.
      */
     @Synchronized
-    fun resumeAfterSilence(reason: String) {
+    fun holdVideo() {
+        output?.suspend()
+    }
+
+    /**
+     * The dash spoke again after a silence in which the video was held: the next keyframes are asked small and climb ([DashEncoder.startRamp], first, so that the keyframe made
+     * next is already a small one), the output is heard again with its gate still closed, and a keyframe is asked ([restartStream]): the first frame to go out is that keyframe.
+     * Returns how many frames were dropped while held.
+     */
+    @Synchronized
+    fun resumeAfterSilence(reason: String): Int {
         encoder?.startRamp()
+        val dropped = output?.resume() ?: 0
         restartStream(reason)
+        return dropped
     }
 
     /**

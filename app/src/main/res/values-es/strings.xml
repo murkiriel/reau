@@ -303,6 +303,9 @@
     <string name="resume_after_kill_title">Retomar solo (experimental)</string>
     <string name="resume_after_kill_sub">Si el sistema del teléfono cierra REau en medio del viaje, la proyección vuelve sola</string>
     <string name="resume_after_kill">Cuando el sistema del teléfono cierra REau en medio del viaje y vuelve a iniciar su servicio, la proyección se enciende sola otra vez, como si hubieras tocado Encender: hasta 3 veces en 30 minutos, nunca después de que la apagues tú. No vuelve tras una detención forzada (algunos Xiaomi la hacen) y, retomada, queda sin micrófono (Gemini) y sin ubicación para la lista de Wi-Fi. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
+    <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
+    <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y espera antes de reconectar</string>
+    <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue), lo manda otra vez con una primera imagen pequeña si el tablero habla, y solo rehace la conexión tras 10 s. Apagado, la rehace tras 4 s con el video siguiendo. Esto es una prueba y puede salir en una próxima versión; solo está en la versión de prueba, para comparar las dos en los viajes.</string>
     <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>
