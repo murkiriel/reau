@@ -961,4 +961,10 @@ MUTATIONS_SCRIPTS = [
      '        return "chave do vídeo leve 200/100 kbps: desligada"\n    return None', '        return "chave do vídeo leve 200/100 kbps: desligada"\n    return "chave do vídeo leve 200/100 kbps: sem dados (build anterior)"', ['registro/test_numeracao.py']),
     ('0.4.1/LEITOR-LEVE numeracao: a chave do vídeo leve ligada some da linha', REG + 'numeracao.py',
      'return f"chave do vídeo leve 200/100 kbps: LIGADA{k}"', 'return None', ['registro/test_numeracao.py']),
+    ('0.4.1/LEITOR-VISTO leitor: a idade do resultado da varredura volta a ser dita como pausa do app', REG + 'ler_registro.py',
+     'if visto_s < desde_a_olhada:', 'if True:', ['registro/test_ler_registro.py']),
+    ('0.4.1/LEITOR-VISTO leitor: o painel visto depois da olhada nunca diz que a pausa pode ter segurado o app', REG + 'ler_registro.py',
+     'if visto_s < desde_a_olhada:', 'if False:', ['registro/test_ler_registro.py']),
+    ('0.4.1/LEITOR-VISTO leitor: o texto não diz que N é a idade do resultado do Android', REG + 'ler_registro.py',
+     '(a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede', 'quando o app pediu a rede', ['registro/test_ler_registro.py']),
 ]

@@ -1938,8 +1938,15 @@ def _painel_visto_tarde(bloco):
             else f"{pedido.segundos - anterior.segundos:.0f} s depois da última olhada sem vê-lo"
         n = PEDIDO_DE_REDE.search(pedido.texto).group(1)
         medida = f"; visto→pedido {visto_s} s" + (f", pedido→unido {tempo.dec(tempo.dif(unido.segundos, pedido.segundos))} s" if unido is not None else "")
-        saida.append(f"{pedido.hora}: painel visto na varredura há {visto_s} s e o app só pediu a rede agora (pedido #{n}, {depois}): "
-                     f"a pausa entre as olhadas segurou o app{medida}")
+        # The N of `seen N s ago` is the age of the Android's scan RESULT, not of the app's wait: when the dash was "seen" before the app's last look that did not list it, the app was not
+        # the one holding back, the list the Android handed over just did not have the dash yet (03/12/2026, 20:43:05: seen 17 s ago, the look 11 s earlier had not found it).
+        desde_a_olhada = pedido.segundos - anterior.segundos
+        if visto_s < desde_a_olhada:
+            quem = "o painel foi visto depois da última olhada sem ele, então a pausa entre as olhadas pode ter segurado o app"
+        else:
+            quem = ("o painel já estava visto antes dessa olhada e ela não o trouxe: a lista de redes do Android é que só o trouxe agora, a espera não prova pausa do app")
+        saida.append(f"{pedido.hora}: painel visto na varredura há {visto_s} s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede "
+                     f"(pedido #{n}, {depois}): {quem}{medida}")
     return saida
 
 

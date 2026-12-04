@@ -1515,7 +1515,20 @@ class RegrasNovas(unittest.TestCase):
                          self.pedido("10:02:08.700", 7, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 11 s ago"))
         p = [x for x in self.problemas(texto) if "painel visto na varredura" in x]
         self.assertEqual(1, len(p), p)
-        self.assertTrue(p[0].startswith("10:02:08.700: painel visto na varredura há 11 s e o app só pediu a rede agora (pedido #7, 69 s depois do anterior)"), p)
+        self.assertTrue(p[0].startswith("10:02:08.700: painel visto na varredura há 11 s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #7, 69 s depois do anterior)"), p)
+        self.assertIn("a pausa entre as olhadas pode ter segurado o app", p[0])  # visto 11 s < 69 s desde o pedido anterior: o painel apareceu depois da última olhada sem ele
+
+    def test_o_painel_visto_antes_da_olhada_que_nao_o_trouxe_nao_acusa_a_pausa_do_app_20_43_05(self):
+        # 03/12/2026 20:43:05: a olhada sem o painel 11 s antes do pedido, e o pedido o traz visto há 17 s: o painel já estava na varredura do Android antes dessa olhada e ela não o
+        # trouxe, então a demora é da lista que o Android entregou, e a idade é a do resultado da varredura: o texto não afirma que a pausa do app segurou o pedido.
+        texto = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"),
+                         self.pedido("10:01:11.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 17 s ago"))
+        p = [x for x in self.problemas(texto) if "painel visto na varredura" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("painel visto na varredura há 17 s (a idade do resultado da varredura do Android, não a espera do app)", p[0])
+        self.assertIn("a lista de redes do Android é que só o trouxe agora, a espera não prova pausa do app", p[0])
+        self.assertNotIn("a pausa entre as olhadas segurou o app", p[0])
+        self.assertNotIn("pode ter segurado", p[0])
 
     def test_o_painel_visto_ha_10_s_ou_menos_ou_sem_pedido_anterior_sem_ele_nao_alarma(self):
         visto = lambda n: f"the dash: 'RE_****30' -57 dBm 2422 MHz seen {n} s ago"
@@ -2100,7 +2113,7 @@ class PainelVistoPedidoUnido(unittest.TestCase):
         linhas = self.arquivo(self.PROCURA("10:01:33.152"), self.pedido("10:01:59.846", 1, self.visto(13)), self.UNIDO("10:02:03.690"))
         p = [x for x in ler_registro.problemas(linhas) if "painel visto na varredura" in x]
         self.assertEqual(1, len(p), p)
-        self.assertTrue(p[0].startswith("10:01:59.846: painel visto na varredura há 13 s e o app só pediu a rede agora (pedido #1, 27 s depois da última olhada sem vê-lo)"), p)
+        self.assertTrue(p[0].startswith("10:01:59.846: painel visto na varredura há 13 s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #1, 27 s depois da última olhada sem vê-lo)"), p)
         self.assertIn("visto→pedido 13 s, pedido→unido 3,8 s", p[0])
 
     def test_a_linha_do_tempo_mede_visto_pedido_e_unido_pelo_seen(self):
