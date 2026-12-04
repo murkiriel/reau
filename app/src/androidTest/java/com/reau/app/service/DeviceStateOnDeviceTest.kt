@@ -2,9 +2,12 @@ package com.reau.app.service
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.SystemChanges
+import com.reau.app.SystemChangesGuard
 import com.reau.app.data.RideDiagnostics
 import org.junit.After
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -13,6 +16,9 @@ import java.io.File
  * On the emulator: the phone's state is read with plausible
  * values and follows `dumpsys battery` and `cmd power set-mode`; with the projection on, the `device …` line goes to
  * the ride log.
+ *
+ * EMULATOR ONLY: it simulates the battery and turns battery saver on and off. On a real phone every test is skipped (SystemChangesGuard) unless the run says
+ * `-e allowDeviceChanges true`; then each change is written in the book of SystemChanges first and the tearDown undoes it (battery reset; saver off only if it was off).
  */
 @RunWith(AndroidJUnit4::class)
 class DeviceStateOnDeviceTest {
@@ -21,11 +27,8 @@ class DeviceStateOnDeviceTest {
     private val reader = DeviceStateReader(context) { null }
     private val originalSides = ProjectionService.sidesFactory
 
-    private fun shell(command: String) {
-        instrumentation.uiAutomation.executeShellCommand(command).use { pfd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes() }
-        }
-    }
+    @get:Rule
+    val guard = SystemChangesGuard("the battery (simulated) and battery saver")
 
     private fun await(what: String, timeoutMs: Long = 10_000, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -35,8 +38,7 @@ class DeviceStateOnDeviceTest {
 
     @After
     fun tearDown() {
-        shell("dumpsys battery reset")
-        shell("cmd power set-mode 0")
+        SystemChanges.undoAll()
         ProjectionService.stop(context)
         // What the tests swapped goes back before the wait: a wait that fails must not leave it swapped for the next test.
         ProjectionService.sidesFactory = originalSides
@@ -60,27 +62,27 @@ class DeviceStateOnDeviceTest {
 
     @Test
     fun theBatteryFollowsDumpsys() {
-        shell("dumpsys battery set level 42")
+        SystemChanges.battery("set level 42")
         await("level 42") { reader.read().batteryPct == 42 }
-        shell("dumpsys battery unplug")
+        SystemChanges.battery("unplug")
         await("unplugged") { reader.read().charging == false }
-        shell("dumpsys battery set ac 1")
+        SystemChanges.battery("set ac 1")
         await("on the charger") { reader.read().charging == true }
     }
 
     @Test
     fun theSaverFollowsCmdPower() {
         // On the charger (an emulator after a cold boot) Android refuses the saver; tearDown plugs back.
-        shell("dumpsys battery unplug")
+        SystemChanges.battery("unplug")
         // Android takes the unplug a moment later and refuses battery saver until then: ask again until it holds.
         val power = context.getSystemService(android.os.PowerManager::class.java)
         val deadline = System.currentTimeMillis() + 10_000
         while (!power.isPowerSaveMode && System.currentTimeMillis() < deadline) {
-            shell("cmd power set-mode 1")
+            SystemChanges.saver(on = true)
             Thread.sleep(300)
         }
         await("saver on") { reader.read().powerSave == true }
-        shell("cmd power set-mode 0")
+        SystemChanges.saver(on = false)
         await("saver off") { reader.read().powerSave == false }
     }
 
@@ -90,7 +92,7 @@ class DeviceStateOnDeviceTest {
         ProjectionService.testOnlyHousekeepingMs = 0 // no leftover delay of another test between the start and the first look at the phone
         RideDiagnostics.startProcess("test")
         val diag = File(context.filesDir, "diag")
-        shell("dumpsys battery unplug")
+        SystemChanges.battery("unplug")
         ProjectionService.start(context)
         await("running") { ProjectionService.projection.value.phase == Phase.RUNNING }
         val newest = { diag.listFiles { f -> f.name.startsWith("ride-") }?.maxByOrNull { it.lastModified() } }
@@ -100,8 +102,8 @@ class DeviceStateOnDeviceTest {
         await("the start line, with the charger still off", LOOK_TIMEOUT_MS) {
             text().lines().any { "[device] device battery=" in it && " [start]" in it && "charging=no" in it }
         }
-        shell("dumpsys battery set level 37")
-        shell("dumpsys battery set ac 1") // a change of charger: a line at once
+        SystemChanges.battery("set level 37")
+        SystemChanges.battery("set ac 1") // a change of charger: a line at once
         // On a real phone other changes (screen, thermal, saver) may share the same line: `[change: screen, charging]`.
         val chargingChange = Regex("""\[change: [^\]]*charging""")
         await("the charger change, with the new level", LOOK_TIMEOUT_MS) {

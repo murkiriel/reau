@@ -41,7 +41,7 @@ The first line runs the unit tests; the second runs the code analysis (detekt) a
 they report in the code you wrote, and do not add anything to the detekt baseline. A warning of the Kotlin compiler fails the build too (`allWarningsAsErrors`): fix it, or, for a deprecated call that cannot be avoided, put a `@Suppress` next to it that says why. Some tests read files from the
 repository (`docs/`, `NOTICE`, the READMEs, the changelogs, `app/src/main/res/`): Gradle knows they read those files, so
 they run again by themselves when a text changes. The instrumented tests (`app/src/androidTest`) need an
-emulator, as the README says; `scripts/emu/` has the scripts.
+emulator, as the README says; `scripts/emu/` has the scripts. Some of them change the phone's system (Wi-Fi, location, battery simulation, doze, screen) and are skipped on a real phone unless the run says `-e allowDeviceChanges true`: see `app/src/androidTest/README.md`.
 The Python scripts have their own tests (`python3 -B -m unittest discover -p "test_*.py"` inside `scripts/`, `scripts/registro/`,
 `scripts/dev/`, `scripts/emu/`, `scripts/painel_falso/` and `bench/`; the last one needs Pillow, pinned in `scripts/requirements.txt`), and the
 continuous integration runs them too. It also checks their style: `ruff check .` at the root (rules in `ruff.toml`), `mypy --ignore-missing-imports *.py` inside each scripts folder and `shellcheck -S warning` on the `.sh` files; the versions of ruff and mypy are in `scripts/requirements-estilo.txt`.

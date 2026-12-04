@@ -1,10 +1,12 @@
 package com.reau.app.service
 
 import android.net.Network
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.DeviceKind
+import com.reau.app.SystemChanges
+import com.reau.app.TestDevice
 import com.reau.app.aa.AaLinkState
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.FakeAndroidAutoPeer
@@ -23,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -167,10 +170,6 @@ class ProjectionEndToEndTest {
             unit[it].toInt() == 0 && unit[it + 1].toInt() == 0 && unit[it + 2].toInt() == 0 && unit[it + 3].toInt() == 1
         }.map { unit[it + 4].toInt() and 0x1F }
         return types.take(3) == listOf(NAL_SPS, NAL_PPS, NAL_IDR)
-    }
-
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
 
     // ── 1 ──────────────────────────────────────────────────────────────────────────────────────────────────
@@ -558,7 +557,12 @@ class ProjectionEndToEndTest {
     /** The app is in the background all along here: the test starts the service, no screen of the app is open. */
     @Test
     fun fiveMinutesWithTheScreenOffAndTheDashNeverGoesASecondWithoutAFrame() {
-        shell("input keyevent KEYCODE_SLEEP")
+        // The one test of the class that touches the phone itself (it puts the screen to sleep): on a real phone only with `-e allowDeviceChanges true`.
+        assumeTrue(
+            "skipped on a phone: this test puts the screen to sleep; it runs on an emulator, or on a phone only with `-e ${DeviceKind.ALLOW_ARGUMENT} true`",
+            TestDevice.mayChangeTheSystem,
+        )
+        SystemChanges.sleepScreen()
         try {
             val from = SystemClock.elapsedRealtime()
             Thread.sleep(SCREEN_OFF_MS)
@@ -568,7 +572,7 @@ class ProjectionEndToEndTest {
             assertTrue("longest gap $gap ms in ${(to - from) / 1000} s, ${framesBetween(dash, from, to)} frames", gap <= MAX_GAP_MS)
             assertTrue(ProjectionService.projection.value.streaming)
         } finally {
-            shell("input keyevent KEYCODE_WAKEUP")
+            SystemChanges.undoAll()
         }
     }
 

@@ -22,6 +22,8 @@ sys.path.insert(0, str(HERE))
 import mutate  # noqa: E402
 
 MAIN = "app/src/main/java/com/reau/app/"
+DEBUG = "app/src/debug/java/com/reau/app/debug/"
+SHARED = "app/src/sharedTest/java/com/reau/app/"
 
 # (name, file, old text, new text, test classes that must catch it)
 MUTATIONS = [
@@ -9313,6 +9315,63 @@ MUTATIONS += [
      'wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })', 'wifiRadioOff && scanAllowed -> ({ Searching() })', ['WifiOffAndVoiceAreWiredTest']),
     ('Wi-Fi do celular desligado: o botão da tela do Wi-Fi do painel não abre o painel do sistema', MAIN + 'ui/WifiScreen.kt',
      'CardAction(stringResource(R.string.action_wifi_on), "turn_on_wifi", onOpenWifiPanel)', 'CardAction(stringResource(R.string.action_wifi_on), "turn_on_wifi") {}', ['WifiOffAndVoiceAreWiredTest']),
+    # 04/12/2026: os testes de aparelho que mexem no sistema só rodam em emulador (ou com -e allowDeviceChanges true), desfazem tudo num livro, e o estado do app volta antes do Application.onCreate.
+    ("Guarda de emulador: o hardware ranchu deixa de ser emulador", SHARED + "DeviceKind.kt",
+     'setOf("ranchu", "goldfish", "vbox86", "vbox86p")', 'setOf("goldfish", "vbox86", "vbox86p")', ["DeviceKindTest"]),
+    ("Guarda de emulador: um 'generic' qualquer no meio da impressão digital vira emulador (imagem genérica em celular de verdade)", SHARED + "DeviceKind.kt",
+     'Regex("^generic|/sdk_gphone', 'Regex("generic|/sdk_gphone', ["DeviceKindTest"]),
+    ("Guarda de emulador: o Genymotion não é emulador", SHARED + "DeviceKind.kt",
+     'manufacturer.orEmpty().equals("Genymotion", ignoreCase = true)', 'false', ["DeviceKindTest"]),
+    ("Guarda de emulador: qualquer valor do argumento libera o celular", SHARED + "DeviceKind.kt",
+     'emulator || allowArgument?.trim().equals("true", ignoreCase = true)', 'emulator || allowArgument != null', ["DeviceKindTest"]),
+    ("Guarda de emulador: o argumento não tolera espaço nem maiúscula", SHARED + "DeviceKind.kt",
+     'allowArgument?.trim().equals("true", ignoreCase = true)', 'allowArgument.equals("true")', ["DeviceKindTest"]),
+    ("Guarda de emulador: o emulador também precisa do argumento", SHARED + "DeviceKind.kt",
+     'emulator || allowArgument?.trim()', 'allowArgument?.trim()', ["DeviceKindTest"]),
+    ("Livro de desfazer: o segundo estado do mesmo recurso vence o primeiro", SHARED + "UndoLedger.kt",
+     "        if (entries.any { it.first == resource }) return\n", "", ["UndoLedgerTest"]),
+    ("Livro de desfazer: o desfazer roda do primeiro para o último", SHARED + "UndoLedger.kt",
+     "for (command in commands.asReversed())", "for (command in commands)", ["UndoLedgerTest"]),
+    ("Livro de desfazer: o livro não é esvaziado ao desfazer", SHARED + "UndoLedger.kt",
+     "        val commands = pending()\n        file.delete()\n", "        val commands = pending()\n", ["UndoLedgerTest"]),
+    ("Livro de desfazer: a lista de comandos aceita qualquer isenção de bateria", SHARED + "UndoLedger.kt",
+     'Regex("dumpsys deviceidle whitelist [+-][A-Za-z0-9_.]+")', 'Regex("dumpsys deviceidle whitelist .+")', ["UndoLedgerTest"]),
+    ("Livro de desfazer: a lista de comandos aceita qualquer svc", SHARED + "UndoLedger.kt",
+     'Regex("svc wifi (enable|disable)")', 'Regex("svc .+")', ["UndoLedgerTest"]),
+    ("Livro de desfazer: a economia de bateria aceita qualquer modo", SHARED + "UndoLedger.kt",
+     'Regex("cmd power set-mode [01]")', 'Regex("cmd power set-mode .")', ["UndoLedgerTest"]),
+    ("Livro de desfazer: um comando que falha para os outros", SHARED + "UndoLedger.kt",
+     "runCatching { run(command) }.onFailure { failed += command }", "run(command)", ["UndoLedgerTest"]),
+    ("Livro de desfazer: o livro é lido sem filtrar a lista de comandos", SHARED + "UndoLedger.kt",
+     "        }.filter { isAllowed(it.second) }\n", "        }\n", ["UndoLedgerTest"]),
+    ("Estado do teste: uma cópia que já existe é refeita por cima", DEBUG + "TestStateKeeper.kt",
+     "        if (kept.isDirectory) return\n        val prefs = prefs(dataDir)\n        // A cleared", "        val prefs = prefs(dataDir)\n        // A cleared", ["TestStateKeeperTest"]),
+    ("Estado do teste: a cópia não é apagada depois de devolvida", DEBUG + "TestStateKeeper.kt",
+     "        kept.copyRecursively(prefs, overwrite = true)\n        kept.deleteRecursively()\n", "        kept.copyRecursively(prefs, overwrite = true)\n", ["TestStateKeeperTest"]),
+    ("Estado do teste: o que o teste criou nas preferências fica", DEBUG + "TestStateKeeper.kt",
+     "        prefs.deleteRecursively()\n        kept.copyRecursively(prefs, overwrite = true)\n", "        kept.copyRecursively(prefs, overwrite = true)\n", ["TestStateKeeperTest"]),
+    ("Estado do teste: a cópia pela metade vale como cópia", DEBUG + "TestStateKeeper.kt",
+     'File(dataDir, "$KEPT_PREFS.partial")', 'File(dataDir, KEPT_PREFS)', ["TestStateKeeperTest"]),
+    ("Estado do teste: a marca fingida não é desligada na rodada", DEBUG + "TestStateKeeper.kt",
+     "File(prefs(dataDir), BRAND_FAKE_FILE).delete()", "false", ["TestStateKeeperTest"]),
+    ("Estado do teste: o idioma anotado é refeito por cima do primeiro", DEBUG + "TestStateKeeper.kt",
+     "if (!file.exists()) file.writeText(tags)", "file.writeText(tags)", ["TestStateKeeperTest"]),
+    ("Estado do teste: o idioma anotado não é apagado depois de devolvido", DEBUG + "TestStateKeeper.kt",
+     "        apply(file.readText())\n        file.delete()\n", "        apply(file.readText())\n", ["TestStateKeeperTest"]),
+    ("Estado do teste: o provedor do estado não vem antes do da marca", "app/src/debug/AndroidManifest.xml",
+     'android:initOrder="1000"', 'android:initOrder="-1"', ["TestStateKeeperTest"]),
+    ("Estado do teste: o provedor não devolve as preferências", DEBUG + "TestStateStarter.kt",
+     "        runCatching { TestStateKeeper.putBackPrefs(dataDir) }\n", "", ["TestStateKeeperTest"]),
+    ("Estado do teste: o corredor copia antes de devolver o que a rodada morta deixou", "app/src/androidTest/java/com/reau/app/KeepAppStateRunner.kt",
+     "        TestStateKeeper.putBackPrefs(dataDir)\n        TestStateKeeper.keepPrefs(dataDir)\n", "        TestStateKeeper.keepPrefs(dataDir)\n        TestStateKeeper.putBackPrefs(dataDir)\n", ["TestStateKeeperTest"]),
+    ("Estado do teste: o corredor devolve as preferências só no onStart", "app/src/androidTest/java/com/reau/app/KeepAppStateRunner.kt",
+     "        super.onCreate(arguments)\n    }\n\n    override fun onStart() {\n        speakPortuguese()", "        super.onCreate(arguments)\n    }\n\n    override fun onStart() {\n        TestStateKeeper.putBackPrefs(dataDir)\n        speakPortuguese()", ["TestStateKeeperTest"]),
+    ("Guarda de teste: a regra deixa o teste rodar no celular", "app/src/androidTest/java/com/reau/app/SystemChanges.kt",
+     "                TestDevice.mayChangeTheSystem,\n            )\n            base.evaluate()", "                true,\n            )\n            base.evaluate()", ["SystemChangesAreGuardedTest"]),
+    ("Guarda de teste: a bateria simulada sem a regra no teste de bateria", "app/src/androidTest/java/com/reau/app/service/BatteryOnDeviceTest.kt",
+     '    @get:Rule\n    val guard = SystemChangesGuard(', '    val guard = SystemChangesGuard(', ["SystemChangesAreGuardedTest"]),
+    ("Guarda de teste: o teste de ponta a ponta põe a tela para dormir sem perguntar", "app/src/androidTest/java/com/reau/app/service/ProjectionEndToEndTest.kt",
+     "            TestDevice.mayChangeTheSystem,\n        )\n        SystemChanges.sleepScreen()", "            true,\n        )\n        SystemChanges.sleepScreen()", ["SystemChangesAreGuardedTest"]),
 ]
 
 

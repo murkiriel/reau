@@ -40,7 +40,7 @@ La primera línea ejecuta las pruebas unitarias; la segunda ejecuta el análisis
 que informen en el código que escribiste, y no agregues nada al baseline de detekt. Una advertencia del compilador de Kotlin también rompe la compilación (`allWarningsAsErrors`): corrígela o, en una llamada obsoleta que no se puede evitar, pon al lado un `@Suppress` que diga el motivo. Algunas pruebas leen archivos del
 repositorio (`docs/`, `NOTICE`, los README, los historiales de cambios, `app/src/main/res/`): Gradle sabe que leen esos archivos, así que
 se ejecutan de nuevo solas cuando cambia un texto. Las pruebas instrumentadas (`app/src/androidTest`) necesitan un
-emulador, como dice el README; `scripts/emu/` tiene los scripts.
+emulador, como dice el README; `scripts/emu/` tiene los scripts. Algunos cambian el sistema del teléfono (Wi-Fi, ubicación, simulación de batería, doze, pantalla) y se omiten en un teléfono real, salvo que la ejecución diga `-e allowDeviceChanges true`: véase `app/src/androidTest/README.md`.
 Los scripts en Python tienen sus propias pruebas (`python3 -B -m unittest discover -p "test_*.py"` dentro de `scripts/`, `scripts/registro/`,
 `scripts/dev/`, `scripts/emu/`, `scripts/painel_falso/` y `bench/`; el último necesita Pillow, fijado en `scripts/requirements.txt`), y la
 integración continua también las ejecuta. También revisa su estilo: `ruff check .` en la raíz (reglas en `ruff.toml`), `mypy --ignore-missing-imports *.py` dentro de cada carpeta de scripts y `shellcheck -S warning` en los `.sh`; las versiones de ruff y mypy están en `scripts/requirements-estilo.txt`.
