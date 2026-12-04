@@ -6430,7 +6430,7 @@ MUTATIONS += [
     ("revisao-tA/S1 Vídeo: a escolha de software não passa para a do celular depois da falha do de software", MAIN + "stream/VideoLoop.kt",
      "if (asked == VideoEncoder.SOFTWARE && softwareRan) VideoEncoder.PHONE else asked", "asked", ["VideoEncoderChoiceTest"]),
     ("revisao-tA/S7 Texto do (i): o codificador de software volta a ser dito como o que faz quadros-chave menores (o campo mostrou tamanho parecido)", "app/src/main/res/values/strings.xml",
-     "in our tests they used about the same processor and made keyframes of similar size", "it keeps the bitrate steady and makes smaller keyframes", ["VideoEncoderSettingTest"]),
+     "on the MediaTek phones we measured, the two used about the same processor and made keyframes of similar size", "it keeps the bitrate steady and makes smaller keyframes", ["VideoEncoderSettingTest"]),
     # Revisão de 26/11/2026 do commit 862a664 (revisao-862): o leitor do codificador acompanha a taxa recusada e a troca do de software para o do celular.
     ("revisao-862/C2 Leitor: a taxa recusada do último degrau volta a sair em inglês (none (refused))", "scripts/registro/codificador.py",
      ".replace('none (refused)', 'nenhum (recusado)')", "", ["registro/test_codificador.py"]),
@@ -9232,11 +9232,19 @@ MUTATIONS += [
     ('MediaTek revisão: a ajuda do codificador em inglês perde o parêntese do codificador que falta', 'app/src/main/res/values/strings.xml',
      ' (the phone’s own stays if it has no software encoder)', '', ['VideoEncoderSettingTest']),
     ('MediaTek revisão: a ajuda do codificador em espanhol volta a dizer que o de software faz quadros menores', 'app/src/main/res/values-es/strings.xml',
-     'los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido', 'el de software hace cuadros clave más pequeños', ['VideoEncoderSettingTest']),
+     'en los teléfonos MediaTek que medimos, los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido', 'el de software hace cuadros clave más pequeños', ['VideoEncoderSettingTest']),
     ('MediaTek revisão: a ajuda do codificador em português volta a dizer que o de software faz quadros menores', 'app/src/main/res/values-pt/strings.xml',
-     'os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido', 'o de software faz quadros-chave menores', ['VideoEncoderSettingTest']),
+     'nos celulares MediaTek que medimos, os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido', 'o de software faz quadros-chave menores', ['VideoEncoderSettingTest']),
     ('MediaTek revisão: a ajuda do codificador em hindi volta a dizer que o de software faz quadros menores', 'app/src/main/res/values-hi/strings.xml',
-     'दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए', 'सॉफ़्टवेयर एनकोडर छोटे कीफ़्रेम बनाता है', ['VideoEncoderSettingTest']),
+     'जिन MediaTek फ़ोनों पर हमने माप किए, उनमें दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए', 'सॉफ़्टवेयर एनकोडर छोटे कीफ़्रेम बनाता है', ['VideoEncoderSettingTest']),
+    ('Codificador 03/12: a ajuda do codificador em inglês perde a frase do celular com outro processador (quadros-chave 2 a 3 vezes maiores)', 'app/src/main/res/values/strings.xml',
+     '; on a phone with another processor, the software one made keyframes 2 to 3 times larger', '', ['VideoEncoderSettingTest']),
+    ('Codificador 03/12: a ajuda do codificador em português perde a frase do celular com outro processador (quadros-chave 2 a 3 vezes maiores)', 'app/src/main/res/values-pt/strings.xml',
+     '; num celular com outro processador, o de software fez quadros-chave 2 a 3 vezes maiores', '', ['VideoEncoderSettingTest']),
+    ('Codificador 03/12: a ajuda do codificador em espanhol perde a frase do celular com outro processador (quadros-chave 2 a 3 vezes maiores)', 'app/src/main/res/values-es/strings.xml',
+     '; en un teléfono con otro procesador, el de software hizo cuadros clave de 2 a 3 veces más grandes', '', ['VideoEncoderSettingTest']),
+    ('Codificador 03/12: a ajuda do codificador em hindi perde a frase do celular com outro processador (quadros-chave 2 a 3 vezes maiores)', 'app/src/main/res/values-hi/strings.xml',
+     '; दूसरे प्रोसेसर वाले एक फ़ोन में सॉफ़्टवेयर एनकोडर ने 2 से 3 गुना बड़े कीफ़्रेम बनाए', '', ['VideoEncoderSettingTest']),
 ]
 
 # Revisão de 0624cbf6 e 7e0f761a (03/12/2026): o teste de sincronia do painel falso confere que o ramo do 09 06 e do 09 04 com valor que não é 55 não responde.

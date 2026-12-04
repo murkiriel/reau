@@ -117,8 +117,8 @@ data class REauSettings(
     val resumeAfterKill: Boolean = true,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
-     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (in the test on a MediaTek phone
-     * it used about the same processor and made keyframes of similar size, and the dash's picture stopped freezing); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
+     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phones measured it used about the same processor and made keyframes of similar size,
+     * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
      * never live. A release uses the stored choice as a debug build does. The phone's own by default, except on a MediaTek phone, where the default is the software one (03/12/2026: [MediaTekPhone]); it only counts while the rider never chose, which the store knows ([SettingsStore]) and a plain class does not: the class's own default stays the phone's own.
      */
     val videoEncoder: VideoEncoder = VideoEncoder.PHONE,

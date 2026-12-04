@@ -157,12 +157,17 @@ class VideoEncoderSettingTest {
 
     @Test
     fun `no text and no KDoc says as a fact that the software encoder makes smaller keyframes, which is what the test is for`() {
-        // Review of 26/11/2026, S7: it was the hypothesis of the test, so "should" and "tends to", never "keeps" and "makes". Review of 03/12/2026, C1: the field showed it false (keyframes of
-        // 22 to 25 kB against 26.7 kB, the processor at 29 % against 28 %), so the long text now says what the tests showed: about the same processor and keyframes of similar size.
-        assertTrue("in our tests they used about the same processor and made keyframes of similar size" in string("values", "video_encoder_info"))
-        assertTrue("nos nossos testes os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido" in string("values-pt", "video_encoder_info"))
-        assertTrue("en nuestras pruebas los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido" in string("values-es", "video_encoder_info"))
-        assertTrue("हमारे परीक्षणों में दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए" in string("values-hi", "video_encoder_info"))
+        // Review of 26/11/2026, S7: it was the hypothesis of the test, so "should" and "tends to", never "keeps" and "makes". Review of 03/12/2026, C1: the field showed it false on the MediaTek phones
+        // (keyframes of 22 to 25 kB against 26.7 kB, the processor at 29 % against 28 %), so the long text said what the tests showed. Later that day, on a phone with another processor, the
+        // software encoder made mean keyframes of 12.2 to 16.3 kB (max 32 to 43 kB) against 5.3 to 6.7 kB (max 8.5 to 12 kB) of the phone's own, with a similar processor (31 to 34 % of a core
+        // against 26 to 36 %): the text now says the similar sizes only of the MediaTek phones measured, and that on another processor the software one made keyframes 2 to 3 times larger.
+        assertTrue("on the MediaTek phones we measured, the two used about the same processor and made keyframes of similar size; on a phone with another processor, the software one made keyframes 2 to 3 times larger" in string("values", "video_encoder_info"))
+        assertTrue("nos celulares MediaTek que medimos, os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido; num celular com outro processador, o de software fez quadros-chave 2 a 3 vezes maiores" in string("values-pt", "video_encoder_info"))
+        assertTrue("en los teléfonos MediaTek que medimos, los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido; en un teléfono con otro procesador, el de software hizo cuadros clave de 2 a 3 veces más grandes" in string("values-es", "video_encoder_info"))
+        assertTrue("जिन MediaTek फ़ोनों पर हमने माप किए, उनमें दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए; दूसरे प्रोसेसर वाले एक फ़ोन में सॉफ़्टवेयर एनकोडर ने 2 से 3 गुना बड़े कीफ़्रेम बनाए" in string("values-hi", "video_encoder_info"))
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            assertFalse("$folder: the similar sizes are no longer said of every phone", string(folder, "video_encoder_info").let { "in our tests" in it || "nos nossos testes" in it || "en nuestras pruebas" in it || "हमारे परीक्षणों में" in it })
+        }
         val facts = listOf("keeps the bitrate steady", "mantém a taxa estável", "mantiene la tasa estable", "बिटरेट को स्थिर रखता है", "makes smaller keyframes", "faz quadros-chave menores",
             "hace cuadros clave más pequeños", "should keep the bitrate steady", "tends to make smaller keyframes", "deve manter a taxa estável", "costuma fazer quadros-chave menores",
             "debe mantener la tasa estable", "suele hacer cuadros clave más pequeños", "स्थिर रखना चाहिए", "आम तौर पर छोटे कीफ़्रेम", "more processor use", "mais uso do processador", "más uso del procesador")
@@ -186,6 +191,7 @@ class VideoEncoderSettingTest {
         val settings = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         assertFalse("which keeps constant bitrate and makes small keyframes" in settings)
         assertFalse("the KDoc of the setting no longer repeats the hypothesis the field refuted", "should keep constant bitrate and tends to make smaller keyframes" in settings)
-        assertTrue("the KDoc of the setting says what the test showed", "about the same processor and made keyframes of similar size" in settings)
+        assertTrue("the KDoc of the setting says what the test showed", "on the MediaTek phones measured it used about the same processor and made keyframes of similar size" in settings)
+        assertTrue("the KDoc of the setting says what a phone with another processor showed", "on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger" in settings)
     }
 }

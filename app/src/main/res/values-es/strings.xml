@@ -307,7 +307,7 @@
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>
     <string name="video_encoder_software">Software de Android</string>
-    <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero, salvo en los teléfonos con procesador MediaTek, donde es el codificador de software de Android. Esta opción elige entre los dos (si el teléfono no tiene el de software, se queda el suyo); en nuestras pruebas los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido. Vale desde la próxima vez que se abra el video.</string>
+    <string name="video_encoder_info">De forma predeterminada, el chip del propio teléfono hace el video para el tablero, salvo en los teléfonos con procesador MediaTek, donde es el codificador de software de Android. Esta opción elige entre los dos (si el teléfono no tiene el de software, se queda el suyo); en los teléfonos MediaTek que medimos, los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido; en un teléfono con otro procesador, el de software hizo cuadros clave de 2 a 3 veces más grandes. Vale desde la próxima vez que se abra el video.</string>
     <string name="action_view_logs">Ver el registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Aún no hay registros.</string>
