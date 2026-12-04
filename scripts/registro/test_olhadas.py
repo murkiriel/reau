@@ -295,6 +295,14 @@ class ProjecaoSemPainelTest(unittest.TestCase):
         self.assertNotIn("pela taxa alarmaria", poucas)
         self.assertNotIn("não transmitiu", olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas()))))
 
+    def test_sem_nenhuma_leitura_sem_certeza_o_texto_nao_fala_de_treino(self):
+        # só leituras da faixa de 0,90 a 0,98 (a classe vale no app): não há «sem certeza» para o material de treino
+        faixa = [look(f"10:01:{k:02d}.000", "MAP", 0.95) for k in range(5)]
+        texto = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*faixa, transmitiu=False)))
+        self.assertIn("0 leituras sem certeza", texto)
+        self.assertNotIn("não transmitiu", texto)
+        self.assertNotIn("material para treinar", texto)
+
     def test_a_secao_continua_listando_as_leituras_da_projecao_sem_painel(self):
         s = olhadas.secao([bloco_de(*self.incertas(12), transmitiu=False)])
         self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não transmitiu ao painel" in s[0], s)

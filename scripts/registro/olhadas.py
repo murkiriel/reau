@@ -165,7 +165,7 @@ def texto_da_taxa(t):
     if t["densidade_fora"] is not None:
         base += (f"; densidade {t['densidade_fora']} nesta projeção e o classificador foi treinado a {DENSIDADE_DO_TREINO}: a dúvida é do teste de densidade, não alarma"
                  + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] else ""))
-    if not t["transmitiu"]:
+    if not t["transmitiu"] and t["sem_certeza"] > 0:
         base += ("; a projeção não transmitiu ao painel: a leitura não vai a lugar nenhum e as sem certeza são o material para treinar o classificador, não alarma"
                  + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))
     if t["cortada"] is not None:
