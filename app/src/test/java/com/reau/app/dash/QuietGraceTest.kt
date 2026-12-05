@@ -428,6 +428,19 @@ class QuietGraceTest {
     }
 
     @Test
+    fun `a process that dies during the wait gets the suggestion back at the next start of the app, which syncs it once`() {
+        // The hold is only in memory: the app's start is what brings the suggestion back if the process died with it taken away (REauApp calls sync off the main thread).
+        val app = File(dir + "REauApp.kt").readText()
+        assertEquals(1, Regex("""DashWifiSuggestions\.syncSoon\(this\)""").findAll(app).count())
+        val onCreate = app.substringAfter("override fun onCreate()")
+        assertTrue("the sync is in onCreate", "DashWifiSuggestions.syncSoon(this)" in onCreate)
+        assertFalse("outside the main-process-only block: every process of the app syncs", onCreate.substringAfter("Application.getProcessName() == packageName) {").substringBefore("\n        }\n").contains("syncSoon"))
+        val suggestions = File(dir + "dash/DashWifiSuggestions.kt").readText()
+        assertTrue("a new process starts with nothing held", "@Volatile private var held = false" in suggestions)
+        assertTrue("syncSoon runs sync on a thread of its own", "fun syncSoon(context: Context) {\n        kotlin.concurrent.thread(name = \"wifi-suggestion\") { sync(context) }" in suggestions)
+    }
+
+    @Test
     fun `at the end of the wait the projection's retry joins the reconnection the manager has under way instead of connecting anew`() {
         // The manager's job refreshes the moment it acted at every look, so for the whole wait its reconnection is "under way" (the window is one request, its pause and 2 s); the retry
         // of the controller that falls due at the same millisecond finds the manager asking and waits for it (WifiDashLinkUp.joinsReconnection): one owner, no second request.
