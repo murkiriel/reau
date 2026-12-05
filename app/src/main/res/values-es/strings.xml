@@ -261,7 +261,7 @@
     <string name="about_data_what_title">Qué es REau</string>
     <string name="about_data_what">Un puente local entre Android Auto y el tablero de la moto: adapta la imagen, con música, quién llama y estado del teléfono, y la envía por el Wi-Fi del tablero.</string>
     <string name="about_data_leaves_title">Qué sale del teléfono</string>
-    <string name="about_data_leaves">Al tablero, por Wi-Fi: la imagen y, con interruptores activados, música, quién llama y estado del teléfono; a internet, el clima opcional (lugar redondeado, cada 10 min) y la búsqueda de actualizaciones.</string>
+    <string name="about_data_leaves">Al tablero, por Wi-Fi: la imagen y, con interruptores activados, música, quién llama y estado del teléfono; a internet, solo el clima opcional y la búsqueda de actualizaciones al tocar o a diario.</string>
     <string name="about_data_web_title">El navegador (solo si lo activas)</string>
     <string name="about_data_web">Solo con \"Encender el servidor de red\" (apagado por defecto), quien esté en la misma red e ingrese el PIN ve la imagen de Android Auto sin cifrado; evita redes de desconocidos.</string>
     <string name="about_data_stays_title">Qué se queda en el teléfono</string>
