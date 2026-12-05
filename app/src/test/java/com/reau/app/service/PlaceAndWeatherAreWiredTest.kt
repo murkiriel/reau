@@ -37,8 +37,9 @@ class PlaceAndWeatherAreWiredTest {
     @Test
     fun `the weather asks for the place through SunPlace and puts it through the gate before any request`() {
         val refresh = keeper.substringAfter("suspend fun refreshIfStale(").substringBefore("internal fun url(")
-        assertTrue(refresh.contains("WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs,"))
-        assertTrue(refresh.contains("saved = { SunPlace.saved(app, settings.useLocation) },"))
+        assertTrue(refresh.contains("app, WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs, networkUp = { networks.isNotEmpty() },"))
+        assertTrue("the place is read through the permission check and the switch as it is now, not as the keeper began",
+            step.contains("saved = { SunPlace.saved(app, SettingsStore.open(app).load().useLocation) },"))
         assertTrue(step.contains("var verdict = gate.verdict(place, kept, keptPlace, nowMs, monoNowMs)"))
         assertTrue(refresh.contains("if (verdict == WeatherGate.Verdict.NO_PLACE) whyState.value = Why.NO_PLACE"))
         assertTrue(refresh.contains("if (verdict != WeatherGate.Verdict.GO || place == null) return@withLock"))
@@ -49,14 +50,17 @@ class PlaceAndWeatherAreWiredTest {
     fun `a current place is asked of Android before the fetch through the step, with the rule of the place and the switches read again`() {
         val refresh = keeper.substringAfter("suspend fun refreshIfStale(").substringBefore("internal fun url(")
         assertTrue(refresh.contains("placeStep.resolve("))
-        assertTrue(refresh.contains("ask = { PlaceNow.refresh(app, settings.useLocation) {"))
-        assertTrue("still wanted is read again, with the weather and the location", refresh.contains("it.weatherWanted && it.useLocation"))
-        assertTrue(refresh.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted },"))
+        assertTrue(step.contains("PlaceNow.refresh(app, SettingsStore.open(app).load().useLocation) {"))
+        assertTrue("still wanted is read again, with the weather and the location", step.contains("it.weatherWanted && it.useLocation"))
+        assertTrue(step.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted },"))
         assertTrue("switched off while the location was on its way: nothing goes on", refresh.contains(") ?: return@withLock"))
-        assertTrue("the place is asked before the network", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("withInternet(app)"))
+        assertTrue("the place is asked before the request goes out", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("if (networks.isEmpty()) {"))
+        assertTrue("the network is looked at once, and only when the step wants it",
+            refresh.contains("val networks by lazy { withInternet(app) }") && !refresh.contains("val networks = withInternet(app)"))
         assertTrue(keeper.substringAfter("fun clear(").substringBefore("/** The weather as the dash's heartbeat").contains("placeStep.reset()"))
-        assertTrue("it is asked only when the verdict says so, and paced, and again through the gate",
-            step.contains("if (verdict.asksForPlace && pacing.mayAsk(monoNowMs)) {") && step.contains("pacing.asked(monoNowMs)") &&
+        assertTrue("it is asked only when the verdict says so, with a network, paced, and again through the gate",
+            step.contains("if (verdict.asksForPlace && pacing.mayAsk(monoNowMs) && networkUp()) {") &&
+                step.contains("if (outcome != PlaceNow.Outcome.NOT_ALLOWED) pacing.asked(monoNowMs)") &&
                 step.contains("verdict = gate.verdict(place, kept, keptPlace, nowMs, monoNowMs)"))
     }
 
@@ -68,8 +72,7 @@ class PlaceAndWeatherAreWiredTest {
 
     @Test
     fun `the log says only that the place was refreshed or kept, never the place`() {
-        val refresh = keeper.substringAfter("suspend fun refreshIfStale(").substringBefore("internal fun url(")
-        assertTrue(refresh.contains("log = { RideDiagnostics.log(\"weather\", it) },"))
+        assertTrue(step.contains("log = { RideDiagnostics.log(\"weather\", it) },"))
         assertTrue(step.contains("log(\"location refreshed before the fetch\")"))
         assertTrue(step.contains("log(\"location not refreshed: kept the last one\")"))
         assertEquals("only those two lines reach the log from the step", 2, Regex("\\blog\\(").findAll(step.substringAfter("val outcome = ask()")).count())
@@ -95,7 +98,7 @@ class PlaceAndWeatherAreWiredTest {
         val failure = refresh.substringAfter("if (forecast?.current == null) {").substringBefore("return@withLock")
         assertTrue(failure.contains("val wait = backoff.failed(monoNowMs)"))
         assertTrue(failure.contains("next try in "))
-        assertTrue("the gate comes before any network", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("withInternet(app)"))
+        assertTrue("the gate comes before any network", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("if (networks.isEmpty()) {"))
         assertTrue(refresh.contains("        backoff.succeeded()\n"))
         assertTrue(keeper.substringAfter("fun clear(").substringBefore("/** The weather as the dash's heartbeat").contains("backoff.reset()"))
         assertTrue(live.contains("WeatherKeeper.refreshIfStale(context, respectBackoff = true)"))

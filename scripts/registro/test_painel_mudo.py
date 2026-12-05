@@ -22,8 +22,12 @@ def retomada(hora, s):
     return linha(hora, "session", f"dash spoke again after the video was held {s} s: video resumes with a small keyframe, no reconnection")
 
 
-def espera(hora, restam=64):
-    return linha(hora, "session", f"dash quiet: staying out of its way 75 s so it can restart itself (no connection and no Wi-Fi request until 75 s after its last datagram, {restam} s left)")
+def espera(hora, restam=69):
+    return linha(hora, "session", f"dash quiet: staying out of its way 80 s so it can restart itself (no connection and no request of the app for its Wi-Fi until 80 s after its last datagram, {restam} s left)")
+
+
+def associacoes(hora, n):
+    return linha(hora, "projection", f"dash quiet: {n} association{'' if n == 1 else 's'} started while waiting")
 
 
 def segurada(hora, o_que, restam):
@@ -58,10 +62,18 @@ class PainelMudo(unittest.TestCase):
     def test_a_espera_de_sair_da_frente_da_tarde_de_04_12(self):
         # 16:22:15 the watchdog ends the session (64 s of the 75 s left), the connection at 16:22:17 and the requests of the lost Wi-Fi are held back, the wait ends at 16:23:19.
         a = painel_mudo.analise(bloco(espera("10:01:00.000"), segurada("10:01:02.200", "the connection", 62), segurada("10:01:15.000", "the request for the dash's network", 49),
-                                     fim_da_espera("10:02:04.000", 64)))
-        self.assertEqual((1, [64], 0, {"the connection": 1, "the request for the dash's network": 1}, 0), (a["esperas"], a["esperados_s"], a["esperas_sem_fim"], a["seguradas"], a["ignicoes"]))
-        self.assertEqual("painel mudo, espera: 1 espera para o painel reiniciar sozinho (sem conexão nem pedido de Wi-Fi); esperou 64 s; "
+                                     fim_da_espera("10:02:09.000", 69), associacoes("10:02:09.001", 0)))
+        self.assertEqual((1, [69], 0, {"the connection": 1, "the request for the dash's network": 1}, 0, [0]),
+                         (a["esperas"], a["esperados_s"], a["esperas_sem_fim"], a["seguradas"], a["ignicoes"], a["associacoes"]))
+        self.assertEqual("painel mudo, espera: 1 espera para o painel reiniciar sozinho (sem conexão nem pedido de Wi-Fi do app); esperou 69 s; 0 associações do Wi-Fi do celular começaram durante a espera; "
                          "tentativas seguradas: the connection ×1, the request for the dash's network ×1", painel_mudo.texto_espera(a))
+
+    def test_as_associacoes_que_comecaram_durante_a_espera_da_manha_sao_somadas(self):
+        # The morning: 08:57:41 and 08:57:51, Android's own, while the app asked for nothing.
+        a = painel_mudo.analise(bloco(espera("10:01:00.000"), fim_da_espera("10:02:09.000", 69), associacoes("10:02:09.001", 2), associacoes("10:20:00.000", 1)))
+        self.assertEqual([2, 1], a["associacoes"])
+        self.assertIn("3 associações do Wi-Fi do celular começaram durante a espera", painel_mudo.texto_espera(a))
+        self.assertNotIn("associaç", painel_mudo.texto_espera(painel_mudo.analise(bloco(espera("10:01:00.000")))))
 
     def test_a_espera_que_a_projecao_deixa_sem_fim_e_a_ignicao_que_a_dispensa(self):
         a = painel_mudo.analise(bloco(espera("10:01:00.000", 65), ignicao("10:05:00.000")))

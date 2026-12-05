@@ -277,19 +277,50 @@ class DashWifiManager(
      */
     private fun heldForQuietDash(): Boolean {
         val remaining = QuietGrace.shared.remainingMs()
-        if (remaining <= 0L) {
-            QuietGrace.shared.takeEnded()?.let { com.reau.app.data.RideDiagnostics.log("wifi", QuietGrace.endLine(it)) }
-            return false
-        }
+        if (remaining <= 0L) return false
         com.reau.app.data.RideDiagnostics.log("wifi", QuietGrace.heldLine("the request for the dash's network", remaining))
+        holdUntilTheWaitEnds()
+        return true
+    }
+
+    /**
+     * The request for the dash's network is made when the wait ends, by this job and by no other: it looks at the wait every [QuietGrace.POLL_MS] (so that a wait that ends early is
+     * noticed within that), and keeps the reconnection "under way" ([reconnectUnderWay]) all the while, which is what makes the projection's own retry join it when it falls due instead
+     * of connecting anew on top of it (two requests, and [everConnected] back to false).
+     */
+    private fun holdUntilTheWaitEnds() {
         reconnectJob?.cancel()
         val scheduledAt = requests
+        reconnectActedMs = MonotonicClock.nowMs()
         reconnectJob = scope.launch {
-            delay(remaining)
+            while (QuietGrace.shared.remainingMs() > 0L) {
+                delay(minOf(QuietGrace.shared.remainingMs(), QuietGrace.POLL_MS))
+                reconnectActedMs = MonotonicClock.nowMs()
+            }
             holdOffMs = 0L
             if (reconnectDue(wantConnected, scheduledAt, requests)) requestNetwork()
         }
-        return true
+    }
+
+    /**
+     * The dash went quiet and the app is to stay out of its way ([QuietGrace]): the request for its network that Android may still be answering is let go (Android has nothing of the
+     * app's to join the dash with), the state says the reconnection is under way, and the request is made when the wait ends ([holdUntilTheWaitEnds]). The phone's own auto-join suggestion
+     * is taken away for the wait by the caller ([DashWifiSuggestions.hold]).
+     */
+    fun stepAsideForQuietDash() {
+        synchronized(requestLock) {
+            if (!wantConnected) return
+            com.reau.app.data.RideDiagnostics.log("wifi", "dash quiet: the request for the dash's network is let go for the wait, and made again when it ends")
+            release()
+            requestAnswered = false
+            _state.value = WifiState(
+                status = WifiConnStatus.REQUESTING,
+                ssid = pendingSsid,
+                error = context.getString(com.reau.app.R.string.dash_err_wifi_lost),
+                cause = "dash quiet: the app stays out of the dash's way, the request is made again when the wait ends",
+            )
+            holdUntilTheWaitEnds()
+        }
     }
 
     /**

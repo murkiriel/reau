@@ -71,13 +71,16 @@ object PlaceNow {
             // Android refusing (no permission in the background, a provider gone) is only "no fix"; the wait being cancelled is not swallowed.
             runCatching { source() }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         }
-        return if (here != null && here.lat.isFinite() && here.lng.isFinite() && stillWanted()) {
-            save(SunPlace.rounded(here.lat, here.lng))
+        val fix = here?.takeIf { it.isNumber() }
+        return if (fix != null && stillWanted()) {
+            save(SunPlace.rounded(fix.lat, fix.lng))
             Outcome.REFRESHED
         } else {
             Outcome.KEPT_LAST
         }
     }
+
+    private fun DayNight.Place.isNumber(): Boolean = lat.isFinite() && lng.isFinite()
 
     /**
      * The provider to ask, by what the phone has on ([enabled], by name) and the precise permission ([fineGranted]), or null with none: the fused

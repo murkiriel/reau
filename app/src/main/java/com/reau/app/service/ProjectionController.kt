@@ -83,6 +83,19 @@ class ProjectionController(
         }
     }
 
+    /**
+     * The retry [mine] after [wait]. While a quiet dash is being given time to restart itself the wait is taken in steps of at most [QUIET_POLL_MS]: at each one the wait is looked at
+     * again, so that one that ends early (the ignition, the rider's end, the switch) is noticed within a step, and the retry falls due when it is over, not before.
+     */
+    private fun scheduleRetry(mine: Int, wait: Long) {
+        calledOff = ports.schedule(wait) {
+            if (mine == retryNumber) {
+                val grace = quietGraceMs()
+                if (grace > 0L) scheduleRetry(mine, minOf(grace, QUIET_POLL_MS)) else submit(ProjectionEvent.DashRetryDue)
+            }
+        }
+    }
+
     // Containing a port's failure, whatever it is, is what this class is for (see its comment).
     @Suppress("TooGenericExceptionCaught")
     private fun carryOut(effect: ProjectionEffect) {
@@ -122,17 +135,16 @@ class ProjectionController(
                     val paced = retryWait(effect.delayMs, ports.dashVisible())
                     // A quiet dash is given time to restart itself: no try before the wait is over, whatever pace the machine asked for.
                     val grace = quietGraceMs()
-                    val wait = maxOf(paced, grace)
                     // Each try's wait in the ride log, to see the pace when the bike is gone.
                     val why = when {
                         grace > paced -> " (it is given time to restart itself)"
-                        wait != effect.delayMs -> " (it is in the scan, refusing)"
+                        paced != effect.delayMs -> " (it is in the scan, refusing)"
                         else -> ""
                     }
-                    log("projection: the dash is tried again in ${wait / 1_000}s$why")
+                    log("projection: the dash is tried again in ${maxOf(paced, grace) / 1_000}s$why")
                     calledOff?.invoke()
                     val mine = ++retryNumber
-                    calledOff = ports.schedule(wait) { if (mine == retryNumber) submit(ProjectionEvent.DashRetryDue) }
+                    scheduleRetry(mine, if (grace > paced) minOf(grace, QUIET_POLL_MS) else paced)
                 }
                 ProjectionEffect.CancelDashRetry -> {
                     retryNumber++
@@ -166,6 +178,9 @@ class ProjectionController(
 
         /** The machine's slow minute is for a dash that is gone; only its doubling waits (up to 30 s) are cut. */
         private const val SLOW_RETRY_MS = 60_000L
+
+        /** The steps in which the wait for a quiet dash is looked at again ([com.reau.app.dash.QuietGrace.POLL_MS]). */
+        private const val QUIET_POLL_MS = com.reau.app.dash.QuietGrace.POLL_MS
 
         /** [delayMs] as the machine asked, cut to [VISIBLE_RETRY_MS] when the dash is in the scan and refusing. */
         fun retryWait(delayMs: Long, dashVisible: Boolean): Long =

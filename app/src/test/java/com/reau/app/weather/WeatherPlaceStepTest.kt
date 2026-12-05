@@ -34,9 +34,10 @@ class WeatherPlaceStepTest {
         monoNowMs: Long = mono,
         backoff: WeatherBackoff = WeatherBackoff(),
         respectBackoff: Boolean = false,
+        network: Boolean = true,
     ) = runBlocking {
         step.resolve(
-            WeatherGate(WeatherKeeper.REFRESH_MS, respectBackoff, backoff), kept, keptPlace, nowMs = 5L, monoNowMs = monoNowMs,
+            WeatherGate(WeatherKeeper.REFRESH_MS, respectBackoff, backoff), kept, keptPlace, nowMs = 5L, monoNowMs = monoNowMs, networkUp = { network },
             saved = { world.place },
             ask = { world.asks++; if (world.answer == PlaceNow.Outcome.REFRESHED) world.place = world.newPlace; world.answer },
             stillWanted = { world.wanted },
@@ -134,5 +135,38 @@ class WeatherPlaceStepTest {
         val world = World(old, PlaceNow.Outcome.REFRESHED, moved)
         resolve(world)
         world.log.forEach { line -> assertTrue(line, listOf("-23", "-46", "-10", "-50").none { it in line }) }
+    }
+
+    @Test
+    fun `with no network nothing is asked of Android and no turn is spent`() {
+        val step = WeatherPlaceStep()
+        val world = World(old, PlaceNow.Outcome.REFRESHED, moved)
+        val out = resolve(world, step, network = false)!!
+        assertEquals("a tunnel: the fetch could not go out anyway", 0, world.asks)
+        assertEquals(old, out.place)
+        assertTrue(world.log.isEmpty())
+        resolve(world, step, monoNowMs = mono + 1_000L)
+        assertEquals("the first look with a network asks at once", 1, world.asks)
+    }
+
+    @Test
+    fun `an ask that was not allowed does not spend the turn, so the permission just given is used at once`() {
+        val step = WeatherPlaceStep()
+        val denied = World(null, PlaceNow.Outcome.NOT_ALLOWED)
+        resolve(denied, step)
+        resolve(denied, step, monoNowMs = mono + 1_000L)
+        assertEquals("asked again at the next look: Android was never touched", 2, denied.asks)
+        val granted = World(null, PlaceNow.Outcome.REFRESHED, moved)
+        val out = resolve(granted, step, monoNowMs = mono + 2_000L)!!
+        assertEquals(moved, out.place)
+    }
+
+    @Test
+    fun `an ask that went to Android and found nothing does spend the turn`() {
+        val step = WeatherPlaceStep()
+        val world = World(old, PlaceNow.Outcome.KEPT_LAST)
+        resolve(world, step)
+        resolve(world, step, monoNowMs = mono + 1_000L)
+        assertEquals(1, world.asks)
     }
 }

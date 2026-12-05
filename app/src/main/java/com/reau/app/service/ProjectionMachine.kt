@@ -183,6 +183,12 @@ sealed interface ProjectionEvent {
     data object DashRetryDue : ProjectionEvent
 
     /**
+     * The try the machine asked for ([ProjectionEffect.StartDash]) was held back: the dash is being given time to restart itself ([com.reau.app.dash.QuietGrace]). It is dropped again
+     * and waits for its retry, with no try counted (a held try is not one that failed, and each sighting during the wait would otherwise push the next wait up).
+     */
+    data object DashHeld : ProjectionEvent
+
+    /**
      * The bike's Wi-Fi is up (again). A dash dropped and waiting out its retry is tried at once instead of at the end of
      * the wait: the wait is for a dash that is not there, and the Wi-Fi coming back says it is.
      */
@@ -298,6 +304,7 @@ object ProjectionMachine {
         }
         is ProjectionEvent.DashChanged -> dashChanged(state, event.link, nowMs)
         ProjectionEvent.DashRetryDue -> dashRetryDue(state, nowMs, noDashStopMs)
+        ProjectionEvent.DashHeld -> dashHeld(state, nowMs)
         ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs)
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
@@ -408,6 +415,14 @@ object ProjectionMachine {
             // No full name: not tried again by itself, since each try by the prefix opens Android's network picker.
             else -> Step(state.copy(dash = link), stopVideo)
         }
+    }
+
+    /** A try held back ([ProjectionEvent.DashHeld]): connecting becomes dropped again, the retry is asked for with the wait of the tries so far, and no try is added. */
+    private fun dashHeld(state: Projection, nowMs: Long): Step {
+        if (state.phase != Phase.RUNNING || state.dash != DashLink.CONNECTING) return Step(state, emptyList())
+        val goneAt = state.dashGoneAtMs ?: nowMs
+        val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)
+        return Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt), listOf(ProjectionEffect.RetryDashIn(wait)))
     }
 
     private fun dashRetryDue(state: Projection, nowMs: Long, noDashStopMs: Long): Step {

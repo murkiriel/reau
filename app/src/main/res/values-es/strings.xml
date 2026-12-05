@@ -261,7 +261,7 @@
     <string name="about_data_what_title">Qué es REau</string>
     <string name="about_data_what">Un puente local entre Android Auto y el tablero de la moto: adapta la imagen, con música, quién llama y estado del teléfono, y la envía por el Wi-Fi del tablero.</string>
     <string name="about_data_leaves_title">Qué sale del teléfono</string>
-    <string name="about_data_leaves">Al tablero, por Wi-Fi: la imagen y, con interruptores activados, música, quién llama y estado del teléfono; a internet, solo el clima opcional y la búsqueda de actualizaciones al tocar o a diario.</string>
+    <string name="about_data_leaves">Al tablero, por Wi-Fi: la imagen y, con interruptores activados, música, quién llama y estado del teléfono; a internet, el clima opcional (lugar redondeado, cada 10 min) y la búsqueda de actualizaciones.</string>
     <string name="about_data_web_title">El navegador (solo si lo activas)</string>
     <string name="about_data_web">Solo con \"Encender el servidor de red\" (apagado por defecto), quien esté en la misma red e ingrese el PIN ve la imagen de Android Auto sin cifrado; evita redes de desconocidos.</string>
     <string name="about_data_stays_title">Qué se queda en el teléfono</string>
@@ -286,7 +286,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Librerías y fuentes</string>
     <string name="permissions_ask_all_note">Pide de una vez los permisos que Android solicita; la batería tiene su propio botón en su fila. Si Android no muestra la solicitud (la rechazaste antes), usa \"Abrir los permisos de REau en Android\".</string>
-    <string name="use_location">Activado por defecto, pero solo funciona cuando se concede el permiso de ubicación. REau lee, al abrir, la última posición que Android tiene y, con el clima activado, pide una actual antes de cada actualización (cada 10 minutos durante la proyección), para el tema según el sol y el clima; redondeada a unos 11 km, solo sale del teléfono hacia el servicio del clima, nunca va al registro y se olvida cuando esto se apaga. Ese permiso también deja que REau vea las redes Wi-Fi para encontrar el tablero, sin leer tu posición; Android puede mostrar el ícono de ubicación.</string>
+    <string name="use_location">Activado por defecto, pero solo funciona cuando se concede el permiso de ubicación. REau lee, al abrir, la última posición que Android tiene y, con el clima activado, pide una actual antes de actualizarlo (cerca de cada 10 minutos durante la proyección), para el tema según el sol y el clima; redondeada a unos 11 km, solo sale del teléfono hacia el servicio del clima, nunca va al registro y se olvida cuando esto se apaga. Ese permiso también deja que REau vea las redes Wi-Fi para encontrar el tablero, sin leer tu posición; Android puede mostrar el ícono.</string>
     <string name="log_keep_days">Borra automáticamente el registro y las grabaciones más antiguos que el tiempo elegido (se aplica de inmediato al elegir, y de nuevo al abrir la app y con cada archivo nuevo). Pasados %1$d MB, los registros más antiguos salen primero sin importar lo que elijas; las grabaciones tienen su propio tope, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d día</item>
@@ -305,7 +305,7 @@
     <string name="resume_after_kill">Cuando el sistema del teléfono cierra REau en medio del viaje y vuelve a iniciar su servicio, la proyección se enciende sola otra vez, como si hubieras tocado Encender: hasta 3 veces en 30 minutos, nunca después de que la apagues tú. No vuelve tras una detención forzada (algunos Xiaomi la hacen) y, retomada, queda sin micrófono (Gemini) y sin ubicación para la lista de Wi-Fi. Viene activado, pero es una prueba y puede salir en una próxima versión.</string>
     <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
     <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y le da tiempo para reiniciarse antes de reconectar</string>
-    <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 75 s después de su última señal (sin conexión ni pedido de Wi-Fi), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede salir en una próxima versión, solo en la versión de prueba, para comparar en los viajes.</string>
+    <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 80 s después de su última señal (sin conexión ni pedido de Wi-Fi de la app), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede salir en una próxima versión, para comparar en los viajes.</string>
     <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>

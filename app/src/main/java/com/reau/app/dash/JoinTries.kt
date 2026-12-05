@@ -16,17 +16,25 @@ internal class JoinTries(private val clock: () -> Long) {
     private val starts = ArrayDeque<Long>()
     private var last: String? = null
 
+    /** How many joins have begun since the process started, whatever cleared the list: the difference between two readings is what began between them ([QuietGrace]). */
+    private var began = 0L
+
     /** The supplicant went to [state] (its name; null when the broadcast does not say). */
     @Synchronized
     fun state(state: String?) {
         if (state == ASSOCIATING && last != ASSOCIATING) {
             starts.addLast(clock())
+            began++
             if (starts.size > KEPT) starts.removeFirst()
         } else if (state in HANDSHAKE) {
             starts.clear()
         }
         last = state
     }
+
+    /** The joins that have begun since the process started ([began]). */
+    @Synchronized
+    fun totalStarted(): Long = began
 
     /** The dash was away (a switched-off one that comes back): the joins counted so far were a dash that is no longer there, and the count starts over. */
     @Synchronized

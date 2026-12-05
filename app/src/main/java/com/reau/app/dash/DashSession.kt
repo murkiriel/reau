@@ -2004,8 +2004,9 @@ class DashSession(
                     probePanel(silent)
                     if (silenceIsTheWatchdogs(wifiLostAgoMs)) com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
                     noteSilentEnd(silent, dashSpoke = true, mine)
-                    beginQuietGrace(wifiLostAgoMs)
-                    fail("Dash stopped responding — connection lost", mine)
+                    // The wait for a quiet dash to restart itself begins only if this failure is the one that ends the session (fail).
+                    val quietLastRx = lastRxMs.takeIf { quietNow() && silenceIsTheWatchdogs(wifiLostAgoMs) }
+                    fail("Dash stopped responding — connection lost", mine, quietLastRx)
                     break
                 }
                 if (rtpStallFails(sock, mine)) break
@@ -2180,13 +2181,16 @@ class DashSession(
     }
 
     /**
-     * The quiet watchdog ended the session with the dash's Wi-Fi still joined and the reaction on: the app stays out of the dash's way until [QuietGrace.GRACE_MS] after its last
-     * datagram, so that the dash's own watch can restart it ([QuietGrace]). A silence after the Wi-Fi was lost, or a release, begins nothing.
+     * The quiet watchdog ended the session ([fail] let this failure through: the same session, not torn down) with the dash's Wi-Fi still joined and the reaction on: the app stays out
+     * of the dash's way until [QuietGrace.GRACE_MS] after its last datagram, [lastRxMs], so that the dash can restart itself ([QuietGrace]). Whoever steps aside is told ([QuietGrace.onBegan]).
      */
-    private fun beginQuietGrace(wifiLostAgoMs: Long?) {
-        if (!quietNow() || !silenceIsTheWatchdogs(wifiLostAgoMs)) return
+    private fun beginQuietGrace(lastRxMs: Long) {
         when (QuietGrace.shared.begin(lastRxMs)) {
-            QuietGrace.Begin.WAIT -> com.reau.app.data.RideDiagnostics.warn("session", QuietGrace.beginLine(QuietGrace.shared.remainingMs()))
+            QuietGrace.Begin.WAIT -> {
+                val remaining = QuietGrace.shared.remainingMs()
+                com.reau.app.data.RideDiagnostics.warn("session", QuietGrace.beginLine(remaining))
+                runCatching { QuietGrace.shared.onBegan?.invoke(remaining) }
+            }
             QuietGrace.Begin.IGNITION -> com.reau.app.data.RideDiagnostics.log("session", QuietGrace.IGNITION_LINE)
             QuietGrace.Begin.OVER -> Unit
         }
@@ -2396,7 +2400,7 @@ class DashSession(
      * cancelled, the session coroutine, the stats line and the cards included: before, those three outlived the
      * failure (the stats line kept writing after ERROR, and the session coroutine could fail or READY a later one).
      */
-    internal fun fail(msg: String, generation: Int = sessionGeneration) {
+    internal fun fail(msg: String, generation: Int = sessionGeneration, quietLastRxMs: Long? = null) {
         if (generation != sessionGeneration) {
             Log.i(TAG, "fail() ignored — from a session connect() has since replaced (#$generation, now #$sessionGeneration): $msg")
             com.reau.app.data.RideDiagnostics.log("session", "a failure of an earlier session ignored: $msg")
@@ -2413,6 +2417,8 @@ class DashSession(
         }
         Log.e(TAG, "ERROR — $msg")
         silenceHold.reset()
+        // Before the state says ERROR: the retry the machine asks for then must find the wait in force.
+        quietLastRxMs?.let(::beginQuietGrace)
         ImageGap.clock.lost(MonotonicClock.nowMs(), DashHeard.agoMs(MonotonicClock.nowMs()))
         // A session that ends with the dash silent (noted just before: [noteSilentEnd]) writes the flight recorder, once (the RX watchdog already did), and before the
         // trail, so that the fine tail stays out of a silence ([DashHeard.claimDetail]).

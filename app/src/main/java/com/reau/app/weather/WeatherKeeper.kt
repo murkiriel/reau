@@ -173,18 +173,14 @@ object WeatherKeeper {
         respectBackoff: Boolean = false,
     ) = lock.withLock {
         val app = context.applicationContext
-        val settings = SettingsStore.open(app).load()
-        if (!settings.weatherWanted) return@withLock
+        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
         attach(app)
+        val networks by lazy { withInternet(app) }
         val (place, verdict) = placeStep.resolve(
-            WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs,
-            saved = { SunPlace.saved(app, settings.useLocation) },
-            ask = { PlaceNow.refresh(app, settings.useLocation) { SettingsStore.open(app).load().let { it.weatherWanted && it.useLocation } } },
-            stillWanted = { SettingsStore.open(app).load().weatherWanted }, log = { RideDiagnostics.log("weather", it) },
+            app, WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs, networkUp = { networks.isNotEmpty() },
         ) ?: return@withLock
         if (verdict == WeatherGate.Verdict.NO_PLACE) whyState.value = Why.NO_PLACE
         if (verdict != WeatherGate.Verdict.GO || place == null) return@withLock
-        val networks = withInternet(app)
         if (networks.isEmpty()) {
             whyState.value = Why.NO_NETWORK
             RideDiagnostics.log("weather", "no network with the internet: weather not updated")

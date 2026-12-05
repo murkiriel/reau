@@ -94,6 +94,7 @@ object SystemEvents {
                         if (action == Intent.ACTION_POWER_CONNECTED) battery.charger()
                         // The USB power going out near a quiet dash's last datagram is the ignition, not a hung dash (QuietGrace).
                         if (action == Intent.ACTION_POWER_DISCONNECTED) QuietGrace.shared.powerLost()
+                        if (action == Intent.ACTION_POWER_CONNECTED) QuietGrace.shared.powerBack()
                         // The plug said with the line: what the charger is (USB, a wall charger, wireless), as the sticky battery broadcast says.
                         describe(action, dozing, saver)?.let { log(it + plugSuffix(action, plugged(app))) }
                     }

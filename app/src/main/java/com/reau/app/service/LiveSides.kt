@@ -296,6 +296,8 @@ internal class LiveSides(
                     }
                     // A reconnection the manager has under way is joined, not replaced.
                     joining = WifiDashLinkUp.Joining({ wifi.reconnectUnderWay() }, log = { RideDiagnostics.log("wifi", it) })
+                    // A quiet dash is given time to restart itself: the request for its network is let go for the wait and made again at its end.
+                    stepAsideFor = wifi::stepAsideForQuietDash
                 }
             }
         }
@@ -720,6 +722,7 @@ internal class LiveSides(
         session.quietReaction = { tuned?.quietReactionInUse() == true }
         // The wait for a quiet dash to restart itself is part of the same reaction: off, there is none.
         com.reau.app.dash.QuietGrace.shared.reactionOn = { tuned?.quietReactionInUse() == true }
+        com.reau.app.dash.QuietGrace.shared.onBegan = { remaining -> quietWaitBegan(remaining) }
         // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
         session.onPanelScreen = analogHold::onScreen
         receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
@@ -728,7 +731,7 @@ internal class LiveSides(
                 runCatching { analogHold.reconcile(analogActuator) }.onFailure { RideDiagnostics.warn("projection", "the analog screen's hold failed: $it") }
             }
         }
-        // The weather for the dash: looked at every minute, fetched at most every quarter of an hour, and after a failure with a growing wait (WeatherBackoff).
+        // The weather for the dash: looked at every minute, fetched at most every ten minutes (each fetch after a current place asked of Android, PlaceNow), and after a failure with a growing wait (WeatherBackoff).
         scope.launch {
             while (isActive) {
                 if (tuned?.weatherWanted == true) runCatching { setup.refreshWeather() }
@@ -1087,16 +1090,45 @@ internal class LiveSides(
         report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
     }
 
+    // The one who looks after the wait for a quiet dash: it steps aside when the wait begins and puts everything back when it ends, by whatever way (quietWaitEnded is idempotent).
+    private var quietKeeper: kotlinx.coroutines.Job? = null
+
+    /**
+     * The wait for a quiet dash to restart itself begins ([com.reau.app.dash.QuietGrace]): the request for its network is let go and the phone's auto-join suggestion taken away
+     * until it ends, and a coroutine looks at the wait every [com.reau.app.dash.QuietGrace.POLL_MS] to put them back, with the line of how it went in the ride log.
+     */
+    private fun quietWaitBegan(remainingMs: Long) {
+        quietKeeper?.cancel()
+        quietKeeper = scope.launch {
+            linkUp.stepAside()
+            DashWifiSuggestions.hold(appContext, true)
+            var left = remainingMs
+            while (left > 0L) {
+                delay(minOf(left, com.reau.app.dash.QuietGrace.POLL_MS))
+                left = com.reau.app.dash.QuietGrace.shared.remainingMs()
+            }
+            quietWaitEnded()
+        }
+    }
+
+    /** The wait is over, whichever way: the suggestion is put back and, once, the ride log says how long it lasted and how many associations began meanwhile. */
+    private fun quietWaitEnded() {
+        DashWifiSuggestions.hold(appContext, false)
+        com.reau.app.dash.QuietGrace.shared.takeEnded()?.let {
+            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.endLine(it.waitedMs))
+            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.joinsLine(it.joins))
+        }
+    }
+
     override fun startDash() {
         // A dash that went quiet and was lost is given time to restart itself: no connection, no burst of authentication, no request for its Wi-Fi, until the wait is over
         // (QuietGrace). The machine is told it dropped, so it tries again when the wait ends (its retry waits at least as long).
         val grace = com.reau.app.dash.QuietGrace.shared.remainingMs()
         if (grace > 0L) {
             RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.heldLine("the connection", grace))
-            report(ProjectionEvent.DashChanged(DashLink.DROPPED))
+            report(ProjectionEvent.DashHeld)
             return
         }
-        com.reau.app.dash.QuietGrace.shared.takeEnded()?.let { RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.endLine(it)) }
         // Another app holding the dash's port (another dash app, streaming): both would get the dash's packets. Not
         // even the bike's Wi-Fi is asked for; the machine tries again later. REau's own last link still letting go of it is not another app: it is waited for
         // ([DashPorts.receivePortState]), and if it is still held the try fails as any other, with no notice to the rider.
@@ -1276,6 +1308,8 @@ internal class LiveSides(
                 "receiver" to { receiver?.stop() },
                 "dash session" to { session.disconnect() },
                 "link up" to { linkUp.stop() },
+                // The wait for a quiet dash ends with the projection: the suggestion comes back (the retries and the Wi-Fi request die with the scope).
+                "quiet dash wait" to { quietKeeper?.cancel(); com.reau.app.dash.QuietGrace.shared.clear(); DashWifiSuggestions.hold(appContext, false) },
                 "volume watch" to { volumeWatch.stop() },
                 "audio devices watch" to { audioDeviceWatch.stop() },
                 "main thread watch" to { MainThreadWatch.end() },

@@ -33,12 +33,27 @@ object DashWifiSuggestions {
             .build()
     }
 
+    /**
+     * Set while the app stays out of a quiet dash's way ([QuietGrace]): the suggestion is taken away, so that Android has none to join the dash by itself with. Only in memory: a process
+     * that dies while it is set gets the suggestion back at the next start of the app ([REauApp] syncs it), and every way out of the wait ([hold] false) puts it back.
+     */
+    @Volatile private var held = false
+
+    /** Takes the suggestion away for a wait ([on]), or puts it back (the end of the wait, the rider's Desligar, the switch of the reaction); a ride-log line says it. */
+    fun hold(context: Context, on: Boolean) {
+        if (held == on) return
+        held = on
+        val what = if (on) "is taken away for the wait" else "is put back"
+        RideDiagnostics.log("wifi", "dash quiet: the phone's auto-join suggestion for the dash $what")
+        sync(context)
+    }
+
     /** Reads the switch and what is remembered of the dash, and applies them. */
     @Synchronized // the state is read under the same lock as it is applied: a slow sync cannot undo a newer one
     fun sync(context: Context) {
         val settings = runCatching { SettingsStore.open(context).load() }.getOrNull()
         val pairing = runCatching { DashPairing.open(context) }.getOrNull()
-        apply(context, settings?.autoJoinWifi == true, pairing?.ssid.orEmpty(), pairing?.password.orEmpty())
+        apply(context, settings?.autoJoinWifi == true && !held, pairing?.ssid.orEmpty(), pairing?.password.orEmpty())
     }
 
     /** [sync] off the main thread (binder calls): after the switch changed or the dash was forgotten. */

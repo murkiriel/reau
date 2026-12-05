@@ -51,6 +51,12 @@ interface DashLinkUp {
      * request for the dash's network is made (Android could not grant it): the start fails at once and the projection is told, to say it to the rider.
      */
     fun onWifiRadio(listener: (Boolean) -> Unit) = Unit
+
+    /**
+     * The dash went quiet and the app stays out of its way for a while ([com.reau.app.dash.QuietGrace]): the request for its network is let go, and made again when the wait
+     * ends. Nothing for a link that has no request.
+     */
+    fun stepAside() = Unit
 }
 
 /**
@@ -92,6 +98,11 @@ internal class WifiDashLinkUp(
      * failure; [Joining.log] gets a line when one is joined.
      */
     @Volatile var joining: Joining = Joining()
+
+    /** What lets go of the Wi-Fi request for a quiet dash's wait ([DashLinkUp.stepAside]): the Wi-Fi manager's. */
+    @Volatile var stepAsideFor: () -> Unit = {}
+
+    override fun stepAside() = stepAsideFor()
 
     class Joining(
         val underWay: () -> Boolean = { false },

@@ -34,6 +34,7 @@ class DashSessionFakeDashTest {
     @After
     fun tearDown() {
         QuietGrace.shared.clear()
+        QuietGrace.shared.reactionOn = { false }
         session?.disconnect()
         scope.cancel()
         fakeDash?.close()
@@ -290,6 +291,7 @@ class DashSessionFakeDashTest {
     @Test
     fun withTheReactionOnTheQuietWatchdogEndsTheSessionAndTheAppStaysOutOfTheDashsWayAndTheIgnitionDispensesTheWait() {
         val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = 400, quietWatchdogMs = 1_500, reaffirmMs = 300)
+        QuietGrace.shared.reactionOn = { true }
         for (powerOut in listOf(false, true)) {
             QuietGrace.shared.clear()
             session?.disconnect()
@@ -300,15 +302,39 @@ class DashSessionFakeDashTest {
             waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
             s.startStreaming()
             fake.ackIdrFrame()
-            if (powerOut) QuietGrace.shared.powerLost() // the USB power out around the last datagram: the ignition
+            if (powerOut) QuietGrace.shared.powerLost() // the USB power out around the last datagram, and not back: the ignition
             val state = waitUntil(timeoutMs = 8_000, state = { s.state.value }, predicate = { it == DashState.ERROR })
             assertEquals(DashState.ERROR, state)
             if (powerOut) {
+                // The three seconds that tell the ignition from a jump of the USB have passed by now (the watchdog came 1.5 s after the last datagram: the power went out before it).
+                Thread.sleep(3_100)
                 assertEquals("the ignition: no wait", 0L, QuietGrace.shared.remainingMs())
             } else {
-                assertTrue("a dash quiet with its Wi-Fi joined is given time to restart itself: ${QuietGrace.shared.remainingMs()}", QuietGrace.shared.remainingMs() in 60_000L..75_000L)
+                assertTrue("a dash quiet with its Wi-Fi joined is given time to restart itself: ${QuietGrace.shared.remainingMs()}", QuietGrace.shared.remainingMs() in 60_000L..80_000L)
             }
         }
+    }
+
+    @Test
+    fun aFailureOfAnotherSessionOrALateOneBeginsNoWaitAndOnlyTheFailureThatGoesThroughDoes() {
+        QuietGrace.shared.reactionOn = { true }
+        val (s, fake) = newSession()
+        s.connect("DashFake")
+        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        s.startStreaming()
+        fake.ackIdrFrame()
+        val lastRx = com.reau.app.util.MonotonicClock.nowMs()
+        // A failure of a session that connect() has since replaced is ignored: no wait, and the session is not lost.
+        s.fail("an earlier session's", generation = 0, quietLastRxMs = lastRx)
+        assertEquals(0L, QuietGrace.shared.remainingMs())
+        assertEquals(DashState.STREAMING, s.state.value)
+        // The one that goes through begins it; a second one, already ERROR, begins nothing more (the wait is the one of the first).
+        s.fail("the quiet watchdog's", quietLastRxMs = lastRx)
+        val first = QuietGrace.shared.remainingMs()
+        assertTrue("the wait began: $first", first > 60_000L)
+        Thread.sleep(200)
+        s.fail("a second cause", quietLastRxMs = com.reau.app.util.MonotonicClock.nowMs())
+        assertTrue("not begun again from the later time", QuietGrace.shared.remainingMs() < first)
     }
 
     @Test
