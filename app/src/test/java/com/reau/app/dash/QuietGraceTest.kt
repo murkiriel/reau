@@ -366,7 +366,7 @@ class QuietGraceTest {
         assertTrue("stepAsideFor = wifi::stepAsideForQuietDash" in live)
         val suggestions = File(dir + "dash/DashWifiSuggestions.kt").readText()
         assertTrue("held: the suggestion is not in effect, and the next sync of the app's start puts it back", "autoJoinWifi == true && !held" in suggestions && "@Volatile private var held = false" in suggestions)
-        assertTrue("the hold keeps its state before it syncs", "        held = on\n        val what" in suggestions && "        sync(context)\n    }" in suggestions)
+        assertTrue("the hold keeps its state before it syncs", "        held = on\n        if (step == HoldStep.STATE_ONLY) return\n        val what" in suggestions && "        sync(context)\n    }" in suggestions)
         val manager = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue("ladder.pauseMs(), QuietGrace.shared.remainingMs())" in manager)
         val request = manager.substringAfter("private fun requestNetwork()").substringBefore("private fun heldForQuietDash")
