@@ -26,14 +26,14 @@ class DashWifiCauseIsWiredTest {
     @Test
     fun `every state whose error is a text in the rider's language has its cause in fixed English`() {
         val localized = constructions().filter { "context.getString(" in it || "refusal.message(" in it || "error  = message" in it }
-        assertEquals("the states with a screen text: the mid-session loss, the first refusal, the loss, the refused bind", 4, localized.size)
+        assertEquals("the states with a screen text: the mid-session loss, the first refusal, the loss, the refused bind, the wait for a quiet dash", 5, localized.size)
         for (state in localized) assertTrue(state, Regex("""cause  = "[^"]+"""").containsMatchIn(state))
     }
 
     @Test
     fun `the causes are plain English, one line, and say no name, address or password`() {
         val causes = Regex("""cause\s+= "([^"]+)"""").findAll(manager).map { it.groupValues[1] }.toList()
-        assertEquals(4, causes.size)
+        assertEquals(5, causes.size)
         for (cause in causes) {
             assertTrue(cause, cause.all { it in ' '..'~' })
             assertTrue(cause, !cause.contains("\$ssid") && !cause.contains("pendingSsid") && !cause.contains("password", ignoreCase = true))

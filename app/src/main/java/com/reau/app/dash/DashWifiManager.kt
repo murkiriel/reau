@@ -317,7 +317,7 @@ class DashWifiManager(
                 status = WifiConnStatus.REQUESTING,
                 ssid = pendingSsid,
                 error = context.getString(com.reau.app.R.string.dash_err_wifi_lost),
-                cause = "dash quiet: the app stays out of the dash's way, the request is made again when the wait ends",
+                cause  = "dash quiet: the app stays out of the dash's way, the request is made again when the wait ends",
             )
             holdUntilTheWaitEnds()
         }
