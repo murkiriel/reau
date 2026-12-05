@@ -38,6 +38,10 @@ def fim_da_espera(hora, s=64):
     return linha(hora, "wifi", f"dash quiet: waited {s} s out of its way, the dash is tried again")
 
 
+def fim_pelo_desligar(hora, s=12):
+    return linha(hora, "projection", f"dash quiet: waited {s} s out of its way, ended by the rider's stop")
+
+
 def ignicao(hora):
     return linha(hora, "session", "dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung")
 
@@ -74,6 +78,16 @@ class PainelMudo(unittest.TestCase):
         self.assertEqual([2, 1], a["associacoes"])
         self.assertIn("3 associações do Wi-Fi do celular começaram durante a espera", painel_mudo.texto_espera(a))
         self.assertNotIn("associaç", painel_mudo.texto_espera(painel_mudo.analise(bloco(espera("10:01:00.000")))))
+
+    def test_a_espera_cortada_pelo_desligar_tem_fim_e_e_contada_a_parte(self):
+        a = painel_mudo.analise(bloco(espera("10:01:00.000"), fim_pelo_desligar("10:01:12.000", 12), associacoes("10:01:12.001", 1),
+                                     espera("10:05:00.000"), fim_da_espera("10:06:09.000", 69), associacoes("10:06:09.001", 0)))
+        self.assertEqual((2, [12, 69], 1, 0), (a["esperas"], a["esperados_s"], a["esperas_paradas"], a["esperas_sem_fim"]))
+        t = painel_mudo.texto_espera(a)
+        self.assertIn("esperou 12 s, 69 s (1 encerrada pelo Desligar do piloto, não pelo fim da espera)", t)
+        self.assertIn("1 associação do Wi-Fi do celular começaram durante a espera", t)
+        self.assertNotIn("sem fim", t)
+        self.assertNotIn("Desligar", painel_mudo.texto_espera(painel_mudo.analise(bloco(espera("10:01:00.000"), fim_da_espera("10:02:09.000", 69)))))
 
     def test_a_espera_que_a_projecao_deixa_sem_fim_e_a_ignicao_que_a_dispensa(self):
         a = painel_mudo.analise(bloco(espera("10:01:00.000", 65), ignicao("10:05:00.000")))

@@ -12,7 +12,7 @@ O app escreve (`SilenceHold`, `VideoLoop`):
     segura o vídeo; a de produção fica sempre na antiga). Sem nenhuma das duas o relatório diz que o registro não traz a reação.
   - `dash quiet: staying out of its way 80 s so it can restart itself (no connection and no request of the app for its Wi-Fi until 80 s after its last datagram, 69 s left)`: a espera de "sair da frente"
     (`QuietGrace`), só na build de teste com a chave ligada, que começa quando o vigia de 10 s derruba a sessão com o Wi-Fi unido; `dash quiet: <o quê> held back, N s left of the wait …`
-    é uma tentativa segurada (a conexão, o pedido de rede); `dash quiet: waited N s out of its way, the dash is tried again` é o fim (N = o que esperou); `dash quiet: N associations started while waiting` diz quantas associações do Wi-Fi do celular começaram durante a espera (o Android pode
+    é uma tentativa segurada (a conexão, o pedido de rede); `dash quiet: waited N s out of its way, the dash is tried again` é o fim (N = o que esperou; `…, ended by the rider's stop` no lugar de `, the dash is tried again` quando foi o Desligar do piloto que cortou a espera, e não o fim dela); `dash quiet: N associations started while waiting` diz quantas associações do Wi-Fi do celular começaram durante a espera (o Android pode
     juntar sozinho; o texto nunca promete nenhuma a menos); `dash quiet: the phone's USB
     power went out around its last datagram (the ignition): no wait …` é a ignição que dispensou a espera.
 Por projeção o relatório conta as retenções (e quantas com o Wi-Fi unido), as retomadas, o tempo segurado (a soma dos `held N s` das retomadas; a retenção sem retomada vai até a linha que
@@ -36,7 +36,7 @@ NOME_DA_REACAO = {"new": "nova", "old": "antiga"}
 ENCERRA = ("video loop stop", "session fail", "RX watchdog", "projeção desligada")
 ESPERA_COMECA = re.compile(r"^dash quiet: staying out of its way (\d+) s so it can restart itself .*?(\d+) s left\)")
 ESPERA_SEGURA = re.compile(r"^dash quiet: (.+?) held back, (\d+) s left of the wait")
-ESPERA_FIM = re.compile(r"^dash quiet: waited (\d+) s out of its way")
+ESPERA_FIM = re.compile(r"^dash quiet: waited (\d+) s out of its way(, ended by the rider's stop)?")
 ESPERA_ASSOCIACOES = re.compile(r"^dash quiet: (\d+) associations? started while waiting")
 ESPERA_IGNICAO = re.compile(r"^dash quiet: the phone's USB power went out around its last datagram")
 STREAMING = re.compile(r"\bstreaming=(\d+m\d+s|\d+s)\b")
@@ -49,7 +49,7 @@ def _segundos_de(a, b):
 def analise(bloco):
     """{pausas, pausas_com_wifi, retomadas, segurado_s, maior_s, sem_retomada, rampas, reinicios, reacoes, transmitindo_s}; None quando o registro não traz nenhuma das linhas."""
     pausas, retomadas, rampas, reinicios, reacoes = [], [], [], {}, []
-    esperas, esperados, seguradas, ignicoes, associacoes = [], [], {}, 0, []
+    esperas, esperados, seguradas, ignicoes, associacoes, paradas = [], [], {}, 0, [], 0
     segurado, maior, sem_retomada, aberta = 0.0, 0.0, 0, None
     transmitindo = None
     descartados = 0
@@ -82,6 +82,7 @@ def analise(bloco):
         m = ESPERA_FIM.match(t)
         if m:
             esperados.append(int(m.group(1)))
+            paradas += 1 if m.group(2) else 0
             continue
         m = ESPERA_ASSOCIACOES.match(t)
         if m:
@@ -125,7 +126,7 @@ def analise(bloco):
         return None
     return {"pausas": len(pausas), "pausas_com_wifi": sum(1 for p in pausas if p[2]), "retomadas": len(retomadas), "segurado_s": segurado, "maior_s": maior,
             "sem_retomada": sem_retomada, "descartados": descartados, "rampas": [p for _, p in rampas], "reinicios": reinicios, "reacoes": reacoes, "transmitindo_s": transmitindo,
-            "esperas": len(esperas), "esperados_s": esperados, "esperas_sem_fim": max(0, len(esperas) - len(esperados)), "seguradas": seguradas, "ignicoes": ignicoes, "associacoes": associacoes}
+            "esperas": len(esperas), "esperados_s": esperados, "esperas_paradas": paradas, "esperas_sem_fim": max(0, len(esperas) - len(esperados)), "seguradas": seguradas, "ignicoes": ignicoes, "associacoes": associacoes}
 
 
 def _v(valor, casas=1):
@@ -139,6 +140,7 @@ def texto_espera(a):
         fim = ", ".join(f"{n} s" for n in a["esperados_s"])
         partes.append(f"{a['esperas']} {'espera' if a['esperas'] == 1 else 'esperas'} para o painel reiniciar sozinho (sem conexão nem pedido de Wi-Fi do app)"
                       + (f"; esperou {fim}" if a["esperados_s"] else "")
+                      + (f" ({a['esperas_paradas']} encerrada{'' if a['esperas_paradas'] == 1 else 's'} pelo Desligar do piloto, não pelo fim da espera)" if a["esperas_paradas"] else "")
                       + (f"; {sum(a['associacoes'])} {'associação' if sum(a['associacoes']) == 1 else 'associações'} do Wi-Fi do celular começaram durante a espera" if a["associacoes"] else "")
                       + (f"; {a['esperas_sem_fim']} sem fim (a projeção acabou antes)" if a["esperas_sem_fim"] else ""))
     if a["seguradas"]:

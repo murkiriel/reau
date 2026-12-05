@@ -153,6 +153,7 @@ class QuietGraceTest {
         grace.begin(lastRx)
         grace.clear()
         assertEquals("the projection ended: none is left", 0L, grace.remainingMs())
+        assertEquals("but how it ended is still told, once", QuietGrace.Ended(0L, 0L, byStop = true), grace.takeEnded())
         assertNull(grace.takeEnded())
         grace.begin(lastRx)
         grace.reactionOn = { false }
@@ -160,6 +161,42 @@ class QuietGraceTest {
         grace.reactionOn = { true }
         assertTrue(grace.remainingMs() > 0)
         assertFalse("a quiet grace nobody switched on waits for nothing", QuietGrace({ now }).also { it.begin(lastRx) }.remainingMs() > 0)
+    }
+
+    @Test
+    fun `the rider's stop in the middle of the wait is told with what the wait was until then, once, even when the clear comes twice`() {
+        at(10_700)
+        joins = 4
+        assertEquals(QuietGrace.Begin.WAIT, grace.begin(lastRx))
+        joins = 6
+        at(40_000)
+        grace.clear() // the service's and the live sides' clears both come
+        grace.clear()
+        assertEquals(0L, grace.remainingMs())
+        assertEquals("30 s from the end of the session to the Desligar, 2 associations meanwhile", QuietGrace.Ended(29_300L, 2L, byStop = true), grace.takeEnded())
+        assertNull("said once", grace.takeEnded())
+        // A wait that ended by itself was told by the end: the clear that follows tells nothing more.
+        at(10_700)
+        grace.begin(lastRx)
+        at(80_000)
+        assertEquals(QuietGrace.Ended(69_300L, 0L), grace.takeEnded())
+        grace.clear()
+        assertNull("no second line for the same wait", grace.takeEnded())
+        // Nothing waited, nothing to say; and a wait begun afterwards forgets a stop nobody took.
+        assertNull(QuietGrace({ now }).also { it.clear() }.takeEnded())
+        // A wait that was already over when the clear came is no stop: the clear only ends what had ended.
+        at(10_700)
+        grace.begin(lastRx)
+        at(80_000)
+        grace.clear()
+        assertEquals(QuietGrace.Ended(69_300L, 0L), grace.takeEnded())
+        // A stop nobody took is forgotten by the next begin, whatever it decides.
+        at(10_700)
+        grace.begin(lastRx)
+        grace.clear()
+        at(90_000)
+        assertEquals(QuietGrace.Begin.OVER, grace.begin(lastRx))
+        assertNull("the old stop is not told for a wait that never began", grace.takeEnded())
     }
 
     @Test
@@ -187,6 +224,7 @@ class QuietGraceTest {
         assertEquals("dash quiet: the phone's USB power went out around its last datagram (the ignition): no wait, it is off and not hung", QuietGrace.IGNITION_LINE)
         assertEquals("dash quiet: the connection held back, 50 s left of the wait for the dash to restart itself", QuietGrace.heldLine("the connection", 49_001))
         assertEquals("dash quiet: waited 69 s out of its way, the dash is tried again", QuietGrace.endLine(69_300))
+        assertEquals("dash quiet: waited 12 s out of its way, ended by the rider's stop", QuietGrace.stoppedLine(12_300))
         assertEquals("dash quiet: 2 associations started while waiting", QuietGrace.joinsLine(2))
         assertEquals("dash quiet: 1 association started while waiting", QuietGrace.joinsLine(1))
         assertEquals("dash quiet: 0 associations started while waiting", QuietGrace.joinsLine(0))
@@ -362,7 +400,10 @@ class QuietGraceTest {
         assertTrue(began, "delay(minOf(left, com.reau.app.dash.QuietGrace.POLL_MS))" in began && "quietWaitEnded()" in began)
         val ended = live.substringAfter("private fun quietWaitEnded() {").substringBefore("\n    }\n")
         assertTrue(ended, "DashWifiSuggestions.hold(appContext, false)" in ended && "QuietGrace.endLine(it.waitedMs)" in ended && "QuietGrace.joinsLine(it.joins)" in ended)
-        assertTrue("every way out: the release ends the wait and puts the suggestion back", "\"quiet dash wait\" to { quietKeeper?.cancel(); com.reau.app.dash.QuietGrace.shared.clear(); DashWifiSuggestions.hold(appContext, false) }" in live)
+        assertTrue(ended, "if (it.byStop) com.reau.app.dash.QuietGrace.stoppedLine(it.waitedMs) else com.reau.app.dash.QuietGrace.endLine(it.waitedMs)" in ended)
+        val stopped = live.substringAfter("private fun quietWaitStopped() {").substringBefore("\n    }\n")
+        assertTrue("the Desligar cancels the keeper, clears the wait and says how it went", stopped.indexOf("quietKeeper?.cancel()") in 0 until stopped.indexOf("QuietGrace.shared.clear()") && stopped.indexOf("QuietGrace.shared.clear()") in 0 until stopped.indexOf("quietWaitEnded()"))
+        assertTrue("every way out: the release ends the wait and puts the suggestion back", "\"quiet dash wait\" to { quietWaitStopped() }" in live)
         assertTrue("stepAsideFor = wifi::stepAsideForQuietDash" in live)
         val suggestions = File(dir + "dash/DashWifiSuggestions.kt").readText()
         assertTrue("held: the suggestion is not in effect, and the next sync of the app's start puts it back", "autoJoinWifi == true && !held" in suggestions && "@Volatile private var held = false" in suggestions)

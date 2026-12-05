@@ -28,8 +28,11 @@ internal class QuietGrace(private val clock: () -> Long, private val joinsStarte
     /** What [begin] decided. */
     enum class Begin { WAIT, IGNITION, OVER }
 
-    /** How a wait ended: how long it lasted and how many associations of the phone's Wi-Fi began meanwhile. */
-    data class Ended(val waitedMs: Long, val joins: Long)
+    /**
+     * How a wait ended: how long it lasted and how many associations of the phone's Wi-Fi began meanwhile; [byStop] when it was cut short by the end of the projection
+     * ([clear]: the rider's Desligar) and not by its own end (the 80 s, the ignition, the switch).
+     */
+    data class Ended(val waitedMs: Long, val joins: Long, val byStop: Boolean = false)
 
     private var lastRxMs = 0L
     private var beganMs = 0L
@@ -38,6 +41,9 @@ internal class QuietGrace(private val clock: () -> Long, private val joinsStarte
     private var powerOutMs: Long? = null
     private var powerBackMs: Long? = null
     private var endSaid = true
+
+    /** What [clear] cut short, until [takeEnded] says it: the projection's end must still tell how the wait went. */
+    private var stoppedWait: Ended? = null
 
     /** Whether the reaction is on now (the rider's switch, through the build): off, there is no wait whatever was begun. Set by the live sides; a release never turns it on. */
     @Volatile var reactionOn: () -> Boolean = { false }
@@ -52,6 +58,7 @@ internal class QuietGrace(private val clock: () -> Long, private val joinsStarte
     @Synchronized
     fun begin(lastRxMs: Long): Begin {
         clearTimes()
+        stoppedWait = null
         val now = clock()
         val until = lastRxMs + GRACE_MS
         val decided = when {
@@ -90,22 +97,26 @@ internal class QuietGrace(private val clock: () -> Long, private val joinsStarte
         powerBackMs = clock()
     }
 
-    /** The projection ended or the rider turned it off: no wait is left. */
+    /** The projection ended or the rider turned it off: no wait is left. A wait that was on is kept as ended by the stop, for [takeEnded] to say once. */
     @Synchronized
     fun clear() {
+        // Only a wait that is on is recorded: a second clear (the service's and the live sides' both come) must not wipe what the first one kept.
+        if (!endSaid && untilMs != 0L) stoppedWait = endedNow(byStop = remainingMs() > 0L)
         clearTimes()
         endSaid = true
     }
 
-    /** Once, after a wait began: how long it lasted ([beganMs] to now, at most [GRACE_MS]) and how many joins began meanwhile, when it is over, else null. The caller says it in the ride log. */
+    /** Once, after a wait began: how long it lasted ([beganMs] to now, at most [GRACE_MS]) and how many joins began meanwhile, when it is over, else null; also, once, a wait that [clear] cut short ([Ended.byStop]). The caller says it in the ride log. */
     @Synchronized
     fun takeEnded(): Ended? {
-        if (endSaid || untilMs == 0L || remainingMs() > 0L) return null
+        if (endSaid) return stoppedWait.also { stoppedWait = null }
+        if (untilMs == 0L || remainingMs() > 0L) return null
         endSaid = true
-        val waited = (minOf(clock(), untilMs) - beganMs).coerceAtLeast(0L)
-        untilMs = 0L
-        return Ended(waited, (joinsStarted() - joinsAtBegin).coerceAtLeast(0L))
+        return endedNow(byStop = false).also { untilMs = 0L }
     }
+
+    private fun endedNow(byStop: Boolean): Ended =
+        Ended((minOf(clock(), untilMs) - beganMs).coerceAtLeast(0L), (joinsStarted() - joinsAtBegin).coerceAtLeast(0L), byStop)
 
     private fun clearTimes() {
         untilMs = 0L
@@ -157,6 +168,9 @@ internal class QuietGrace(private val clock: () -> Long, private val joinsStarte
 
         /** The ride log's line when the wait is over after [waitedMs] since it began. */
         fun endLine(waitedMs: Long): String = "dash quiet: waited ${waitedMs / 1_000} s out of its way, the dash is tried again"
+
+        /** The ride log's line when the rider's stop (Desligar) cut the wait short after [waitedMs]: the dash is not tried again by it. */
+        fun stoppedLine(waitedMs: Long): String = "dash quiet: waited ${waitedMs / 1_000} s out of its way, ended by the rider's stop"
 
         /** The ride log's line for the associations of the phone's Wi-Fi that began while the wait lasted: Android may join by itself, and this says how often it tried. */
         fun joinsLine(joins: Long): String = "dash quiet: $joins ${if (joins == 1L) "association" else "associations"} started while waiting"

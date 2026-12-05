@@ -1115,9 +1115,16 @@ internal class LiveSides(
     private fun quietWaitEnded() {
         DashWifiSuggestions.hold(appContext, false)
         com.reau.app.dash.QuietGrace.shared.takeEnded()?.let {
-            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.endLine(it.waitedMs))
+            RideDiagnostics.log("projection", if (it.byStop) com.reau.app.dash.QuietGrace.stoppedLine(it.waitedMs) else com.reau.app.dash.QuietGrace.endLine(it.waitedMs))
             RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.joinsLine(it.joins))
         }
+    }
+
+    /** The projection's end (the rider's Desligar) with a wait on: the keeper stops, the wait is cleared, and the ride log still says how it went (the end line and the associations). */
+    private fun quietWaitStopped() {
+        quietKeeper?.cancel()
+        com.reau.app.dash.QuietGrace.shared.clear()
+        quietWaitEnded()
     }
 
     override fun startDash() {
@@ -1309,7 +1316,7 @@ internal class LiveSides(
                 "dash session" to { session.disconnect() },
                 "link up" to { linkUp.stop() },
                 // The wait for a quiet dash ends with the projection: the suggestion comes back (the retries and the Wi-Fi request die with the scope).
-                "quiet dash wait" to { quietKeeper?.cancel(); com.reau.app.dash.QuietGrace.shared.clear(); DashWifiSuggestions.hold(appContext, false) },
+                "quiet dash wait" to { quietWaitStopped() },
                 "volume watch" to { volumeWatch.stop() },
                 "audio devices watch" to { audioDeviceWatch.stop() },
                 "main thread watch" to { MainThreadWatch.end() },
