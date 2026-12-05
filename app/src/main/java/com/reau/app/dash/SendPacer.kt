@@ -7,8 +7,8 @@ import java.util.concurrent.locks.LockSupport
 /**
  * Keeps [GAP_NS] (2 ms) between any two UDP packets REau sends to the dash, the video's RTP and the control channel's commands together: both sockets
  * leave through the same radio, so the gap is one for the two ([DashSocket] owns one pacer and asks it before every send, in [DashSocket.send],
- * [DashSocket.sendBatch] and [DashSocket.sendRtp]). Decided on 25/11/2026 after the riders' logs: some dashes restart
- * 56 to 74 s after REau begins to transmit, and the third-party apps that stay up space their sends 1.5 to 2 ms apart, while REau sent a keyframe's
+ * [DashSocket.sendBatch] and [DashSocket.sendRtp]). Decided on 25/11/2026 after the riders' logs: some dashes were seen
+ * restarting about a minute after REau began to transmit, and the third-party apps that stay up space their sends 1.5 to 2 ms apart, while REau sent a keyframe's
  * 6 to 17 RTP packets with nothing between them and the routine commands in a clump of 3 or 4 within 35 ms.
  *
  * How it keeps the gap without a lock held while it sends: [reserve] takes the next free slot of one shared timeline, atomically (a compare-and-set
