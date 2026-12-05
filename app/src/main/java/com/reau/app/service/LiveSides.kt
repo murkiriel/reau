@@ -1115,7 +1115,10 @@ internal class LiveSides(
     private fun quietWaitEnded() {
         DashWifiSuggestions.hold(appContext, false)
         com.reau.app.dash.QuietGrace.shared.takeEnded()?.let {
-            RideDiagnostics.log("projection", if (it.byStop) com.reau.app.dash.QuietGrace.stoppedLine(it.waitedMs) else com.reau.app.dash.QuietGrace.endLine(it.waitedMs))
+            RideDiagnostics.log(
+                "projection",
+                if (it.byStop) com.reau.app.dash.QuietGrace.stoppedLine(it.waitedMs) else com.reau.app.dash.QuietGrace.endLine(it.waitedMs),
+            )
             RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.joinsLine(it.joins))
         }
     }

@@ -39,19 +39,6 @@ object DashWifiSuggestions {
      */
     @Volatile private var held = false
 
-    /** What [hold] does about a change of the hold: nothing, only keep the state, or act (sync and say it in the ride log). */
-    internal enum class HoldStep { NOTHING, STATE_ONLY, ACT }
-
-    /**
-     * The same state again does nothing. With no suggestion in effect or to come (the switch "join the bike's Wi-Fi by itself" off, or the dash's name not known) there is nothing to take away
-     * or put back: the state is kept (a switch turned on during the wait must not bring the suggestion back before it ends) but nothing is applied and no line is written.
-     */
-    internal fun holdStep(held: Boolean, on: Boolean, suggested: Boolean): HoldStep = when {
-        held == on -> HoldStep.NOTHING
-        !suggested -> HoldStep.STATE_ONLY
-        else -> HoldStep.ACT
-    }
-
     /**
      * Takes the suggestion away for a wait ([on]), or puts it back (the end of the wait, the rider's Desligar, the switch of the reaction); a ride-log line says it, only when the
      * dash has a suggestion. Under the same lock as [sync] and [apply] (the keeper of the wait and the projection's release call it from different threads): the test of the state and
@@ -59,20 +46,17 @@ object DashWifiSuggestions {
      */
     @Synchronized
     fun hold(context: Context, on: Boolean) {
-        val step = holdStep(held, on, suggested = wantsSuggestion(context))
-        if (step == HoldStep.NOTHING) return
+        // The switch on and the dash's whole name known: a suggestion would be in effect if it were not held.
+        val suggested = runCatching {
+            SettingsStore.open(context).load().autoJoinWifi && DashName.isDashName(DashPairing.open(context).ssid)
+        }.getOrDefault(false)
+        val step = SuggestionHold.of(held, on, suggested)
+        if (step == SuggestionHold.Step.NOTHING) return
         held = on
-        if (step == HoldStep.STATE_ONLY) return
+        if (step == SuggestionHold.Step.STATE_ONLY) return
         val what = if (on) "is taken away for the wait" else "is put back"
         RideDiagnostics.log("wifi", "dash quiet: the phone's auto-join suggestion for the dash $what")
         sync(context)
-    }
-
-    /** Whether the switch is on and the dash's whole name is known: a suggestion would be in effect if it were not held. */
-    private fun wantsSuggestion(context: Context): Boolean {
-        val settings = runCatching { SettingsStore.open(context).load() }.getOrNull()
-        val pairing = runCatching { DashPairing.open(context) }.getOrNull()
-        return settings?.autoJoinWifi == true && DashName.isDashName(pairing?.ssid.orEmpty())
     }
 
     /** Reads the switch and what is remembered of the dash, and applies them. */

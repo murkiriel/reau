@@ -25,15 +25,15 @@ class DashWifiSuggestionsTest {
 
     @Test
     fun `o mesmo estado do hold nao faz nada, sem sugestao so guarda o estado e com sugestao age`() {
-        val nothing = DashWifiSuggestions.HoldStep.NOTHING
-        assertEquals(nothing, DashWifiSuggestions.holdStep(held = false, on = false, suggested = true))
-        assertEquals(nothing, DashWifiSuggestions.holdStep(held = true, on = true, suggested = true))
-        assertEquals("nem o estado muda quando nao ha o que mudar", nothing, DashWifiSuggestions.holdStep(held = true, on = true, suggested = false))
-        assertEquals(DashWifiSuggestions.HoldStep.ACT, DashWifiSuggestions.holdStep(held = false, on = true, suggested = true))
-        assertEquals(DashWifiSuggestions.HoldStep.ACT, DashWifiSuggestions.holdStep(held = true, on = false, suggested = true))
+        val nothing = SuggestionHold.Step.NOTHING
+        assertEquals(nothing, SuggestionHold.of(held = false, on = false, suggested = true))
+        assertEquals(nothing, SuggestionHold.of(held = true, on = true, suggested = true))
+        assertEquals("nem o estado muda quando nao ha o que mudar", nothing, SuggestionHold.of(held = true, on = true, suggested = false))
+        assertEquals(SuggestionHold.Step.ACT, SuggestionHold.of(held = false, on = true, suggested = true))
+        assertEquals(SuggestionHold.Step.ACT, SuggestionHold.of(held = true, on = false, suggested = true))
         // Chave desligada ou nome do painel desconhecido: nada a tirar nem a devolver, e nenhuma linha "taken away / put back" no registro.
-        assertEquals(DashWifiSuggestions.HoldStep.STATE_ONLY, DashWifiSuggestions.holdStep(held = false, on = true, suggested = false))
-        assertEquals(DashWifiSuggestions.HoldStep.STATE_ONLY, DashWifiSuggestions.holdStep(held = true, on = false, suggested = false))
+        assertEquals(SuggestionHold.Step.STATE_ONLY, SuggestionHold.of(held = false, on = true, suggested = false))
+        assertEquals(SuggestionHold.Step.STATE_ONLY, SuggestionHold.of(held = true, on = false, suggested = false))
     }
 
     @Test
@@ -41,10 +41,10 @@ class DashWifiSuggestionsTest {
         val source = File("src/main/java/com/reau/app/dash/DashWifiSuggestions.kt").readText()
         val hold = source.substringAfter("    @Synchronized\n    fun hold(context: Context, on: Boolean) {").substringBefore("\n    }\n")
         assertTrue("the state test and its change under one lock", "    @Synchronized\n    fun hold(context: Context, on: Boolean) {" in source)
-        assertTrue(hold, "val step = holdStep(held, on, suggested = wantsSuggestion(context))" in hold)
-        assertTrue(hold, hold.indexOf("if (step == HoldStep.NOTHING) return") in 0 until hold.indexOf("held = on"))
-        assertTrue("no suggestion: the state is kept and nothing is said or applied", hold.indexOf("held = on") in 0 until hold.indexOf("if (step == HoldStep.STATE_ONLY) return") &&
-            hold.indexOf("if (step == HoldStep.STATE_ONLY) return") in 0 until hold.indexOf("RideDiagnostics.log"))
-        assertTrue("the switch and the whole name, as sync reads them", "return settings?.autoJoinWifi == true && DashName.isDashName(pairing?.ssid.orEmpty())" in source)
+        assertTrue(hold, "val step = SuggestionHold.of(held, on, suggested)" in hold)
+        assertTrue(hold, hold.indexOf("if (step == SuggestionHold.Step.NOTHING) return") in 0 until hold.indexOf("held = on"))
+        assertTrue("no suggestion: the state is kept and nothing is said or applied", hold.indexOf("held = on") in 0 until hold.indexOf("if (step == SuggestionHold.Step.STATE_ONLY) return") &&
+            hold.indexOf("if (step == SuggestionHold.Step.STATE_ONLY) return") in 0 until hold.indexOf("RideDiagnostics.log"))
+        assertTrue("the switch and the whole name, as sync reads them", "SettingsStore.open(context).load().autoJoinWifi && DashName.isDashName(DashPairing.open(context).ssid)" in hold)
     }
 }
