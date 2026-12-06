@@ -144,21 +144,29 @@ internal class RtpOutput(
         return droppedWhileSuspended
     }
 
-    /** One buffer of [from]'s output (Annex-B), with the time its frame was stamped with. */
+    /**
+     * One buffer of [from]'s output (Annex-B), with the time its frame was stamped with. [isKey] is the encoder's keyframe flag: it counts only for a buffer that holds an IDR
+     * picture ([KeyframeGate.carriesIdr]), so a flagged parameter-sets buffer or a flagged slice is no keyframe here (it does not open the gate and is not counted as one).
+     */
     @Synchronized
     fun onEncoded(from: Any, annexB: ByteArray, isKey: Boolean, ptsMs: Long) {
         if (from !== encoder) return
-        if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) {
+        send(annexB, key = isKey && KeyframeGate.carriesIdr(annexB), ptsMs)
+    }
+
+    /** The buffer of the encoder in use goes through the hold, the gate and the processor; [key] is a keyframe that holds an IDR picture, which is what the flag is worth here. */
+    private fun send(annexB: ByteArray, key: Boolean, ptsMs: Long) {
+        if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, key)) {
             droppedWhileSuspended++
             return
         }
-        if (!gate.admit(annexB, isKey)) return
+        if (!gate.admit(annexB, key)) return
         framePtsMs = ptsMs
         val withheldBefore = nalProcessor.withheldIdr
         val packetsBefore = packetsMade
         lastPacketNs = NO_PACKET
         frameGapNs = 0L
-        if (isKey && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) onKeyframeStart?.invoke()
+        if (key && !KeyframeGate.isParameterSetsOnly(annexB, key)) onKeyframeStart?.invoke()
         nalProcessor.process(annexB)
         logSps()
         if (nalProcessor.withheldIdr != withheldBefore) {
@@ -167,18 +175,18 @@ internal class RtpOutput(
             keyframeWanted = true
             return
         }
-        if (!KeyframeGate.isParameterSetsOnly(annexB, isKey)) {
+        if (!KeyframeGate.isParameterSetsOnly(annexB, key)) {
             frames++
             bytes += annexB.size
-            if (isKey) {
+            if (key) {
                 keyframes++
                 keyBytesMax = maxOf(keyBytesMax, annexB.size)
                 keyPacketsMax = maxOf(keyPacketsMax, packetsMade - packetsBefore)
                 onKeyframe?.invoke(annexB.size, packetsMade - packetsBefore)
             }
-            onFrame?.invoke(annexB.size, packetsMade - packetsBefore, isKey, frameGapNs)
+            onFrame?.invoke(annexB.size, packetsMade - packetsBefore, key, frameGapNs)
             val now = clockMs()
-            shape.add(now, annexB.size, packetsMade - packetsBefore, isKey, nalProcessor.lastSlices)
+            shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)
             shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
         }
     }

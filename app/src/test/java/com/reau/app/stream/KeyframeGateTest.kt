@@ -66,5 +66,30 @@ class KeyframeGateTest {
         assertFalse(gate.admit(bytes(0, 0, 0, 0, 0, 0), isKey = false))
     }
 
+    @Test
+    fun `a flag that says keyframe on a buffer with no IDR in it opens nothing, and the parameter sets in it still pass`() {
+        val gate = KeyframeGate()
+        assertTrue("a parameter sets buffer flagged as a keyframe is kept", gate.admit(config, isKey = true))
+        assertFalse("and the gate is still closed for frames", gate.admit(pFrame, isKey = false))
+        assertFalse("a slice that is no IDR, flagged as a keyframe, is no way to begin", gate.admit(pFrame, isKey = true))
+        assertFalse(gate.admit(pFrame, isKey = false))
+        assertEquals("the three frames held back", 3, gate.dropped)
+        assertTrue("the IDR itself opens it", gate.admit(idr, isKey = true))
+        assertTrue(gate.admit(pFrame, isKey = false))
+    }
+
+    @Test
+    fun `the IDR is found after any start code and in a buffer with the parameter sets before it`() {
+        assertTrue(KeyframeGate.carriesIdr(idr))
+        assertTrue(KeyframeGate.carriesIdr(config + idr))
+        assertTrue("three-byte start code", KeyframeGate.carriesIdr(bytes(0, 0, 1, 0x65, 0x11)))
+        assertTrue("a start code at the very end of the buffer, with its header", KeyframeGate.carriesIdr(bytes(9, 9, 0, 0, 1, 0x25)))
+        assertFalse(KeyframeGate.carriesIdr(pFrame))
+        assertFalse(KeyframeGate.carriesIdr(config))
+        assertFalse("a 5 in the payload is no NAL type", KeyframeGate.carriesIdr(bytes(0, 0, 0, 1, 0x41, 0x65, 5)))
+        assertFalse(KeyframeGate.carriesIdr(ByteArray(0)))
+        assertFalse("a start code with no header after it", KeyframeGate.carriesIdr(bytes(0, 0, 1)))
+    }
+
     private fun bytes(vararg values: Int) = ByteArray(values.size) { values[it].toByte() }
 }

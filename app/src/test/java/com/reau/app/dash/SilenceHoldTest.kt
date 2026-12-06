@@ -151,7 +151,7 @@ class SilenceHoldTest {
         val output = File(dir + "stream/RtpOutput.kt").readText()
         assertTrue("a frame at a time, under the output's lock", "@Synchronized\n    fun suspend()" in output && "@Synchronized\n    fun resume(): Int" in output)
         assertTrue("the gate is closed again by the resume: only the keyframe asked for opens it", output.substringAfter("fun resume()").substringBefore("return droppedWhileSuspended").contains("gate.close()"))
-        assertTrue("whole buffers only, parameter sets kept", "if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, isKey)) {" in output)
+        assertTrue("whole buffers only, parameter sets kept", "if (suspended && !KeyframeGate.isParameterSetsOnly(annexB, key)) {" in output)
     }
 
     @Test
