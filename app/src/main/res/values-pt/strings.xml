@@ -624,6 +624,7 @@
     <!-- The redesign's "Tela do Android Auto". -->
     <string name="aa_screen_touch_short">Toque e arraste na imagem para usar o Android Auto.</string>
     <string name="mask_chip">Máscara</string>
+    <string name="mask_help">A Máscara mostra o que cabe no painel. Para usar o Android Auto no celular, desligue-a.</string>
     <string name="density_title">DPI do Android Auto</string>
     <string name="density_hint">Escolha 180, 200 ou 220; padrão 180.</string>
     <string name="density_sub">Maior = letras e botões maiores. Um só para o menu e os apps; mudar reinicia a sessão.</string>

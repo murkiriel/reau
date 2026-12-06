@@ -638,6 +638,7 @@
     <!-- The redesign's "Tela do Android Auto". -->
     <string name="aa_screen_touch_short">Tap and drag on the picture to use Android Auto.</string>
     <string name="mask_chip">Mask</string>
+    <string name="mask_help">The mask shows what fits on the dash. To use Android Auto on the phone, turn it off.</string>
     <string name="density_title">Android Auto DPI</string>
     <string name="density_hint">Pick 180, 200 or 220; default 180.</string>
     <string name="density_sub">Larger = bigger text and buttons. One value for the menu and the apps; changing it restarts the session.</string>

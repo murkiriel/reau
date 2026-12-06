@@ -19,8 +19,9 @@ import com.reau.app.ui.theme.OuroSuave
 import com.reau.app.video.DashMask
 
 /**
- * The dash's mask over the "Tela do Android Auto": what never reaches the dash is shaded (Grafite at 82% outside the
- * part of the picture that goes to it, at 72% inside it but off the round glass), the glass's edge is outlined in
+ * The dash's mask over the "Tela do Android Auto": what never reaches the dash is shaded (Grafite at 50% outside the
+ * part of the picture that goes to it, at 40% inside it but off the round glass: light enough for Android Auto's own bar and menu to show
+ * through, so the rider who looks at the phone's screen still sees where to touch), the glass's edge is outlined in
  * Marfim, and the dash's own manoeuvre bubble (the dash's ring) is drawn where it covers the picture. The geometry is
  * [DashMask]'s, measured on the dash and tested on the JVM; the colours are the physical dash's, the same in both
  * themes.
@@ -54,6 +55,6 @@ fun PanelMaskOverlay(mask: AaScreenMask, modifier: Modifier = Modifier) {
 /** The ring's width in dash pixels, like the dash's own gold edge. */
 const val RING_WIDTH = 5f
 
-private const val OUTSIDE_SHADE = 0.82f
-private const val OFF_GLASS_SHADE = 0.72f
+private const val OUTSIDE_SHADE = 0.50f
+private const val OFF_GLASS_SHADE = 0.40f
 private const val GLASS_EDGE_ALPHA = 0.7f

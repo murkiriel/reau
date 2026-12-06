@@ -605,6 +605,7 @@
     <string name="log_keep_sub_never">सीमा: %1$d MB लॉग और %2$d MB रिकॉर्डिंग</string>
     <string name="aa_screen_touch_short">Android Auto चलाने के लिए तस्वीर पर टैप करें और खींचें।</string>
     <string name="mask_chip">मास्क</string>
+    <string name="mask_help">मास्क दिखाता है कि डैश पर क्या आता है। फ़ोन पर Android Auto चलाने के लिए इसे बंद करें।</string>
     <string name="density_title">Android Auto DPI</string>
     <string name="density_hint">180, 200 या 220 चुनें; डिफ़ॉल्ट 180।</string>
     <string name="density_sub">बड़ा = बड़ा टेक्स्ट और बटन। मेनू और ऐप के लिए एक ही मान; बदलने पर सत्र फिर से शुरू होता है।</string>

@@ -12,6 +12,9 @@ aparecem).
 
 ## [Unreleased]
 
+### Alterado
+- **A Máscara na "Tela do Android Auto" escurece menos, e uma linha diz o que ela é.** Três testadores acharam que o Android Auto não funcionava no celular: a Máscara (ligada de fábrica) escurecia o que fica fora do vidro do painel a 82 %, a barra e o menu do Android Auto junto, e o toque passa por baixo do escuro, mas não se vê onde tocar. Agora o que fica fora da imagem do painel é escurecido a 50 % (40 % para o que está dentro da imagem mas fora do vidro redondo), então a barra e o menu do Android Auto aparecem por baixo, e com a Máscara ligada uma linha sob a barra de cima diz: "A Máscara mostra o que cabe no painel. Para usar o Android Auto no celular, desligue-a."
+
 ### Corrigido
 - **O REau deixa de reacender a tela enquanto o painel está ausente, e uma moto desligada com a projeção ligada não esvazia mais o celular.** Em 05/12 uma moto desligada por 76 minutos com a projeção ainda ligada fez o REau acender a tela 394 vezes, e a bateria foi de 67 % para 30 %. Agora, quando o painel fica ausente por 5 minutos (com "Desligar sozinho sem o painel" em 5 ou 10 minutos) ou por 10 minutos (em 20 minutos ou em nunca), a tela que apaga não é mais acesa de novo. O tempo conta desde que o painel caiu ou, se ele nunca conectou nesta projeção, desde que a função ligou. Quando o painel volta, a tela que tinha apagado nesse meio tempo é acesa de novo e a função segue como antes. O registro de viagem diz `nothing trigger=screenoff reason=no-panel`, `panel absent Ns` e depois `wake reason=panel`.
 

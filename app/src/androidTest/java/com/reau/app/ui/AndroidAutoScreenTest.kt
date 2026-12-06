@@ -114,6 +114,16 @@ class AndroidAutoScreenTest {
     }
 
     @Test
+    fun theLineThatExplainsTheMaskIsThereOnlyWithTheMaskOn() {
+        var on by mutableStateOf(true)
+        compose.setContent { AndroidAutoScreen(onBack = {}, mask = AaScreenMask(on = on, mapping = whole, sourceW = 800, sourceH = 480) {}) }
+        compose.onNodeWithTag("aa_screen_mask_help").assertIsDisplayed()
+        on = false
+        compose.waitForIdle()
+        compose.onNodeWithTag("aa_screen_mask_help").assertDoesNotExist()
+    }
+
+    @Test
     fun withTheMaskOnTheDashRingIsDrawnWhereTheDashPutsIt() {
         compose.setContent { AndroidAutoScreen(onBack = {}, mask = AaScreenMask(on = true, mapping = whole, sourceW = 800, sourceH = 480) {}) }
         val shot = compose.onNodeWithTag("aa_screen_mask").assertExists().captureToImage().asAndroidBitmap()
