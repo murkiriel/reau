@@ -22,13 +22,17 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.reau.app.BuildConfig
 import com.reau.app.R
+import com.reau.app.settings.HomeCardsStore
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.SwitchRow
 import com.reau.app.update.ReleaseCheck
+import com.reau.app.update.UpdateAnswer
+import com.reau.app.update.UpdateCard
 import com.reau.app.update.UpdateNoticeAndroid
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -43,11 +47,18 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
     val uri = LocalUriHandler.current
     val context = LocalContext.current
     var state by remember { mutableStateOf<UpdateState>(UpdateState.Idle) }
+    // The last good answer, kept apart from the screen: the line shows it until the next check, and the card of the home screen reads it too.
+    val cards = remember { HomeCardsStore.open(context) }
+    var stored by remember { mutableStateOf(cards.updateAnswer()) }
     val check = {
         if (state != UpdateState.Checking) {
             state = UpdateState.Checking
             scope.launch {
                 val result = withContext(Dispatchers.IO) { ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG) }
+                UpdateAnswer.of(result, System.currentTimeMillis())?.let {
+                    cards.saveUpdateAnswer(it)
+                    stored = it
+                }
                 state = UpdateState.Done(result)
             }
         }
@@ -55,7 +66,7 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
     SettingsGroup(
         R.drawable.ic_ms_sync, stringResource(R.string.group_update),
         listOf(
-            { UpdateRow(state, check) { url -> runCatching { uri.openUri(url) } } },
+            { UpdateRow(state, check, stored = stored) { url -> runCatching { uri.openUri(UpdateCard.safePage(url)) } } },
             {
                 SwitchRow(
                     stringResource(R.string.update_notice_title), settings.updateNotice,
@@ -73,14 +84,15 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
 }
 
 @Composable
-internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, onOpen: (String) -> Unit) {
+internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, stored: UpdateAnswer? = null, onOpen: (String) -> Unit) {
     val current = BuildConfig.VERSION_NAME
-    val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest)
+    // Until the next check the line and the button are the kept answer's.
+    val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest) ?: stored?.takeIf { state == UpdateState.Idle }?.asLatest()
     val verdict = latest?.let { ReleaseCheck.verdictFor(current, ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT), it) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.update_check_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            updateMessage(state, current, verdict),
+            updateMessage(state, current, verdict, stored),
             Modifier.testTag("update_status"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // The buttons sit in the middle of the card (28/10/2026), not at its left.
@@ -94,9 +106,9 @@ internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, onOpen: (String)
 }
 
 @Composable
-private fun updateMessage(state: UpdateState, current: String, verdict: ReleaseCheck.Verdict?): String =
+private fun updateMessage(state: UpdateState, current: String, verdict: ReleaseCheck.Verdict?, stored: UpdateAnswer?): String =
     when (state) {
-        UpdateState.Idle -> stringResource(R.string.update_sub_idle, current)
+        UpdateState.Idle -> storedMessage(stored, current) ?: stringResource(R.string.update_sub_idle, current)
         UpdateState.Checking -> stringResource(R.string.update_checking)
         is UpdateState.Done -> when (val result = state.result) {
             is ReleaseCheck.Result.Latest -> latestMessage(current, result, verdict ?: ReleaseCheck.Verdict.UNKNOWN)
@@ -129,6 +141,27 @@ private fun latestMessage(current: String, latest: ReleaseCheck.Result.Latest, v
         ReleaseCheck.Verdict.DEV_BUILD -> stringResource(R.string.update_dev, current, latest.tag)
         ReleaseCheck.Verdict.UNKNOWN -> stringResource(R.string.update_unknown, current, latest.tag)
     }
+}
+
+/**
+ * The line of the kept answer ("Checked at 14:32: v0.5.0 is available." / "...you are up to date."), or null when there is none or it cannot be compared with this app;
+ * the time is the hour and minute on the day it was asked, the day and the time on another ([UpdateCard.stamp]).
+ */
+@Composable
+private fun storedMessage(stored: UpdateAnswer?, current: String): String? {
+    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT)
+    val line = UpdateCard.line(stored, current, installed).takeIf { it != UpdateCard.Line.NONE } ?: return null
+    val locale = displayLocale()
+    val at = UpdateCard.stamp(checkNotNull(stored).atMs, System.currentTimeMillis(), ZoneId.systemDefault()) { dayAndTime(it, locale) }
+    val prefix = stringResource(if (at.sameDay) R.string.update_checked_at else R.string.update_checked_on, at.text)
+    val body = when (line) {
+        UpdateCard.Line.NEWER -> stringResource(R.string.update_stored_newer, stored.tag)
+        UpdateCard.Line.UP_TO_DATE -> stringResource(R.string.update_stored_up_to_date)
+        UpdateCard.Line.DEV_NEWER -> stringResource(R.string.update_stored_dev_newer, shortCommit(stored.commit.orEmpty()))
+        UpdateCard.Line.DEV_UP_TO_DATE -> stringResource(R.string.update_stored_dev_up_to_date)
+        UpdateCard.Line.NONE -> ""
+    }
+    return "$prefix $body"
 }
 
 /** A commit as the screens say it: its first 8 characters, the length of the tag of a test version. */

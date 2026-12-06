@@ -106,6 +106,7 @@ fun MainScreen(
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
                     if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)
+                    extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
                         headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(p),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,

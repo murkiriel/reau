@@ -1087,4 +1087,15 @@
     <string name="update_dev_newer">एक नई REau Dev है (%1$s)। आपके पास %2$s है।</string>
     <string name="update_dev_up_to_date">आपके पास सबसे नई REau Dev है (%1$s)।</string>
     <string name="notif_update_dev_title">एक नई REau Dev है</string>
+    <string name="update_checked_at">%1$s बजे जाँचा:</string>
+    <string name="update_checked_on">%1$s को जाँचा:</string>
+    <string name="update_stored_newer">%1$s उपलब्ध है।</string>
+    <string name="update_stored_up_to_date">आप अपडेट हैं।</string>
+    <string name="update_stored_dev_newer">एक नई REau Dev है (%1$s)।</string>
+    <string name="update_stored_dev_up_to_date">आपके पास सबसे नई REau Dev है।</string>
+    <string name="update_card_title">नया वर्शन उपलब्ध है: %1$s</string>
+    <string name="update_card_title_dev">नई REau Dev</string>
+    <string name="update_card_text">वर्शन का पेज खोलने के लिए “देखें” दबाएँ। कुछ भी डाउनलोड या इंस्टॉल नहीं होता।</string>
+    <string name="update_card_see">देखें</string>
+    <string name="update_card_dismiss">हटाएँ</string>
 </resources>

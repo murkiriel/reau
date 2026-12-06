@@ -1,0 +1,197 @@
+package com.reau.app.update
+
+import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.settings.HomeCardsStore
+import com.reau.app.update.ReleaseCheck.Installed
+import com.reau.app.update.UpdateCard.Line
+import java.io.File
+import java.time.ZoneId
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The last good answer of the check for updates, the line of the Settings and the "New version" card of the home screen (R88, 06/12/2026): what is kept, when the card shows
+ * (newer than the installed app, not dismissed for that version, gone by itself once the app is updated), the page it may open, the time of the line, and the wiring. The
+ * decisions are pure ([UpdateCard]); the card and the job are read from the source.
+ */
+class UpdateAnswerTest {
+    private val release = Installed(debugBuild = false)
+    private fun answer(tag: String, commit: String? = null, at: Long = 1_000L) =
+        UpdateAnswer(tag, "https://github.com/Murkiriel/reau/releases/tag/$tag", commit, at)
+
+    // ── what is kept ──
+
+    @Test
+    fun `only an answer that names a release is kept`() {
+        val latest = ReleaseCheck.Result.Latest("v0.5.0", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0")
+        assertEquals(UpdateAnswer("v0.5.0", latest.pageUrl, null, 42L), UpdateAnswer.of(latest, 42L))
+        val dev = ReleaseCheck.Result.Latest("reau-dev-684a19c1", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-684a19c1", "684a19c1")
+        assertEquals("684a19c1", UpdateAnswer.of(dev, 1L)?.commit)
+        assertNull(UpdateAnswer.of(ReleaseCheck.Result.NoRelease, 1L))
+        for (why in ReleaseCheck.Why.entries) assertNull("$why", UpdateAnswer.of(ReleaseCheck.Result.Failed(why), 1L))
+    }
+
+    @Test
+    fun `the answer and the dismissed version are kept as written, and a failure does not erase them`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        assertNull(HomeCardsStore(prefs).updateAnswer())
+        assertNull(HomeCardsStore(prefs).dismissedUpdate())
+        HomeCardsStore(prefs).saveUpdateAnswer(answer("v0.5.0", at = 123_456L))
+        assertEquals(answer("v0.5.0", at = 123_456L), HomeCardsStore(prefs).updateAnswer())
+        HomeCardsStore(prefs).saveUpdateAnswer(answer("reau-dev-684a19c1", commit = "684a19c1", at = 9L))
+        assertEquals(answer("reau-dev-684a19c1", commit = "684a19c1", at = 9L), HomeCardsStore(prefs).updateAnswer())
+        // the next answer is a failure: nothing is written, the last good one stays
+        UpdateAnswer.of(ReleaseCheck.Result.Failed(ReleaseCheck.Why.OFFLINE), 10L)?.let { HomeCardsStore(prefs).saveUpdateAnswer(it) }
+        assertEquals("reau-dev-684a19c1", HomeCardsStore(prefs).updateAnswer()?.tag)
+        HomeCardsStore(prefs).dismissUpdate("reau-dev-684a19c1")
+        assertEquals("reau-dev-684a19c1", HomeCardsStore(prefs).dismissedUpdate())
+        assertEquals("a release after a test version has no commit left over", null, HomeCardsStore(prefs).also { it.saveUpdateAnswer(answer("v0.5.0")) }.updateAnswer()?.commit)
+    }
+
+    // ── the card ──
+
+    @Test
+    fun `the card shows while the kept answer is newer than the installed app`() {
+        val card = UpdateCard.shown(answer("v0.5.0"), "0.4.1", release, null)
+        assertNotNull(card)
+        assertEquals("v0.5.0", card?.tag)
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/v0.5.0", card?.pageUrl)
+        assertFalse(card!!.dev)
+    }
+
+    @Test
+    fun `the card goes by itself once the app is updated, with the same kept answer`() {
+        val kept = answer("v0.5.0")
+        assertNotNull(UpdateCard.shown(kept, "0.4.1", release, null))
+        assertNull("the app is now the version", UpdateCard.shown(kept, "0.5.0", release, null))
+        assertNull("or a later one", UpdateCard.shown(kept, "0.5.1", release, null))
+    }
+
+    @Test
+    fun `the card is not shown with no answer or an answer that cannot be compared`() {
+        assertNull(UpdateCard.shown(null, "0.4.1", release, null))
+        assertNull(UpdateCard.shown(answer("nightly"), "0.4.1", release, null))
+        assertNull(UpdateCard.shown(answer("v0.5.0"), "weird", release, null))
+    }
+
+    @Test
+    fun `dismissing is for that version only, a newer one shows the card again`() {
+        assertNull(UpdateCard.shown(answer("v0.5.0"), "0.4.1", release, "v0.5.0"))
+        assertNotNull(UpdateCard.shown(answer("v0.5.1"), "0.4.1", release, "v0.5.0"))
+        assertNotNull("another dismissal does not hide this one", UpdateCard.shown(answer("v0.5.0"), "0.4.1", release, "v0.4.9"))
+    }
+
+    @Test
+    fun `the test build's card is by commit, says it is the Dev, and goes once it is the pre-release's commit`() {
+        val dev = Installed(debugBuild = true, commit = "684a19c1f0e2")
+        val newer = answer("reau-dev-0b1c2d3e", commit = "0b1c2d3e")
+        val card = UpdateCard.shown(newer, "0.4.1-dev+26.12.06-10.00", dev, null)
+        assertTrue(card!!.dev)
+        assertEquals("reau-dev-0b1c2d3e", card.tag)
+        assertNull("dismissed for that test version", UpdateCard.shown(newer, "0.4.1-dev+x", dev, "reau-dev-0b1c2d3e"))
+        assertNotNull("the next test version shows it again", UpdateCard.shown(answer("reau-dev-aaaaaaaa", commit = "aaaaaaaa"), "0.4.1-dev+x", dev, "reau-dev-0b1c2d3e"))
+        assertNull("installed from that commit", UpdateCard.shown(newer, "0.4.1-dev+x", Installed(true, "0b1c2d3e9999"), null))
+        assertNull("a commit that is not known cannot say", UpdateCard.shown(newer, "0.4.1-dev+x", Installed(true, "?"), null))
+    }
+
+    @Test
+    fun `the published app ignores the commit of a kept answer`() {
+        assertEquals(false, UpdateCard.shown(answer("v0.5.0", commit = "0b1c2d3e"), "0.4.1", release, null)?.dev)
+    }
+
+    @Test
+    fun `a page that is not the project's is not opened, the project's releases are`() {
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/v0.5.0", UpdateCard.safePage("https://github.com/Murkiriel/reau/releases/tag/v0.5.0"))
+        for (bad in listOf("", "https://evil.example/x", "http://github.com/Murkiriel/reau/", "https://github.com/Someone/else/releases", "javascript:alert(1)")) {
+            assertEquals(bad, "https://github.com/Murkiriel/reau/releases", UpdateCard.safePage(bad))
+        }
+    }
+
+    // ── the line ──
+
+    @Test
+    fun `the line says newer or up to date by number for the published app and by commit for the test build`() {
+        assertEquals(Line.NEWER, UpdateCard.line(answer("v0.5.0"), "0.4.1", release))
+        assertEquals(Line.UP_TO_DATE, UpdateCard.line(answer("v0.5.0"), "0.5.0", release))
+        assertEquals(Line.NONE, UpdateCard.line(null, "0.4.1", release))
+        assertEquals(Line.NONE, UpdateCard.line(answer("nightly"), "0.4.1", release))
+        val dev = Installed(true, "684a19c1f0e2")
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(answer("reau-dev-0b1c2d3e", "0b1c2d3e"), "0.4.1-dev+x", dev))
+        assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(answer("reau-dev-684a19c1", "684a19c1"), "0.4.1-dev+x", dev))
+        assertEquals(Line.NONE, UpdateCard.line(answer("reau-dev-684a19c1", "684a19c1"), "0.4.1-dev+x", Installed(true, "?")))
+    }
+
+    @Test
+    fun `the time is the hour and minute on the day it was asked, and the day and time on another`() {
+        val zone = ZoneId.of("UTC")
+        val at = java.time.Instant.parse("2026-12-06T14:32:10Z").toEpochMilli()
+        val sameDay = UpdateCard.stamp(at, java.time.Instant.parse("2026-12-06T23:59:00Z").toEpochMilli(), zone) { "other" }
+        assertEquals("14:32", sameDay.text)
+        assertTrue(sameDay.sameDay)
+        val next = UpdateCard.stamp(at, java.time.Instant.parse("2026-12-07T00:01:00Z").toEpochMilli(), zone) { "05/12 14:32" }
+        assertEquals("05/12 14:32", next.text)
+        assertFalse(next.sameDay)
+        // the day is the zone's own: a few minutes after midnight in another zone is another day
+        val paris = UpdateCard.stamp(at, java.time.Instant.parse("2026-12-06T23:30:00Z").toEpochMilli(), ZoneId.of("Europe/Paris")) { "x" }
+        assertFalse(paris.sameDay)
+    }
+
+    // ── the wiring, read from the source ──
+
+    private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
+
+    @Test
+    fun `the button and the daily job keep the answer in the same place, and the job keeps its own record of what it told`() {
+        val job = source("update/UpdateNoticeAndroid.kt")
+        assertTrue(job.contains("UpdateAnswer.of(result, System.currentTimeMillis())?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }"))
+        assertTrue("the answer is kept before the decision", job.indexOf("saveUpdateAnswer(it)") in 0 until job.indexOf("val decision = UpdateNotice.decide("))
+        // one notification per version: the record of the notice is untouched, and apart from the card's dismissing
+        assertTrue(job.contains("private const val KEY_LAST_TOLD = \"last_told_tag\"") && job.contains("putString(KEY_LAST_TOLD, result.tag)"))
+        assertFalse("the job does not read the card's dismissing", job.contains("dismissedUpdate"))
+        val store = source("settings/HomeCardsStore.kt")
+        assertFalse("the card's dismissing does not touch the notice's record", store.contains("last_told") || store.contains("update_notice"))
+        val group = source("ui/UpdateGroup.kt")
+        assertTrue(group.contains("UpdateAnswer.of(result, System.currentTimeMillis())?.let {") && group.contains("cards.saveUpdateAnswer(it)"))
+        assertTrue("until the next check the line shows the kept answer", group.contains("UpdateState.Idle -> storedMessage(stored, current) ?: stringResource(R.string.update_sub_idle, current)"))
+    }
+
+    @Test
+    fun `the activity reads the answer again at each return and each screen left, and the card goes through the main screen`() {
+        val activity = source("MainActivity.kt")
+        assertTrue(activity.contains("val (updateCard, dismissUpdate) = rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))"))
+        assertTrue(activity.contains("LaunchedEffect(refresh) {") && activity.contains("answer = homeCards.updateAnswer()") && activity.contains("dismissed = homeCards.dismissedUpdate()"))
+        assertTrue(activity.contains("com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)"))
+        assertTrue(activity.contains("homeCards.dismissUpdate(it.tag)"))
+        assertFalse("the dismissing does not touch what the notice told", activity.contains("last_told_tag") || activity.contains("\"update_notice\""))
+        assertTrue(activity.contains("updateCard = updateCard, onDismissUpdate = dismissUpdate,"))
+        val main = source("ui/MainScreen.kt")
+        assertTrue(main.contains("extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }"))
+        val card = source("ui/UpdateCardView.kt")
+        for (tag in listOf("\"update_card\"", "\"update_card_see\"", "\"update_card_dismiss\"")) assertTrue(tag, card.contains(tag))
+        assertTrue("the page is the project's own", card.contains("UpdateCard.safePage(info.pageUrl)"))
+        assertTrue("the Dev says Dev", card.contains("if (info.dev) stringResource(R.string.update_card_title_dev)"))
+        assertTrue("the Settings' button opens the same checked page", source("ui/UpdateGroup.kt").contains("uri.openUri(UpdateCard.safePage(url))"))
+    }
+
+    @Test
+    fun `the texts of the line and the card are in the four languages, and the Portuguese ones are the ones asked`() {
+        val names = listOf(
+            "update_checked_at", "update_checked_on", "update_stored_newer", "update_stored_up_to_date", "update_stored_dev_newer", "update_stored_dev_up_to_date",
+            "update_card_title", "update_card_title_dev", "update_card_text", "update_card_see", "update_card_dismiss",
+        )
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            val xml = File("src/main/res/$folder/strings.xml").readText()
+            for (name in names) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
+        }
+        val pt = File("src/main/res/values-pt/strings.xml").readText()
+        for (line in listOf(
+            "<string name=\"update_checked_at\">Verificado às %1\$s:</string>", "<string name=\"update_stored_newer\">há a %1\$s.</string>",
+            "<string name=\"update_stored_up_to_date\">está atualizado.</string>", "<string name=\"update_card_title\">Nova versão disponível: %1\$s</string>",
+            "<string name=\"update_card_title_dev\">Nova REau Dev</string>", "<string name=\"update_card_see\">Ver</string>", "<string name=\"update_card_dismiss\">Dispensar</string>",
+        )) assertTrue(line, pt.contains(line))
+    }
+}

@@ -1131,4 +1131,15 @@
     <string name="update_dev_newer">Hay una REau Dev nueva (%1$s). Tienes la %2$s.</string>
     <string name="update_dev_up_to_date">Tienes la REau Dev más reciente (%1$s).</string>
     <string name="notif_update_dev_title">Hay una REau Dev nueva</string>
+    <string name="update_checked_at">Comprobado a las %1$s:</string>
+    <string name="update_checked_on">Comprobado el %1$s:</string>
+    <string name="update_stored_newer">está disponible la %1$s.</string>
+    <string name="update_stored_up_to_date">estás al día.</string>
+    <string name="update_stored_dev_newer">hay una REau Dev nueva (%1$s).</string>
+    <string name="update_stored_dev_up_to_date">tienes la REau Dev más reciente.</string>
+    <string name="update_card_title">Nueva versión disponible: %1$s</string>
+    <string name="update_card_title_dev">Nueva REau Dev</string>
+    <string name="update_card_text">Toca Ver para abrir la página de la versión. No se descarga ni se instala nada.</string>
+    <string name="update_card_see">Ver</string>
+    <string name="update_card_dismiss">Descartar</string>
 </resources>

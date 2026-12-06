@@ -97,6 +97,9 @@ data class MainExtras(
     /** The "First steps" card is drawn ([com.reau.app.settings.FirstSteps.shown]), and "Dismiss" on it: it never comes back. */
     val firstStepsShown: Boolean = false,
     val onDismissFirstSteps: () -> Unit = {},
+    /** The "New version" card ([com.reau.app.update.UpdateCard.shown]): what it is about, null while it is not shown, and "Dismiss" on it (for that version). */
+    val updateCard: com.reau.app.update.UpdateCardInfo? = null,
+    val onDismissUpdate: () -> Unit = {},
     /** The guide of what keeps REau from being closed by the system, and the dismissing of the notice that the system closed it. */
     val onOpenKeepAlive: () -> Unit = {},
     val onDismissSystemClosed: () -> Unit = {},

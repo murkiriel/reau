@@ -1,0 +1,72 @@
+package com.reau.app.update
+
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
+/**
+ * The last good answer of the check for updates (R88, 06/12/2026), kept by [com.reau.app.settings.HomeCardsStore] so that it outlives the screen: the [tag] of the release (`v0.5.0`, or
+ * `reau-dev-684a19c1` for the test build's pre-release), the address of its [pageUrl], the [commit] of a test version (null for a release) and [atMs], the wall clock when it was
+ * asked. "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
+ */
+data class UpdateAnswer(val tag: String, val pageUrl: String, val commit: String?, val atMs: Long) {
+    /** The answer as the check gives it, to be compared with the installed app again. */
+    internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit)
+
+    internal companion object {
+        /** The answer to keep for [result] at [atMs], or null when [result] names no release. */
+        fun of(result: ReleaseCheck.Result, atMs: Long): UpdateAnswer? =
+            (result as? ReleaseCheck.Result.Latest)?.let { UpdateAnswer(it.tag, it.pageUrl, it.commit, atMs) }
+    }
+}
+
+/** What the "New version" card of the home screen shows: the [tag] it is about, the [pageUrl] its button opens and whether it is the test build's [dev] pre-release. */
+data class UpdateCardInfo(val tag: String, val pageUrl: String, val dev: Boolean)
+
+/**
+ * The decisions of the card of the home screen and of the line of the Settings, with no Android in them: whether the card shows ([shown]: the kept answer is newer than the
+ * installed app and was not dismissed for that version), what its button may open ([safePage]) and which line the kept answer gives ([line], [stamp]). Nothing here asks the
+ * internet or notifies: the notice's rule of one notification per version is [UpdateNotice]'s, and keeps its own record.
+ */
+internal object UpdateCard {
+    /**
+     * The card for the kept [answer], or null: only while the answer is NEWER than the installed app ([ReleaseCheck.verdictFor]: by number for the published app, by commit for the
+     * test build), so it goes by itself when the app is updated (the same answer then compares as up to date), and not for the version the rider dismissed ([dismissedTag] is the
+     * tag it was dismissed for: a newer version has another tag and shows again).
+     */
+    fun shown(answer: UpdateAnswer?, current: String, installed: ReleaseCheck.Installed, dismissedTag: String?): UpdateCardInfo? {
+        answer ?: return null
+        if (answer.tag == dismissedTag) return null
+        val newer = ReleaseCheck.verdictFor(current, installed, answer.asLatest()) == ReleaseCheck.Verdict.NEWER
+        return if (newer) UpdateCardInfo(answer.tag, answer.pageUrl, dev = installed.debugBuild && answer.commit != null) else null
+    }
+
+    /** The page a button may open: the project's own address, else the project's releases (a kept address is checked again when it is used). */
+    fun safePage(url: String): String = if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url else ReleaseCheck.RELEASES_PREFIX + "releases"
+
+    /** What the line of the kept answer says. */
+    enum class Line { NONE, NEWER, UP_TO_DATE, DEV_NEWER, DEV_UP_TO_DATE }
+
+    /** The line of the kept [answer] for the installed app: none while there is no answer or it cannot be compared. */
+    fun line(answer: UpdateAnswer?, current: String, installed: ReleaseCheck.Installed): Line {
+        answer ?: return Line.NONE
+        val dev = installed.debugBuild && answer.commit != null
+        return when (ReleaseCheck.verdictFor(current, installed, answer.asLatest())) {
+            ReleaseCheck.Verdict.NEWER -> if (dev) Line.DEV_NEWER else Line.NEWER
+            ReleaseCheck.Verdict.UP_TO_DATE -> if (dev) Line.DEV_UP_TO_DATE else Line.UP_TO_DATE
+            ReleaseCheck.Verdict.DEV_BUILD, ReleaseCheck.Verdict.UNKNOWN -> Line.NONE
+        }
+    }
+
+    /** When the answer was got, as the line says it: the hour and minute on the day it was asked, [onOtherDay] (the day and the time) on any other. */
+    fun stamp(atMs: Long, nowMs: Long, zone: ZoneId, onOtherDay: (Long) -> String): Stamp {
+        val at = Instant.ofEpochMilli(atMs).atZone(zone)
+        val sameDay = at.toLocalDate() == Instant.ofEpochMilli(nowMs).atZone(zone).toLocalDate()
+        return Stamp(if (sameDay) HOUR_MINUTE.format(at) else onOtherDay(atMs), sameDay)
+    }
+
+    private val HOUR_MINUTE: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm")
+
+    /** The [text] of a time and whether it is of the [sameDay] (the line then says "at 14:32", else "on 05/12 14:32"). */
+    class Stamp(val text: String, val sameDay: Boolean)
+}

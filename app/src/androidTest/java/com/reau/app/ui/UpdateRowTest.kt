@@ -109,4 +109,40 @@ class UpdateRowTest {
         show()
         status().assertTextContains(context.getString(R.string.update_checking))
     }
+
+    private fun showKept(kept: com.reau.app.update.UpdateAnswer?) =
+        compose.setContent { AppTheme { UpdateRow(state, { checks++ }, kept) { opened += it } } }
+
+    @Test
+    fun beforeTheNextCheckTheLineShowsTheKeptAnswerWithItsTimeAndTheButtonOpensItsPage() {
+        showKept(com.reau.app.update.UpdateAnswer("v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", null, System.currentTimeMillis()))
+        status().assertIsDisplayed().assertTextContains("v99.0.0", substring = true)
+        compose.onNodeWithTag("update_open").assertIsDisplayed().performClick()
+        assertEquals(listOf("https://github.com/Murkiriel/reau/releases/tag/v99.0.0"), opened)
+    }
+
+    @Test
+    fun aKeptAnswerOfTheVersionInstalledSaysUpToDateAndHasNoButton() {
+        showKept(com.reau.app.update.UpdateAnswer("v0.0.1", "https://github.com/Murkiriel/reau/releases/tag/v0.0.1", null, System.currentTimeMillis()))
+        status().assertIsDisplayed().assertTextContains(context.getString(R.string.update_stored_up_to_date), substring = true)
+        compose.onNodeWithTag("update_open").assertDoesNotExist()
+    }
+
+    @Test
+    fun theNewVersionCardOfTheHomeScreenOpensTheKeptPageAndDismisses() {
+        var dismissed = 0
+        compose.setContent {
+            MainScreen(
+                MainUiState(com.reau.app.service.Projection()), {}, {}, {},
+                MainExtras(
+                    updateCard = com.reau.app.update.UpdateCardInfo("v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", dev = false),
+                    onDismissUpdate = { dismissed++ },
+                ),
+            )
+        }
+        compose.onNodeWithTag("update_card").assertIsDisplayed()
+        compose.onNodeWithTag("update_card_see").assertExists()
+        compose.onNodeWithTag("update_card_dismiss").performClick()
+        assertEquals(1, dismissed)
+    }
 }
