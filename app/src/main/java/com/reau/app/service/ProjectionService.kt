@@ -416,7 +416,7 @@ class ProjectionService : Service() {
         RideDiagnostics.init(this)
         screenKeeper = ScreenKeeper(
             this, { SettingsStore.open(this).load() },
-            panelAbsentMs = { sinceStart -> ScreenKeepPanel.absentMs(controller.state, com.reau.app.util.MonotonicClock.nowMs(), sinceStart) },
+            panelAbsentMs = { sinceStart -> ScreenKeepPanel.absentNowMs(controller.state, sinceStart) },
         )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(
@@ -1115,9 +1115,9 @@ class ProjectionService : Service() {
                 }
                 StateAlerts.Alert.WIFI_OFF_CLEAR -> ProjectionNotification.clearWifiOff(this)
                 StateAlerts.Alert.DASH_BACK -> {
-                    RiderVoice.speak(VoiceCue.DASH_BACK)
-                    // A screen that went off while the dash was away was not lit: it is now.
+                    // A screen that went off while the dash was away was not lit: it is now, before the voice (a failure of the voice must not keep it dark).
                     screenKeeper.panelBack()
+                    RiderVoice.speak(VoiceCue.DASH_BACK)
                 }
                 StateAlerts.Alert.AA_REPAIR_SHOW -> {
                     log(

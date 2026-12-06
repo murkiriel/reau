@@ -3,6 +3,7 @@ package com.reau.app.service
 import com.reau.app.settings.REauSettings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The screen kept lit stops lighting when the dash is away for long: the limit, the clock of the absence and the decision. Pure, no Android. */
@@ -13,8 +14,8 @@ class ScreenKeepPanelTest {
     private fun why(goneMs: Long?, limitMs: Long, since: Long? = null, paused: Boolean = false, proximity: Boolean = false, enabled: Boolean = true) =
         ScreenKeepPolicy.why(enabled, since, paused, proximity, goneMs?.let { ScreenKeepPanel.Absence(it, limitMs) })
 
-    private fun running(dash: DashLink, goneAtMs: Long? = null, networkServer: Boolean = false, phase: Phase = Phase.RUNNING) =
-        Projection(phase = phase, dash = dash, dashGoneAtMs = goneAtMs, networkServer = networkServer)
+    private fun running(dash: DashLink, goneAtMs: Long? = null, networkServer: Boolean = false, phase: Phase = Phase.RUNNING, wasReady: Boolean = false) =
+        Projection(phase = phase, dash = dash, dashGoneAtMs = goneAtMs, networkServer = networkServer, dashWasReady = wasReady)
 
     @Test
     fun `the limit follows the stop without a dash setting, 5 minutes for 5 and 10, 10 minutes for 20 and for never`() {
@@ -74,6 +75,17 @@ class ScreenKeepPanelTest {
     }
 
     @Test
+    fun `a dash that was ready and is tried again with no drop instant has no absence, however long the light has been on`() {
+        // A two-hour ride, the dash blinks: the bike's network comes back, the machine clears the instant and the dash is CONNECTING.
+        val twoHours = 2 * 60 * 60_000L
+        assertNull(ScreenKeepPanel.absentMs(running(DashLink.CONNECTING, wasReady = true), 1_000_000L, twoHours))
+        assertNull(ScreenKeepPanel.absentMs(running(DashLink.DROPPED, wasReady = true), 1_000_000L, twoHours))
+        assertNull("so the screen is lit", why(ScreenKeepPanel.absentMs(running(DashLink.CONNECTING, wasReady = true), 1_000_000L, twoHours), short))
+        assertEquals("with the instant set again by a failed try the count is the drop's", 90_000L, ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 10_000L, wasReady = true), 100_000L, twoHours))
+        assertEquals("a dash that never was ready still counts from the light's start", twoHours, ScreenKeepPanel.absentMs(running(DashLink.CONNECTING), 1_000_000L, twoHours))
+    }
+
+    @Test
     fun `the dash back, or none expected, is no absence, and the screen is lit again`() {
         assertNull("ready", ScreenKeepPanel.absentMs(running(DashLink.READY), 100_000L, 3_600_000L))
         assertNull("ready, with the old drop still on the record", ScreenKeepPanel.absentMs(running(DashLink.READY, goneAtMs = 10_000L), 100_000L, 3_600_000L))
@@ -87,5 +99,60 @@ class ScreenKeepPanelTest {
     fun `the lines of the dash's absence and return`() {
         assertEquals("panel absent 312s", ScreenKeepPanel.absentLine(312))
         assertEquals("wake reason=panel after=95s", ScreenKeepPolicy.wakeLine(95, ScreenKeepPolicy.REASON_PANEL))
+    }
+
+    // ── what the keeper remembers of the absence, with a clock that is given ──
+
+    private var clock = 5_000_000L
+    private var toldSince = mutableListOf<Long>()
+    private fun hold(answer: (Long) -> Long? = { it }) = ScreenKeepPanel.Hold({ clock }, { since -> toldSince += since; answer(since) })
+
+    @Test
+    fun `the hold counts the absence from when the light began, on the keeper's own clock`() {
+        val h = hold()
+        h.begin()
+        clock += 7 * 60_000L
+        val absence = h.absence(short)!!
+        assertEquals("7 minutes on, not the clock's own value", 7 * 60_000L, absence.goneMs)
+        assertEquals(listOf(7 * 60_000L), toldSince)
+        assertEquals(short, absence.limitMs)
+        assertTrue(absence.over)
+        assertNull("the dash is there", hold { null }.absence(short))
+    }
+
+    @Test
+    fun `the line of the absence is said once for an episode, and again for the next one`() {
+        val h = hold()
+        h.begin()
+        val absence = ScreenKeepPanel.Absence(312_999L, short)
+        assertNull("lit: no line", h.decided(null, null))
+        assertEquals("panel absent 312s", h.decided(ScreenKeepPolicy.WHY_NO_PANEL, absence))
+        assertTrue(h.suspended)
+        assertNull("the same episode says nothing more", h.decided(ScreenKeepPolicy.WHY_NO_PANEL, absence))
+        assertNull("another reason is no episode", h.decided(ScreenKeepPolicy.WHY_GAP, null))
+        assertEquals("not held back now", false, h.suspended)
+        assertEquals("the next episode says it again", "panel absent 312s", h.decided(ScreenKeepPolicy.WHY_NO_PANEL, absence))
+    }
+
+    @Test
+    fun `a screen that is on, a light let go and a light that begins hold nothing back`() {
+        val h = hold()
+        h.begin()
+        h.decided(ScreenKeepPolicy.WHY_NO_PANEL, ScreenKeepPanel.Absence(400_000L, short))
+        assertTrue(h.suspended)
+        h.forget()
+        assertEquals(false, h.suspended)
+        assertEquals("the episode after a screen on says its line again", "panel absent 400s", h.decided(ScreenKeepPolicy.WHY_NO_PANEL, ScreenKeepPanel.Absence(400_000L, short)))
+        h.begin()
+        assertEquals("a new light begins with nothing held back", false, h.suspended)
+    }
+
+    @Test
+    fun `the absence of the projection is read on the clock that stamps the dash's drop`() {
+        // The machine stamps dashGoneAtMs with MonotonicClock; the wall clock or the phone's uptime would give an absence of other size altogether.
+        val droppedAt = com.reau.app.util.MonotonicClock.nowMs()
+        Thread.sleep(120)
+        val ms = ScreenKeepPanel.absentNowMs(running(DashLink.DROPPED, goneAtMs = droppedAt, wasReady = true), sinceStartMs = 3_600_000L)!!
+        assertTrue("about 120 ms, not $ms", ms in 120L..5_000L)
     }
 }

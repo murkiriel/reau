@@ -1,5 +1,7 @@
 package com.reau.app.service
 
+import com.reau.app.util.MonotonicClock
+
 /**
  * The dash's absence as [ScreenKeepPolicy] needs it, with no Android in it: how long the dash has been away and how long that may last before the screen is no longer lit
  * again (a bike switched off with the projection left on would otherwise light it for hours: a ride of 05/12, 76 minutes, 394 lights, the battery from 67 % to 30 %).
@@ -28,13 +30,60 @@ internal object ScreenKeepPanel {
     /**
      * How long the dash has been away, or null when it is there (or none is expected). [Projection.dashGoneAtMs] is when a dash that had been ready dropped; with no such instant (the
      * dash never became ready in this projection: the bike was never switched on) the absence counts from the light's own beginning, [sinceStartMs] ago, so that case suspends the
-     * light as well. [nowMs] is on the clock of [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server (no dash is looked for), has no absence.
+     * light as well. A dash that HAS been ready in this projection and has no drop instant (the bike's network came back and the dash is being tried again: the machine clears the instant)
+     * has no absence to count: the start of the light is no measure for it, so the light goes on until a failed try sets the instant again. [nowMs] is on the clock of
+     * [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server (no dash is looked for), has no absence.
      */
     fun absentMs(state: Projection, nowMs: Long, sinceStartMs: Long): Long? = when {
         state.phase != Phase.RUNNING || state.networkServer || state.dash == DashLink.READY -> null
-        else -> (state.dashGoneAtMs?.let { nowMs - it } ?: sinceStartMs).coerceAtLeast(0L)
+        state.dashGoneAtMs != null -> (nowMs - state.dashGoneAtMs).coerceAtLeast(0L)
+        state.dashWasReady -> null
+        else -> sinceStartMs.coerceAtLeast(0L)
     }
 
     /** The line for the light stopping because the dash has been away [seconds] s: said once, with the first "nothing" of the episode. */
     fun absentLine(seconds: Long) = "panel absent ${seconds}s"
+
+    /**
+     * What [ScreenKeeper] remembers of the dash's absence, with no Android in it, so it can be tested with a clock that is given: when the light went on ([begin]), whether the last
+     * decision was "not lit, the dash is away" ([suspended]) and what to say once about it. [now] is the keeper's own clock; [absentMs] is told how long the light has been on (on
+     * [now]'s clock) and answers on the projection's clock ([absentNowMs]), which is not the same one.
+     */
+    class Hold(private val now: () -> Long, private val absentMs: (sinceStartMs: Long) -> Long?) {
+        private var startedMs = 0L
+
+        /** The last decision was "not lit, the dash is away" and the screen is still off: the dash coming back lights it. */
+        var suspended = false
+            private set
+
+        /** The light went on: its absence counts from now, and nothing is held back yet. */
+        fun begin() {
+            startedMs = now()
+            suspended = false
+        }
+
+        /** The dash's absence now against [limitMs], or null when the dash is there. */
+        fun absence(limitMs: Long): Absence? = absentMs(now() - startedMs)?.let { Absence(it, limitMs) }
+
+        /**
+         * The decision [why] was taken with [absence]: remembers whether it is a hold-back, and returns the line for the log the first time of an episode (the following ones
+         * say nothing more than their `nothing` line), or null.
+         */
+        fun decided(why: String?, absence: Absence?): String? {
+            val noPanel = why == ScreenKeepPolicy.WHY_NO_PANEL
+            val first = noPanel && !suspended
+            suspended = noPanel
+            return if (first) absentLine((absence?.goneMs ?: 0L) / MS_PER_SECOND) else null
+        }
+
+        /** The screen is on, or the light is let go: nothing is held back any more. */
+        fun forget() {
+            suspended = false
+        }
+    }
+
+    /** How long the dash has been away, on the clock the projection's machine stamps its drop with ([MonotonicClock]); [sinceStartMs] as in [absentMs]. */
+    fun absentNowMs(state: Projection, sinceStartMs: Long, nowMs: Long = MonotonicClock.nowMs()): Long? = absentMs(state, nowMs, sinceStartMs)
+
+    private const val MS_PER_SECOND = 1_000L
 }

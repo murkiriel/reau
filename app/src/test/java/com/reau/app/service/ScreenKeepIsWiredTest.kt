@@ -18,8 +18,10 @@ class ScreenKeepIsWiredTest {
         val service = source("service/ProjectionService.kt")
         assertTrue("screenKeeper = ScreenKeeper(" in service && "{ SettingsStore.open(this).load() }," in service)
         // The dash's absence is read from the controller's state, and the dash coming back lights a screen that went off while it was away.
-        assertTrue("ScreenKeepPanel.absentMs(controller.state" in service)
-        assertTrue(service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW"), "screenKeeper.panelBack()" in service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW"))
+        assertTrue("the absence is read from the controller's state on the projection's clock (ScreenKeepPanel.absentNowMs)", "ScreenKeepPanel.absentNowMs(controller.state, sinceStart)" in service)
+        val back = service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW")
+        assertTrue(back, "screenKeeper.panelBack()" in back && "RiderVoice.speak(VoiceCue.DASH_BACK)" in back)
+        assertTrue("the screen is lit before the voice speaks: a failure of the voice cannot keep it dark", back.indexOf("screenKeeper.panelBack()") < back.indexOf("RiderVoice.speak"))
         val locks = service.substringAfter("locks.acquire()").substringBefore("lookAtTheDevice()")
         assertTrue(locks, "screenKeeper.sync()" in locks)
         val refit = service.substringAfter("ACTION_REFIT -> worker.execute {").substringBefore("// A restart by the system")
@@ -218,10 +220,16 @@ class ScreenKeepIsWiredTest {
     fun `a screen that went off while the dash was away is lit when it is back, once, and only if the light was held back for that`() {
         val keeper = source("service/ScreenKeeper.kt")
         val back = keeper.substringAfter("fun panelBack()").substringBefore("/** Whether the display that is off now")
-        assertTrue(back, "if (receiver != null && edge.off && suspended) ask(ScreenKeepPolicy.REASON_PANEL)" in back)
+        assertTrue(back, "if (receiver != null && edge.off && panel.suspended) ask(ScreenKeepPolicy.REASON_PANEL)" in back)
         val ask = keeper.substringAfter("private fun ask(")
-        assertTrue("suspended = why == ScreenKeepPolicy.WHY_NO_PANEL" in ask)
-        assertTrue("the function's start is noted when it goes on", "startedMs = now()" in keeper.substringAfter("private fun turnOn()").substringBefore("val heard"))
+        assertTrue("the decision is told to the hold, which says the line once", "panel.decided(why, absent)?.let(log)" in ask)
+        assertTrue("the absence is counted from the light's start, on the keeper's clock", "ScreenKeepPanel.Hold(now, panelAbsentMs)" in keeper)
+        assertTrue("the function's start is noted when it goes on", "panel.begin()" in keeper.substringAfter("private fun turnOn()").substringBefore("val heard"))
+        assertTrue("a screen that is on holds nothing back", "panel.forget()" in keeper.substringAfter("private fun screenOn()").substringBefore("fun panelBack()"))
+        assertTrue("and a light that is let go neither", "panel.forget()" in keeper.substringAfter("private fun turnOff()").substringBefore("private fun screenOff("))
+        // The drop of the dash is stamped by the controller's clock, so the absence is read on the same one.
+        assertTrue("clock: () -> Long = MonotonicClock::nowMs" in source("service/ProjectionController.kt"))
+        assertTrue("MonotonicClock.nowMs()" in source("service/ScreenKeepPanel.kt"))
     }
 
     @Test
@@ -239,7 +247,7 @@ class ScreenKeepIsWiredTest {
         val on = keeper.substringAfter("private fun screenOn()").substringBefore("/** The decision, and the light")
         assertTrue(on, "lock?.takeIf { it.isHeld }?.release()" in on)
         val ask = keeper.substringAfter("private fun ask(")
-        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "ScreenKeepPanel.limitMs(settings().noDashStopMinutes)" in ask)
+        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "panel.absence(ScreenKeepPanel.limitMs(settings().noDashStopMinutes))" in ask)
         assertTrue("ScreenKeepFront.clearPause()" in keeper.substringAfter("private fun turnOff()").substringBefore("val heard"))
         val over = source("ui/LockOverHost.kt")
         val pause = over.substringAfter("fun pauseByRider()").substringBefore("private fun locked()")
