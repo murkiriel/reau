@@ -48,12 +48,10 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
   <tr>
     <th>Weather and info ring</th>
     <th>Settings</th>
-    <th>Tips</th>
   </tr>
   <tr>
     <td><img src="docs/assets/img/weather_en.jpg" width="240" alt="Weather cards"></td>
     <td><img src="docs/assets/img/settings_en.jpg" width="240" alt="Settings"></td>
-    <td><img src="docs/assets/img/tips_en.jpg" width="240" alt="Tips page"></td>
   </tr>
 </table>
 

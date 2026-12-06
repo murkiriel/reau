@@ -48,12 +48,10 @@ O REau não desenha mapa próprio: ele repete no painel o que o app de navegaç�
   <tr>
     <th>Clima e anel de informações</th>
     <th>Ajustes</th>
-    <th>Dicas</th>
   </tr>
   <tr>
     <td><img src="docs/assets/img/weather.jpg" width="240" alt="Cartões do clima"></td>
     <td><img src="docs/assets/img/settings.jpg" width="240" alt="Ajustes"></td>
-    <td><img src="docs/assets/img/tips.jpg" width="240" alt="Página de dicas"></td>
   </tr>
 </table>
 

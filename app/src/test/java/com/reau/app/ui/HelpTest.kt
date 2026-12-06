@@ -235,14 +235,37 @@ class HelpTest {
     }
 
     @Test
-    fun `the public texts name no firmware`() {
-        val forbidden = Regex("""firmware""", RegexOption.IGNORE_CASE)
+    fun `the public texts of the help, the first steps and the update check name no firmware and none of the words kept below as hashes`() {
+        // The words that the public repository must not carry are kept here as the SHA-256 of their lower-case text and their length, never in the clear.
+        val forbidden = mapOf(
+            "8792c39bd79f0d06b065833cbce7d0bf4c6dce32cbe443145e401fb2bb00e789" to 11,
+            "38f0346a0b609207168b60df922db47247e4a0907e72049da28eae9b29cd79e4" to 12,
+            "fd0ff390443eca2e4bb6f16b1fd9fdd485dae78b63fa70385e5ca403581f0de2" to 11,
+            "b9c00f046d564717a7e48e3fbc3c3b9524d48b43e7381fb65c92852440ad4691" to 11,
+            "66db3ecdb51627d975027bf2b35775267ae4e89dc99578c6e62c4ea0e7733900" to 18,
+            "fd879297d63220a1e2908e4c9209180472bc55e15be0af9733720dc3db531d5b" to 10,
+            "a1e8a4a308dbcdb53eef25060079d344ecb2056add48809f8ebd05ecfa843af4" to 9,
+            "c55c616f61516a5e5862a8f1ed4f3e3202bec4f32a960d3a48e8f00e2030280a" to 19,
+        )
+        fun sha(text: String) = java.security.MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
+        fun hasForbidden(text: String, words: Map<String, Int> = forbidden): Boolean {
+            val low = text.lowercase()
+            return words.any { (hash, length) -> low.length >= length && (0..low.length - length).any { sha(low.substring(it, it + length)) == hash } }
+        }
+        // The scan itself, with a harmless word: found inside a text, in any case, and not found in another.
+        val control = mapOf(sha("hello world") to 11)
+        assertTrue(hasForbidden("Say Hello World again", control))
+        assertFalse(hasForbidden("Say hello again", control))
+        var scanned = 0
         for (folder in folders) {
             val xml = strings(folder)
-            for (m in Regex("""<string name="((?:help|first_steps)_[^"]+)">([^<]*)</string>""").findAll(xml)) {
-                assertFalse("$folder/${m.groupValues[1]}: ${m.groupValues[2]}", forbidden.containsMatchIn(m.groupValues[2]))
+            for (m in Regex("""<string name="((?:help|first_steps|update|notif_update)_[^"]+)">([^<]*)</string>""").findAll(xml)) {
+                scanned++
+                assertFalse("$folder/${m.groupValues[1]}", hasForbidden(m.groupValues[2]))
+                assertFalse("$folder/${m.groupValues[1]} names firmware", m.groupValues[2].contains("firmware", ignoreCase = true))
             }
         }
+        assertTrue("it scanned the new texts of the update check too: $scanned", scanned > 4 * 60)
     }
 
     @Test
@@ -282,5 +305,25 @@ class HelpTest {
             assertTrue("$language: the question is there", page.contains("id=\"s6-q11\"") && answer.contains(said) && answer.contains("Google Maps"))
             assertTrue("$language: after the Waze one", page.indexOf("id=\"s6-q3\"") in 0 until page.indexOf("id=\"s6-q11\""))
         }
+    }
+
+    @Test
+    fun `the site and the readmes speak of the Help page and the question mark, not of the Tips page, its lightbulb tip list or its picture`() {
+        val root = File("..").takeIf { File(it, "docs").isDirectory } ?: File(".")
+        val help = mapOf("en" to "Help", "pt" to "Ajuda", "es" to "Ayuda")
+        val old = mapOf("en" to "Tips page", "pt" to "página Dicas", "es" to "página Consejos")
+        for ((language, word) in help) {
+            val faq = File(root, "docs/$language/faq.html").readText()
+            val index = File(root, "docs/$language/index.html").readText()
+            assertTrue("$language/index says Help", index.contains(word) && index.contains("“?”"))
+            assertTrue("$language/faq says Help, with the question mark", faq.contains("<strong>$word</strong>") && faq.contains("“?”"))
+            for ((name, page) in mapOf("faq" to faq, "index" to index)) {
+                assertFalse("$language/$name still names the old page", page.contains(old.getValue(language)) || page.contains("tips.jpg") || page.contains("tips_$language.jpg"))
+            }
+        }
+        for (readme in listOf("README.md", "README.pt-br.md", "README.es.md")) {
+            assertFalse("$readme quotes the old picture", File(root, readme).readText().contains("tips"))
+        }
+        assertTrue("the old pictures are gone", File(root, "docs/assets/img").listFiles { f -> f.name.startsWith("tips") }.orEmpty().isEmpty())
     }
 }
