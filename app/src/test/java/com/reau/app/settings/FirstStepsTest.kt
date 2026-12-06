@@ -75,13 +75,26 @@ class FirstStepsTest {
 
     @Test
     fun `the card's memory is a file of its own, so a key written by a card never turns the settings file into one that is not new`() {
-        val store = File("src/main/java/com/reau/app/settings/HomeCardsStore.kt").readText()
-        assertTrue(store.contains("const val FILE = \"reau_home_cards\""))
-        val settings = File("src/main/java/com/reau/app/settings/SettingsStore.kt").readText()
-        assertTrue("the settings file is another", settings.contains("FILE") && !settings.contains("reau_home_cards"))
-        val settingsPrefs = KeystoreBackedPrefsTest.FakePrefs()
-        HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()).setFirstSteps(State.DONE)
-        assertTrue(settingsPrefs.all.isEmpty())
+        // Everything the cards can write: the state of the first steps, the answer of the check for updates and the version dismissed.
+        val cards = KeystoreBackedPrefsTest.FakePrefs()
+        HomeCardsStore(cards).setFirstSteps(State.DONE)
+        HomeCardsStore(cards).saveUpdateAnswer(com.reau.app.update.UpdateAnswer("v0.5.0", "https://github.com/Murkiriel/reau/releases", "684a19c1", 1L))
+        HomeCardsStore(cards).dismissUpdate("v0.5.0")
+        assertTrue("the cards wrote something", cards.all.size >= 6)
+        // Everything the settings write, from a save of the factory settings.
+        val settings = KeystoreBackedPrefsTest.FakePrefs()
+        SettingsStore(settings).save(REauSettings())
+        assertTrue(settings.all.isNotEmpty())
+        assertEquals("no key is shared by the two", emptySet<String>(), cards.all.keys.intersect(settings.all.keys))
+        // A settings file that nothing but the cards touched is still empty for the store: the card's file is never that one.
+        val untouched = KeystoreBackedPrefsTest.FakePrefs()
+        assertTrue(untouched.all.isEmpty())
+        // The two are different files on the phone.
+        val settingsFile = Regex("""const val FILE = "([^"]+)"""").find(File("src/main/java/com/reau/app/settings/SettingsStore.kt").readText())?.groupValues?.get(1)
+        assertTrue(settingsFile != null && settingsFile != HomeCardsStore.FILE)
+        assertEquals("reau_home_cards", HomeCardsStore.FILE)
+        // And the cards' own opening is the one that uses it.
+        assertTrue(File("src/main/java/com/reau/app/settings/HomeCardsStore.kt").readText().contains("getSharedPreferences(FILE, Context.MODE_PRIVATE)"))
     }
 
     // ── the wiring, read from the source ──
@@ -103,7 +116,7 @@ class FirstStepsTest {
 
     @Test
     fun `the activity keeps the state, follows the projection and dismisses for good`() {
-        val activity = source("MainActivity.kt")
+        val activity = source("MainActivity.kt") + source("ui/HomeCardsFollow.kt")
         assertTrue(activity.contains("HomeCardsStore.open(this)"))
         assertTrue(activity.contains("val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE"))
         assertTrue(activity.contains("val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY"))

@@ -52,6 +52,25 @@ class UpdateAnswerTest {
         assertEquals("a release after a test version has no commit left over", null, HomeCardsStore(prefs).also { it.saveUpdateAnswer(answer("v0.5.0")) }.updateAnswer()?.commit)
     }
 
+    @Test
+    fun `a watch hears the answer and the dismissing being written, by anyone, and nothing after it is closed`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        var heard = 0
+        val watch = HomeCardsStore(prefs).watch { heard++ }
+        // another instance over the same file, as the job's is
+        HomeCardsStore(prefs).saveUpdateAnswer(answer("v0.5.0"))
+        assertTrue("the answer written is heard: $heard", heard >= 1)
+        val afterAnswer = heard
+        HomeCardsStore(prefs).dismissUpdate("v0.5.0")
+        assertTrue("the dismissing is heard", heard > afterAnswer)
+        val afterDismiss = heard
+        HomeCardsStore(prefs).setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)
+        assertEquals("the first steps are not the update's", afterDismiss, heard)
+        watch.close()
+        HomeCardsStore(prefs).saveUpdateAnswer(answer("v0.6.0"))
+        assertEquals("a closed watch hears nothing", afterDismiss, heard)
+    }
+
     // ── the card ──
 
     @Test
@@ -161,11 +180,13 @@ class UpdateAnswerTest {
 
     @Test
     fun `the activity reads the answer again at each return and each screen left, and the card goes through the main screen`() {
-        val activity = source("MainActivity.kt")
-        assertTrue(activity.contains("val (updateCard, dismissUpdate) = rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))"))
+        val activity = source("MainActivity.kt") + source("ui/HomeCardsFollow.kt")
+        assertTrue(activity.contains("val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))"))
         assertTrue(activity.contains("LaunchedEffect(refresh) {") && activity.contains("answer = homeCards.updateAnswer()") && activity.contains("dismissed = homeCards.dismissedUpdate()"))
         assertTrue(activity.contains("com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)"))
         assertTrue(activity.contains("homeCards.dismissUpdate(it.tag)"))
+        assertTrue("the card follows what the job writes at once, and stops listening", source("ui/HomeCardsFollow.kt").substringAfter("val watch = homeCards.watch {").contains("onDispose { watch.close() }"))
+        assertTrue(activity.contains("DisposableEffect(homeCards) {"))
         assertFalse("the dismissing does not touch what the notice told", activity.contains("last_told_tag") || activity.contains("\"update_notice\""))
         assertTrue(activity.contains("updateCard = updateCard, onDismissUpdate = dismissUpdate,"))
         val main = source("ui/MainScreen.kt")

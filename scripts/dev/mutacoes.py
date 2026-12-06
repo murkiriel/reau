@@ -10146,9 +10146,9 @@ MUTATIONS += [
      'putString(KEY_FIRST_STEPS, state.name)', 'putString(KEY_FIRST_STEPS, FirstSteps.State.DONE.name)', ['FirstStepsTest']),
     ('PrimeirosPassos: o cartão divide o arquivo dos ajustes', MAIN + 'settings/HomeCardsStore.kt',
      'const val FILE = "reau_home_cards"', 'const val FILE = "reau_settings"', ['FirstStepsTest']),
-    ('PrimeirosPassos: o cartão só segue o Android Auto desligado', MAIN + 'MainActivity.kt',
+    ('PrimeirosPassos: o cartão só segue o Android Auto desligado', MAIN + 'ui/HomeCardsFollow.kt',
      'val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE', 'val aaActive = projection.androidAuto != com.reau.app.aa.AaLinkState.ACTIVE', ['FirstStepsTest']),
-    ('PrimeirosPassos: o cartão não segue o painel pronto', MAIN + 'MainActivity.kt',
+    ('PrimeirosPassos: o cartão não segue o painel pronto', MAIN + 'ui/HomeCardsFollow.kt',
      'val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY', 'val dashReady = projection.phase == Phase.RUNNING', ['FirstStepsTest']),
     ('PrimeirosPassos: o cartão é desenhado depois da ponte', MAIN + 'ui/MainScreen.kt',
      '                    if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)\n', '', ['FirstStepsTest']),
@@ -10289,10 +10289,10 @@ MUTATIONS += [
      '                    cards.saveUpdateAnswer(it)\n', '', ['UpdateAnswerTest']),
     ('R88 Aviso: a linha de Atualizações esquece a resposta guardada', MAIN + 'ui/UpdateGroup.kt',
      'UpdateState.Idle -> storedMessage(stored, current) ?: stringResource(R.string.update_sub_idle, current)', 'UpdateState.Idle -> stringResource(R.string.update_sub_idle, current)', ['UpdateAnswerTest']),
-    ('R88 Aviso: o Dispensar do cartão apaga o registro do aviso', MAIN + 'MainActivity.kt',
-     '                homeCards.dismissUpdate(it.tag)\n', '                homeCards.dismissUpdate(it.tag)\n                getSharedPreferences("update_notice", MODE_PRIVATE).edit().remove("last_told_tag").apply()\n', ['UpdateAnswerTest']),
+    ('R88 Aviso: o Dispensar do cartão apaga o registro do aviso', MAIN + 'ui/HomeCardsFollow.kt',
+     '            homeCards.dismissUpdate(it.tag)\n', '            homeCards.dismissUpdate(it.tag)\n            RideDiagnostics.log("update_notice", "last_told_tag")\n', ['UpdateAnswerTest']),
     ('R88 Cartão: a tela inicial não lê a resposta de novo ao voltar', MAIN + 'MainActivity.kt',
-     'rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))', 'rememberUpdateCard(homeCards, listOf(Unit))', ['UpdateAnswerTest']),
+     'com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))', 'com.reau.app.ui.rememberUpdateCard(homeCards, listOf(Unit))', ['UpdateAnswerTest']),
     ('R88 Cartão: a tela inicial não desenha o cartão', MAIN + 'ui/MainScreen.kt',
      '                    extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }\n', '', ['UpdateAnswerTest']),
     ('R88 Cartão: o botão Ver abre o endereço sem conferir', MAIN + 'ui/UpdateCardView.kt',
@@ -10301,6 +10301,22 @@ MUTATIONS += [
      'if (info.dev) stringResource(R.string.update_card_title_dev)', 'if (false) stringResource(R.string.update_card_title_dev)', ['UpdateAnswerTest']),
     ('R88 Cartão: o texto do cartão em português perde o Ver', 'app/src/main/res/values-pt/strings.xml',
      '<string name="update_card_see">Ver</string>', '<string name="update_card_see">Abrir</string>', ['UpdateAnswerTest']),
+]
+
+# 07/12/2026: the review's corrections: the "New version" card follows what the job writes, the card's memory is checked for real, the site speaks of Help.
+MUTATIONS += [
+    ('R88 Cartão: o cartão não segue a gravação da tarefa com o app aberto', MAIN + 'ui/HomeCardsFollow.kt',
+     '        onDispose { watch.close() }\n', '        onDispose { }\n', ['UpdateAnswerTest']),
+    ('R88 Cartão: a escuta não ouve a resposta nova', MAIN + 'settings/HomeCardsStore.kt',
+     'if (key == null || key in UPDATE_KEYS) onChange()', 'if (key == null) onChange()', ['UpdateAnswerTest']),
+    ('R88 Cartão: a escuta ouve também os primeiros passos', MAIN + 'settings/HomeCardsStore.kt',
+     'if (key == null || key in UPDATE_KEYS) onChange()', 'onChange()', ['UpdateAnswerTest']),
+    ('R88 Cartão: uma chave do cartão é a mesma da chave de avisos dos ajustes', MAIN + 'settings/HomeCardsStore.kt',
+     'private const val KEY_UPDATE_TAG = "update_tag"', 'private const val KEY_UPDATE_TAG = "update_notice"', ['FirstStepsTest']),
+    ('Ajuda: o site volta a falar da página Dicas', 'docs/pt/index.html',
+     'Tem uma página de Ajuda (e um “?” em cada tela) e,', 'Tem uma página de Dicas e,', ['HelpTest']),
+    ('Ajuda: o FAQ em inglês volta a falar da página Tips', 'docs/en/faq.html',
+     'The same advice is in REau’s <strong>Help</strong>', 'This is on REau’s <strong>Tips</strong> page', ['HelpTest']),
 ]
 
 

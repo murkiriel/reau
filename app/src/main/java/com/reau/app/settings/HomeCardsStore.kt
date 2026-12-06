@@ -40,6 +40,16 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
 
     fun dismissUpdate(tag: String) = prefs.edit { putString(KEY_UPDATE_DISMISSED, tag) }
 
+    /**
+     * Runs [onChange] each time the answer of the check for updates or the version dismissed is written, by whoever writes it: "Check now", the daily job (behind the screen,
+     * with REau open on the home screen) or the card's own dismissing. Returns what ends the watch; the caller keeps the object for as long as it listens.
+     */
+    fun watch(onChange: () -> Unit): AutoCloseable {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == null || key in UPDATE_KEYS) onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return AutoCloseable { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     companion object {
         const val FILE = "reau_home_cards"
         private const val KEY_FIRST_STEPS = "first_steps"
@@ -48,6 +58,7 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         private const val KEY_UPDATE_COMMIT = "update_commit"
         private const val KEY_UPDATE_AT = "update_at"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed"
+        private val UPDATE_KEYS = setOf(KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_DISMISSED)
 
         fun open(context: Context): HomeCardsStore = HomeCardsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
     }

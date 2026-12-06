@@ -282,8 +282,8 @@ class MainActivity : ComponentActivity() {
             // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
             val homeCards = remember { com.reau.app.settings.HomeCardsStore.open(this) }
             var firstSteps by remember { mutableStateOf(homeCards.firstSteps()) }
-            FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
-            val (updateCard, dismissUpdate) = rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))
+            com.reau.app.ui.FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
+            val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))
             // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
             // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
             androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
@@ -544,55 +544,6 @@ class MainActivity : ComponentActivity() {
     private fun FollowLockAutoOn(reload: () -> Unit) {
         val touched by com.reau.app.data.LockModeNotice.settingsTouched.collectAsStateWithLifecycle()
         androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }
-    }
-
-    /**
-     * The "New version" card of the main screen ([com.reau.app.update.UpdateCard.shown]): the last good answer of the check for updates and the version dismissed are read from
-     * [homeCards] again whenever a key of [refresh] changes (REau back in front, a screen left: "Check now" and the daily job write them behind this screen), and compared with this
-     * app, so the card goes by itself once the app is updated. Gives the card (null while there is none) and the "Dismiss" for the version it is about, which never touches the
-     * record of what the notice told ([com.reau.app.update.UpdateNoticeAndroid]).
-     */
-    @androidx.compose.runtime.Composable
-    private fun rememberUpdateCard(homeCards: com.reau.app.settings.HomeCardsStore, refresh: List<Any>): Pair<com.reau.app.update.UpdateCardInfo?, () -> Unit> {
-        var answer by remember { mutableStateOf(homeCards.updateAnswer()) }
-        var dismissed by remember { mutableStateOf(homeCards.dismissedUpdate()) }
-        androidx.compose.runtime.LaunchedEffect(refresh) {
-            answer = homeCards.updateAnswer()
-            dismissed = homeCards.dismissedUpdate()
-        }
-        val installed = com.reau.app.update.ReleaseCheck.Installed(com.reau.app.BuildConfig.DEBUG, com.reau.app.BuildConfig.GIT_COMMIT)
-        val card = com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)
-        return card to {
-            card?.let {
-                RideDiagnostics.log("ui", "the rider dismissed the new version card (${it.tag})")
-                homeCards.dismissUpdate(it.tag)
-                dismissed = it.tag
-            }
-            Unit
-        }
-    }
-
-    /**
-     * The "First steps" card's state follows the projection ([com.reau.app.settings.FirstSteps.next]): done the first time Android Auto is active and the dash ready, and decided
-     * at the first look (pending for a rider who never joined the dash's Wi-Fi from REau, done for one who did). A change is kept ([homeCards]) and handed to [onChange].
-     */
-    @androidx.compose.runtime.Composable
-    private fun FollowFirstSteps(
-        projection: Projection,
-        pairingStore: DashPairing,
-        homeCards: com.reau.app.settings.HomeCardsStore,
-        state: com.reau.app.settings.FirstSteps.State,
-        onChange: (com.reau.app.settings.FirstSteps.State) -> Unit,
-    ) {
-        val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE
-        val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY
-        androidx.compose.runtime.LaunchedEffect(state, aaActive, dashReady) {
-            val next = com.reau.app.settings.FirstSteps.next(state, pairingStore.joinedSsid.isNotEmpty(), aaActive, dashReady, dismissed = false)
-            if (next != state) {
-                homeCards.setFirstSteps(next)
-                onChange(next)
-            }
-        }
     }
 
     /**
