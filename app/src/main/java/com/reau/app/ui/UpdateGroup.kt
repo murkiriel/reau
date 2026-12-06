@@ -47,7 +47,7 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
         if (state != UpdateState.Checking) {
             state = UpdateState.Checking
             scope.launch {
-                val result = withContext(Dispatchers.IO) { ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}") }
+                val result = withContext(Dispatchers.IO) { ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG) }
                 state = UpdateState.Done(result)
             }
         }
@@ -76,11 +76,11 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
 internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, onOpen: (String) -> Unit) {
     val current = BuildConfig.VERSION_NAME
     val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest)
-    val verdict = latest?.let { ReleaseCheck.verdict(current, it.tag) }
+    val verdict = latest?.let { ReleaseCheck.verdictFor(current, ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT), it) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.update_check_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(
-            updateMessage(state, current, latest, verdict),
+            updateMessage(state, current, verdict),
             Modifier.testTag("update_status"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         // The buttons sit in the middle of the card (28/10/2026), not at its left.
@@ -94,17 +94,12 @@ internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, onOpen: (String)
 }
 
 @Composable
-private fun updateMessage(state: UpdateState, current: String, latest: ReleaseCheck.Result.Latest?, verdict: ReleaseCheck.Verdict?): String =
+private fun updateMessage(state: UpdateState, current: String, verdict: ReleaseCheck.Verdict?): String =
     when (state) {
         UpdateState.Idle -> stringResource(R.string.update_sub_idle, current)
         UpdateState.Checking -> stringResource(R.string.update_checking)
         is UpdateState.Done -> when (val result = state.result) {
-            is ReleaseCheck.Result.Latest -> when (verdict ?: ReleaseCheck.Verdict.UNKNOWN) {
-                ReleaseCheck.Verdict.UP_TO_DATE -> stringResource(R.string.update_up_to_date, current)
-                ReleaseCheck.Verdict.NEWER -> stringResource(R.string.update_newer, checkNotNull(latest).tag, current)
-                ReleaseCheck.Verdict.DEV_BUILD -> stringResource(R.string.update_dev, current, result.tag)
-                ReleaseCheck.Verdict.UNKNOWN -> stringResource(R.string.update_unknown, current, result.tag)
-            }
+            is ReleaseCheck.Result.Latest -> latestMessage(current, result, verdict ?: ReleaseCheck.Verdict.UNKNOWN)
             ReleaseCheck.Result.NoRelease -> stringResource(R.string.update_none)
             is ReleaseCheck.Result.Failed -> stringResource(
                 when (result.why) {
@@ -115,3 +110,28 @@ private fun updateMessage(state: UpdateState, current: String, latest: ReleaseCh
             )
         }
     }
+
+/** What a [latest] answer says for the build named [current]: the test build's pre-release (it carries its commit) is said by the commits, a release by its number. */
+@Composable
+private fun latestMessage(current: String, latest: ReleaseCheck.Result.Latest, verdict: ReleaseCheck.Verdict): String {
+    val dev = latest.commit?.takeIf { BuildConfig.DEBUG }
+    return when (verdict) {
+        ReleaseCheck.Verdict.UP_TO_DATE -> if (dev != null) {
+            stringResource(R.string.update_dev_up_to_date, shortCommit(BuildConfig.GIT_COMMIT))
+        } else {
+            stringResource(R.string.update_up_to_date, current)
+        }
+        ReleaseCheck.Verdict.NEWER -> if (dev != null) {
+            stringResource(R.string.update_dev_newer, shortCommit(dev), shortCommit(BuildConfig.GIT_COMMIT))
+        } else {
+            stringResource(R.string.update_newer, latest.tag, current)
+        }
+        ReleaseCheck.Verdict.DEV_BUILD -> stringResource(R.string.update_dev, current, latest.tag)
+        ReleaseCheck.Verdict.UNKNOWN -> stringResource(R.string.update_unknown, current, latest.tag)
+    }
+}
+
+/** A commit as the screens say it: its first 8 characters, the length of the tag of a test version. */
+internal fun shortCommit(commit: String): String = commit.take(SHORT_COMMIT)
+
+private const val SHORT_COMMIT = 8

@@ -11,6 +11,9 @@ import javax.net.ssl.HttpsURLConnection
  * [URL], with no account, no key and nothing about the rider in it (GitHub sees the phone's address, as any site does). It only
  * says whether a newer version is published; it downloads and installs nothing, and the page of the release opens in the browser.
  * Pure but for [fetch], so the JVM tests cover the reading of the answer and the comparison of the versions.
+ *
+ * The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), asks another question, [DevRelease]'s: [DevRelease.urlFor] gives it the list of releases and [fetch] reads its answer
+ * as [DevRelease.parseList]; the published app gets [URL] and reads its answer as before.
  */
 internal object ReleaseCheck {
     const val URL = "https://api.github.com/repos/Murkiriel/reau/releases/latest"
@@ -24,8 +27,10 @@ internal object ReleaseCheck {
     enum class Why { OFFLINE, LIMITED, SERVER, BAD_ANSWER }
 
     sealed interface Result {
-        /** The latest release: its tag (`v0.1.0`) and the address of its page. */
-        data class Latest(val tag: String, val pageUrl: String) : Result
+        /**
+         * The latest release: its tag (`v0.1.0`) and the address of its page. For the test build's pre-release, [commit] is the hash its tag ends with (`684a19c1`); null for a release.
+         */
+        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null) : Result
 
         /** GitHub knows the project and has published nothing. */
         data object NoRelease : Result
@@ -49,6 +54,19 @@ internal object ReleaseCheck {
         // The page is opened in the browser: only the project's own addresses; anything else falls back to the project's releases.
         val safePage = if (page.startsWith(RELEASES_PREFIX)) page else RELEASES_PREFIX + "releases"
         return Result.Latest(tag, safePage)
+    }
+
+    /** What the app that asks is: a test build or the published one, and the commit it was built from (the 12 characters of `BuildConfig.GIT_COMMIT`, `?` when unknown). */
+    data class Installed(val debugBuild: Boolean = false, val commit: String = "?")
+
+    /**
+     * What to tell about a [latest] answer for the build named [current] that is [installed]: by number for the published app ([verdict], exactly as before) and by commit for
+     * the test build ([DevRelease.verdict]), whose answer carries the pre-release's commit (an answer with none is read by number, as the published app's). The published app
+     * never looks at the commit.
+     */
+    fun verdictFor(current: String, installed: Installed, latest: Result.Latest): Verdict {
+        val commit = latest.commit.takeIf { installed.debugBuild } ?: return verdict(current, latest.tag)
+        return DevRelease.verdict(installed.commit, commit)
     }
 
     /** What an HTTP status means before the body is read: null means "read the body". */
@@ -91,16 +109,19 @@ internal object ReleaseCheck {
     private fun readCapped(input: java.io.InputStream): String =
         String(com.reau.app.util.CappedRead.read(input, MAX_BODY_BYTES).bytes, Charsets.UTF_8)
 
-    /** The one request. Blocking: call it off the main thread. Never throws. */
-    fun fetch(userAgent: String): Result = try {
-        val connection = URL(URL).openConnection() as HttpsURLConnection
+    private fun read(connection: HttpsURLConnection, debugBuild: Boolean): Result =
+        connection.inputStream.use(::readCapped).let { if (debugBuild) DevRelease.parseList(it) else parse(it) }
+
+    /** The one request: the latest release, or with [debugBuild] the test build's pre-release. Blocking: call it off the main thread. Never throws. */
+    fun fetch(userAgent: String, debugBuild: Boolean = false): Result = try {
+        val connection = URL(DevRelease.urlFor(debugBuild)).openConnection() as HttpsURLConnection
         try {
             connection.connectTimeout = TIMEOUT_MS
             connection.readTimeout = TIMEOUT_MS
             connection.setRequestProperty("Accept", "application/vnd.github+json")
             connection.setRequestProperty("User-Agent", userAgent)
             connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            failureOf(connection.responseCode) ?: parse(connection.inputStream.use(::readCapped))
+            failureOf(connection.responseCode) ?: read(connection, debugBuild)
         } finally {
             connection.disconnect()
         }

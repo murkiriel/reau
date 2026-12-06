@@ -1128,4 +1128,7 @@
     <string name="warn_aa_repair_title">Android Auto se bloqueó</string>
     <string name="aa_repair_warning">Android Auto dejó de responder tras el cambio de USB (el cable o el cargador). Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Detener servidor de unidad principal\", luego ⋮ y \"Iniciar servidor de unidad principal\" (no \"Salir del modo de desarrollador\", que está justo debajo). REau se conecta de nuevo sola.</string>
     <string name="lock_aa_repair">Android Auto se bloqueó. Detén la moto y desbloquea para repararlo.</string>
+    <string name="update_dev_newer">Hay una REau Dev nueva (%1$s). Tienes la %2$s.</string>
+    <string name="update_dev_up_to_date">Tienes la REau Dev más reciente (%1$s).</string>
+    <string name="notif_update_dev_title">Hay una REau Dev nueva</string>
 </resources>

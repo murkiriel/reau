@@ -1084,4 +1084,7 @@
     <string name="warn_aa_repair_title">Android Auto अटक गया</string>
     <string name="aa_repair_warning">USB बदलने के बाद (केबल या चार्जर) Android Auto ने जवाब देना बंद कर दिया। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\" (\"Exit developer mode\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर जुड़ जाता है।</string>
     <string name="lock_aa_repair">Android Auto अटक गया। बाइक रोकें और ठीक करने के लिए अनलॉक करें।</string>
+    <string name="update_dev_newer">एक नई REau Dev है (%1$s)। आपके पास %2$s है।</string>
+    <string name="update_dev_up_to_date">आपके पास सबसे नई REau Dev है (%1$s)।</string>
+    <string name="notif_update_dev_title">एक नई REau Dev है</string>
 </resources>

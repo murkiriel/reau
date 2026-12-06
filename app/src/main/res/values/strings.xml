@@ -1140,4 +1140,7 @@
     <string name="warn_aa_repair_title">Android Auto froze</string>
     <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau connects again by itself.</string>
     <string name="lock_aa_repair">Android Auto froze. Stop the bike and unlock to fix it.</string>
+    <string name="update_dev_newer">There is a new REau Dev (%1$s). You have %2$s.</string>
+    <string name="update_dev_up_to_date">You have the latest REau Dev (%1$s).</string>
+    <string name="notif_update_dev_title">There is a new REau Dev</string>
 </resources>

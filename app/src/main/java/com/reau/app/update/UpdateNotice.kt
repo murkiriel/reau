@@ -7,6 +7,9 @@ package com.reau.app.update
  *
  * [decide] says what to do with an answer, [plan] what to do with the job when the switch or the app start asks, [logLine] what the ride log says. The JobScheduler
  * and the notification are [UpdateNoticeAndroid]'s.
+ *
+ * The test build ("REau Dev", a debug build) has the job too, since 06/12/2026: it asks for its own newest pre-release (`reau-dev-<commit>`, [DevRelease.URL]) and compares
+ * commits, and the tag of each test version is its own, so "once per version" is once per test build.
  */
 internal object UpdateNotice {
     /** The job's number in the app: one daily job. */
@@ -47,12 +50,19 @@ internal object UpdateNotice {
 
     /**
      * What to do with [result] for the build named [current], with the switch [enabled] and [lastTold], the tag told last (null when none was). Follows
-     * [ReleaseCheck.verdict]: only [ReleaseCheck.Verdict.NEWER] can notify, a development build and a name that cannot be compared never do.
+     * [ReleaseCheck.verdictFor]: only [ReleaseCheck.Verdict.NEWER] can notify, a development build and a name that cannot be compared never do. On a test build
+     * ([installed]) the answer is its pre-release and the verdict is by commit; the published app is as it always was.
      */
-    fun decide(enabled: Boolean, current: String, result: ReleaseCheck.Result, lastTold: String?): Decision {
+    fun decide(
+        enabled: Boolean,
+        current: String,
+        result: ReleaseCheck.Result,
+        lastTold: String?,
+        installed: ReleaseCheck.Installed = ReleaseCheck.Installed(),
+    ): Decision {
         if (!enabled) return Decision.OFF
         val latest = result as? ReleaseCheck.Result.Latest ?: return Decision.NO_ANSWER
-        return when (ReleaseCheck.verdict(current, latest.tag)) {
+        return when (ReleaseCheck.verdictFor(current, installed, latest)) {
             ReleaseCheck.Verdict.NEWER -> if (latest.tag == lastTold) Decision.ALREADY_TOLD else Decision.NOTIFY
             ReleaseCheck.Verdict.UP_TO_DATE -> Decision.UP_TO_DATE
             ReleaseCheck.Verdict.DEV_BUILD -> Decision.DEV_BUILD
@@ -64,10 +74,10 @@ internal object UpdateNotice {
     enum class Plan { SCHEDULE, KEEP, CANCEL, NOTHING }
 
     /**
-     * Whether the daily job should exist for the switch [enabled] on this build. Not on a debug build, the Dev app that sits beside the published one (`com.reau.app.dev`):
-     * both would tell the rider of the same new version, and the Dev build is not the one to update through the notice. The "Check now" button is not the job, and stays.
+     * Whether the daily job should exist for the switch [enabled]: on every build. The Dev app that sits beside the published one (`com.reau.app.dev`) used to have none (both would
+     * have told the rider of the same published version); since 06/12/2026 it asks about its own pre-release, a different question, so it has the job too.
      */
-    fun jobWanted(enabled: Boolean, debugBuild: Boolean): Boolean = enabled && !debugBuild
+    fun jobWanted(enabled: Boolean): Boolean = enabled
 
     /** The job for the switch [enabled], given whether Android already [pending] has it: scheduled once, kept, or cancelled by the switch. */
     fun plan(enabled: Boolean, pending: Boolean): Plan = when {
