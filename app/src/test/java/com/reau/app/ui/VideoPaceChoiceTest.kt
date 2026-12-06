@@ -41,7 +41,7 @@ class VideoPaceChoiceTest {
     @Test
     fun `it is the first row of the video profiles group, before the profiles, and the group gets the change`() {
         val group = screen.substringAfter("private fun VideoProfilesGroup").substringBefore("tag = \"group_video_profiles\"")
-        val order = listOf("VideoPaceChoice(s, change)", "\"profile_a\"", "\"profile_b\"", "NavProfileRows()", "ProfileDetailsRow(s)").map { group.indexOf(it) }
+        val order = listOf("VideoPaceChoice(s, change)", "\"profile_a\"", "\"profile_b\"", "NavProfileRows()", "BitrateModeRow()", "KeyframeRow(s)").map { group.indexOf(it) }
         assertTrue("all are there: $order", order.all { it >= 0 })
         assertEquals("in that order", order.sorted(), order)
         assertTrue(screen.contains("VideoProfilesGroup(settings, change)"))
@@ -55,9 +55,9 @@ class VideoPaceChoiceTest {
     }
 
     @Test
-    fun `the details line follows the pace of the settings`() {
+    fun `the pace is told by its own row, not by a line of the video's numbers`() {
         val video = File(src, "java/com/reau/app/ui/SettingsVideo.kt").readText()
-        assertTrue(video.contains("s.videoPace.fullFps, s.videoPace.reducedFps"))
+        assertFalse("the video line (02/12/2026) is gone", video.contains("s.videoPace.fullFps") || video.contains("video_fixed"))
         assertFalse("not the old fixed ceiling", video.contains("s.fpsCeiling"))
     }
 

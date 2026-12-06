@@ -20,10 +20,12 @@ def load():
 
 
 class OneAppTest(unittest.TestCase):
-    def test_the_app_is_com_reau_app_and_runs_all_the_instrumented_classes(self):
+    def test_the_app_is_the_debug_build_beside_the_published_one_and_runs_all_the_instrumented_classes(self):
         run = load()
-        self.assertEqual("com.reau.app", run.APP_ID)
-        self.assertEqual("com.reau.app.test/com.reau.app.KeepAppStateRunner", run.RUNNER)
+        # The debug build is com.reau.app.dev (its test APK com.reau.app.dev.test); the code, and so the runner's class, keeps the namespace com.reau.app.
+        self.assertEqual("com.reau.app", run.PACKAGE)
+        self.assertEqual("com.reau.app.dev", run.APP_ID)
+        self.assertEqual("com.reau.app.dev.test/com.reau.app.KeepAppStateRunner", run.RUNNER)
         self.assertEqual(
             ("app/build/outputs/apk/debug/app-debug.apk", "app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk"), run.APKS)
         self.assertIn("com.reau.app.service.ProjectionEndToEndTest", run.all_classes())

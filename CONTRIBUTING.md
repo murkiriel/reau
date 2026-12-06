@@ -17,8 +17,8 @@ A contribution is an idea, or code under the AGPL-3.0 or a license that combines
 the like), with its origin named: the project, the file, the commit and the license, in the pull request and in the
 header of the copied file. Never paste into an issue, a pull request, a test, a comment or a file:
 
-- anything from the official Royal Enfield app: decompiled or disassembled code, its images, icons, layouts, fonts, texts and
-  translations, its keys, certificates and tokens, its firmware or update files, or screenshots of it;
+- anything from a third-party app or from the dash's firmware: decompiled or disassembled code, images, icons, layouts, fonts,
+  texts and translations, keys, certificates and tokens, firmware or update files, or screenshots of them;
 - code, text or images from a project that has no license (no license means all rights reserved) or whose license does
   not combine with the AGPL-3.0 (for example a non-commercial license, or GPL-2.0-only);
 - anything from a leak, from a private repository, or from a source that asks not to be copied.
@@ -41,10 +41,14 @@ The first line runs the unit tests; the second runs the code analysis (detekt) a
 they report in the code you wrote, and do not add anything to the detekt baseline. A warning of the Kotlin compiler fails the build too (`allWarningsAsErrors`): fix it, or, for a deprecated call that cannot be avoided, put a `@Suppress` next to it that says why. Some tests read files from the
 repository (`docs/`, `NOTICE`, the READMEs, the changelogs, `app/src/main/res/`): Gradle knows they read those files, so
 they run again by themselves when a text changes. The instrumented tests (`app/src/androidTest`) need an
-emulator, as the README says; `scripts/emu/` has the scripts.
+emulator, as the README says; `scripts/emu/` has the scripts. Some of them change the phone's system (Wi-Fi, location, battery simulation, doze, screen) and are skipped on a real phone unless the run says `-e allowDeviceChanges true`: see `app/src/androidTest/README.md`.
 The Python scripts have their own tests (`python3 -B -m unittest discover -p "test_*.py"` inside `scripts/`, `scripts/registro/`,
 `scripts/dev/`, `scripts/emu/`, `scripts/painel_falso/` and `bench/`; the last one needs Pillow, pinned in `scripts/requirements.txt`), and the
 continuous integration runs them too. It also checks their style: `ruff check .` at the root (rules in `ruff.toml`), `mypy --ignore-missing-imports *.py` inside each scripts folder and `shellcheck -S warning` on the `.sh` files; the versions of ruff and mypy are in `scripts/requirements-estilo.txt`.
+
+To watch the navigation reach the panel without leaving home, `scripts/emu/rota_falsa.py` is a fake GPS: it walks a route (a GPX file, or a JSON list `[[lat, lon], ...]`; there are two synthetic ones in `scripts/emu/rotas/`) and injects the position every second. On the emulator (the default): `python3 scripts/emu/rota_falsa.py scripts/emu/rotas/volta_central.gpx` (`--nmea` sends GPGGA and GPRMC instead of `geo fix`; `--serial` or `ANDROID_SERIAL` pick an emulator other than `emulator-5554`). On a phone, once per device, with the cable or wireless debugging: `adb shell appops set --uid 2000 MOCK_LOCATION allow`, and then `--alvo celular`; when it ends (or on Ctrl+C) the test provider is removed, and `--alvo celular --limpar` also puts the appop back to `default`. Google Maps must be navigating (destination chosen, "Start") for the REau to receive the route: the script only moves the position. Other options: `--kmh`, `--intervalo`, `--inicio` (metres or `p12`, a point of the route), `--repetir`, `--acelerar N` and `--seco`, which only prints the adb commands. Coordinates go only to stdout and to the adb command line, never to a file.
+
+The debug build (`./gradlew :app:assembleDebug`) is a second app, **REau Dev** (`com.reau.app.dev`, its own icon with a "DEV" seal), installed beside the published one: it does not replace it and shares no settings, pairing or logs with it. The code keeps its namespace `com.reau.app` (so `R`, `BuildConfig` and the class names do not change); only the package the phone knows does, so a command that names the installed app takes the Dev's id (`adb exec-out run-as com.reau.app.dev ...`; `scripts/coletar_do_celular.sh` takes the package as its third argument or `REAU_PACOTE`, and by itself picks the Dev when it is installed). The two cannot project at once: the one turned on second refuses to start (`ProjectionLock`, a socket on the phone's own loopback address that only one of the two can hold). The lock protects only against versions that carry it: the published 0.4.0 and earlier do not take it, so a Dev beside one of them is not kept out (nor does it keep that one out); until the next release, do not project with both at once.
 
 The APK is audited too: `python3 -B scripts/apk_audit.py <apk>` compares the permissions, libraries, native libraries and URL hosts that an APK carries with `scripts/apk_audit_baseline.json`, and checks that a release APK has the release shape (not debuggable, no debug classes, only the listed components). The continuous integration builds the release (`-PreauDebugSigned=true`, since the repository has no signing key) and runs it; when something new is meant to enter the APK, look at what it is and accept it with `--gravar`.
 
@@ -71,7 +75,7 @@ target is a method with `@FuzzTest` that takes a `ByteArray`, with a few small s
 The unit tests run on the JUnit Platform for this (the vintage engine runs the JUnit 4 ones).
 
 `python3 scripts/dev/mutacoes.py` is the mutation test: it changes one decision of the code at a time and checks that a unit test fails.
-`--lista` counts the mutations and `--fatia I/N` runs one slice of them (the weekly workflow runs twenty-four, and `mutacao-mensal.yml` runs one of twelve each month, the month's number); a mutation that survives means a test that
+`--lista` counts the mutations and `--fatia I/N` runs one slice of them (the weekly workflow runs dozens of them, see `qualidade.yml` for how many, and `mutacao-mensal.yml` runs one of twelve each month, the month's number); a mutation that survives means a test that
 does not hold that decision.
 
 ## Benchmark, managed devices and the dependency check
@@ -171,19 +175,21 @@ clean tree, at the commit that the tag `v<version>` points to, and nothing chang
 - it builds with `./gradlew :app:assembleRelease`, runs `apksigner verify` (the v2 signature must verify, and the certificate's SHA-256 must be `63f5c3ba687699b0b4288a878bd8372bed2c9632222d7f673ea71073aa208970`, the one every Release has had, which `ApkAttestationTest` and the install page also hold) and `scripts/apk_audit.py` (nothing new against the baseline);
 - it copies the APK as `REau-0.3.1.apk`, with a `SHA256SUMS`, to `build/release-0.3.1/` (`--saida` changes the folder);
 - with `--publicar` it creates the Release on GitHub as a DRAFT (`gh release create v0.3.1 --draft --verify-tag`), with those two files; without it, it only prints the command it would run, and `--so-conferir --apk FILE` only runs the checks on an APK that is already built.
+- `--ensaio` (or `--dry-run`) walks the whole path with no side effect, so it can be run before tagging: the checks and the build run for real (the build with the debug key, `-PreauDebugSigned=true`, never the release key, so the APK's certificate is not the project's), and what would change the repository, the output folder or GitHub is only printed as `[ensaio] faria: <command>`. A check that fails becomes a pending item listed at the end (the exit is 1) instead of stopping the script, and it ends with `Ensaio terminado: nada foi publicado.` (or `Ensaio interrompido: nada foi publicado.` when a step such as the build breaks)
 
 What stays with the maintainer, since the script publishes nothing and pushes nothing:
 
 - read the draft on GitHub (title, text and the two files) and publish it;
 - download what was published (`gh release download v0.3.1`) and check it: `sha256sum -c SHA256SUMS`, and the certificate with `apksigner verify --print-certs`;
+- the build is reproducible, and the CI proves it on every push: the job "Auditoria dos APKs" builds the release twice, the second time from scratch in another copy of the commit, and `scripts/apk_compare.py` fails if the two differ in anything but the signature (it is signed with a random salt, so it changes at every build). To check that a published APK comes from the public code, check out the tag (a clone with its `.git`: the build writes the commit, 12 characters, in the log header, and with no `.git` it writes `?` and the bytes differ), build it with JDK 21 (`./gradlew :app:assembleRelease -PreauDebugSigned=true`) and run `python3 scripts/apk_compare.py REau-0.3.1.apk app/build/outputs/apk/release/app-release.apk`: the two SHA-256 it prints (of each APK without its signature) must be the same;
 - move `main` forward to the tag (`git merge --ff-only v0.3.1`) and push it, so the default branch shows the code that was released.
 
 ## What not to change without a test on the bike
 
 The Android Auto protocol and the dash protocol (`aa/` and `dash/protocol/`), the dash handshake and the video path (the
 encoder, the compositor, the pacing) only prove themselves on a real dash. The unit tests do not replace that: do not
-change them unless you can say what you tried on the dash, with its firmware. It was tested on firmware 13.10; on another
-firmware nothing is guaranteed.
+change them unless you can say what you tried on the dash, with its firmware. It was tested on a single dash; on another
+dash or firmware nothing is guaranteed.
 
 ## Personal data
 

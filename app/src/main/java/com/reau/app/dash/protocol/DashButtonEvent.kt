@@ -35,7 +35,7 @@ sealed class DashButtonEvent {
     /** The joystick's up side in the dash's media mode. */
     data class VolumeUp(override val code: Int) : DashButtonEvent()
     /**
-     * The joystick's down side in the dash's media mode (DOWN = 0x07): observed on firmware 11.63 and verified on 13.10
+     * The joystick's down side in the dash's media mode (DOWN = 0x07): measured in the dash's behaviour
      * (connection, video, joystick and cards), as the terms of use say.
      */
     data class VolumeDown(override val code: Int) : DashButtonEvent()

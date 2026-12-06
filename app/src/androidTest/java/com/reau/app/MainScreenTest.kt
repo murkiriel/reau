@@ -20,7 +20,8 @@ class MainScreenTest {
 
     @Test
     fun theInstalledPackageIsTheREauOne() {
-        assertEquals("com.reau.app", InstrumentationRegistry.getInstrumentation().targetContext.packageName)
+        // The debug build is installed beside the published app: its package is com.reau.app.dev.
+        assertEquals(com.reau.app.BuildConfig.APPLICATION_ID, InstrumentationRegistry.getInstrumentation().targetContext.packageName)
     }
 
     @Test

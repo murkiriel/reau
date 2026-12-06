@@ -3,8 +3,11 @@
 package com.reau.app.dash
 
 import android.util.Log
-import com.reau.app.dash.protocol.DashCommands
+import com.reau.app.dash.nav.AaManeuvers
+import com.reau.app.dash.nav.ArrivalSmoother
 import com.reau.app.dash.nav.DashManeuverGlyphs
+import com.reau.app.dash.nav.NextManeuverGate
+import com.reau.app.dash.protocol.DashCommands
 import com.reau.app.util.Dbg
 import com.reau.app.dash.protocol.K1GPacket
 import com.reau.app.util.FailureStreak
@@ -63,6 +66,8 @@ class DashSession(
      * the service passes [PhoneLinkProbe.read]; the default reads nothing.
      */
     private val linkProbe: (android.net.Network?) -> LinkSample? = { null },
+    /** The scan list Android has cached, for the line of the dash's channel in the ride log ([ChannelCrowd]); the default has none. Never asks for a scan. */
+    private val channelScan: () -> List<ChannelCrowd.Row>? = { null },
     /** Everything the dash says, for the screen "Dados da moto"; null keeps it to itself, as a test does. */
     private val readings: DashReadingSink? = null,
     /** The session's waits; a test shortens them (27/10/2026 review: the fake-dash tests took 86 s on the real ones). */
@@ -71,6 +76,16 @@ class DashSession(
     private val networkUp: (android.net.Network?) -> Boolean = { false },
     /** The run of silent sessions; the process-wide one in the app, a test's own in a test. */
     private val silentDash: SilentDash = SilentDash.shared,
+    /** The speed the navigation gives now (km/h), null with none: written beside the changes of the dash's `09 08`, in the ride log only. */
+    private val speedProvider: () -> Double? = { null },
+    /** What the phone knows of the network that refused a bind (EPERM), for the one try through the local address ([LocalAddressRetry]); the default knows nothing, so it never tries. */
+    private val networkFacts: (android.net.Network?) -> LocalAddressRetry.Facts = { LocalAddressRetry.NONE },
+    /** The sockets bound to the phone's own address on the dash's network, for that one try; a test passes one that points at its fake dash. */
+    private val localSocketFactory: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
+    /** The clock of the wait for a route's first step ([FirstStepWait]) and the default time of [updateNavInfo]; a test passes its own, so it never sleeps. */
+    private val clockMs: () -> Long = MonotonicClock::nowMs,
+    /** The wall clock the dash is told the time from ([sendClock]); a test passes a fixed one, so a turn of the minute never falls in the middle of it. */
+    private val calendarNow: () -> java.util.Calendar = { java.util.Calendar.getInstance() },
 ) {
     /**
      * The waits of a session: [keyPatienceMs] for the dash's key before the greeting goes again, [rxWatchdogMs] of silence before the
@@ -79,10 +94,28 @@ class DashSession(
     data class Timing(
         val keyPatienceMs: Long = KEY_PATIENCE_MS,
         val rxWatchdogMs: Long = RX_WATCHDOG_MS,
+        /** The silence that ends the session when the reaction to a quiet dash is on ([quietReaction]): the dash is given this long to recompose itself. */
+        val quietWatchdogMs: Long = QUIET_WATCHDOG_MS,
+        /** The silence that holds the video back with the reaction on ([SilenceHold.PAUSE_AFTER_MS]); a test makes it short. */
+        val silencePauseMs: Long = SilenceHold.PAUSE_AFTER_MS,
         val watchdogTickMs: Long = WATCHDOG_TICK_MS,
         /** The video failing at every send for longer than this is a loss of the link ([RtpStall]). */
         val rtpStallMs: Long = RtpStall.LIMIT_MS,
+        /** How long the dash has to answer through the local address ([LocalAddressRetry.PROOF_MS]) before the refusal stands. */
+        val localProofMs: Long = LocalAddressRetry.PROOF_MS,
+        /**
+         * How long a shown field that did not change is held as sent before it goes again ([SendOnChange.refreshMs]): the dash clears a field
+         * it does not receive for about 10 s (measured in the dash's behaviour), so every 2 s (limit 1.5 s). The status, the sign of life of the link, is one of them.
+         */
+        val reaffirmMs: Long = SendOnChange.REFRESH_MS,
+        /** The pace of the loops of the route card and of the nav packet (1 Hz); a test makes it long to see what is sent at once, not by the loop. */
+        val routeCardMs: Long = ROUTE_CARD_MS,
+        /** The dash's own 0x0B that comes by itself after the rider's exit is ignored up to this long after it ([RouteHold.releaseAfterQuiet]). */
+        val dashOwnOpenQuietMs: Long = RouteHold.DASH_OWN_OPEN_QUIET_MS,
     )
+
+    /** What the dash was told in this session and has not forgotten: the commands go only when it changes, and again every 2 s as the reinforcement of a shown field ([SendOnChange]). */
+    internal val change = SendOnChange(refreshMs = timing.reaffirmMs)
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
@@ -119,21 +152,44 @@ class DashSession(
     private val linkNotice = LinkNotice()
     // The engine, as the dash's 0C26 says it (log only); one state per connection ([beginAuthState] resets it).
     private val engine = EngineWatch()
+
+    // The dash's 09 07, which screen it shows (analog or digital, measured in its behaviour): the ride log says when it changes, in every build; per connection.
+    private val panelScreen = PanelScreenWatch()
+
+    // Which joystick mode the dash is in, by the codes it sends: the 0x12 is the rider's yes to "Exit navigation?" only in its map mode ([backFromDash]); per connection.
+    private val panelMode = PanelModeWatch()
+
+    /**
+     * Told at each change of the dash's screen (its `09 07`), with null when a connection begins over or ends (nothing is known of the new one yet), from the thread that reads the dash:
+     * the owner decides what to do with the video ([com.reau.app.service.AnalogHold]). The ride log's line is written either way.
+     */
+    @Volatile internal var onPanelScreen: ((PanelScreen?) -> Unit)? = null
+
+    /**
+     * REau makes no video for the dash because it shows its analog screen ([com.reau.app.service.AnalogHold]): no watch counts the missing picture a fault. The first-ack watch is told
+     * not to wait for a frame ([aliveWithoutAck]), as it is on a link that comes up with the projection stopped by the rider's exit; it stays so until the next connection, so the stream
+     * that starts again afterwards does not wait for a first ack either. Only the start is told: giving the video back ([on] false) changes nothing.
+     */
+    internal fun videoWithheldByPanel(on: Boolean) {
+        if (on) aliveWithoutAck = true
+    }
+
+    // The dash's 09 08, as the study of 22/11/2026 guesses it ("in gear?"): the ride log says when it changes, nothing else uses it; per connection.
+    private val gearGuess = GearGuessWatch()
     private var resentOnNotice = false
     // Wall-clock of the last packet received from the dash — fed to the RX watchdog.
     @Volatile private var lastRxMs = 0L
 
     // Packets from the dash since this session opened: what tells a weak link from a dash that did not accept ([authTimeoutReason]).
     @Volatile private var rxPackets = 0
-    // One-shot: the first time the dash reports it DECODED our video (09 06 55). If this never
-    // appears in the ride log, the dash never accepted the stream — the likely "Timeout!" cause.
+    // One-shot: the dash's 09 06 55 while streaming, taken as "the dash is showing the stream" (the pace and the first-ack watch wait for it). Not a proof of a decoded
+    // frame: it is a pair 5 to 10 s into the stream, measured in the dash's behaviour. If it never comes, the dash never took the stream — the likely "Timeout!" cause.
     @Volatile private var loggedFirstAck = false
-    // Running count of 09 06 55 + 09 04 55 decode acks — the only dash-side signal of frames it
-    // actually decoded. Read as deltas per window by the stream governor (the `dash=` of its 5 s line).
-    private val decodeAcks = java.util.concurrent.atomic.AtomicLong(0)
-    val decodedFrameCount: Long get() = decodeAcks.get()
+    // No notice of the dash is the receipt of a decoded frame (09 04 echoes REau's navigation latch 06 05, 09 06 55 comes 5 to 10 s into the stream, both measured in the dash's behaviour),
+    // so nothing counts frames the dash decoded: the 5 s line of the stream has no `dash=` and the line of the stats has `acks=0`. It stays here for the day a real receipt is known.
+    val decodedFrameCount: Long get() = 0L
 
-    /** True once the dash has confirmed decoding a frame of THIS stream (09 06 55). The frame loop keeps the
+    /** True once the dash has sent its 09 06 55 in THIS stream (taken as showing it; see [loggedFirstAck]). The frame loop keeps the
      *  still-map pace until then — see DashLogic.fullRate. */
     val firstFrameConfirmed: Boolean get() = loggedFirstAck || aliveWithoutAck
 
@@ -150,6 +206,14 @@ class DashSession(
     @Volatile private var linkNetwork: android.net.Network? = null
     private val linkHistory = LinkHistory()
     @Volatile private var linkBaselineLogged = false
+    // The one try through the local address after an EPERM ([LocalAddressRetry]): made in this session, the dash answered through it, and the refusal's own description (what fail() says if it ends up standing).
+    @Volatile private var localTried = false
+    @Volatile private var localProven = false
+    @Volatile private var localCause = ""
+    // The channel line ([ChannelCrowd]): the name of the dash (to leave it out of the count; never written), whether the line has gone and whether the "nothing cached" one has.
+    @Volatile private var linkSsid = ""
+    @Volatile private var channelLogged = false
+    @Volatile private var channelTeller = ChannelCrowd.Teller()
     // Set at the very start of disconnect(), before sock.close() — closing the socket unblocks
     // rxJob's blocking sock.receive() with an OS-level exception (EBADF), which would otherwise
     // reach fail() and flip _state to ERROR, racing disconnect()'s own unconditional _state = IDLE
@@ -185,8 +249,9 @@ class DashSession(
      */
     var onBindResult: ((network: android.net.Network?, refused: Boolean) -> Unit)? = null
 
-    private var notices0904 = 0
     private var notices0906 = 0
+    // The dash's 09 04 (and any 09 06 that is not 55) told in the ride log, in every build; per connection.
+    private val panelNotices = PanelNoticeWatch()
 
     // The title of the card with no route: always REau (a card per app was written and never wired; taken out 27/10/2026).
     private val destinationName: String = DEFAULT_DESTINATION
@@ -219,9 +284,32 @@ class DashSession(
         /** The real time left and the maneuver after the next (always on). */
         val remaining: Long,
         val next: Int,
+        /** Whether the maneuver after the next is to show now, with its hysteresis ([NextManeuverGate]); decided once, where the figures are made. */
+        val nextOn: Boolean = false,
     )
 
     @Volatile private var nav: NavFigures? = null
+
+    /** Whether the maneuver after the next showed at the last figures of this route ([NextManeuverGate]); false at the start of each route. */
+    @Volatile private var nextOn = false
+
+    /**
+     * The projection to the dash stopped after the rider said yes to the dash's own "Exit navigation?" ([exitNavigationConfirmed]), until a new guidance starts
+     * ([RouteHold]): while it is held nothing that would bring the dash back to the navigation goes (the projection flag 05 56 = 0x55, the route card and the nav
+     * packet with their 06 05 = 0x55, the video). It belongs to THIS link only (the owner's decision of 29/11/2026, after a ride on which it survived 15 links and
+     * the dash's power cycle and kept the picture away for 17 minutes): the end of the link ends it ([disconnect]), so the next link, whatever made it (a Wi-Fi drop,
+     * the dash off and on), enters the navigation as any link does. Internal so a test reads it.
+     */
+    internal val routeHold = RouteHold()
+
+    /** Whether the projection to the dash is stopped by the rider's exit from the navigation, waiting for a new guidance. */
+    val projectionPaused: Boolean get() = routeHold.isHeld
+
+    /**
+     * Told when the projection to the dash stops by the rider's exit (true) and when a new guidance opens it again (false), outside every lock: whoever makes the
+     * video stops it and starts it again (a new stream, which begins with a keyframe).
+     */
+    @Volatile var onProjectionPaused: ((Boolean) -> Unit)? = null
 
     /** For the tests: the figures the cards are made from now. */
     internal val navNow: NavFigures? get() = nav
@@ -241,9 +329,16 @@ class DashSession(
     // With the switch off: the ring shown in the dash's map mode (so its sides keep coming) and hidden in its media mode.
     private val ringByPress = RingByPress()
     // A call, ringing or going on, always shows it: with the ring hidden the dash stops passing the map mode's joystick on, and the joystick is
-    // what answers and ends the call ([callerName] is set while Android Auto says there is one).
+    // what answers and ends the call ([callerName] is set while Android Auto says there is one). So does the dash's analog screen ([analogDash]).
     private val ringOn: Boolean
-        get() = callerName != null || maneuverCircleEnabled || ringByPress.shown
+        get() = callerName != null || maneuverCircleEnabled || ringByPress.shown || analogDash
+
+    /**
+     * The dash shows its analog screen now (its `09 07`, measured in the dash's behaviour): the instruments and the maneuver ring alone, no video, so the ring is the only guide the rider
+     * has and it is always on the glass, in every build, whatever the switch, the joystick and the screen of Android Auto say. ([com.reau.app.service.AnalogHold] does not touch it).
+     * With the dash digital again, or its connection begun over or ended ([resetPanelScreen]), the rider's choice rules again as before.
+     */
+    private val analogDash: Boolean get() = panelScreen.current == PanelScreen.ANALOG
 
     /**
      * With the info ring on in the settings ([ringCycleOn]), the dash's down button in its map mode ([RingCycle]) shows it and hides it; the
@@ -271,7 +366,7 @@ class DashSession(
 
     /**
      * Whether the dash's maneuver ring is on the glass now: the rider's switch, or with it off the joystick's and the screen's choice,
-     * or a call. The info ring on the right shows and hides by this same answer.
+     * or a call, or the dash's analog screen. The info ring on the right shows and hides by this same answer.
      */
     val ringVisible: Boolean get() = ringOn
 
@@ -281,7 +376,7 @@ class DashSession(
      * the rider left it, with the navigation ([ringsAwayForScreen]): that is on the video, with no card.
      */
     fun ringFollowsScreen(screen: com.reau.app.aa.AaScreen) {
-        if (screenMovedRings(screen)) socket?.let { sock -> runCatching { sock.send(liveRouteCard(projectionOn = true)) } }
+        if (screenMovedRings(screen)) socket?.let { sock -> sendRouteCard(sock) }
     }
 
     /** [ringFollowsScreen] without the card: true when the screen put the maneuver ring on or off the glass. */
@@ -374,8 +469,17 @@ class DashSession(
         maneuver: Int, primaryDist: Int, primaryUnit: Int,
         totalDist: Int, totalUnit: Int, etaHHMM: String? = null, road: String = "",
         remainingSeconds: Long = DashCommands.REMAINING_OMIT, nextManeuver: Int = DashCommands.NEXT_MANEUVER_NONE,
+        nowMs: Long = clockMs(),
+        clock: java.time.LocalTime? = null,
     ) {
         val shown = ringManeuver(maneuver, lastVisibleManeuver)
+        // At the start of a route, with nothing drawable yet, the first card waits up to 300 ms for the first step ([FirstStepWait]); a step that comes in time ends it.
+        var stepCame = false
+        if (shown != maneuver && lastVisibleManeuver == null) {
+            if (firstStep.noStep(nowMs)) scheduleFirstStepDue()
+        } else {
+            stepCame = firstStep.step(nowMs)
+        }
         if (shown != maneuver) {
             if (!keepingManeuver) {
                 // Expected at the start of a guidance: Android Auto says "active" a few tens of ms before its first step
@@ -392,15 +496,50 @@ class DashSession(
             keepingManeuver = false
             if (maneuver != DashManeuverGlyphs.RECALCULATING) lastVisibleManeuver = maneuver
         }
-        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, etaHHMM, road, remainingSeconds, nextManeuver)
+        // The arrival time and the time left are rounded to the minute on Android Auto's side and flickered by one minute on the dash
+        // (ride of 25/11/2026): a one-minute rise or move shows only after it has lasted ([ArrivalSmoother]).
+        val shownEta = arrival.arrival(etaHHMM, nowMs)
+        // With no seconds from Android Auto (Waze) the time left is taken from the arrival ALREADY smoothed, never from its raw text: the raw
+        // one flickered by a minute (review of 26/11/2026, A1), and the two figures of the card must agree.
+        val left = arrival.remaining(remainingSeconds, nowMs).takeIf { it >= 0 }
+            ?: clock?.let { AaManeuvers.remainingFromEta(shownEta.orEmpty(), it) } ?: DashCommands.REMAINING_OMIT
+        // The maneuver after the next shows from 500 m of the turn and goes only 30 m past it ([NextManeuverGate]): the state is this route's, reset with it.
+        nextOn = NextManeuverGate.shown(DashCommands.navMeters(primaryDist, primaryUnit), nextOn)
+        nav = NavFigures(shown, primaryDist, primaryUnit, totalDist, totalUnit, shownEta, road, left, nextManeuver, nextOn)
+        // After the dash's own exit the projection stays stopped while Android Auto goes on with the same guidance; a new one opens it again, at once.
+        if (routeHold.active(nowMs)) reopenProjection()
+        // The wait ended by the step: the card and the packet go now, with the maneuver, not at the next second.
+        if (stepCame) sendLiveNow()
     }
+
+    /** The wait for the first step of a route: the cards and the nav packet are held back for up to 300 ms at its start. */
+    private val firstStep = FirstStepWait()
+
+    /** When the wait is over with no step (Waze, no turn ahead) the straight arrow goes at once, not at the next second. */
+    private fun scheduleFirstStepDue() {
+        scope.launch(Dispatchers.IO) {
+            delay(FirstStepWait.WAIT_MS)
+            if (firstStep.due(clockMs())) sendLiveNow()
+        }
+    }
+
+    /** The route card and the nav packet now, if the dash is streaming and its projection not stopped by the rider ([routeHold]). */
+    private fun sendLiveNow() {
+        if (_state.value != DashState.STREAMING) return
+        socket?.let { sock -> runCatching { routeHold.sendUnlessHeld { sendLiveCard(sock); sendNavPacket(sock) } } }
+    }
+
+    /** What the time left and the arrival time of the guidance in course were shown as, so a flicker of one minute does not reach the dash. */
+    private val arrival = ArrivalSmoother()
 
     /** For the tests: what the ring carries now (straight on with no guidance). */
     internal val ringNow: Int get() = nav?.maneuver ?: DashCommands.NAV_MANEUVER_CONTINUE
 
-    /** No guidance any more: the nav packets stop and the route card goes back to the card with no route. */
-    fun clearNavInfo() {
+    /** No guidance any more: the nav packets stop and the route card goes back to the card with no route (held back, if the dash's exit was confirmed: it counts the time without a guidance). */
+    fun clearNavInfo(nowMs: Long = MonotonicClock.nowMs()) {
         nav = null
+        routeHold.inactive(nowMs)
+        arrival.reset()
         forgetLastManeuver()
     }
 
@@ -408,6 +547,8 @@ class DashSession(
     private fun forgetLastManeuver() {
         lastVisibleManeuver = null
         keepingManeuver = false
+        nextOn = false
+        firstStep.reset()
     }
 
     /**
@@ -417,9 +558,9 @@ class DashSession(
     @Volatile var musicCardAllowed: Boolean = true
 
     /**
-     * Spotify is in front and playing ([com.reau.app.aa.MusicMode.playing]): the joystick's left, right and centre are the song's keys then, whatever
-     * the page says, so the music card goes with its title, artist and buttons even when the page has no music control ([musicCardAllowed]). Paused or
-     * on another screen it is the page's say alone, as before. A change goes out at once: the card comes or is cleared without waiting for the next second.
+     * Spotify is in front and playing, or paused for less than 5 s ([com.reau.app.aa.MusicMode.cardOn]): the joystick's left, right and centre are the song's keys
+     * then, whatever the page says, so the music card goes with its title, artist and buttons even when the page has no music control ([musicCardAllowed]). It stays
+     * through the 5 s after a pause (reinforced every 2 s as any shown field) and goes only then. On another screen it is the page's say alone, as before. A change goes out at once: the card comes or is cleared without waiting for the next second.
      */
     @Volatile var musicModePlaying: Boolean = false
         set(value) {
@@ -589,7 +730,7 @@ class DashSession(
     private fun ringAfterCall(before: Boolean): Boolean {
         if (ringOn == before) return false
         com.reau.app.data.RideDiagnostics.log("dash", "ring ${if (ringOn) "shown" else "hidden again"} for the call")
-        socket?.let { sock -> runCatching { sock.send(liveRouteCard(projectionOn = true)) } }
+        socket?.let { sock -> sendRouteCard(sock) }
         return true
     }
 
@@ -613,9 +754,14 @@ class DashSession(
         if (caller != null) {
             // The call card: the state then the name, encrypted under the session key.
             val state = callNow()
-            runCatching { sock.send(DashCommands.callState(state)) }
-            runCatching { sock.send(DashCommands.callStateAfter()) }
-            auth?.sessionKey?.let { key -> runCatching { sock.send(DashCommands.callNotify(caller, key)) } }
+            // What says the call is its state and the name; the name's packet is encrypted under a fresh random IV each time, so its bytes never repeat.
+            val call = byteArrayOf(state.code.toByte()) + caller.toByteArray()
+            change.attempt(SendOnChange.CALL, call) {
+                val went = runCatching { sock.send(DashCommands.callState(state)) }.getOrDefault(false)
+                runCatching { sock.send(DashCommands.callStateAfter()) }
+                auth?.sessionKey?.let { key -> runCatching { sock.send(DashCommands.callNotify(caller, key)) } }
+                went
+            }
             if (!callCardShown || state != lastCardState) {
                 com.reau.app.data.RideDiagnostics.log("dash", "call card shown (${state.name.lowercase()})")
             }
@@ -624,17 +770,24 @@ class DashSession(
         } else if (callCardShown) {
             runCatching { sock.send(DashCommands.callState(DashCommands.CallState.NONE)) }
             runCatching { sock.send(DashCommands.callStateAfter()) }
+            change.forget(SendOnChange.CALL) // the next call is a first one
             com.reau.app.data.RideDiagnostics.log("dash", "call card cleared")
             callCardShown = false
         }
         val music = nowPlayingPackets.takeIf { musicCardAllowed || musicModePlaying }
         if (music != null) {
-            music.forEach { runCatching { sock.send(it) } }
+            // Each of the four (the light, the text, the cover's flag, the play state) by its own first TLV, so a play or a pause sends the 05 19 alone.
+            for (packet in music) {
+                change.attempt(DashStats.sentKey(packet) ?: SendOnChange.MUSIC, packet) { runCatching { sock.send(packet) }.getOrDefault(false) }
+            }
             if (!musicShown) com.reau.app.data.RideDiagnostics.log("dash", "music card shown")
             musicShown = true
             return coverDue()
         } else if (musicShown) {
-            runCatching { sock.send(DashCommands.musicActive(false)) }
+            val off = DashCommands.musicActive(false)
+            change.attempt(DashStats.sentKey(off) ?: SendOnChange.MUSIC, off) { runCatching { sock.send(off) }.getOrDefault(false) }
+            // The card that comes back later shows whole, even with the song it had.
+            SendOnChange.MUSIC_BODY.forEach(change::forget)
             com.reau.app.data.RideDiagnostics.log("dash", "music card cleared")
             musicShown = false
         }
@@ -673,20 +826,37 @@ class DashSession(
         if (echoNow != null) infoTitle.hold()
         val echoed = echoNow ?: infoTitle.page(n?.let { DashCommands.navMeters(it.primaryDist, it.primaryUnit) }, titlePagesShown)
         cardTitleOverride = echoed
-        return if (n != null) DashCommands.routeCard(
-            // The action's name or the page for a moment, else the street while guiding, else REau.
-            echoed ?: n.road.ifBlank { destinationName }, projectionOn,
-            maneuver = ringGlyph(n),
-            primaryUnit = n.primaryUnit,
-            totalDist = n.totalDist,
-            totalUnit = n.totalUnit,
-            etaHHMM = n.eta,
-            decimalComma = decimalComma(),
-            remainingSeconds = n.remaining,
-            nextManeuver = nextShown(n),
-            proximity = proximityBar(n),
-        )
+        // The action's name or the page for a moment, else the street while guiding, else REau.
+        return if (n != null) guidingRouteCard(n, echoed ?: n.road.ifBlank { destinationName }, projectionOn)
         else DashCommands.idleRouteCard(if (ringOn) idleCard else DashIdleCard.HIDDEN, echoed ?: destinationName, projectionOn, clockHHMM())
+    }
+
+    /** The route card of a guidance in course: its glyph (what [ringGlyph] says), its distances, its times; the one rule of the live card and of the cards of [enterNavMode]. */
+    private fun guidingRouteCard(n: NavFigures, title: String, projectionOn: Boolean): ByteArray = DashCommands.routeCard(
+        title, projectionOn,
+        maneuver = ringGlyph(n),
+        primaryUnit = n.primaryUnit,
+        totalDist = n.totalDist,
+        totalUnit = n.totalUnit,
+        etaHHMM = n.eta,
+        decimalComma = decimalComma(),
+        remainingSeconds = n.remaining,
+        nextManeuver = nextShown(n),
+        proximity = proximityBar(n),
+    )
+
+    /**
+     * A card of the entry into the navigation ([enterNavMode]) with what the live card would send at that instant, so the dash is never shown the template's
+     * arrival pin (0x3C) between a new link and the first live card (measured on the dash's behaviour: ~1.8 s of pin at every reconnection with a guidance in
+     * course): the guidance's maneuver while guiding, the hidden bubble with the ring off, else the template as ever. The title stays the destination's.
+     */
+    private fun entryRouteCard(projectionOn: Boolean): ByteArray {
+        val n = shownNav()
+        return when {
+            n != null -> guidingRouteCard(n, destinationName, projectionOn)
+            !ringOn -> DashCommands.standbyRouteCard(destinationName, projectionOn)
+            else -> DashCommands.routeCard(destinationName, projectionOn)
+        }
     }
 
     /**
@@ -751,13 +921,213 @@ class DashSession(
         if (_state.value != DashState.STREAMING) return
         val sock = socket ?: return
         scope.launch(Dispatchers.IO) {
-            runCatching { sock.send(DashCommands.heartbeat(weather = weatherProvider(), status = phoneStatusProvider(), call = callNow())) }
+            runCatching { sendStatus(sock, phoneStatusProvider()) }
         }
+    }
+
+    /**
+     * The status packet (the battery, the volumes, the call, the weather, the heading) as it is now, sent when it differs from the one the dash has
+     * or, as the keep-alive and the reinforcement of a shown field, every second lap of the 1 Hz loop, about 2 s ([SendOnChange.REFRESH_MS]). True when a send was made.
+     */
+    private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?): Boolean {
+        val packet = DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())
+        return change.attempt(SendOnChange.STATUS, packet) { runCatching { sock.send(packet) }.getOrDefault(false) }
+    }
+
+    /**
+     * The rider said yes to the dash's own "Exit navigation?" (it sends 0x12 only then): the projection to the dash STOPS (the owner's
+     * decision of 28/11/2026; measured in the dash's behaviour). After the 06 80 answer go "navigation off" (06 05 = 0xAA, [DashCommands.exitProjectionIdle]) and
+     * "projection off" (05 56 = 0xAA, [DashCommands.projectionStop]), and from then on nothing that would bring the dash back: no projection flag, no route card and no
+     * nav packet (both carry 06 05 = 0x55; none is sent empty either, they simply stop), and no video ([sendRtp] lets nothing through and [onProjectionPaused] has the
+     * stream stopped). The dash, with no flag and no video, shows its own screen; it does not come back by itself while the link lives, but the link's end ends the stop.
+     *
+     * What goes on: the session with the dash (its telemetry and its buttons come as before, the status, the time, the music and the call cards go), and Android
+     * Auto's own session, which is told nothing (the sound, the music and a call are untouched). No watch takes the missing video for a failure: the RX watchdog hears
+     * the dash, the video's own watch counts failed sends and none is made, the first-ack watch of a link that comes up stopped is told not to wait for a frame, and
+     * the time without the picture is not counted ([ImageGapClock.pausedByRider]).
+     *
+     * Only a NEW guidance opens it again ([RouteHold], [reopenProjection]): the first guidance after an exit made with none, or one that starts after Android Auto
+     * has been without guidance for [RouteHold.NEW_GUIDANCE_AFTER_MS]. The route that was active at the exit goes on in Android Auto (REau tells it nothing), and its
+     * updates, and a recalculation (a gap of 1 to 7 s), are the SAME guidance: they open nothing. A change of destination that Android Auto makes without ever being
+     * 10 s without guidance reads as a recalculation and opens nothing either (Android Auto does not say the destination to REau). A button of the dash does not open
+     * it. A drop and a new link end the stop: the new link enters the navigation ([enterNavMode]) with nothing left of the exit, and the recovery button ends it too ([recoveryReleaseExit]).
+     */
+    internal fun exitNavigationConfirmed(sock: DashSocket) {
+        // The hold knows by itself whether Android Auto's guidance is active, under its own lock (not `nav != null` read before it).
+        val sent = routeHold.hold {
+            val navOff = sock.send(DashCommands.exitProjectionIdle())
+            val projectionOff = sock.send(DashCommands.projectionStop())
+            navOff && projectionOff
+        }
+        // The dash left the projection: the flag, the card and the nav packet that bring it back are new to it, even if they say what they said before.
+        change.forget(SendOnChange.PROJECTION)
+        change.forget(SendOnChange.ROUTE_CARD)
+        change.forget(SendOnChange.NAV)
+        ImageGap.clock.pausedByRider(true)
+        // The hold is on either way: with the two commands lost the dash stays in the navigation until its own time runs out, but anything sent now would only keep it there.
+        com.reau.app.data.RideDiagnostics.log("dash", exitLine(sent))
+        runCatching { onProjectionPaused?.invoke(true) }
+    }
+
+    /**
+     * The dash's 0x0B (09 00): its joystick asks to open the navigation (measured in the dash's behaviour). With the projection stopped by the rider's exit it opens as a new
+     * guidance would ([reopenProjection]: 05 56 = 0x55, the route card with 06 05 = 0x55, the nav packet and the video as a new stream, a keyframe first); with nothing stopped it
+     * does nothing (the button's own line in the ride log is all there is: after the authentication of every link the dash sends one by itself, and a link starts with nothing stopped).
+     *
+     * The dash also sends it BY ITSELF, with a constant delay of about 1.8 s (a clock of its own, not a finger), after some events, the rider's yes to "Exit navigation?" among them
+     * (the ride of 29/11/2026, with no drop of the link between). One that comes within [Timing.dashOwnOpenQuietMs] of the exit is that one: it is ignored, with a line, and the
+     * projection stays stopped; otherwise the exit would be undone at once and the rider could never leave the map. After it, the 0x0B opens as above. [nowMs] is the clock, a test's to
+     * make the delay. True when it opened the projection.
+     */
+    internal fun dashAsksForNavigation(nowMs: Long = MonotonicClock.nowMs()): Boolean =
+        when (val release = routeHold.releaseAfterQuiet(nowMs, timing.dashOwnOpenQuietMs)) {
+            RouteHold.Release.NotHeld -> false
+            is RouteHold.Release.TooSoon -> {
+                com.reau.app.data.RideDiagnostics.log("dash", dashOwnOpenIgnoredLine(release.sinceMs))
+                false
+            }
+            RouteHold.Release.Released -> {
+                reopenProjection(DASH_OPENED_LINE)
+                true
+            }
+        }
+
+    /**
+     * The dash's 0x12 (09 00), which means two things that are the same on the wire: in its map mode with the projection on, the rider's yes to its own "Exit navigation?" box (it
+     * sends the 0x12 only on the yes), and, elsewhere, a "back" it may send with no box at all (measured in the dash's behaviour). It is the exit ([exitNavigationConfirmed]) only
+     * when REau is in fact projecting the navigation: the session is STREAMING, the projection is not stopped already by the exit nor being recovered, the dash is not on its analog
+     * screen (it shows no projection there) and not in its media mode ([panelMode]; a 0x12 there is its back out of the media mode). The guidance of Android Auto is not asked: the
+     * box comes in the map mode with the projection on whether Android Auto guides or not, and the exit with none is the owner's decision of 28/11/2026 (the first guidance after it
+     * opens the projection again). Anywhere else the 0x12 stops nothing and the ride log says why; Android Auto is told nothing either way. True when it was the exit.
+     */
+    internal fun backFromDash(sock: DashSocket): Boolean {
+        val inMedia = panelMode.current == PanelModeWatch.Mode.MEDIA
+        val why = when {
+            _state.value != DashState.STREAMING -> "the session is not streaming"
+            routeHold.isHeld -> "the projection is already stopped by the exit"
+            routeHold.isRecovering -> "the picture is being recovered"
+            panelScreen.current == PanelScreen.ANALOG -> "the dash shows its analog screen"
+            inMedia -> "the dash is in its media mode"
+            else -> null
+        }
+        if (inMedia) panelMode.leftMedia()
+        if (why != null) {
+            com.reau.app.data.RideDiagnostics.log("dash", backIgnoredLine(why))
+            return false
+        }
+        exitNavigationConfirmed(sock)
+        return true
+    }
+
+    // ── The recovery of the dash's picture (a debug build's tool, [PanelRecovery]) ─────────────────────────────────────────────────
+    // The same commands "Exit navigation" sends and the entry into the navigation makes ([DashCommands.projectionStop], [DashCommands.exitProjectionIdle],
+    // [DashCommands.projectionFrame], [DashCommands.projectionOn], [entryRouteCard]); only the order and the pauses between them are the tool's.
+
+    /** Whether the dash is receiving and the rider's exit does not hold the projection: the recovery has something to act on. */
+    internal fun recoveryReady(): Boolean = socket != null && _state.value == DashState.STREAMING
+
+    /**
+     * The rider's exit holds the projection on this link and the recovery button was pressed: the hold ends and the projection opens again (05 56 = 0x55, the route
+     * card and the nav packet, the video as a new stream, a keyframe first), as a new guidance would make it. False when nothing was held (the normal sequence runs).
+     */
+    internal fun recoveryReleaseExit(): Boolean {
+        if (!routeHold.release()) return false
+        reopenProjection(RECOVERY_RELEASED_LINE)
+        return true
+    }
+
+    /** Whether Android Auto's guidance is on the dash now: the recovery then brings the route card back too (the 06 05 = 0x55 latch it brings back in any case). */
+    internal fun recoveryNavigating(): Boolean = nav != null
+
+    /**
+     * The navigation latch off (06 05 = 0xAA, the one "Exit navigation" sends, first as there): measured in the dash's behaviour, it makes the dash start its video over, and it
+     * takes the latch coming back ([recoveryNavigationOn]) to begin the new one. From here and until [recoveryProjectionOn] no card, nav packet or flag goes. False when it was not
+     * sent, and with the rider's exit holding the projection already ([recoveryExitHeld]) nothing is: there is nothing to recover from a projection that is off.
+     */
+    internal fun recoveryNavigationOff(): Boolean {
+        val sock = socket ?: return false
+        val sent = routeHold.recoveryBegin { sock.send(DashCommands.exitProjectionIdle()) }
+        // The dash left the projection: the flag, the card and the nav packet are new to it, even if they say what they said before.
+        change.forget(SendOnChange.PROJECTION)
+        change.forget(SendOnChange.ROUTE_CARD)
+        change.forget(SendOnChange.NAV)
+        return sent
+    }
+
+    /** "Projection off" (05 56 = 0xAA, the other one "Exit navigation" sends), right after [recoveryNavigationOff]. False when it was not sent, or the rider's exit holds the projection. */
+    internal fun recoveryProjectionOff(): Boolean {
+        val sock = socket ?: return false
+        return routeHold.sendUnlessExitHeld { sock.send(DashCommands.projectionStop()) }
+    }
+
+    /** Whether the rider's exit holds the projection on this link now (the recovery's own hold does not count): the recovery leaves the dash alone. */
+    internal fun recoveryExitHeld(): Boolean = routeHold.isHeld
+
+    /** "Projection on" (05 56 = 0x55): the hold ends and the flag goes at once, whatever it said before; not with the rider's exit holding the projection. False when it was not sent. */
+    internal fun recoveryProjectionOn(): Boolean {
+        routeHold.recoveryEnd()
+        val sock = socket ?: return false
+        change.forget(SendOnChange.PROJECTION)
+        val flag = DashCommands.projectionFrame()
+        var wired = false
+        routeHold.sendUnlessExitHeld {
+            change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag).also { wired = it } }
+            wired
+        }
+        return wired
+    }
+
+    /** The navigation latch (06 05 = 0x55), back after the 06 05 = 0xAA; not with the rider's exit holding the projection. False when it was not sent. */
+    internal fun recoveryNavigationOn(): Boolean {
+        val sock = socket ?: return false
+        return routeHold.sendUnlessExitHeld { sock.send(DashCommands.projectionOn()) }
+    }
+
+    /**
+     * The route card as it is now, with the live maneuver as the entry into the navigation makes it ([entryRouteCard]); it carries 06 05 = 0x55. Not with the rider's exit
+     * holding the projection. False when it was not sent.
+     */
+    internal fun recoveryRouteCard(): Boolean {
+        val sock = socket ?: return false
+        change.forget(SendOnChange.ROUTE_CARD)
+        val card = entryRouteCard(projectionOn = true)
+        var wired = false
+        routeHold.sendUnlessExitHeld {
+            change.attempt(SendOnChange.ROUTE_CARD, card) { sock.send(card).also { wired = it } }
+            wired
+        }
+        return wired
+    }
+
+    /** The recovery is over any way it ended: nothing stays held. */
+    internal fun recoveryEnd() = routeHold.recoveryEnd()
+
+    /**
+     * A new guidance came with the projection stopped by the rider's exit: the hold is over (the caller's [RouteHold.active] ended it) and the projection opens again.
+     * The flag 05 56 = 0x55, the route card (with its 06 05 = 0x55) and the nav packet go at once, whatever they said before, and the video starts again as a new
+     * stream, a keyframe first ([onProjectionPaused]). With no link at this moment there is nothing to send: the next one enters the navigation as any link does.
+     */
+    private fun reopenProjection(line: String = REOPENED_LINE) {
+        com.reau.app.data.RideDiagnostics.log("dash", line)
+        ImageGap.clock.pausedByRider(false)
+        change.forget(SendOnChange.PROJECTION)
+        change.forget(SendOnChange.ROUTE_CARD)
+        change.forget(SendOnChange.NAV)
+        val sock = socket
+        if (sock != null && _state.value == DashState.STREAMING) {
+            runCatching {
+                val flag = DashCommands.projectionFrame()
+                change.attempt(SendOnChange.PROJECTION, flag) { sock.send(flag) }
+                sendLiveCard(sock)
+                sendNavPacket(sock)
+            }
+        }
+        runCatching { onProjectionPaused?.invoke(false) }
     }
 
     /** The route card sent now with the title it has now (the echo, or what it was). Nothing is sent out of the streaming. */
     private fun sendTitleNow() {
-        if (_state.value == DashState.STREAMING) socket?.let { sock -> runCatching { sock.send(liveRouteCard(projectionOn = true)) } }
+        if (_state.value == DashState.STREAMING) socket?.let { sock -> sendRouteCard(sock) }
     }
 
     /** The phone's own decimal separator is a comma (pt-BR): the dash writes its distances so (05 0A). */
@@ -766,13 +1136,23 @@ class DashSession(
     /** The route card as it goes to the dash now (internal, for the tests). */
     internal fun routeCardNow(): ByteArray = liveRouteCard(projectionOn = true)
 
-    /**
-     * The maneuver after the next (05 03): shown only from 100 m of the turn (the proximity bar below 5), 0xFF otherwise.
-     */
-    private fun nextShown(n: NavFigures): Int = when {
-        proximityBar(n) >= FAR_BAR -> DashCommands.NEXT_MANEUVER_NONE
-        else -> n.next
+    /** The route card to the dash, unless the dash's exit was confirmed and no new guidance has come ([routeHold]); a failed send is not an error here. */
+    private fun sendRouteCard(sock: DashSocket) {
+        runCatching { routeHold.sendUnlessHeld { sendLiveCard(sock) } }
     }
+
+    /** The live route card, sent when it differs from the one the dash has (06 05 = 0x55, the "navigating" latch, rides in it). */
+    private fun sendLiveCard(sock: DashSocket) {
+        if (firstStep.waiting(clockMs())) return // the first step of the route has 300 ms to come ([FirstStepWait])
+        val card = liveRouteCard(projectionOn = true)
+        change.attempt(SendOnChange.ROUTE_CARD, card) { sock.send(card) }
+    }
+
+    /**
+     * The maneuver after the next (05 03): shown from 500 m of the turn (the proximity bar below 5) and kept until 30 m past it ([NextManeuverGate], decided in
+     * [updateNavInfo]), 0xFF otherwise.
+     */
+    private fun nextShown(n: NavFigures): Int = if (n.nextOn) n.next else DashCommands.NEXT_MANEUVER_NONE
 
     /** The proximity bar (05 0C) for the distance to the turn, in metres whatever the unit the dash shows. */
     private fun proximityBar(n: NavFigures): Int {
@@ -842,7 +1222,9 @@ class DashSession(
     fun startStreaming() {
         if (_state.value != DashState.READY) return
         _state.value = DashState.STREAMING
-        silentDash.reset() // the dash is talking: a notice about its silence goes
+        silenceHold.reset()
+        restreamPending = streamsStarted > 0
+        streamsStarted++
         streamingStartMs = MonotonicClock.nowMs()
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
@@ -851,6 +1233,8 @@ class DashSession(
         com.reau.app.data.RideDiagnostics.log("session", "→ STREAMING")
         TimeToPicture.marks.streaming(MonotonicClock.nowMs())
         ImageGap.clock.streaming(MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
+        // Everything is said again to the dash that starts to show (what went while it was authenticating was not for its picture), then the loops go on.
+        change.reset()
         // Projection-on route card + faster keep-alive begin now
         launchProjectionHeartbeat()
         launchRouteCardKeepAlive()
@@ -858,7 +1242,14 @@ class DashSession(
         launchCards()
     }
 
-    fun sendRtp(packet: ByteArray) { socket?.sendRtp(packet) }
+    /**
+     * A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here). The video held
+     * while the dash is quiet is held by the output's gate, a whole frame at a time ([onVideoHold]), not here: a packet at a time would leave half a frame.
+     */
+    fun sendRtp(packet: ByteArray) {
+        if (routeHold.isHeld) return
+        socket?.sendRtp(packet)
+    }
 
     /**
      * The Wi-Fi manager has the dash's network up, and it is [now]. When this session's sockets were opened on another one ([opened]; the
@@ -879,6 +1270,9 @@ class DashSession(
         stats.sendTail.keyframe(bytes, packets)
         TimeToPicture.marks.keyframeSent(MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
     }
+
+    /** A frame went out ([FineTail]): kept for the detail written when the dash goes quiet. */
+    fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = stats.fine.frame(bytes, packets, key, maxGapNs)
 
     /** A keyframe starts to go out: the routine sends keep away from it ([KeyframeQuiet]). */
     fun keyframeStarting() = keyframeQuiet.keyframeStarted(MonotonicClock.nowMs())
@@ -907,6 +1301,16 @@ class DashSession(
         echo.drop(); songEcho.cancel()
         cardTitleOverride = null
         nav = null
+        resetPanelScreen()
+        // The rider's exit from the navigation belongs to the link it was said on (29/11/2026: it used to outlive the link and kept the dash without a picture for
+        // 17 minutes, through 15 new links and the dash's power cycle): the end of the link ends it, and the next link enters the navigation as any link does. What the hold
+        // knows of Android Auto's guidance stays as it is when it was held (the same route going on after the dash is back must not read as a new one); with nothing held
+        // there is no guidance any more: the next one is new, as for a hold that starts later.
+        val wasHeld = routeHold.isHeld
+        routeHold.reset()
+        if (wasHeld) ImageGap.clock.pausedByRider(false) else routeHold.inactive(MonotonicClock.nowMs())
+        // The one session of the process outlives the link: the next link must not start from the figures held back before it (26/11/2026).
+        arrival.reset()
         forgetLastManeuver()
         socket?.let { sock ->
             val exit = ExitSequence(MonotonicClock::nowMs).also { exitSequence = it }
@@ -981,12 +1385,35 @@ class DashSession(
      * after a failure already said through [fail] (the ports in use), or for a session connect() has replaced
      * meanwhile, whose sockets are closed again at once.
      */
+    /**
+     * A new link's records of what went to the dash and came from it, all started over and handed to the Wi-Fi manager ([DashHeard]): the packet trail, the send tail,
+     * the fine detail of 15 s and the flight recorder; and the link's first event writes its own detail ([DashHeard.claimDetail]).
+     */
+    private fun freshRecorders() {
+        stats.trail.clear()
+        stats.sendTail.clear()
+        stats.fine.clear()
+        DashHeard.trail = stats.trail
+        DashHeard.tail = stats.sendTail
+        DashHeard.fine = stats.fine
+        stats.blackBox.clear()
+        DashHeard.box = stats.blackBox
+        DashHeard.releaseDetail()
+        DashHeard.wifiBack()
+    }
+
+    @Suppress("TooGenericExceptionCaught") // any failure to open the sockets but a port in use goes to the one try through the local address, or on as it was
     private suspend fun openSockets(mine: Int, ssid: String, network: android.net.Network?): DashSocket? {
+        localTried = false
+        localProven = false
         val sock = try {
             socketFactory(network)
         } catch (e: java.net.BindException) {
             fail("Port ${DashSocket.RX_PORT}/${DashSocket.CTRL_PORT} in use (${e.message})", mine)
             null
+        } catch (e: Exception) {
+            // Android refused to bind to the dash's network: the one try through the local address, and if there is none the refusal goes on as it always did.
+            openThroughLocalAddress(e, network) ?: throw e
         }
         return when {
             sock == null -> null
@@ -997,16 +1424,21 @@ class DashSession(
             else -> {
                 socket = sock
                 sock.stats = stats
-                stats.trail.clear()
-                stats.sendTail.clear()
+                stats.pacer = sock.pacer
                 socketsOpenedMs = MonotonicClock.nowMs()
-                DashHeard.trail = stats.trail
-                DashHeard.tail = stats.sendTail
-                onBindResult?.invoke(network, false)
+                freshRecorders()
+                // The refusal that the local address went around is not a bind that worked: the count of refusals is not started over.
+                if (!localTried) onBindResult?.invoke(network, false)
                 linkNetwork = network
                 linkHistory.clear()
                 linkBaselineLogged = false
+                linkSsid = ssid
+                channelLogged = false
+                channelTeller = ChannelCrowd.Teller()
                 launchStatsLine()
+                // A new link: the dash has been told nothing yet, so every command is the first again.
+                change.begin()
+                com.reau.app.data.RideDiagnostics.log("dash", "send-on-change on")
                 auth = DashAuth(ssid)
                 rxFailures.ok()
                 authConfirmed = false
@@ -1014,12 +1446,15 @@ class DashSession(
                 authRetries = 0
                 beginAuthState(network)
                 loggedFirstAck = false
+                // A new session says again, once, that a text was written in the Latin alphabet for the dash (26/11/2026), and warms ICU up on the IO pool, not on the
+                // thread that reads Android Auto (review of 26/11/2026, S1).
+                com.reau.app.dash.protocol.DashTransliteration.newSession(scope)
                 aliveWithoutAck = false
                 streamingStartMs = 0L
                 lastRxMs = 0L
                 rxPackets = 0
-                notices0904 = 0
                 notices0906 = 0
+                panelNotices.reset()
                 // RX loop MUST be running before the burst (early pubkey + no ICMP).
                 launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
@@ -1034,6 +1469,81 @@ class DashSession(
         if (lastRxMs != 0L) return
         val now = MonotonicClock.nowMs()
         noteSilentEnd((now - burstStartMs) / MS_PER_SECOND_SILENT, dashSpoke = DashHeard.agoMs(now) != null, mine)
+    }
+
+    /**
+     * The sockets on the phone's own address on [network], when [refusal] is Android refusing to bind to it and [LocalAddressRetry.shouldTry] says so; null
+     * otherwise (the caller goes on with the refusal). Once per session; the route is proved in [authenticate], never assumed.
+     */
+    @Suppress("TooGenericExceptionCaught") // a socket that cannot be opened is the refusal standing, said in the log
+    private fun openThroughLocalAddress(refusal: Exception, network: android.net.Network?): DashSocket? {
+        val facts = runCatching { networkFacts(network) }.getOrDefault(LocalAddressRetry.NONE)
+        if (!LocalAddressRetry.shouldTry(NetworkBlock.isBindRefusal(refusal), facts.alive, facts.ipv4 != null, localTried)) return null
+        localTried = true
+        localCause = NetworkBlock.describe(refusal)
+        com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.TRYING_LINE)
+        return try {
+            localSocketFactory(checkNotNull(facts.ipv4))
+        } catch (e: Exception) {
+            com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.couldNotOpenLine(e.javaClass.simpleName))
+            null
+        }
+    }
+
+    /** The line of the log for a greeting sent again, by what made it go: the dash's 10 s mark, the dash becoming ready, its age while not ready, or the patient pace. */
+    private fun resendLine(onNotice: Boolean, greeting: DashReadiness.Greeting, first: Int?, now: Long, resends: Int): String = when {
+        onNotice -> "the dash's 10 s mark came with no RSA pubkey — burst sent again now ($resends)"
+        greeting.readyMoment -> "the dash is ready now (heartbeat ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
+        greeting.notReady(first, firstHeartbeatAtMs, now) -> {
+            val age = DashReadiness.counterAt(checkNotNull(first), firstHeartbeatAtMs, now)
+            "the dash is only $age s old (ready from ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
+        }
+        else -> "no RSA pubkey ${timing.keyPatienceMs}ms after the last burst — burst sent again (${greeting.patientSent}/$MAX_BURST_RESENDS)"
+    }
+
+    /**
+     * The route through the local address is proved (once): a line of the log, and the bind is told as one that worked ([onBindResult] with `false`), which ends
+     * the count of refusals and the notice of the rider that the count started (the call that tells it is skipped at the opening of the sockets while the try is
+     * still unproved: 25/11/2026).
+     */
+    private fun noteLocalRouteWorks(mine: Int) {
+        if (localProven) return
+        localProven = true
+        com.reau.app.data.RideDiagnostics.log("session", LocalAddressRetry.WORKED_LINE)
+        if (isCurrent(mine)) onBindResult?.invoke(linkNetwork, false)
+    }
+
+    /**
+     * The wait for the key ended in a session through the local address. Authenticated: the route works (the key can come before the loop's first look).
+     * Not: the refusal stands, the network is dropped as if the bind had been refused, before the failure is told.
+     */
+    private fun endLocalTry(mine: Int) {
+        if (authConfirmed) return noteLocalRouteWorks(mine)
+        if (!isCurrent(mine)) return
+        com.reau.app.data.RideDiagnostics.warn("session", LocalAddressRetry.failedLine(MonotonicClock.nowMs() - burstStartMs))
+        onBindResult?.invoke(linkNetwork, true)
+    }
+
+    /** One look of the wait at the route through the local address, at [now]: true when it did not answer in time and the refusal stands (already failed through [fail]). */
+    private fun localRouteGaveUp(mine: Int, now: Long): Boolean {
+        if (localProven) return false
+        val from = LocalAddressRetry.proofStartMs(burstStartMs, firstHeartbeat.takeIf { it >= 0 }, firstHeartbeatAtMs)
+        when (LocalAddressRetry.proof(auth?.keySeen == true || authConfirmed, now - from, timing.localProofMs)) {
+            LocalAddressRetry.Proof.WORKED -> noteLocalRouteWorks(mine)
+            LocalAddressRetry.Proof.DID_NOT_ANSWER -> {
+                refusalStands(LocalAddressRetry.silentLine(now - from), mine)
+                return true
+            }
+            LocalAddressRetry.Proof.WAIT -> Unit
+        }
+        return false
+    }
+
+    /** The try through the local address ended without a session: the refusal stands, as if the bind had been refused (the network is dropped before the failure is told). */
+    private fun refusalStands(line: String, mine: Int, reason: String = localCause) {
+        com.reau.app.data.RideDiagnostics.warn("session", line)
+        if (isCurrent(mine)) onBindResult?.invoke(linkNetwork, true)
+        fail(reason, mine)
     }
 
     /** The initial burst and the wait for the dash's 07 01 01; false after a timeout, already said through [fail]. */
@@ -1053,10 +1563,11 @@ class DashSession(
         while (!authConfirmed && MonotonicClock.nowMs() < authDeadline(burstStartMs)) {
             delay(100)
             val now = MonotonicClock.nowMs()
-            // The dash's heartbeat counter says how long it has been on: until it is ready the greeting goes every 2 s, and again when
+            // A line of the log must never end the wait: what fails here counts as "not given up".
+            if (localTried && runCatching { localRouteGaveUp(mine, now) }.getOrDefault(false)) return false
+            // The dash's heartbeat counter says how long it has been on: until it is ready the greeting goes every 2 s ([DashReadiness.WAIT_RESEND_MS], 0.3.x's pace again since 0.4.1), and again when
             // it becomes ready ([DashReadiness.Greeting]).
             val first = firstHeartbeat.takeIf { it >= 0 }
-            val notReady = greeting.notReady(first, firstHeartbeatAtMs, now)
             // Seen at 20:24:02 on 19/10/2026 and 12:00:34 on 20/10/2026: the dash answered with its telemetry but never sent its key,
             // and the key came only with a new attempt (50 ms, 17 s after the first burst). So the burst is sent again every 3 s up to the
             // deadline, and at once when the dash's own 10 s mark comes with no key (the dash has just turned its clock).
@@ -1066,22 +1577,12 @@ class DashSession(
             if (!authConfirmed && (onNotice || due)) {
                 resends++
                 lastBurstMs = now
-                com.reau.app.data.RideDiagnostics.log(
-                    "auth", if (onNotice) {
-                        "the dash's 10 s mark came with no RSA pubkey — burst sent again now ($resends)"
-                    } else if (greeting.readyMoment) {
-                        "the dash is ready now (heartbeat ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
-                    } else if (notReady) {
-                        val age = DashReadiness.counterAt(checkNotNull(first), firstHeartbeatAtMs, now)
-                        "the dash is only $age s old (ready from ${DashReadiness.READY_COUNT}): burst sent again ($resends)"
-                    } else {
-                        "no RSA pubkey ${timing.keyPatienceMs}ms after the last burst — burst sent again (${greeting.patientSent}/$MAX_BURST_RESENDS)"
-                    },
-                )
+                com.reau.app.data.RideDiagnostics.log("auth", resendLine(onNotice, greeting, first, now, resends))
                 sendInitialBurst(sock)
             }
         }
 
+        if (localTried) endLocalTry(mine)
         if (!authConfirmed) {
             noteSilentAuthEnd(mine)
             fail(
@@ -1111,9 +1612,31 @@ class DashSession(
         clockNoticeAfterMs = -1L
         firstHeartbeat = -1
         engine.reset()
+        gearGuess.reset()
+        resetPanelScreen()
         clockNoticeBeforeStream = linkNotice.knownOn(network ?: NO_NETWORK)
         resendOnNotice = false
         resentOnNotice = false
+    }
+
+    /**
+     * The dash's screen changed and with it, perhaps, the ring ([analogDash]): the analog screen puts it on the glass, the digital one gives it back to the rider's choice, so the card and the
+     * nav packet go at once, not at the next second, and the ride log and the debug text say it. Nothing when the ring was already as it is now (the switch is on, a call goes on...).
+     * True when the ring changed.
+     */
+    internal fun ringAfterPanelScreen(before: Boolean): Boolean {
+        if (ringOn == before) return false
+        com.reau.app.data.RideDiagnostics.log("dash", if (ringOn) "ring shown for the analog dash" else "ring back to the rider's choice (digital dash)")
+        onRingChange?.invoke(com.reau.app.video.ButtonText.ringNote(ringOn, if (ringOn) "dash analog" else "dash digital"))
+        sendLiveNow()
+        return true
+    }
+
+    /** A connection begins over or ends: nothing is known of the dash's screen, and the owner is told so (it lets go of what it held for an analog dash). */
+    private fun resetPanelScreen() {
+        panelScreen.reset()
+        panelMode.reset()
+        runCatching { onPanelScreen?.invoke(null) }
     }
 
     /**
@@ -1147,11 +1670,19 @@ class DashSession(
     private fun authDeadline(burstStart: Long): Long =
         DashReadiness.deadlineMs(burstStart, firstHeartbeat.takeIf { it >= 0 }, firstHeartbeatAtMs)
 
+    /**
+     * The burst, and right after it the status as it is now. The burst's last packet is a status too, with the phone's battery and signal but with "no weather"
+     * (06 08 = 0xFF) and without what only the status loop knows, and it does not go through [change]: the loop's status, sent a moment before, was held as said
+     * while the dash had just lost its weather (ride of 30/11/2026: no weather on the dash for about 3 s after every connection, until the streaming said
+     * everything again). So the status is forgotten and said again here.
+     */
     private suspend fun sendInitialBurst(sock: DashSocket) {
         for (pkt in DashCommands.initialBurst(HOSTNAME, status = phoneStatusProvider())) {
             sock.send(pkt)
             delay(BURST_PAUSE)
         }
+        change.forget(SendOnChange.STATUS)
+        runCatching { sendStatus(sock, status = phoneStatusProvider()) }
     }
 
     /**
@@ -1164,13 +1695,13 @@ class DashSession(
         sock.send(DashCommands.emptyLists()); delay(40)
 
         repeat(4) {
-            sock.send(DashCommands.routeCard(destinationName, projectionOn = false))
+            sock.send(entryRouteCard(projectionOn = false))
             delay(if (it < 1) 100 else 500)
         }
         sock.send(DashCommands.projectionFrame()); delay(60)
         sock.send(DashCommands.navPlaceholder()); delay(10)
         sock.send(DashCommands.navStart()); delay(40)                 // start of navigation, ONCE
-        sock.send(DashCommands.routeCard(destinationName, projectionOn = true))
+        sock.send(entryRouteCard(projectionOn = true))
         if (zoomLabel) sock.send(DashCommands.zoomIcons()) // the "-" and "+" by the dash's ZOOM, at a route's start
         Log.i(TAG, "Nav mode kick sent")
     }
@@ -1267,7 +1798,7 @@ class DashSession(
         val tlvs = parsed.tlvs
         if (parsed.cutShort) sock.stats?.malformed()
         // Read once, counted from the same list (the socket's stats read the packet a second time).
-        sock.stats?.received(tlvs, MonotonicClock.nowMs())
+        sock.stats?.received(tlvs, MonotonicClock.nowMs(), pkt.size)
         // No packet bytes to logcat (the detailed log's DashDump shows them, behind its switch).
         for (tlv in tlvs) {
             if (firstHeartbeat < 0 && tlv.type == 0x01 && tlv.sub == 0x01) noteHeartbeat(tlv.value)
@@ -1295,27 +1826,37 @@ class DashSession(
                 }
                 continue
             }
-            // ── 09 06 55: per-IDR frame-decoded notify → mandatory reply ──
+            // ── 09 06 55: the dash's pair 5 to 10 s into the stream (measured in its behaviour), answered 06 11. It is not the receipt of a decoded frame: no counter
+            // of frames takes it, and the line of the first frame is not written for it. It still stands for "the dash is showing the stream" in the pace and the first-ack watch. ──
             if (tlv.type == 0x09 && tlv.sub == 0x06 &&
-                tlv.value.firstOrNull()?.toInt() == 0x55
+                PanelNoticeWatch.isFiftyFive(tlv.value)
             ) {
                 if (noteClockNotice(_state.value)) {
                     com.reau.app.data.RideDiagnostics.log("dash", clockNoticeLine(clockNoticeAfterMs))
                 }
-                if (!loggedFirstAck && confirmsFirstFrame(_state.value)) loggedFirstAck = true
-                decodeAcks.incrementAndGet()
+                if (!loggedFirstAck && confirmsFirstFrame(_state.value)) {
+                    loggedFirstAck = true
+                    // The picture is taken as up: the resume that waits for it ([com.reau.app.data.ResumeClock]) is told, as before; no line says "first frame" any more.
+                    val now = MonotonicClock.nowMs()
+                    com.reau.app.data.ResumeClock.shared.confirmed(now)?.let { com.reau.app.data.RideDiagnostics.log("projection", it) }
+                }
                 noticeLine("09 06 55", ++notices0906, "answered with 06 11")
                 sock.send(DashCommands.frameDecodedIdr())
                 continue
             }
-            // ── 09 04 55: P-frame decoded → reply ──
-            if (tlv.type == 0x09 && tlv.sub == 0x04 &&
-                tlv.value.firstOrNull()?.toInt() == 0x55
-            ) {
-                decodeAcks.incrementAndGet()
-                noticeLine("09 04 55", ++notices0904, "answered with 06 12")
-                sock.send(DashCommands.frameDecodedP())
-                continue
+            // ── 09 06 with another value: a line with the value; the packet goes on with the telemetry as before. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x06) {
+                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.unknownIdr(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
+            }
+            // ── 09 04: the dash's echo of the navigation latch REau sends (06 05), measured in the dash's behaviour; it asks for nothing and the video goes on. One line per
+            // notice: 55 (latch on) is answered 06 12 as it always was; AA (latch off, at once after REau's 06 05 AA) and any other value are told and go on with the
+            // telemetry. It is not the receipt of a decoded frame. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x04) {
+                com.reau.app.data.RideDiagnostics.log("dash", panelNotices.latchEcho(tlv.value, MonotonicClock.nowMs(), noticeWhere()))
+                if (PanelNoticeWatch.isFiftyFive(tlv.value)) {
+                    sock.send(DashCommands.frameDecodedP())
+                    continue
+                }
             }
             // ── 09 00: button / joystick event → echo ack + hand it on ──
             if (tlv.type == 0x09 && tlv.sub == 0x00 && tlv.value.isNotEmpty()) {
@@ -1325,14 +1866,19 @@ class DashSession(
                 // is logged (the log's lock is shared with the video and Android Auto threads), so the ring changes as soon as it can.
                 val answers = repliesToButton(btn, zoomLabel)
                 val ringChanged = ringAfterPress(btn.toInt() and 0xFF)
-                sock.sendBatch(if (ringChanged) answers + liveRouteCard(projectionOn = true) else answers)
+                val card = if (ringChanged && !routeHold.isHeld) liveRouteCard(projectionOn = true) else null
+                val batch = if (card != null && change.offer(SendOnChange.ROUTE_CARD, card)) answers + card else answers
+                val allWired = sock.sendBatch(batch)
+                if (card != null && change.cardWent(batch.size, answers.size, allWired)) change.sent(SendOnChange.ROUTE_CARD, card)
+                val event = com.reau.app.dash.protocol.DashButtonEvent.fromByte(btn)
+                if (event is com.reau.app.dash.protocol.DashButtonEvent.JoystickBack) backFromDash(sock) else panelMode.press(btn.toInt() and 0xFF)
+                if ((btn.toInt() and 0xFF) == DASH_OPENS_NAVIGATION) dashAsksForNavigation()
                 if (ringChanged) logRingByPress(btn.toInt() and 0xFF, (System.nanoTime() - readAtNs) / NS_PER_MS)
                 infoSwitchLine?.let { line ->
                     infoSwitchLine = null
                     com.reau.app.data.RideDiagnostics.log("dash", line)
                 }
                 Dbg.i(TAG) { "JOYSTICK 09 00 → code 0x${(btn.toInt() and 0xFF).toString(16).uppercase()}" }
-                val event = com.reau.app.dash.protocol.DashButtonEvent.fromByte(btn)
                 // Handed on right here, on this receive thread: the main thread was
                 // one more hop, and it waits whenever the REau screen is busy. The handler only maps the press and
                 // queues it to Android Auto's own send thread; a failure in it must not end this loop.
@@ -1367,6 +1913,27 @@ class DashSession(
                 _telemetry.tryEmit(com.reau.app.dash.protocol.TelemetryEvent(System.currentTimeMillis(), tlv.type, tlv.sub, tlv.value))
                 continue
             }
+            // ── 09 08: a guess ("in gear?" or "neutral or clutch?"), for the ride log only; it falls through to the telemetry like the rest of the 09
+            // group. A failure of the line never ends the receive loop. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x08 && tlv.value.size == 1) {
+                runCatching {
+                    gearGuess.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs(), speedProvider())
+                        ?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
+                }
+            }
+            // ── 09 07: the dash's screen, analog (55) or digital (AA); the line of the ride log in every build, and the owner told. It falls through to the telemetry. A failure of it never ends
+            // the receive loop. ──
+            if (tlv.type == 0x09 && tlv.sub == 0x07 && tlv.value.size == 1) {
+                runCatching {
+                    val ringBefore = ringOn
+                    panelScreen.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs())?.let { change ->
+                        com.reau.app.data.RideDiagnostics.log("dash", change.line)
+                        // The ring first: a failure of the owner of the video below must not leave the dash without it.
+                        runCatching { ringAfterPanelScreen(ringBefore) }
+                        change.screen?.let { onPanelScreen?.invoke(it) }
+                    }
+                }
+            }
             // Every OTHER incoming event goes on with the telemetry (not in full to logcat; the detailed log's
             // DashDump shows it).
             _telemetry.tryEmit(com.reau.app.dash.protocol.TelemetryEvent(System.currentTimeMillis(), tlv.type, tlv.sub, tlv.value))
@@ -1374,17 +1941,32 @@ class DashSession(
     }
 
     /**
-     * One line per 09 04 55 / 09 06 55 that arrives: which notice, how many so far in this session, how long
-     * into the stream, in which state, and what REau did about it. The 09 06 55 come in pairs, the first about 8 s into the
-     * stream (the first keyframe shown); the 09 04 55 are rare.
+     * One line per 09 06 55 that arrives: how many so far in this session, how long into the stream, in which state, and what REau did about it. They come in pairs,
+     * the first 5 to 10 s into the stream. (The 09 04 have their own lines, [PanelNoticeWatch].)
      */
     private fun noticeLine(name: String, n: Int, did: String) {
+        com.reau.app.data.RideDiagnostics.log("dash", "notice $name #$n, ${noticeWhere()}: $did")
+    }
+
+    /** "7.4 s into the stream, STREAMING": when a notice of the dash came. */
+    private fun noticeWhere(): String {
         val into = if (streamingStartMs > 0L) {
             "%.1f s into the stream".format(java.util.Locale.US, (MonotonicClock.nowMs() - streamingStartMs) / 1000.0)
         } else {
             "not streaming"
         }
-        com.reau.app.data.RideDiagnostics.log("dash", "notice $name #$n, $into, ${_state.value}: $did")
+        return "$into, ${_state.value}"
+    }
+
+    /**
+     * Keeps the dash clock correct: it only shows what the phone feeds it. Sent when the hour or the minute it shows changes (and at the first turn of the session) and, as
+     * every shown field, again every 2 s ([SendOnChange.REFRESH_MS]): the dash has no clock of its own and clears a field it does not receive for about 10 s.
+     */
+    private fun sendClock(sock: DashSocket) {
+        val now = calendarNow()
+        change.attempt(SendOnChange.CLOCK, DashCommands.clockShown(now)) {
+            runCatching { sock.send(DashCommands.timeSync(now)) }.getOrDefault(false)
+        }
     }
 
     private fun launchStatusHeartbeat(sock: DashSocket, mine: Int) {
@@ -1395,31 +1977,36 @@ class DashSession(
             while (isActive) {
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()
-                runCatching { sock.send(DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())) }
-                stats.heartbeat() // the 1 Hz status heartbeat
+                // The status packet: when it differs from the one the dash has and as the keep-alive, on every second lap (about 2 s; the limit is 1.5 s so that a lap moved by the keyframe wait does not push it to the third).
+                if (runCatching { sendStatus(sock, status) }.getOrDefault(true)) stats.heartbeat() // counts the status packets sent
                 // The second 1 Hz status packet the dash accepts is the weather's: the heartbeat above already carries both
                 // fields (06 08, 06 10), so it is not sent.
-                // Keep the dash clock correct — it only shows what the phone feeds it.
-                if (n % 30 == 0) runCatching { sock.send(DashCommands.timeSync()) }
-                // The bike's data, asked for again every 15 minutes while connected (the first time is the initial burst).
-                if (dataRefreshDue(n, _state.value)) {
-                    runCatching { sock.send(DashCommands.versionQuery()) }
-                    com.reau.app.data.RideDiagnostics.log("dash", "bike data asked again (0A 02, ${n / DATA_REFRESH_TICKS} of every 15 min)")
-                }
+                sendClock(sock)
+                // The bike's data is asked for once, in the initial burst.
                 sampleLink(n)
+                runCatching { logChannel(n) } // only a log line: it never stops the heartbeat
+                noteSteadyStream()
                 n++
                 // RX watchdog: once the dash has spoken at all (rxSilenceFails), a long silence means it
                 // dropped (out of range / off). UDP gives no error, so detect it here and fail the
                 // session instead of streaming into the void while the UI still says "connected".
                 val heartbeatsSinceRx = sentSinceRx.tick(lastRxMs)
-                if (rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)) {
+                noteSilence(heartbeatsSinceRx)
+                if (rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), rxLimitMs(), heartbeatsSinceRx)) {
                     val silent = (MonotonicClock.nowMs() - lastRxMs) / 1000
+                    // The Wi-Fi itself was lost a moment ago (the manager said so): the silence is the Wi-Fi's loss, told as that and not counted as a watchdog.
+                    val wifiLostAgoMs = DashHeard.wifiLostAgoMs(MonotonicClock.nowMs())
                     Log.w(TAG, "RX watchdog: no dash packets for ${silent}s — link lost")
-                    com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
+                    logSilence(silent, wifiLostAgoMs)
+                    // The flight recorder first: a silence's detail is the black box's, and the fine tail then stays out of it ([DashHeard.claimDetail]).
+                    logBlackBox("the RX watchdog fired", silent)
                     logLinkAtFailure()
-                    com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
+                    probePanel(silent)
+                    if (silenceIsTheWatchdogs(wifiLostAgoMs)) com.reau.app.data.ProjectionSummary.current.watchdog("dash-rx")
                     noteSilentEnd(silent, dashSpoke = true, mine)
-                    fail("Dash stopped responding — connection lost", mine)
+                    // The wait for a quiet dash to restart itself begins only if this failure is the one that ends the session (fail).
+                    val quietLastRx = lastRxMs.takeIf { quietNow() && silenceIsTheWatchdogs(wifiLostAgoMs) }
+                    fail("Dash stopped responding — connection lost", mine, quietLastRx)
                     break
                 }
                 if (rtpStallFails(sock, mine)) break
@@ -1459,6 +2046,15 @@ class DashSession(
         }
     }
 
+    /** The line of a silence past the RX watchdog's limit: the watchdog's own, or, with the Wi-Fi lost before it, the Wi-Fi's loss ([silenceIsTheWatchdogs]). */
+    private fun logSilence(silent: Long, wifiLostAgoMs: Long?) {
+        if (silenceIsTheWatchdogs(wifiLostAgoMs)) {
+            com.reau.app.data.RideDiagnostics.error("error", "RX watchdog: dash silent ${silent}s → link lost")
+        } else {
+            com.reau.app.data.RideDiagnostics.warn("link", wifiLossSilenceLine(silent, wifiLostAgoMs ?: 0L))
+        }
+    }
+
     /**
      * The video's safety net ([RtpStall]), looked at once a second whatever the silence watch is set to: every video send failing for longer than
      * [Timing.rtpStallMs] ends the session, even with the dash still heard and the control packets going out. True when it did.
@@ -1491,6 +2087,128 @@ class DashSession(
         }
     }
 
+    /**
+     * One 1 Hz heartbeat tick of the dash's channel: while streaming, at the first tick and then every [ChannelCrowd.EVERY_TICKS] s, a line of the ride log
+     * with how many networks of the cached scan list share the dash's channel ([ChannelCrowd]). The list is only read, never scanned for; with none cached the
+     * line says so once and is not repeated until a list shows again. The dash's frequency is the phone's own reading of its link; with none the tick is skipped.
+     */
+    private fun logChannel(tick: Int) {
+        if (_state.value != DashState.STREAMING || (channelLogged && tick % ChannelCrowd.EVERY_TICKS != 0)) return
+        val sample = linkProbe(linkNetwork)
+        val mhz = sample?.mhz?.takeIf { sample.viaDashNetwork } ?: return
+        channelLogged = true
+        val nowUs = android.os.SystemClock.elapsedRealtime() * MICROS_PER_MILLI
+        channelTeller.look(channelScan(), mhz, linkSsid, nowUs)?.let { com.reau.app.data.RideDiagnostics.log("link", it) }
+    }
+
+    /** The state of the reaction to a quiet dash: the video held from 2 s and sent again when the dash speaks ([SilenceHold]). */
+    private val silenceHold = SilenceHold(timing.silencePauseMs)
+
+    /** Whether the reaction to a quiet dash is holding the video now; false from the start of every stream (for the tests). */
+    internal val holdingVideo: Boolean get() = silenceHold.paused
+
+    /**
+     * Whether the reaction to a quiet dash is on (the rider's switch in the section "Experimental" of the test build; a release never has it): the video held from 2 s,
+     * the silence watch at 10 s. Off, the dash that goes quiet is lost at 4 s with the video going on, as it was. Read at each beat, so a change counts at once.
+     */
+    @Volatile var quietReaction: () -> Boolean = { false }
+
+    /** What the ride log last said of [quietReaction], so that it says it when the session begins and when it changes. */
+    private var quietSaid: Boolean? = null
+
+    private fun quietNow(): Boolean {
+        val on = runCatching { quietReaction() }.getOrDefault(false)
+        if (on != quietSaid) {
+            quietSaid = on
+            com.reau.app.data.RideDiagnostics.log("session", SilenceHold.reactionLine(on))
+        }
+        return on
+    }
+
+    /** The silence that ends the session now: the longer one with the reaction on ([Timing.quietWatchdogMs]), else [Timing.rxWatchdogMs]. */
+    private fun rxLimitMs(): Long = if (quietNow()) timing.quietWatchdogMs else timing.rxWatchdogMs
+
+    /**
+     * Told, outside every lock, when the dash has been quiet [SilenceHold.PAUSE_AFTER_MS]: whoever makes the video stops it, whole frames, and keeps it stopped
+     * ([com.reau.app.stream.VideoLoop.holdVideo]) until [onVideoResume]. Told before anything else of the pause is done, and the heartbeat goes on.
+     */
+    @Volatile var onVideoHold: (() -> Unit)? = null
+
+    /**
+     * Told, outside every lock, when the dash spoke again after the video was held ([SilenceHold.Step.RESUME]): whoever makes the video starts the stream again on its
+     * running encoder, with a small keyframe, the output still closed until it comes.
+     */
+    @Volatile var onVideoResume: (() -> Unit)? = null
+
+    /** How many times a stream has started in this session object, a reconnection being another. */
+    @Volatile private var streamsStarted = 0
+
+    /** Set when a stream starts that is not the first of the session (a reconnection after a loss): the first video loop built for it opens with small keyframes ([takeRestream]). */
+    @Volatile private var restreamPending = false
+
+    /**
+     * Whether the video loop about to be built is the first one of a reconnection (not the first stream of the projection, and not a loop built again for a change of pace, of
+     * the navigation or of the analog screen): true once for each reconnection.
+     */
+    fun takeRestream(): Boolean = restreamPending.also { restreamPending = false }
+
+    /** One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks (with the reaction on). */
+    private fun noteSilence(heartbeatsSinceRx: Int) {
+        if (!quietNow()) {
+            // The switch went off while the video was held: it goes again.
+            if (silenceHold.paused) {
+                silenceHold.reset()
+                runCatching { onVideoResume?.invoke() }
+            }
+            return
+        }
+        val look = silenceHold.look(_state.value == DashState.STREAMING, lastRxMs, MonotonicClock.nowMs(), heartbeatsSinceRx)
+        when (look.step) {
+            SilenceHold.Step.PAUSE -> {
+                // The gate first, then the line and the failure count: nothing of the video that follows may reach a dash that is not answering.
+                runCatching { onVideoHold?.invoke() }
+                socket?.rtpStall?.sent()
+                com.reau.app.data.RideDiagnostics.warn("session", SilenceHold.pausedLine(look.ms, networkUp(linkNetwork)))
+            }
+            SilenceHold.Step.RESUME -> {
+                // The failures counted before the hold do not count against the first send after it.
+                socket?.rtpStall?.sent()
+                com.reau.app.data.RideDiagnostics.log("session", SilenceHold.resumedLine(look.ms))
+                runCatching { onVideoResume?.invoke() }
+            }
+            SilenceHold.Step.NONE -> Unit
+        }
+    }
+
+    /**
+     * The quiet watchdog ended the session ([fail] let this failure through: the same session, not torn down) with the dash's Wi-Fi still joined and the reaction on: the app stays out
+     * of the dash's way until [QuietGrace.GRACE_MS] after its last datagram, [lastRxMs], so that the dash can restart itself ([QuietGrace]). Whoever steps aside is told ([QuietGrace.onBegan]).
+     */
+    private fun beginQuietGrace(lastRxMs: Long) {
+        when (QuietGrace.shared.begin(lastRxMs)) {
+            QuietGrace.Begin.WAIT -> {
+                val remaining = QuietGrace.shared.remainingMs()
+                com.reau.app.data.RideDiagnostics.warn("session", QuietGrace.beginLine(remaining))
+                runCatching { QuietGrace.shared.onBegan?.invoke(remaining) }
+            }
+            QuietGrace.Begin.IGNITION -> com.reau.app.data.RideDiagnostics.log("session", QuietGrace.IGNITION_LINE)
+            QuietGrace.Begin.OVER -> Unit
+        }
+    }
+
+    /**
+     * The session has been STREAMING for a while: from [SilentDash.STEADY_MS] on the dash is talking again, and the run of silent sessions ends ([SilentDash.steady]).
+     * Only a dash that is talking now counts (heard in the last [STEADY_HEARD_MS], and the video not held): a stream that is up while the dash is silent is not it. Runs in the
+     * heartbeat's coroutine, so it must not throw.
+     */
+    private fun noteSteadyStream() {
+        val since = streamingStartMs
+        val now = MonotonicClock.nowMs()
+        val heard = lastRxMs > 0L && now - lastRxMs <= STEADY_HEARD_MS
+        val talking = heard && !silenceHold.paused
+        if (_state.value == DashState.STREAMING && since > 0L && talking) runCatching { silentDash.steady(now - since) }
+    }
+
     /** The session of the last silent end noted ([noteSilentEnd]), so that [fail] does not count it as another kind of end. */
     @Volatile private var silentEndOf = NO_FAILED_SESSION
 
@@ -1519,6 +2237,36 @@ class DashSession(
         stats.trail.report(why, now).forEach { com.reau.app.data.RideDiagnostics.log("link", it) }
         val open = socketsOpenedMs.takeIf { it > 0L }?.let { "session open for ${(now - it) / MS_PER_SECOND} s" }
         stats.sendTail.reportOnce(why, open)?.let { com.reau.app.data.RideDiagnostics.log("link", it) }
+        // The detail of the last 15 s (frames, commands' codes and sizes), unless this event's detail was written already (the black box of a silence); a log never takes the projection down.
+        if (DashHeard.claimDetail(now)) runCatching { stats.fine.reportOnce(why).forEach { com.reau.app.data.RideDiagnostics.log("link", it) } }
+    }
+
+    /**
+     * The flight recorder ([BlackBox]) in the ride log, once for a silence (the watchdog writes it, then [fail] would again): the datagrams of the last seconds with the
+     * phone's clock in microseconds, and the summary of their peaks ([BlackBoxReport]). [silentS] is how long the dash has been silent, when known.
+     */
+    private fun logBlackBox(why: String, silentS: Long?) {
+        val now = MonotonicClock.nowMs()
+        if (!DashHeard.claimDetail(now)) return
+        val box = stats.blackBox
+        val lines = BlackBoxReport.lines(why + (silentS?.let { " (dash silent $it s)" } ?: ""), box.snapshot(), box.nowUs())
+        lines.forEach { com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, it) }
+    }
+
+    /**
+     * One probe of the dash's IP stack through the phone's network to it, when the watchdog fires and that network is still up ([PanelProbe]): on a background thread, its
+     * answer written to the ride log. It does not hold the reconnection: [fail] goes on at once.
+     */
+    private fun probePanel(silentS: Long) {
+        val network = linkNetwork
+        if (network == null || !networkUp(network)) {
+            if (network != null) com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, PanelProbe.skippedLine(silentS))
+            return
+        }
+        scope.launch(Dispatchers.IO) {
+            val result = PanelProbe.probe(network)
+            com.reau.app.data.RideDiagnostics.log(BlackBoxReport.TAG, PanelProbe.line(result, silentS))
+        }
     }
 
     /** One dash-stats line every [statsEveryMs] while the session lives. */
@@ -1545,8 +2293,10 @@ class DashSession(
         projHbJob = scope.launch(Dispatchers.IO) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
-                socket?.send(DashCommands.projectionFrame())
-                stats.heartbeat()
+                // The projection flag (05 56 = 0x55): when it changes, after each new link and every 2 s as every shown field.
+                val flag = DashCommands.projectionFrame()
+                // Not while the projection is stopped by the rider's exit: neither the flag nor the reinforcement of every 2 s may say "projecting" then.
+                routeHold.sendUnlessHeld { if (change.attempt(SendOnChange.PROJECTION, flag) { socket?.send(flag) == true }) stats.heartbeat() }
                 delay((PROJ_HB_MS - slid).coerceAtLeast(1L))
             }
         }
@@ -1557,8 +2307,8 @@ class DashSession(
         routeCardJob = scope.launch(Dispatchers.IO) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
-                socket?.send(liveRouteCard(projectionOn = true))
-                delay((ROUTE_CARD_MS - slid).coerceAtLeast(1L))
+                socket?.let { sock -> routeHold.sendUnlessHeld { sendLiveCard(sock) } }
+                delay((timing.routeCardMs - slid).coerceAtLeast(1L))
             }
         }
     }
@@ -1568,10 +2318,24 @@ class DashSession(
         navInfoJob = scope.launch(Dispatchers.IO) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
-                navPacketNow()?.let { socket?.send(it) }
-                delay((ROUTE_CARD_MS - slid).coerceAtLeast(1L))
+                socket?.let { sock -> routeHold.sendUnlessHeld { sendNavPacket(sock) } }
+                delay((timing.routeCardMs - slid).coerceAtLeast(1L))
             }
         }
+    }
+
+    /**
+     * The nav packet sent when it differs from the one the dash has. With no guidance there is nothing to send, and what the dash holds of the last one is
+     * forgotten, so the next guidance's first packet goes whatever it says.
+     */
+    private fun sendNavPacket(sock: DashSocket) {
+        if (firstStep.waiting(clockMs())) return // as the card: the first step of the route has 300 ms to come
+        val packet = navPacketNow()
+        if (packet == null) {
+            change.forget(SendOnChange.NAV)
+            return
+        }
+        change.attempt(SendOnChange.NAV, packet) { sock.send(packet) }
     }
 
     /** The nav packet (05 02: the maneuver's bubble, the distances) as it goes to the dash now; null with no guidance (and no arrow test). */
@@ -1636,7 +2400,7 @@ class DashSession(
      * cancelled, the session coroutine, the stats line and the cards included: before, those three outlived the
      * failure (the stats line kept writing after ERROR, and the session coroutine could fail or READY a later one).
      */
-    internal fun fail(msg: String, generation: Int = sessionGeneration) {
+    internal fun fail(msg: String, generation: Int = sessionGeneration, quietLastRxMs: Long? = null) {
         if (generation != sessionGeneration) {
             Log.i(TAG, "fail() ignored — from a session connect() has since replaced (#$generation, now #$sessionGeneration): $msg")
             com.reau.app.data.RideDiagnostics.log("session", "a failure of an earlier session ignored: $msg")
@@ -1652,7 +2416,13 @@ class DashSession(
             return
         }
         Log.e(TAG, "ERROR — $msg")
+        silenceHold.reset()
+        // Before the state says ERROR: the retry the machine asks for then must find the wait in force.
+        quietLastRxMs?.let(::beginQuietGrace)
         ImageGap.clock.lost(MonotonicClock.nowMs(), DashHeard.agoMs(MonotonicClock.nowMs()))
+        // A session that ends with the dash silent (noted just before: [noteSilentEnd]) writes the flight recorder, once (the RX watchdog already did), and before the
+        // trail, so that the fine tail stays out of a silence ([DashHeard.claimDetail]).
+        if (silentEndOf == generation) logBlackBox("the session failed with the dash silent", null)
         logTrail("the session failed")
         com.reau.app.data.RideDiagnostics.error("error", "session fail: $msg")
         // Any end that is not a silent one (noted just before it) is the end of a run of silent sessions.
@@ -1727,6 +2497,48 @@ class DashSession(
          * It used to wait for the 10 s mark or 15 s (the first-ack watchdog) to be armed, so a dash that fell silent right after
          * the stream began took 15 s to be noticed. A dash that never spoke is the first-ack watchdog's.
          */
+        /**
+         * Whether a silence past the RX watchdog's limit is the watchdog's own event (the dash silent with the phone still on its Wi-Fi), which is counted in the summary
+         * (`watchdogs=`, `dash-rx`) and written as `RX watchdog`. With the Wi-Fi of the dash lost before it ([wifiLostAgoMs], from [DashHeard.wifiLostAgoMs]) the silence is
+         * only what follows that loss: the session ends the same way, but it is no watchdog (the ride of 27/11/2026 ended at the destination with the ignition off, and the
+         * summary said `watchdogs=3` for 2 silences with the Wi-Fi joined).
+         */
+        internal fun silenceIsTheWatchdogs(wifiLostAgoMs: Long?): Boolean = wifiLostAgoMs == null
+
+        /** The ride log's line for a silence that came after the Wi-Fi was lost: what it is, and that it is not counted. */
+        internal fun wifiLossSilenceLine(silentS: Long, wifiLostAgoMs: Long): String =
+            String.format(
+                java.util.Locale.US,
+                "dash silent %ds after the Wi-Fi of the dash was lost %.1f s before: the Wi-Fi's loss, not an RX watchdog (not counted in watchdogs=)",
+                silentS, wifiLostAgoMs / 1_000.0,
+            )
+
+        /** The ride log's line of the rider's exit from the navigation: what was done, and whether the two commands reached the wire ([sent]). */
+        internal fun exitLine(sent: Boolean): String =
+            "exit navigation: projection stopped: " +
+                (if (sent) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)") +
+                ", no flag, no card and no video until a new guidance"
+
+        /** The ride log's line when a new guidance opens the projection again. */
+        internal const val REOPENED_LINE = "projection reopened by new guidance: 05 56 55, the route card and the video (a keyframe first) go again"
+
+        /** The dash's button code that asks to open the navigation (09 00 0x0B). */
+        internal const val DASH_OPENS_NAVIGATION = 0x0B
+
+        /** The ride log's line when the dash's own button asks for the navigation while the rider's exit holds the projection. */
+        internal const val DASH_OPENED_LINE =
+            "rider's exit released: the dash asked to open the navigation (05 56 55, the route card and the video, a keyframe first, go again)"
+
+        /** The ride log's line of a 0x0B the dash sent by itself [sinceMs] after the rider's exit: ignored, the projection stays stopped. */
+        internal fun dashOwnOpenIgnoredLine(sinceMs: Long): String = "dash's own 0B after the exit ignored ($sinceMs ms)"
+
+        /** The ride log's line of a 0x12 that is not the rider's exit from the navigation, with the reason ([why]): the projection goes on as it was. */
+        internal fun backIgnoredLine(why: String): String = "dash's 0x12 is not an exit from the navigation ($why): nothing stopped"
+
+        /** The ride log's line when the debug build's recovery button ends the rider's exit and opens the projection again. */
+        internal const val RECOVERY_RELEASED_LINE =
+            "rider's exit released: recovery button (05 56 55, the route card and the video, a keyframe first, go again)"
+
         internal fun rxSilenceFails(
             state: DashState,
             lastRxMs: Long,
@@ -1766,16 +2578,22 @@ class DashSession(
         internal const val DIGITAL_HINT = "If it keeps happening, check that the dash is set to Appearance > Screen type > Digital."
 
         /**
-         * The link was weak while the key exchange ran out: the signal at [WEAK_SIGNAL_DBM] or under, or fewer than [FEW_PACKETS] packets in the
-         * wait ([packets]; a dash within reach sends its heartbeat every second and its telemetry besides, 14 or more in 5 s in the logs).
+         * The link was weak while the key exchange ran out: the signal read at [WEAK_SIGNAL_DBM] or under. Only the signal says it (28/11/2026): few packets with a good
+         * signal are not a weak link ([quietDash]), and a rider with the phone in his pocket, a metre from the dash, was told to "move the phone closer" at -54 dBm.
          */
-        internal fun weakLink(rssiDbm: Int?, packets: Int): Boolean =
-            (rssiDbm != null && rssiDbm <= WEAK_SIGNAL_DBM) || packets < FEW_PACKETS
+        internal fun weakLink(rssiDbm: Int?): Boolean = rssiDbm != null && rssiDbm <= WEAK_SIGNAL_DBM
+
+        /**
+         * The dash answered and then nearly stopped: fewer than [FEW_PACKETS] packets in the wait ([packets]; a dash within reach sends its heartbeat every second and
+         * its telemetry besides, 14 or more in 5 s in the logs), on a link that is NOT weak ([weakLink]: the signal is good, or was not read). The distance is not blamed.
+         */
+        internal fun quietDash(rssiDbm: Int?, packets: Int): Boolean = !weakLink(rssiDbm) && packets < FEW_PACKETS
 
         /**
          * Why the wait for the dash's key (07 01 01) ran out. A dash that answered and still did not accept points at the SSID or the screen type
          * only on a link that was good: ride log of 05/11/2026 07:13:21, -80 dBm and 3 packets in 15 s, told the rider to check the name of a dash that
-         * was on and right ([rssiDbm], [packets] and [waitedMs] say how weak the link was; the defaults say nothing, as before).
+         * was on and right ([rssiDbm], [packets] and [waitedMs] say how weak the link was; the defaults say nothing, as before). "The link is weak" and "move the phone
+         * closer" are said only with a signal that IS weak; a dash that nearly stopped on a good signal is told as that ([quietDash]).
          */
         @Suppress("LongParameterList") // the facts of one verdict
         internal fun authTimeoutReason(
@@ -1788,13 +2606,17 @@ class DashSession(
             packets: Int = Int.MAX_VALUE,
             waitedMs: Long = AUTH_TIMEOUT,
         ): String = when {
-            heardFromDash && weakLink(rssiDbm, packets) ->
+            heardFromDash && weakLink(rssiDbm) ->
                 "Auth timed out — the dash answered but the link is weak (" +
                     listOfNotNull(
                         rssiDbm?.let { "$it dBm" },
                         if (packets < FEW_PACKETS) "$packets packets in ${waitedMs / 1_000} s" else null,
                     ).joinToString(", ") +
                     "): the dash is probably too far from the phone or something is in between, not a wrong name. Move the phone closer to the dash."
+            heardFromDash && quietDash(rssiDbm, packets) ->
+                "Auth timed out — the dash answered but then sent almost nothing ($packets packets in ${waitedMs / 1_000} s, " +
+                    (rssiDbm?.let { "with a good signal, $it dBm" } ?: "signal not read") +
+                    "): the dash went quiet on its side, which is not the distance and not a wrong name. REau tries again by itself."
             heardFromDash && !keySeen ->
                 "Auth timed out — the dash answered but never sent its key (07 00 / 07 03), " +
                     "even after the burst was sent again $resends times" +
@@ -1827,8 +2649,6 @@ class DashSession(
         /** The dash's zoom (0x13, 0x14) and recentre (0x15) codes. */
         private val ZOOM_CODES = setOf(0x13, 0x14, 0x15)
 
-        /** The proximity bar from which the turn is more than 100 m away (5 and 6). */
-        private const val FAR_BAR = 5
         private const val NS_PER_MS = 1_000_000L
 
         private const val TAG           = "DashSession"
@@ -1840,12 +2660,13 @@ class DashSession(
         /** A link at this signal or weaker is a dash too far away ([weakLink]). */
         internal const val WEAK_SIGNAL_DBM = -75
 
-        /** Fewer packets than this from the dash in the whole wait for the key is a link too weak to carry the exchange ([weakLink]). */
+        /** Fewer packets than this from the dash in the whole wait for the key is a dash that nearly stopped ([quietDash]); on a weak signal the line says the count too. */
         internal const val FEW_PACKETS = 10
         /** Packets in a row whose handling threw before the session is failed (each one is dropped and the loop goes on). */
         internal const val RX_EXCEPTIONS_BEFORE_FAIL = 20
         /** How long the dash may take to offer its key after a burst before the burst is sent again, and how many times. */
         internal const val KEY_PATIENCE_MS = 3_000L
+        private const val MICROS_PER_MILLI = 1_000L
         internal const val MAX_BURST_RESENDS = (AUTH_TIMEOUT / KEY_PATIENCE_MS).toInt() - 1
         private const val BURST_PAUSE   = 20L
         // Projection control keep-alive (a TLV, NOT the video). Now that the video cadence is
@@ -1863,21 +2684,20 @@ class DashSession(
         // 4 s, not 6 s: in the ride logs (157 files, 27,192 gaps while
         // streaming) the longest silence with the dash still there was 2.96 s; every one from 3.47 s up was a real
         // loss (blocked network, Android Auto restarting, the bike off).
+        // The ride of 04/12/2026 (08:56:44 to 08:57:17) showed what the 4 s cost: the dash went quiet with its Wi-Fi joined, was sent 40 kB/s of video for 4.9 s, was
+        // reconnected with the whole burst and a big keyframe, and went quiet again. With the reaction to a quiet dash on (a test build's switch) the video is held from 2 s
+        // ([SilenceHold]), the heartbeat goes on, and the dash is given [QUIET_WATCHDOG_MS] to recompose itself; off, and in every release, this limit stands.
         internal const val RX_WATCHDOG_MS = 4_000L
+
+        /** The silence that ends the session with the reaction to a quiet dash on ([quietReaction]); see [SilenceHold]. */
+        internal const val QUIET_WATCHDOG_MS = 10_000L
+
+        /** A dash heard in the last 3 s is talking now ([noteSteadyStream]). */
+        private const val STEADY_HEARD_MS = 3_000L
         private const val WATCHDOG_TICK_MS = 1_000L
         private const val MS_PER_SECOND = 1_000L
         /** A watchdog's failure and the [fail] that follows it are one event: the packet trail is written once for both. */
         private const val TRAIL_ONCE_MS = 2_000L
-        /** The bike's data is asked for again every 15 minutes while connected: 900 ticks of the 1 Hz heartbeat. */
-        const val DATA_REFRESH_TICKS = 900
-
-        /**
-         * Whether heartbeat tick [tick] (counted from the start of the session; tick 0 is the burst's own ask) is one for the
-         * bike's data, and the dash is connected and past the authentication.
-         */
-        internal fun dataRefreshDue(tick: Int, state: DashState): Boolean =
-            tick > 0 && tick % DATA_REFRESH_TICKS == 0 && (state == DashState.READY || state == DashState.STREAMING)
-
         // How long a disconnect on the main thread waits for the goodbye to leave: a handful of UDP sends.
         private const val GOODBYE_WAIT_MS = 400L
         // How long STREAMING can go without the dash EVER confirming it decoded a frame before

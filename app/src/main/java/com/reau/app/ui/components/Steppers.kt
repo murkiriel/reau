@@ -70,14 +70,18 @@ fun FineStepper(
 ) {
     val press = { delta: Int -> { onChange(ComponentLogic.stepped(value, delta, range)) } }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            // 28 dp tall whether or not there is an (i), so every counter of a screen is spaced the same.
-            Row(Modifier.weight(1f).heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
-                if (info != null) InfoButton(info, "${tag}_info")
-            }
-            Text(hint, style = REauMono, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        // The label and the hint side by side while the label's widest word fits beside the hint; else the hint goes under the label (nothing cut at a big system font).
+        BesideOrBelow(
+            BesideOrBelowRule.Split.END_NATURAL, 8.dp, Modifier.fillMaxWidth(), stackGap = 2.dp,
+            start = {
+                // 28 dp tall whether or not there is an (i), so every counter of a screen is spaced the same.
+                Row(Modifier.heightIn(min = 28.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), color = MaterialTheme.colorScheme.onSurface)
+                    if (info != null) InfoButton(info, "${tag}_info")
+                }
+            },
+            end = { Text(hint, style = REauMono, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+        )
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             StepButton(Modifier.width(BIG_STEP_WIDTH).height(REauSpace.touch), "${tag}_minus$bigStep", press(-bigStep), text = "−$bigStep")
             StepButton(Modifier.size(REauSpace.touch), "${tag}_minus", press(-step), icon = R.drawable.ic_ms_remove, description = R.string.cd_less)

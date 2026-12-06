@@ -719,7 +719,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     /**
      * The look on the clock too, not only on a new picture: a screen that stands still (the app menu) sends next to no pictures, and the
      * screen needs three looks of it in a row to be sure ([com.reau.app.aa.PictureGate]); with a look only per new picture the screen stayed on
-     * the map for as long as the menu stood still (25/10/2026, the Lite edition). Same pace limit as the looks on a new picture.
+     * the map for as long as the menu stood still (25/10/2026). Same pace limit as the looks on a new picture.
      */
     private val lookTick = object : Runnable {
         override fun run() {
@@ -741,7 +741,7 @@ class DashCompositor(private val log: (String) -> Unit) {
         val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult) }
         lookClock.add(System.nanoTime() - startNs)
         // Debug build only: the net's class and p when the picture changes or the net is not sure, to audit what the offline replica cannot reproduce.
-        if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now)?.let(log)
+        if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)
         listener(kind ?: return)
     }
 

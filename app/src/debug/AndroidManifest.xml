@@ -2,7 +2,10 @@
 <!-- Debug builds only: the activity CrashHandlerTest opens to crash a process of the app on purpose. An activity, not a
      receiver: Android stops delivering broadcasts to a process that crashed twice within a minute, while an activity
      start counts as the user's and clears that. The :exittest process is the one ExitHistoryTest ends (L2); its
-     activity is exported only to holders of DUMP (adb's shell, never another app), for scripts/emu/forcar_parada.py. -->
+     activity is exported only to holders of DUMP (adb's shell, never another app), for scripts/emu/forcar_parada.py.
+     The provider reads the faked brand kept by the debug build when the main process starts (BrandFakeStarter): not exported,
+     it answers nothing. The other provider (TestStateStarter, initOrder first) puts back the state a dead instrumented run left beside the preferences,
+     before the faked brand's starter and the application read anything. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application>
         <activity
@@ -16,6 +19,15 @@
             android:permission="android.permission.DUMP"
             android:process=":exittest"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name=".debug.TestStateStarter"
+            android:authorities="${applicationId}.debug.teststate"
+            android:exported="false"
+            android:initOrder="1000" />
+        <provider
+            android:name=".debug.BrandFakeStarter"
+            android:authorities="${applicationId}.debug.brandfake"
+            android:exported="false" />
         <receiver
             android:name=".debug.ExitTestReceiver"
             android:exported="false"

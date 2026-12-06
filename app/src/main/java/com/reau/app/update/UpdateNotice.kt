@@ -63,6 +63,12 @@ internal object UpdateNotice {
     /** What to do with the daily job. */
     enum class Plan { SCHEDULE, KEEP, CANCEL, NOTHING }
 
+    /**
+     * Whether the daily job should exist for the switch [enabled] on this build. Not on a debug build, the Dev app that sits beside the published one (`com.reau.app.dev`):
+     * both would tell the rider of the same new version, and the Dev build is not the one to update through the notice. The "Check now" button is not the job, and stays.
+     */
+    fun jobWanted(enabled: Boolean, debugBuild: Boolean): Boolean = enabled && !debugBuild
+
     /** The job for the switch [enabled], given whether Android already [pending] has it: scheduled once, kept, or cancelled by the switch. */
     fun plan(enabled: Boolean, pending: Boolean): Plan = when {
         enabled && !pending -> Plan.SCHEDULE

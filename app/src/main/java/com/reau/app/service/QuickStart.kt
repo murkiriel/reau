@@ -39,7 +39,7 @@ class QuickStartTile : TileService() {
     override fun onStartListening() {
         val tile = qsTile ?: return
         tile.state = if (ProjectionService.projection.value.phase == Phase.STOPPED) Tile.STATE_INACTIVE else Tile.STATE_ACTIVE
-        tile.label = getString(R.string.app_name)
+        tile.label = getString(R.string.app_label)
         tile.icon = Icon.createWithResource(this, R.drawable.ic_stat_reau)
         tile.updateTile()
     }

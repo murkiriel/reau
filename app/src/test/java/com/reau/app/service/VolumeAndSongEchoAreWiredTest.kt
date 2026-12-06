@@ -34,7 +34,7 @@ class VolumeAndSongEchoAreWiredTest {
         val step = live.between("private fun volumeStep(", "/** What the maneuver ring last did")
         assertTrue(step, "setup.volume?.step(step, setup.calls.state())" in step)
         assertTrue(step, "RideDiagnostics.log(\"projection\", change.logLine(step))" in step)
-        assertTrue(step, "volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { com.reau.app.dash.ActionEchoText.volume(words, change) }" in step)
+        assertTrue(step, "volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { ActionEchoText.volume(ProtocolText.context(words), change) }" in step)
         assertTrue(step, "session.sendStatusNow()" in step)
     }
 
@@ -68,8 +68,12 @@ class VolumeAndSongEchoAreWiredTest {
         assertTrue(update, "songEcho.onSong(title)?.let(::echoSong)" in update)
         assertTrue(update, "songNow = title" in update)
         assertTrue(update, "if (cardChanged) sendCardsNow()" in update)
-        val status = session.between("fun sendStatusNow() {", "/** The route card sent now")
-        assertTrue(status, "_state.value != DashState.STREAMING" in status && "DashCommands.heartbeat(weather = weatherProvider(), status = phoneStatusProvider(), call = callNow())" in status)
+        // The end anchors are the NEXT function's own start, so the slice is the function and nothing more: a far end (the route card's, 180 lines on, before 30/11/2026's
+        // changes) let another function's STREAMING check stand for this one's, and the mutation that removed it passed.
+        val now = session.between("fun sendStatusNow() {", "private fun sendStatus(")
+        assertTrue(now, "if (_state.value != DashState.STREAMING) return" in now && "runCatching { sendStatus(sock, phoneStatusProvider()) }" in now)
+        val status = session.between("private fun sendStatus(sock: DashSocket, status: DashCommands.PhoneStatus?)", "internal fun exitNavigationConfirmed(")
+        assertTrue(status, "DashCommands.heartbeat(weather = weatherProvider(), status = status, call = callNow())" in status)
         val song = session.between("fun songChangeAsked() {", "/** [name] (cut and in the dash's letters already)")
         assertTrue(song, "if (callerName == null) songEcho.asked(songNow)" in song)
         assertTrue("the wait ends with the session", session.between("fun disconnect", "socket?.let { sock ->").contains("songEcho.cancel()"))

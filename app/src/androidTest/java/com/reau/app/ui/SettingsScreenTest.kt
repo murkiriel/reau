@@ -94,8 +94,10 @@ class SettingsScreenTest {
         compose.onNodeWithTag("density_value").assertDoesNotExist()
         compose.onNodeWithTag("margin_w_value").assertDoesNotExist()
         compose.onNodeWithTag("margin_h_value").assertDoesNotExist()
-        tap("profile_details") // the stream's numbers are behind "Detalhes" (12/11/2026)
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed()
+        // The stream's mode and keyframe are in sight, with no "Detalhes" row to open (02/12/2026), and the video line is not shown.
+        compose.onNodeWithTag("bitrate_mode_locked").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("profile_details").assertDoesNotExist()
+        compose.onNodeWithTag("video_fixed").assertDoesNotExist()
     }
 
     // ── the fit ────────────────────────────────────────────────────────────────────────────────────────────
@@ -104,8 +106,8 @@ class SettingsScreenTest {
 
     @Test
     fun theFixedPaceIsShownAndCannotBeChanged() {
-        tap("profile_details") // behind "Detalhes" (12/11/2026)
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("keyframe_locked").performScrollTo().assertIsDisplayed() // in sight, with no "Detalhes" row to open (02/12/2026)
+        compose.onNodeWithTag("video_fixed").assertDoesNotExist()
         compose.onNodeWithTag("fps_plus").assertDoesNotExist()
         compose.onNodeWithTag("fps_minus").assertDoesNotExist()
     }
@@ -140,7 +142,7 @@ class SettingsScreenTest {
     @Test
     fun itSaysTheSettingsCountFromTheNextStartAndGoesBack() {
         compose.onNodeWithTag("applies_next_time").performScrollTo().assertIsDisplayed()
-        compose.infoSays("applies_next_time", "Densidade também vale")
+        compose.infoSays("applies_next_time", "O DPI também vale")
         compose.onNodeWithTag("back").performClick() // the fixed top bar
         assertEquals(1, back)
     }

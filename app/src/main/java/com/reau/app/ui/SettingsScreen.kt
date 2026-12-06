@@ -80,6 +80,10 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     NowStrip()
+                    // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
+                    ExperimentalGroup(settings, change)
+                    // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
+                    ScreenKeepGroup(settings, change)
                     LanguageGroup(actions.onLanguage)
                     MapGroup(settings, change)
                     OnDashGroup(settings, change)
@@ -98,13 +102,13 @@ fun SettingsScreen(
     }
 }
 
-/** The language of the app: the phone's own, Portuguese, English or Spanish; the screens are redrawn at once. */
+/** The language of the app: the phone's own, Portuguese, English, Spanish or Hindi; the screens are redrawn at once. */
 @Composable
 private fun LanguageGroup(onLanguage: (AppLanguage) -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val names = mapOf(
         AppLanguage.AUTO to R.string.language_auto, AppLanguage.PT to R.string.language_pt, AppLanguage.EN to R.string.language_en,
-        AppLanguage.ES to R.string.language_es,
+        AppLanguage.ES to R.string.language_es, AppLanguage.HI to R.string.language_hi,
     )
     // Held here, not read from the system at each draw: choosing the language the phone already speaks (Portuguese on a
     // Portuguese phone, or back to Automatic from it) changes no configuration, so the system recreates nothing and
@@ -190,7 +194,7 @@ private fun MapGroup(s: REauSettings, change: (REauSettings) -> Unit) {
  */
 @Composable
 private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOf(
+    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOf<@Composable () -> Unit>(
         // The phone's real battery, GPS and signal.
         {
             SettingSwitch(
@@ -280,8 +284,7 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
 
 /**
  * The video's pace first (REau or Original, [VideoPaceChoice]: the one choice), then the two profiles, each by its name and one short line, the navigation
- * profiles that choose between them, and, behind "Detalhes" (closed at first), one line with the pace of A and of B, the bitrate and the picture, then
- * the mode and the keyframe. Everything but the pace is shown and locked.
+ * profiles that choose between them, then the rate control mode and the keyframe's interval, always in sight. Everything but the pace is shown and locked.
  */
 @Composable
 private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -290,7 +293,8 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
         { ProfileNameRow(R.string.profile_a_title, R.string.profile_a_sub, "profile_a") },
         { ProfileNameRow(R.string.profile_b_title, R.string.profile_b_sub, "profile_b") },
         { NavProfileRows() },
-        { ProfileDetailsRow(s) },
+        { BitrateModeRow() },
+        { KeyframeRow(s) },
     ), tag = "group_video_profiles")
 }
 

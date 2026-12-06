@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import mutacoes  # noqa: E402
@@ -42,6 +43,68 @@ class WarningsFlagTest(unittest.TestCase):
         root = here.parents[1]
         self.assertIn("reauAllowWarnings", (root / "app" / "build.gradle.kts").read_text(encoding="utf-8"))
         self.assertIn("-PreauAllowWarnings", (here / "run_unit.py").read_text(encoding="utf-8"))
+
+
+class OfflineTest(unittest.TestCase):
+    """03/12/2026: on GitHub each mutation took 2 min 35 s waiting on the network at every Gradle start. With REAU_GRADLE_OFFLINE=1 the Gradle of the mutations runs
+    --offline, but the baseline (the first Gradle, which downloads everything) does not; without the variable nothing changes."""
+
+    class Done:
+        returncode, stdout, stderr = 0, "", ""
+
+    def gradle_command(self, value):
+        """The command run_unit.main builds, with the variable [value] (None: not defined)."""
+        seen = []
+        with mock.patch.dict(run_unit.os.environ, {} if value is None else {"REAU_GRADLE_OFFLINE": value}, clear=False):
+            if value is None:
+                run_unit.os.environ.pop("REAU_GRADLE_OFFLINE", None)
+            with mock.patch.object(run_unit.subprocess, "run", lambda command, **kw: seen.append(command) or self.Done()):
+                with contextlib.redirect_stdout(io.StringIO()):
+                    run_unit.main(["SunPlaceTest"])
+        return seen[0]
+
+    def test_offline_enters_only_with_the_variable_set_to_1(self):
+        self.assertIn("--offline", self.gradle_command("1"))
+        self.assertNotIn("--offline", self.gradle_command(None))
+        self.assertNotIn("--offline", self.gradle_command("0"))
+        self.assertNotIn("--offline", self.gradle_command(""))
+
+    def test_the_baseline_goes_online_and_the_mutations_offline(self):
+        """mutacoes.main: the variable is taken out of the environment of the baseline and put back, as "1", for the mutations."""
+        seen = {}
+
+        def preflight(wanted):
+            seen["baseline"] = mutate.ENV.get("REAU_GRADLE_OFFLINE")
+            return True
+
+        def run(mutations, command):
+            seen["mutation"] = mutate.ENV.get("REAU_GRADLE_OFFLINE")
+            return 1
+
+        def go(variable):
+            seen.clear()
+            keep = dict(mutate.ENV)
+            mutate.ENV.pop("REAU_GRADLE_OFFLINE", None)
+            if variable is not None:
+                mutate.ENV["REAU_GRADLE_OFFLINE"] = variable
+            try:
+                with mock.patch.object(mutacoes, "MUTATIONS", [("a", "x.kt", "1", "2", ["ATest"])]), \
+                        mock.patch.object(mutacoes, "preflight", preflight), mock.patch.object(mutate, "run", run), \
+                        mock.patch.object(mutate, "recover", lambda: 0), contextlib.redirect_stdout(io.StringIO()) as said:
+                    code = mutacoes.main([])
+            finally:
+                mutate.ENV.clear()
+                mutate.ENV.update(keep)
+            return code, dict(seen), said.getvalue()
+
+        code, got, said = go("1")
+        self.assertEqual(0, code)
+        self.assertEqual({"baseline": None, "mutation": "1"}, got)
+        self.assertIn("Tempo médio por mutação", said)
+        self.assertIn("Gradle offline", said)
+        code, got, said = go(None)
+        self.assertEqual({"baseline": None, "mutation": None}, got)
+        self.assertNotIn("Gradle offline", said)
 
 
 class CommandForTest(unittest.TestCase):
@@ -146,6 +209,8 @@ class FatiaTest(unittest.TestCase):
     def test_the_command_line(self):
         self.assertEqual(((2, 6), True, ["Once"]), mutacoes.parse(["--fatia", "2/6", "--lista", "Once"]))
         self.assertEqual((None, False, []), mutacoes.parse([]))
+        with self.assertRaises(SystemExit):
+            mutacoes.parse(["--list", "dono/"])  # 26/11/2026: a typo of --lista ran mutations as if it were a filter
         with self.assertRaises(SystemExit):
             mutacoes.parse(["--fatia", "7/6"])
 

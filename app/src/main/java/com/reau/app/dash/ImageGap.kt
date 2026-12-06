@@ -26,7 +26,7 @@ internal class ImageGapClock {
     /** The image stopped: the Wi-Fi was lost or the session failed at [nowMs], the dash last heard [heardAgoMs] before (null: not known). The first of a gap counts. */
     @Synchronized
     fun lost(nowMs: Long, heardAgoMs: Long?) {
-        if (!everStreamed || lostAtMs != 0L) return
+        if (!everStreamed || lostAtMs != 0L || stoppedOnPurpose) return
         lostAtMs = (nowMs - (heardAgoMs ?: 0L)).coerceAtLeast(1L)
     }
 
@@ -56,9 +56,36 @@ internal class ImageGapClock {
         return "image back: ${seconds(total)} without it since the last dash packet before the loss; with the dash on: $withDash"
     }
 
+    // The rider stopped the projection himself (his yes to the dash's "Exit navigation?"): there is no picture to lose until a new guidance opens it again.
+    private var paused = false
+
+    /**
+     * The projection was stopped by the rider's exit from the navigation ([on]) or opened again by a new guidance: while it is stopped the dash shows its own screen
+     * because the rider asked, so a link lost meanwhile opens no gap, and the stopped time is never "no image". A gap that was already open when he stopped it goes on
+     * to be counted until the stream is back, as before.
+     */
+    @Synchronized
+    fun pausedByRider(on: Boolean) {
+        paused = on
+    }
+
+    // The projection is stopped on purpose, by the rider's exit from the navigation or by the dash's analog screen: no loss of the link opens a gap.
+    private val stoppedOnPurpose: Boolean get() = paused || analog
+
+    // The dash shows its analog screen and REau does not make the video ([com.reau.app.service.AnalogHold]): the same as a stop the rider asked for.
+    private var analog = false
+
+    /** The dash's analog screen holds the video ([on]) or lets it go again: while it holds, a link lost opens no gap, and the stopped time is never "no image". */
+    @Synchronized
+    fun analogHold(on: Boolean) {
+        analog = on
+    }
+
     /** A new projection starts over. */
     @Synchronized
     fun forget() {
+        paused = false
+        analog = false
         closedMs = 0L
         everStreamed = false
         lostAtMs = 0L

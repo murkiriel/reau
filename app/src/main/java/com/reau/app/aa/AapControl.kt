@@ -51,8 +51,11 @@ internal class AapControlMedia(
                     aapTransport.wasUserExit = true
                     aapTransport.stop()
                 } else if (focusRequest.mode == Media.VideoFocusMode.VIDEO_FOCUS_PROJECTED) {
-                    AaLog.i("Video Focus PROJECTED received. Replying with VideoFocusEvent GAIN.")
-                    aapTransport.send(VideoFocusEvent(gain = true, unsolicited = false))
+                    if (aapTransport.mayGrantVideoFocus("Video Focus PROJECTED request")) {
+                        AaLog.i("Video Focus PROJECTED received. Replying with VideoFocusEvent GAIN.")
+                        aapTransport.send(VideoFocusEvent(gain = true, unsolicited = false))
+                        aapTransport.onFocusBack?.invoke("Android Auto asked for the projection")
+                    }
                 }
                 return 0
             }
@@ -115,8 +118,10 @@ internal class AapControlMedia(
         if (channel == Channel.ID_VID) {
             // Headless: no projection Activity to broadcast to — grant video focus directly so
             // the phone starts streaming H.264 into our (always-ready) encoder surface.
-            AaLog.i("Video channel set up → sending VideoFocus GAIN")
-            aapTransport.send(VideoFocusEvent(gain = true, unsolicited = true))
+            if (aapTransport.mayGrantVideoFocus("Video channel setup")) {
+                AaLog.i("Video channel set up → sending VideoFocus GAIN")
+                aapTransport.send(VideoFocusEvent(gain = true, unsolicited = true))
+            }
         }
         return 0
     }
@@ -308,6 +313,7 @@ internal class AapControlService(private val aapTransport: AapTransport, private
     }
 }
 
+@Suppress("LongParameterList") // the transport, its five controls and the announced channels; the second constructor makes them from the config
 internal class AapControlGateway(
     private val aapTransport: AapTransport,
     private val serviceControl: AapControl,
@@ -315,6 +321,8 @@ internal class AapControlGateway(
     private val touchControl: AapControl,
     private val sensorControl: AapControl,
     private val navigationControl: AapControl? = null,
+    /** The channels the service discovery response announced in this session ([ServiceDiscoveryResponse.announcedChannels]); a request to open any other is refused ([ChannelOpen]). */
+    private val announced: Set<Int> = emptySet(),
 ) : AapControl {
 
     constructor(
@@ -329,6 +337,7 @@ internal class AapControlGateway(
         AapControlTouch(aapTransport),
         AapControlSensor(aapTransport),
         onNavigation?.let { AapControlNavigation(it) },
+        ServiceDiscoveryResponse.announcedChannels(config),
     )
 
     override fun execute(message: AapMessage): Int {
@@ -349,12 +358,18 @@ internal class AapControlGateway(
 
     private fun channelOpenRequest(channel: Int): Int {
         AaLog.i("Channel Open Request on chan %d %s", channel, Channel.name(channel))
+        // Only a channel the service discovery response announced in this session opens: Android Auto may not take a sound sink REau left out of it.
+        val status = ChannelOpen.status(channel, announced)
         aapTransport.send(
             AapMessage(
                 channel, Control.ControlMsgType.MESSAGE_CHANNEL_OPEN_RESPONSE_VALUE,
-                Control.ChannelOpenResponse.newBuilder().setStatus(Common.MessageStatus.STATUS_SUCCESS).build()
+                Control.ChannelOpenResponse.newBuilder().setStatus(status).build()
             )
         )
+        if (status != Common.MessageStatus.STATUS_SUCCESS) {
+            AaLog.i("%s", ChannelOpen.refusedLine(channel))
+            return 0
+        }
         if (channel == Channel.ID_SEN) {
             aapTransport.send(DrivingStatusEvent(Sensors.SensorBatch.DrivingStatusData.Status.UNRESTRICTED))
         }

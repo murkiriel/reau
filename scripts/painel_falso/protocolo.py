@@ -50,6 +50,7 @@ KEY_VERDICT = (0x07, 0x01)
 BUTTON = (0x09, 0x00)
 NOTICE_IDR = (0x09, 0x06)
 NOTICE_P = (0x09, 0x04)
+SCREEN = (0x09, 0x07)  # the screen the dash shows: ON (55) analog, no video; OFF (AA) digital
 SECURE = 0x0F
 
 ON = 0x55

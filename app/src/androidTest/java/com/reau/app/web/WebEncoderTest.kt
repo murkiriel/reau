@@ -18,8 +18,10 @@ import java.util.concurrent.CopyOnWriteArrayList
  */
 @RunWith(AndroidJUnit4::class)
 class WebEncoderTest {
-    /** One buffer handed to `onOutput`: its size, whether it is a key frame and whether it is the parameter sets. */
-    private class Out(val size: Int, val isKey: Boolean, val isConfig: Boolean)
+    /** One buffer handed to `onOutput`: its size, whether it is a key frame, whether it is the parameter sets, and whether it holds an SPS or a PPS. */
+    private class Out(val size: Int, val isKey: Boolean, val isConfig: Boolean, val hasParameterSets: Boolean) {
+        override fun toString() = "Out(size=$size, key=$isKey, config=$isConfig, parameterSets=$hasParameterSets)"
+    }
 
     private val out = CopyOnWriteArrayList<Out>()
     private var encoder: WebEncoder? = null
@@ -32,7 +34,7 @@ class WebEncoderTest {
         encoder?.release()
     }
 
-    private fun newEncoder() = WebEncoder { bytes, isKey, isConfig -> out += Out(bytes.size, isKey, isConfig) }.also { encoder = it }
+    private fun newEncoder() = WebEncoder { bytes, isKey, isConfig -> out += Out(bytes.size, isKey, isConfig, AnnexB.hasParameterSets(bytes)) }.also { encoder = it }
 
     private fun started(): WebEncoder {
         val enc = newEncoder()
@@ -69,8 +71,12 @@ class WebEncoderTest {
     fun aViewerCanStartFromWhatItGives_theParameterSetsAndAKeyFrame() {
         started()
         paint(count = 12)
-        await("the parameter sets") { out.any { it.isConfig } }
-        await("a key frame") { out.any { it.isKey && !it.isConfig } }
+        await("a key frame ($out)") { out.any { it.isKey && !it.isConfig } }
+        // The parameter sets reach a viewer in one of two ways, both of which the stream takes (WebFrameCache): a buffer of their own (the
+        // codec's configuration), or inside the key frame (the key that prepends them to each key frame, which most hardware encoders obey
+        // and then give no buffer of their own). A viewer needs one of the two, not each.
+        val firstKey = out.first { it.isKey && !it.isConfig }
+        assertTrue("neither a buffer of parameter sets nor a key frame that carries them ($out)", out.any { it.isConfig } || firstKey.hasParameterSets)
         assertTrue("every buffer has bytes", out.all { it.size > 0 })
     }
 

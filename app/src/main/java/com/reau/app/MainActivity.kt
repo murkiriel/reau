@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import com.reau.app.phone.PhoneCalls
@@ -44,7 +45,9 @@ import com.reau.app.ui.MainScreen
 import com.reau.app.ui.MainUiState
 import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
+import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
+import com.reau.app.ui.withSystemClosed
 import com.reau.app.ui.SettingsActions
 import com.reau.app.ui.SettingsScreen
 import com.reau.app.util.DiagnosticsExport
@@ -57,6 +60,9 @@ import kotlin.concurrent.thread
 @Suppress("TooManyFunctions") // one small function per case; splitting them would only scatter the same thing
 class MainActivity : ComponentActivity() {
     private var androidAutoVersion by mutableStateOf<String?>(null)
+
+    // The server is off because an update of Android Auto turned it off (AaUpdatedServerOff): the card of the server says so.
+    private var aaUpdatedServerOff by mutableStateOf(false)
 
     // Whether REau is on screen (between onResume and onPause), for what opens Android Auto's settings by itself.
     private var onScreen by mutableStateOf(false)
@@ -135,6 +141,9 @@ class MainActivity : ComponentActivity() {
     private var vpnHoldsREau by mutableStateOf(false)
     private var locationOff by mutableStateOf(false)
 
+    /** The phone's Wi-Fi radio is off ([com.reau.app.service.WifiRadio.radioOn]: read at each return, then followed while the screen is started). */
+    private var wifiRadioOff by mutableStateOf(false)
+
     // Whether the alert channel would be heard (read at each return to the screen): muted or blocked in Android, the main screen says so.
     private var alertLevel by mutableStateOf(com.reau.app.service.AlertChannelState.Level.LOUD)
     private var alertRoute by mutableStateOf(com.reau.app.ui.AlertRoute.Route.NONE)
@@ -153,9 +162,6 @@ class MainActivity : ComponentActivity() {
         if (StartAsks.NOTIFICATIONS in answers) SettingsStore.open(this).notificationsAskedNow()
         readAlertLevel()
     }
-
-    // Whether the old "lite" app is installed (read at each return to the screen), for the main screen's card and note.
-    private var otherEditionInstalled by mutableStateOf(false)
 
     // The pairing read again by the screens once a search learned the dash's name.
     private var pairingVersion by mutableIntStateOf(0)
@@ -217,17 +223,51 @@ class MainActivity : ComponentActivity() {
 
     private var resumedAtMs = 0L
 
+    /** The phone is a Xiaomi or a realme (a family with steps of its own): the only phones the one notice before the first ride is for. */
+    private val keepAliveEligible: Boolean get() = com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())
+    // "Mostrar o REau sobre o bloqueio" (0.3.90 test build): this activity is shown over the lock screen (LockOverHost), with the lock mode's own screen on it.
+    private val lockOver = com.reau.app.ui.LockOverHost(this)
+
+    // "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window itself (ScreenLockMode).
+    private val keepOn = com.reau.app.ui.KeepScreenOn(this)
+    private val lockMode = com.reau.app.ui.ScreenLockMode(this, keepOn, lockOver)
+
+    // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
+    private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
+
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
         lifecycle.addObserver(dashSearch)
+        lifecycleScope.launch {
+            repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+                com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }
+            }
+        }
         if (savedInstanceState == null) quickStart(intent)
+        openSettingsFromNotice(intent)
+        // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
+        // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
+        // The one notice before the first ride on a Xiaomi or realme phone (KeepAliveNotice): due or not, as of now; read again at each return to the screen. It reads the SAME
+        // file (SystemClosedRide.lastNotedAt), so it goes in the same IO coroutine, after the load: on the main thread it would take the disk back (review of 26/11/2026, C4).
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.reau.app.data.SystemClosedRide.load(applicationContext) }
+            // The one notice of REau's lock mode, due or not as the app opens (once for a process): how it works on a phone of the makers' list, or the suggestion to turn it on.
+            runCatching {
+                val lockModeOn = SettingsStore.open(applicationContext).load().lockMode
+                com.reau.app.data.LockModeNotice.opened(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockModeOn)
+            }
+            runCatching { com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible) }
+        }
         setContent {
             val projection by ProjectionService.projection.collectAsStateWithLifecycle()
             val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
             // The network server is up when it has published its address and PIN (the icon of the main screen blinks for it).
             val networkOn = com.reau.app.web.WebAccess.state.collectAsStateWithLifecycle().value != null
+            // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
+            val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
+            val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
             var inSettings by rememberSaveable { mutableStateOf(false) }
             var inAndroidAuto by rememberSaveable { mutableStateOf(false) }
             var inJoystick by rememberSaveable { mutableStateOf(false) }
@@ -239,6 +279,12 @@ class MainActivity : ComponentActivity() {
             val pairingStore = remember { DashPairing.open(this) }
             var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
             var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
+            // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
+            // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
+            androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
+                val watch = pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }
+                onDispose { watch.close() }
+            }
             com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
             // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
             var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
@@ -252,7 +298,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
+
             val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+            // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
+            // so the screen shows the switch on and a later save does not write it off again.
+            FollowLockAutoOn {
+                settings = store.load()
+                idleWatch.setSwitch(settings.lockMode)
+            }
             val reload = { settings = store.load(); pairing = pairingStore.toUi() }
             // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
             androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settings = store.load() }
@@ -261,7 +315,15 @@ class MainActivity : ComponentActivity() {
             // Nothing of the app is reachable until the rider has accepted the current terms of use.
             val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
             var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
-            androidx.compose.runtime.CompositionLocalProvider(com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings)) {
+            // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
+            androidx.compose.runtime.CompositionLocalProvider(
+                com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
+                com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
+            ) {
+            // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
+            FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
+            // The one notice of REau's lock mode, over whatever screen is open (never before the terms are accepted).
+            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
@@ -284,6 +346,7 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.ui.WifiScreen(
                     settings, pairing, actions, scanAllowed,
                     projectionRunning = projection.phase != com.reau.app.service.Phase.STOPPED,
+                    wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
                 ) { page = SettingsPage.NONE }
             } else if (page == SettingsPage.WEATHER) {
                 BackHandler { page = SettingsPage.NONE }
@@ -311,7 +374,8 @@ class MainActivity : ComponentActivity() {
             } else {
                 kept.SaveableStateProvider(MAIN_SCREEN) {
                     MainScreen(
-                        mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn),
+                        mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)
+                            .withKeepAliveDue(keepAliveDue),
                         onToggle = { toggle(projection) },
                         onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
                         onOpenSettings = { reload(); inSettings = true },
@@ -321,7 +385,7 @@ class MainActivity : ComponentActivity() {
                             onOpenWeather = { page = SettingsPage.WEATHER },
                             onOpenServer = { page = SettingsPage.SERVER },
                             onOpenTips = { page = SettingsPage.TIPS },
-                        ),
+                        ).withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },
                     )
                 }
             }
@@ -364,6 +428,24 @@ class MainActivity : ComponentActivity() {
         onDeleteLogs = { withRecordings, done -> deleteLogs(this, withRecordings, done) },
     )
 
+    /**
+     * What the cards about the system closing REau and the one-time notice do with the rider's taps (26/11/2026; in a function of its own so onCreate stays simple):
+     * "Ver os passos" goes to the page with [open], and dismisses the card of the closing when there is one ([systemClosedAt]); "Entendi" on either card answers the
+     * one-time notice, so it does not come on top of a closing just told.
+     */
+    private fun MainExtras.withKeepAliveTaps(systemClosedAt: Long?, open: () -> Unit): MainExtras = copy(
+        onOpenKeepAlive = {
+            // The card of the system closing REau goes away with it; the one-time notice has no such card to dismiss (the page answers it).
+            if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
+            open()
+        },
+        onDismissSystemClosed = {
+            com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
+            com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
+        },
+        onDismissKeepAliveAdvice = { com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood") },
+    )
+
     /** What the main screen shows: the projection, its start, the card's picture, the server, battery, dash and permissions. */
     private fun mainState(projection: com.reau.app.service.Projection, settings: REauSettings, startedAt: Long?, dashName: String) =
         MainUiState(
@@ -372,11 +454,34 @@ class MainActivity : ComponentActivity() {
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
             locationOff = locationOff,
+            wifiRadioOff = wifiRadioOff,
             alertLevel = alertLevel,
             alertRoute = alertRoute,
-            otherEditionInstalled = otherEditionInstalled,
             weatherOn = settings.dashWeather,
+            aaUpdatedServerOff = aaUpdatedServerOff,
+            lockModeOn = settings.lockMode,
         )
+
+    /**
+     * Whether the server being off may be the work of an update of Android Auto; the ride log says it once for each time it becomes so.
+     * The package query (a binder call) and the first read of the kept preference (the disk) run off the main thread (review of 26/11/2026, A5).
+     */
+    private suspend fun readAaUpdated(link: com.reau.app.aa.AaLinkState): Boolean {
+        val updated = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.reau.app.aa.AaUpdatedServerOff.now(this@MainActivity, link)
+        }
+        if (updated && !aaUpdatedServerOff) RideDiagnostics.log("aa-server", com.reau.app.aa.AaUpdatedServerOff.LOG_LINE)
+        return updated
+    }
+
+    /**
+     * The phone's Wi-Fi radio, as Android says it now ([android.net.wifi.WifiManager.getWifiState], enabled or still enabling counts as on; no permission beyond the one held): switching it off in the quick
+     * settings does not pause this screen, so the flow of [com.reau.app.service.WifiRadio] (fed by the broadcast that [com.reau.app.service.SystemEvents] hears) carries the changes after this read.
+     */
+    private fun readWifiRadio() {
+        runCatching { applicationContext.getSystemService(android.net.wifi.WifiManager::class.java).wifiState }
+            .onSuccess { com.reau.app.service.WifiRadio.read(com.reau.app.service.WifiRadio.readOn(it)) }
+    }
 
     /** Reads whether the alert channel would be heard; the ride log says it when it changes (and the main screen's card follows [alertLevel]). */
     private fun readAlertLevel() {
@@ -410,7 +515,71 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
+        onLockScreen = { lockMode.enter() },
+        onRecoverPicture = { recoverPicture() },
     )
+
+    /** The debug build's "Recover the dash's picture": the service runs the sequence (a release has no button, and the service ignores the command too). */
+    private fun recoverPicture() {
+        if (!com.reau.app.BuildConfig.DEBUG) return
+        val recover = Intent(this, com.reau.app.service.ProjectionService::class.java).setAction(com.reau.app.service.ProjectionService.ACTION_RECOVER)
+        runCatching { startService(recover) }
+            .onFailure { com.reau.app.data.RideDiagnostics.log("recover", "the press did not reach the service: ${it.message}") }
+    }
+
+    /** Runs [reload] each time the lock mode was turned on behind the screen ([com.reau.app.data.LockModeNotice.settingsTouched]): the settings are read again. */
+    @androidx.compose.runtime.Composable
+    private fun FollowLockAutoOn(reload: () -> Unit) {
+        val touched by com.reau.app.data.LockModeNotice.settingsTouched.collectAsStateWithLifecycle()
+        androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }
+    }
+
+    /**
+     * Asks the lock mode's notice for "how it works" ([com.reau.app.data.LockModeNotice.panelReady]) when the "Bloquear a tela" button is shown ([lockButtonShown]: the
+     * switch on, the projection running, the dash ready), REau is in front and the terms are accepted. A dash that connected with REau in the background is seen when
+     * REau comes back to the front: [onScreen] is a key of the effect. Off the main thread: the first read of the kept preference is the disk.
+     */
+    @androidx.compose.runtime.Composable
+    private fun FollowLockHow(lockButtonShown: Boolean, termsAccepted: Boolean, lockMode: Boolean) {
+        androidx.compose.runtime.LaunchedEffect(lockButtonShown, onScreen, termsAccepted) {
+            if (lockButtonShown && onScreen && termsAccepted) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching { com.reau.app.data.LockModeNotice.panelReady(applicationContext, com.reau.app.ui.KeepAliveGuide.lockListed(), lockMode) }
+                }
+            }
+        }
+    }
+
+    /** The one notice of REau's lock mode as a dialog, when one is due and the terms are accepted ([shown]); [turnOn] and [openSteps] are what its buttons ask for. */
+    @androidx.compose.runtime.Composable
+    private fun LockNoticeHost(shown: Boolean, turnOn: () -> Unit, openSteps: () -> Unit) {
+        // No early return here either (see ScreenLockScreen): the dialog is one branch of an `if`, composed or not.
+        val pending by com.reau.app.data.LockModeNotice.pending.collectAsStateWithLifecycle()
+        val kind = pending
+        // A notice on the screen holds the idle count (30/11/2026): were it to run out under the dialog, REau's lock would take the screen and the dialog would stay over the black.
+        val open = shown && kind != null
+        androidx.compose.runtime.DisposableEffect(open) {
+            idleWatch.noticeUp(open)
+            onDispose { idleWatch.noticeUp(false) }
+        }
+        if (shown && kind != null) {
+            val listed = remember { com.reau.app.ui.KeepAliveGuide.lockListed() }
+            com.reau.app.ui.LockModeNoticeDialog(kind, listed) { action -> lockNoticeAnswered(kind, action, turnOn, openSteps) }
+        }
+    }
+
+    /**
+     * The rider answered the lock mode's notice [kind] with [action]: kept first ([com.reau.app.data.LockModeNotice.answered]), so that the switch going on by "Turn on
+     * now" ([turnOn]) does not show the same words again, and the maker's steps opened when asked ([openSteps]).
+     */
+    private fun lockNoticeAnswered(
+        kind: com.reau.app.data.LockModeNotice.Kind, action: com.reau.app.ui.LockModeNoticeLook.Action, turnOn: () -> Unit, openSteps: () -> Unit,
+    ) {
+        val on = action == com.reau.app.ui.LockModeNoticeLook.Action.TURN_ON
+        com.reau.app.data.LockModeNotice.answered(this, kind, turnOn = on)
+        if (on) turnOn()
+        if (action == com.reau.app.ui.LockModeNoticeLook.Action.STEPS) openSteps()
+    }
 
     /** What follows a change in the settings: the log, the Wi-Fi suggestion, a running refit. */
     @Suppress("CyclomaticComplexMethod") // one branch per field or case of the format it reads or writes
@@ -429,7 +598,12 @@ class MainActivity : ComponentActivity() {
         if (after.logKeepDays != before.logKeepDays) thread(name = "log-age") { RideDiagnostics.applyKeepDays(after.logKeepDays) }
         // A running projection takes a new fit at once, to adjust it looking at the dash; so does every video
         // setting (LiveTuning).
-        val refit = LiveTuning.steps(before, after).isNotEmpty()
+        val refit = LiveTuning.steps(before, after).isNotEmpty() ||
+            // "Modo de bloqueio do REau": a running projection takes the switch at once.
+            after.lockMode != before.lockMode
+        idleWatch.setSwitch(after.lockMode)
+        // The lock mode's notice follows the switch: how it works the first time it is turned on, and a turning off after the automatic turning on is kept.
+        runCatching { com.reau.app.data.LockModeNotice.switched(this, before.lockMode, after.lockMode, com.reau.app.ui.KeepAliveGuide.lockListed()) }
         if (after.useLocation != before.useLocation) {
             // The place is learned here, on the screen (the service cannot read it); the refit goes after, so the dash's day or night uses it.
             learnSunPlace(this, then = { if (refit) ProjectionService.refit(this) })
@@ -461,6 +635,19 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         quickStart(intent)
+        openSettingsFromNotice(intent)
+    }
+
+    /**
+     * The tap on the notice of the guided repair ([ProjectionNotification.showAaRepair], or the ongoing one with that headline) opens the app with an extra that asks for
+     * Android Auto's settings: opened here, by the same way as the button of the card, so the rider's way back is noted and the receiver dials at once when he is back.
+     * Handled once: the extra is taken off, so a recreation of the activity does not open the settings again.
+     */
+    private fun openSettingsFromNotice(intent: Intent?) {
+        if (intent?.getBooleanExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS, false) != true) return
+        intent.removeExtra(com.reau.app.service.ProjectionNotification.EXTRA_OPEN_AA_SETTINGS)
+        RideDiagnostics.log("ui", "the rider tapped the notice of the guided repair: Android Auto's settings are opened")
+        openAndroidAutoSettings()
     }
 
     private fun quickStart(intent: Intent?) {
@@ -496,9 +683,39 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    // After onCreate's setContent: the layer of the lock screen is added on top of the screens (ScreenLockMode).
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        lockOver.attach(lockMode)
+        lockMode.attach()
+        idleWatch.attach()
+    }
+
     override fun onPause() {
         onScreen = false
+        lockOver.paused()
+        idleWatch.resumed(false)
+        lockMode.paused()
         super.onPause()
+    }
+
+    // The window losing or getting the focus while the lock mode is on (the notification shade, a system dialog, a call) goes to the log.
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        lockMode.focusChanged(hasFocus)
+        lockOver.focusChanged(hasFocus)
+    }
+
+    // Any touch of the rider on the window restarts the idle count.
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        idleWatch.touched()
+    }
+
+    // The app leaving the front (Home, another app, the screen going off) ends the lock mode.
+    override fun onStop() {
+        lockMode.stopped()
+        super.onStop()
     }
 
     override fun onResume() = com.reau.app.util.StartupTiming.timed("MainActivity.onResume") {
@@ -508,6 +725,9 @@ class MainActivity : ComponentActivity() {
 
     private fun resume() {
         onScreen = true
+        lockOver.resumed()
+        idleWatch.resumed(true)
+        lockMode.resumed()
         resumedAtMs = com.reau.app.util.MonotonicClock.nowMs()
         if (leftForAaSettingsAtMs != 0L) {
             val away = (android.os.SystemClock.elapsedRealtime() - leftForAaSettingsAtMs) / 1_000
@@ -522,10 +742,24 @@ class MainActivity : ComponentActivity() {
         vpnHoldsREau = com.reau.app.dash.NetworkBlock.vpnHolds(this)
         locationOff = com.reau.app.ui.LocationSwitch.read(this)
         readAlertLevel()
-        otherEditionInstalled = OtherEdition.installed(this)
         permissionRows = PermissionRows.read(this)
+        readWifiRadio()
+        // The phone may have joined the dash for the first time while REau was behind another app: the notice before the first ride is due from then (KeepAliveNotice).
+        // Off the main thread like the one at the opening: on a Xiaomi or realme phone `refresh` reads the keystore-backed pairing and the kept file, the disk (review of 26/11/2026, D1).
+        val context = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.reau.app.data.KeepAliveNotice.refresh(context, keepAliveEligible) } }
         learnDashName()
         learnSunPlace(this, thenWeather = true)
+        forgetRemovalFromRecents()
+    }
+
+    /**
+     * The rider is back in the app: that the rider took it off the recent apps earlier in this ride no longer says the rider wants it closed, so the resume after
+     * a kill is allowed again (25/11/2026: the mark kept "removed" for the rest of the ride and the resume stayed off with no word). Off the main thread.
+     */
+    private fun forgetRemovalFromRecents() {
+        val context = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { com.reau.app.service.ProjectionResumeBook.open(context).reopened() } }
     }
 
 
@@ -628,7 +862,7 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
  * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
-private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, TIPS }
+private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, TIPS, KEEP_ALIVE }
 
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
@@ -657,12 +891,13 @@ private fun SettingsPageFromSettings(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
         SettingsPage.TIPS -> com.reau.app.ui.TipsScreen(onBack)
+        SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)
         SettingsPage.CREDITS -> com.reau.app.ui.CreditsScreen(back) { copyAddress(activity, it) }
         SettingsPage.TERMS -> com.reau.app.ui.TermsScreen(gate = false, onAccept = {}, onDecline = {}, onBack = back)
         SettingsPage.LOGS -> com.reau.app.ui.LogViewerScreen(RideDiagnostics.logDir(), onBack) {
             DiagnosticsExport.shareFrom(activity, withRecordings = false)
         }
-        else -> PermissionsPage(activity, rows, locationAllowed, functions, onBack)
+        else -> PermissionsPage(activity, rows, locationAllowed, functions, goTo, onBack)
     }
 }
 
@@ -672,6 +907,7 @@ private fun PermissionsPage(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
     com.reau.app.ui.PermissionsScreen(
@@ -686,6 +922,7 @@ private fun PermissionsPage(
                 }
             },
             onAskAll = activity.askRuntime,
+            onOpenKeepAlive = { goTo(SettingsPage.KEEP_ALIVE) },
         ),
         locationAllowed = locationAllowed,
         functions = functions,

@@ -19,6 +19,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,6 +30,9 @@ import java.util.concurrent.atomic.AtomicReference
 /** The rider's Desligar: what "quick" means for a receiver whose bye was answered at once. */
 private const val QUICK_STOP_MS = 500L
 private const val LONG_AFTER_DROP_MS = 3_000L
+
+/** The ceiling of the wait for a negotiation in the test that waits for it. */
+private const val NEGOTIATION_CEILING_MS = 1_500L
 private const val SWALLOW_MS = 300L
 private const val READER_JOIN_MS = 2_000L
 
@@ -76,13 +80,22 @@ class AaReceiverTest {
         AaLog.sink = null
     }
 
-    private val quick = AaReceiver.Timing(redialMs = 200, afterDropMs = 100)
+    // No wait for a negotiation: a new configuration ends the session at once, as these tests expect ([SessionNegotiation]).
+    private val quick = AaReceiver.Timing(redialMs = 200, afterDropMs = 100, negotiationCeilingMs = 0)
 
     /** Slow to dial again after a drop: the test has time to change what is listening. */
     private val patient = AaReceiver.Timing(redialMs = 200, afterDropMs = 1_500)
 
     private fun receiverOn(port: Int, timing: AaReceiver.Timing = quick, config: AaConfig = this.config) =
         AaReceiver(context, config, reader.surface, { states += it }, AaReceiver.Options(port, timing, wake = {})).also { receiver = it }
+
+    /** Whether the port can be bound on this machine now (a probe that is closed at once). */
+    private fun portIsFree(port: Int): Boolean = try {
+        ServerSocket().use { it.reuseAddress = true; it.bind(java.net.InetSocketAddress(java.net.InetAddress.getByAddress(byteArrayOf(127, 0, 0, 1)), port)) }
+        true
+    } catch (_: java.net.BindException) {
+        false
+    }
 
     private fun peerOn(port: Int, script: FakeAndroidAutoPeer.Script = FakeAndroidAutoPeer.Script()) =
         FakeAndroidAutoPeer(script, listenOn = port).also { peers += it }
@@ -157,8 +170,8 @@ class AaReceiverTest {
     }
 
     @Test
-    fun threeHandshakesWithNoAnswerFromTheFirstDialOfAReceiverWithNoStopAreAPreviousSessionTheOtherEditionEnded() {
-        // Escrito, não rodado: 18/10, a edição completa ligada logo depois do Desligar da Lite. Sem parada própria para contar,
+    fun threeHandshakesWithNoAnswerFromTheFirstDialOfAReceiverWithNoStopAreAPreviousSessionAnotherRunEnded() {
+        // Escrito, não rodado: 18/10, o REau ligado logo depois do Desligar de outra edição. Sem parada própria para contar,
         // o receptor conta a dúvida a partir do início das discagens (AaRestartGap.maybeClosingSinceMs).
         MuteServer().use { mute ->
             receiverOn(mute.port).start()
@@ -286,6 +299,13 @@ class AaReceiverTest {
 
     @Test
     fun withAndroidAutoListeningOn5277TheSessionBecomesActiveAndAnswers() {
+        // On a phone with the real Android Auto, its head unit server already holds 5277: there the fake cannot stand in its place (and
+        // must not: the receiver would dial the real one). Skipped only when Android Auto is installed AND the port is held; with it not installed, a held port is a leak of
+        // another test of this class (or of the app) and a failure.
+        val androidAutoInstalled = AndroidAuto.installedVersion(context) != null
+        val portFree = portIsFree(5277)
+        assumeTrue("port 5277 is held by the real Android Auto's head unit server: skipped", portFree || !androidAutoInstalled)
+        assertTrue("port 5277 is held and Android Auto is not installed: a leak of another test", portFree)
         val peer = peerOn(5277)
         // No port given: the receiver's own default.
         val r = AaReceiver(context, config, reader.surface, { states += it }, AaReceiver.Options(wake = {})).also { receiver = it }
@@ -489,6 +509,27 @@ class AaReceiverTest {
         val video = Control.ServiceDiscoveryResponse.parseFrom(answer.body).servicesList.single { it.id == Channel.ID_VID }
         assertEquals("the new session is told the new density", 240, video.mediaSinkService.videoConfigsList.single().density)
         assertEquals("never idle: the receiver kept going", false, AaLinkState.IDLE in states)
+    }
+
+    @Test
+    fun aNewConfigurationWhileTheSessionNegotiatesWaitsForTheCeilingBeforeTheBye() {
+        // 29/11/2026: a bye in the middle of the negotiation left Android Auto mute for minutes. The peer never sends a picture, so the wait runs to the ceiling.
+        val port = freePort()
+        val first = peerOn(port)
+        val r = receiverOn(port, AaReceiver.Timing(redialMs = 200, afterDropMs = 100, negotiationCeilingMs = NEGOTIATION_CEILING_MS))
+        r.start()
+        awaitState(AaLinkState.ACTIVE)
+
+        val asked = android.os.SystemClock.elapsedRealtime()
+        r.reconfigure(config.copy(density = 240))
+        r.reconfigure(config.copy(density = 260))
+        var byeAt = -1L
+        while (byeAt < 0 && android.os.SystemClock.elapsedRealtime() - asked < NEGOTIATION_CEILING_MS * 3) {
+            val received = first.receive(100) ?: continue
+            if (received.type == Control.ControlMsgType.MESSAGE_BYEBYE_REQUEST_VALUE) byeAt = android.os.SystemClock.elapsedRealtime()
+        }
+        assertTrue("the bye came (states: $states, log: $log)", byeAt >= 0)
+        assertTrue("not at once: ${byeAt - asked} ms", byeAt - asked >= NEGOTIATION_CEILING_MS / 2)
     }
 
     @Test
@@ -755,13 +796,6 @@ class AaReceiverTest {
         }
     }
 
-    @Test
-    fun withTheSwitchOffNothingIsWoken() {
-        RecordingMuteServer(events).use { server ->
-            AaRestartGap.lastEndedAtMs = android.os.SystemClock.elapsedRealtime() - 60_000
-            wakingReceiverOn(server.port, config = config).start()
-            await("two connections", timeoutMs = 30_000) { events.count { it == "accepted" } >= 2 }
-            assertFalse("no wake: $events", events.contains("wake"))
-        }
-    }
+    // "withTheSwitchOffNothingIsWoken" went on 28/11/2026: the switch of the wake went on 20/11/2026 (the wake is always on, ExperimentsGoneTest),
+    // and the test still passed the default configuration, so it asked for a wake that is no longer off. AaWakeTest checks there is no switch.
 }

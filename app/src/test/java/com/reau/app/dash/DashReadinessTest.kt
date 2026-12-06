@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -70,6 +71,66 @@ class DashReadinessTest {
         assertFalse("the key is there", DashReadiness.resendDue(10_000, keySeen = true, resends = 0))
         assertTrue(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_WAIT_RESENDS - 1))
         assertFalse(DashReadiness.resendDue(2_000, keySeen = false, resends = DashReadiness.MAX_WAIT_RESENDS))
+    }
+
+    @Test
+    fun `0_4_1, the pace is the one of 0_3_x again, 2 s and fourteen greetings while the dash is not ready, not the 1 s of 0_4_0`() {
+        assertEquals(2_000L, DashReadiness.WAIT_RESEND_MS)
+        assertEquals(14, DashReadiness.MAX_WAIT_RESENDS)
+        // The longest wait there is: a dash first seen at 0 s is ready at 26 s; its greetings while it waits go at 2 s ... 24 s, twelve of them, half of what 0.4.0 sent.
+        val waiting = greetings(0).filter { it < DashReadiness.READY_COUNT * 1_000L }
+        assertEquals((1..12).map { it * 2_000L }, waiting)
+        assertTrue(waiting.size <= DashReadiness.MAX_WAIT_RESENDS)
+    }
+
+    @Test
+    fun `a dash 5 s old is greeted every 2 s until it is ready at 21 s, once more at that moment, then every 3 s`() {
+        val went = greetings(5)
+        assertEquals((1..10).map { it * 2_000L }, went.filter { it < 21_000 })
+        assertTrue("the greeting of the moment it is ready, 1 s after the last one: $went", 21_000L in went)
+        assertEquals(listOf(24_000L, 27_000L, 30_000L), went.filter { it > 21_000 })
+    }
+
+    @Test
+    fun `a dash on for 256 s or more reads as a young one and gets the 2 s pace and the longer wait, known and accepted as in 0_3_x`() {
+        val wrapped = 270 % 256 // on for 270 s, its counter says 14
+        assertFalse(DashReadiness.ready(wrapped, 0, 0))
+        assertEquals("greeted as the young dash it looks like", greetings(14), greetings(wrapped))
+        assertEquals((1..5).map { it * 2_000L }, greetings(wrapped).filter { it < 12_000 })
+        assertEquals("and waited for longer: ready 12 s in, so 27 s", 27_000L, DashReadiness.deadlineMs(0, wrapped, 0))
+        assertTrue("the ride log says it may be a wrap", DashReadiness.ageLine(wrapped).contains("wraps at 256"))
+    }
+
+    @Test
+    fun `once the key was seen nothing is greeted again, at any age of the dash`() {
+        for (first in listOf(0, 5, 12, 25, 26, 40, null)) {
+            val greeting = DashReadiness.Greeting(patientEveryMs = 3_000, patientMax = 4)
+            for (t in 100L..40_000L step 100) {
+                assertFalse("age $first at $t ms", greeting.due(first, 0, t, sinceLastBurstMs = t, keySeen = true))
+            }
+        }
+    }
+
+    @Test
+    fun `the greetings stop at the first moment the key shows, in the middle of the wait`() {
+        val greeting = DashReadiness.Greeting(patientEveryMs = 3_000, patientMax = 4)
+        var last = 0L
+        val went = mutableListOf<Long>()
+        for (t in 100L..30_000L step 100) {
+            val keySeen = t >= 6_500 // the dash answers after the third resent greeting
+            if (greeting.due(5, 0, t, t - last, keySeen)) { went += t; last = t }
+        }
+        assertEquals(listOf(2_000L, 4_000L, 6_000L), went)
+    }
+
+    @Test
+    fun `the loop of the session sends no greeting once the auth is confirmed or the key was seen`() {
+        val session = File("src/main/java/com/reau/app/dash/DashSession.kt").readText()
+        val loop = session.substringAfter("val greeting = DashReadiness.Greeting(").substringBefore("if (!authConfirmed) {")
+        assertTrue("the wait ends with the auth", "while (!authConfirmed &&" in loop)
+        assertTrue("a greeting is not sent after the auth was confirmed", "if (!authConfirmed && (onNotice || due))" in loop)
+        assertTrue("the key seen is told to the rule", "auth?.keySeen == true)" in loop && "greeting.due(first, firstHeartbeatAtMs, now, now - lastBurstMs, auth?.keySeen == true)" in loop)
+        assertTrue("the 10 s mark does not ask either with the key seen", "&& auth?.keySeen != true" in loop)
     }
 
     /** The greetings of one entry, 100 ms at a time, as the loop of DashSession drives them; the moments (ms) they went. */

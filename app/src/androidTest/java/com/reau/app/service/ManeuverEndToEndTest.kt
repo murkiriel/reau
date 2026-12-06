@@ -112,12 +112,21 @@ class ManeuverEndToEndTest {
         send(FakeNavigation.status(active = true))
         send(FakeNavigation.state(NavigationType.TURN_NORMAL_LEFT, road = "Rua Augusta"))
         send(FakeNavigation.position(toManeuverM = 250, toDestinationM = 3_200))
-        await("turn left, 250 m, 3.2 km at the dash", 10_000) {
-            navPackets().any { p -> p[0].value.single() == 0x14.toByte() && u16(p[1]) == 250 && u16(p[3]) == 32 }
+        // The fake dash never says its unit, so the phone's region decides (NavUnits): metres and tenths of a kilometre, or feet and tenths of a mile on a phone set to
+        // the United States, which is what the emulator is (the test expected the metric figures there, and the packet with 820 ft and 2.0 mi was never the one it waited for).
+        val imperial = com.reau.app.dash.nav.NavUnits.imperial(null, com.reau.app.dash.nav.NavUnits.phoneRegion(context))
+        val (toTurn, toTurnUnit) = com.reau.app.dash.nav.AaManeuvers.distance(250, imperial)
+        val (toEnd, toEndUnit) = com.reau.app.dash.nav.AaManeuvers.distance(3_200, imperial)
+        await("turn left, 250 m, 3.2 km at the dash (as $toTurn and $toEnd, imperial=$imperial)", 10_000) {
+            navPackets().any { p -> p[0].value.single() == 0x14.toByte() && u16(p[1]) == toTurn && u16(p[3]) == toEnd }
         }
         val turn = navPackets().last { it[0].value.single() == 0x14.toByte() }
-        assertEquals("metres", 0x30, turn[2].value.single().toInt() and 0xFF)
-        assertEquals("tenths of a kilometre", 0x10, turn[4].value.single().toInt() and 0xFF)
+        assertEquals("the unit of the distance to the turn", toTurnUnit, turn[2].value.single().toInt() and 0xFF)
+        assertEquals("the unit of the distance left", toEndUnit, turn[4].value.single().toInt() and 0xFF)
+        if (!imperial) {
+            assertEquals("metres", 0x30, toTurnUnit)
+            assertEquals("tenths of a kilometre", 0x10, toEndUnit)
+        }
 
         send(FakeNavigation.state(NavigationType.ROUNDABOUT_ENTER_AND_EXIT_CCW, exit = 2))
         await("roundabout, exit 2", 10_000) { navPackets().any { it[0].value.single() == 0x33.toByte() } }
@@ -130,7 +139,11 @@ class ManeuverEndToEndTest {
         val mark = maneuvers().size
         Thread.sleep(3_000)
         val after = maneuvers().drop(mark)
-        assertTrue("route cards still go out", after.isNotEmpty())
+        // The dash holds the last card it got: with "send only what changed" (the default since 0.3.100) nothing new goes once the card with no route went, so the
+        // old "route cards still go out" in these 3 s does not hold; what is proven is that the last card at the dash is the one with no route, and nothing else came
+        // after it. (This line was left as it was when the other three tests of the class were brought to the send on change; the test stopped before it until
+        // 28/11/2026, at the distances it expected in metres on an emulator set to miles.)
+        assertEquals("the last card at the dash is the one with no route: ${maneuvers()}", IDLE, maneuvers().lastOrNull())
         assertTrue("with the guidance over, only the card with no route (the arrival pin): $after", after.all { it == IDLE })
     }
 
@@ -150,7 +163,8 @@ class ManeuverEndToEndTest {
         val mark = maneuvers().size
         Thread.sleep(3_000)
         val after = maneuvers().drop(mark)
-        assertTrue("route cards still go out", after.isNotEmpty())
+        // The dash holds the last card it got: with "send only what changed" (the default) nothing new may go once the card with no route went.
+        assertEquals("the last card at the dash is the one with no route: ${maneuvers()}", IDLE, maneuvers().lastOrNull())
         assertTrue("the last turn is not left on the dash: $after", after.all { it == IDLE })
     }
 
@@ -180,7 +194,8 @@ class ManeuverEndToEndTest {
         Thread.sleep(3_000)
         val after = maneuvers().drop(mark)
         assertTrue("no nav packet: ${navPackets().size}", navPackets().isEmpty())
-        assertTrue("route cards still go out", after.isNotEmpty())
+        // The dash holds the last card it got (with "send only what changed", the default, an unchanged card does not go again within 30 s).
+        assertEquals("the last card at the dash is the one with no route: ${maneuvers()}", IDLE, maneuvers().lastOrNull())
         assertTrue("only the card with no route: $after", after.all { it == IDLE })
     }
 
@@ -204,7 +219,9 @@ class ManeuverEndToEndTest {
         }
         Thread.sleep(3_000) // and Waze silent for a while
         val after = maneuvers().drop(mark)
-        assertTrue("the ring still goes out: $after", after.size >= 3)
+        // The dash holds the last card it got: the ring stays as long as no card hides it (with "send only what changed", the default, the unchanged card
+        // does not go again within 30 s; with the switch off it goes every second).
+        assertEquals("the ring kept at the dash: ${maneuvers()}", 0x14, maneuvers().lastOrNull())
         assertTrue("never the hidden bubble while guiding: $after", after.none { it == HIDDEN })
         assertTrue("the last turn kept: $after", after.all { it == 0x14 })
     }

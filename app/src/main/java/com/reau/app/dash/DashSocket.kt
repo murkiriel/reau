@@ -39,6 +39,12 @@ class DashSocket(
     // passes these two) is byte-for-byte unaffected; see DashSocketTest's golden checks.
     private val ctrlDest: InetSocketAddress = InetSocketAddress(InetAddress.getByName(BROADCAST), CTRL_PORT),
     private val rtpDest: InetSocketAddress = InetSocketAddress(InetAddress.getByName(DASH_IP), RTP_PORT),
+    // The phone's own address on the dash's network, for the one try REau makes when Android refuses to bind a socket to that network
+    // ([LocalAddressRetry]): the control and video sockets are bound to it, not to the network (the receive socket stays on every address). Null (every other caller): the sockets are exactly what they were.
+    private val localAddress: InetAddress? = null,
+    // The pacer ([SendPacer], 25/11/2026): no two packets to the dash (RTP and commands together) leave less than 2 ms apart, in every build and for every caller. A test gives one
+    // with a clock and a wait of its own.
+    internal val pacer: SendPacer = SendPacer(),
 ) : AutoCloseable {
     companion object {
         const val DASH_IP    = "192.168.1.1"
@@ -46,9 +52,33 @@ class DashSocket(
         const val CTRL_PORT  = 2000
         const val RX_PORT    = 2002
         const val RTP_PORT   = 5000
+
+        /** How many of these sockets are open in this process, and when the last one was closed: [ownMayHoldPort]'s knowledge of REau's own link. */
+        private val openNow = AtomicInteger()
+        @Volatile private var lastClosedMs = 0L
+
+        /** How long after the last close REau's own link may still hold the dash's port: the thread that was reading from it leaves its receive a moment later. */
+        const val OWN_GRACE_MS = 3_000L
+
+        /**
+         * Whether the dash's port may be held by REau itself: a link of ours is open, or was closed a moment ago ([graceMs]) and its socket may not be let go of yet (a
+         * thread blocked in the receive keeps it until it leaves: 0.1 to 0.2 s after a Desligar, in the report of 02/12/2026). What [DashPorts] asks before it says
+         * "another app".
+         */
+        fun ownMayHoldPort(
+            open: Int = openNow.get(), lastClosed: Long = lastClosedMs, now: Long = MonotonicClock.nowMs(), graceMs: Long = OWN_GRACE_MS,
+        ): Boolean = open > 0 || (lastClosed != 0L && now - lastClosed < graceMs)
+
+        /**
+         * What the log says of REau's own sockets when it tells that its own link may hold the port: how many are open now and how long ago the last one closed, so
+         * a count that never goes back to zero (a socket opened and never closed) shows in the log.
+         */
+        fun ownHoldNote(open: Int = openNow.get(), lastClosed: Long = lastClosedMs, now: Long = MonotonicClock.nowMs()): String =
+            "dash sockets open now: $open, " + if (lastClosed == 0L) "none closed yet" else "last closed ${now - lastClosed} ms ago"
         private const val BUF             = 65535
         private const val RECV_TIMEOUT_MS = 500
         private const val TAG             = "DashSocket"
+        private const val NS_PER_MS       = 1_000_000L
         // While the Wi-Fi is down every send fails (ENETUNREACH), and a ride's outage is tens of thousands
         // of them. Once a channel has failed this many sends in a row, most calls no longer hit the socket
         // (nor write the hex log): one in every [PROBE_EVERY] still does, and the first that succeeds ends
@@ -85,6 +115,12 @@ class DashSocket(
 
     private val seq = AtomicInteger(0)
 
+    /** Taken from the number of a command to the end of its send ([wire]): the numbers leave in the order they were taken. Nothing else is done under it. */
+    private val sendLock = Any()
+
+    /** Test-only: called right after a command takes its number and before it is sent, under [sendLock] (null in the app), to hold a send there. */
+    @Volatile internal var testOnlyAfterSeq: (() -> Unit)? = null
+
     /** Where every control packet in and out is counted; null counts nothing. */
     @Volatile var stats: DashStats? = null
     // Send failures logged only at streak start/recovery (not per-packet -- these run at up to
@@ -104,6 +140,9 @@ class DashSocket(
     private var rtpProbeCounter = 0
     private var rtpSuppressedTotal = 0
 
+    /** Whether [close] has been called: [ownMayHoldPort] counts a close once. */
+    private val closed = java.util.concurrent.atomic.AtomicBoolean(false)
+
     /** How long the video has been failing at every send ([RtpStall]); the session's 1 Hz watch reads it. */
     internal val rtpStall = RtpStall()
 
@@ -116,23 +155,27 @@ class DashSocket(
             tx = DatagramSocket(null).also {
                 it.reuseAddress = true
                 it.broadcast = true
-                it.bind(InetSocketAddress(CTRL_PORT))
+                it.bind(localAddress?.let { ip -> InetSocketAddress(ip, CTRL_PORT) } ?: InetSocketAddress(CTRL_PORT))
                 network?.bindSocket(it)
             }
             rx = DatagramSocket(null).also {
                 it.reuseAddress = true
                 it.soTimeout = RECV_TIMEOUT_MS
+                // On every address, with the local address too (25/11/2026): a socket bound to the phone's unicast address does not receive a datagram sent to the
+                // broadcast address, and the dash's replies may come that way (its own control packets go to the broadcast address). Control and video stay on the local address.
                 it.bind(InetSocketAddress(RX_PORT))
                 network?.bindSocket(it)
             }
-            rtp = DatagramSocket().also { network?.bindSocket(it) }
+            rtp = (localAddress?.let { ip -> DatagramSocket(InetSocketAddress(ip, 0)) } ?: DatagramSocket()).also { network?.bindSocket(it) }
             val marked = "control CS6=${mark(tx, TOS_CONTROL)} video AF41=${mark(rtp, TOS_VIDEO)}"
             Log.i(TAG, "Sockets open — TX :$CTRL_PORT→${ctrlDest.address.hostAddress}:${ctrlDest.port}, " +
                 "RX :$RX_PORT, RTP→${rtpDest.address.hostAddress}:${rtpDest.port}, DSCP $marked")
             com.reau.app.data.RideDiagnostics.log("dash", "sockets marked for Wi-Fi priority: $marked")
+            com.reau.app.data.RideDiagnostics.log("dash", pacingLine())
             txSocket  = tx
             rxSocket  = rx
             rtpSocket = rtp
+            openNow.incrementAndGet()
         } catch (e: Exception) {
             tx?.close(); rx?.close(); rtp?.close()
             throw e
@@ -149,11 +192,16 @@ class DashSocket(
     /**
      * Sends [packets] one after another with nothing between them but the wire: the statistics and the logs of all of them come after the
      * last. For the answer to a button, where every millisecond before the ring changes is seen by the rider (the log's lock is shared with
-     * the video and Android Auto threads, which write all the time).
+     * the video and Android Auto threads, which write all the time). True when every one of them reached the wire.
      */
-    fun sendBatch(packets: List<ByteArray>) {
-        packets.mapNotNull(::wire).forEach(::afterWire)
+    fun sendBatch(packets: List<ByteArray>): Boolean {
+        val wired = packets.mapNotNull(::wire)
+        wired.forEach(::afterWire)
+        return wired.size == packets.size
     }
+
+    /** What the session's first lines say about the pacing of the packets: the gap. */
+    private fun pacingLine() = "packet pacing on: at least ${SendPacer.GAP_NS / NS_PER_MS} ms between any two packets (video and commands)"
 
     /** The packet on the wire, or null when it was not sent (the link is suppressed, or the send failed: counted and logged here). */
     @Suppress("TooGenericExceptionCaught") // a failed send is counted and logged; the link may be down
@@ -164,16 +212,31 @@ class DashSocket(
         }
         // Every PROBE_EVERY-th call of a suppressed link falls through and actually hits the socket, so a
         // recovered link is detected on its own instead of staying suppressed forever.
-        val pkt = K1GPacket.patchSeq(data, seq.getAndIncrement())
-        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never
-        // crash the app — the session will fail and reconnect.
-        return try {
-            txSocket.send(DatagramPacket(pkt, pkt.size, ctrlDest.address, ctrlDest.port))
-            pkt
-        } catch (e: Exception) {
-            sendFailed(e)
-            null
+        // Before the send and in no lock: the pacer's timeline is shared with the video, and each caller waits alone for its own slot (25/11/2026). The black box
+        // note comes after the send ([wire]'s end), so what it notes is the moment of the send, after this wait. The rolling seq is taken AFTER the wait, so the
+        // packets leave in the order of their seq (taken before, a command that waited its 2 ms let a later one, with the next seq, leave first).
+        pacer.pace()
+        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take
+        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds
+        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.
+        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.
+        var failure: Exception? = null
+        val pkt = synchronized(sendLock) {
+            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())
+            testOnlyAfterSeq?.invoke()
+            try {
+                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))
+            } catch (e: Exception) {
+                failure = e
+            }
+            numbered
         }
+        failure?.let {
+            sendFailed(it)
+            return null
+        }
+        stats?.blackBox?.command(pkt) // the flight recorder, after the send and outside its try: a note must never be taken for a failed send
+        return pkt
     }
 
     /** True when this call of a suppressed link is not the probe and is not sent; the counters move together, under the lock. */
@@ -258,7 +321,13 @@ class DashSocket(
             if (rtpProbeCounter % PROBE_EVERY != 0) { rtpSuppressedTotal++; return }
         }
         try {
+            // The same timeline as the commands' ([wire]): the two sockets leave through one radio, so 2 ms between any two packets (25/11/2026). Before the black box's clock
+            // is read, so the wait is not counted as the send call's duration and the time noted is the send's.
+            pacer.pace()
+            val box = stats?.blackBox
+            val startUs = box?.nowUs() ?: 0L
             rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))
+            box?.rtp(data, startUs)
             stats?.sendTail?.rtp(data.size)
             rtpStall.sent()
             if (rtpFailStreak > 0) {
@@ -342,6 +411,8 @@ class DashSocket(
     internal fun testOnlyTxFailStreak(): Int = synchronized(txLock) { txFailStreak }
     internal fun testOnlyTxSuppressedTotal(): Int = synchronized(txLock) { txSuppressedTotal }
     internal fun testOnlyTxProbeCounter(): Int = synchronized(txLock) { txProbeCounter }
+    /** Test-only: runs [block] holding the control channel's bookkeeping lock, to see which paths wait for it. */
+    internal fun <T> testOnlyUnderTxLock(block: () -> T): T = synchronized(txLock) { block() }
     internal fun testOnlyRtpSuppressedTotal(): Int = rtpSuppressedTotal
 
     /** Test-only: the RTP channel as after [SUPPRESS_AFTER_STREAK] failures, on a socket that can send (to see it come back). */
@@ -352,10 +423,16 @@ class DashSocket(
     /** Test-only: a video send that failed with [e] at [nowMs], as the socket's own failure is handled by [sendRtp]. */
     internal fun testOnlyRtpSendFailed(e: Exception, nowMs: Long = MonotonicClock.nowMs()) = rtpSendFailed(e, nowMs)
     internal fun testOnlyCtrlDest(): InetSocketAddress = ctrlDest
+    internal fun testOnlyBoundTo(): List<InetAddress> = listOf(txSocket, rxSocket, rtpSocket).map { it.localAddress }
     internal fun testOnlyRtpDest(): InetSocketAddress = rtpDest
 
     override fun close() {
         Log.d(TAG, "Sockets closed")
+        // Counted once, whoever closes it and however many times.
+        if (closed.compareAndSet(false, true)) {
+            openNow.decrementAndGet()
+            lastClosedMs = MonotonicClock.nowMs()
+        }
         strays.summary()?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
         runCatching { txSocket.close() }
         runCatching { rxSocket.close() }

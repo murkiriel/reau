@@ -34,6 +34,8 @@ object InfoRingGlyphs {
     private fun layer(l: WeatherGlyphLayer): RingLayer = when (l) {
         WeatherGlyphLayer.SUN -> RingLayer.SUN
         WeatherGlyphLayer.SUN_BEHIND -> RingLayer.SUN_BEHIND
+        WeatherGlyphLayer.MOON -> RingLayer.MOON
+        WeatherGlyphLayer.MOON_BEHIND -> RingLayer.MOON_BEHIND
         WeatherGlyphLayer.CLOUD -> RingLayer.CLOUD
         WeatherGlyphLayer.DARK_CLOUD -> RingLayer.DARK_CLOUD
         WeatherGlyphLayer.FOG -> RingLayer.FOG

@@ -3,6 +3,7 @@ package com.reau.app.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
+import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.SegmentedRow
@@ -19,5 +20,51 @@ internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
         { change(s.copy(noDashStopMinutes = REauSettings.NO_DASH_STOP_MINUTES[it])) },
         sub = stringResource(if (s.noDashStopMinutes == 0) R.string.no_dash_stop_sub_never else R.string.no_dash_stop_sub),
         now = true, info = Info(stringResource(R.string.no_dash_stop_title), stringResource(R.string.no_dash_stop_info)), tag = "no_dash_stop",
+    )
+}
+
+/**
+ * The projection comes back by itself when the phone's system ends REau in the middle of a ride; on by default. An experiment of the debug build only (03/12/2026): its row is in the
+ * section "Experimental" ([ExperimentalGroup]), in red, and a release has neither the row nor the resuming ([REauSettings.resumeAfterKillInUse]).
+ */
+@Composable
+internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, "resume_after_kill", now = true,
+    ) {
+        change(s.copy(resumeAfterKill = it))
+    }
+}
+
+/**
+ * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
+ * An experiment of the debug build only (04/12/2026), to compare on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the reaction
+ * ([REauSettings.quietReactionInUse]).
+ */
+@Composable
+internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.quiet_reaction_title, R.string.quiet_reaction_sub, R.string.quiet_reaction, s.quietReaction, "quiet_reaction", now = true,
+    ) {
+        change(s.copy(quietReaction = it))
+    }
+}
+
+/**
+ * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
+ * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
+ * debug build until then).
+ */
+@Composable
+internal fun VideoEncoderChoice(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(VideoEncoder.PHONE to R.string.video_encoder_phone, VideoEncoder.SOFTWARE to R.string.video_encoder_software)
+    SegmentedRow(
+        stringResource(R.string.video_encoder_title),
+        VideoEncoder.entries.map { stringResource(names.getValue(it)) to "video_encoder_${it.name}" },
+        VideoEncoder.entries.indexOf(s.videoEncoder),
+        { change(s.copy(videoEncoder = VideoEncoder.entries[it], videoEncoderMediaTekDefault = false)) },
+        sub = stringResource(R.string.video_encoder_sub),
+        info = Info(stringResource(R.string.video_encoder_title), stringResource(R.string.video_encoder_info)),
+        tag = "video_encoder",
     )
 }

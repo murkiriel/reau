@@ -22,6 +22,17 @@ class VideoSilence(private val silentAfterMs: Long = SILENT_AFTER_MS) {
         return silent
     }
 
+    /**
+     * The video focus is taken away from Android Auto on purpose ([com.reau.app.service.AnalogHold]): it sends no picture, which is no silence. The count starts over at [nowMs], so
+     * the 10 s are counted from the moment the focus comes back. True when the session was told silent and is told so no more.
+     */
+    fun restart(nowMs: Long): Boolean {
+        val was = isSilent
+        isSilent = false
+        startMs = nowMs
+        return was
+    }
+
     companion object {
         /** A healthy session's first unit comes within a second of the video focus. */
         const val SILENT_AFTER_MS = 10_000L

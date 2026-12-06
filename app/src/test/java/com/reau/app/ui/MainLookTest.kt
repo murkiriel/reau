@@ -8,6 +8,8 @@ import com.reau.app.service.Projection
 import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.StatusKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -119,6 +121,37 @@ class MainLookTest {
         assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, locationOff = false))
     }
 
+    /** A user with the Wi-Fi off saw nothing on the main screen: with the projection stopped, the radio off is said too (the projection on keeps its own alarm). */
+    @Test
+    fun `the phone's Wi-Fi off is said with the projection stopped, once, and not when it is on`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(Projection(), fine, wifiRadioOff = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, wifiRadioOff = false))
+        assertEquals(listOf(Warning.WIFI_OFF, Warning.VPN), MainLook.warnings(Projection(), fine, vpn = true, wifiRadioOff = true))
+        assertFalse("the radio is not an alarm of the projection", Projection().wifiOffAlarm)
+    }
+
+    @Test
+    fun `with the projection on, the Wi-Fi off card is the projection's own and never twice`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        val alarm = running(AaLinkState.ACTIVE, DashLink.DROPPED).copy(wifiOff = true)
+        assertTrue(alarm.wifiOffAlarm)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = true))
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(alarm, fine, wifiRadioOff = false))
+        assertEquals("the dash ready, the radio is on whatever was read", emptyList<Warning>(), MainLook.warnings(running(AaLinkState.ACTIVE, DashLink.READY), fine, wifiRadioOff = true))
+    }
+
+    /** At the tap on Turn on the card must not go away until the projection's alarm lights (when it does is not guaranteed). */
+    @Test
+    fun `the Wi-Fi off card stays while the projection prepares and in its first moments, and goes with the network server`() {
+        val fine = BatteryUi(saverOn = false, exempt = true)
+        assertEquals(listOf(Warning.WIFI_OFF), MainLook.warnings(Projection(phase = Phase.PREPARING), fine, wifiRadioOff = true))
+        assertEquals("running, the alarm not lit yet", listOf(Warning.WIFI_OFF), MainLook.warnings(running(), fine, wifiRadioOff = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(phase = Phase.PREPARING), fine, wifiRadioOff = false))
+        val server = running().copy(networkServer = true)
+        assertEquals("the network server has no use for the dash's Wi-Fi", emptyList<Warning>(), MainLook.warnings(server, fine, wifiRadioOff = true))
+    }
+
     @Test
     fun `a VPN holding REau is said, after the other warnings`() {
         val fine = BatteryUi(saverOn = false, exempt = true)
@@ -127,10 +160,6 @@ class MainLookTest {
         assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, vpn = false))
     }
 
-    /**
-     * Seen 18/10 with both editions installed and on: the second one's Android Auto "did not respond" and nothing said why.
-     * The old lite app is named only when it is installed AND Android Auto accepts and does not answer, again and again.
-     */
     @Test
     fun `the line under a mute server's headline says the menu by hand, and no other state changes with it`() {
         assertEquals(R.string.sub_unresponsive, MainLook.sub(running(aa = AaLinkState.UNRESPONSIVE)))
@@ -138,28 +167,44 @@ class MainLookTest {
         assertEquals(R.string.sub_server_off, MainLook.sub(running(aa = AaLinkState.SERVER_OFF)))
     }
 
+    // The owner's phone: 1080 by 2400 at 400 dpi is 432 dp wide, the column 392 dp, so each tile's words have (392 - 12) / 2 - 70 = 120 dp (300 px at density 2.5).
     @Test
-    fun `the other edition is named only when it is installed and Android Auto does not answer`() {
-        val fine = BatteryUi(saverOn = false, exempt = true)
-        for (state in AaLinkState.entries) {
-            val suspect = state == AaLinkState.UNRESPONSIVE || state == AaLinkState.CLOSING_PREVIOUS
-            assertEquals(state.name, suspect, MainLook.otherEditionSuspect(state, otherEdition = true))
-            assertEquals("${state.name} without the other edition", false, MainLook.otherEditionSuspect(state, otherEdition = false))
-            assertEquals(
-                state.name,
-                suspect,
-                Warning.OTHER_EDITION in MainLook.warnings(running(aa = state), fine, otherEdition = true),
-            )
-            assertEquals(state.name, false, Warning.OTHER_EDITION in MainLook.warnings(running(aa = state), fine))
-        }
-        assertEquals(
-            listOf(Warning.UNRESPONSIVE, Warning.OTHER_EDITION),
-            MainLook.warnings(running(aa = AaLinkState.UNRESPONSIVE), fine, otherEdition = true),
-        )
-        assertEquals(
-            listOf(Warning.CLOSING_PREVIOUS, Warning.OTHER_EDITION),
-            MainLook.warnings(running(aa = AaLinkState.CLOSING_PREVIOUS), fine, otherEdition = true),
-        )
-        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, otherEdition = true))
+    fun `a tile's words have half the column less the gap and what the tile takes besides them`() {
+        assertEquals(120f, MainLook.twoColumnTextDp(432f - 2 * 20f), 0.001f)
+        assertEquals(80f, MainLook.twoColumnTextDp(312f), 0.001f)
+    }
+
+    @Test
+    fun `the shortcuts go two to a line when the longest word fits in a tile, as measured on the phone of 01-12`() {
+        // The captures of 01/12 at font scale 1.15: "configurações" took about 229 px of the 300 px a tile has.
+        assertFalse(MainLook.tilesInOneColumn(longestWordPx = 229, textWidthPx = 300))
+    }
+
+    @Test
+    fun `the shortcuts go one to a line only when the longest word is wider than a tile's room`() {
+        assertFalse("the word fills the room exactly", MainLook.tilesInOneColumn(300, 300))
+        assertTrue("one pixel over", MainLook.tilesInOneColumn(301, 300))
+        assertTrue("font scale 2.0: the word of 458 px", MainLook.tilesInOneColumn(458, 300))
+        assertFalse("no words at all", MainLook.tilesInOneColumn(0, 300))
+    }
+
+    @Test
+    fun `the words are cut at the spaces, with the dot between them kept as a word`() {
+        assertEquals(listOf("Not", "installed", "·", "get", "it"), ShortcutWords.words("Not installed · get it"))
+        assertEquals(listOf("Configurações"), ShortcutWords.words("  Configurações "))
+        assertEquals(emptyList<String>(), ShortcutWords.words(""))
+    }
+
+    @Test
+    fun `the main screen's shortcuts measure the words as the tiles draw them and ask the rule with the width of the column`() {
+        val parts = java.io.File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
+        val words = java.io.File("src/main/java/com/reau/app/ui/ShortcutWords.kt").readText()
+        val rows = java.io.File("src/main/java/com/reau/app/ui/MainShortcutRows.kt").readText()
+        assertTrue("the column's own width", parts.contains("BoxWithConstraints {") && parts.contains("MainLook.twoColumnTextDp(maxWidth.value) * density.density"))
+        assertTrue("the words measured, not estimated", parts.contains("MainLook.tilesInOneColumn(\n            ShortcutWords.longestPx(titles, subtitles),"))
+        assertTrue("with the tiles' text styles", words.contains("MaterialTheme.typography.titleMedium") && words.contains("MaterialTheme.typography.bodySmall"))
+        assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, style, softWrap = false, maxLines = 1).size.width"))
+        assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(rows).count())
+        assertTrue("one to a line, each at the full width", rows.contains("left(Modifier.fillMaxWidth())") && rows.contains("right?.invoke(Modifier.fillMaxWidth())"))
     }
 }

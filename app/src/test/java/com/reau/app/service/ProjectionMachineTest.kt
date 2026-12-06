@@ -71,12 +71,12 @@ class ProjectionMachineTest {
     }
 
     @Test
-    fun `once ready Android Auto is started, the dash after it`() {
-        // The dash waits for Android Auto's session (ProjectionMachineAaFirstTest).
+    fun `once ready Android Auto and the dash are started together`() {
+        // The dash does not wait for Android Auto's session (ProjectionMachineDashAtOnceTest).
         on(Start)
-        assertEquals(listOf(StartAndroidAuto), on(Prepared))
+        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
         assertEquals(Phase.RUNNING, state.phase)
-        assertEquals(listOf(StartDash), on(AndroidAutoChanged(AaLinkState.ACTIVE)))
+        assertTrue("Android Auto coming up starts nothing more", on(AndroidAutoChanged(AaLinkState.ACTIVE)).isEmpty())
         assertEquals(DashLink.CONNECTING, state.dash)
         assertEquals(Headline.CONNECTING, state.headline)
     }

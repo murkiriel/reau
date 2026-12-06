@@ -102,8 +102,17 @@ class WeatherKeeperTest {
         assertEquals(WeatherKeeper.USABLE_MS + 1, fetched.ageMs(wallAfterSetBack, monoLater))
         assertNull("too old to tell the dash", WeatherKeeper.forDash(fetched, wallAfterSetBack, monoLater))
         assertEquals("a fresh one still goes", DashCommands.Weather(24, 3), WeatherKeeper.forDash(fetched, wallAfterSetBack, 61_000L))
-        assertTrue("and is not asked for again at 15 minutes less a second",
+        assertTrue("and is not asked for again at 10 minutes less a second",
             fetched.ageMs(wallAfterSetBack, 1_000L + WeatherKeeper.REFRESH_MS - 1_000) < WeatherKeeper.REFRESH_MS)
+    }
+
+    /** Request of 04/12/2026: the forecast is fetched every ten minutes (it was fifteen), each fetch after a current place. */
+    @Test
+    fun `the forecast is fetched every ten minutes`() {
+        assertEquals(10 * 60_000L, WeatherKeeper.REFRESH_MS)
+        assertEquals("opening is still not spam", 60_000L, WeatherKeeper.OPEN_GAP_MS)
+        assertTrue("the backoff's ceiling is above the pace, so a failing service is asked less often than a working one",
+            WeatherBackoff.STEPS_MS.last() > WeatherKeeper.REFRESH_MS)
     }
 
     @Test
@@ -112,6 +121,21 @@ class WeatherKeeperTest {
         assertEquals(5_000L, kept.ageMs(15_000L, 1L))
         assertEquals("a clock that is before the fetch: stale, fetched again", Long.MAX_VALUE, kept.ageMs(9_000L, 1L))
         assertNull(WeatherKeeper.forDash(kept, 9_000L, 1L))
+    }
+
+    @Test
+    fun `a failed request says the HTTP status when the service answered one, and the kind of the exception otherwise, never a message`() {
+        assertEquals("the request failed: HTTP 429", WeatherFailure.line(WeatherFailure.Http(429)))
+        assertEquals("the request failed: HTTP 503", WeatherFailure.line(WeatherFailure.Http(503)))
+        assertEquals("the request failed: SocketTimeoutException", WeatherFailure.line(java.net.SocketTimeoutException("https://example.test/forecast?latitude=1.5&longitude=2.5")))
+        assertEquals("the request failed: IllegalStateException", WeatherFailure.line(IllegalStateException("HTTP 500")))
+    }
+
+    @Test
+    fun `the request raises the status of a non-success answer and the log line is built from it`() {
+        val keeper = java.io.File("src/main/java/com/reau/app/weather/WeatherKeeper.kt").readText()
+        assertTrue(keeper.contains("if (code !in 200..299) throw WeatherFailure.Http(code)"))
+        assertTrue(keeper.contains("RideDiagnostics.log(\"weather\", WeatherFailure.line(it))"))
     }
 }
 

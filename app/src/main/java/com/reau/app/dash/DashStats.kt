@@ -10,18 +10,26 @@ import java.util.TreeMap
  * What REau and the dash exchanged, counted at [DashSocket] (every control packet goes through it; a received one
  * where the session reads it, from the same list).
  * Sent packets by their first TLV (a packet is one command, a heartbeat carries several TLVs), received TLVs by kind:
- * decode acks (09 06 or 09 04 carrying 55), buttons (09 00) and telemetry (0C, 0F), each button code and telemetry
+ * buttons (09 00) and telemetry (0C, 0F), each button code and telemetry
  * kind also told once through [onFirst]; the heartbeats, counted by the session's loops; failed and suppressed sends;
  * the time since the dash last spoke. [windowLine] gives one `dash-stats` line per window and starts the next; the
  * totals go on. Counts and codes only: no payload, nothing personal.
  */
-class DashStats(private val onFirst: (String) -> Unit = {}) {
+class DashStats(
+    /**
+     * The flight recorder: the last datagrams in both directions with the phone's clock in microseconds, kept always, for the lines written when the dash goes silent
+     * ([BlackBoxReport]); given by a test that wants its own clock (first, so `DashStats { ... }` still reads as the [onFirst] lambda).
+     */
+    val blackBox: BlackBox = BlackBox(),
+    private val onFirst: (String) -> Unit = {},
+) {
     data class Totals(val tx: Long, val rx: Long, val acks: Long, val buttons: Long, val telemetry: Long, val txFailed: Long)
 
     private class Counts {
         val tx = TreeMap<String, Long>()
         val rx = TreeMap<String, Long>()
-        var acks = 0L
+        // No notice of the dash is the receipt of a decoded frame (09 04 echoes the navigation latch 06 05, 09 06 55 is a pair 5 to 10 s into the stream): nothing is counted, the field stays in the line.
+        val acks = 0L
         var buttons = 0L
         var telemetry = 0L
         var heartbeats = 0L
@@ -35,6 +43,15 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
 
     /** The last seconds of what REau sent (RTP per second, the biggest burst, the last keyframe and command), for the line written when the dash goes quiet. */
     val sendTail = SendTail()
+
+    /** The fine detail of the last 15 s (each frame, each command's code and size, the title's size and change), for the same lines. */
+    val fine = FineTail()
+
+    /**
+     * The socket's pacer ([SendPacer]), set when the session opens its sockets: the window's line says whether the packets are paced, what the pacer waited in the window
+     * and the longest wait of one packet (25/11/2026). Null (a test with no socket) leaves the line as it was.
+     */
+    @Volatile var pacer: SendPacer? = null
 
     private val lock = Any()
     private var window = Counts()
@@ -50,7 +67,10 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
     /** A control packet went out. */
     fun sent(packet: ByteArray, nowMs: Long = MonotonicClock.nowMs()) {
         val key = sentKey(packet) ?: return
-        DashDump.outgoingTlvs(packet).forEach { trail.add(nowMs, tx = true, it) }
+        DashDump.outgoingTlvs(packet).forEach {
+            trail.add(nowMs, tx = true, it)
+            fine.sent(DashStats.key(it), it.value)
+        }
         if (key !in PERIODIC_KEYS) sendTail.command(key)
         both { tx.merge(key, 1L, Long::plus) }
     }
@@ -67,14 +87,16 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
     /** One heartbeat sent (status or projection). */
     fun heartbeat() = both { heartbeats++ }
 
-    /** A packet from the dash, at [nowMs], as [K1GPacket.parseIncoming] read it (once, for the session too). */
-    fun received(tlvs: List<Tlv>, nowMs: Long) {
+    /** A packet from the dash of [size] bytes, at [nowMs], as [K1GPacket.parseIncoming] read it (once, for the session too). */
+    fun received(tlvs: List<Tlv>, nowMs: Long, size: Int = 0) {
+        blackBox.rx(size, tlvs)
         val news = ArrayList<String>()
         synchronized(lock) {
             lastRxMs = nowMs
             for (tlv in tlvs) {
                 if (isHeader(tlv)) continue
                 trail.add(nowMs, tx = false, tlv)
+                fine.received(key(tlv), tlv.value.size)
                 both { rx.merge(key(tlv), 1L, Long::plus) }
                 classify(tlv)?.let { news += it }
             }
@@ -82,14 +104,9 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
         news.forEach { onFirst("dash-stats first $it") }
     }
 
-    /** Counts [tlv] as an ack, a button or telemetry; the button code or telemetry kind if it is the first of it. */
+    /** Counts [tlv] as a button or telemetry; the button code or telemetry kind if it is the first of it. */
     private fun classify(tlv: Tlv): String? {
-        val isAck = tlv.type == ACK && (tlv.sub == ACK_IDR || tlv.sub == ACK_P) && tlv.value.firstOrNull() == ACK_VALUE
         val kind = when {
-            isAck -> {
-                both { acks++ }
-                null
-            }
             tlv.type == ACK && tlv.sub == BUTTON && tlv.value.isNotEmpty() -> {
                 both { buttons++ }
                 "button 0x%02X".format(Locale.US, tlv.value.last().toInt() and BYTE)
@@ -108,14 +125,17 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
         val w = window
         window = Counts()
         val lastRx = if (lastRxMs < 0) "never" else "${nowMs - lastRxMs}ms ago"
+        val paced = pacer
         String.format(Locale.US, "dash-stats %.1fs: ", windowMs / MS_PER_S) +
             "tx=${w.tx.values.sum()} (${parts(w.tx)}) rx=${w.rx.values.sum()} (${parts(groupTelemetry(w.rx))}) acks=${w.acks} " +
             "buttons=${w.buttons} telemetry=${w.telemetry} heartbeats=${w.heartbeats} tx-fail=${w.txFailed} " +
             // Only when there were some, so the line of a healthy window is the one it always was.
             (if (w.malformed > 0) "cut-short=${w.malformed} " else "") +
             (if (w.slid > 0) "quiet=${w.slid} " else "") +
+            (paced?.let { "${it.windowText()} " } ?: "") +
             "last-rx=$lastRx | total tx=${total.tx.values.sum()} rx=${total.rx.values.sum()} acks=${total.acks} " +
-            "buttons=${total.buttons} telemetry=${total.telemetry} tx-fail=${total.txFailed}"
+            "buttons=${total.buttons} telemetry=${total.telemetry} tx-fail=${total.txFailed}" +
+            (paced?.let { " pace-waited=${it.totalWaitedMs()}ms" } ?: "")
     }
 
     fun totals(): Totals = synchronized(lock) {
@@ -126,10 +146,7 @@ class DashStats(private val onFirst: (String) -> Unit = {}) {
         const val MS_PER_S = 1000.0
         const val BYTE = 0xFF
         const val ACK = 0x09
-        const val ACK_IDR = 0x06
-        const val ACK_P = 0x04
         const val BUTTON = 0x00
-        const val ACK_VALUE: Byte = 0x55
         const val TELEMETRY_DASH = 0x0C
         const val TELEMETRY_SECURE = 0x0F
         private val TELEMETRY_FAMILIES = setOf("0C", "0F")

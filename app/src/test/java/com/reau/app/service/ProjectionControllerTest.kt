@@ -43,14 +43,14 @@ class ProjectionControllerTest {
         ProjectionController(ports, { log += it }, { changes += it })
 
     @Test
-    fun `switching on prepares, then starts Android Auto, and the dash once it is up`() {
-        // The dash waits for Android Auto's session (ProjectionMachineAaFirstTest).
+    fun `switching on prepares, then starts Android Auto and the dash together`() {
+        // The dash does not wait for Android Auto's session (ProjectionMachineDashAtOnceTest).
         val c = controller()
         c.submit(Start)
-        assertEquals(listOf("prepare", "startAndroidAuto"), calls)
+        assertEquals(listOf("prepare", "startAndroidAuto", "startDash"), calls)
         assertEquals(Phase.RUNNING, c.state.phase)
         c.submit(AndroidAutoChanged(AaLinkState.ACTIVE))
-        assertEquals(listOf("prepare", "startAndroidAuto", "startDash"), calls)
+        assertEquals("the dash is not started a second time", listOf("prepare", "startAndroidAuto", "startDash"), calls)
     }
 
     @Test

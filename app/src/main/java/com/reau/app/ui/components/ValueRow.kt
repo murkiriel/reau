@@ -41,24 +41,30 @@ fun ValueRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         icon?.let { MsIcon(it, 28.dp, colors.primary) }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, modifier = Modifier.weight(1f, fill = false))
-                if (info != null) InfoButton(info, "${tag}_info")
-            }
-            sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
-        }
-        val style = if (mono) REauMono.copy(fontSize = 13.sp) else MaterialTheme.typography.bodyMedium
-        if (valuePrefix == null) {
-            Text(value, color = colors.onSurface, textAlign = TextAlign.End, modifier = Modifier.weight(1f), style = style)
-        } else {
-            Row(
-                Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-            ) {
-                valuePrefix()
-                Text(value, color = colors.onSurface, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false), style = style)
-            }
-        }
+        // The title and the value share the line in halves while the widest word of each fits its half; else the value goes under the title (no word broken
+        // in the middle at a big system font, the banca of 02/12/2026).
+        BesideOrBelow(
+            BesideOrBelowRule.Split.HALVES, 12.dp, Modifier.weight(1f), stackGap = 3.dp,
+            start = {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(title, style = MaterialTheme.typography.titleSmall, color = colors.onSurface, modifier = Modifier.weight(1f, fill = false))
+                        if (info != null) InfoButton(info, "${tag}_info")
+                    }
+                    sub?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+                }
+            },
+            end = {
+                val style = if (mono) REauMono.copy(fontSize = 13.sp) else MaterialTheme.typography.bodyMedium
+                if (valuePrefix == null) {
+                    Text(value, color = colors.onSurface, textAlign = TextAlign.End, style = style)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                        valuePrefix()
+                        Text(value, color = colors.onSurface, textAlign = TextAlign.End, modifier = Modifier.weight(1f, fill = false), style = style)
+                    }
+                }
+            },
+        )
     }
 }

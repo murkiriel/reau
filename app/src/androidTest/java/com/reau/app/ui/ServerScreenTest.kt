@@ -66,6 +66,9 @@ class ServerScreenTest {
     fun withTheProjectionRunningTheSwitchIsThereAndTurnsTheNetworkServerOn() {
         show(networkOn = false, projection = running)
         compose.onNodeWithTag("web_view").performScrollTo().assertIsOff().tapSwitch()
+        // With the projection running the switch asks first (the dash stops and the picture goes to the browser alone): nothing changes until the rider says yes.
+        assertEquals("not before the answer", false, settings.webView)
+        compose.onNodeWithTag("web_on_confirm").assertIsDisplayed().performClick()
         assertEquals(true, settings.webView)
     }
 

@@ -222,11 +222,12 @@ class DashSideTest(unittest.TestCase):
     def test_the_fake_dash_of_the_apps_tests_sends_the_same_tlvs(self):
         fake = kotlin(SHARED + "FakeDashPeer.kt")
         sent = tlv_calls(fake)
-        self.assertEqual({p.KEY_MODULUS, p.KEY_EXPONENT, p.KEY_VERDICT, p.BUTTON, p.NOTICE_IDR, p.NOTICE_P, p.HEARTBEAT}, sent)
+        self.assertEqual({p.KEY_MODULUS, p.KEY_EXPONENT, p.KEY_VERDICT, p.BUTTON, p.NOTICE_IDR, p.NOTICE_P, p.SCREEN, p.HEARTBEAT}, sent)
         self.assertIn("K1GPacket.tlv(0x07, 0x01, 0x%02X))       // confirmed" % p.VERDICT_CONFIRMED, fake)
         self.assertIn("K1GPacket.tlv(0x07, 0x01, 0x%02X))   // rejected" % p.VERDICT_REJECTED, fake)
         self.assertIn("K1GPacket.tlv(0x09, 0x06, 0x%02X)" % p.ON, fake)
         self.assertIn("K1GPacket.tlv(0x09, 0x04, 0x%02X)" % p.ON, fake)
+        self.assertIn("K1GPacket.tlv(0x09, 0x07, value)", fake)
         self.assertIn("byteArrayOf(0x4B, 0x31, 0x47, (counter shr 8).toByte(), counter.toByte())", fake)
         self.assertIn("if (tlv.type != 0x%02X) return" % p.GREETING[0], fake)
         self.assertIn("0x%02X -> if (++greetings > ignoreFirstGreetings && youngReady()) sendPubkey()" % p.GREETING[1], fake)
@@ -234,10 +235,49 @@ class DashSideTest(unittest.TestCase):
         self.assertIn("KeyPairGenerator.getInstance(\"RSA\").apply { initialize(1024) }", fake)
 
     def test_the_notices_and_the_answers_the_session_gives_them(self):
+        """09 06 55 and 09 04 55 are answered with the frame-decoded replies; the 55 and the AA are the ones the panel's notices carry (PanelNoticeWatch)."""
         session = kotlin(MAIN + "DashSession.kt")
-        for notice, answer in ((p.NOTICE_IDR, "frameDecodedIdr"), (p.NOTICE_P, "frameDecodedP")):
-            at = session.index("tlv.type == 0x%02X && tlv.sub == 0x%02X &&\n                tlv.value.firstOrNull()?.toInt() == 0x%02X" % (notice + (p.ON,)))
-            self.assertIn("sock.send(DashCommands.%s())" % answer, session[at:at + 700])
+        watch = kotlin(MAIN + "PanelNoticeWatch.kt")
+        self.assertIn("private const val FIFTY_FIVE = 0x%02X" % p.ON, watch)
+        self.assertIn("private const val DOUBLE_A = 0x%02X" % p.OFF, watch)
+        self.assertIn("fun isFiftyFive(value: ByteArray): Boolean = value.firstOrNull()?.toInt() == FIFTY_FIVE", watch)
+        def section(start):
+            """From `start` to the next `// ──` section marker of the session (or to its end)."""
+            nxt = session.find("// ──", start + 1)
+            return session[start:nxt if nxt != -1 else len(session)]
+
+        for answer in ("frameDecodedIdr", "frameDecodedP"):
+            self.assertEqual(1, session.count("sock.send(DashCommands.%s())" % answer))
+        # 09 06: the whole condition (type, sub and the 55) opens the block that answers; the 09 06 with another value is the next section and answers with nothing.
+        idr = re.search(r"if \(tlv\.type == 0x%02X && tlv\.sub == 0x%02X &&\s*PanelNoticeWatch\.isFiftyFive\(tlv\.value\)\s*\) \{" % p.NOTICE_IDR, session)
+        self.assertIsNotNone(idr)
+        yes = section(idr.start())
+        self.assertIn("sock.send(DashCommands.frameDecodedIdr())", yes.partition("continue")[0])
+        self.assertNotIn("frameDecoded", yes.partition("continue")[2])
+        other = section(idr.start() + len(yes))
+        self.assertIn("panelNotices.unknownIdr(tlv.value", other)
+        self.assertNotIn("frameDecoded", other)
+        self.assertNotIn("sock.send", other)
+        # 09 04: inside its block the 55 is the branch that answers (and goes on to the next packet); the echo's line before it and what follows it answer with nothing.
+        latch = re.search(r"if \(tlv\.type == 0x%02X && tlv\.sub == 0x%02X\) \{" % p.NOTICE_P, session)
+        self.assertIsNotNone(latch)
+        before, found, rest = section(latch.start()).partition("if (PanelNoticeWatch.isFiftyFive(tlv.value)) {")
+        self.assertTrue(found)
+        branch, _, after = rest.partition("continue")
+        self.assertIn("sock.send(DashCommands.frameDecodedP())", branch)
+        self.assertIn("panelNotices.latchEcho(tlv.value", before)
+        for text in (before, after):
+            self.assertNotIn("frameDecoded", text)
+            self.assertNotIn("sock.send", text)
+
+    def test_the_dash_screen_notice_is_read_as_the_fake_dash_sends_it(self):
+        """09 07 with one byte, 55 (analog, no video) or AA (digital): what the fake dash of the app's tests sends and the session reads."""
+        session = kotlin(MAIN + "DashSession.kt")
+        self.assertIn("tlv.type == 0x%02X && tlv.sub == 0x%02X && tlv.value.size == 1" % p.SCREEN, session)
+        self.assertIn("panelScreen.onReading(tlv.value[0].toInt() and 0xFF, MonotonicClock.nowMs())", session)
+        screen = kotlin(MAIN + "PanelScreen.kt")
+        self.assertEqual(p.ON, constant(screen, "ANALOG_VALUE"))
+        self.assertEqual(p.OFF, constant(screen, "DIGITAL_VALUE"))
 
     def test_the_heartbeat_and_the_secure_values_as_the_app_reads_them(self):
         session = kotlin(MAIN + "DashSession.kt")

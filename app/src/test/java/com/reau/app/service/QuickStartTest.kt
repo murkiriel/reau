@@ -63,7 +63,8 @@ class QuickStartTest {
     fun `the shortcut opens the app's package, with the action the activity reads`() {
         val xml = File(src, "main/res/xml/shortcuts.xml").readText()
         assertTrue("action", "android:action=\"${QuickStart.ACTION}\"" in xml)
-        assertTrue("package", "android:targetPackage=\"com.reau.app\"" in xml)
+        // The build's own package (reau_application_id: com.reau.app, and com.reau.app.dev in the debug build), so the Dev's shortcut opens the Dev.
+        assertTrue("package", "android:targetPackage=\"@string/reau_application_id\"" in xml)
         assertTrue("class", "android:targetClass=\"com.reau.app.MainActivity\"" in xml)
     }
 

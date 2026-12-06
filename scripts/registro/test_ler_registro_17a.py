@@ -164,6 +164,89 @@ class FalsosAlarmes(unittest.TestCase):
         self.assertEqual(1, len(p), p)
         self.assertIn("sem contar a última, de 2 min 00 s, com a moto desligada", p[0])
 
+    def test_a_parada_final_curta_nao_zera_uma_interrupcao_de_minutos_do_dark(self):
+        # 03/12/2026 (dark=1/19m20s): uma interrupção que voltou e, no fim, o `video loop stop` de 0,2 s do Desligar. O app contou só a primeira; a final não está no `dark=`.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:03:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:06:00.000", "session", "→ STREAMING"),
+            linha("10:08:59.800", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/3m00s (max 3m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("1 interrupção, 3m00s no total, a maior de 3m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_final_curta_com_duas_contadas_e_duas_fechadas_tambem_fica_fora_da_conta(self):
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:04:00.000", "session", "→ STREAMING"),
+            linha("10:05:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:08:00.000", "session", "→ STREAMING"),
+            linha("10:08:59.900", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("2/5m00s (max 3m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("2 interrupções, 5m00s no total, a maior de 3m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_duas_paradas_que_nao_escureceram_o_painel_nao_escondem_a_final_que_e_o_dark(self):
+        # As duas que voltaram (reconexão do Android Auto, refit) são `video loop stop` → STREAMING sem o painel escuro; o app contou só o painel escuro final, em aberto (dark=1/7m00s).
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:01:31.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:02:02.000", "session", "→ STREAMING"),
+            linha("10:02:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:30.000", "projection", resumo_com_dark("1/7m00s (max 7m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual([], p)
+
+    def test_a_final_que_nao_e_a_maior_com_tantas_fechadas_quanto_a_contagem_fica_como_o_app_contou(self):
+        # dark=2/9m00s (max 5m00s) com duas fechadas no registro: não dá para saber qual é do painel; a final (4 min, não a maior) não é descontada, o resumo fica como o app o contou.
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:01:31.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:07:00.000", "session", "→ STREAMING"),
+            linha("10:07:30.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:11:30.000", "projection", resumo_com_dark("2/9m00s (max 5m00s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("2 interrupções, 9m00s no total, a maior de 5m00s", p[0])
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_final_mais_longa_que_a_maior_contada_nao_esta_no_dark(self):
+        # A final de 6 min não cabe numa contagem cuja maior é 1 min: o app não a contou (por isso o dark= é só da primeira).
+        texto = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:02:00.000", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:03:00.000", "session", "→ STREAMING"),
+            linha("10:03:00.500", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("2/1m00s (max 0m30s)")))
+        p = [x for x in self.problemas(texto) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertNotIn("sem contar a última", p[0])
+
+    def test_a_parada_final_curta_nao_esconde_a_interrupcao_da_moto_desligada_e_religada(self):
+        # O caso real das 08:07: a interrupção que voltou (moto desligada e ligada de novo) segue na linha, marcada, para o `main` pô-la na seção da moto.
+        ride = projecao(
+            linha("10:01:00.000", "session", "→ STREAMING"),
+            linha("10:01:40.000", "link", "rssi=-58 dBm tx=72 rx=72 Mbps 2.4 GHz powersave=on screen=on | last 60 s, every 5 s: rssi -50 -58 -58 -58 -58 | tx 72 72 72 72 72"),
+            linha("10:02:00.000", "wifi", "W: link lost — reconnecting in 4000ms (after 59 s on 2447 MHz; rssi -42)"),
+            linha("10:02:00.003", "system", "bike network lost"),
+            linha("10:02:00.500", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:08:30.000", "wifi", "connected 'RE_****30' in 900ms"),
+            linha("10:08:34.000", "session", "→ STREAMING"),
+            linha("10:08:59.800", "stream", "video loop stop (0 frames held back before a keyframe)"),
+            linha("10:09:00.000", "projection", resumo_com_dark("1/6m34s (max 6m34s)")))
+        p = [x for x in self.problemas(ride) if "painel sem imagem" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("painel sem imagem (moto desligada) — 1 interrupção", p[0])
+
 
 class TesteDoItem1a(unittest.TestCase):
     """O teste do item 1a, com o critério novo de 08/11/2026 (`varredura.py`)."""
@@ -477,12 +560,23 @@ class TempoSemImagemPorQueda(unittest.TestCase):
         self.assertIn("pelo menos 21,0 s com o painel ligado", quedas.texto_da_interrupcao(self.interrupcoes(bloco)[0]))
 
     def test_a_ultima_queda_sem_a_imagem_voltar_e_a_ultima_interrupcao_e_diz_se_o_painel_voltou_ao_wifi(self):
-        bloco = self.bloco(self.QUEDA("10:05:00.000"))
+        bloco = self.bloco(self.STREAM("10:04:00.000"), self.QUEDA("10:05:00.000"))
         i = self.interrupcoes(bloco)[0]
         self.assertTrue(i["final"])
         self.assertIn("o painel não voltou (moto desligada?)", quedas.texto_da_interrupcao(i))
-        unido = self.bloco(self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
+        unido = self.bloco(self.STREAM("10:04:00.000"), self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
         self.assertIn("o painel voltou ao Wi-Fi às 10:05:20", quedas.texto_da_interrupcao(self.interrupcoes(unido)[0]))
+
+    def test_a_projecao_que_nunca_transmitiu_nunca_diz_que_o_painel_nao_voltou(self):
+        bloco = self.bloco(self.QUEDA("10:05:00.000"))
+        texto = quedas.texto_da_interrupcao(self.interrupcoes(bloco)[0])
+        self.assertNotIn("o painel não voltou", texto)
+        self.assertNotIn("sem imagem desde", texto)
+        self.assertIn("a projeção não chegou a transmitir ao painel, então não há imagem perdida", texto)
+        unido = self.bloco(self.QUEDA("10:05:00.000"), linha("10:05:20.000", "wifi", "connected 'RE_****30' in 900ms"))
+        texto = quedas.texto_da_interrupcao(self.interrupcoes(unido)[0])
+        self.assertIn("o painel voltou ao Wi-Fi às 10:05:20", texto)
+        self.assertNotIn("o painel não voltou", texto)
 
     def test_duas_quedas_antes_de_a_imagem_voltar_sao_uma_interrupcao_so(self):
         bloco = self.bloco(self.QUEDA("10:01:00.000"), self.QUEDA("10:01:30.000"), self.STREAM("10:02:00.000"))
@@ -527,7 +621,7 @@ class PainelLigadoUnido(unittest.TestCase):
         t = self.textos(self.bloco(pedido("10:01:00.000", 1, "scan of 9 networks, the dash: 'RE_****30' -50 dBm 2417 MHz seen 6 s ago"), self.UNIDO("10:01:07.800"),
                                    self.IDADE("10:01:08.700", 20), self.STREAM("10:01:10.000")))
         self.assertEqual(1, len(t))
-        self.assertIn("unido 19,1 s depois de ligar (idade 20 s no primeiro pacote)", t[0])
+        self.assertIn("unido 19,1 s depois de ligar (idade 20 s no primeiro pacote", t[0])
         self.assertIn("transmitindo 21,3 s depois de ligar", t[0])
         self.assertTrue(t[0].endswith("[partida]"), t[0])
         self.assertNotIn("o app não viu o painel", t[0])
@@ -549,6 +643,93 @@ class PainelLigadoUnido(unittest.TestCase):
     def test_sem_a_idade_do_painel_nao_ha_o_que_medir(self):
         self.assertEqual([], self.textos(self.bloco(self.UNIDO("10:01:07.000"), self.STREAM("10:01:10.000"))))
         self.assertEqual([], self.textos(self.bloco(self.UNIDO("10:01:07.000"), self.IDADE("10:02:00.000", 20))))  # a idade veio depois de 30 s: é de outra conexão
+
+    # A idade dá a volta aos 256 s (pendência N8): a frase "unido X depois de ligar" diz quando X pode ser só o resto.
+    FORA = staticmethod(lambda hora: pedido(hora, 1, "scan of 9 networks, the dash not among them (newest result 0 s old)"))
+    VISTO = staticmethod(lambda hora, visto: pedido(hora, 1, f"scan of 31 networks, the dash: 'RE_****30' -48 dBm 2452 MHz seen {visto} s ago (newest result 3 s old)"))
+
+    def test_o_painel_visto_ligado_ha_mais_que_a_idade_diz_a_volta_e_o_minimo_certo(self):
+        # 22/11 17:34:11: idade 90 s no primeiro pacote, mas o painel já estava na varredura 269 s antes do pedido (291 s antes do pacote): 90 + 256 = 346 s no mínimo.
+        t = self.textos(self.bloco(self.VISTO("10:01:00.000", 269), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 90), self.STREAM("10:01:24.200")))
+        self.assertEqual(1, len(t))
+        self.assertIn("unido pelo menos 345,9 s depois de ligar (idade 90 s no primeiro pacote; o painel foi visto ligado 291,1 s antes do pacote e o contador dá a volta aos 256 s)", t[0])
+        self.assertIn("transmitindo pelo menos 348,1 s depois de ligar", t[0])
+        self.assertNotIn("módulo", t[0])
+
+    def test_o_painel_visto_ha_duas_voltas_soma_duas_voltas_ao_minimo(self):
+        # visto 500 s antes do pedido (522 s antes do pacote), idade 90 s: 90 + 2 x 256 = 602 s é a menor leitura que cabe nos dois (346 s não chega ao visto).
+        t = self.textos(self.bloco(self.VISTO("10:01:00.000", 500), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 90), self.STREAM("10:01:24.200")))
+        self.assertIn("unido pelo menos 601,9 s depois de ligar (idade 90 s no primeiro pacote; o painel foi visto ligado 522,1 s antes do pacote", t[0])
+
+    def test_o_painel_visto_que_a_idade_explica_nao_ganha_a_volta_provada(self):
+        # visto 6 s antes do pedido, 28 s antes do pacote, idade 40 s: cabe, a volta não se prova; sem varredura sem o painel antes, fica o módulo. Como a idade passa de 26 (a do
+        # `READY_COUNT` do app) e nada prova o painel desligado antes, a leitura é um mínimo (30/11/2026): «pelo menos», sem a frase do painel visto ligado.
+        t = self.textos(self.bloco(self.VISTO("10:01:00.000", 6), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 40), self.STREAM("10:01:24.200")))
+        self.assertNotIn("foi visto ligado", t[0])
+        self.assertIn("unido pelo menos 39,9 s depois de ligar (idade 40 s no primeiro pacote; módulo 256 s, sem prova", t[0])
+        self.assertIn("transmitindo pelo menos", t[0])
+
+    def test_a_idade_abaixo_de_26_sem_prova_continua_sem_o_pelo_menos(self):
+        # o app já avisa na linha da idade que um contador baixo pode ser uma volta; o leitor só acrescenta o mínimo de 26 s para cima.
+        t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 25), self.STREAM("10:01:10.000")))
+        self.assertNotIn("pelo menos", t[0])
+        t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 26), self.STREAM("10:01:10.000")))
+        self.assertIn("unido pelo menos 25,1 s depois de ligar", t[0])
+
+    def test_a_partida_sem_nada_que_mostre_o_painel_antes_diz_modulo_256(self):
+        t = self.textos(self.bloco(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 20), self.STREAM("10:01:10.000")))
+        self.assertIn("unido 19,1 s depois de ligar (idade 20 s no primeiro pacote; módulo 256 s, sem prova do painel desligado antes)", t[0])
+
+    def test_a_varredura_sem_o_painel_ha_menos_de_256_s_prova_que_a_idade_e_exata(self):
+        t = self.textos(self.bloco(self.FORA("10:01:00.000"), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 20), self.STREAM("10:01:24.200")))
+        self.assertIn("unido 19,9 s depois de ligar (idade 20 s no primeiro pacote)", t[0])
+        self.assertNotIn("módulo", t[0])
+        self.assertNotIn("pelo menos", t[0])
+
+    def test_a_varredura_sem_o_painel_ha_mais_de_256_s_nao_prova_nada(self):
+        t = self.textos(self.bloco(self.FORA("10:01:00.000"), self.UNIDO("10:06:00.000"), self.IDADE("10:06:00.100", 20), self.STREAM("10:06:02.000")))
+        self.assertIn("módulo 256 s", t[0])
+
+    def test_a_varredura_sem_o_painel_com_resultado_velho_nao_prova_a_idade_exata(self):
+        # A linha das 10:03:00 diz `newest result 200 s old`: a varredura é de 09:59:40 (330 s antes do pacote das 10:05:30), então o painel ligado às 10:00:00 não estava nela.
+        # A linha está a 150 s do pacote (<= 256), mas a prova é de 350 s: a idade de 74 s não é exata (a real é 330 s) e o leitor diz «módulo 256 s».
+        velha = lambda hora, idade: pedido(hora, 1, f"scan of 9 networks, the dash not among them (newest result {idade} s old)")
+        t = self.textos(self.bloco(velha("10:03:00.000", 200), self.UNIDO("10:05:29.000"), self.IDADE("10:05:30.000", 74), self.STREAM("10:05:32.000")))
+        self.assertIn("módulo 256 s", t[0])
+        self.assertNotIn("(idade 74 s no primeiro pacote)", t[0])
+
+    def test_a_varredura_sem_o_painel_com_resultado_velho_que_cabe_nos_256_s_continua_exata(self):
+        # Linha a 150 s do pacote e resultado de 100 s: a prova é de 250 s antes do pacote, cabe.
+        velha = lambda hora, idade: pedido(hora, 1, f"scan of 9 networks, the dash not among them (newest result {idade} s old)")
+        t = self.textos(self.bloco(velha("10:03:00.000", 100), self.UNIDO("10:05:29.000"), self.IDADE("10:05:30.000", 74), self.STREAM("10:05:32.000")))
+        self.assertIn("(idade 74 s no primeiro pacote)", t[0])
+        self.assertNotIn("módulo", t[0])
+
+    def test_o_painel_visto_antes_da_varredura_sem_ele_e_de_outra_vez_que_ligou(self):
+        # visto 300 s antes, depois uma varredura sem ele 30 s antes do pacote (o painel desligou e religou): a idade de 20 s é exata.
+        t = self.textos(self.bloco(self.VISTO("10:01:00.000", 0), self.FORA("10:05:00.000"), self.UNIDO("10:05:30.000"), self.IDADE("10:05:30.100", 20), self.STREAM("10:05:32.000")))
+        self.assertNotIn("pelo menos", t[0])
+        self.assertNotIn("módulo", t[0])
+
+    def test_o_painel_que_religou_depois_de_uma_queda_curta_tem_a_idade_exata(self):
+        religou = self.textos(self.bloco(self.QUEDA("10:01:00.000"), self.UNIDO("10:03:20.000"), self.IDADE("10:03:20.800", 15), self.STREAM("10:03:22.000")))
+        self.assertIn("(idade 15 s no primeiro pacote)", religou[0])
+        self.assertNotIn("módulo", religou[0])
+
+    def test_o_painel_que_ficou_ligado_numa_queda_curta_nao_diz_ha_quanto_ligou_e_diz_modulo(self):
+        ficou = self.textos(self.bloco(self.QUEDA("10:01:00.000"), self.UNIDO("10:01:05.000"), self.IDADE("10:01:05.800", 61), self.STREAM("10:01:07.000")))
+        self.assertIn("módulo 256 s", ficou[0])
+
+    def test_a_queda_de_256_s_ou_mais_continua_com_a_ressalva_so_no_colchete(self):
+        t = self.textos(self.bloco(self.QUEDA("10:01:00.000"), self.UNIDO("10:06:00.000"), self.IDADE("10:06:00.800", 15), self.STREAM("10:06:02.000")))
+        self.assertIn("(queda de 256 s ou mais: o contador dá a volta, a idade é um mínimo)", t[0])
+        self.assertNotIn("módulo", t[0])
+        self.assertNotIn("pelo menos", t[0])
+
+    def test_a_linha_do_tempo_traz_a_ressalva_da_volta(self):
+        d = arquivo(projecao(self.VISTO("10:01:00.000", 269), self.UNIDO("10:01:22.000"), self.IDADE("10:01:22.100", 90), self.STREAM("10:01:24.200")))
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([d])))
+        self.assertIn("painel ligado → unido: unido pelo menos 345,9 s depois de ligar (idade 90 s", tempo)
 
     def test_a_linha_do_tempo_poe_o_texto_logo_depois_do_painel_no_wifi(self):
         d = arquivo(projecao(self.UNIDO("10:01:07.800"), self.IDADE("10:01:08.700", 20), self.STREAM("10:01:10.000")))

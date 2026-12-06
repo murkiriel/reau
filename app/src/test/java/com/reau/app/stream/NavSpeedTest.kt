@@ -154,4 +154,27 @@ class NavSpeedTest {
         at(8_000, 4_000) // a new route, 825 m nearer at once
         assertEquals(90.0, speed.kmhAt(8_000)!!, 0.5)
     }
+
+    @Test
+    fun `the maneuvers advance while the distance changes, and stop when it has not changed for the window`() {
+        assertEquals("no route yet", false, speed.advancedWithin(0, 10_000))
+        at(1_000, 900)
+        at(2_000, 880)
+        assertEquals(true, speed.advancedWithin(2_000, 10_000))
+        assertEquals("exactly the window after the last change", true, speed.advancedWithin(12_000, 10_000))
+        assertEquals("a millisecond more", false, speed.advancedWithin(12_001, 10_000))
+        at(5_000, 880) // the same distance said again is no change
+        assertEquals(false, speed.advancedWithin(12_001, 10_000))
+        at(13_000, 860)
+        assertEquals(true, speed.advancedWithin(13_000, 10_000))
+    }
+
+    @Test
+    fun `a new maneuver, with a longer distance, is an advance too, and the end of the route is not`() {
+        at(1_000, 50)
+        at(2_000, 1_800)
+        assertEquals(true, speed.advancedWithin(2_000, 10_000))
+        at(3_000, 1_700, active = false)
+        assertEquals("no route is running: nothing advances", false, speed.advancedWithin(3_000, 10_000))
+    }
 }

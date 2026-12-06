@@ -39,7 +39,6 @@ import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.BridgeCard
 import com.reau.app.ui.components.BridgeSide
 import com.reau.app.ui.components.ComponentLogic
-import com.reau.app.ui.components.GhostButton
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.PrimaryPowerButton
@@ -98,8 +97,10 @@ fun MainScreen(
                         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val warnings = MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.otherEditionInstalled, state.locationOff) +
-                        MainLook.alertWarnings(state.alertLevel)
+                    val warnings = MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff) +
+                        MainLook.alertWarnings(state.alertLevel) +
+                        MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +
+                        MainLook.keepAliveWarnings(state.keepAliveDue, state.systemClosedAtMs != null)
                     for (warning in warnings) {
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
@@ -114,22 +115,10 @@ fun MainScreen(
                         },
                         stopping = p.stopping,
                     )
-                    if (p.phase == Phase.STOPPED && !p.stopping) {
-                        GhostButton(
-                            R.drawable.ic_ms_image, stringResource(R.string.action_card), "card", extras.onCard,
-                            Modifier.align(Alignment.CenterHorizontally),
-                        )
-                    }
+                    ModeButtons(p, state.lockModeOn, extras)
                     GroupLabel(null, stringResource(R.string.shortcuts_label))
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
-                    Column(Modifier.fillMaxWidth().padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val androidAuto = state.androidAutoVersion?.let { stringResource(R.string.aa_version, it) }
-                        FootLine(androidAuto ?: stringResource(R.string.aa_not_installed), "aa_version")
-                        // REau's own version under Android Auto's.
-                        FootLine(stringResource(R.string.reau_version, state.reauVersion), "reau_version")
-                        // The old app with the seal on its icon, if it is still installed: it is not needed any more.
-                        if (state.otherEditionInstalled) FootLine(stringResource(R.string.old_app_note), "old_app_note")
-                    }
+                    FootLines(state)
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter)) {
                     Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
@@ -141,15 +130,6 @@ fun MainScreen(
             }
         }
     }
-}
-
-/** One line of the foot: the installed Android Auto, REau's own version. */
-@Composable
-private fun FootLine(text: String, tag: String) {
-    Text(
-        text, style = REauMono.copy(fontSize = MaterialTheme.typography.labelMedium.fontSize), color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag(tag),
-    )
 }
 
 /**

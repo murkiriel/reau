@@ -46,6 +46,8 @@ class WifiScreenTest {
     private var settingsBack = 0
     private var askedNearby = 0
     private var scanAllowed by mutableStateOf(true)
+    private var wifiRadioOff by mutableStateOf(false)
+    private var panelOpened = 0
 
     @Before
     fun setUp() {
@@ -57,6 +59,7 @@ class WifiScreenTest {
                     onAskWifiList = { askedNearby++ },
                 ),
                 scanAllowed = scanAllowed,
+                wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { panelOpened++ },
             ) { back++ }
         }
     }
@@ -95,6 +98,32 @@ class WifiScreenTest {
         compose.onNodeWithTag("dash_searching").performScrollTo().assertTextContains("Procurando", substring = true)
         compose.onNodeWithTag("allow_wifi_list").assertDoesNotExist()
         compose.onNodeWithTag("ssid_full").assertDoesNotExist()
+    }
+
+    /** With the phone's Wi-Fi off and the dash not known, nothing can be searched: the screen says so and the button opens Android's Wi-Fi panel. */
+    @Test
+    fun withTheRadioOffAndTheNameUnknownItSaysSoAndOpensThePanelInsteadOfSearching() {
+        pairing = pairing.copy(ssid = "")
+        wifiRadioOff = true
+        compose.onNodeWithTag("wifi_radio_off").performScrollTo().assertTextContains("Wi-Fi", substring = true)
+        compose.onNodeWithTag("dash_searching").assertDoesNotExist()
+        compose.onNodeWithTag("turn_on_wifi").performScrollTo().performClick()
+        assertEquals(1, panelOpened)
+    }
+
+    @Test
+    fun withTheRadioOffAndTheNameKnownThereIsNoWarningHere() {
+        wifiRadioOff = true
+        compose.onNodeWithTag("ssid_known").performScrollTo()
+        compose.onNodeWithTag("wifi_radio_off").assertDoesNotExist()
+        compose.onNodeWithTag("turn_on_wifi").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheRadioOnTheSearchStaysAsItWas() {
+        pairing = pairing.copy(ssid = "")
+        compose.onNodeWithTag("dash_searching").performScrollTo()
+        compose.onNodeWithTag("wifi_radio_off").assertDoesNotExist()
     }
 
     @Test

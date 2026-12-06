@@ -361,5 +361,102 @@ class LinhaDeComandoTest(unittest.TestCase):
         self.assertIn("nenhuma das 1 projeções traz o estado das chaves", self.rodar(t).stdout)
 
 
+NOVA = "settings in use: density=180 fpsCeiling=6 videoPace=REAU videoEncoder=PHONE lightVideo=true answerCalls=true announceMotorcycle=true"
+FIXAS = "as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas nesta build (sempre ligadas): nada a comparar"
+ANTERIOR = "traz o estado das chaves (build anterior às chaves experimentais): nada a comparar"
+
+
+def stats(hora, pace="on"):
+    return linha(hora, "dash", f"dash-stats 5.0s: tx=14 (0501=4) rx=28 (0101=5) acks=0 buttons=0 telemetry=23 heartbeats=7 tx-fail=0 pace={pace} waited=53.5ms max=1.8ms last-rx=81ms ago")
+
+
+class ChavesFixasDaBuildNovaTest(unittest.TestCase):
+    """03/12/2026: desde a 0.4.1 «Só o que mudou» e «Espaçar os pacotes» são sempre ligadas e a `settings in use:` não as traz; a seção dizia «build anterior às chaves experimentais»."""
+
+    def rodar(self, texto):
+        d = tempfile.mkdtemp()
+        escreve(d, "ride-20261108-100000.log", texto)
+        return subprocess.run([sys.executable, "-I", str(AQUI / "ler_registro.py"), d, "--tudo"], capture_output=True, text=True, encoding="utf-8").stdout
+
+    def projecao(self, *meio, hora="10:00:00.000", fim="10:10:00.000"):
+        return projecao_de(hora, fim, *meio)
+
+    def corridas(self, texto):
+        return ler_registro.corridas(lido(texto))
+
+    def test_a_linha_da_build_nova_com_a_chave_do_video_leve_diz_que_as_chaves_sao_fixas(self):
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", NOVA)))
+        self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
+        self.assertNotIn("build anterior às chaves experimentais", saida)
+
+    def test_a_linha_so_com_a_chave_do_video_leve_tambem_e_da_build_nova(self):
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=6 lightVideo=false answerCalls=true")))
+        self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
+
+    def test_a_linha_so_com_o_codificador_e_da_build_nova_so_com_as_duas_marcas_do_envio_fixo(self):
+        # Sem a chave do vídeo leve a build nova não traz `pacePackets=` nem `sendOnChange=`; o que a reconhece são o `dash-stats` com `pace=on` e a linha `send-on-change on`.
+        sem_leve = "settings in use: density=180 fpsCeiling=6 videoPace=REAU videoEncoder=SOFTWARE answerCalls=true"
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
+        self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", sem_leve + " pacePackets=true"), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
+        self.assertNotIn("fixas nesta build", saida)
+
+    def test_a_linha_de_26_11_com_o_codificador_e_sem_as_chaves_nao_e_fixa(self):
+        # Entre 2638d58f e 555ac139 (26/11) a `settings in use:` já trazia `videoEncoder=` e ainda não trazia as chaves de envio; o envio por mudança nem existia.
+        de_26_11 = "settings in use: density=180 fpsCeiling=4 videoPace=REAU videoEncoder=PHONE answerCalls=true"
+        for meio in ((linha("10:00:00.004", "settings", de_26_11),),
+                     (linha("10:00:00.004", "settings", de_26_11), stats("10:00:10.000", "off")),
+                     (linha("10:00:00.004", "settings", de_26_11), stats("10:00:10.000"))):  # pace=on (o espaçamento de 26/11), mas sem a linha send-on-change
+            saida = self.rodar(self.projecao(*meio))
+            self.assertNotIn("fixas nesta build", saida)
+            self.assertIn(ANTERIOR, saida)
+
+    def test_o_dash_stats_com_pace_on_e_a_linha_send_on_change_on_tambem_reconhecem_a_build_nova(self):
+        antiga_sem_nada = linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4")
+        saida = self.rodar(self.projecao(antiga_sem_nada, linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000"), stats("10:00:15.000")))
+        self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
+
+    def test_sem_a_linha_settings_in_use_mas_com_as_duas_marcas_da_build_nova(self):
+        saida = self.rodar(self.projecao(linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
+        self.assertIn("CORRIDAS POR CHAVES EXPERIMENTAIS: " + FIXAS, saida)
+
+    def test_a_flag_vai_nas_corridas(self):
+        [c] = self.corridas(self.projecao(linha("10:00:00.004", "settings", NOVA)))
+        self.assertTrue(c["envio_fixo"])
+        self.assertFalse(c["conhecido"])  # nenhuma chave experimental no registro: a comparação continua sem o que comparar
+
+    def test_o_registro_de_build_anterior_continua_dizendo_build_anterior(self):
+        for meio in ((settings("10:00:00.004", com_campos=False),),  # a linha das chaves de 11/11 sem os campos e sem nada novo
+                     (linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4"), stats("10:00:10.000")),  # pace=on mas sem a linha send-on-change
+                     (linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4"), linha("10:00:05.000", "dash", "send-on-change on")),  # a linha, mas sem pace=on
+                     (linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4"), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000", "off")),
+                     (linha("10:00:00.004", "settings", "settings in use: density=180 fpsCeiling=4"), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000"), stats("10:00:15.000", "off"))):
+            saida = self.rodar(self.projecao(*meio))
+            self.assertIn(ANTERIOR, saida)
+            self.assertNotIn("fixas nesta build", saida)
+
+    def test_a_build_em_que_as_duas_ainda_eram_chaves_nao_e_fixa(self):
+        # A de testes do A/B (02/12, antes das chaves virarem fixas): `pacePackets=` na linha, mesmo com `lightVideo=` e `send-on-change on`.
+        com_chave = "settings in use: density=180 pacePackets=false videoEncoder=PHONE lightVideo=true"
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", com_chave), linha("10:00:05.000", "dash", "send-on-change on"), stats("10:00:10.000")))
+        self.assertNotIn("fixas nesta build", saida)
+        saida = self.rodar(self.projecao(linha("10:00:00.004", "settings", NOVA + " sendOnChange=true")))
+        self.assertNotIn("fixas nesta build", saida)
+
+    def test_com_chaves_experimentais_no_registro_a_tabela_continua_a_mesma(self):
+        t = (self.projecao(settings("10:00:00.004"), resumo("10:09:59.000", streaming="9m00s")) +
+             self.projecao(settings("11:00:00.004", "experimentFocusGap"), resumo("11:09:59.000", streaming="9m00s"), hora="11:00:00.000", fim="11:10:00.000"))
+        saida = self.rodar(t)
+        self.assertIn("nenhuma: 1 projeção", saida)
+        self.assertNotIn("fixas nesta build", saida)
+
+    def test_uma_projecao_nova_e_uma_antiga_dizem_as_duas_coisas(self):
+        t = (self.projecao(settings("10:00:00.004", com_campos=False)) +
+             self.projecao(linha("11:00:00.004", "settings", NOVA), hora="11:00:00.000", fim="11:10:00.000"))
+        saida = self.rodar(t)
+        self.assertIn("em 1 das 2 projeções as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas (build nova, sempre ligadas); "
+                      "as outras 1 não trazem o estado das chaves (build anterior às chaves experimentais): nada a comparar", saida)
+
+
 if __name__ == "__main__":
     unittest.main()

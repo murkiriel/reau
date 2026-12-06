@@ -17,15 +17,23 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -56,24 +64,53 @@ private class Place(val x: Dp, val y: Dp, val size: Dp)
 @Composable
 private fun PadButton(control: Control, label: String, locked: Boolean, chosen: Boolean, place: Place, tag: String, onClick: () -> Unit) {
     val dark = LocalREauDark.current
-    val shape = if (control == Control.CENTER) CircleShape else RoundedCornerShape(24.dp)
+    val round = control == Control.CENTER
+    val shape = if (round) CircleShape else RoundedCornerShape(24.dp)
     val ink = padInk(locked, chosen, dark)
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val base = MaterialTheme.typography.bodySmall
+    // The words are measured as they will be drawn (this font, this language, the system's font scale) and shrunk until they fit the button: never cut.
+    val look = remember(label, place, round, density, base) { PadLabelLook.of(label, place.size, round, measurer, density, base) }
     Column(
         Modifier.offset(place.x, place.y).size(place.size).clip(shape).background(ink.fill).border(1.5.dp, ink.border, shape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick).padding(6.dp).testTag(tag),
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick).padding(PAD_PADDING).testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        verticalArrangement = Arrangement.spacedBy(ICON_GAP, Alignment.CenterVertically),
     ) {
         if (locked) {
-            MsIcon(R.drawable.ic_ms_lock, 30.dp, ink.icon, description = stringResource(R.string.cd_locked))
+            MsIcon(R.drawable.ic_ms_lock, look.fit.iconDp.dp, ink.icon, description = stringResource(R.string.cd_locked))
         } else {
-            MsIcon(ICONS.getValue(control), 30.dp, ink.icon)
+            MsIcon(ICONS.getValue(control), look.fit.iconDp.dp, ink.icon)
         }
         Text(
-            label, color = ink.label, textAlign = TextAlign.Center, maxLines = 2,
-            // 12 sp, the app's floor (it was 10.5): the buttons are a fixed size, so "Aproximar" at a large font must still fit its 76 dp.
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 14.sp, fontWeight = FontWeight.Medium),
+            label, color = ink.label, textAlign = TextAlign.Center, maxLines = look.maxLines, overflow = TextOverflow.Ellipsis,
+            style = look.style,
         )
+    }
+}
+
+/** What the measuring of a button's words decided: the icon and the size ([fit]), the style to draw them with and the lines the room has. */
+private class PadLabelLook(val fit: PadFit, val style: TextStyle, val maxLines: Int) {
+    companion object {
+        /** The words' room is the button less its padding, and less a chord's worth in the round one; its height also loses the icon and the gap. */
+        fun of(label: String, button: Dp, round: Boolean, measurer: TextMeasurer, density: Density, base: TextStyle): PadLabelLook {
+            val width = with(density) { (button - PAD_PADDING * 2 - if (round) ROUND_LOSS else 0.dp).roundToPx() }
+            val words = label.split(Regex("(?<=/)| ")).filter { it.isNotEmpty() }
+            fun styleOf(sizeSp: Float) = base.copy(
+                fontSize = sizeSp.sp, lineHeight = PadLabelFit.lineHeightSp(sizeSp).sp, fontWeight = FontWeight.Medium,
+            )
+            fun heightOf(iconDp: Int) = with(density) { (button - PAD_PADDING * 2 - iconDp.dp - ICON_GAP).roundToPx() }
+            val fit = PadLabelFit.choose { iconDp, sizeSp ->
+                val style = styleOf(sizeSp)
+                // No word wider than the line (the line breaker would cut it in the middle), and all the lines in the height.
+                words.all { measurer.measure(it, style, softWrap = false, maxLines = 1).size.width <= width } &&
+                    measurer.measure(label, style, constraints = Constraints(maxWidth = width)).size.height <= heightOf(iconDp)
+            }
+            val style = styleOf(fit.sizeSp)
+            val lineHeight = with(density) { style.lineHeight.toPx() }
+            return PadLabelLook(fit, style, (heightOf(fit.iconDp) / lineHeight).toInt().coerceAtLeast(1))
+        }
     }
 }
 
@@ -94,6 +131,12 @@ private fun padInk(locked: Boolean, chosen: Boolean, dark: Boolean): PadInk {
         else -> PadInk(colors.primary, colors.primaryContainer, colors.onSurface, colors.onSurface)
     }
 }
+
+private val PAD_PADDING = 6.dp
+private val ICON_GAP = 2.dp
+
+/** The width a round button loses in its words' room: its curve takes the corners the words' lines reach. */
+private val ROUND_LOSS = 12.dp
 
 private val DISC = 300.dp
 

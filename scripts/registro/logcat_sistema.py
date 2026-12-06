@@ -21,7 +21,8 @@ THREADTIME = re.compile(r"^(\d\d)-(\d\d) (\d\d:\d\d:\d\d\.\d{3})\s+(\d+)\s+(\d+)
 GEARHEAD = "com.google.android.projection.gearhead"
 PROCESSO = re.compile(r"^Process: ([\w.]+)(?::(\w+))?, PID: (\d+)")
 # The app's process: `am_cpu` and `am_proc_start` carry `[pid,uid,package` / `[0,pid,uid,package`; the system's `Start proc` too.
-PID_DO_APP = [re.compile(r"\[(?:0,)?(\d+),\d+,com\.reau\.app(?:\.lite)?[,\]]"), re.compile(r"Start proc (\d+):com\.reau\.app(?:\.lite)?[/ ]")]
+# The test build is another app beside the published one (`com.reau.app.dev`, since 0.4.1); the old Lite edition was `com.reau.app.lite`.
+PID_DO_APP = [re.compile(r"\[(?:0,)?(\d+),\d+,com\.reau\.app(?:\.lite|\.dev)?[,\]]"), re.compile(r"Start proc (\d+):com\.reau\.app(?:\.lite|\.dev)?[/ ]")]
 DAVEY = re.compile(r"Davey! duration=(\d+)ms")
 PULADOS = re.compile(r"Skipped (\d+) frames")
 PULADOS_MINIMO = 100
@@ -205,7 +206,7 @@ EVENTO_WPA = re.compile(
 )  # not the signal changes, one every few seconds
 CAMPO_WPA = re.compile(r"\b(reason|status_code|locally_generated|auth_type)=(\S+)")
 DASH = mascarar.DASH_QUALQUER  # the masks are the ones of mascarar.py: one place says what is hidden
-MAC = mascarar.MAC
+esconder_mac = mascarar.esconder_mac
 WIFI_TEXTO_MAX = 140
 
 
@@ -218,7 +219,7 @@ def _resumo_wifi(e):
         campos = " ".join(f"{k}={v}" for k, v in CAMPO_WPA.findall(e.texto))
         return f"wpa_supplicant {evento.group(0)}" + (f" {campos}" if campos else "")
     if e.tag in WIFI_TAGS and DASH.search(e.texto):
-        texto = MAC.sub(mascarar.MASK_MAC, DASH.sub(mascarar.MASK, e.texto)).strip()
+        texto = esconder_mac(DASH.sub(mascarar.MASK, e.texto)).strip()
         return f"{e.tag} {texto[:WIFI_TEXTO_MAX]}"
     return None
 

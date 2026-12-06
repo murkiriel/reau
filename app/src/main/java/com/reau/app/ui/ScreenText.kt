@@ -17,6 +17,7 @@ object ScreenText {
         Headline.CONNECTING -> R.string.headline_connecting
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.headline_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.headline_android_auto_unresponsive
+        Headline.ANDROID_AUTO_REPAIR -> R.string.headline_android_auto_repair
         Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> R.string.headline_android_auto_closing_previous
         Headline.ANDROID_AUTO_NOT_CALLING -> R.string.headline_android_auto_not_calling
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.headline_android_auto_no_video

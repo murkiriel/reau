@@ -4,7 +4,7 @@ import java.io.ByteArrayOutputStream
 
 /**
  * K1G packet format — cross-checked against the open-source better-dash reference
- * (Apache-2.0; see NOTICE); observed on firmware 11.63 and verified on 13.10 (connection, video, joystick and cards),
+ * (Apache-2.0; see NOTICE); measured in the dash's behaviour (connection, video, joystick and cards),
  * as the terms of use say.
  *
  * OUTGOING (app → dash), big-endian:

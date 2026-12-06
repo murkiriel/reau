@@ -21,9 +21,13 @@ def janela(hora, looks):
     return linha(hora, "stream", f"video fps target=4 sent=2.0 (10frames/5.1s) kbps=107 late=0 full=false look={looks}/3.44/7.61ms latch=153/0.31/1.42ms")
 
 
-def bloco_de(*meio):
+STREAMING = linha("10:00:02.000", "session", "AUTHENTICATING → STREAMING")
+
+
+def bloco_de(*meio, transmitiu=True):
+    """A projeção com as `meio` linhas; com o `→ STREAMING` no começo (o painel recebeu vídeo) a menos que `transmitiu=False` (a projeção sem painel: o alarme não vale)."""
     d = tempfile.mkdtemp()
-    escreve(d, "ride-20261108-100000.log", projecao(*meio))
+    escreve(d, "ride-20261108-100000.log", projecao(*(((STREAMING,) if transmitiu else ()) + meio)))
     return ler_registro.projecoes(ler_registro.ler([d]))[0]
 
 
@@ -66,6 +70,59 @@ class LeiturasTest(unittest.TestCase):
         t = olhadas.tabela(b)
         self.assertEqual(41, len(t))  # 40 readings listed and one line for the rest: the numbers are written out, not read from the module
         self.assertIn("mais 50 leituras", t[-1])
+
+
+class QuaseVenceuTest(unittest.TestCase):
+    """04/12/2026: a linha UNSURE do app passou a dizer a classe que quase venceu (`best: MENU 0.897`); o leitor a lê e continua lendo o registro antigo, sem o campo."""
+
+    def test_the_best_class_and_its_p_are_read_from_the_new_line(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.897, "best: MENU 0.897, was APPS, p under 0.98; 9 looks not written"))
+        r = olhadas.leituras(b)[0]
+        self.assertEqual(("UNSURE", 0.897, "MENU", 0.897, 9), (r["classe"], r["p"], r["melhor"], r["melhor_p"], r["puladas"]))
+        self.assertEqual(0, r["puladas_incertas"], "the 9 looks left out are of the class before (APPS), not unsure")
+
+    def test_an_old_line_has_no_best_and_reads_as_before(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.897, "was APPS, p under 0.98; 2 looks not written"))
+        r = olhadas.leituras(b)[0]
+        self.assertEqual((None, None, 2), (r["melhor"], r["melhor_p"], r["puladas"]))
+        t = olhadas.tabela(b)
+        self.assertEqual(1, len(t))
+        self.assertNotIn("quase", t[0])
+
+    def test_the_looks_left_out_after_a_best_line_are_of_the_class_the_line_says_it_was_not_the_best(self):
+        # `was APPS` says the class before; the best is another thing and must not be taken for the class of the skipped looks.
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.88, "best: MENU 0.880, was APPS, p under 0.98; 4 looks not written"),
+                     look("10:01:05.000", "UNSURE", 0.87, "best: MENU 0.870, p under 0.98; 6 looks not written"))
+        r = olhadas.leituras(b)
+        self.assertEqual([0, 6], [x["puladas_incertas"] for x in r])  # the first: the 4 are of APPS (the class before); the second: the same class (UNSURE)
+
+    def test_the_table_names_the_class_that_almost_won_and_flags_the_one_that_disagrees_with_aa_screen(self):
+        b = bloco_de(linha("10:00:50.000", "aa", "aa-screen: nav (by the picture)"),
+                     look("10:01:00.000", "UNSURE", 0.897, "best: MENU 0.897, p under 0.98"),
+                     look("10:01:10.000", "UNSURE", 0.850, "best: MAP 0.850, p under 0.98"))
+        t = olhadas.tabela(b)
+        self.assertIn("UNSURE p=0,897  quase MENU (0,897) (DIVERGE do aa-screen)  tela do AA: mapa", t[0])
+        self.assertIn("quase MAP (0,850)  tela do AA: mapa", t[1])
+        self.assertNotIn("DIVERGE", t[1])
+        self.assertEqual("sem certeza por classe que quase venceu: MAP 1, MENU 1", t[2])
+
+    def test_the_summary_counts_by_class_and_tells_how_many_lines_have_no_field(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.89, "best: MENU 0.890, p under 0.98"),
+                     look("10:01:10.000", "UNSURE", 0.88, "best: MENU 0.880, p under 0.98"),
+                     look("10:01:20.000", "UNSURE", 0.87, "best: APPS 0.870, p under 0.98"),
+                     look("10:01:30.000", "UNSURE", 0.86, "p under 0.98"),
+                     look("10:01:40.000", "MAP", 0.95))
+        self.assertEqual("sem certeza por classe que quase venceu: MENU 2, APPS 1 (1 sem o campo: registro de uma build anterior)", olhadas.tabela(b)[-1])
+
+    def test_a_projection_with_only_old_lines_prints_no_summary(self):
+        b = bloco_de(look("10:01:00.000", "UNSURE", 0.89, "p under 0.98"), look("10:01:10.000", "MAP", 0.95))
+        self.assertNotIn("quase venceu", " ".join(olhadas.tabela(b)))
+
+    def test_the_rate_and_the_alarm_do_not_change_with_the_field(self):
+        com = bloco_de(*[look(f"10:01:{s:02d}.000", "UNSURE", 0.85, "best: MENU 0.850, p under 0.98") for s in range(0, 30)])
+        sem = bloco_de(*[look(f"10:01:{s:02d}.000", "UNSURE", 0.85, "p under 0.98") for s in range(0, 30)])
+        self.assertEqual(olhadas.taxa(sem)["sem_certeza"], olhadas.taxa(com)["sem_certeza"])
+        self.assertEqual(olhadas.taxa(sem)["minimo_p"], olhadas.taxa(com)["minimo_p"])
 
 
 class TaxaTest(unittest.TestCase):
@@ -141,7 +198,7 @@ class SecaoEProblemasTest(unittest.TestCase):
 
     def test_the_reader_puts_the_alarm_in_the_problems_and_the_table_in_its_own_section(self):
         d = tempfile.mkdtemp()
-        escreve(d, "ride-20261108-100000.log", projecao(*[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
+        escreve(d, "ride-20261108-100000.log", projecao(STREAMING, *[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
         achados = ler_registro.problemas(ler_registro.ler([d]))
         self.assertTrue([a for a in achados if "sem certeza demais" in a], achados)
         import subprocess
@@ -251,6 +308,83 @@ class AlarmeSoComUnsureTest(unittest.TestCase):
         avisos = feito.stdout.split("AVISOS DA LEITURA")[-1]
         self.assertIn("a auditoria do app parou às 10:07:30", avisos)
         self.assertNotIn("sem certeza demais", feito.stdout)
+
+
+
+class ProjecaoSemPainelTest(unittest.TestCase):
+    """03/12/2026: o alarme do classificador disparou em 3 projeções sem painel (59, 309 e 115 por minuto); lá a tela é o menu e os apps, a leitura não vai a lugar nenhum e as
+    «sem certeza» são o material de treino do dono."""
+
+    def incertas(self, n=100):
+        return [look(f"10:01:{k % 60:02d}.{k:03d}", "UNSURE", 0.85, "p under 0.98") for k in range(n)]
+
+    def test_a_projecao_que_nao_transmitiu_nao_alarma_e_a_que_transmitiu_com_as_mesmas_leituras_alarma(self):
+        sem = olhadas.taxa(bloco_de(*self.incertas(), transmitiu=False))
+        com = olhadas.taxa(bloco_de(*self.incertas()))
+        self.assertTrue(com["alarme"])
+        self.assertFalse(sem["alarme"])
+        self.assertTrue(sem["alarme_pela_taxa"])  # pela taxa alarmaria: o texto diz
+        self.assertEqual((False, True), (sem["transmitiu"], com["transmitiu"]))
+
+    def test_o_resumo_do_app_com_nenhum_quadro_vale_como_nao_transmitiu(self):
+        resumo = linha("10:08:00.000", "session", "resumo duration=16m39s streaming=0s drops dash=0 aa=1 retries dash=15 watchdogs=0 frames=0 fps avg=- min=- gap max=- thermal max=none")
+        b = bloco_de(STREAMING, *self.incertas(), resumo)  # (o `→ STREAMING` sozinho não basta contra o resumo que diz 0 s e 0 quadros)
+        self.assertFalse(olhadas.taxa(b)["transmitiu"])
+        self.assertEqual([], olhadas.problemas([b]))
+
+    def test_os_problemas_so_trazem_a_projecao_que_transmitiu(self):
+        sem = bloco_de(*self.incertas(), transmitiu=False)
+        com = bloco_de(*self.incertas())
+        self.assertEqual([], olhadas.problemas([sem]))
+        self.assertEqual(1, len(olhadas.problemas([com])))
+        self.assertEqual(1, len(olhadas.problemas([sem, com])))
+
+    def test_o_texto_da_taxa_diz_que_nao_transmitiu_e_que_pela_taxa_alarmaria_so_na_que_alarmaria(self):
+        texto = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(), transmitiu=False)))
+        self.assertIn("a projeção não transmitiu ao painel", texto)
+        self.assertIn("material para treinar o classificador, não alarma (pela taxa alarmaria)", texto)
+        poucas = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(3), transmitiu=False)))
+        self.assertIn("a projeção não transmitiu ao painel", poucas)
+        self.assertNotIn("pela taxa alarmaria", poucas)
+        self.assertNotIn("não transmitiu", olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas()))))
+
+    def test_sem_nenhuma_leitura_sem_certeza_o_texto_nao_fala_de_treino(self):
+        # só leituras da faixa de 0,90 a 0,98 (a classe vale no app): não há «sem certeza» para o material de treino
+        faixa = [look(f"10:01:{k:02d}.000", "MAP", 0.95) for k in range(5)]
+        texto = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*faixa, transmitiu=False)))
+        self.assertIn("0 leituras sem certeza", texto)
+        self.assertNotIn("não transmitiu", texto)
+        self.assertNotIn("material para treinar", texto)
+
+    def test_o_resumo_junta_quantas_projecoes_sem_painel_passariam_do_limite(self):
+        sem = bloco_de(*self.incertas(), transmitiu=False)
+        sem_poucas = bloco_de(*self.incertas(3), transmitiu=False)
+        com = bloco_de(*self.incertas())
+        self.assertIsNone(olhadas.contagem_sem_painel([com]))  # com painel alarma em PROBLEMAS: não entra na conta dos sem painel
+        self.assertIsNone(olhadas.contagem_sem_painel([sem_poucas]))
+        self.assertIsNone(olhadas.contagem_sem_painel([]))
+        um = olhadas.contagem_sem_painel([sem, sem_poucas, com])
+        self.assertTrue(um.startswith("1 projeção sem painel passaria do limite do classificador de imagem pela taxa"), um)
+        self.assertIn("(de 2 sem painel;", um)
+        dois = olhadas.contagem_sem_painel([sem, sem, com])
+        self.assertTrue(dois.startswith("2 projeções sem painel passariam do limite"), dois)
+
+    def test_a_projecao_de_outra_densidade_nao_entra_na_conta(self):
+        outra = bloco_de(linha("10:00:03.000", "settings", "settings in use: density=170 marginW=0"), *self.incertas(), transmitiu=False)
+        self.assertIsNone(olhadas.contagem_sem_painel([outra]))
+
+    def test_o_resumo_da_coleta_traz_a_contagem_nos_avisos_da_leitura(self):
+        d = tempfile.mkdtemp()
+        escreve(d, "ride-20261108-100000.log", projecao(*self.incertas()))
+        linhas = ler_registro.ler([d])
+        avisos = ler_registro.avisos_da_leitura([d], linhas)
+        self.assertEqual(1, len([a for a in avisos if "projeção sem painel passaria do limite do classificador" in a]), avisos)
+        self.assertEqual([], [p for p in ler_registro.problemas(linhas) if "sem certeza demais" in p])
+
+    def test_a_secao_continua_listando_as_leituras_da_projecao_sem_painel(self):
+        s = olhadas.secao([bloco_de(*self.incertas(12), transmitiu=False)])
+        self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não transmitiu ao painel" in s[0], s)
+        self.assertEqual(13, len(s))
 
 
 if __name__ == "__main__":

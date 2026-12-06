@@ -24,8 +24,8 @@ import com.reau.app.ui.components.RowAction
 /**
  * Debug builds only: the rows at the end of Ajustes → Depuração that fire each warning of the app, to check its sound, its vibration and its
  * channel on the phone, and that arm the faults of [FaultInjection]. The release build has a [DebugTriggers] with no row (`src/release`), and
- * nothing here is in it. The texts are in `src/debug/res` (pt, en, es), so a release does not carry them; the rows are in three groups: test the
- * warnings, simulate failures, test the dash arrows.
+ * nothing here is in it. The texts are in `src/debug/res` (pt, en, es, hi), so a release does not carry them; the rows are in four groups: test the
+ * warnings, simulate failures, test the dash arrows, fake the phone's brand (the choice, and the card shown again).
  */
 object DebugTriggers {
     /** The temperature the "phone hot" notice is fired with: above the 44 degrees that sets it off by itself. */
@@ -64,6 +64,8 @@ object DebugTriggers {
                 )
             },
             { ArrowTestRow() },
+            { BrandFakeRows.ChoiceRow() },
+            { BrandFakeRows.CardAgainRow() },
         )
     }
 
@@ -107,12 +109,25 @@ object DebugTriggers {
 
     private fun arm(fault: Fault) = FaultInjection.arm(fault)
 
-    /** Posts the notice named [what]; false for a name that is none of them. */
-    internal fun fire(context: Context, what: String): Boolean {
+    /** The three real notices [fire] posts; a JVM test puts its own in their place, since posting one needs a phone. */
+    internal interface Notices {
+        fun dashStuck(context: Context)
+        fun phoneHot(context: Context, tempC: Int)
+        fun stoppedNoDash(context: Context, minutes: Int)
+    }
+
+    private object RealNotices : Notices {
+        override fun dashStuck(context: Context) = ProjectionNotification.showDashStuck(context)
+        override fun phoneHot(context: Context, tempC: Int) = ProjectionNotification.showPhoneHot(context, tempC)
+        override fun stoppedNoDash(context: Context, minutes: Int) = ProjectionNotification.showStoppedNoDash(context, minutes)
+    }
+
+    /** Posts the notice named [what] (through [notices]); false for a name that is none of them, which posts nothing and writes no line. */
+    internal fun fire(context: Context, what: String, notices: Notices = RealNotices): Boolean {
         when (what) {
-            "dash stuck" -> ProjectionNotification.showDashStuck(context)
-            "phone hot" -> ProjectionNotification.showPhoneHot(context, HOT_TEMP_C)
-            "no dash stop" -> ProjectionNotification.showStoppedNoDash(context, 1)
+            "dash stuck" -> notices.dashStuck(context)
+            "phone hot" -> notices.phoneHot(context, HOT_TEMP_C)
+            "no dash stop" -> notices.stoppedNoDash(context, 1)
             else -> return false
         }
         RideDiagnostics.log("debug", firedLine(what))

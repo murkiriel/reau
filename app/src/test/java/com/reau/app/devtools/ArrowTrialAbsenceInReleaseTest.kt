@@ -17,13 +17,18 @@ class ArrowTrialAbsenceInReleaseTest {
         val stub = code("release/java/com/reau/app/devtools/ArrowTrial.kt")
         assertTrue(stub, "fun byte(): Int? = null" in stub)
         assertFalse(stub, "next" in stub || "previous" in stub || "stop" in stub || "StateFlow" in stub || "var " in stub || "RideDiagnostics" in stub)
-        assertEquals("the only function", 1, Regex("""\bfun\b""").findAll(stub).count())
+        assertEquals("the arrow's one function, answering none", 1, Regex("""\bfun\b""").findAll(stub).count())
+        assertFalse("no street-name test any more (02/12/2026)", "street" in stub)
     }
 
     @Test
     fun `the main source reads the byte and nothing else of the arrow test`() {
         val uses = mainSources().flatMap { f -> Regex("""ArrowTrial\.(\w+)""").findAll(f.readText()).map { it.groupValues[1] to f.name }.toList() }
-        assertEquals(uses.toString(), listOf("byte" to "DashSession.kt", "byte" to "DashSession.kt"), uses)
+        assertEquals(
+            uses.toString(),
+            listOf("byte" to "DashSession.kt", "byte" to "DashSession.kt"),
+            uses.sortedBy { listOf("byte", "street", "streetBytes").indexOf(it.first) },
+        )
     }
 
     @Test

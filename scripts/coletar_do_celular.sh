@@ -1,13 +1,26 @@
 #!/usr/bin/env bash
 # Coleta, por adb e SÓ PARA LER, o que ajuda a investigar um problema do REau num celular: o estado do celular e do Android Auto,
-# o logcat (o do sistema e o buffer de quedas) e as pastas de registro do app. Nunca instala, apaga nem muda configuração:
-# os únicos comandos são de leitura (getprop, dumpsys, cmd appops get, am get-standby-bucket, settings get, logcat -d, logcat -g) e a
-# cópia das pastas do app por run-as (só na build debug).
+# o logcat (o do sistema, o buffer de quedas e, em sistema/, os buffers `events` e `kernel`) e as pastas de registro do app. Nunca instala, apaga nem muda
+# configuração: os únicos comandos são de leitura (getprop, dumpsys, cmd appops get, am get-standby-bucket, settings get, logcat -d, logcat -g) e a
+# cópia das pastas do app por run-as (só na build debug, que desde a 0.4.1 é um app ao lado do publicado: com.reau.app.dev).
+# Em sistema/ também vêm, para investigar o que o Android faz com o REau (25/11/2026: ele matou o processo duas vezes por falta de memória, e o logcat do
+# sistema já tinha rolado):
+#   - logcat-events.txt e logcat-kernel.txt (`logcat -b events|kernel -d`): am_kill, am_proc_died e o lmkd (eventos), o que o kernel diz de memória e de matar
+#     processo (kernel);
+#   - dumpsys-meminfo.txt (`dumpsys meminfo`: quanta memória cada processo usa agora e o que sobra) e exit-info-PACOTE.txt / exit-info-gearhead.txt (`dumpsys
+#     activity exit-info`: por que o Android diz que o processo do REau (o do PACOTE e, com as duas instaladas, o da outra também, cada um em seu arquivo, com o nome do pacote) e o do Android Auto acabaram, o mesmo histórico que o app conta como
+#     `[exit] past exit`, mas o do Android Auto o app não vê).
+# Nunca `logcat -G` (mudar o tamanho do buffer seria escrever no aparelho): só `-g`, que lê.
 #
-# Uso:  scripts/coletar_do_celular.sh [SERIAL [PASTA_DE_SAIDA]]
+# Uso:  scripts/coletar_do_celular.sh [SERIAL [PASTA_DE_SAIDA [PACOTE]]]
 #   SERIAL   o aparelho (adb devices); sem ele, só roda se houver exatamente UM aparelho conectado.
 #   PASTA    onde guardar (padrão: uma pasta celular-AAAAMMDD-HHMM numa pasta de registros ao lado da pasta do repositório, fora dele).
-# Variável ADB: o executável do adb (padrão: adb). Variável REAU_SAIDA: a pasta de saída quando não se dá o serial.
+#   PACOTE   de qual app coletar o histórico de saídas, as permissões e as pastas de registro (run-as): com.reau.app.dev (a build de teste, "REau Dev") ou com.reau.app
+#            (a publicada). Sem ele (nem a variável REAU_PACOTE) o script escolhe sozinho: o .dev se estiver instalado, senão o com.reau.app; a escolha vai ao INFO.txt.
+#            As duas podem estar instaladas juntas: o run-as só lê a build de teste (a publicada não é depurável), então para o log de uma corrida com a de teste não é preciso dizer nada.
+#            Com as duas instaladas o histórico de saídas, as permissões (appops) e as linhas de localização vêm das duas, em arquivos separados em sistema/ (exit-info-PACOTE.txt,
+#            appops-PACOTE.txt, location-PACOTE.txt); só as pastas de registro são do PACOTE. Se o PACOTE escolhido não está instalado, o script avisa (tela e INFO.txt) e segue.
+# Variável ADB: o executável do adb (padrão: adb). Variável REAU_SAIDA: a pasta de saída quando não se dá o serial. Variável REAU_PACOTE: o PACOTE quando não se dá o terceiro argumento.
 # Dois avisos (só leitura; saem na tela e no fim do INFO.txt, em "--- avisos da coleta"):
 #   - o tamanho dos buffers do logcat (`logcat -g`, lido NO COMEÇO, antes de qualquer outra leitura): buffer `main` ou `system` abaixo de 1 MiB (LOGCAT_MIN_KIB=1024)
 #     quer dizer que o logcat do sistema guarda pouca história (o de 256 KiB cobre menos de 1 h): colete logo depois da corrida;
@@ -19,7 +32,7 @@
 #     A linha `recordings space: sessions over their share: …` (a cota das sessões, metade do teto) é de outra conta e não vale aqui: só a do total.
 #
 # ATENÇÃO: o logcat do sistema tem dado pessoal (o nome do dono, e-mails, o nome inteiro das redes Wi-Fi, a lista de apps).
-# Não compartilhe a pasta sem filtrar (só os buffers crash e as linhas do gearhead e do com.reau.app).
+# Não compartilhe a pasta sem filtrar (só os buffers crash e as linhas do gearhead e do com.reau.app, com ou sem o .dev).
 set -euo pipefail
 
 ADB="${ADB:-adb}"
@@ -42,10 +55,16 @@ elif ! devices | grep -qx -- "$SERIAL"; then
   exit 2
 fi
 
+# O app de que se coleta (ver o Uso): o nome vai a `run-as` e a um grep, então só se aceita o que um nome de pacote tem, antes de qualquer coisa ser feita.
+PACOTE="${3:-${REAU_PACOTE:-}}"
+if [ -n "$PACOTE" ] && ! [[ "$PACOTE" =~ ^[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+$ ]]; then echo "nome de pacote inválido: $PACOTE" >&2; exit 2; fi
+
 OUT="${2:-${REAU_SAIDA:-$(cd "$(dirname "$0")/../.." && pwd)/reau_registros/celular-$(date +%Y%m%d-%H%M)}}"
 mkdir -p "$OUT"
 no_celular() { "$ADB" -s "$SERIAL" shell "$@"; }
 GEARHEAD=com.google.android.projection.gearhead
+PUBLICADO=com.reau.app
+TESTE=com.reau.app.dev
 AVISOS=""
 avisar() { AVISOS="${AVISOS}$1"$'\n'; echo "AVISO: $1" >&2; }
 
@@ -75,11 +94,39 @@ else
   done <<< "$(printf '%s\n' "$BUFFERS" | buffers_pequenos)"
 fi
 
+# O app de que se coleta: o terceiro argumento, ou REAU_PACOTE, ou (sem nenhum dos dois) o de teste se estiver instalado e senão o publicado. Só leitura: `dumpsys package`.
+# Depois da leitura dos buffers do logcat (que vem antes de qualquer outra: o buffer é curto).
+instalado() {
+  local saida
+  saida="$(no_celular dumpsys package "$1" 2>/dev/null || true)"
+  [[ "$saida" == *"versionName="* ]]
+}
+if [ -n "$PACOTE" ]; then
+  ESCOLHA="dado como parâmetro"
+elif instalado "$TESTE"; then
+  PACOTE="$TESTE"; ESCOLHA="automática: a build de teste está instalada"
+else
+  PACOTE="$PUBLICADO"; ESCOLHA="automática: a build de teste não está instalada"
+fi
+# O pacote escolhido que não está no aparelho (nome errado, ou só a outra build instalada): as leituras abaixo vêm vazias, e o aviso diz por quê. A de teste achada acima já se sabe instalada.
+if [ "$PACOTE" != "$TESTE" ] || [ "$ESCOLHA" = "dado como parâmetro" ]; then
+  instalado "$PACOTE" || avisar "o pacote $PACOTE não está instalado neste aparelho: o histórico de saídas, as permissões, a localização e as pastas de registro dele virão vazios"
+fi
+# Os pacotes de que se lê o histórico de saídas, as permissões e a localização: o escolhido e, se instalada, a outra build do REau (cada um em arquivos com o nome do pacote).
+PACOTES_LIDOS=("$PACOTE")
+for outro in "$PUBLICADO" "$TESTE"; do
+  if [ "$outro" != "$PACOTE" ] && instalado "$outro"; then PACOTES_LIDOS+=("$outro"); fi
+done
+# O padrão de grep (-E) de um nome de pacote com fim marcado: com.reau.app não casa com com.reau.app.dev (nem o contrário), só com o nome inteiro (seguido de nada, de um separador
+# ou de um ponto final de frase).
+padrao_pacote() { printf '(^|[^A-Za-z0-9_.])%s($|[^A-Za-z0-9_.]|\\.($|[^A-Za-z0-9_]))' "${1//./\\.}"; }
 {
   echo "# coletado por adb (somente leitura) em $(date); aparelho $SERIAL"
   echo "modelo: $(no_celular getprop ro.product.model | tr -d '\r')  android: $(no_celular getprop ro.build.version.release | tr -d '\r')"
   echo "rom: $(no_celular getprop ro.build.display.id | tr -d '\r')  lineage: $(no_celular getprop ro.lineage.version | tr -d '\r')"
-  for pkg in com.reau.app com.reau.app.lite "$GEARHEAD"; do
+  echo "pacote coletado (histórico de saídas, permissões, pastas de registro): $PACOTE ($ESCOLHA)"
+  echo "pacotes lidos em sistema/ (exit-info, appops, location): ${PACOTES_LIDOS[*]}"
+  for pkg in "$PUBLICADO" "$TESTE" com.reau.app.lite "$GEARHEAD"; do
     echo "--- $pkg"
     no_celular dumpsys package "$pkg" | grep -m4 -E "versionName|versionCode|lastUpdateTime|installerPackageName" || true
   done
@@ -108,12 +155,27 @@ fi
 mkdir -p "$OUT/sistema"
 no_celular dumpsys wifi > "$OUT/sistema/dumpsys-wifi.txt" 2>&1 || true
 no_celular dumpsys connectivity > "$OUT/sistema/dumpsys-connectivity.txt" 2>&1 || true
+# Memória e mortes de processo (só leitura): os buffers `events` e `kernel` do logcat (cada um guarda coisa que o `-b all` em threadtime mostra mal ou já
+# perdeu), a memória de cada processo agora e o histórico de saídas do Android (ApplicationExitInfo) do REau e do Android Auto. Rode logo depois de uma morte
+# do app: o histórico guarda poucas entradas.
+"$ADB" -s "$SERIAL" logcat -b events -d -v threadtime > "$OUT/sistema/logcat-events.txt" 2>&1 || true
+"$ADB" -s "$SERIAL" logcat -b kernel -d -v threadtime > "$OUT/sistema/logcat-kernel.txt" 2>&1 || true
+no_celular dumpsys meminfo > "$OUT/sistema/dumpsys-meminfo.txt" 2>&1 || true
+for pkg in "${PACOTES_LIDOS[@]}"; do
+  no_celular dumpsys activity exit-info "$pkg" > "$OUT/sistema/exit-info-$pkg.txt" 2>&1 || true
+done
+no_celular dumpsys activity exit-info "$GEARHEAD" > "$OUT/sistema/exit-info-gearhead.txt" 2>&1 || true
 printf '%s\n' "$BUFFERS" > "$OUT/sistema/logcat-tamanho-dos-buffers.txt"
 # O que o Android diz do acesso do REau à localização (a busca de redes com o app atrás depende dela; item 1a, pedido em 08/11/2026): os
 # modos de cada permissão do app (`cmd appops get`, com o `rejectTime` de uma recusa) e as linhas do `dumpsys location` que falam do REau
 # (pedidos e usos de localização). Só leitura; o filtro deixa de fora o que é de outros apps.
-no_celular cmd appops get com.reau.app > "$OUT/sistema/appops-reau.txt" 2>&1 || true
-no_celular dumpsys location 2>&1 | grep -i "com\.reau\.app" > "$OUT/sistema/location-reau.txt" || true
+for pkg in "${PACOTES_LIDOS[@]}"; do
+  no_celular cmd appops get "$pkg" > "$OUT/sistema/appops-$pkg.txt" 2>&1 || true
+done
+LOCALIZACAO="$(no_celular dumpsys location 2>&1 || true)"
+for pkg in "${PACOTES_LIDOS[@]}"; do
+  printf '%s\n' "$LOCALIZACAO" | grep -iE "$(padrao_pacote "$pkg")" > "$OUT/sistema/location-$pkg.txt" || true
+done
 grep -E "wpa_supplicant|WifiService|WifiClientModeImpl|ClientModeImpl|WifiConnectivityManager|WifiNetworkFactory|WifiNetworkSelector|WifiNative|WifiHealthMonitor|WifiScanner|ConnectivityService|NetworkMonitor|NetworkAgent|netd|RE_[A-Za-z0-9]" \
   "$OUT/logcat-sistema.txt" > "$OUT/sistema/wifi-linhas.txt" 2>/dev/null || true
 
@@ -121,17 +183,21 @@ grep -E "wpa_supplicant|WifiService|WifiClientModeImpl|ClientModeImpl|WifiConnec
 # redes Wi-Fi (casa, trabalho: registro/mascarar.py); o original fica. O resto do dado pessoal do logcat (nome, e-mails, apps) continua nele: filtre antes de compartilhar.
 if command -v python3 >/dev/null 2>&1; then
   python3 -I "$(dirname "$0")/registro/mascarar.py" "$OUT/logcat-sistema.txt" "$OUT/logcat-sistema.mascarado.txt" || true
-  for arquivo in dumpsys-wifi dumpsys-connectivity wifi-linhas appops-reau location-reau; do
+  # O kernel e os eventos podem trazer o nome Wi-Fi e o MAC (o driver do Wi-Fi escreve no kernel); a memória e o histórico de saídas só falam de processos:
+  # sem cópia mascarada.
+  arquivos=(dumpsys-wifi dumpsys-connectivity wifi-linhas logcat-events logcat-kernel)
+  for pkg in "${PACOTES_LIDOS[@]}"; do arquivos+=("appops-$pkg" "location-$pkg"); done
+  for arquivo in "${arquivos[@]}"; do
     python3 -I "$(dirname "$0")/registro/mascarar.py" "$OUT/sistema/$arquivo.txt" "$OUT/sistema/$arquivo.mascarado.txt" || true
   done
 fi
 
-# As pastas de registro do app (só a build debug deixa o run-as ler): com.reau.app (o app único desde a 0.3.0, e a antiga Completa) e, se
+# As pastas de registro do app (só a build debug deixa o run-as ler): a do $PACOTE (a de teste com.reau.app.dev ou, se for o caso, a publicada com.reau.app) e, se
 # ainda existir, a antiga Lite (com.reau.app.lite, só até 0.2.0); a da antiga Lite vai para a subpasta antigo-lite/ para não se misturar.
 # sessions/ vem inteira: além do anel da gravação (reau_<data>_<hora>_<ms>[.1].aasession), o que a Marca do piloto congela
 # (reau_<data>_<hora>_marca[.1].aasession, que o anel não sobrescreve; plano 22). Nenhum filtro por nome.
 # Uma pasta por vez: a que não existe (ainda sem gravações de vídeo, por exemplo) não impede as outras.
-for pkg in com.reau.app com.reau.app.lite; do
+for pkg in "$PACOTE" com.reau.app.lite; do
   destino="$OUT"
   if [ "$pkg" = com.reau.app.lite ]; then destino="$OUT/antigo-lite"; mkdir -p "$destino"; fi
   for pasta in diag sessions video; do
@@ -211,5 +277,6 @@ if [ -n "$AVISOS" ]; then { echo "--- avisos da coleta"; printf '%s' "$AVISOS"; 
 
 echo "coletado em $OUT"
 echo "logcat-sistema.mascarado.txt (e os .mascarado.txt de sistema/) são as cópias sem o nome Wi-Fi do painel, sem MACs e sem os nomes de outras redes; ainda têm o resto do dado pessoal (nome, e-mails, apps)."
-echo "sistema/ guarda o que o Android disse do Wi-Fi e da conectividade; o logcat guarda pouca história, então rode isto logo depois da corrida."
+echo "sistema/ guarda o que o Android disse do Wi-Fi e da conectividade, da memória e das mortes de processo (events, kernel, meminfo, exit-info);"
+echo "o logcat guarda pouca história, então rode isto logo depois da corrida."
 echo "ATENÇÃO: logcat-sistema.txt tem dado pessoal (nome, e-mails, redes Wi-Fi, apps), e sessions/ e video/ (se copiadas) mostram o mapa e por onde você andou: não compartilhe sem filtrar."

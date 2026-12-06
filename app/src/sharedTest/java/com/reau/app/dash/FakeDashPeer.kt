@@ -112,8 +112,8 @@ class FakeDashPeer(
 
     // ── streaming extras, off by default ─────────────────────────────────────────────────────────────
 
-    /** Answer every access unit with a decode ack (09 06 55 for a keyframe, 09 04 55 otherwise), as the real dash
-     *  does while streaming; without them the session's watchdogs end the stream. */
+    /** Answer every access unit with a notice (09 06 55 for a keyframe, 09 04 55 otherwise). A simplification of the fake: the
+     *  real dash sends 09 06 55 as a pair 5 to 10 s into the stream and 09 04 only as the echo of the navigation latch (06 05). */
     @Volatile var autoAck = false
 
     /** SystemClock.elapsedRealtime() of each access unit's last packet (RTP marker bit). */
@@ -189,6 +189,22 @@ class FakeDashPeer(
         }
     }
 
+    /**
+     * The 1 Hz heartbeat (`0101`) the real dash sends the whole time it is on, with no greeting delay ([beYoung] is the dash that has just been switched on). The
+     * session's RX watchdog (4 s) lives on it while the stream is still being set up: on the emulator the compositor's first picture can take longer than that, and a
+     * fake that only answers frames then looks like a dead dash.
+     */
+    fun beatEverySecond() {
+        thread(name = "FakeDashPeer-beat", isDaemon = true) {
+            var counter = 0
+            while (running) {
+                send(K1GPacket.tlv(0x01, 0x01, byteArrayOf(0x4B, 0x31, 0x47, (counter shr 8).toByte(), counter.toByte())))
+                counter++
+                Thread.sleep(1_000)
+            }
+        }
+    }
+
     @Volatile private var youngStartMs = 0L
     @Volatile private var youngFrom = -1
 
@@ -218,6 +234,9 @@ class FakeDashPeer(
     fun rejectNow() = send(K1GPacket.tlv(0x07, 0x01, 0x00))
 
     fun pressButton(code: Int) = send(K1GPacket.tlv(0x09, 0x00, 0x00, code))
+
+    /** The dash's own 09 07: the screen it shows now, 0x55 analog (no video) or 0xAA digital. */
+    fun showScreen(value: Int) = send(K1GPacket.tlv(0x09, 0x07, value))
 
     /** Frame-decoded acks, as the real dash sends continuously while streaming (mandatory: the
      *  phone's RX watchdog treats their absence as a dead link). */

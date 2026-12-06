@@ -21,6 +21,7 @@ import com.reau.app.phone.CallState
 import com.reau.app.aa.AaCommand
 import com.reau.app.aa.NavGuidance
 import com.reau.app.card.CardPainter
+import com.reau.app.dash.ActionEchoText
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashPorts
 import com.reau.app.dash.DashReadings
@@ -28,6 +29,7 @@ import com.reau.app.dash.DashSession
 import com.reau.app.dash.DashSocket
 import com.reau.app.dash.DashWifiManager
 import com.reau.app.dash.DashWifiSuggestions
+import com.reau.app.dash.ProtocolText
 import com.reau.app.dash.nav.AaManeuvers
 import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.nav.DrivingSideSource
@@ -46,6 +48,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
@@ -65,7 +68,8 @@ import java.io.File
  * Both sides report to the machine through [report]: the receiver its [AaReceiver] states, the dash session its
  * states read by [ProjectionMachine.linkOf]. All the methods are called on the service's worker, one at a time.
  */
-@Suppress("TooManyFunctions") // one small function per case; splitting them would only scatter the same thing
+// one small function per case; splitting them would only scatter the same thing; the class holds every side of one projection and its watches, splitting it is a refactor of its own
+@Suppress("LargeClass", "TooManyFunctions")
 internal class LiveSides(
     context: Context,
     private val report: (ProjectionEvent) -> Unit,
@@ -80,12 +84,14 @@ internal class LiveSides(
         val aaOptions: AaReceiver.Options = AaReceiver.Options(),
         val video: VideoLoop.Settings = VideoLoop.Settings(),
         val dashSocket: (Network?) -> DashSocket = { DashSocket(it) },
+        /** The sockets on the phone's own address, for the one try when Android refuses to bind to the dash's network ([com.reau.app.dash.LocalAddressRetry]); the same pacing as [dashSocket]. */
+        val localSocket: (java.net.InetAddress) -> DashSocket = { DashSocket(null, localAddress = it) },
         val linkUp: (Context, CoroutineScope) -> DashLinkUp,
         /** Which part of Android Auto's picture goes where on the dash; null keeps the compositor's own (fill the dome). */
         val mapping: FrameFit.Mapping? = null,
         val card: (() -> Bitmap)? = null,
-        /** Whether no other app holds the dash's port; checked before every try to reach the dash. */
-        val dashPortFree: () -> Boolean = { DashPorts.receivePortFree { RideDiagnostics.log("projection", it) } },
+        /** Who holds the dash's port, if anyone; checked before every try to reach the dash (it waits for REau's own last link to let go of it). */
+        val dashPort: () -> DashPorts.PortState = { DashPorts.receivePortState(say = { RideDiagnostics.log("projection", it) }) },
         /** Day or night for Android Auto's night sensor, asked every [nightCheckMs] while the sides live. */
         val night: () -> Boolean = { false },
         /** Whether the phone has a working network, for the lost-signal icon while recalculating. */
@@ -166,6 +172,7 @@ internal class LiveSides(
                     .takeIf { settings.gemini }
                 return Setup(
                     dashSocket = { DashSocket(it) },
+                    localSocket = { DashSocket(null, localAddress = it) },
                     aaConfig = settings.aaConfig,
                     aaOptions = AaReceiver.Options(
                         // Android Auto 17.3 or older: it dials in, asked by a broadcast. With a newer one the receiver dials the
@@ -289,6 +296,8 @@ internal class LiveSides(
                     }
                     // A reconnection the manager has under way is joined, not replaced.
                     joining = WifiDashLinkUp.Joining({ wifi.reconnectUnderWay() }, log = { RideDiagnostics.log("wifi", it) })
+                    // A quiet dash is given time to restart itself: the request for its network is let go for the wait and made again at its end.
+                    stepAsideFor = wifi::stepAsideForQuietDash
                 }
             }
         }
@@ -323,12 +332,16 @@ internal class LiveSides(
 
     // The phone's real state in the heartbeat while the rider's switch is on; `tuned` is read at each beat.
     private val session = DashSession(
-        scope, socketFactory = setup.dashSocket, linkProbe = com.reau.app.dash.PhoneLinkProbe(context)::read,
+        scope, socketFactory = setup.dashSocket, localSocketFactory = setup.localSocket, linkProbe = com.reau.app.dash.PhoneLinkProbe(context)::read,
+        channelScan = com.reau.app.dash.PhoneLinkProbe(context)::readScan,
+        networkFacts = com.reau.app.dash.PhoneLinkProbe(context)::localFacts,
         phoneStatusProvider = {
             if (tuned?.dashPhoneStatus == true) setup.phoneStatus()?.let { PhoneStatusReader.withLocationRule(it, tuned?.useLocation == true) } else null
         },
         weatherProvider = { if (tuned?.dashWeather == true) setup.weather() else null },
         readings = setup.readings,
+        // The speed the navigation gives, beside the changes of the dash's 09 08 in the ride log.
+        speedProvider = { navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()) },
         // The phone's network to the dash still known to Android (a lost one has no capabilities): what tells a silent dash from a gone one (SilentDash).
         networkUp = { network ->
             network != null && runCatching {
@@ -359,6 +372,50 @@ internal class LiveSides(
 
     // The running video loop, behind the rule of who may put one there: a new pace comes from another thread than the panel's session (LoopSlot).
     private val loops = LoopSlot<VideoLoop> { it.stop() }
+
+    // The nudge for Android Auto's frozen map, also a debug build's: none in a release ([com.reau.app.aa.AaNudge]); a new projection is a new trip, with its three nudges.
+    private val aaNudge = com.reau.app.aa.AaNudge.forBuild(nudge = { receiver?.nudgeVideoFocus() })
+
+    // The dash's analog screen (its 09 07; [AnalogHold], in every build since 01/12/2026): while the dash shows only its instruments the video
+    // loop is stopped and Android Auto's video focus is taken away. [analogSignal] has what is wanted done by one coroutine, one thing at a time: the dash's reading comes on the thread that reads it.
+    private val analogSignal = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
+    private val analogHold = AnalogHold(
+        log = { RideDiagnostics.log("projection", it) },
+        changed = { analogSignal.trySend(Unit) },
+    )
+
+    // The quick keyframe when the video focus comes back to Android Auto ([com.reau.app.stream.FocusReturnKeyframe], in every build since 01/12/2026).
+    private val focusReturn = com.reau.app.stream.FocusReturnKeyframe(
+        after = { delayMs, action -> scope.launch { delay(delayMs); action() } },
+        ask = { loops.loop?.requestKeyframe("video focus back") == true },
+        held = { analogHold.holding },
+        nowMs = { android.os.SystemClock.elapsedRealtime() },
+    )
+
+    private val analogActuator = object : AnalogHold.Actuator {
+        override fun setFocusHeld(held: Boolean) {
+            receiver?.holdVideoFocus(held)
+            // No watch of the session or of the picture counts the missing video a fault while it is held.
+            session.videoWithheldByPanel(held)
+            com.reau.app.dash.ImageGap.clock.analogHold(held)
+            // The time held is the rider's choice, not the app's wait: the time to the first picture does not count it.
+            com.reau.app.dash.TimeToPicture.marks.analogHold(held, com.reau.app.util.MonotonicClock.nowMs())
+            if (held) focusReturn.forget()
+        }
+
+        override fun videoRunning() = loops.loop != null
+        override fun videoMayStart() = videoRestarts(session.projectionPaused, started, session.state.value)
+
+        override fun stopLoop() {
+            loops.stop()
+            RideDiagnostics.log("projection", "video to the dash stopped: the dash shows its analog screen (the encoder is let go)")
+        }
+
+        override fun startLoop() {
+            RideDiagnostics.log("projection", "video to the dash starts again: the dash is digital (a new stream, a keyframe first)")
+            loops.start { live.newLoop() }
+        }
+    }
     private val appContext = context.applicationContext
 
     // The bike's speed for the stream's log, from Android Auto's route.
@@ -480,11 +537,17 @@ internal class LiveSides(
 
     /** What the volume card shows changed (a step came, or its time ran out): the compositor draws it or takes it off, at once even with the map still. */
     private fun volumeCardChanged() {
-        compositor.setVolumeCard(volumeCard.current())
+        val showing = volumeCard.current()
+        compositor.setVolumeCard(showing)
+        // The low battery's pill waits for the volume card to go (BatteryPill).
+        batteryPill.volumeChanged(showing != null)
     }
 
     /** The system's volume broadcast, listened to while this projection runs (started in the init block, given back in [release]). */
     private val volumeWatch = VolumeWatch(context, ::volumeStepHeard)
+
+    /** The Bluetooth sound's lines for the ride log (devices that come and go, where the sound goes), listened to while this projection runs (started in the init block, given back in [release]). Only observes. */
+    private val audioDeviceWatch = AudioDeviceWatch(context)
 
     /** The phone's volume moved ([step]), from wherever: the card says it, and the log says the level (no song, no name). Nothing when the card is off. */
     private fun volumeStepHeard(step: com.reau.app.dash.VolumeCards.Step) = showVolumeCard(step, log = true)
@@ -500,10 +563,30 @@ internal class LiveSides(
         if (shown && log) RideDiagnostics.log("dash", step.logLine())
     }
 
+    // The pill of the low battery ([com.reau.app.dash.BatteryPill], 26/11/2026): it takes the call card's place on the dash's video, a minute on and a minute out for as long as the
+    // service asks for it (the owner's decision of 26/11/2026; it was 5 s once), and gives way to a call card and to the volume card. It sits between the call card's feed and the compositor, so what the feed says reaches the compositor through it. Declared before
+    // the call card's feed, which is given its callback, and before the init block.
+    private val batteryPill = com.reau.app.dash.BatteryPill(
+        show = compositor::setCallCard,
+        schedule = { delayMs, action ->
+            val job = scope.launch {
+                delay(delayMs)
+                action()
+            }
+            ({ job.cancel() })
+        },
+    )
+
+    override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(
+        com.reau.app.dash.CallCards.batteryNotice(appContext.getString(R.string.battery_pill_level, pct), appContext.getString(R.string.battery_pill_hint)),
+    )
+
+    override fun stopBatteryLow() = batteryPill.stop()
+
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
-        scope, compositor::setCallCard, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        scope, batteryPill::callChanged, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
     )
 
     /** The switch of the call card ([com.reau.app.settings.REauSettings.callCard]): the session stops sending the dash the call (and clears what it sent), the joystick has the call's keys for it. */
@@ -564,7 +647,7 @@ internal class LiveSides(
             // for testing a helmet communicator.
             if (setup.aaConfig.phone) {
                 options = options.copy(onCaller = { caller ->
-                    session.showCallerCard(caller, context.getString(R.string.caller_private))
+                    session.showCallerCard(caller, ProtocolText.context(context).getString(R.string.caller_private))
                     callCard.heard(caller, context.getString(R.string.caller_private))
                     RideDiagnostics.log("call", com.reau.app.phone.CallAudioRoute.describe(context))
                 })
@@ -575,6 +658,8 @@ internal class LiveSides(
             // when they are announced, and the phone's speaker is only made with the first sound that is to play on it.
             // Android Auto's session open with no picture: the screen and the notification say so (the dash is black).
             options = options.copy(onVideoSilent = { silent -> report(ProjectionEvent.AndroidAutoVideo(silent)) })
+            // Two negotiations in a row left unanswered after a USB change: the rider is asked to stop and start Android Auto's server by hand (GuidedRepair).
+            options = options.copy(onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) })
             // The decoder draws into the compositor: when the compositor is the one stuck, the decoder's silence is not its own fault.
             options = options.copy(downstreamBusyMs = compositor::busyMs)
             options = options.copy(onAudio = { pcm ->
@@ -622,9 +707,31 @@ internal class LiveSides(
             scope.launch { watchWaiting() }
             // The volume card listens only while this projection runs, and only in the real app (a test has no settings).
             if (setup.settings != null && !volumeWatch.start()) RideDiagnostics.warn("projection", "the volume card cannot listen to the phone's volume")
+            // The Bluetooth sound is told to the ride log while this projection runs, in the real app only: it only watches, it changes no route.
+            if (setup.settings != null) audioDeviceWatch.start()
+            if (setup.settings != null) MainThreadWatch.begin()
         }
         scope.launch { ProjectionMachine.dashLinks(session.state).collect { report(ProjectionEvent.DashChanged(it)) } }
-        // The weather for the dash: looked at every minute, fetched at most every quarter of an hour, and after a failure with a growing wait (WeatherBackoff).
+        // The rider's exit from the navigation on the dash stops the video, and a new guidance starts it again.
+        session.onProjectionPaused = ::projectionPaused
+        // The dash spoke again after a silence in which the video was held: the stream starts again on the running encoder, a small keyframe first (SilenceHold).
+        session.onVideoHold = { loops.loop?.holdVideo() }
+        session.onVideoResume = {
+            loops.loop?.resumeAfterSilence("the dash spoke again")?.let { RideDiagnostics.log("stream", "video held: $it frames dropped, whole ones") }
+        }
+        session.quietReaction = { tuned?.quietReactionInUse() == true }
+        // The wait for a quiet dash to restart itself is part of the same reaction: off, there is none.
+        com.reau.app.dash.QuietGrace.shared.reactionOn = { tuned?.quietReactionInUse() == true }
+        com.reau.app.dash.QuietGrace.shared.onBegan = { remaining -> quietWaitBegan(remaining) }
+        // The dash's analog screen holds the video and Android Auto's focus; what is wanted is done one thing at a time.
+        session.onPanelScreen = analogHold::onScreen
+        receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }
+        scope.launch {
+            analogSignal.consumeEach {
+                runCatching { analogHold.reconcile(analogActuator) }.onFailure { RideDiagnostics.warn("projection", "the analog screen's hold failed: $it") }
+            }
+        }
+        // The weather for the dash: looked at every minute, fetched at most every ten minutes (each fetch after a current place asked of Android, PlaceNow), and after a failure with a growing wait (WeatherBackoff).
         scope.launch {
             while (isActive) {
                 if (tuned?.weatherWanted == true) runCatching { setup.refreshWeather() }
@@ -705,14 +812,16 @@ internal class LiveSides(
             ) { screen, app, media, pending ->
                 music.update(screen, app, media, com.reau.app.util.MonotonicClock.nowMs(), pending)
             }.collect {
-                // Spotify in front and playing: the music card goes whatever the page says, with the song (the buttons are the song's).
-                session.musicModePlaying = music.playing(com.reau.app.util.MonotonicClock.nowMs())
+                // Spotify in front and playing, or paused for less than 5 s: the music card goes whatever the page says, with the song (the buttons are the song's).
+                session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())
                 // The end of a pause is told to the log when it comes, not at the next press.
                 musicExpiry?.cancel()
                 music.expiresAtMs()?.let { at ->
                     musicExpiry = launch {
                         delay(at - com.reau.app.util.MonotonicClock.nowMs())
                         music.active(com.reau.app.util.MonotonicClock.nowMs())
+                        // The 5 s are over: the card goes away now, not at the next change of the screen.
+                        session.musicModePlaying = music.cardOn(com.reau.app.util.MonotonicClock.nowMs())
                     }
                 }
             }
@@ -801,7 +910,7 @@ internal class LiveSides(
         press.echo?.let { named ->
             // The swap's title is the destination ("Music" or "Map"), known only now that the tap chose it ([swapMapMusic]).
             val label = com.reau.app.aa.SwapMapMusic.echoFor(named, swapMapMusic.lastTarget)
-            val text = volumeText ?: com.reau.app.dash.ActionEchoText.text(words, label)
+            val text = volumeText ?: com.reau.app.dash.ActionEchoText.text(ProtocolText.context(words), label)
             // A song change keeps its name in the title until the new song's name comes (up to the end of the wait).
             val taken = if (label.changesSong) session.echoSongAction(text) else session.echoAction(text)
             if (taken) RideDiagnostics.log("dash", "action echo: ${label.name}")
@@ -835,7 +944,7 @@ internal class LiveSides(
         // range moves nothing and sends none, yet the lock was renewed and the card must last as long as it. The broadcast logs the step; this one only when it moved nothing.
         showVolumeCard(com.reau.app.dash.VolumeCards.stepOf(change), log = change.before == change.after)
         // With the volume card on, the card says the level and the title does not.
-        volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { com.reau.app.dash.ActionEchoText.volume(words, change) }
+        volumeEcho = com.reau.app.dash.VolumeCards.titleEcho(volumeCard.enabled) { ActionEchoText.volume(ProtocolText.context(words), change) }
         session.sendStatusNow()
     }
 
@@ -874,6 +983,53 @@ internal class LiveSides(
     override val bikeNetwork: Network? get() = linkUp.bikeNetwork
 
     override fun freezeRecording(mark: Int): Boolean = receiver?.freezeRecording(mark) ?: false
+
+    // ── "Recover the dash's picture", a debug build's tool ([com.reau.app.dash.PanelRecovery]): none in a release, where nothing of it is built ────────────
+
+    private val recovery = com.reau.app.dash.PanelRecovery.forBuild(RecoveryIo(), { kotlinx.coroutines.delay(it) }, com.reau.app.util.MonotonicClock::nowMs)
+
+    /** The dash, the video and the rider's notification, as the tool's sequence asks for them. */
+    private inner class RecoveryIo : com.reau.app.dash.PanelRecovery.Io {
+        // Not while the dash shows its analog screen with the video held: the tool would start a stream the dash does not show.
+        override fun ready() = session.recoveryReady() && !analogHold.holding
+        override fun releaseExit() = session.recoveryReleaseExit()
+        override fun navigating() = session.recoveryNavigating()
+        override fun videoState() = loops.loop?.videoState() ?: "no video loop running"
+        override fun wallClock(): String = java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date())
+
+        // The loop is stopped, not held: its encoder is let go and the new one opens the new stream with SPS, PPS and a keyframe, as after any pause ([projectionPaused]).
+        override fun pauseVideo() = loops.stop()
+        override fun projectionOff() = session.recoveryProjectionOff()
+        override fun exitHolds() = session.recoveryExitHeld()
+        override fun navigationOff() = session.recoveryNavigationOff()
+        override fun projectionOn() = session.recoveryProjectionOn()
+        override fun navigationOn() = session.recoveryNavigationOn()
+        override fun routeCard() = session.recoveryRouteCard()
+        override fun resumeVideo() {
+            if (videoRestarts(session.projectionPaused, started, session.state.value, analogHold.holding)) loops.start { live.newLoop() }
+        }
+        override fun release() = session.recoveryEnd()
+        override fun ask() = ProjectionNotification.showPictureQuestion(appContext)
+        override fun dismissQuestion() = ProjectionNotification.cancelPictureQuestion(appContext)
+    }
+
+    override fun recoverPanelPicture(): Boolean {
+        val tool = recovery ?: return false
+        scope.launch {
+            try {
+                tool.press()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+                RideDiagnostics.warn("recover", "the picture recovery failed: $e")
+            }
+        }
+        return true
+    }
+
+    override fun answerPanelPicture(returned: Boolean) {
+        recovery?.answer(returned)
+    }
 
     override val dashVisible: Boolean get() = linkUp.dashVisible
 
@@ -934,21 +1090,78 @@ internal class LiveSides(
         report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
     }
 
+    // The one who looks after the wait for a quiet dash: it steps aside when the wait begins and puts everything back when it ends, by whatever way (quietWaitEnded is idempotent).
+    private var quietKeeper: kotlinx.coroutines.Job? = null
+
+    /**
+     * The wait for a quiet dash to restart itself begins ([com.reau.app.dash.QuietGrace]): the request for its network is let go and the phone's auto-join suggestion taken away
+     * until it ends, and a coroutine looks at the wait every [com.reau.app.dash.QuietGrace.POLL_MS] to put them back, with the line of how it went in the ride log.
+     */
+    private fun quietWaitBegan(remainingMs: Long) {
+        quietKeeper?.cancel()
+        quietKeeper = scope.launch {
+            linkUp.stepAside()
+            DashWifiSuggestions.hold(appContext, true)
+            var left = remainingMs
+            while (left > 0L) {
+                delay(minOf(left, com.reau.app.dash.QuietGrace.POLL_MS))
+                left = com.reau.app.dash.QuietGrace.shared.remainingMs()
+            }
+            quietWaitEnded()
+        }
+    }
+
+    /** The wait is over, whichever way: the suggestion is put back and, once, the ride log says how long it lasted and how many associations began meanwhile. */
+    private fun quietWaitEnded() {
+        DashWifiSuggestions.hold(appContext, false)
+        com.reau.app.dash.QuietGrace.shared.takeEnded()?.let {
+            RideDiagnostics.log(
+                "projection",
+                if (it.byStop) com.reau.app.dash.QuietGrace.stoppedLine(it.waitedMs) else com.reau.app.dash.QuietGrace.endLine(it.waitedMs),
+            )
+            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.joinsLine(it.joins))
+        }
+    }
+
+    /** The projection's end (the rider's Desligar) with a wait on: the keeper stops, the wait is cleared, and the ride log still says how it went (the end line and the associations). */
+    private fun quietWaitStopped() {
+        quietKeeper?.cancel()
+        com.reau.app.dash.QuietGrace.shared.clear()
+        quietWaitEnded()
+    }
+
     override fun startDash() {
-        // Another app holding the dash's port (another dash app, streaming): both would get the dash's packets. Not
-        // even the bike's Wi-Fi is asked for; the machine tries again later.
-        if (!setup.dashPortFree()) {
-            RideDiagnostics.warn("projection", "the dash's port ${DashPorts.DASH_RX_PORT} is held by another app: not connecting")
-            report(ProjectionEvent.DashChanged(DashLink.TAKEN))
+        // A dash that went quiet and was lost is given time to restart itself: no connection, no burst of authentication, no request for its Wi-Fi, until the wait is over
+        // (QuietGrace). The machine is told it dropped, so it tries again when the wait ends (its retry waits at least as long).
+        val grace = com.reau.app.dash.QuietGrace.shared.remainingMs()
+        if (grace > 0L) {
+            RideDiagnostics.log("projection", com.reau.app.dash.QuietGrace.heldLine("the connection", grace))
+            report(ProjectionEvent.DashHeld)
             return
         }
-        linkUp.start(
-            { ssid, network -> session.connect(ssid, network) },
-            { why ->
-                RideDiagnostics.warn("projection", "no way to the dash: $why")
-                report(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(why)))
-            },
-        )
+        // Another app holding the dash's port (another dash app, streaming): both would get the dash's packets. Not
+        // even the bike's Wi-Fi is asked for; the machine tries again later. REau's own last link still letting go of it is not another app: it is waited for
+        // ([DashPorts.receivePortState]), and if it is still held the try fails as any other, with no notice to the rider.
+        when (setup.dashPort()) {
+            DashPorts.PortState.TAKEN -> {
+                RideDiagnostics.warn("projection", "the dash's port ${DashPorts.DASH_RX_PORT} is held by another app: not connecting")
+                report(ProjectionEvent.DashChanged(DashLink.TAKEN))
+            }
+            DashPorts.PortState.OWN -> {
+                RideDiagnostics.warn(
+                    "projection",
+                    "the dash's port ${DashPorts.DASH_RX_PORT} is still held by REau's own last link: not connecting now, tried again later",
+                )
+                report(ProjectionEvent.DashChanged(DashLink.DROPPED))
+            }
+            DashPorts.PortState.FREE -> linkUp.start(
+                { ssid, network -> session.connect(ssid, network) },
+                { why ->
+                    RideDiagnostics.warn("projection", "no way to the dash: $why")
+                    report(ProjectionEvent.DashChanged(WifiDashLinkUp.linkAfterFailure(why)))
+                },
+            )
+        }
     }
 
     override fun stopDash() {
@@ -969,8 +1182,36 @@ internal class LiveSides(
             return
         }
         session.startStreaming()
+        // The rider left the navigation on the dash and no new guidance has come: this link has no video either (the session says so in the log).
+        // The dash shows its analog screen: no video either (the hold starts the stream when the dash is digital again).
+        if (!videoWanted(session.projectionPaused, analogHold.holding)) return loops.stop()
         // Any loop left over is stopped before the new one is built (the slot never holds two).
         loops.start { live.newLoop() }
+        // The dash may have gone analog while the loop was being built: the hold looks again.
+        analogSignal.trySend(Unit)
+    }
+
+    /**
+     * The projection to the dash stopped by the rider's exit from the navigation ([paused]) or opened again by a new guidance: the video loop is STOPPED, its encoder
+     * let go (not left running with its output thrown away: a stopped loop spends no encoder, no processor and no battery for a picture nobody sees, for as long as the
+     * rider leaves it so), and a new loop is started when it opens again, which is a new stream: SPS, PPS and a keyframe first, as the dash needs after any pause. The
+     * compositor and Android Auto's session are not touched, so the picture is there for the new encoder at once. A loop is only started with the dash streaming.
+     */
+    private fun projectionPaused(paused: Boolean) {
+        if (paused) {
+            loops.stop()
+            RideDiagnostics.log("projection", "video to the dash stopped: the rider left the navigation on the dash (the encoder is let go)")
+        } else if (videoRestarts(paused, started, session.state.value, analogHold.holding)) {
+            RideDiagnostics.log("projection", "video to the dash starts again: a new guidance (a new stream, a keyframe first)")
+            // Off the thread that brought the guidance (Android Auto's): building an encoder takes a moment. If the rider left the navigation again meanwhile, the loop
+            // that was built is stopped (the session lets no video through then anyway).
+            scope.launch(Dispatchers.IO) {
+                if (session.projectionPaused || analogHold.holding) return@launch
+                loops.start { live.newLoop() }
+                if (session.projectionPaused) loops.stop()
+                analogSignal.trySend(Unit)
+            }
+        }
     }
 
     override fun stopVideo() = loops.stop()
@@ -990,7 +1231,22 @@ internal class LiveSides(
             statsFeed.app(com.reau.app.video.StatsOverlay.reading(nowUnits - units, nowBytes - bytes, now - at))
             statsFeed.speed(navSpeed.displayKmhAt(now))
             // A picture that looks alive and is not: the bike moves on the route's speed and Android Auto sends nothing new.
-            stale.check(now, nowUnits, navSpeed.kmhAt(now))?.let { isStale ->
+            val kmh = navSpeed.kmhAt(now)
+            // The dash shows its analog screen and Android Auto was told to draw nothing: a picture that does not move is no stuck picture, and no nudge is made (nor waited for).
+            if (analogHold.holding) {
+                if (stale.pause()) {
+                    RideDiagnostics.log("projection", "Android Auto's picture is no longer watched: the dash shows its analog screen")
+                    badgeStale = false
+                    showBadge()
+                    report(ProjectionEvent.AndroidAutoImageStale(false))
+                }
+                aaNudge?.pause()
+                units = nowUnits
+                bytes = nowBytes
+                at = now
+                continue
+            }
+            stale.check(now, nowUnits, kmh)?.let { isStale ->
                 val staleFor = com.reau.app.aa.StaleImage.STALE_AFTER_MS / 1000
                 RideDiagnostics.log(
                     "projection",
@@ -1001,6 +1257,8 @@ internal class LiveSides(
                 showBadge()
                 report(ProjectionEvent.AndroidAutoImageStale(isStale))
             }
+            // A debug build's nudge for the frozen map, with the maneuvers still advancing (none in a release: it is not built).
+            aaNudge?.tick(now, stale.isStale, kmh, navSpeed.advancedWithin(now, com.reau.app.aa.AaNudge.ADVANCING_MS), nowUnits)
             units = nowUnits
             bytes = nowBytes
             at = now
@@ -1010,7 +1268,8 @@ internal class LiveSides(
     /**
      * A few times a second: Android Auto's session gone for 5 s while the dash is still showing the video puts the "waiting for Android Auto"
      * notice on it, and the first new picture takes it off ([com.reau.app.aa.WaitingForAndroidAuto]; the compositor drops it with that picture
-     * and this loop only tells the log and the state). A shorter drop leaves the last picture on the dash, as before.
+     * and this loop only tells the log and the state). A shorter drop leaves the last picture on the dash, as before. While the dash shows its analog screen and Android
+     * Auto's link is up the missing picture is expected (the focus is held away) and nothing is counted ([AnalogHold.analogScreen]).
      */
     private suspend fun kotlinx.coroutines.CoroutineScope.watchWaiting() {
         val waiting = com.reau.app.aa.WaitingForAndroidAuto()
@@ -1019,6 +1278,7 @@ internal class LiveSides(
             val dashShowing = ProjectionMachine.linkOf(session.state.value) == DashLink.READY
             val change = waiting.check(
                 android.os.SystemClock.elapsedRealtime(), receiver?.state == AaLinkState.ACTIVE, dashShowing, com.reau.app.aa.AaVideoMeter.units.get(),
+                analogHold.analogScreen,
             ) ?: continue
             RideDiagnostics.log(
                 "projection",
@@ -1026,6 +1286,7 @@ internal class LiveSides(
                     change ->
                         "Android Auto's session has been gone for ${com.reau.app.aa.WaitingForAndroidAuto.AFTER_MS / 1000} s with the dash connected: " +
                             "the dash says it is waiting for Android Auto"
+                    dashShowing && analogHold.analogScreen -> "Android Auto answers and the dash shows its analog screen: the dash's waiting notice is off"
                     dashShowing -> "Android Auto's picture is back: the dash's waiting notice is off"
                     else -> "the dash is gone: the waiting notice is off"
                 },
@@ -1057,15 +1318,22 @@ internal class LiveSides(
                 "receiver" to { receiver?.stop() },
                 "dash session" to { session.disconnect() },
                 "link up" to { linkUp.stop() },
+                // The wait for a quiet dash ends with the projection: the suggestion comes back (the retries and the Wi-Fi request die with the scope).
+                "quiet dash wait" to { quietWaitStopped() },
                 "volume watch" to { volumeWatch.stop() },
+                "audio devices watch" to { audioDeviceWatch.stop() },
+                "main thread watch" to { MainThreadWatch.end() },
                 "sighting" to { com.reau.app.dash.DashSighting.release(sightingListener) },
                 "wifi radio" to { WifiRadio.release(radioListener) },
                 "image gap" to { com.reau.app.dash.ImageGap.clock.forget() },
                 "time to picture" to { com.reau.app.dash.TimeToPicture.marks.forget() },
+                "battery pill" to { batteryPill.drop() },
+                // A question of the debug build's recovery tool still open ends here as "no answer" (before the scope is cancelled).
+                "recovery" to { recovery?.projectionEnded() },
                 "scope" to { scope.cancel() },
                 "compositor" to { compositor.release() },
             ),
-        ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${e.javaClass.simpleName}") }
+        ) { name, e -> RideDiagnostics.warn("projection", "release: $name failed: ${com.reau.app.util.FailureText.of(e)}") }
         if (failed > 0) RideDiagnostics.warn("projection", "release: $failed step(s) failed, the others were carried out")
     }
 
@@ -1218,14 +1486,19 @@ internal class LiveSides(
                 override fun sendRtp(packet: ByteArray) = session.sendRtp(packet)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
                 override fun keyframeStarting() = session.keyframeStarting()
+                override fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = session.frameSent(bytes, packets, key, maxGapNs)
                 override val firstFrameConfirmed: Boolean get() = session.firstFrameConfirmed
                 override val decodedFrameCount: Long get() = session.decodedFrameCount
             }
-            val fresh = VideoLoop(compositor, dash, videoSettings, thermalStatus, link = linkSample, navSample = navSample,
+            // The first loop of a reconnection (the dash was already shown a picture in this projection) opens with small keyframes that climb (KeyframeCap.startRamp); the loops built again for a change of pace, of the navigation or of the analog screen do not.
+            val loopSettings = if (session.takeRestream()) videoSettings.copy(rampKeyframes = true) else videoSettings
+            val fresh = VideoLoop(compositor, dash, loopSettings, thermalStatus, link = linkSample, navSample = navSample,
                 lightScreen = { com.reau.app.stream.LightScreen.wanted(com.reau.app.aa.AaScreens.watch.screen.value) },
                 stats = statsFeed,
                 // The debug build's FPS test card, read from the live settings at each poll of the loop: on, off or another pace takes effect at once, with no new stream.
                 fpsTest = { tuned?.fpsTestRate },
+                // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; every build).
+                onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
             )
             if (fresh.start()) {
                 followFallback(fresh.frame)
@@ -1237,8 +1510,18 @@ internal class LiveSides(
         }
     }
 
-    private companion object {
-        val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
+    internal companion object {
+        private val WHOLE_FRAME = RectPx(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H).let { FrameFit.Mapping(it, it) }
+
+        /** Whether a link that starts to stream gets a video loop: not while the projection is stopped by the rider's exit from the navigation. */
+        internal fun videoWanted(projectionPaused: Boolean, analogHeld: Boolean = false): Boolean = !projectionPaused && !analogHeld
+
+        /**
+         * Whether the end of the pause starts a video loop: only with a compositor ([started]) and the dash streaming (with no link the next one starts its own), and not while the
+         * dash shows its analog screen with the video held ([analogHeld]).
+         */
+        internal fun videoRestarts(paused: Boolean, started: Boolean, state: com.reau.app.dash.DashState, analogHeld: Boolean = false): Boolean =
+            !paused && !analogHeld && started && state == com.reau.app.dash.DashState.STREAMING
     }
 }
 
@@ -1314,7 +1597,9 @@ private fun DashSession.showGuidance(guidance: NavGuidance, noNetwork: Boolean, 
     } else {
         updateNavInfo(
             nav.maneuver, nav.primaryDist, nav.primaryUnit, nav.totalDist, nav.totalUnit, nav.eta, nav.road,
-            nav.remainingSeconds, nav.next,
+            // Seconds from Android Auto go as they are; without them the session takes the time left from the arrival it shows.
+            guidance.timeToArrivalSeconds.takeIf { it >= 0 } ?: com.reau.app.dash.protocol.DashCommands.REMAINING_OMIT, nav.next,
+            clock = java.time.LocalTime.now(),
         )
     }
 }

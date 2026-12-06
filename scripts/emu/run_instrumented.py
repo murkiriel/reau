@@ -31,9 +31,10 @@ OUT = ROOT / "emu_out"
 SERIAL = os.environ.get("REAU_EMU_SERIAL", "emulator-5554")
 if not SERIAL.startswith("emulator-"):
     sys.exit(f"REAU_EMU_SERIAL={SERIAL}: only emulators, never a phone")
-# One app since 0.3.0 (id com.reau.app); its instrumented tests are all in src/androidTest.
+# One app since 0.3.0; its instrumented tests are all in src/androidTest. The debug build, which they run on, is installed beside the published app since 0.4.1:
+# its id is com.reau.app.dev (and its test APK com.reau.app.dev.test), while the code (and the runner's class) keeps the namespace com.reau.app.
 PACKAGE = "com.reau.app"
-APP_ID = PACKAGE
+APP_ID = f"{PACKAGE}.dev"
 RUNNER = f"{APP_ID}.test/{PACKAGE}.KeepAppStateRunner"
 APKS = (
     "app/build/outputs/apk/debug/app-debug.apk",

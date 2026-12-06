@@ -28,13 +28,17 @@ internal class LinkNotice {
  *
  * **The counter wraps at 256.** It is sent in two bytes, but the high one stays 0 (a log of 20/10/2026: `…E9`, then `…07` thirty seconds later,
  * and `0xD5` → `0x11` in 60 s), so it measures the dash's age only up to 255 s. A dash that has been on for 256 s or more is read as a
- * young one when REau first sees it; it costs greetings every 2 s and a longer wait (a dash that takes badly to repeated greetings would not be told from a young one), and nothing here can tell the two apart.
+ * young one when REau first sees it; it costs greetings every 2 s where a ready dash gets them every 3 s, and a longer wait (a dash that takes badly to repeated greetings would
+ * not be told from a young one), and nothing here can tell the two apart. Known and accepted: it is what 0.3.x did, and the age line of the ride log says a low counter may be a wrap.
+ *
+ * 0.4.1 (the owner's decision of 28/11/2026): the pace is 0.3.x's again. The 1 s greetings of 0.4.0 for a dash that is not ready (C4-2, 25/11/2026) are undone, to send fewer
+ * packets to a dash that is starting: 2 s while it is not ready, one greeting at the moment it becomes ready, 3 s once it is.
  */
 internal object DashReadiness {
     /** The counter from which the dash was seen to accept the greeting. */
     const val READY_COUNT = 26
 
-    /** How often the greeting goes again while the dash is not ready. */
+    /** How often the greeting goes again while the dash is not ready: 2 s, as in 0.3.x (0.4.0 had made it 1 s; undone in 0.4.1). */
     const val WAIT_RESEND_MS = 2_000L
 
     /** The most greetings sent again while waiting for it (CAP_MS / WAIT_RESEND_MS, less the first). */
@@ -61,6 +65,9 @@ internal object DashReadiness {
 
     /** Whether the dash is ready at [nowMs]; one whose counter was not seen ([first] null) counts as ready (the old rules). */
     fun ready(first: Int?, firstAtMs: Long, nowMs: Long): Boolean = first == null || counterAt(first, firstAtMs, nowMs) >= READY_COUNT
+
+    /** When the dash is ready (its heartbeat counter reaches [READY_COUNT]), from the [first] counter seen at [firstAtMs]; null when no counter was seen. */
+    fun readyAtMs(first: Int?, firstAtMs: Long): Long? = first?.let { firstAtMs + (READY_COUNT - it).coerceAtLeast(0) * MS_PER_S }
 
     /** When the time to authenticate ends: [AUTH_WINDOW_MS] from the later of the entry ([burstStartMs]) and the dash being ready. */
     fun deadlineMs(burstStartMs: Long, first: Int?, firstAtMs: Long): Long {

@@ -1,14 +1,13 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -16,7 +15,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.ui.MainLook.Warning
 import com.reau.app.ui.components.CardAction
-import com.reau.app.ui.components.ShortcutTile
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
 
@@ -27,15 +25,12 @@ import com.reau.app.ui.components.WarningCard
 internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSettings: () -> Unit, extras: MainExtras) {
     val warn = StatusKind.CONNECTING
     when (warning) {
-        Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
+        Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, state.aaUpdatedServerOff, onOpenAndroidAutoSettings)
+        Warning.REPAIR -> RepairWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
         Warning.UNRESPONSIVE -> UnresponsiveWarning()
         Warning.CLOSING_PREVIOUS -> WarningCard(
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_closing_previous_title),
             stringResource(R.string.aa_closing_previous_warning), null, null, tag = "aa_closing_previous_warning",
-        )
-        Warning.OTHER_EDITION -> WarningCard(
-            warn, R.drawable.ic_ms_error, stringResource(R.string.warn_other_edition_title),
-            stringResource(R.string.aa_other_edition_warning), null, null, tag = "aa_other_edition_warning",
         )
         Warning.NOT_CALLING -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_not_calling_title),
@@ -75,6 +70,8 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             null, null, tag = "location_warning",
         )
         Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)
+        Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)
+        Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.NAME_NEEDED -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_name_title), stringResource(R.string.dash_name_warning),
             null, CardAction(stringResource(R.string.action_open_bike_data_short), "name_open_settings", extras.onOpenWifi),
@@ -100,6 +97,15 @@ private fun AlertWarning(warning: Warning, route: AlertRoute.Route, onOpenAlertS
 internal fun alertActionLabel(route: AlertRoute.Route): Int =
     if (route == AlertRoute.Route.ASK_PERMISSION) R.string.action_allow_alerts else R.string.action_open_alert_settings
 
+/** The guided repair's card: what to tap in Android Auto's own menu after a USB change left its server mute, with the way to its settings. */
+@Composable
+private fun RepairWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
+    WarningCard(
+        StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_aa_repair_title), stringResource(R.string.aa_repair_warning),
+        null, CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings), tag = "aa_repair_warning",
+    )
+}
+
 /** The "Android Auto does not answer" card: how to restart its server, in Android Auto's own menu. */
 @Composable
 private fun UnresponsiveWarning() {
@@ -109,12 +115,13 @@ private fun UnresponsiveWarning() {
     )
 }
 
-/** While Android Auto's head unit server is off: how to switch it on by hand, with the way to Android Auto's settings. */
+/** While Android Auto's head unit server is off: how to switch it on by hand, with the way to Android Auto's settings (and, after an update of Android Auto, why it is off). */
 @Composable
-private fun ServerWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
-    // Without Android Auto the card says so first: its settings button is the way to the store.
+private fun ServerWarning(aaInstalled: Boolean, aaUpdated: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
+    // Without Android Auto the card says so first: its settings button is the way to the store. After an update of Android Auto, it says why the server is off.
     val missing = if (aaInstalled) null else stringResource(R.string.aa_missing_note)
-    val more = listOfNotNull(missing?.let { it to "aa_missing_note" })
+    val updated = if (aaUpdated) stringResource(R.string.aa_updated_note) else null
+    val more = listOfNotNull(missing?.let { it to "aa_missing_note" }, updated?.let { it to "aa_updated_note" })
     WarningCard(
         StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_server_title), stringResource(R.string.server_warning),
         null, CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings), tag = "server_warning", more = more,
@@ -131,53 +138,26 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     } else {
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
-    TileRow({
-        ShortcutTile(
-            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(R.string.tile_aa_screen_sub), extras.onShowAndroidAuto, it,
-            enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
-            tag = "show_aa_screen",
+    val wifi = SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
+    val aaSub = stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing)
+    val weather = weatherSub(state.weatherOn)
+    val titles = listOf(
+        screenTitle, stringResource(R.string.tile_wifi), stringResource(R.string.tile_aa), stringResource(R.string.action_settings),
+        stringResource(R.string.tile_permissions), stringResource(R.string.tile_data), stringResource(R.string.tile_weather),
+    )
+    val subtitles = listOf(
+        stringResource(R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub, stringResource(R.string.tile_settings_sub), permissions,
+        stringResource(R.string.tile_data_sub), weather,
+    )
+    // Two to a line while the longest word, measured as the tiles draw it, fits in a tile's room; else one to a line, so no word is broken in the middle.
+    BoxWithConstraints {
+        val density = LocalDensity.current
+        val single = MainLook.tilesInOneColumn(
+            ShortcutWords.longestPx(titles, subtitles), (MainLook.twoColumnTextDp(maxWidth.value) * density.density).toInt(),
         )
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) },
-            extras.onOpenWifi, it, tag = "tile_wifi",
-        )
-    })
-    TileRow({
-        ShortcutTile(
-            R.drawable.ic_ms_directions_car, stringResource(R.string.tile_aa),
-            stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing), onOpenAndroidAutoSettings, it,
-            external = true, tag = "aa_settings_shortcut",
-        )
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_tune, stringResource(R.string.action_settings), stringResource(R.string.tile_settings_sub), onOpenSettings, it,
-            tag = "open_settings",
-        )
-    })
-    TileRow({
-        ShortcutTile(R.drawable.ic_ms_shield, stringResource(R.string.tile_permissions), permissions, extras.onOpenPermissions, it, tag = "open_permissions")
-    }, {
-        ShortcutTile(
-            R.drawable.ic_ms_lock, stringResource(R.string.tile_data), stringResource(R.string.tile_data_sub), extras.onOpenAboutData, it,
-            tag = "open_about_data",
-        )
-    })
-    TileRow({
-        ShortcutTile(
-            R.drawable.ic_ms_weather, stringResource(R.string.tile_weather), weatherSub(state.weatherOn), extras.onOpenWeather, it,
-            tag = "tile_weather",
-        )
-    }, null)
-}
-
-/** Two shortcuts side by side, of the same height. */
-@Composable
-private fun TileRow(left: @Composable (Modifier) -> Unit, right: (@Composable (Modifier) -> Unit)?) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        left(Modifier.weight(1f).fillMaxHeight())
-        // A last shortcut with no pair takes the whole line; with one more shortcut it is side by side again.
-        right?.invoke(Modifier.weight(1f).fillMaxHeight())
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather)
+        }
     }
 }
 

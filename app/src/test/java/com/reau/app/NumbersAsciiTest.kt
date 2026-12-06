@@ -43,7 +43,7 @@ class NumbersAsciiTest {
 
     @Test
     fun `the dash firmware version is ASCII in every language`() = eachLocale { tag ->
-        assertEquals(tag, "13.10", DashReport.Partition(block = 1, major = 13, minor = 10).version)
+        assertEquals(tag, "12.34", DashReport.Partition(block = 1, major = 12, minor = 34).version)
     }
 
     // ── a guard: a number formatted with %d/%f in code that is not screen text names its Locale ────────────────────

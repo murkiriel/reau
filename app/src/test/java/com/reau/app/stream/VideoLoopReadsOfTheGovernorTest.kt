@@ -25,11 +25,12 @@ class VideoLoopReadsOfTheGovernorTest {
         assertEquals(
             // The last three (plan 32) only write to the log: the profiles in the line of the start and what each pace cost in bits, every 5 minutes and at the end.
             // They change no action and no value the golden traces record.
+            // `paceLabel` (the debug build's recovery tool) only writes to the log: the profile's name in the line of the video's state before a press; it decides nothing.
             // `useTestRate` and `testFps` (plan 32, the debug build's FPS test card) are the loop's way to hand the card's pace to the governor and to label the card with the pace in force:
             // with the card off (the rider's default, and always in a release build) `useTestRate(null, null)` returns null and `testFps` is null, so the golden traces do not move.
             sortedSetOf(
                 "fps", "profileFps", "encoderFps", "activeBitrateBps", "keyframeSec", "encoderKeyframeSec", "gopFps", "start", "onPoll", "syncRequested", "rebuildAction",
-                "profilesText", "periodicPaceSummary", "useTestRate", "testFps",
+                "profilesText", "periodicPaceSummary", "useTestRate", "testFps", "paceLabel",
             ),
             members,
         )
@@ -43,7 +44,7 @@ class VideoLoopReadsOfTheGovernorTest {
         assertEquals("what is declared as a StreamGovernor", setOf("governor", "g"), named)
         assertEquals("the governor is made in one place", 1, Regex("""\bStreamGovernor\(""").findAll(code).count())
         assertTrue("and it is `g`", Regex("""val g = StreamGovernor\(""").containsMatchIn(code))
-        assertEquals("every other `g` comes from the field", 2, Regex("""val g = governor \?: return""").findAll(code).count())
+        assertEquals("every other `g` comes from the field", 3, Regex("""val g = governor \?: return""").findAll(code).count())
     }
 
     @Test

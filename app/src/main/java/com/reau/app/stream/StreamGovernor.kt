@@ -19,8 +19,10 @@ import java.util.Locale
  *   it in the REDUCED tier, the light screens' pace on a light screen (never above the full pace). Nothing raises or lowers it by what a window measured
  *   (the ladder that did, `AutoFpsController`, could not be reached with the fixed ceiling and was cut on 14/11/2026).
  * - **Bitrate.** The ceiling ([bitrateCeilingBps], 400 kbps in the app, raised as needed so the rate keeps [DashLogic.MIN_BITS_PER_FRAME]) is the
- *   bitrate at every moment: a REDUCED tier, a still picture and the start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash,
- *   and a ceiling that is fixed at 400 has nothing to halve; plan 32, 20/11/2026).
+ *   bitrate at every moment, set once by [start] and never again (no poll returns an [Action.SetBitrate]): a REDUCED tier, a still picture and the
+ *   start ramp change the pace, never the bits (the owner found 200 kbps bad on the dash, and a ceiling that is fixed at 400 has nothing to halve;
+ *   plan 32, 20/11/2026). The one exception, behind its switch (0.4.1, 28/11/2026, experimental): with [profileBBitrateBps] given, profile B has its own
+ *   lighter bitrate, asked for as the pace goes into B and given back as it leaves ([bitrateChange]); with none, everything above holds.
  * - **Keyframes.** Every [keyframeSec] seconds, fixed for the whole stream (1 in the app). Nothing a window measured changes it (the
  *   interval that chose 1 or 2 s by itself, `AutoKeyframeController`, was never reached with the fixed 1 s and was cut on 14/11/2026).
  * - **Keyframes while still.** One every [DashLogic.IDLE_SYNC_EVERY_MS], when the encoder's own would be further
@@ -46,6 +48,11 @@ internal class StreamGovernor(
     keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
     /** The pace on a light screen of Android Auto ([LightScreen]); 0: off, the pace is always the profile's. Never above the full pace of the app ([DashConfig.PROFILE_FULL_FPS]). */
     private val lightScreenFps: Int = 0,
+    /**
+     * Profile B's own bitrate ("Vídeo mais leve no perfil B", 0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS]): while the stream is at B's pace the encoder is asked for this,
+     * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
+     */
+    private val profileBBitrateBps: Int? = null,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -76,6 +83,8 @@ internal class StreamGovernor(
          */
         val fpsTest: Int? = null,
         val fpsTestAsked: Int? = null,
+        /** The factor the keyframe's size regulator ([com.reau.app.dash.video.KeyframeCap]) holds the bitrate at, for `idrcap=` at the end of the window's line; null with it off (no field). */
+        val keyframeCapFactor: Double? = null,
     )
 
     /**
@@ -189,6 +198,9 @@ internal class StreamGovernor(
         else -> PaceBitrateLog.Kind.A
     }
 
+    /** The pace the stream is at now, in one word (A, B, light or test): the profile the log of the recovery tool says. */
+    val paceLabel: String get() = paceKind().label
+
     /** The log's line of the end of the stream: the average bitrate of each pace over the whole stream; null while none has any time. */
     fun paceSummary(): String? = paceLog.line()
 
@@ -198,9 +210,30 @@ internal class StreamGovernor(
      */
     fun periodicPaceSummary(nowMs: Long): String? = paceLog.periodicLine(nowMs)
 
-    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the exact half of A's pace, the same bitrate). */
+    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the exact half of A's pace, A's bitrate or its own lighter one). */
     val profilesText: String
-        get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${activeBitrateBps / 1000} kbps"
+        get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
+            if (profileBBitrateBps != null) " (lighter B)" else ""
+
+    /** The bitrate of profile B: its own lighter one with the switch on ([profileBBitrateBps]), else A's. */
+    private val profileBBps: Int get() = profileBBitrateBps ?: activeBitrateBps
+
+    /** The bitrate the stream should be at now: profile B's while the pace is B's ([paceKind]), else the active one. */
+    private fun wantedBitrateBps(): Int = if (paceKind() == PaceBitrateLog.Kind.B) profileBBps else activeBitrateBps
+
+    /**
+     * A [Action.SetBitrate] when the pace moved into or out of profile B and B has its own bitrate ([profileBBitrateBps]); with none, never (B keeps A's bitrate, as before).
+     * Not before [start] has set the first one. A line in the log says the bitrate now in force.
+     */
+    private fun bitrateChange(): List<Action> {
+        if (profileBBitrateBps == null || bitrateBps == 0) return emptyList()
+        val wanted = wantedBitrateBps()
+        if (wanted == bitrateBps) return emptyList()
+        val before = bitrateBps
+        bitrateBps = wanted
+        val which = if (paceKind() == PaceBitrateLog.Kind.B) "profile B, lighter" else "profile ${paceKind().label}"
+        return listOf(Action.Log("bitrate ${before / 1000} -> ${wanted / 1000} kbps ($which)"), Action.SetBitrate(wanted))
+    }
 
     /**
      * The pace of the stream now: the FPS test card's when it is on ([testFps]: it is above the profiles, the light screens and so, in the compositor, the rest, to
@@ -282,7 +315,7 @@ internal class StreamGovernor(
         lastPictureAtMs = null
         window = null
         statsStartMs = -1L
-        return paceChange(firstFrameConfirmed = false) + bitrateChange() + sync("stream start", nowMs)
+        return paceChange(firstFrameConfirmed = false) + startBitrate() + sync("stream start", nowMs)
     }
 
     /** A keyframe was asked for by someone else (a stream restart): it counts in the window's line. */
@@ -305,6 +338,7 @@ internal class StreamGovernor(
         testChange?.let { actions += it }
         actions += encoderIntervalChange()
         actions += paceChange(p.firstFrameConfirmed)
+        // Profile B's own bitrate (0.4.1), when the switch gives it one: asked for as the pace goes into B and given back as it leaves.
         actions += bitrateChange()
         // A tier change, a light screen and a profile switched on or off move the pace only: what the
         // encoder is built for ([encoderFps]) never moves, so no poll asks for a new encoder here.
@@ -437,11 +471,15 @@ internal class StreamGovernor(
         return listOf(Action.SetPace(wanted))
     }
 
-    /** The bitrate is the ceiling at every moment (see the class comment): one [Action.SetBitrate] when the stream starts, and none after. */
-    private fun bitrateChange(): List<Action> {
-        if (activeBitrateBps == bitrateBps) return emptyList()
+    /**
+     * The bitrate is the ceiling at every moment (see the class comment): the one [Action.SetBitrate] of the stream, made by [start]. [onPoll] has none: [activeBitrateBps]
+     * is made of [bitrateCeilingBps], [encoderFps] ([fullFps]) and a constant, all fixed when the governor is made, so after [start] it can never differ from [bitrateBps]
+     * (the guard that asked every poll whether it did never fired in any ride log of 25/11/2026, on the 6 fps CBR phone or on the 4 fps MediaTek VBR pilots, and was cut
+     * on 26/11/2026, plan 35 step G). The encoder is already built for this bitrate ([VideoLoop]), so the action only repeats it and writes `bitrate=` in the log.
+     */
+    private fun startBitrate(): Action.SetBitrate {
         bitrateBps = activeBitrateBps
-        return listOf(Action.SetBitrate(bitrateBps))
+        return Action.SetBitrate(bitrateBps)
     }
 
     /**
@@ -519,7 +557,8 @@ internal class StreamGovernor(
             w.source, w.drawn, w.repeated, perFrame(w.composeNs, w.drawn + w.repeated), perFrame(w.encodeNs, w.frames), w.late,
             com.reau.app.video.TickWait.text(w.tickWaits), judged, if (w.thermalOk) "OK" else "HOT", w.link.text(), keyframeSec,
             w.keyframes, w.keyBytesMax, w.keyPacketsMax, syncSummary(), fullFps, windowVerdict(judged, target, sentFps, kbps, w.thermalOk, activeBitrateBps),
-        ) + StageReport.text(w.compose.stats(), w.encode.stats(), w.look.stats(), w.latch.stats(), w.wakeups, elapsedMs)
+        ) + StageReport.text(w.compose.stats(), w.encode.stats(), w.look.stats(), w.latch.stats(), w.wakeups, elapsedMs) +
+            (p.keyframeCapFactor?.let { String.format(Locale.US, " idrcap=%.2f", it) } ?: "")
         // The line is all a window gives: nothing it measured moves the pace or the keyframe interval, so it asks for no new encoder.
         return listOf(Action.Log(line))
     }
