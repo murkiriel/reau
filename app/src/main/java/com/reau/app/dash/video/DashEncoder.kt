@@ -108,6 +108,12 @@ class DashEncoder(
         internal fun isKeyFrame(flags: Int): Boolean = (flags and MediaCodec.BUFFER_FLAG_KEY_FRAME) != 0
 
         /**
+         * Whether the size of an output buffer is looked at by the keyframe regulator: it is a frame, the codec flags it as a keyframe and it holds an IDR picture, the same test
+         * the output's gate makes ([NalProcessor.carriesIdr]), so a flagged slice that is no keyframe does not lower the bitrate.
+         */
+        internal fun regulates(isFrame: Boolean, flags: Int, data: ByteArray): Boolean = isFrame && isKeyFrame(flags) && NalProcessor.carriesIdr(data)
+
+        /**
          * [sec] for the log line: `2 (every 8 frames at the hint)`. The encoder counts the interval in frames at the rate hint
          * ([fpsHint] × [sec]), so what it is asked for says, with the pace the stream runs at, how long a keyframe interval really is.
          */
@@ -382,7 +388,7 @@ class DashEncoder(
                     parameterSetBytes = data.size
                 }
                 onFrame(data, isKeyFrame(info.flags), lastPtsMs)
-                if (isFrame && isKeyFrame(info.flags)) regulateKeyframe(data)
+                if (regulates(isFrame, info.flags, data)) regulateKeyframe(data)
             }
         } finally {
             codec.releaseOutputBuffer(idx, false)

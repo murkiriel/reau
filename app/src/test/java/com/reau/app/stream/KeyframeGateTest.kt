@@ -7,7 +7,7 @@ import org.junit.Test
 
 /**
  * What reaches the dash when a stream to it starts or restarts: nothing until a keyframe. A dash that is handed
- * a partial frame first shows black with video flowing (OpenCfMoto paid for that one).
+ * a partial frame first shows black with video flowing.
  */
 class KeyframeGateTest {
     private val config = bytes(0, 0, 0, 1, 0x67, 0x42, 0, 0x29, 0, 0, 0, 1, 0x68, 0x01)

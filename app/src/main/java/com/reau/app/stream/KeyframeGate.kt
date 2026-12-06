@@ -1,10 +1,12 @@
 package com.reau.app.stream
 
+import com.reau.app.dash.video.NalProcessor
+
 /**
  * What may reach the dash when a stream to it starts or restarts: nothing until a keyframe.
  *
- * A dash handed a partial frame first, with no SPS/PPS, shows black while video flows (OpenCfMoto's
- * 05-DEBUG-KNOWLEDGE). The gate starts closed; a keyframe opens it; [close]
+ * A dash handed a partial frame first, with no SPS/PPS, shows black while video flows (and a frame that refers to one it never got freezes
+ * its picture). The gate starts closed; a keyframe opens it; [close]
  * shuts it again. Buffers that carry only parameter sets always pass: they are not shown, and the keyframe that
  * follows cannot be decoded without them.
  */
@@ -33,7 +35,6 @@ internal class KeyframeGate {
     }
 
     companion object {
-        private const val NAL_IDR = 5
         private const val NAL_SPS = 7
         private const val NAL_PPS = 8
 
@@ -41,19 +42,8 @@ internal class KeyframeGate {
         fun isParameterSetsOnly(annexB: ByteArray, isKey: Boolean): Boolean =
             !isKey && firstNalType(annexB).let { it == NAL_SPS || it == NAL_PPS }
 
-        /** Whether the buffer holds an IDR picture (NAL type 5) after any of its start codes (00 00 01 or 00 00 00 01). */
-        fun carriesIdr(annexB: ByteArray): Boolean {
-            var i = 0
-            while (i + 3 < annexB.size) {
-                if (annexB[i].toInt() == 0 && annexB[i + 1].toInt() == 0 && annexB[i + 2].toInt() == 1) {
-                    if ((annexB[i + 3].toInt() and 0x1F) == NAL_IDR) return true
-                    i += 3
-                } else {
-                    i++
-                }
-            }
-            return false
-        }
+        /** Whether the buffer holds an IDR picture (NAL type 5) after any of its start codes: [NalProcessor.carriesIdr]. */
+        fun carriesIdr(annexB: ByteArray): Boolean = NalProcessor.carriesIdr(annexB)
 
         /** Type of the NAL unit after the first start code (00 00 01 or 00 00 00 01), or -1. */
         private fun firstNalType(annexB: ByteArray): Int {

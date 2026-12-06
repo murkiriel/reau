@@ -21,7 +21,7 @@ class KeyframeCapIsWiredTest {
     @Test
     fun `each keyframe that comes out is told to the regulator with the bytes that go to the dash, after it was passed on`() {
         val emit = encoder.between("private fun emitOutput(", "fun requestBitrate")
-        assertTrue(emit, "if (isFrame && isKeyFrame(info.flags)) regulateKeyframe(data)" in emit)
+        assertTrue(emit, "if (regulates(isFrame, info.flags, data)) regulateKeyframe(data)" in emit)
         assertTrue("after the send, so the keyframe is not held back by the regulator", emit.indexOf("onFrame(data, isKeyFrame(info.flags), lastPtsMs)") in 0 until emit.indexOf("regulateKeyframe(data)"))
         assertTrue("the SPS/PPS buffer's size is kept for the sum", "parameterSetBytes = data.size" in emit && "BUFFER_FLAG_CODEC_CONFIG" in emit)
         val regulate = encoder.between("private fun regulateKeyframe(", "The stream starts again on this running encoder")
