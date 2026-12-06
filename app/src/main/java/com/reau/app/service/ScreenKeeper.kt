@@ -37,6 +37,8 @@ import com.reau.app.settings.REauSettings
 internal class ScreenKeeper(
     context: Context,
     private val settings: () -> REauSettings,
+    /** How long the dash has been away ([ScreenKeepPanel.absentMs]) given how long the function has been on, or null when it is there: on the projection's clock, which is not [now]'s. */
+    private val panelAbsentMs: (sinceStartMs: Long) -> Long? = { null },
     private val log: (String) -> Unit = { com.reau.app.data.RideDiagnostics.log(ScreenKeepPolicy.TAG, it) },
     private val now: () -> Long = SystemClock::elapsedRealtime,
 ) {
@@ -46,6 +48,12 @@ internal class ScreenKeeper(
     private var receiver: BroadcastReceiver? = null
     private var lock: PowerManager.WakeLock? = null
     private var offSinceMs = 0L
+
+    /** When the function went on, for the dash that never came ([ScreenKeepPanel.absentMs]). */
+    private var startedMs = 0L
+
+    /** The last decision was "not lit, the dash is away" and the screen is still off: the dash coming back lights it ([panelBack]). */
+    private var suspended = false
     private var lastWakeMs: Long? = null
     private var safety: Runnable? = null
     private var displayListener: DisplayManager.DisplayListener? = null
@@ -79,6 +87,7 @@ internal class ScreenKeeper(
         // The app's activity shows over the lock screen from now on (it is the activity in front when the rider locks the phone).
         ScreenKeepFront.arm(true)
         if (receiver != null) return
+        startedMs = now()
         val heard = object : BroadcastReceiver() {
             override fun onReceive(context: Context, intent: Intent) {
                 // The unlock (USER_PRESENT) only tells the state lines that the phone was unlocked: it is neither the screen going off nor coming on.
@@ -176,6 +185,7 @@ internal class ScreenKeeper(
         lightAsked = false
         darkTries = 0
         proximityNoted = false
+        suspended = false
         proximityCheck?.let { main.removeCallbacks(it) }
         proximityCheck = null
         runCatching { lock?.takeIf { it.isHeld }?.release() }.onFailure { log(LockLog.warnLine("wake lock release", it)) }
@@ -200,6 +210,17 @@ internal class ScreenKeeper(
         lightAsked = false
         darkTries = 0
         proximityNoted = false
+        suspended = false
+    }
+
+    /**
+     * The dash is back: a screen that went off while it was away was not lit ([ScreenKeepPolicy.WHY_NO_PANEL]) and is lit now, once. Called from any thread; a screen that is on, or
+     * that was lit as usual, is left alone.
+     */
+    fun panelBack() {
+        main.post {
+            if (receiver != null && edge.off && suspended) ask(ScreenKeepPolicy.REASON_PANEL)
+        }
     }
 
     /** Whether the display that is off now is off because REau's proximity lock holds it so ([ScreenKeepPolicy.proximityCovers], read from [ProximityLock] and from the phone's interactive state). */
@@ -208,7 +229,12 @@ internal class ScreenKeeper(
 
     /** The decision, and the light of the screen at once when it is to be lit; [reason] is what asked for it, for the log's `wake` line. */
     private fun ask(reason: String = ScreenKeepPolicy.REASON_SCREENOFF) {
-        val why = ScreenKeepPolicy.why(receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow())
+        val absent = panelAbsentMs(now() - startedMs)?.let { ScreenKeepPanel.Absence(it, ScreenKeepPanel.limitMs(settings().noDashStopMinutes)) }
+        val why = ScreenKeepPolicy.why(
+            receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow(), absent,
+        )
+        if (why == ScreenKeepPolicy.WHY_NO_PANEL && !suspended) log(ScreenKeepPanel.absentLine((absent?.goneMs ?: 0L) / MS_PER_SECOND))
+        suspended = why == ScreenKeepPolicy.WHY_NO_PANEL
         // Held back by the gap, the screen still off: the safety tick asks again (a screen-off right after a light would otherwise stay dark).
         retry = why == ScreenKeepPolicy.WHY_GAP
         if (why == ScreenKeepPolicy.WHY_PROXIMITY) return holdBackForProximity()
@@ -288,5 +314,7 @@ internal class ScreenKeeper(
 
         /** Added to the proximity grace for the second look, so it is surely past it. */
         private const val CHECK_SLACK_MS = 100L
+
+        private const val MS_PER_SECOND = 1_000L
     }
 }

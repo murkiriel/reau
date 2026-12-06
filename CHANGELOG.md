@@ -11,6 +11,9 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 
 ## [Unreleased]
 
+### Fixed
+- **REau stops lighting the screen again while the dash is away, so a bike left switched off with the projection on no longer empties the phone.** On 05/12 a bike off for 76 minutes with the projection still on made REau light the screen 394 times, and the battery went from 67 % to 30 %. Now, once the dash has been away for 5 minutes (when "Turn off by itself without the dash" is 5 or 10 minutes) or 10 minutes (when it is 20 minutes or never), a screen that goes off is no longer lit again. The time counts from the moment the dash dropped or, if it never connected in this projection, from when the function came on. When the dash is back, a screen that had gone off meanwhile is lit again and the function goes on as before. The ride log says `nothing trigger=screenoff reason=no-panel`, `panel absent Ns` and then `wake reason=panel`.
+
 ## [0.4.1] - 2026-12-05
 
 > **0.4.1 joins 0.4.0 (the section below, never published on its own) with the pilots' test series 0.3.90 to 0.3.100.**

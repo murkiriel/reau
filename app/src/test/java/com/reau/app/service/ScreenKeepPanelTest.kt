@@ -1,0 +1,91 @@
+package com.reau.app.service
+
+import com.reau.app.settings.REauSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+/** The screen kept lit stops lighting when the dash is away for long: the limit, the clock of the absence and the decision. Pure, no Android. */
+class ScreenKeepPanelTest {
+    private val short = ScreenKeepPanel.SHORT_MS
+    private val long = ScreenKeepPanel.LONG_MS
+
+    private fun why(goneMs: Long?, limitMs: Long, since: Long? = null, paused: Boolean = false, proximity: Boolean = false, enabled: Boolean = true) =
+        ScreenKeepPolicy.why(enabled, since, paused, proximity, goneMs?.let { ScreenKeepPanel.Absence(it, limitMs) })
+
+    private fun running(dash: DashLink, goneAtMs: Long? = null, networkServer: Boolean = false, phase: Phase = Phase.RUNNING) =
+        Projection(phase = phase, dash = dash, dashGoneAtMs = goneAtMs, networkServer = networkServer)
+
+    @Test
+    fun `the limit follows the stop without a dash setting, 5 minutes for 5 and 10, 10 minutes for 20 and for never`() {
+        assertEquals(5 * 60_000L, short)
+        assertEquals(10 * 60_000L, long)
+        assertEquals(short, ScreenKeepPanel.limitMs(5))
+        assertEquals(short, ScreenKeepPanel.limitMs(10))
+        assertEquals(long, ScreenKeepPanel.limitMs(20))
+        assertEquals("never is 0", long, ScreenKeepPanel.limitMs(0))
+        assertEquals("every option the rider can pick has an answer", setOf(short, long), REauSettings.NO_DASH_STOP_MINUTES.map(ScreenKeepPanel::limitMs).toSet())
+    }
+
+    @Test
+    fun `with the dash away less than 5 minutes the screen is lit, at 5 minutes and after it nothing is`() {
+        assertNull("the dash is there", why(null, short))
+        assertNull(why(0L, short))
+        assertNull("4 minutes", why(4 * 60_000L, short))
+        assertNull("one ms short", why(short - 1, short))
+        assertEquals("no-panel", why(short, short))
+        assertEquals("no-panel", why(6 * 60_000L, short))
+        assertEquals(ScreenKeepPolicy.WHY_NO_PANEL, why(short + 1, short))
+        assertEquals("nothing trigger=screenoff reason=no-panel", ScreenKeepPolicy.nothingLine(ScreenKeepPolicy.WHY_NO_PANEL))
+    }
+
+    @Test
+    fun `with the limit of 10 minutes 6 minutes away still lights and 10 minutes does not`() {
+        assertNull(why(6 * 60_000L, long))
+        assertNull(why(long - 1, long))
+        assertEquals("no-panel", why(long, long))
+        assertEquals("no-panel", why(11 * 60_000L, long))
+    }
+
+    @Test
+    fun `no absence given lights as before, and the switch, the pause and the proximity come before the dash`() {
+        assertNull(ScreenKeepPolicy.why(true, null))
+        assertEquals("off", why(short, short, enabled = false))
+        assertEquals("paused", why(short, short, paused = true))
+        assertEquals("proximity", why(short, short, proximity = true))
+        assertEquals("the dash's absence is said before the gap", "no-panel", why(short, short, since = 1_000L))
+        assertEquals("gap", why(short - 1, short, since = 1_000L))
+    }
+
+    @Test
+    fun `the absence counts from the drop of a dash that had been ready`() {
+        assertEquals(90_000L, ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 10_000L), nowMs = 100_000L, sinceStartMs = 3_600_000L))
+        assertEquals("still looked for after the drop", 90_000L, ScreenKeepPanel.absentMs(running(DashLink.CONNECTING, goneAtMs = 10_000L), 100_000L, 3_600_000L))
+        assertEquals("a clock that went back is zero", 0L, ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 200_000L), 100_000L, 0L))
+    }
+
+    @Test
+    fun `a dash that was never ready in this projection counts from the beginning of the light, the bike never switched on`() {
+        assertEquals(7 * 60_000L, ScreenKeepPanel.absentMs(running(DashLink.OFF), nowMs = 1_000_000L, sinceStartMs = 7 * 60_000L))
+        assertEquals(0L, ScreenKeepPanel.absentMs(running(DashLink.CONNECTING), 1_000_000L, 0L))
+        assertEquals(short, ScreenKeepPanel.absentMs(running(DashLink.NAME_NEEDED), 1_000_000L, short))
+        assertEquals("no-panel", why(ScreenKeepPanel.absentMs(running(DashLink.OFF), 1L, 6 * 60_000L), short))
+        assertNull(why(ScreenKeepPanel.absentMs(running(DashLink.OFF), 1L, 4 * 60_000L), short))
+    }
+
+    @Test
+    fun `the dash back, or none expected, is no absence, and the screen is lit again`() {
+        assertNull("ready", ScreenKeepPanel.absentMs(running(DashLink.READY), 100_000L, 3_600_000L))
+        assertNull("ready, with the old drop still on the record", ScreenKeepPanel.absentMs(running(DashLink.READY, goneAtMs = 10_000L), 100_000L, 3_600_000L))
+        assertNull("the network server looks for no dash", ScreenKeepPanel.absentMs(running(DashLink.OFF, networkServer = true), 100_000L, 3_600_000L))
+        assertNull("not running", ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 1L, phase = Phase.PREPARING), 100_000L, 3_600_000L))
+        assertEquals("no-panel", why(ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 1L), 2 * short, 0L), short))
+        assertNull(why(ScreenKeepPanel.absentMs(running(DashLink.READY), 2 * short, 0L), short))
+    }
+
+    @Test
+    fun `the lines of the dash's absence and return`() {
+        assertEquals("panel absent 312s", ScreenKeepPanel.absentLine(312))
+        assertEquals("wake reason=panel after=95s", ScreenKeepPolicy.wakeLine(95, ScreenKeepPolicy.REASON_PANEL))
+    }
+}

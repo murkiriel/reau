@@ -16,7 +16,10 @@ class ScreenKeepIsWiredTest {
     @Test
     fun `the service starts it when the locks are taken, hands it the settings changes and lets it go with the projection`() {
         val service = source("service/ProjectionService.kt")
-        assertTrue("screenKeeper = ScreenKeeper(this, { SettingsStore.open(this).load() })" in service)
+        assertTrue("screenKeeper = ScreenKeeper(" in service && "{ SettingsStore.open(this).load() }," in service)
+        // The dash's absence is read from the controller's state, and the dash coming back lights a screen that went off while it was away.
+        assertTrue("ScreenKeepPanel.absentMs(controller.state" in service)
+        assertTrue(service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW"), "screenKeeper.panelBack()" in service.substringAfter("StateAlerts.Alert.DASH_BACK ->").substringBefore("StateAlerts.Alert.AA_REPAIR_SHOW"))
         val locks = service.substringAfter("locks.acquire()").substringBefore("lookAtTheDevice()")
         assertTrue(locks, "screenKeeper.sync()" in locks)
         val refit = service.substringAfter("ACTION_REFIT -> worker.execute {").substringBefore("// A restart by the system")
@@ -212,6 +215,16 @@ class ScreenKeepIsWiredTest {
     }
 
     @Test
+    fun `a screen that went off while the dash was away is lit when it is back, once, and only if the light was held back for that`() {
+        val keeper = source("service/ScreenKeeper.kt")
+        val back = keeper.substringAfter("fun panelBack()").substringBefore("/** Whether the display that is off now")
+        assertTrue(back, "if (receiver != null && edge.off && suspended) ask(ScreenKeepPolicy.REASON_PANEL)" in back)
+        val ask = keeper.substringAfter("private fun ask(")
+        assertTrue("suspended = why == ScreenKeepPolicy.WHY_NO_PANEL" in ask)
+        assertTrue("the function's start is noted when it goes on", "startedMs = now()" in keeper.substringAfter("private fun turnOn()").substringBefore("val heard"))
+    }
+
+    @Test
     fun `each entry of the mode draws its screen from nothing, whatever the turn of the main thread it went out and in`() {
         val mode = source("ui/ScreenLockMode.kt")
         assertTrue("the screen is keyed by the entries' count", "if (active) key(entries) { ScreenLockScreen(this@ScreenLockMode) }" in mode)
@@ -225,7 +238,8 @@ class ScreenKeepIsWiredTest {
         val keeper = source("service/ScreenKeeper.kt")
         val on = keeper.substringAfter("private fun screenOn()").substringBefore("/** The decision, and the light")
         assertTrue(on, "lock?.takeIf { it.isHeld }?.release()" in on)
-        assertTrue("ScreenKeepPolicy.why(receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow())" in keeper.substringAfter("private fun ask("))
+        val ask = keeper.substringAfter("private fun ask(")
+        assertTrue("ScreenKeepPolicy.why(" in ask && "ScreenKeepFront.paused, proximityNow(), absent," in ask && "ScreenKeepPanel.limitMs(settings().noDashStopMinutes)" in ask)
         assertTrue("ScreenKeepFront.clearPause()" in keeper.substringAfter("private fun turnOff()").substringBefore("val heard"))
         val over = source("ui/LockOverHost.kt")
         val pause = over.substringAfter("fun pauseByRider()").substringBefore("private fun locked()")

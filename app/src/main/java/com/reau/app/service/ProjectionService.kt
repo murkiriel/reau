@@ -414,7 +414,10 @@ class ProjectionService : Service() {
     override fun onCreate() {
         super.onCreate()
         RideDiagnostics.init(this)
-        screenKeeper = ScreenKeeper(this, { SettingsStore.open(this).load() })
+        screenKeeper = ScreenKeeper(
+            this, { SettingsStore.open(this).load() },
+            panelAbsentMs = { sinceStart -> ScreenKeepPanel.absentMs(controller.state, com.reau.app.util.MonotonicClock.nowMs(), sinceStart) },
+        )
         worker = Executors.newSingleThreadScheduledExecutor { Thread(it, "projection") }
         pacer = HeadlinePacer(
             NOTIFICATION_PACE_MS,
@@ -1111,7 +1114,11 @@ class ProjectionService : Service() {
                     RiderVoice.speak(VoiceCue.WIFI_OFF)
                 }
                 StateAlerts.Alert.WIFI_OFF_CLEAR -> ProjectionNotification.clearWifiOff(this)
-                StateAlerts.Alert.DASH_BACK -> RiderVoice.speak(VoiceCue.DASH_BACK)
+                StateAlerts.Alert.DASH_BACK -> {
+                    RiderVoice.speak(VoiceCue.DASH_BACK)
+                    // A screen that went off while the dash was away was not lit: it is now.
+                    screenKeeper.panelBack()
+                }
                 StateAlerts.Alert.AA_REPAIR_SHOW -> {
                     log(
                         "projection: Android Auto stays mute after the USB changed: the rider is asked to stop and start its head unit server " +

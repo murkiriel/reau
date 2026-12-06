@@ -11,6 +11,9 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 
 ## [Unreleased]
 
+### Corregido
+- **REau deja de volver a encender la pantalla mientras el tablero está ausente, y una moto apagada con la proyección encendida ya no vacía el teléfono.** El 05/12 una moto apagada durante 76 minutos con la proyección aún encendida hizo que REau encendiera la pantalla 394 veces, y la batería pasó del 67 % al 30 %. Ahora, cuando el tablero lleva ausente 5 minutos (con "Apagarse solo sin el tablero" en 5 o 10 minutos) o 10 minutos (en 20 minutos o en nunca), la pantalla que se apaga ya no se vuelve a encender. El tiempo cuenta desde que el tablero cayó o, si nunca se conectó en esta proyección, desde que la función se encendió. Cuando el tablero vuelve, la pantalla que se había apagado entretanto se enciende de nuevo y la función sigue como antes. El registro del viaje dice `nothing trigger=screenoff reason=no-panel`, `panel absent Ns` y luego `wake reason=panel`.
+
 ## [0.4.1] - 2026-12-05
 
 > **La 0.4.1 junta la 0.4.0 (la sección de abajo, que no se publicó sola) con la serie de pruebas de los pilotos 0.3.90 a 0.3.100.**

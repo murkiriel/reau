@@ -12,6 +12,9 @@ aparecem).
 
 ## [Unreleased]
 
+### Corrigido
+- **O REau deixa de reacender a tela enquanto o painel está ausente, e uma moto desligada com a projeção ligada não esvazia mais o celular.** Em 05/12 uma moto desligada por 76 minutos com a projeção ainda ligada fez o REau acender a tela 394 vezes, e a bateria foi de 67 % para 30 %. Agora, quando o painel fica ausente por 5 minutos (com "Desligar sozinho sem o painel" em 5 ou 10 minutos) ou por 10 minutos (em 20 minutos ou em nunca), a tela que apaga não é mais acesa de novo. O tempo conta desde que o painel caiu ou, se ele nunca conectou nesta projeção, desde que a função ligou. Quando o painel volta, a tela que tinha apagado nesse meio tempo é acesa de novo e a função segue como antes. O registro de viagem diz `nothing trigger=screenoff reason=no-panel`, `panel absent Ns` e depois `wake reason=panel`.
+
 ## [0.4.1] - 2026-12-05
 
 > **A 0.4.1 junta a 0.4.0 (a seção abaixo, que não foi publicada sozinha) com a série de testes dos pilotos 0.3.90 a 0.3.100.**
