@@ -279,6 +279,10 @@ class MainActivity : ComponentActivity() {
             val pairingStore = remember { DashPairing.open(this) }
             var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
             var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
+            // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
+            val homeCards = remember { com.reau.app.settings.HomeCardsStore.open(this) }
+            var firstSteps by remember { mutableStateOf(homeCards.firstSteps()) }
+            FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
             // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
             // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
             androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
@@ -384,7 +388,13 @@ class MainActivity : ComponentActivity() {
                             onOpenWifi = { reload(); page = SettingsPage.WIFI },
                             onOpenWeather = { page = SettingsPage.WEATHER },
                             onOpenServer = { page = SettingsPage.SERVER },
-                            onOpenTips = { page = SettingsPage.TIPS },
+                            onOpenHelp = { page = SettingsPage.HELP },
+                            firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty()),
+                            onDismissFirstSteps = {
+                                RideDiagnostics.log("ui", "the rider dismissed the first steps card")
+                                homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)
+                                firstSteps = com.reau.app.settings.FirstSteps.State.DONE
+                            },
                         ).withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },
                     )
                 }
@@ -532,6 +542,29 @@ class MainActivity : ComponentActivity() {
     private fun FollowLockAutoOn(reload: () -> Unit) {
         val touched by com.reau.app.data.LockModeNotice.settingsTouched.collectAsStateWithLifecycle()
         androidx.compose.runtime.LaunchedEffect(touched) { if (touched > 0) reload() }
+    }
+
+    /**
+     * The "First steps" card's state follows the projection ([com.reau.app.settings.FirstSteps.next]): done the first time Android Auto is active and the dash ready, and decided
+     * at the first look (pending for a rider who never joined the dash's Wi-Fi from REau, done for one who did). A change is kept ([homeCards]) and handed to [onChange].
+     */
+    @androidx.compose.runtime.Composable
+    private fun FollowFirstSteps(
+        projection: Projection,
+        pairingStore: DashPairing,
+        homeCards: com.reau.app.settings.HomeCardsStore,
+        state: com.reau.app.settings.FirstSteps.State,
+        onChange: (com.reau.app.settings.FirstSteps.State) -> Unit,
+    ) {
+        val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE
+        val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY
+        androidx.compose.runtime.LaunchedEffect(state, aaActive, dashReady) {
+            val next = com.reau.app.settings.FirstSteps.next(state, pairingStore.joinedSsid.isNotEmpty(), aaActive, dashReady, dismissed = false)
+            if (next != state) {
+                homeCards.setFirstSteps(next)
+                onChange(next)
+            }
+        }
     }
 
     /**
@@ -862,7 +895,7 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
  * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
-private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, TIPS, KEEP_ALIVE }
+private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE }
 
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
@@ -890,7 +923,7 @@ private fun SettingsPageFromSettings(
         SettingsPage.ABOUT_DATA -> com.reau.app.ui.AboutDataScreen(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
-        SettingsPage.TIPS -> com.reau.app.ui.TipsScreen(onBack)
+        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)
         SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)
         SettingsPage.CREDITS -> com.reau.app.ui.CreditsScreen(back) { copyAddress(activity, it) }
         SettingsPage.TERMS -> com.reau.app.ui.TermsScreen(gate = false, onAccept = {}, onDecline = {}, onBack = back)

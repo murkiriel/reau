@@ -88,7 +88,7 @@ fun PickSheet(title: String, options: List<Pair<String, String>>, selected: Int,
 /** The sheets' frame: Carvão (Marfim with a border in the light theme), radius 26 on top, a 36×4 handle. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable () -> Unit) {
+internal fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable () -> Unit) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -103,7 +103,7 @@ private fun REauSheet(onDismiss: () -> Unit, tag: String, content: @Composable (
 
 /** The sheet's closing button: outlined, 48 dp, Ouro in the dark theme. */
 @Composable
-private fun SheetButton(label: String, tag: String, onClick: () -> Unit) {
+internal fun SheetButton(label: String, tag: String, onClick: () -> Unit) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
     OutlinedButton(

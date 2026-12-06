@@ -92,8 +92,11 @@ data class MainExtras(
     val onOpenWeather: () -> Unit = {},
     /** The network server's screen, from its icon. */
     val onOpenServer: () -> Unit = {},
-    /** The tips page, from the lightbulb in the main screen's bar. */
-    val onOpenTips: () -> Unit = {},
+    /** The Help page, from the lightbulb in the main screen's bar. */
+    val onOpenHelp: () -> Unit = {},
+    /** The "First steps" card is drawn ([com.reau.app.settings.FirstSteps.shown]), and "Dismiss" on it: it never comes back. */
+    val firstStepsShown: Boolean = false,
+    val onDismissFirstSteps: () -> Unit = {},
     /** The guide of what keeps REau from being closed by the system, and the dismissing of the notice that the system closed it. */
     val onOpenKeepAlive: () -> Unit = {},
     val onDismissSystemClosed: () -> Unit = {},

@@ -104,7 +104,7 @@ class SystemClosedRideIsWiredTest {
     @Test
     fun `the guide's page is routed, with the back button, and its button opens the app's details page`() {
         val activity = source("MainActivity.kt")
-        assertTrue(activity.contains("TIPS, KEEP_ALIVE }"))
+        assertTrue(activity.contains("HELP, KEEP_ALIVE }"))
         assertTrue(activity.contains("SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)"))
         // The route owns the page's buttons now (the app's details by the chain that logs and tells when it fails: KeepAliveOpen).
         val route = source("ui/KeepAliveRoute.kt")

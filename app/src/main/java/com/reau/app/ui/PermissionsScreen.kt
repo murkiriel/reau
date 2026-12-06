@@ -53,7 +53,7 @@ fun PermissionsScreen(
     val missing = AppPermissions.askAll(rows, sdk, locationAllowed, functions)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.permissions_title), actions.onBack, titleTag = "permissions_title")
+            REauTopBar(stringResource(R.string.permissions_title), actions.onBack, titleTag = "permissions_title") { HelpAction(HelpScreenId.PERMISSIONS) }
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),

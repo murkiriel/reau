@@ -72,7 +72,7 @@ fun SettingsScreen(
     val say: (String) -> Unit = { scope.launch { snackbar.showSnackbar(it) } }
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.settings_title), actions.onBack, titleTag = "settings_title")
+            REauTopBar(stringResource(R.string.settings_title), actions.onBack, titleTag = "settings_title") { HelpAction(HelpScreenId.SETTINGS) }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()

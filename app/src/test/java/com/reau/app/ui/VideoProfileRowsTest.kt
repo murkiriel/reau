@@ -71,11 +71,11 @@ class VideoProfileRowsTest {
     }
 
     @Test
-    fun `the pace's help and the video tip say the bitrate of each profile, from the same constants, in the four languages`() {
+    fun `the pace's help says the bitrate of each profile, from the same constants, in the four languages`() {
         val a = DashConfig.PROFILE_FULL_BPS / 1000
         val b = DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000
         for (folder in listOf("values-pt", "values", "values-es", "values-hi")) {
-            for (name in listOf("video_pace_info", "tip_video_fps_text")) {
+            for (name in listOf("video_pace_info")) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name says $a kbps: $body", "$a kbps" in body)
                 assertTrue("$folder/$name says $b kbps: $body", "$b kbps" in body)

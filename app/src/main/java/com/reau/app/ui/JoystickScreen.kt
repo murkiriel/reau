@@ -72,7 +72,7 @@ fun JoystickScreen(settings: REauSettings, onSettings: (REauSettings) -> Unit, o
     val locked = JoystickBindings.isLocked(slot)
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.joystick_title), onBack, titleTag = "joystick_title")
+            REauTopBar(stringResource(R.string.joystick_title), onBack, titleTag = "joystick_title") { HelpAction(HelpScreenId.JOYSTICK) }
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),

@@ -368,7 +368,7 @@ class LockScreenOfficialTest {
         // The black is a layer over the content, an `if` and not an early return, and it has no touch handling: the track under it still answers.
         val layer = screen.between("private fun BlackOut(on: Boolean) {", "\n}\n")
         assertTrue(layer, "if (on) Box(Modifier.fillMaxSize().background(LockBlack)" in layer && "pointerInput" !in layer && "clickable" !in layer)
-        assertTrue("drawn last, over the content, and not while the repair notice is up", "BlackOut(black && !mode.repairNotice)" in screen)
+        assertTrue("drawn last, over the content, and not while the repair notice is up", "BlackOut(black && !noticeUp)" in screen)
         assertFalse("never an early return out of the content", Regex("""^\s*return(@|\s*$)""", RegexOption.MULTILINE).containsMatchIn(screen.between("internal fun ScreenLockScreen(", "private fun BlackOut(")))
         // The ink changes only the texts and the card; the track keeps its own colours (nothing of it reads `ink`).
         val track = screen.between("private fun SlideTrack(", "private val THUMB = ")

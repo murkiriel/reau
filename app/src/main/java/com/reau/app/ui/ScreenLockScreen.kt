@@ -197,16 +197,19 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
     }
     // The notice of the guided repair of Android Auto going up lights the screen at once, even from the black or the fade (the brightness and the texts normal, the times begin
     // again), and nothing fades or goes black while it is up ([ScreenLock.BrightnessRule.notice]); going out, the times begin again from zero.
+    // The help sheet open is held as the notice is: the screen stays lit and whole while the rider reads it, and begins its times again when it closes.
     val repair = mode.repairNotice
-    LaunchedEffect(repair) {
-        if (rule.notice(repair, SystemClock.elapsedRealtime())) {
+    var helpOpen by remember { mutableStateOf(false) }
+    val noticeUp = repair || helpOpen
+    LaunchedEffect(noticeUp) {
+        if (rule.notice(noticeUp, SystemClock.elapsedRealtime())) {
             why = ScreenLockLog.BRIGHT_NOTICE
             touches++
         }
     }
     DisposableEffect(Unit) { onDispose { mode.dim(false) } }
     // Only the track and the thumb stay once the 5 s are past; with the repair notice up the screen is whole whatever the effect has caught up with (see [ScreenLock.BrightnessRule.notice]).
-    val onlyTrack = faded && !mode.repairNotice
+    val onlyTrack = faded && !noticeUp
     REauTheme(dark = true) {
         // The pocket's plan B or the screen, each under its own `if`: never an early return out of this content (see above).
         if (mode.pocketDark) PocketBlack(mode)
@@ -225,7 +228,7 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally) {
                 // The texts take what the track's strip leaves (the strip has its own fixed height, [TrackArea]): whole, or nothing at all with only the track under it (the area stays, so the
                 // track stays where it was). A branch of an `if` inside, never an early return out of the content.
-                LockTextsArea(mode, show = !onlyTrack, Modifier.weight(1f))
+                LockTextsArea(mode, show = !onlyTrack, onHelp = { helpOpen = true }, Modifier.weight(1f))
                 TrackArea(
                     mode.trackSlot,
                     onTouch = {
@@ -250,8 +253,9 @@ internal fun ScreenLockScreen(mode: ScreenLockMode, rule: ScreenLock.BrightnessR
                 ) { mode.swiped() }
             }
             // The rule says no black while the notice is up; the `&&` hides the layer in the very frame the notice rises, before the effect has put `black` back.
-            BlackOut(black && !mode.repairNotice)
+            BlackOut(black && !noticeUp)
         }
+        if (helpOpen) HelpSheet(HelpScreenId.LOCK) { helpOpen = false }
     }
 }
 
@@ -275,7 +279,7 @@ private fun rememberLockRule(mode: ScreenLockMode): ScreenLock.BrightnessRule = 
  * their room, clipped by it: the rider is stopped when he unlocks, and nothing is lost nor does the track lose a pixel.
  */
 @Composable
-private fun LockTextsArea(mode: ScreenLockMode, show: Boolean, modifier: Modifier) {
+private fun LockTextsArea(mode: ScreenLockMode, show: Boolean, onHelp: () -> Unit, modifier: Modifier) {
     BoxWithConstraints(modifier.fillMaxWidth().testTag("lock_texts_area")) {
         val room = constraints.maxHeight
         // What the texts keep for the time they are away (the 5 s take them out, each light brings them back): see [LockKept].
@@ -296,6 +300,10 @@ private fun LockTextsArea(mode: ScreenLockMode, show: Boolean, modifier: Modifie
         ) {
             LockTexts(mode, gaps, kept)
         }
+        // The "?" with the texts, at the top on the right (as they, it goes at the 5 s and comes back at each light): the sheet is the screen's own ([ScreenLockScreen]).
+        if (show) HelpButton(
+            HelpScreenId.LOCK, onHelp, Modifier.align(Alignment.TopEnd).padding(top = (gaps.topDp - 10f).dp, end = 12.dp), tint = LockInk.label,
+        )
     }
 }
 

@@ -89,7 +89,10 @@ fun AndroidAutoScreen(
             if (!full) REauTopBar(
                 stringResource(R.string.aa_screen_title), onBack, titleTag = "aa_screen_title", backTag = "aa_screen_back",
                 titleStyle = MaterialTheme.typography.titleLarge,
-            ) { mask?.let { MaskChip(it) } }
+            ) {
+                mask?.let { MaskChip(it) }
+                HelpAction(HelpScreenId.AA_SCREEN)
+            }
             // With the mask on, what is outside the dash's glass is shaded: the line says why and how to use Android Auto here (the finger still reaches it under the shade).
             if (!full && mask?.on == true) MaskHelp()
             PictureBox(full, touch, mask, fit != null, stats, button)

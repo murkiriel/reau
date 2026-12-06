@@ -38,9 +38,9 @@ class SendOnChangeJoinIsWiredTest {
     }
 
     @Test
-    fun `the hint of the destination is a tip of the app, not a dash command`() {
-        val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.isFile && it.name.endsWith(".kt") && "tip_destination" in it.readText() }.map { it.name }.toList()
-        assertEquals(listOf("TipsScreen.kt"), users)
+    fun `the hint of the destination is a question of the app's help, not a dash command`() {
+        val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.isFile && it.name.endsWith(".kt") && "help_destination" in it.readText() }.map { it.name }.toList()
+        assertEquals(listOf("Help.kt"), users)
     }
 
     @Test

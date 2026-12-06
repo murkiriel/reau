@@ -86,9 +86,10 @@ fun MainScreen(
         val elapsed = rememberElapsed(p, state.startedAtMs, clock)
         Column(Modifier.fillMaxSize()) {
             REauTopBar(actions = {
-                // The tips page, one tap from the main screen.
-                IconButton(extras.onOpenTips, Modifier.size(48.dp).testTag("open_tips")) {
-                    MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.tips_title))
+                // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
+                HelpAction(HelpScreenId.HOME)
+                IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {
+                    MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.help_title))
                 }
             })
             Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -104,6 +105,7 @@ fun MainScreen(
                     for (warning in warnings) {
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
+                    if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)
                     BridgeCard(
                         headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(p),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
