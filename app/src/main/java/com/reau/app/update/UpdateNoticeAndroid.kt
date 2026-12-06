@@ -41,10 +41,10 @@ internal object UpdateNoticeAndroid {
     private const val PREFS = "update_notice"
     private const val KEY_LAST_TOLD = "last_told_tag"
 
-    /** The job in step with the switch: scheduled once when it is on, cancelled when it is off ([UpdateNotice.plan]). Cheap; the app calls it at its start and when the switch changes. */
+    /** The job in step with the switch: scheduled once when it is on, cancelled when it is off ([UpdateNotice.plan]); never scheduled on a debug build ([UpdateNotice.jobWanted]). Cheap; the app calls it at its start and when the switch changes. */
     fun sync(context: Context, enabled: Boolean) {
         val scheduler = context.getSystemService(JobScheduler::class.java) ?: return
-        when (UpdateNotice.plan(enabled, pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)) {
+        when (UpdateNotice.plan(UpdateNotice.jobWanted(enabled, BuildConfig.DEBUG), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)) {
             UpdateNotice.Plan.SCHEDULE -> {
                 val info = JobInfo.Builder(UpdateNotice.JOB_ID, ComponentName(context, UpdateCheckJob::class.java))
                     .setPeriodic(UpdateNotice.PERIOD_MS)
@@ -55,7 +55,7 @@ internal object UpdateNoticeAndroid {
             }
             UpdateNotice.Plan.CANCEL -> {
                 scheduler.cancel(UpdateNotice.JOB_ID)
-                RideDiagnostics.log("update", "update check (daily): cancelled, the switch is off")
+                RideDiagnostics.log("update", "update check (daily): cancelled, the switch is off or this is the Dev build")
             }
             UpdateNotice.Plan.KEEP, UpdateNotice.Plan.NOTHING -> Unit
         }

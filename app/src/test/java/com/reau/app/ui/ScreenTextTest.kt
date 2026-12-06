@@ -23,6 +23,7 @@ class ScreenTextTest {
             Headline.CONNECTING to R.string.headline_connecting,
             Headline.ANDROID_AUTO_SERVER_OFF to R.string.headline_server_off,
             Headline.ANDROID_AUTO_UNRESPONSIVE to R.string.headline_android_auto_unresponsive,
+            Headline.ANDROID_AUTO_REPAIR to R.string.headline_android_auto_repair,
             Headline.ANDROID_AUTO_CLOSING_PREVIOUS to R.string.headline_android_auto_closing_previous,
             Headline.ANDROID_AUTO_NOT_CALLING to R.string.headline_android_auto_not_calling,
             Headline.ANDROID_AUTO_NO_VIDEO to R.string.headline_android_auto_no_video,

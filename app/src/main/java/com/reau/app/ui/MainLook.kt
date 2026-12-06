@@ -15,9 +15,23 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, OTHER_EDITION, NOT_CALLING, NO_VIDEO,
-        BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED,
+        REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO,
+        BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED, SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
+
+    /** What a shortcut's tile takes from its width besides the words: its padding (12 dp on each side), the icon (36 dp) and the gap between them (10 dp); and the gap between two tiles. */
+    private const val TILE_CHROME_DP = 70f
+    private const val TILE_GAP_DP = 12f
+
+    /** The room a tile's words have when two tiles share a line of [columnDp] (the width of the main screen's column): half the column, less the gap and what the tile takes besides the words. */
+    fun twoColumnTextDp(columnDp: Float): Float = (columnDp - TILE_GAP_DP) / 2 - TILE_CHROME_DP
+
+    /**
+     * Whether the shortcuts go one to a line: when the longest word of their texts, measured at the real size ([longestWordPx], the text style and the system's font
+     * scale in it), is wider than the room a tile's words have with two to a line ([textWidthPx]), it would be broken in the middle ("configuraç/ões", "Permissõ/es",
+     * the banca of 01/12/2026, font scale 2.0 on a 1080 by 2400 phone). A word that fills the room exactly fits. Alone on a line a tile has the whole width.
+     */
+    fun tilesInOneColumn(longestWordPx: Int, textWidthPx: Int): Boolean = longestWordPx > textWidthPx
 
     fun androidAutoKind(p: Projection): StatusKind = when {
         p.phase == Phase.PREPARING -> StatusKind.CONNECTING
@@ -54,6 +68,7 @@ object MainLook {
         Headline.CARD -> R.string.sub_card
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.sub_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.sub_unresponsive
+        Headline.ANDROID_AUTO_REPAIR -> R.string.sub_aa_repair
         Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> R.string.sub_closing_previous
         Headline.ANDROID_AUTO_NOT_CALLING -> R.string.sub_not_calling
         Headline.ANDROID_AUTO_NO_VIDEO -> R.string.sub_no_video
@@ -67,32 +82,29 @@ object MainLook {
     }
 
     /**
-     * Whether to name the old "lite" app as a suspect: it is installed ([otherEdition]) and Android Auto accepts the
-     * connection and does not answer the handshake, again and again (the link says so with [AaLinkState.UNRESPONSIVE] or
-     * [AaLinkState.CLOSING_PREVIOUS], three in a row). Whether it is running cannot be known, so this only says "may".
-     */
-    fun otherEditionSuspect(androidAuto: AaLinkState, otherEdition: Boolean): Boolean =
-        otherEdition && (androidAuto == AaLinkState.UNRESPONSIVE || androidAuto == AaLinkState.CLOSING_PREVIOUS)
-
-    /**
-     * [vpn]: REau's own traffic goes into a VPN, which keeps it off the bike's Wi-Fi. [otherEdition]: the old "lite" app is installed. [locationOff]: Android's Location switch is off although REau has the permission ([LocationSwitch]).
+     * [vpn]: REau's own traffic goes into a VPN, which keeps it off the bike's Wi-Fi. [locationOff]: Android's Location switch is off although REau has the permission ([LocationSwitch]).
+     * [wifiRadioOff]: the phone's Wi-Fi radio is off; it shows with the projection stopped or preparing, and running too unless the dash is ready or the network server is on ([Projection.wifiOffAlarm] decides the rest).
      */
     fun warnings(
         p: Projection,
         battery: BatteryUi,
         vpn: Boolean = false,
-        otherEdition: Boolean = false,
         locationOff: Boolean = false,
+        wifiRadioOff: Boolean = false,
     ): List<Warning> = listOfNotNull(
+        // First: the guided repair says the exact steps, and the "not responding" card of the negotiation after it would say the same twice.
+        Warning.REPAIR.takeIf { p.repairAlarm },
         Warning.SERVER_OFF.takeIf { p.androidAuto == AaLinkState.SERVER_OFF },
-        Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE },
+        Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm },
         Warning.CLOSING_PREVIOUS.takeIf { p.androidAuto == AaLinkState.CLOSING_PREVIOUS },
-        Warning.OTHER_EDITION.takeIf { otherEditionSuspect(p.androidAuto, otherEdition) },
         Warning.NOT_CALLING.takeIf { p.androidAuto == AaLinkState.NOT_CALLING },
         Warning.NO_VIDEO.takeIf { p.headline == Headline.ANDROID_AUTO_NO_VIDEO },
         Warning.BATTERY_EXEMPTION.takeIf { BatteryNotice.NOT_EXEMPT in battery.notices },
         Warning.BATTERY_SAVER.takeIf { BatteryNotice.SAVER_ON in battery.notices },
-        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm },
+        // The projection's own alarm (the dash not reached with the radio off), or the radio itself: the rider is told before tapping Turn on and while the projection prepares
+        // (the alarm lights only a moment later, and when is not guaranteed). Not with the network server on (it has no use for the dash's Wi-Fi), and not with the dash ready:
+        // a ready dash proves the radio is on, whatever the flow missed (a broadcast that came late to a frozen app).
+        Warning.WIFI_OFF.takeIf { p.wifiOffAlarm || wifiRadioOff && p.dash != DashLink.READY && !(p.phase == Phase.RUNNING && p.networkServer) },
         Warning.DASH_TAKEN.takeIf { p.dash == DashLink.TAKEN },
         Warning.NAME_NEEDED.takeIf { p.dash == DashLink.NAME_NEEDED },
         Warning.VPN.takeIf { vpn },
@@ -104,6 +116,16 @@ object MainLook {
         Warning.ALERTS_MUTED.takeIf { level == com.reau.app.service.AlertChannelState.Level.MUTED },
         Warning.ALERTS_BLOCKED.takeIf { level == com.reau.app.service.AlertChannelState.Level.BLOCKED },
     )
+
+    /** The card that the system closed REau during the last ride, until the rider dismisses it ([com.reau.app.data.SystemClosedRide]); after the others, as it is about the past. */
+    fun systemClosedWarnings(pending: Boolean): List<Warning> = listOfNotNull(Warning.SYSTEM_CLOSED.takeIf { pending })
+
+    /**
+     * The one notice before the first ride on a Xiaomi or realme phone ([com.reau.app.data.KeepAliveNotice]), last of all. Not while the card of the system having
+     * closed REau is up (26/11/2026): that card leads to the same page, and two cards for one subject are one too many.
+     */
+    fun keepAliveWarnings(due: Boolean, systemClosedPending: Boolean): List<Warning> =
+        listOfNotNull(Warning.KEEP_ALIVE_ADVICE.takeIf { due && !systemClosedPending })
 
     /**
      * Why the "Tela do Android Auto" cannot open now; null when it can: with the projection on, outside the card mode,

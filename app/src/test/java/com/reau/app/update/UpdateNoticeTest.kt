@@ -93,6 +93,18 @@ class UpdateNoticeTest {
     }
 
     @Test
+    fun `the daily job is wanted on a release build with the switch on, and never on the debug build beside the published app`() {
+        assertTrue("the release keeps scheduling it", UpdateNotice.jobWanted(enabled = true, debugBuild = false))
+        assertFalse("the Dev build would tell the same version twice", UpdateNotice.jobWanted(enabled = true, debugBuild = true))
+        assertFalse(UpdateNotice.jobWanted(enabled = false, debugBuild = false))
+        assertFalse(UpdateNotice.jobWanted(enabled = false, debugBuild = true))
+        // the plan that follows: the release schedules, the debug build has nothing to do (or cancels what an older build left)
+        assertEquals(Plan.SCHEDULE, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = false), pending = false))
+        assertEquals(Plan.NOTHING, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = true), pending = false))
+        assertEquals(Plan.CANCEL, UpdateNotice.plan(UpdateNotice.jobWanted(true, debugBuild = true), pending = true))
+    }
+
+    @Test
     fun `the job is daily and has its own number and channel`() {
         assertEquals(24L * 60 * 60 * 1000, UpdateNotice.PERIOD_MS)
         assertEquals("reau_updates", UpdateNotice.CHANNEL_ID)
@@ -160,7 +172,7 @@ class UpdateNoticeTest {
         assertTrue(code, code.contains(".setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)"))
         assertFalse("persisting needs RECEIVE_BOOT_COMPLETED", code.contains("setPersisted(true)"))
         assertTrue(code, code.contains("""ReleaseCheck.fetch("REau/${'$'}{BuildConfig.VERSION_NAME}")"""))
-        assertTrue(code, code.contains("UpdateNotice.plan(enabled, pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)"))
+        assertTrue(code, code.contains("UpdateNotice.plan(UpdateNotice.jobWanted(enabled, BuildConfig.DEBUG), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)"))
         assertTrue("the switch off cancels", code.contains("scheduler.cancel(UpdateNotice.JOB_ID)"))
         assertTrue("one notification per version: the tag is kept only when it was posted", code.contains("post(context, result)") && code.contains("putString(KEY_LAST_TOLD, result.tag)"))
         assertTrue("a refused notification permission does not count as told", code.contains("areNotificationsEnabled()"))

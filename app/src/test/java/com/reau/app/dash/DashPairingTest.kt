@@ -89,4 +89,43 @@ class DashPairingTest {
         assertFalse(onDisk, onDisk.contains("RE_AB12_345678"))
         assertFalse(onDisk, onDisk.contains("s3nha-de-teste"))
     }
+
+    @Test
+    fun `a write of the pairing by anyone, the service's remember of the dash among them, is told to whoever watches`() {
+        val screen = pairing()
+        val service = pairing()
+        var told = 0
+        val watch = screen.watch { told++ }
+        service.ssid = "RE_AB12_345678"
+        assertEquals("the name written by the service", 1, told)
+        service.joinedSsid = "RE_AB12_345678"
+        assertEquals("the join", 2, told)
+        assertEquals("and the screen reads what was written", "RE_AB12_345678", screen.ssid)
+        service.password = "outra"
+        service.ssidPrefix = "RE_H"
+        assertEquals(4, told)
+        service.forget()
+        assertTrue("forgetting is a write too", told >= 5)
+        watch.close()
+    }
+
+    @Test
+    fun `a watch that was closed hears nothing more, and only the pairing's own keys are told`() {
+        val p = pairing()
+        var told = 0
+        val watch = p.watch { told++ }
+        backing.edit().putString("unrelated", "x").commit()
+        assertEquals("another key of the file is not the pairing", 0, told)
+        watch.close()
+        p.ssid = "RE_AB12_345678"
+        assertEquals(0, told)
+    }
+
+    @Test
+    fun `the main screen reads the pairing again whenever it is written, and stops listening when it is left`() {
+        val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        val effect = main.substringAfter("androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {").substringBefore("com.reau.app.ui.BatteryWatch.Follow")
+        assertTrue(effect, "pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }" in effect)
+        assertTrue(effect, "onDispose { watch.close() }" in effect)
+    }
 }

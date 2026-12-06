@@ -378,7 +378,8 @@ class FakePanel:
             self.notice(frame.key)
 
     def notice(self, keyframe):
-        """The dash's notice of a decoded frame: 09 06 55 for a keyframe, 09 04 55 for any other."""
+        """A notice per frame: 09 06 55 for a keyframe, 09 04 55 for any other. A simplification of this fake: the real dash sends
+        09 06 55 as a pair 5 to 10 s into the stream and 09 04 only as the echo of the navigation latch (06 05)."""
         key = p.NOTICE_IDR if keyframe else p.NOTICE_P
         if self._send(k1g.tlv(*key, p.ON)):
             self.notices[key] += 1
@@ -393,6 +394,11 @@ class FakePanel:
             self.log.event("button", "0x%02X (%s) sent (09 00)" % (code, button_name(code)))
         else:
             self.log.event("button", "0x%02X not sent: %s" % (code, "the panel is silent" if self.silent else "no phone has spoken yet"))
+
+    def screen(self, analog):
+        """The dash's own 09 07: the screen it shows now, 55 analog (no video) or AA digital."""
+        if self._send(k1g.tlv(*p.SCREEN, p.ON if analog else p.OFF)):
+            self.log.event("raw", "09 07 %02X sent (the dash shows its %s screen)" % (p.ON if analog else p.OFF, "analog" if analog else "digital"))
 
     def reject_now(self):
         """A rejection of the key (07 01 00) at any time, as the app's fake dash can send."""
@@ -423,6 +429,7 @@ class FakePanel:
   press NAME|CODE     a joystick press (09 00): zoom-in/left 0x14, zoom-out/right 0x13, recentre/down 0x15, back/up 0x12,
                       in/middle 0x18, play 0x05, vol-up 0x06, vol-down 0x07, next 0x09, prev 0x0A, or any code (0x14, 20)
   notice key|frame    one notice of a decoded frame by hand (09 06 55, 09 04 55)
+  screen analog|digital  the dash's screen (09 07 55, 09 07 AA)
   reject              a rejection of the key (07 01 00)
   silent on|off       stop answering (and sending the heartbeat), as a dash out of reach; answer again
   raw TT SS [HEX]     any TLV, type and sub in hex, the value in hex
@@ -443,6 +450,8 @@ class FakePanel:
                 self.press(button_code(args[0]))
             elif verb == "notice" and args in (["key"], ["frame"]):
                 self.notice(args[0] == "key")
+            elif verb == "screen" and args in (["analog"], ["digital"]):
+                self.screen(args[0] == "analog")
             elif verb == "reject" and not args:
                 self.reject_now()
             elif verb == "silent" and args in (["on"], ["off"]):

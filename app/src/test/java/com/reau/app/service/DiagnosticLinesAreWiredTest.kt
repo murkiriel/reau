@@ -70,7 +70,7 @@ class DiagnosticLinesAreWiredTest {
         assertTrue(compositor.contains("var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG"))
         val take = compositor.substringAfter("private fun takeLook()")
         assertTrue(take.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult)"))
-        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now)?.let(log)"))
+        assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)"))
         assertTrue(take.indexOf("lookAudit.line") < take.indexOf("listener(kind ?: return)"))
     }
 

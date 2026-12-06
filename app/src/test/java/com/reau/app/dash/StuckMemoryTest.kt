@@ -215,9 +215,10 @@ class StuckMemoryTest {
         watch.lost(0L, true)
         assertNull(watch.failedTry(10_000L, good))
         assertNull(watch.failedTry(20_000L, good))
-        val verdict = watch.failedTry(30_000L, good)
+        assertNull("30 s of sight are not two minutes", watch.failedTry(30_000L, good))
+        val verdict = watch.failedTry(10_000L + DashStuck.MIN_VISIBLE_MS, good)
         assertNotNull(verdict)
-        assertEquals(3, verdict!!.tries)
+        assertEquals(4, verdict!!.tries)
         assertTrue(!verdict.remembered)
         assertNull(StuckDashWatch().failedTry(5_000L, good))
     }

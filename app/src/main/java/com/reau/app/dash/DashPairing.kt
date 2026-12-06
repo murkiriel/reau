@@ -41,6 +41,17 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         get() = prefs.getString(KEY_JOINED, null).orEmpty()
         set(v) = prefs.edit { putString(KEY_JOINED, v.trim()) }
 
+    /**
+     * Runs [onChange] each time a value of the pairing is written, by whoever writes it: the settings screen, the search that learns the name, or the projection's service
+     * when the dash joins (`DashLinkUp.report` remembers the name and the join there, with the screen open on the main screen: 01/12/2026, "Nenhum painel conhecido" with the
+     * projection already "Pronto"). May be called from any thread. Returns what ends the watch; the caller keeps the object for as long as it listens.
+     */
+    fun watch(onChange: () -> Unit): AutoCloseable {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key -> if (key == null || key in KEYS) onChange() }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        return AutoCloseable { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
     /** Reads (and so decrypts and keeps) every value: called off the main thread at the start, so the screen's first reads cost nothing. */
     fun warm(): Int = prefs.all.size
 
@@ -66,6 +77,7 @@ class DashPairing(private val prefs: SharedPreferences) : JoinMemory {
         private const val KEY_SSID = "ssid"
         private const val KEY_PASSWORD = "password"
         private const val KEY_JOINED = "joined_ssid"
+        private val KEYS = setOf(KEY_PREFIX, KEY_SSID, KEY_PASSWORD, KEY_JOINED)
 
         private val shared = com.reau.app.util.Once<DashPairing>()
 

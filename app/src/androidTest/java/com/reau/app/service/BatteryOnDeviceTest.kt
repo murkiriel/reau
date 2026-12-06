@@ -2,12 +2,15 @@ package com.reau.app.service
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.SystemChanges
+import com.reau.app.SystemChangesGuard
 import com.reau.app.ui.BatteryWatch
 import java.net.InetSocketAddress
 import java.net.Socket
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -16,6 +19,11 @@ import org.junit.runner.RunWith
  * battery saver and of its exemption, and the projection under battery saver with the screen off and the phone forced
  * into deep sleep (the emulator never suspends its processor: only the rules Android applies are proven here, not
  * the phone itself).
+ *
+ * EMULATOR ONLY: it simulates the battery (`dumpsys battery unplug`), turns battery saver and doze on, puts the screen to sleep and takes the app out of the
+ * battery exemption. On a real phone every test is skipped (SystemChangesGuard) unless the run says `-e allowDeviceChanges true`; then each change is
+ * written in the book of SystemChanges first, and the tearDown (or, if the run died, the next run's runner) undoes it: the battery simulation is reset, doze is
+ * unforced, saver and the screen go back, and the exemption goes back as it was.
  */
 @RunWith(AndroidJUnit4::class)
 class BatteryOnDeviceTest {
@@ -23,10 +31,10 @@ class BatteryOnDeviceTest {
     private val context = instrumentation.targetContext
     private val originalSides = ProjectionService.sidesFactory
 
-    private fun shell(command: String): String =
-        instrumentation.uiAutomation.executeShellCommand(command).use { pfd ->
-            android.os.ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes().toString(Charsets.UTF_8) }
-        }
+    @get:Rule
+    val guard = SystemChangesGuard("the battery (simulated), doze, battery saver, the screen and the battery exemption")
+
+    private fun shell(command: String): String = SystemChanges.shell(command)
 
     private fun await(what: String, timeoutMs: Long = 10_000, condition: () -> Boolean) {
         val deadline = System.currentTimeMillis() + timeoutMs
@@ -39,39 +47,40 @@ class BatteryOnDeviceTest {
      * saver: the switch is asked again until it holds.
      */
     private fun saverOn() {
-        shell("dumpsys battery unplug")
+        SystemChanges.battery("unplug")
         val deadline = System.currentTimeMillis() + 10_000
         while (!BatteryWatch.read(context).saverOn && System.currentTimeMillis() < deadline) {
-            shell("cmd power set-mode 1")
+            SystemChanges.saver(on = true)
             Thread.sleep(300)
         }
     }
 
     @After
     fun tearDown() {
-        shell("dumpsys deviceidle unforce")
-        shell("input keyevent KEYCODE_WAKEUP")
-        shell("cmd power set-mode 0")
-        shell("dumpsys battery reset")
-        shell("dumpsys deviceidle whitelist -${context.packageName}")
-        ProjectionService.stop(context)
+        // What the test wrote in the book goes back (battery reset, unforce, saver off if it was off, the screen woken, the exemption as it was), and the
+        // projection stops even if that failed.
+        try {
+            SystemChanges.undoAll()
+        } finally {
+            ProjectionService.stop(context)
+            ProjectionService.sidesFactory = originalSides
+        }
         await("stopped") { ProjectionService.projection.value.phase == Phase.STOPPED }
-        ProjectionService.sidesFactory = originalSides
     }
 
     @Test
     fun batterySaverIsReadAsAndroidSwitchesIt() {
         saverOn()
         await("saver on read") { BatteryWatch.read(context).saverOn }
-        shell("cmd power set-mode 0")
+        SystemChanges.saver(on = false)
         await("saver off read") { !BatteryWatch.read(context).saverOn }
     }
 
     @Test
     fun theExemptionIsReadAsAndroidGivesIt() {
-        shell("dumpsys deviceidle whitelist -${context.packageName}")
+        SystemChanges.exemption(give = false)
         await("not exempt") { !BatteryWatch.read(context).exempt }
-        shell("dumpsys deviceidle whitelist +${context.packageName}")
+        SystemChanges.exemption(give = true)
         await("exempt") { BatteryWatch.read(context).exempt }
     }
 
@@ -80,10 +89,10 @@ class BatteryOnDeviceTest {
         ProjectionService.sidesFactory = { _, _ -> ProjectionSides.None }
         ProjectionService.start(context)
         await("running") { ProjectionService.projection.value.phase == Phase.RUNNING }
-        shell("dumpsys deviceidle whitelist -${context.packageName}") // the worst case: no exemption
+        SystemChanges.exemption(give = false) // the worst case: no exemption (the book has how it was)
         saverOn()
-        shell("input keyevent KEYCODE_SLEEP")
-        shell("dumpsys deviceidle force-idle")
+        SystemChanges.sleepScreen()
+        SystemChanges.forceIdle()
         await("saver on") { BatteryWatch.read(context).saverOn }
 
         Thread.sleep(SCREEN_OFF_MS)

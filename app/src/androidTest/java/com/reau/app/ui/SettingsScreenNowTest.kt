@@ -62,8 +62,11 @@ class SettingsScreenNowTest {
         Row("detailed_log", "Registro detalhado", "Detailed log"),
         Row("log_keep", "Apagar sozinho os mais velhos que", "Automatically delete those older than"),
         Row("no_dash_stop", "Desligar sozinho sem o painel", "Turn off by itself without the dash"),
+        Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
+        Row("quiet_reaction", "Reação ao painel mudo (experimental)", "Quiet dash reaction (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
+        Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),
     )
 
     /** The rows that wait for the next start, are fixed, or are not settings at all (their buttons): no chip. */
@@ -72,7 +75,7 @@ class SettingsScreenNowTest {
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
         "open_joystick", "card_now", "view_logs", "share", "delete",
-        "announce_motorcycle",
+        "announce_motorcycle", "video_encoder",
     )
 
     private data class Row(val tag: String, val titlePt: String, val titleEn: String)

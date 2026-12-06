@@ -13,7 +13,7 @@ import org.junit.Test
 
 /**
  * A probe, not a check of the app: what the process of REau can reach on the local network, to see how Android 16's `RESTRICT_LOCAL_NETWORK` (turned on
- * for the app with `adb shell am compat enable RESTRICT_LOCAL_NETWORK com.reau.app`, with the app stopped) treats it while the app is still on
+ * for the app with `adb shell am compat enable RESTRICT_LOCAL_NETWORK com.reau.app.dev`, with the app stopped) treats it while the app is still on
  * `targetSdk` 36 and declares no permission for it (plan 25). It reports one line per case under the log tag
  * `LOCALNET` and never fails on what it finds: it only runs when `-e hostPort N` names a port where listeners on the host (the emulator's
  * 10.0.2.2) wait for a TCP connection and a UDP datagram (`scripts/emu/escutas_rede_local.py`), and it is skipped otherwise.

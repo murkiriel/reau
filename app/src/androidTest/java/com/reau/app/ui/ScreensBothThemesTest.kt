@@ -28,7 +28,7 @@ import java.io.File
 
 /**
  * The redesign: every screen drawn in the dark and in the light theme, each saved as a picture
- * in the app's files ("screens/<screen>_<theme>.png", read with `adb exec-out run-as com.reau.app cat …`) to compare
+ * in the app's files ("screens/<screen>_<theme>.png", read with `adb exec-out run-as com.reau.app.dev cat …`) to compare
  * with the prototypes; and a screen that cannot be drawn in either theme fails here.
  */
 @RunWith(AndroidJUnit4::class)

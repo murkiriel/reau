@@ -39,6 +39,8 @@ import com.reau.app.aa.JoystickBindings.Gesture
 import com.reau.app.aa.JoystickBindings.Mode
 import com.reau.app.aa.JoystickBindings.Slot
 import com.reau.app.settings.REauSettings
+import com.reau.app.ui.components.BesideOrBelow
+import com.reau.app.ui.components.BesideOrBelowRule
 import com.reau.app.ui.components.DPadMap
 import com.reau.app.ui.components.GhostButton
 import com.reau.app.ui.components.MsIcon
@@ -137,11 +139,18 @@ private fun MusicCardNotice(switchOn: Boolean, controls: Boolean) {
 private fun padLabels(page: JoystickBindings, mode: Mode): Map<Control, String> = Control.entries.associateWith { control ->
     val slot = Slot(mode, control, Gesture.ONCE)
     when {
-        !JoystickBindings.isLocked(slot) -> stringResource(ACTIONS.getValue(page[slot]))
+        !JoystickBindings.isLocked(slot) -> stringResource(padLabelOf(page[slot]))
         control == Control.CENTER -> stringResource(R.string.joystick_locked_center_short)
         else -> stringResource(R.string.joystick_locked_up_short)
     }
 }
+
+/**
+ * The words on an action's button of the cross: the action's name ([ACTIONS]), except the assistant's, whose name ("Gemini (com a chave ligada)") is too long for a button of
+ * 76 dp in two languages and has a shorter text of its own ([R.string.joystick_pad_assistant]); the picker and the card under the cross say it whole.
+ */
+internal fun padLabelOf(action: Action): Int =
+    if (action == Action.ASSISTANT) R.string.joystick_pad_assistant else ACTIONS.getValue(action)
 
 private fun lockedOf(mode: Mode): Set<Control> = Control.entries.filter { JoystickBindings.isLocked(Slot(mode, it, Gesture.ONCE)) }.toSet()
 
@@ -176,13 +185,15 @@ private fun ControlCard(
         Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.18f), shape)
             .semantics(mergeDescendants = true) {}.testTag("joystick_selected"),
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp), verticalAlignment = Alignment.Bottom) {
-            Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface, modifier = Modifier.weight(1f))
-            Text(
-                badge.uppercase(),
-                style = REauMono.copy(fontWeight = FontWeight.Medium), color = colors.onSurfaceVariant,
-            )
-        }
+        // The name and the badge side by side while the name's longest word fits beside the badge; else the badge goes under the name (no word broken in the
+        // middle at a big system font: "Pra / esquer / da", the banca of 02/12/2026).
+        BesideOrBelow(
+            BesideOrBelowRule.Split.END_NATURAL, 8.dp,
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 10.dp),
+            stackGap = 4.dp, verticalAlignment = Alignment.Bottom,
+            start = { Text(title, style = MaterialTheme.typography.titleLarge, color = colors.onSurface) },
+            end = { Text(badge.uppercase(), style = REauMono.copy(fontWeight = FontWeight.Medium), color = colors.onSurfaceVariant) },
+        )
         HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
         Row(
             Modifier.fillMaxWidth().clickable(enabled = !locked, role = Role.Button, onClick = onPick)

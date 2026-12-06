@@ -5,6 +5,7 @@ import com.reau.app.aa.AaVideo
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.NavProfileMode
+import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
 import com.reau.app.video.FrameFit
@@ -24,6 +25,7 @@ import com.reau.app.video.StatsOverlay
  * REau's own pace; the reduced profile is half of it), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
  * None of it is a choice: [sanitized] sets it whatever an older build stored.
  */
+@Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
 data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
     val marginW: Int = 0,
@@ -105,6 +107,34 @@ data class REauSettings(
      * one of [NO_DASH_STOP_MINUTES]; 0 is never. 20 by default. Read when a retry comes due, so a change counts from the next one.
      */
     val noDashStopMinutes: Int = DEFAULT_NO_DASH_STOP_MINUTES,
+    /**
+     * If the phone's system ends REau's process in the middle of a ride (a maker's battery manager) and starts the projection's service again, the projection
+     * comes back by itself, as if the rider had tapped Ligar ([com.reau.app.service.ProjectionResume]: at most 3 times in 30 minutes, and never after
+     * the rider's Desligar). It cannot come back from a force stop, which no app survives. On by default; read when the system restarts the service,
+     * so a change counts from the next kill. An experiment of the debug build only (the owner's decision of 03/12/2026): what a release uses is [resumeAfterKillInUse],
+     * off whatever is stored here, so a release never resumes by itself.
+     */
+    val resumeAfterKill: Boolean = true,
+    /**
+     * The reaction to a dash that goes quiet with its Wi-Fi joined (ride of 04/12/2026): the video is held from 2 s of silence (whole frames, the heartbeat and the state going on),
+     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). On by default; read at each beat of the
+     * session, so a change counts at once. An experiment of the debug build only (the owner's decision of 04/12/2026, to compare it on the rides): what a release uses is
+     * [quietReactionInUse], off whatever is stored here, so a release keeps the old reaction (the session redone after 4 s, the video going on).
+     */
+    val quietReaction: Boolean = true,
+    /**
+     * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
+     * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
+     * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
+     * never live. A release uses the stored choice as a debug build does. The phone's own by default, except on a MediaTek phone, where the default is the software one (03/12/2026: [MediaTekPhone]); it only counts while the rider never chose, which the store knows ([SettingsStore]) and a plain class does not: the class's own default stays the phone's own.
+     */
+    val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
+    /**
+     * Not a setting, a fact the store reads (never stored): [videoEncoder] is the default of a MediaTek phone ([MediaTekPhone]: Android's software encoder, since 03/12/2026, because
+     * the dash's picture froze with the phone's own there) and the rider never chose one. Only the ride log reads it ([SettingsInUse.line] and the line of the encoder in use say `default: MediaTek`); every place that sets
+     * [videoEncoder] by the rider's hand sets it false with it, and a plain class has it false.
+     */
+    val videoEncoderMediaTekDefault: Boolean = false,
     /**
      * The joystick answers and ends calls; on by default, but it does nothing until the phone permissions are given (they are asked
      * on the permissions page, or when the rider switches it on again after turning it off).
@@ -206,7 +236,8 @@ data class REauSettings(
     /**
      * The dash's own maneuver ring: off by default (the dash is cleaner). Off, REau sends the code that hides it (0xFF) while guiding and
      * with no route ([com.reau.app.dash.DashSession.maneuverCircleEnabled]), except in Waze and Google Maps; with the ring hidden the dash
-     * stops passing the map mode's buttons on ([com.reau.app.dash.DashIdleCard]).
+     * stops passing the map mode's buttons on ([com.reau.app.dash.DashIdleCard]). Whatever this says, the ring is always shown while the dash is on its analog
+     * screen (its `09 07`, measured in the dash's behaviour): there is no video then and the ring is the rider's only guide.
      */
     val maneuverRing: Boolean = false,
     /**
@@ -265,6 +296,15 @@ data class REauSettings(
      */
     val announceMotorcycle: Boolean = true,
     /**
+     * "Modo de bloqueio do REau", an official feature since 0.4.1 (it was a test of the 0.3.9x builds): one switch for the whole function. Its default depends on the phone's
+     * maker since 0.4.1 ([lockModeDefault]: on for the makers of the list, off for the others; 0.3.100 had it on for all), which the store applies when nothing was chosen
+     * ([SettingsStore]); the value here is the one of a phone that is not of the list. On, it shows the main screen's button
+     * "Bloquear a tela", turns the screen on again, for 10 s, when the display goes off during the projection (so that the phone's own task killer, realme or Xiaomi, never
+     * finds "screen off and app in the background", [com.reau.app.service.ScreenKeeper]) and shows REau's own screen over the lock screen when it lights ([com.reau.app.ui.LockOverHost],
+     * only if REau was in front). A phone that stored it off before 0.3.100 gets it on once ([SettingsStore]). Read at each screen-off and at each look at the main screen, so a change counts at once.
+     */
+    val lockMode: Boolean = false,
+    /**
      * Once a day, with the internet on, REau asks GitHub (the same single request as the "Check now" button, [com.reau.app.update.ReleaseCheck]) whether a newer version is
      * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). Nothing is downloaded or installed. On by default; off cancels the daily job.
      */
@@ -273,6 +313,15 @@ data class REauSettings(
     /** The size the stream's encoder is built for: [videoFrame] after [sanitized] (528x304; the dash's own 526x300 only after the fall back, when no encoder takes 528x304). */
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
+
+    /**
+     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the section "Experimental");
+     * never in a release, whatever an older build left stored (the owner's decision of 03/12/2026).
+     */
+    fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill
+
+    /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
+    fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
@@ -360,7 +409,7 @@ data class REauSettings(
      * only as none, default or picked.
      */
     fun changesTo(other: REauSettings): List<String> =
-        changes(fieldsOf(toString()) - KEPT_MENU_FIT, fieldsOf(other.toString()) - KEPT_MENU_FIT, "")
+        changes(fieldsOf(toString()) - NOT_A_CHANGE, fieldsOf(other.toString()) - NOT_A_CHANGE, "")
 
     /** A field that holds another data class on both sides (the menu's [FitParams]) is said field by field, as
      *  `menuFit.cropX`; a side with none (null) is said whole. */
@@ -418,6 +467,10 @@ data class REauSettings(
             // The test card is a debug build's too, and its pace is one of the offered.
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
+            // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
+            resumeAfterKill = resumeAfterKillInUse(debugBuild),
+            // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
+            quietReaction = quietReactionInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,
@@ -470,6 +523,12 @@ data class REauSettings(
     }
 
     companion object {
+        /**
+         * The lock mode's default by the phone's maker (the owner's decision of 28/11/2026): on when the phone is of the list of makers whose system closes an app with
+         * the screen off ([listed], [com.reau.app.ui.KeepAliveGuide.lockListed]), off on any other (Samsung, Google, Motorola...).
+         */
+        fun lockModeDefault(listed: Boolean): Boolean = listed
+
         /**
          * The pace a fresh install starts with: Original (A 4 fps / B 2). On 21/11/2026 the dash froze on the bike right after a burst of keyframes; the cause is probably the load on the
          * dash and there is no definitive fix yet, so the factory pace is the lighter one while REau's (6/3) stays one tap away. Only the default: a pace the rider saved is kept.
@@ -547,6 +606,9 @@ data class REauSettings(
 
         /** The field of the menu fit kept while off: not said in the change lines, [menuFit] is. */
         private const val KEPT_MENU_FIT = "menuFitKept"
+
+        /** What a change is not said of: the kept menu fit (a copy of the fit) and the fact that the encoder is the default ([videoEncoderMediaTekDefault]; the change of [videoEncoder] says it). */
+        private val NOT_A_CHANGE = setOf(KEPT_MENU_FIT, "videoEncoderMediaTekDefault")
 
         /**
          * The navigation apps' default fit: where Waze's and Google Maps' own fit starts (the owner's phone's: 25/10/2026, and 30/10/2026 with the

@@ -3,6 +3,7 @@ package com.reau.app.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
 import com.reau.app.video.RectPx
 
@@ -15,11 +16,19 @@ private class OwnFitKeys(
 
 /** Keeps [REauSettings] in the app's preferences. What is saved and what is loaded is always sanitized. */
 @Suppress("TooManyFunctions") // load, save and the small once-only conservative-video step; splitting them would only scatter the keys
-class SettingsStore(private val prefs: SharedPreferences) {
+class SettingsStore(
+    private val prefs: SharedPreferences,
+    /** Whether the phone is of the list of makers where REau's lock mode comes on from the factory ([com.reau.app.ui.KeepAliveGuide.lockListed]); a test passes its own. */
+    private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
+    /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]); a test passes its own. */
+    private val mediaTek: () -> Boolean = { MediaTekPhone.current },
+) {
 
     fun load(): REauSettings {
         conservativeVideoOnce()
         ringCardsOnce()
+        lockModeOnce()
+        videoEncoderOnce()
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
@@ -59,6 +68,50 @@ class SettingsStore(private val prefs: SharedPreferences) {
         if (prefs.contains(KEY_RING_CARDS) || prefs.all.isEmpty()) return
         prefs.edit { putBoolean(KEY_RING_CARDS, true) }
     }
+
+    /**
+     * The lock mode's default depends on the phone's maker since 0.4.1 ([REauSettings.lockModeDefault]: on for the makers of the list, off for the others). A phone
+     * that already made its choice keeps it: the mark below is stored since 0.3.100 with every save, so wherever it is the stored value is the rider's, on or off.
+     * A phone with settings stored and no mark never chose (every save writes every key, so a build before 0.3.100 left `lock_mode_on=false` there without asking, and
+     * one before the function left nothing): it gets the maker's default once, and the mark. A new install (nothing stored) reads the maker's default until its first
+     * save, which stores it with the mark.
+     */
+    private fun lockModeOnce() {
+        if (prefs.contains(KEY_LOCK_MODE_0_3_100) || prefs.all.isEmpty()) return
+        prefs.edit {
+            putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
+            putBoolean(KEY_LOCK_MODE_0_3_100, true)
+        }
+    }
+
+    /**
+     * The video encoder's default depends on the phone's processor since 0.4.1 ([MediaTekPhone.encoderDefault]: Android's software encoder on MediaTek, the phone's own on any other), and
+     * it only counts while the rider never chose one: the mark [KEY_VIDEO_ENCODER_CHOSEN] says he did, and is written by [save] only when the encoder the rider hands it is not the one
+     * in force (a save that changes something else leaves the encoder unchosen, even though it writes the key as it writes every key). A phone with settings stored and no
+     * [KEY_VIDEO_ENCODER_0_4_1] is one of a build before this rule, which stored the encoder with every save: `SOFTWARE` there could only be the rider's choice (the default then was
+     * the phone's own), so it is kept as chosen; `PHONE` or nothing is not a choice, and reads the default. The mark of the rule is written then, once. A new install (nothing stored)
+     * reads the default until its first save, which writes the rule's mark and no choice.
+     */
+    private fun videoEncoderOnce() {
+        if (prefs.contains(KEY_VIDEO_ENCODER_0_4_1) || prefs.all.isEmpty()) return
+        prefs.edit {
+            if (prefs.getString(KEY_VIDEO_ENCODER, null) == VideoEncoder.SOFTWARE.name) putBoolean(KEY_VIDEO_ENCODER_CHOSEN, true)
+            putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
+        }
+    }
+
+    /** The encoder in force: the rider's when he chose one, else the phone's default ([MediaTekPhone.encoderDefault]). An unknown stored name is no choice either. */
+    private fun encoderInForce(): VideoEncoder {
+        val storedName = prefs.getString(KEY_VIDEO_ENCODER, null)
+        val chosen = if (prefs.getBoolean(KEY_VIDEO_ENCODER_CHOSEN, false)) VideoEncoder.entries.firstOrNull { it.name == storedName } else null
+        return chosen ?: MediaTekPhone.encoderDefault(mediaTek())
+    }
+
+    /**
+     * Whether the encoder in force is the MediaTek phones' default and not a choice: no choice made, on a MediaTek phone. Read by the ride log, which then says `default: MediaTek`.
+     * Nothing says it on any other phone, where the default is the phone's own as always.
+     */
+    private fun encoderIsMediaTekDefault(): Boolean = !prefs.getBoolean(KEY_VIDEO_ENCODER_CHOSEN, false) && mediaTek()
 
     /**
      * Whether the first-time fit assistant of the "Tela do Android Auto" opens by itself: only on a phone that never saved a fit. A phone that
@@ -218,6 +271,11 @@ class SettingsStore(private val prefs: SharedPreferences) {
             useLocation = prefs.getBoolean(KEY_USE_LOCATION, defaults.useLocation),
             logKeepDays = prefs.getInt(KEY_LOG_KEEP_DAYS, defaults.logKeepDays),
             noDashStopMinutes = prefs.getInt(KEY_NO_DASH_STOP_MINUTES, defaults.noDashStopMinutes),
+            resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
+            quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
+            // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
+            videoEncoder = encoderInForce(),
+            videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
             answerCalls = prefs.getBoolean(KEY_ANSWER_CALLS, defaults.answerCalls),
             phoneTouch = prefs.getBoolean(KEY_PHONE_TOUCH, defaults.phoneTouch),
             dashMusic = prefs.getBoolean(KEY_DASH_MUSIC, defaults.dashMusic),
@@ -263,6 +321,7 @@ class SettingsStore(private val prefs: SharedPreferences) {
             webTouch = prefs.getBoolean(KEY_WEB_TOUCH, defaults.webTouch),
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
             announceMotorcycle = prefs.getBoolean(KEY_ANNOUNCE_MOTORCYCLE, defaults.announceMotorcycle),
+            lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
         ).sanitized()
     }
@@ -272,6 +331,11 @@ class SettingsStore(private val prefs: SharedPreferences) {
         val s = settings.sanitized()
         // Read before the fit below is written: from then on a fit is always stored.
         val assistantDone = fitAssistantDone(ownFit(s))
+        // The encoder the rider hands in is a choice when it is not the one already in force (every save writes the key, and the settings come back from the store as they were read), or when it
+        // is the software one and no longer marked as the MediaTek default: the screen takes the mark away when the rider taps, so tapping "Software" while it was already in force by the default
+        // is a choice too.
+        val encoderChosen = prefs.getBoolean(KEY_VIDEO_ENCODER_CHOSEN, false) || s.videoEncoder != encoderInForce() ||
+            (s.videoEncoder == VideoEncoder.SOFTWARE && !s.videoEncoderMediaTekDefault)
         prefs.edit {
             putBoolean(KEY_FIT_ASSISTANT, assistantDone)
             // The frame size and the cluster experiment are no longer kept.
@@ -285,6 +349,12 @@ class SettingsStore(private val prefs: SharedPreferences) {
             remove(OLD_KEY_AA_SLOW_PACE_FPS)
             // The blurred background at the edges was taken out; what it saved goes.
             remove(OLD_KEY_BLURRED_FILL)
+            remove(OLD_KEY_KEYFRAME_CAP)
+            remove(OLD_KEY_LIGHTER_PROFILE_B)
+            remove(OLD_KEY_ANALOG_STOPS_VIDEO)
+            remove(OLD_KEY_PACE_PACKETS)
+            remove(OLD_KEY_SEND_ON_CHANGE)
+            remove(OLD_KEY_LIGHT_VIDEO)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
@@ -328,6 +398,11 @@ class SettingsStore(private val prefs: SharedPreferences) {
             putBoolean(KEY_USE_LOCATION, s.useLocation)
             putInt(KEY_LOG_KEEP_DAYS, s.logKeepDays)
             putInt(KEY_NO_DASH_STOP_MINUTES, s.noDashStopMinutes)
+            putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
+            putBoolean(KEY_QUIET_REACTION, s.quietReaction)
+            putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
+            putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
+            putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
             putBoolean(KEY_ANSWER_CALLS, s.answerCalls)
             putBoolean(KEY_PHONE_TOUCH, s.phoneTouch)
             putBoolean(KEY_DASH_MUSIC, s.dashMusic)
@@ -371,6 +446,8 @@ class SettingsStore(private val prefs: SharedPreferences) {
             putBoolean(KEY_WEB_TOUCH, s.webTouch)
             putString(KEY_WEB_AUDIO, s.webAudio.name)
             putBoolean(KEY_ANNOUNCE_MOTORCYCLE, s.announceMotorcycle)
+            putBoolean(KEY_LOCK_MODE, s.lockMode)
+            putBoolean(KEY_LOCK_MODE_0_3_100, true)
             putBoolean(KEY_UPDATE_NOTICE, s.updateNotice)
         }
     }
@@ -453,6 +530,15 @@ class SettingsStore(private val prefs: SharedPreferences) {
         private const val KEY_USE_LOCATION = "use_location"
         private const val KEY_LOG_KEEP_DAYS = "log_keep_days"
         private const val KEY_NO_DASH_STOP_MINUTES = "no_dash_stop_minutes"
+        /** The switches that became the app's fixed behaviour on 01/12/2026 (the keyframe's cap, the lighter profile B, the analog screen): what an older version stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_KEYFRAME_CAP = "keyframe_cap"
+        private const val OLD_KEY_LIGHTER_PROFILE_B = "lighter_profile_b"
+        private const val OLD_KEY_ANALOG_STOPS_VIDEO = "analog_stops_video"
+        /** "Vídeo mais leve" (02/12/2026), a debug build's test the owner removed on 03/12/2026 ("não compensa"): what an older build stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_LIGHT_VIDEO = "light_video"
+        /** The two switches that became the app's fixed behaviour on 02/12/2026 (the packets paced 2 ms apart, only what changed sent to the dash): what an older version stored is never read and is cleared at the next save. */
+        private const val OLD_KEY_PACE_PACKETS = "pace_packets"
+        private const val OLD_KEY_SEND_ON_CHANGE = "send_on_change"
         private const val KEY_ANSWER_CALLS = "answer_calls"
         private const val KEY_PHONE_TOUCH = "phone_touch"
         private const val KEY_DASH_MUSIC = "dash_music"
@@ -486,7 +572,19 @@ class SettingsStore(private val prefs: SharedPreferences) {
         private const val KEY_GEMINI = "gemini"
         /** "Anunciar como moto" (20/11/2026). The key of the debug build's experiment it came from, `experiment_motorcycle`, is ignored: everyone starts with it on. */
         private const val KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
+        // A new name in 0.3.96: the three choices of the lit screen became one switch that is off by default, and what the 0.3.9x builds saved with every other setting
+        // (`screen_keep`, `screen_keep_on`, `screen_keep_lock_ui`, `screen_keep_mode`) must not hold it: they stay in the file unread.
+        private const val KEY_LOCK_MODE = "lock_mode_on"
+        /** The mark that the lock mode was turned on once for the phones that stored it off before it came on by default ([lockModeOnce]). */
+        private const val KEY_LOCK_MODE_0_3_100 = "lock_mode_on_0_3_100"
         private const val KEY_UPDATE_NOTICE = "update_notice"
+        private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
+        private const val KEY_QUIET_REACTION = "quiet_reaction"
+        private const val KEY_VIDEO_ENCODER = "video_encoder"
+        /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
+        private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"
+        /** The mark that the rule of the encoder's default is in force for this file: set by every save, and once by [videoEncoderOnce] for a file of a build before it. */
+        private const val KEY_VIDEO_ENCODER_0_4_1 = "video_encoder_default_0_4_1"
         private const val OLD_KEY_AA_SLOW_PACE = "aa_slow_pace"
         private const val OLD_KEY_AA_SLOW_PACE_FPS = "aa_slow_pace_fps"
         private const val KEY_AA_NEW_PROTOCOL = "aa_new_protocol"

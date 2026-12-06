@@ -102,6 +102,7 @@ private val PARTS = listOf(
     Part("leaves", R.drawable.ic_ms_upload, R.string.about_data_leaves_title, R.string.about_data_leaves),
     Part("web", R.drawable.ic_ms_wifi, R.string.about_data_web_title, R.string.about_data_web),
     Part("stays", R.drawable.ic_ms_smartphone, R.string.about_data_stays_title, R.string.about_data_stays),
+    Part("sensors", R.drawable.ic_ms_smartphone, R.string.about_data_sensors_title, R.string.about_data_sensors),
     Part("kept", R.drawable.ic_ms_lock, R.string.about_data_kept_title, R.string.about_data_kept),
     Part("control", R.drawable.ic_ms_tune, R.string.about_data_control_title, R.string.about_data_control),
     Part("reach", R.drawable.ic_ms_block, R.string.about_data_reach_title, R.string.about_data_reach),

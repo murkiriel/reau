@@ -21,6 +21,10 @@ Sem as linhas `video fps` (o celular sem o painel, em casa) a medida é por minu
 por janela de 5 s; fora do painel o ritmo pode ser outro, e a medida é só uma segunda opinião). Nenhum dos dois alarma com menos de `MINIMO_BAIXAS` leituras sem certeza (uma projeção
 curta com duas dúvidas não é taxa). Os limites estão aqui e valem até haver mais coletas com o J4; mudá-los é mudar este arquivo.
 
+Projeção que não transmitiu ao painel (`streaming=0s frames=0` no resumo, ou sem nenhum `→ STREAMING`; `numeracao.transmitiu`): sem painel a tela é quase sempre o menu e os apps com papel de
+parede, a leitura não vai a lugar nenhum e as «sem certeza» são justamente o material que o dono separa para treinar o classificador. O alarme não vale (03/12/2026: disparou em 3 projeções sem
+painel, 59, 309 e 115 por minuto); o texto da taxa diz isso, e «(pela taxa alarmaria)» quando passaria do limite.
+
 Auditoria cortada: o app pára de escrever ao chegar no teto de linhas (`picture look: 300 lines written, no more in this session`, 300 até 14/11/2026, 3 000 depois) e dali em diante a
 conta está incompleta (uma corrida de 52 min foi cortada aos 14); `avisos` diz isso.
 """
@@ -29,11 +33,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import numeracao  # noqa: E402
 import tempo  # noqa: E402
 
 LEITURA = re.compile(r"^picture look: (\w+) p=([\d.]+) \((.*)\)$")
 NAO_ESCRITAS = re.compile(r"(\d+) looks? not written")
 ERA = re.compile(r"\bwas (\w+)")
+MELHOR = re.compile(r"\bbest: (\w+) ([\d.]+)")  # `UNSURE p=0.897 (best: MENU 0.897, was APPS, …)`: a classe que quase venceu (builds de 04/12/2026 em diante); registro antigo não tem
 CORTADA = re.compile(r"^picture look: (\d+) lines written, no more in this session$")
 LOOK_NA_JANELA = re.compile(r"\blook=(\d+)(?:/[\d.]+/[\d.]+ms)?")
 TELA_AA = re.compile(r"^aa-screen: (nav|menu|apps)\b")
@@ -53,7 +59,8 @@ LISTA_MAX = 40  # linhas da tabela por projeção; o resto é contado
 
 
 def leituras(bloco):
-    """As linhas `picture look:` de uma projeção, pela ordem: [{linha, classe, p, motivo, puladas, puladas_incertas, tela_aa}]. `tela_aa`: a última `aa-screen:` antes (nav, menu, apps) ou None.
+    """As linhas `picture look:` de uma projeção, pela ordem: [{linha, classe, p, motivo, puladas, puladas_incertas, tela_aa, melhor, melhor_p}]. `tela_aa`: a última `aa-screen:` antes (nav, menu, apps) ou None.
+    `melhor`/`melhor_p`: a classe que quase venceu numa leitura UNSURE e a confiança dela (`best: MENU 0.897`, das builds de 04/12/2026 em diante); None nas outras e nos registros antigos.
     `puladas_incertas`: das `puladas`, as que eram da classe UNSURE (p < 0,9): a classe das não escritas é a da linha de antes, que o `was X` da linha diz (sem `was`, a classe não mudou: é a dela)."""
     saida, tela = [], None
     for x in bloco:
@@ -68,8 +75,10 @@ def leituras(bloco):
         n = int(puladas.group(1)) if puladas else 0
         era = ERA.search(m.group(3))
         classe_das_puladas = era.group(1) if era else m.group(1)
+        melhor = MELHOR.search(m.group(3))
         saida.append({"linha": x, "classe": m.group(1), "p": float(m.group(2)), "motivo": m.group(3), "puladas": n,
-                      "puladas_incertas": n if classe_das_puladas == "UNSURE" else 0, "tela_aa": tela})
+                      "puladas_incertas": n if classe_das_puladas == "UNSURE" else 0, "tela_aa": tela,
+                      "melhor": melhor.group(1) if melhor else None, "melhor_p": float(melhor.group(2)) if melhor else None})
     return saida
 
 
@@ -131,11 +140,14 @@ def taxa(bloco, lidas=None):
     alarme_pela_taxa = alarme
     if densidade is not None:
         alarme = False  # a test with another density: the net was not trained for it, so its doubt is not the classifier's defect
+    transmitiu = numeracao.transmitiu(bloco)
+    if not transmitiu:
+        alarme = False  # a projection that never sent video to the dash: the looks go nowhere, and the doubtful ones are the training material
     return {"sem_certeza": incerto, "sem_certeza_escritas": len(incertas_escritas), "sem_certeza_puladas": incertas_puladas, "faixa": total - incerto, "baixas": total,
             "escritas": len(escritas), "puladas": puladas, "pretas": sum(1 for r in lidas if r["p"] == 0), "incertas": sum(1 for r in lidas if r["classe"] == "UNSURE"),
             "feitas": feitas, "pct": pct, "minutos": minutos, "por_minuto": por_minuto, "alarme": alarme,
             "minimo_p": min((r["p"] for r in incertas_escritas), default=None), "cortada": cortada(bloco),
-            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa}
+            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa, "transmitiu": transmitiu}
 
 
 def _v(n, casas=3):
@@ -157,6 +169,9 @@ def texto_da_taxa(t):
     if t["densidade_fora"] is not None:
         base += (f"; densidade {t['densidade_fora']} nesta projeção e o classificador foi treinado a {DENSIDADE_DO_TREINO}: a dúvida é do teste de densidade, não alarma"
                  + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] else ""))
+    if not t["transmitiu"] and t["sem_certeza"] > 0:
+        base += ("; a projeção não transmitiu ao painel: a leitura não vai a lugar nenhum e as sem certeza são o material para treinar o classificador, não alarma"
+                 + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))
     if t["cortada"] is not None:
         base += f"; {_texto_do_corte(t['cortada'])}"
     return base
@@ -179,10 +194,33 @@ def tabela(bloco):
         diverge = " (DIVERGE do aa-screen)" if esperada and r["tela_aa"] and esperada != r["tela_aa"] else ""
         extra = f"; {r['puladas']} leituras não escritas" if r["puladas"] else ""
         faixa = "  (faixa 0,90 a 0,98)" if r["classe"] != "UNSURE" else ""
-        saida.append(f"{r['linha'].hora[:8]}  {r['classe']:<6s} p={_v(r['p'])}  tela do AA: {tela}{diverge}{extra}{faixa}")
+        quase = ""
+        if r["melhor"] is not None:
+            quase = f"  quase {r['melhor']} ({_v(r['melhor_p'])})"
+            esperada_do_melhor = CLASSE_DA_TELA.get(r["melhor"])
+            if esperada_do_melhor and r["tela_aa"] and esperada_do_melhor != r["tela_aa"]:
+                quase += " (DIVERGE do aa-screen)"
+        saida.append(f"{r['linha'].hora[:8]}  {r['classe']:<6s} p={_v(r['p'])}{quase}  tela do AA: {tela}{diverge}{extra}{faixa}")
     if len(lidas) > LISTA_MAX:
         saida.append(f"(mais {len(lidas) - LISTA_MAX} leituras não listadas)")
+    resumo = _resumo_dos_quase(lidas)
+    if resumo:
+        saida.append(resumo)
     return saida
+
+
+def _resumo_dos_quase(lidas):
+    """`sem certeza por classe que quase venceu: MENU 4, MAP 3 (2 sem o campo: registro de uma build anterior)`; vazio quando nenhuma leitura UNSURE traz `best:` (registro antigo)."""
+    incertas = [r for r in lidas if r["classe"] == "UNSURE"]
+    contagem = {}
+    for r in incertas:
+        if r["melhor"] is not None:
+            contagem[r["melhor"]] = contagem.get(r["melhor"], 0) + 1
+    if not contagem:
+        return ""
+    sem = len(incertas) - sum(contagem.values())
+    texto = ", ".join(f"{c} {n}" for c, n in sorted(contagem.items(), key=lambda kv: (-kv[1], kv[0])))
+    return f"sem certeza por classe que quase venceu: {texto}" + (f" ({sem} sem o campo: registro de uma build anterior)" if sem else "")
 
 
 def problemas(blocos):
@@ -198,6 +236,19 @@ def problemas(blocos):
 def avisos(blocos):
     """Uma linha por projeção cuja auditoria do app foi cortada pelo limite de linhas (`avisos_da_leitura`): o que o leitor conta dali em diante está incompleto, com ou sem alarme."""
     return [f"projeção de {b[0].hora} ({b[0].arquivo}): leituras do classificador — {_texto_do_corte(x)}" for b in blocos for x in [cortada(b)] if x is not None]
+
+
+def contagem_sem_painel(blocos):
+    """A linha dos avisos da coleta com quantas projeções SEM painel passariam do limite do classificador pela taxa (o alarme calado nelas: `taxa`), ou None se nenhuma: o alarme não vale
+    sem painel, mas uma regressão do classificador em teste em casa (só projeções sem painel) não pode sumir; a conta junta, sem listar cada uma (a seção do classificador as lista).
+    Não conta a projeção de outra densidade (a dúvida é do teste de densidade)."""
+    taxas = [taxa(b) for b in blocos]
+    n = sum(1 for t in taxas if not t["transmitiu"] and t["alarme_pela_taxa"] and t["densidade_fora"] is None)
+    if not n:
+        return None
+    de = sum(1 for t in taxas if not t["transmitiu"])
+    return (f"{n} {'projeção sem painel passaria' if n == 1 else 'projeções sem painel passariam'} do limite do classificador de imagem pela taxa de «sem certeza» "
+            f"(de {de} sem painel; o alarme fica calado nelas porque nada ia ao painel, mas uma regressão do classificador em teste em casa aparece aqui)")
 
 
 def secao(blocos):

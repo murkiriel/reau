@@ -13,15 +13,30 @@ import java.io.File
 
 /**
  * The rider's notices for a dash that does not answer (ride log of 23/11/2026 08:05: 86 s of silence on a joined network). A silent dash is told after
- * three sessions in a row that end with no word from it while the phone's network to it is joined and the dash had spoken before in the projection;
- * the ordinary ignition (the Wi-Fi goes away) and a dash still starting up are not it. And the notice that another app holds the dash's port comes once
- * for an episode, not at every try.
+ * three sessions within 5 minutes that end with no word from it while the phone's network to it is joined and the dash had spoken before in the projection,
+ * or after two within a minute (ride log of 04/12/2026: two silences 14 s apart, 5 s of picture between them); the ordinary ignition (the Wi-Fi goes away)
+ * and a dash still starting up are not it. And the notice that another app holds the dash's port comes once for an episode, not at every try.
  */
 class SilentDashTest {
     private val told = mutableListOf<Boolean>()
-    private val silent = SilentDash().also { it.notice = { tell -> told += tell } }
+    private var now = 0L
+    private val silent = SilentDash(clock = { now }).also { it.notice = { tell -> told += tell } }
 
-    private fun silentEnd(joined: Boolean = true, spoke: Boolean = true) = silent.silentEnd(wifiJoined = joined, dashSpoke = spoke)
+    /** A silent end 70 s after the last one: slower than the quick rule, so that only three within 5 minutes can tell. */
+    private fun silentEnd(joined: Boolean = true, spoke: Boolean = true): SilentDash.Verdict {
+        now += APART_MS
+        return silent.silentEnd(wifiJoined = joined, dashSpoke = spoke)
+    }
+
+    /** A silent end at [atMs] of the test's clock. */
+    private fun silentEndAt(atMs: Long): SilentDash.Verdict {
+        now = atMs
+        return silent.silentEnd(wifiJoined = true, dashSpoke = true)
+    }
+
+    private companion object {
+        const val APART_MS = 70_000L
+    }
 
     // ── The silent dash ─────────────────────────────────────────────────────────────────────────────────
 
@@ -67,7 +82,7 @@ class SilentDashTest {
     }
 
     @Test
-    fun `reaching STREAMING, or the network falling, ends the run and takes the notice away`() {
+    fun `the network falling or a new attempt ends the run and takes the notice away`() {
         repeat(3) { silentEnd() }
         silent.reset()
         assertEquals(listOf(true, false), told)
@@ -88,9 +103,87 @@ class SilentDashTest {
     @Test
     fun `the log line says the silence, the joined Wi-Fi and the count, with no name`() {
         assertEquals(
-            "the dash has been silent 86 s while its Wi-Fi is still joined (session 2 in a row; the rider is told at 3)",
+            "the dash has been silent 86 s while its Wi-Fi is still joined (session 2 of the run; the rider is told at 2 within 60 s or 3 within 5 min)",
             SilentDash.line(86, 2),
         )
+    }
+
+    // ── The run is counted in time, not by STREAMING (ride log of 04/12/2026) ───────────────────────────
+
+    @Test
+    fun `two silent sessions 14 s apart, with 5 s of picture between them, tell the rider at the second`() {
+        assertEquals(SilentDash.Verdict.NONE, silentEndAt(0))
+        silent.steady(5_400)
+        assertEquals("5 s of STREAMING is not talking again", 1, silent.silentRun())
+        assertEquals(SilentDash.Verdict.TELL, silentEndAt(14_000))
+        assertEquals(listOf(true), told)
+    }
+
+    @Test
+    fun `two within a minute tell, and the minute counts to the millisecond`() {
+        silentEndAt(0)
+        assertEquals(SilentDash.Verdict.TELL, silentEndAt(60_000))
+        val late = SilentDash(clock = { now })
+        now = 0
+        late.silentEnd(wifiJoined = true, dashSpoke = true)
+        now = 60_001
+        assertEquals("a minute and a millisecond apart is not quick", SilentDash.Verdict.NONE, late.silentEnd(wifiJoined = true, dashSpoke = true))
+    }
+
+    @Test
+    fun `three within five minutes tell, and the five minutes count to the millisecond`() {
+        silentEndAt(0)
+        assertEquals(SilentDash.Verdict.NONE, silentEndAt(120_000))
+        assertEquals(SilentDash.Verdict.TELL, silentEndAt(300_000))
+        val late = SilentDash(clock = { now })
+        now = 0
+        late.silentEnd(wifiJoined = true, dashSpoke = true)
+        now = 120_000
+        late.silentEnd(wifiJoined = true, dashSpoke = true)
+        now = 300_001
+        assertEquals("the first is 5 min and a millisecond old: gone", SilentDash.Verdict.NONE, late.silentEnd(wifiJoined = true, dashSpoke = true))
+        assertEquals(2, late.silentRun())
+    }
+
+    @Test
+    fun `silent sessions farther apart than the window never add up, hours of ride in between`() {
+        repeat(20) { assertEquals(SilentDash.Verdict.NONE, silentEndAt(it * 400_000L)) }
+        assertTrue(told.isEmpty())
+        assertEquals(1, silent.silentRun())
+    }
+
+    @Test
+    fun `a dash that streams for 30 s is talking again, the next silence is the first of a new run, and the notice goes`() {
+        silentEndAt(0)
+        silent.steady(29_999)
+        assertEquals("29 s 999 ms is not yet", 1, silent.silentRun())
+        silent.steady(30_000)
+        assertEquals(0, silent.silentRun())
+        assertEquals(SilentDash.Verdict.NONE, silentEndAt(10_000))
+        assertTrue(told.isEmpty())
+        // The notice told goes at the same moment.
+        silentEndAt(20_000)
+        assertEquals(listOf(true), told)
+        silent.steady(30_000)
+        assertEquals(listOf(true, false), told)
+    }
+
+    @Test
+    fun `a notice told stays up while the dash streams for less than 30 s between silences`() {
+        silentEndAt(0)
+        silentEndAt(14_000)
+        silent.steady(8_000)
+        silentEndAt(40_000)
+        assertEquals("told once for the run, not again at the third", listOf(true), told)
+    }
+
+    @Test
+    fun `the numbers are the ones of the ride`() {
+        assertEquals(3, SilentDash.TELL_AT)
+        assertEquals(300_000L, SilentDash.WINDOW_MS)
+        assertEquals(2, SilentDash.QUICK_TELL_AT)
+        assertEquals(60_000L, SilentDash.QUICK_WINDOW_MS)
+        assertEquals(30_000L, SilentDash.STEADY_MS)
     }
 
     // ── Another app holds the port ──────────────────────────────────────────────────────────────────────
@@ -143,8 +236,10 @@ class SilentDashTest {
     fun `the session counts a silent end only with the network joined, and tells at the third`() {
         val s = session(networkUp = true)
         s.noteSilentEnd(30, dashSpoke = true, generation = 0)
+        now += APART_MS
         s.noteSilentEnd(30, dashSpoke = true, generation = 0)
         assertTrue(told.isEmpty())
+        now += APART_MS
         s.noteSilentEnd(30, dashSpoke = true, generation = 0)
         assertEquals(listOf(true), told)
     }
@@ -152,7 +247,7 @@ class SilentDashTest {
     @Test
     fun `a session whose network is gone counts nothing`() {
         val gone = session(networkUp = false)
-        repeat(5) { gone.noteSilentEnd(30, dashSpoke = true, generation = 0) }
+        repeat(5) { now += APART_MS; gone.noteSilentEnd(30, dashSpoke = true, generation = 0) }
         assertEquals(0, silent.silentRun())
         assertTrue(told.isEmpty())
     }
@@ -188,8 +283,13 @@ class SilentDashTest {
     }
 
     @Test
-    fun `streaming, a new attempt and a loss of the network end the run`() {
-        assertTrue(sessionSource.substringAfter("fun startStreaming()").substringBefore("TimeToPicture").contains("silentDash.reset()"))
+    fun `a steady stream, a new attempt and a loss of the network end the run, and reaching STREAMING alone does not`() {
+        assertFalse(sessionSource.substringAfter("fun startStreaming()").substringBefore("TimeToPicture").contains("silentDash.reset()"))
+        val heartbeat = sessionSource.substringAfter("private fun launchStatusHeartbeat(").substringBefore("rxSilenceFails(_state.value")
+        assertTrue(heartbeat.contains("noteSteadyStream()"))
+        val steady = sessionSource.substringAfter("private fun noteSteadyStream()").substringBefore("\n    }\n")
+        assertTrue("only while STREAMING, with the dash heard now and the video not held, and it never throws into the heartbeat",
+            steady.contains("val talking = heard && !silenceHold.paused") && steady.contains("if (_state.value == DashState.STREAMING && since > 0L && talking) runCatching { silentDash.steady(now - since) }"))
         val wifi = File(dir + "dash/DashWifiManager.kt").readText()
         assertTrue(wifi.substringAfter("fun connect(ssid: String").substringBefore("requestNetwork()").contains("SilentDash.shared.reset()"))
         assertTrue(wifi.substringAfter("private fun bikeLost()").substringBefore("scheduleReconnect()").contains("SilentDash.shared.reset()"))

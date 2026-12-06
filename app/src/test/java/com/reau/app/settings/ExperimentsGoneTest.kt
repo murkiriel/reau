@@ -84,14 +84,17 @@ class ExperimentsGoneTest {
     fun `each behaviour is wired as it was with the switch off`() {
         val live = text("service/LiveSides.kt")
         assertEquals("the projection starts with the rider's settings and a new stream takes them up again", 2, Regex("""\.withRider\(settings\)""").findAll(live).count())
-        assertTrue("sockets with the build's own marks, no gap", live.contains("dashSocket = { DashSocket(it) },"))
+        assertTrue(
+            "sockets with the build's own marks and the 2 ms between packets always on (plan 35 S), no experimental gap",
+            live.contains("dashSocket = { DashSocket(it) },"),
+        )
         assertTrue("weather: three hours", live.contains("weatherProvider = { if (tuned?.dashWeather == true) setup.weather() else null },"))
         assertTrue("thermal: Android's own", live.contains("private val thermalStatus: () -> Int = { setup.thermalStatus() }"))
         assertTrue("speed profile: the route's estimate", live.contains("speedKmh = navSample") || live.contains("speedKmh = navSpeed.kmhAt(android.os.SystemClock.elapsedRealtime()),"))
         assertTrue("guidance: each one goes straight to the dash", live.contains("val guidance: (com.reau.app.aa.NavGuidance) -> Unit = show"))
         assertTrue("day and night: every look starts as day", live.contains("DayNight.isNightNow(settings.mapTheme, SunPlace.saved(context, settings.useLocation))"))
         val session = text("dash/DashSession.kt")
-        assertTrue("4 s of silence end the session", session.contains("rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), timing.rxWatchdogMs, heartbeatsSinceRx)"))
+        assertTrue("the silence limit of the reaction in force ends the session (4 s; 10 s with the new reaction of the test build)", session.contains("rxSilenceFails(_state.value, lastRxMs, MonotonicClock.nowMs(), rxLimitMs(), heartbeatsSinceRx)"))
         assertTrue("a refused bind goes straight to the holder of the network", session.contains("socketFactory(network)"))
         val loop = text("stream/VideoLoop.kt")
         assertTrue(loop.contains("bitrateBps = rider.streamBitrateBps,"))

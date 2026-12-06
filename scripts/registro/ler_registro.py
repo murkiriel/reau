@@ -1,6 +1,7 @@
 """Lê registros do REau puxados do celular e mostra a linha do tempo resumida, acusando os problemas conhecidos.
 
     python -B scripts\\registro\\ler_registro.py <arquivo ou pasta> [...] [--desde AAAA-MM-DD] [--ate AAAA-MM-DD] [--tudo]
+    python -B scripts\\registro\\ler_registro.py --ab <arquivo, pasta ou .zip de coleta> [...] [--desde AAAA-MM-DD] [--ate AAAA-MM-DD]
 
 Lê os arquivos `ride-*.log` (uma pasta inteira, ou arquivos soltos), em ordem de nome, e escreve:
 
@@ -22,8 +23,8 @@ Uma queda de Wi-Fi que estava firme até sumir de uma vez (sinal bom e parado na
 "painel desligou (moto desligada?)" e não vira problema, a não ser que o painel volte em até 5 min sem ter ligado de novo (aí é o Wi-Fi dele que reiniciou,
 mesmo em outro canal; ver "Desde 24/11/2026"). O fim da viagem também se reconhece pelo sistema: o `reason 3` (o ponto de acesso do painel avisou que estava saindo; não o celular) do logcat do
 sistema ou do dumpsys do Wi-Fi, de 20 s antes a 5 s depois da queda, sem o painel voltar em 5 min, vale como fim de viagem e não como queda (`marcar_fim_de_viagem`); sem log do
-sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible but refusing`
-do app, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
+sistema na hora, o Wi-Fi firme que não voltou e a projeção desligada em até 30 s valem o mesmo, dito no texto. O painel que fica na varredura com sinal bom e recusa todos os pedidos (a linha `dash visible and refusing` do app, ou
+`dash visible but refusing` nos registros até 29/11/2026, ou, em registro antigo, os `unavailable ... the dash: ... dBm` de 30 s ou mais) sai como problema "painel travado": só desligar
 e ligar a ignição resolve. Um `EPERM` ao ligar o socket à rede repetido com o mesmo `network=` é defeito do app (a rede morta reaproveitada,
 31/10/2026). "Transmitindo sem confirmação do primeiro quadro" só vale para projeção de 10 s ou mais (o painel avisa aos 10 s). As linhas de uma mesma queda são uma queda só; buraco nas linhas de 5 s só com o painel no ar; o calor
 da bateria só conta sem carregador e com a tela ligada; e no fim de cada projeção a linha `vídeo:` (taxa, quadro, quadros-chave,
@@ -105,27 +106,98 @@ Desde 15/11/2026: a chave «velocidade do GPS» liga o GPS durante a rota (antes
 speed profile (route ended | key off | …)`, e `speed profile: GPS key on, no GPS fix yet; route speed used` quando a chave pede o GPS e ele ainda não tem fix; a linha do tempo traduz as três
 e diz, ao fim de cada projeção, o tempo com o GPS ligado por causa da chave e quantos pedidos (`gps_chave.py`: um pedido sem a linha de fim é contado até o fim da projeção, e o texto diz isso).
 
+Desde 25/11/2026 (0.4.0): o app vigia a thread principal enquanto a projeção roda e escreve `[mainthread] main thread not answering for N s, at: <pilha>` (a 1 s, 3 s e 5 s de atraso) e
+`main thread answered again after N s` (quando ela volta). A linha do tempo diz «o app travou a thread principal por N s» e, enquanto presa, onde estava parada; PROBLEMAS traz os travamentos
+de 3 s ou mais, com a pilha, e diz quando a volta não foi registrada (o app fechado, p. ex. pelo Android por ANR). As linhas `device …` trazem também `lowat=<N>MB` (o limite de memória baixa do
+Android) e, quando o app pode ler `/proc/loadavg`, `load=<1 min>/<5 min>/<15 min>` (`thread_principal.py`; registro de antes não traz nada disso).
+
+Desde 25/11/2026 (0.4.0): se o sistema do celular encerra o processo do REau com a projeção ligada (não um «force stop») e reinicia o serviço, a projeção volta sozinha, no máximo 3 vezes em
+30 minutos, e o app escreve `[projection] resumed after the system ended the process (attempt N of 3)` já dentro da projeção nova (a que o app que recomeçou abre). A linha do tempo diz
+«projeção retomada depois de o sistema fechar o REau, tentativa N de 3»; a projeção de antes continua a acabar em «o app recomeçou», com o motivo da saída. Uma retomada que não houve
+(o ajuste desligado, o limite, a marca velha) fica fora de qualquer projeção e só está no arquivo bruto: `not resumed after the system ended the process: <motivo>`.
+
+Desde 26/11/2026 (A3 e A8 do plano dos pilotos Xiaomi e realme): num Xiaomi ou realme o app escreve, no início de cada projeção e quando o piloto muda um item da lista de «Manter o REau vivo»,
+`keepalive: rider says autostart=yes background=no lock=yes battery=?` (declaração do piloto, não leitura; `?` é item que ele nunca tocou). A linha do tempo diz «o piloto diz ter feito (sem conferência): …».
+O botão do ajuste do fabricante escreve `keepalive: opened <tela> (alternative N of M)` ou `… did not open …`, e o aviso único `keepalive: the one-time notice was answered (…)`; saem como «ajuste do fabricante: …».
+Na linha `[device] app standby: bucket=… background-restricted=… adb=on|off devopts=on|off` (escrita no primeiro olhar da projeção e só quando algo muda) o app diz também se a depuração USB
+(`Settings.Global.ADB_ENABLED`) e as opções de desenvolvedor estão ligadas (S1, 26/11/2026); a linha do tempo diz «depuração USB ligada, opções de desenvolvedor desligadas».
+Cada «o sistema fechou o REau» (e o fim da projeção que ele deixa sem marca) traz também o resumo que o próprio processo gravou de si antes de morrer (`, state "…"` da linha `[exit]`, vindo do
+`processStateSummary` do Android; S3): projeção, painel, tela apagada havia quantos s, tentativa de retomada, bateria e carregador.
+Quando o app fala no fone escreve `[audio] voice: <FRASE> said`; a linha do tempo diz «fala no fone: …» e, para `APP_BACK` («O REau voltou»), vem depois da linha da retomada.
+
+Desde 25/11/2026 (plano 35, passo A): a linha `[exit] past exit: …` que o processo seguinte escreve vira o problema «o sistema fechou o REau», com a hora da morte e o motivo, quando
+o motivo é do sistema (2, 3, 9, 10, 11, 12, 13 ou 14), a importância é de serviço em primeiro plano ou melhor (1 a 125) e a descrição não diz «remove task» nem «swipeupclean» (a regra
+de `SystemClosedRide.kt`). A subida de temperatura é medida dentro de um trecho de uso que um processo novo, ou um buraco de 15 min entre duas olhadas em uso (`USO_BURACO_S`), também
+fecham; e a gravação vai para a projeção que estava em curso na hora do nome dela (a folga de 60 s só vale quando nenhuma estava), sem roubar a de uma projeção que começa logo depois.
+
+Desde 26/11/2026 (A5): cada «o sistema fechou o REau» traz, do registro do processo que morreu (`mortes.py`), há quanto tempo a tela apagou (as olhadas `[device] … screen=` e as linhas
+`[system] screen on|off`), há quanto tempo a projeção estava ligada, quanto tempo depois de uma retomada da 0.4.0 (`resumed after the system ended the process`) o processo morreu, o display do logcat
+do próprio processo (`DisplayState`, quando a coleta o traz) e a descrição INTEIRA da saída, com a origem que o texto de um «Forçar parada» deixa ver (a razão `due to UserDefined:` é do gerenciador;
+sem ela pode ser o piloto nos Ajustes: suposição, dita como tal). Duas ou mais mortes com a mesma espera de tela apagada (dentro de 15 s; as de processo que já começou com a tela apagada e as que
+podem ser do piloto não entram) dão «as mortes vieram N s depois de a tela apagar (padrão)»: no realme de 25/11/2026, 298 a 303 s, o relógio de 5 min do sistema.
+
+Desde 26/11/2026 (0.4.0, teste A/B dos pilotos): `--ab` troca a leitura inteira pelo relatório do teste A/B (`ab.py`), sobre os `ride-*.log` de uma ou mais pastas, arquivos ou `.zip` de coleta
+(do zip só entram os `ride-*.log`, o `logcat-sistema*.txt` e o `dumpsys-wifi*.txt`; lê tudo, sem o corte da coleta anterior, e `--desde`/`--ate` valem). Separa as sessões (uma por projeção) pelos dois
+experimentos, o espaçamento do envio (`pacePackets` da linha `settings in use:`) ligado ou desligado e o codificador do vídeo (`videoEncoder`) do celular ou de software, e imprime, por sessão, o
+tempo em STREAMING, se o painel reiniciou (as quedas «Wi-Fi do painel reiniciou» e «painel desligou e religou» da leitura normal), o maior silêncio de vídeo (`gap max` do resumo), a idade do painel
+na volta (não existe a idade do quadro no registro), o `pace-waited`, o `tickwait`, o quadro-chave médio e máximo, a CPU do REau (`cpu=` das linhas `device`, mediana e máximo, em % de um
+núcleo) e o calor (`temp=` da bateria, o máximo); e, por braço, as sessões, os minutos em STREAMING, os reinícios por hora, as medianas e o
+aviso «amostra pequena» com menos de 10 sessões. A sessão em que o codificador de software falhou e cedeu ao do celular, a que pediu o de software num celular que não lista um e a que tem dois codificadores
+nas linhas de uso ficam num grupo «à parte», que não serve para comparar os braços. Os critérios estão em `ab.py`. Sai com 0.
+
+Desde 02/12/2026 (a build de teste da 0.4.1, a imagem congelada com o codificador MediaTek do celular): a seção «VÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO» (`numeracao.py`), por projeção: o codificador
+em uso, o SPS (`sps: log2_max_frame_num=… gaps_allowed=…`) e se ele permite buracos, o total de buracos de `frame_num` (`frame_num gaps=K` do `video loop stop`/`video shape`), cada linha de buraco
+(`frame_num gap: 41 -> 44 (2 missing) in a P frame, 12.3 s into the stream`) com a hora e os «s no fluxo», os escritos e os não escritos (`+N more gaps not written`), e, para cada um, os eventos de até
+30 s antes e depois (mudança de tela do `aa-screen:`, `nav profile:`, reconexão `→ STREAMING`, queda, uso do Recuperar), o que só mostra a vizinhança: o leitor não sabe quando a imagem congelou; os usos do
+«Recuperar imagem do painel» (`[recover]`) com os passos, o resultado e o que o piloto respondeu; a chave de teste «vídeo leve 200/100 kbps» (`light video 200/100 kbps`; formato conferido
+com o código) e o resumo das chaves do codificador (`encoder keys:`). Registro de build anterior: «sem dados (build anterior)». No `--ab`, o bloco «POR CODIFICADOR E CHAVE 200/100» (codificador × chave leve:
+buracos por hora de vídeo, quadro-chave médio, kbps médio).
+
 Em registros de versões até a 0.2.0 (o serviço que ligava o servidor sozinho não existe mais), por Ligar, o bloco `servidor do AA:` conta a caminhada que liga o servidor do Android Auto (toque, início
 da caminhada, clique em Iniciar, Voltar, fim, primeira conexão, em ms) e acusa a causa: porta fechada 5 s depois do clique, servidor
 que só atendeu quando a tela do Android Auto abriu, menu lido pela metade (Android Auto frio?). Sem linhas `aa-server` (o serviço desligado, o caso comum) não diz nada.
+
+Desde 03/12/2026 (três avisos que enganavam): (1) a seção «VÍDEO DO PAINEL» diz «sem vídeo nesta projeção (não transmitiu)» da projeção que nunca transmitiu (`streaming=0s frames=0` no resumo; sem ele,
+nenhum `→ STREAMING` nem linha do fluxo de vídeo) e deixa «sem dados (build anterior)» para a que transmitiu sem as linhas novas; (2) «CORRIDAS POR CHAVES EXPERIMENTAIS» reconhece a build em que «Só o
+que mudou» e «Espaçar os pacotes» são fixas (sempre ligadas: a `settings in use:` sem `pacePackets=` nem `sendOnChange=` e com `lightVideo=` (o `videoEncoder=` sozinho não basta: as builds de 26/11 já o traziam), ou o `dash-stats` com `pace=on` e a linha
+`send-on-change on`) e diz que não há o que comparar, em vez de «build anterior»; (3) a queda do Wi-Fi do celular seguida de ao menos 2 varreduras sem o painel (`the dash not among them`, sem nenhuma que
+o visse antes) e do painel que não voltou (com a projeção desligada no registro e sem o sistema ter visto outra causa para a queda), ou voltou recém-ligado (idade menor que o tempo desde a perda, ou queda de mais de 256 s), é o painel desligado: fim de viagem ou «painel desligou e religou», fora
+das quedas e dos PROBLEMAS (`_sumiu_das_varreduras`). O painel visto nas varreduras depois da perda continua queda.
+
+Desde 04/12/2026 (a tarde de testes de aparelho no celular do dono): (1) a última interrupção da imagem de um painel que ficou na varredura e recusou as associações (ao menos 3 `wifi join
+ended in DISCONNECTED`, nenhuma COMPLETED, e uma linha do painel na lista: `quedas.py`, `recusada`) diz «painel travado (recusou as associações)», e não «moto desligada?», no texto dela e no «sem
+contar a última» do resumo; (2) as paradas `[FORCE STOP] … due to finished inst` / `start instr` (o `am instrument` parando o app ao terminar ou começar uma rodada de testes) saem dos PROBLEMAS e
+do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `from pid N` (um `am force-stop` de quem opera, que corta a rodada) continua problema; (3) o «buraco de X s sem quadro (resumo)»
+vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
+nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era. (5) o painel mudo com o Wi-Fi unido (`painel_mudo.py`): por projeção, as retenções do vídeo (`dash silent N s with the Wi-Fi joined: video paused`), as retomadas, o tempo segurado e a
+parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens.
 """
 import re
 import sys
+import tempfile
+import zipfile
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
 # With `python -I` (or a script run from another folder) the script's own folder is not on the path: the helpers beside it are found by this file's place.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ab  # noqa: E402
 import chaves  # noqa: E402
+import codificador  # noqa: E402
 import corrente  # noqa: E402
 import detalhes  # noqa: E402
 import gps_chave  # noqa: E402
 import gravacoes  # noqa: E402
 import logcat_sistema  # noqa: E402
+import mortes  # noqa: E402
+import numeracao  # noqa: E402
 import olhadas  # noqa: E402
+import painel_mudo  # noqa: E402
+import proposito  # noqa: E402
 import quedas  # noqa: E402
 import tempo  # noqa: E402
+import thread_principal  # noqa: E402
 import varredura  # noqa: E402
 import wifi_sistema  # noqa: E402
 
@@ -139,6 +211,30 @@ DESLIGOU = ("---- projeção desligada", "==== session end: projection")
 # (`==== continued from …`, a troca de dia ou de tamanho) não fecha nada.
 FIM_DO_REGISTRO = (("==== log switched off", "registro desligado pelo piloto"), ("==== process end:", "o app terminou"))
 PROCESSO_RECOMECOU = (tempo.PROCESSO_COMECOU, "o app recomeçou")
+# `[exit] past exit: package updated (16) at 2026-11-25 06:02:24.550, process …` (or `… (16) ×2 from <a> to 2026-11-25 06:02:24.550, …`): the app tells, at the start of the
+# next process, why Android ended the previous one (`ExitReasons`). The reader says it in these words, by the number in the parentheses.
+SAIDA_DO_PROCESSO = re.compile(r"^past exit: .*? \((\d+)\) (?:at|×\d+ from \S+ \S+ to) \d{4}-\d\d-\d\d (\d\d:\d\d:\d\d(?:\.\d+)?)")
+RETOMADA = mortes.RETOMADA  # the app's own line when the projection came back by itself (0.4.0)
+SAIDA_DO_PROCESSO_LINHAS = 60  # how far after the `process start` the app tells its past exits
+# O sistema fechou o REau (25/11/2026: o Android matou o processo às 16:10:18 e às 16:10:55, `low memory (3)` e `was foreground service (125)`, e o leitor só
+# dizia «o app recomeçou» na linha do tempo, sem nenhum problema). A regra espelha a de `SystemClosedRide.kt` (o aviso que o app dá ao piloto): o motivo é um
+# dos do sistema, a importância é a de um serviço em primeiro plano ou melhor (1 a 125: o REau projetava, não estava parado em segundo plano) e a descrição
+# não diz que o piloto tirou o app dos recentes. Se a regra mudar lá, mude aqui.
+# BY_THE_SYSTEM: sinal, memória, recursos, pedido do usuário (o gerenciador do fabricante também o faz), parado, dependência, outro, congelado.
+SAIDA_PELO_SISTEMA = {2, 3, 9, 10, 11, 12, 13, 14}
+SAIDA_IMPORTANCIA_MAX = 125  # PROJECTING_IMPORTANCE
+SAIDA_PELO_PILOTO = ("remove task", "swipeupclean")  # BY_THE_RIDER: o piloto tirou o app dos recentes
+# A parada que o próprio `am instrument` faz ao terminar (`finished inst`) ou ao começar (`start instr`) uma rodada de testes de aparelho: o app é forçado a parar para o processo do teste
+# nascer limpo. Em 04/12/2026 foram 47 numa tarde de testes no celular do dono, uma por arquivo, e escondiam o que importava nos PROBLEMAS. Não é defeito nem do app nem do piloto: é
+# ferramenta de desenvolvimento. (`from pid N`, um `am force-stop` de quem opera, fica como era: corta uma rodada no meio.)
+SAIDA_DE_TESTE = ("finished inst", "start instr")
+PARADA_DE_TESTE = "(parada de teste)"
+SAIDA_IMPORTANCIA = re.compile(r", was (.*?) \((\d+)\)")
+SAIDA_DESCRICAO = re.compile(r', "(.*)"(?:, trace in \S+)?$')
+IMPORTANCIA_DO_APP = {100: "em primeiro plano", 125: "serviço em primeiro plano"}
+MOTIVO_DA_SAIDA = {0: "motivo desconhecido", 1: "o app saiu sozinho", 2: "morto por sinal", 3: "falta de memória", 4: "falha", 5: "falha nativa", 6: "app sem resposta (ANR)",
+                   7: "falha ao iniciar", 8: "permissão mudou", 9: "uso excessivo de recursos", 10: "pedido do usuário",
+                   11: "parado pelo usuário", 12: "dependência morreu", 13: "outro motivo", 14: "congelado", 15: "estado do pacote mudou", 16: "pacote atualizado"}
 TERMICO = ["none", "light", "moderate", "severe", "critical", "emergency", "shutdown"]
 # `dark=2/3m02s (max 1m08s)` in the resumo: the interruptions of the picture on the dash (since 20/10/2026), the longest listed above this.
 DARK = re.compile(r"dark=(\d+)/(\S+) \(max (\S+)\)")
@@ -160,8 +256,10 @@ EPERM_ESPERA_S = 15
 EPERM_JANELA_S = 10
 EPERM_CORTE_JANELA_S = 5
 EPERM_ESPERA = re.compile(r"projection: the dash is tried again in (\d+)s")
-# The app's line for a dash whose Wi-Fi hung, and (old logs) the unavailable lines that show it.
+# The app's line for a dash whose Wi-Fi hung, and (old logs) the unavailable lines that show it. Since 30/11/2026 the line counts from the first
+# sighting of the dash after the loss and says both times; before, it counted from the loss.
 PAINEL_TRAVADO = re.compile(r"dash visible but refusing for (\d+) s \((\d+) tries")
+PAINEL_TRAVADO_VISTO = re.compile(r"dash visible and refusing for (\d+) s since first seen \((\d+) s since the Wi-Fi was lost; (\d+) tries")
 RECUSA_COM_PAINEL = re.compile(r"unavailable after \d+ms \(mid-session.*?the dash: '[^']*' (-?\d+) dBm \d+ MHz seen (\d+) s ago")
 TRAVADO_SINAL_DBM = -75
 TRAVADO_VISTO_S = 30  # old logs: the sighting of the line may be this old (the app now takes 15 s)
@@ -187,6 +285,12 @@ SOBE_GRAUS = 8.0
 QUENTE_GRAUS = 44.0
 # The battery stays warm from the charge for this long after the charger leaves: those looks are the charger's heat, not the use's.
 CARGA_ESFRIA_S = 600.0
+# A rise is measured inside one stretch of use: a new process (`process start`) or a hole this long between two looks in use closes the stretch, because the
+# lowest temperature of before the hole is no longer the start of the heat being measured (25/11/2026, 06:15 to 07:00: 30 → 38 °C at 06:30, then 38 → 34 °C in
+# 17 min with the screen off, and the next lit look compared with the 30 of 45 min before). The looks come every 30 s, so 15 min is 30 looks lost or a screen
+# off long enough for the battery to cool: well above any pause of the use (a red light, the 4 min of 06:19 to 06:23) and below the time the battery takes to
+# forget the heat.
+USO_BURACO_S = 900.0
 # The screen of Android Auto, by time (`aa-screen: apps (by the picture: …)`, `… confirmed by the picture`) and the rider's keys on the dash.
 TELA_AA = re.compile(r"^aa-screen: (nav|menu|apps)\b")
 TELA_NOME = {"nav": "mapa", "menu": "menu", "apps": "apps"}
@@ -201,6 +305,7 @@ VIDEO_JANELA = re.compile(r"\((\d+)frames/([\d.]+)s\)")
 QUADROS_CHAVE_6FPS_MAX = 1.2
 QUADROS_CHAVE_JANELAS_MIN = 2
 # The dash showed in the scan, and the next request for its Wi-Fi went out this long after it was seen.
+VISTO_PERTO_DO_LIMITE_S = 1.0  # |idade do resultado da varredura − tempo desde a olhada sem ele| abaixo disto: perto do limite, sem veredito
 APP_TARDE_S = 10
 PEDIDO_COM_PAINEL = re.compile(r"request #(\d+).*?the dash: '[^']*' -?\d+ dBm \d+ MHz seen (\d+) s ago")
 PAINEL_FORA_DA_VARREDURA = "the dash not among them"
@@ -225,7 +330,7 @@ ABERTURA_S = 5.0
 ABERTURA_FRAME_LENTO = re.compile(r"slow frame: \d+ ms during cold start")
 ABERTURA_FRAME_LENTO_S = 1.5
 CHAVE_CHEGOU = re.compile(r"key arrived ([\d.]+) s after the first greeting, after (\d+) resends?")
-AVISO_DE_10S = ("dash DECODED first IDR", "dash notice 09 06 55", "dash sent 09 06 55 while")
+AVISO_DE_10S = ("dash DECODED first IDR", "first frame confirmed by the dash", "dash notice 09 06 55", "dash sent 09 06 55 while")
 # Android Auto closes its link together with the phone's screen going off or on (EOF, 12:01:07 and 12:13:36 on 20/10/2026): not a fall.
 TELA_JUNTO_S = 3.0
 TELA_EVENTOS = ("screen on", "screen off", "screen unlocked")
@@ -278,7 +383,10 @@ EVENTOS = [
     ("dash notice 09 06 55", "aviso de 10 s do painel (09 06 55)"),
     ("link lost — reconnecting", "Wi-Fi da moto caiu"),
     ("dash visible but refusing", "painel visível mas recusando (Wi-Fi do painel provavelmente travado; piloto avisado)"),
+    ("dash visible and refusing", "painel visível mas recusando (Wi-Fi do painel provavelmente travado; piloto avisado)"),
     ("send tail before", "o que o app enviava antes do silêncio"),
+    # O detalhe fino dos últimos 15 s (cada quadro de vídeo, o código e o tamanho de cada comando; plano 34, item 6): a linha de cabeçalho traz o resumo, as de baixo (`fine tail t-14 s: …`) o detalhe.
+    ("fine tail before", "detalhe do app antes do silêncio"),
     ("bike network lost", "Wi-Fi da moto perdido"),
     # O Wi-Fi no instante de um vigia do painel (sinal, velocidades, banda) e o último minuto, para dizer
     # Wi-Fi fraco de painel calado. A linha é longa de propósito: o minuto de sinal é o que interessa.
@@ -292,6 +400,26 @@ EVENTOS = [
     ("Decoder restart requested", "vigia do decodificador"),
     ("the app crashed", "o app travou"),
 ]
+# O cabeçalho do detalhe fino: `fine tail before a watchdog fired (last 15 s): 3 keyframes in 61 frames, biggest 28728 B in 21 pkts, longest gap between packets 41 ms; 120 commands out, 340 in`
+DETALHE_FINO = re.compile(
+    r"fine tail before (.*?) \(last (\d+) s\): (\d+) keyframes in (\d+) frames, biggest (\d+) B in (\d+) pkts, "
+    r"longest gap between packets (\d+) ms; (\d+) commands out, (\d+) in"
+    # A janela termina na última mensagem do painel e o cabeçalho diz há quanto tempo ele estava calado (revisão do plano 34, A2, 26/11/2026).
+    r"(?:; the dash had been quiet for (\d+) s \(the window ends at its last message\))?")
+
+
+def _detalhe_fino(t):
+    """O resumo do cabeçalho do detalhe fino em português (quadros-chave, maior quadro, maior intervalo sem pacote); o texto como veio se a linha não tem o resumo
+    (nada trocado na janela, ou o corte por tamanho)."""
+    m = DETALHE_FINO.search(t)
+    if not m:
+        return t[t.index("fine tail before") + len("fine tail before"):].strip()
+    motivo, janela, chaves, quadros, maior, pacotes, intervalo, saiu, entrou, calado = m.groups()
+    quando = f"nos últimos {janela} s até a última mensagem do painel (calado há {calado} s)" if calado else f"nos últimos {janela} s"
+    return (f"{motivo}: {quando}, {chaves} quadros-chave em {quadros} quadros, maior quadro {maior} B em {pacotes} pacotes, "
+            f"maior intervalo sem pacote {intervalo} ms; {saiu} comandos enviados, {entrou} recebidos")
+
+
 # "RX watchdog:" with the colon: the dash's "no 09 06 55 after 15s" notice only mentions the watchdog in passing.
 QUEDAS = ("link lost — reconnecting", "RX watchdog:", "bike network lost", "AaReceiver: session ended (clean=false")
 # A fall whose Wi-Fi was steady until it went (the dash's own Wi-Fi vanished at once) is the bike being switched off.
@@ -318,6 +446,15 @@ SINAIS_DO_WIFI = ("link lost — reconnecting", "bike network lost", "RX watchdo
 #      de `quedas.interrupcoes`) ou se a queda passou de `CONTADOR_VOLTA_S` s, em que o contador de idade dá a volta e não separa as duas coisas (a leitura sai dita como
 #      "a idade é um mínimo"). Se a idade mostra o painel ligado o tempo todo, ou o registro não traz a idade, o Wi-Fi do painel reiniciou ou caiu e voltou, como antes.
 CONTADOR_VOLTA_S = quedas.CONTADOR_VOLTA_S
+# O painel que SUMIU DAS VARREDURAS depois da perda do Wi-Fi (03/12/2026, 08:07:34 do upload das 09:05: a perda com o painel falando 0,2 s antes, 41 varreduras seguidas com `the dash not
+# among them` em 19 min e, na volta, `dash heartbeat age 13 s at the first packet`): o painel desligou, é a moto desligada (fim de viagem ou parada), não queda. Vale quando, depois da perda
+# do Wi-Fi do celular, ao menos `VARREDURAS_SEM_PAINEL` varreduras seguidas não trouxeram o painel (`the dash not among them`) e nenhuma o trouxe antes delas: o painel visto de novo só na
+# volta dele não desmente, mas visto e depois ausente, ou visto quando a idade o dá desligado, deixa a queda como queda. E: o painel não voltou, ou voltou depois de `CONTADOR_VOLTA_S` s (a idade
+# dá a volta e não decide), ou voltou antes disso com a idade no primeiro pacote menor que o tempo desde a perda (ligou de novo: `religou` das `quedas.interrupcoes`, com a folga
+# `IDADE_FOLGA_S` de segundos inteiros). A idade sozinha NÃO basta, nem a assinatura do Wi-Fi: o critério acima continua o de antes (o sinal fraco não é a moto). A regra do painel calado
+# com o Wi-Fi ainda de pé não muda (o grupo da queda é o mesmo).
+VARREDURAS_SEM_PAINEL = 2
+IDADE_FOLGA_S = 1.0
 VOLTA_DO_PAINEL = ("bike network available", "→ STREAMING")
 # A request for the dash's Wi-Fi that ran out with the dash in the scan: what the driver said around it (`Join Failure Timeout`: the dash did not answer the join in time) and
 # whether another app had the dash's Wi-Fi in the 60 s before (the dash answers one phone at a time, and takes a moment to let go of the other).
@@ -670,6 +807,9 @@ def avisos_da_leitura(caminhos, linhas, janela=None):
     for bloco in projecoes(linhas):
         saida += _apps_provisorio(bloco)
         saida += _informes(bloco)
+    sem_painel = olhadas.contagem_sem_painel(projecoes(linhas))  # the alarm is silent without a dash; the count of the ones that would alarm keeps a regression visible at home
+    if sem_painel:
+        saida.append(sem_painel)
     saida += olhadas.avisos(projecoes(linhas))  # the app's audit of the picture classifier hit its line limit: the count after it is incomplete
     saida += _bateria_do_android_auto(caminhos)
     saida += [achado for achado, do_app in _crash_da_coleta(caminhos, linhas) if not do_app]
@@ -802,7 +942,7 @@ def projecoes(linhas):
     Esses blocos levam o motivo em `sem_fim`; o resto do arquivo não é mais dela, mesmo que o arquivo seguinte seja da mesma coleta."""
     blocos: list[Bloco] = []
     atual: Bloco | None = None
-    for x in linhas:
+    for i, x in enumerate(linhas):
         if x.texto.startswith(LIGOU):
             if atual is not None:
                 atual.sem_fim = atual.sem_fim or "outra projeção começou sem a marca de desligar desta"
@@ -810,7 +950,8 @@ def projecoes(linhas):
             blocos.append(atual)
         elif atual is not None:
             if x.texto.startswith(PROCESSO_RECOMECOU[0]):
-                atual.sem_fim = PROCESSO_RECOMECOU[1]
+                motivo = _motivo_da_saida(linhas, i, atual[-1])
+                atual.sem_fim = PROCESSO_RECOMECOU[1] + (f": {motivo}" if motivo else "")
                 atual = None
                 continue
             atual.append(x)
@@ -821,6 +962,83 @@ def projecoes(linhas):
             elif x.texto.startswith(DESLIGOU):
                 atual = None
     return blocos
+
+
+def _motivo_da_saida(linhas, i, ultima):
+    """Por que o processo anterior acabou, pela linha `past exit` que o processo que começa em `linhas[i]` escreve: a primeira saída não antes da `ultima` linha da projeção (até 5 s
+    antes: o relógio das duas), as anteriores são de processos mais velhos. Vazio sem a linha (registro de antes dela, ou o Android sem o histórico)."""
+    inicio = linhas[i]
+    for y in linhas[i + 1:i + 1 + SAIDA_DO_PROCESSO_LINHAS]:
+        if y.texto.startswith(PROCESSO_RECOMECOU[0]):
+            break
+        m = SAIDA_DO_PROCESSO.match(y.texto)
+        if m:
+            h, mi, se = m.group(2).split(":")
+            saiu = int(h) * 3600 + int(mi) * 60 + float(se)
+            if tempo.assinado(saiu, ultima.segundos) >= -5 and tempo.assinado(inicio.segundos, saiu) >= -5:
+                resumo = mortes.resumo_do_processo(y.texto)
+                return MOTIVO_DA_SAIDA.get(int(m.group(1)), f"motivo {m.group(1)}") + (f"; o app gravou de si antes de morrer: {resumo}" if resumo else "")
+    return ""
+
+
+def _sistema_fechou(linhas, caminhos=()):
+    """Os problemas «o sistema fechou o REau»: uma linha `past exit` (o processo seguinte conta como o anterior acabou) cujo motivo é do sistema, com a
+    importância de um serviço em primeiro plano ou melhor e sem a descrição de o piloto ter tirado o app dos recentes (a regra de `SystemClosedRide.decide`,
+    sem a idade: o leitor lê registros de qualquer dia). Diz a hora da morte (a da saída, não a da linha: o app só a conta ao recomeçar), o motivo e o que o
+    processo era. Uma saída contada em dois arquivos vale uma vez. Uma saída sem importância (o app de antes da linha trazer isso) não vale: não se sabe se
+    projetava.
+    Desde 26/11/2026 (A5): cada morte traz também o que o registro do processo que morreu diz (`mortes.py`): há quanto tempo a tela apagou, há quanto tempo projetava, quanto tempo
+    depois de uma retomada da 0.4.0 e a descrição inteira da saída (que separa, no Xiaomi, o «Forçar parada» do gerenciador do que pode ser o piloto); com `caminhos`, o display do logcat
+    do processo. Duas ou mais mortes com o mesmo tempo de tela apagada (dentro de 15 s) dão a linha do padrão: no realme de 25/11, 298 a 303 s, o relógio de 5 min do sistema."""
+    saida, vistas, intervalos = [], set(), []
+    entradas_do_app = None
+    for i, x in enumerate(linhas):
+        m = SAIDA_DO_PROCESSO.match(x.texto)
+        importancia = SAIDA_IMPORTANCIA.search(x.texto)
+        if not m or not importancia:
+            continue
+        motivo, grau = int(m.group(1)), int(importancia.group(2))
+        achada = SAIDA_DESCRICAO.search(x.texto)
+        descricao = achada.group(1) if achada else ""
+        if (motivo not in SAIDA_PELO_SISTEMA or not 1 <= grau <= SAIDA_IMPORTANCIA_MAX
+                or any(p in descricao.lower() for p in SAIDA_PELO_PILOTO)):
+            continue
+        quando = m.group(2)[:8]
+        chave = (x.texto.split(", was ")[0], quando)
+        if chave in vistas:
+            continue
+        vistas.add(chave)
+        if any(p in descricao.lower() for p in SAIDA_DE_TESTE):
+            saida.append(f"{quando}: {PARADA_DE_TESTE} o `am instrument` parou o app ({MOTIVO_DA_SAIDA.get(motivo, f'motivo {motivo}')} ({motivo}), \"{descricao}\"); "
+                         f"o app só soube ao recomeçar, às {x.hora[:8]} ({x.arquivo})")
+            continue
+        if entradas_do_app is None:
+            entradas_do_app = logcat_sistema.ler(caminhos, so_do_app=True) if caminhos else []
+        data = mortes.SAIDA_QUANDO.search(x.texto)
+        pid = mortes.SAIDA_PID.search(x.texto)
+        sobre, intervalo, do_piloto = mortes.detalhes(
+            linhas, i, mortes.segundos_do_dia(m.group(2)), LIGOU, DESLIGOU, descricao, motivo, entradas_do_app,
+            int(pid.group(1)) if pid else None, (int(data.group(2)), int(data.group(3))) if data else None,
+            mortes.resumo_do_processo(x.texto))
+        if intervalo is not None and not do_piloto:
+            intervalos.append((intervalo, quando))
+        nome = IMPORTANCIA_DO_APP.get(grau, importancia.group(1))
+        saida.append(f"{quando}: o sistema fechou o REau — {MOTIVO_DA_SAIDA.get(motivo, f'motivo {motivo}')} ({motivo}), com o app como {nome} ({grau}); "
+                     f"o app só soube ao recomeçar, às {x.hora[:8]} ({x.arquivo}); {sobre}")
+    return saida + ([padrao] if (padrao := mortes.padrao(intervalos)) else [])
+
+
+def _resumo_das_paradas_de_teste(linhas_):
+    """Uma linha só: `47 paradas de teste, de 05:47:36 a 05:54:24 (finished inst ×45, start instr ×2)`; cada parada começa com a hora da saída."""
+    horas = sorted(x.split(":", 3)[0] + ":" + x.split(":", 3)[1] + ":" + x.split(":", 3)[2][:2] for x in linhas_)
+    motivos = {}
+    for x in linhas_:
+        for p in SAIDA_DE_TESTE:
+            if p in x:
+                motivos[p] = motivos.get(p, 0) + 1
+    por = ", ".join(f"{p} ×{n}" for p, n in sorted(motivos.items(), key=lambda kv: (-kv[1], kv[0])))
+    plural = "parada de teste" if len(linhas_) == 1 else "paradas de teste"
+    return [f"{len(linhas_)} {plural}, de {horas[0]} a {horas[-1]} ({por})"]
 
 
 def _do_desligamento(x, bloco):
@@ -860,6 +1078,10 @@ def _resumo_da_queda(grupo, bloco):
         nome = _causa_da_queda(x)
         if nome not in [c for c, _ in causas]:
             causas.append((nome, x.segundos - grupo[0].segundos))
+    # The Android Auto session that ends with the USB changing (the charger, the data link) is that, not a fall of its own: Android Auto closes its sessions on every USB change.
+    # One cause, said once, however many of its session ends the group has (`Android Auto caiu por troca de USB`, not two causes side by side).
+    if any(quedas.SESSAO_AA_FECHOU in x.texto and quedas.troca_de_usb(bloco, x) is not None for x in grupo):
+        causas = [("Android Auto caiu por troca de USB" if nome == "Android Auto caiu" else nome, atraso) for nome, atraso in causas]
     partes = [nome if atraso < 0.5 else f"{nome} {atraso:.0f} s depois" for nome, atraso in causas]
     volta = _voltou(grupo, bloco)
     religou = _painel_religou(grupo, bloco)
@@ -867,8 +1089,13 @@ def _resumo_da_queda(grupo, bloco):
         quando = volta or f"voltou em {religou['voltou']:.0f} s"
         ligou = f"; a idade do painel no primeiro pacote mostra que ele ligou de novo {religou['religou']:.0f} s depois da queda" if religou["religou"] is not None else ""
         minimo = "; a queda passou de 256 s, o contador de idade do painel dá a volta e a idade é um mínimo: não se separa de um Wi-Fi do painel que reiniciou sozinho" if religou["minimo"] else ""
-        saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
-                 f"{'o sistema registrou a saída do painel (reason 3) às ' + grupo[0].saiu_reason3 if grupo[0].saiu_reason3 else 'sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez'}{ligou}{minimo}"]
+        if religou["varreduras"] is not None:
+            # The scans are what says it was the bike (the dash off), not the signature of the Wi-Fi; the age's wrap (a fall of more than 256 s: the age is a minimum) is still told.
+            varreduras = f"o painel sumiu das varreduras ({religou['varreduras']} sem ele, `the dash not among them`) e voltou recém-ligado"
+            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; {varreduras}{ligou}{minimo}"]
+        else:
+            saida = [f"{grupo[0].hora}  painel desligou e religou (moto desligada e ligada de novo?): {', '.join(partes)}; {quando}; "
+                     f"{'o sistema registrou a saída do painel (reason 3) às ' + grupo[0].saiu_reason3 if grupo[0].saiu_reason3 else 'sem o log do sistema: o Wi-Fi estava firme e sumiu de uma vez'}{ligou}{minimo}"]
     elif volta:
         # Another channel is the access point restarting; the same one, or none known, only says it came back.
         reiniciou = "→" in volta and "mesmo canal" not in volta
@@ -975,6 +1202,63 @@ def _sumiu_de_uma_vez(grupo, bloco):
 
 
 def _painel_religou(grupo, bloco):
+    """A queda do painel que voltou e é a moto desligada e ligada de novo: pela assinatura (ver o CRITÉRIO DA QUEDA DO PAINEL, `_religou_pela_assinatura`) ou porque o painel sumiu das
+    varreduras e voltou recém-ligado (`_sumiu_das_varreduras`, com a chave "varreduras" no resultado: quantas varreduras sem ele). {"voltou": quanto depois da queda, em s, ou None,
+    "religou": quanto depois da queda a idade diz que o painel ligou, ou None, "minimo": o contador de idade deu a volta (a queda passou de 256 s) e a leitura é por isso,
+    "varreduras": None ou o número de varreduras sem o painel}; None se não é."""
+    achado = _religou_pela_assinatura(grupo, bloco)
+    if achado is not None:
+        return {**achado, "varreduras": None}
+    # What the system saw comes first: a Wi-Fi that the phone itself turned off (or any other cause the system tells) is not the bike, whatever the scans say.
+    sumiu = None if grupo[0].sistema_viu_outra_causa else _sumiu_das_varreduras(grupo, bloco)
+    if sumiu is not None and sumiu["voltou"] is not None:
+        return {"voltou": sumiu["voltou"], "religou": sumiu["religou"], "minimo": sumiu["minimo"], "varreduras": sumiu["varreduras"]}
+    return None
+
+
+def _sumiu_das_varreduras(grupo, bloco):
+    """O painel que desligou depois de o Wi-Fi do celular cair (ver `VARREDURAS_SEM_PAINEL`): {"varreduras": quantas das varreduras depois da perda não o trouxeram (`the dash not among
+    them`), "voltou": segundos da queda ao `→ STREAMING` ou None se o painel não voltou, "religou": quanto depois da queda a idade diz que o painel ligou ou None, "minimo": a idade dá a
+    volta (a queda passou de 256 s)}; None se não é. A queda tem de ter a perda do Wi-Fi do celular no grupo. O painel visto por uma varredura
+    DEPOIS da perda (o `seen N s ago` posterior a ela, ou `showed up in the scan`) só vale quando é a volta dele (depois de todas as varreduras sem ele; no caso da idade, depois de
+    ele ter ligado): visto e depois ausente de novo, ou visto enquanto a idade diz que estava desligado, deixa a queda como queda."""
+    if not any("link lost — reconnecting" in x.texto or "bike network lost" in x.texto for x in grupo):
+        return None
+    interrupcao = next(iter(quedas.interrupcoes(bloco, [grupo])), None)
+    if interrupcao is None:
+        return None
+    voltou = interrupcao["voltou"]
+    inicio = bloco.index(grupo[-1]) + 1
+    fim = bloco.index(voltou) if voltou is not None else len(bloco)
+    varridas, vistos = set(), []  # `varridas`: os instantes das varreduras sem o painel; `vistos`: quando (s depois da perda) cada varredura diz que o painel estava no ar
+    for x in bloco[inicio:fim]:
+        if PAINEL_FORA_DA_VARREDURA in x.texto:
+            if vistos:
+                return None  # visto e depois ausente de novo: o painel não desligou de vez, não se decide por aqui
+            # The pedido and the `unavailable` line that follows can tell of the same scan (`newest result N s old`): one scan is counted once.
+            velha = quedas.RESULTADO_VELHO.search(x.texto)
+            varridas.add(round(x.segundos - (int(velha.group(1)) if velha else 0)))
+            continue
+        visto = quedas.PAINEL_VISTO.search(x.texto)
+        if visto:
+            quando = tempo.assinado(x.segundos, interrupcao["perda"]) - int(visto.group(1))
+            if quando > IDADE_FOLGA_S:  # o `seen N s ago` de antes da perda é a lembrança do Android, não o painel no ar
+                vistos.append(quando)
+        elif "showed up in the scan" in x.texto or "dash visible and refusing" in x.texto:
+            vistos.append(tempo.assinado(x.segundos, interrupcao["perda"]))
+    longa = interrupcao["bruto"] >= CONTADOR_VOLTA_S
+    religou = interrupcao["religou"]
+    ausentes = len(varridas)
+    ok = ausentes >= VARREDURAS_SEM_PAINEL
+    if ok and voltou is not None and not longa:
+        # Voltou antes de a idade dar a volta: ela tem de dizer que o painel ligou depois da perda (`religou`), e uma varredura que o viu antes disso o desmente (ele estava no ar).
+        ok = religou is not None and religou > IDADE_FOLGA_S and all(v >= religou - IDADE_FOLGA_S for v in vistos)
+    if not ok:
+        return None
+    return {"varreduras": ausentes, "voltou": tempo.dif(voltou.segundos, grupo[0].segundos) if voltou is not None else None, "religou": religou, "minimo": longa}
+
+
+def _religou_pela_assinatura(grupo, bloco):
     """A queda do painel que voltou em até `VOLTA_S` s e é a moto desligada e ligada de novo (ver o CRITÉRIO DA QUEDA DO PAINEL): {"voltou": quanto depois da queda, em s, ou None,
     "religou": quanto depois da queda a idade diz que o painel ligou, ou None, "minimo": o contador de idade deu a volta (a queda passou de 256 s) e a leitura é por isso}; None se não é."""
     if not any(s in x.texto for x in grupo for s in SINAIS_DO_WIFI) or not _painel_voltou(grupo, bloco) or grupo[0].sistema_viu_outra_causa:
@@ -984,7 +1268,7 @@ def _painel_religou(grupo, bloco):
     interrupcao = next(iter(quedas.interrupcoes(bloco, [grupo])), None)
     if interrupcao is None or interrupcao["voltou"] is None:
         return None
-    longa = interrupcao["total"] >= quedas.CONTADOR_VOLTA_S
+    longa = interrupcao["bruto"] >= quedas.CONTADOR_VOLTA_S
     if interrupcao["religou"] is None and not longa:
         return None  # a idade mostra o painel ligado o tempo todo (ou o registro não a traz): só o Wi-Fi caiu e voltou
     return {"voltou": tempo.dif(interrupcao["voltou"].segundos, grupo[0].segundos), "religou": interrupcao["religou"], "minimo": longa}
@@ -1012,6 +1296,11 @@ def _fim_de_viagem(grupo, bloco):
     if grupo[0].sistema_viu_outra_causa:
         return None
     fim = bloco[-1]
+    # "Did not come back" is only told of a log that shows the projection ended after it (the rider's Desligar, or the end of the projection's block): a log cut with the projection still on
+    # says nothing about the dash, with the scans so far.
+    sumiu = _sumiu_das_varreduras(grupo, bloco)
+    if sumiu is not None and sumiu["voltou"] is None and fim.texto.startswith(DESLIGOU):
+        return f"o painel sumiu das varreduras depois da perda do Wi-Fi ({sumiu['varreduras']} varreduras sem ele, `the dash not among them`) e não voltou"
     firme = (_sinal_antes_dbm(grupo, bloco) or -999) >= chaves.FIRME_DBM
     if firme and fim.texto.startswith(DESLIGOU) and 0 <= tempo.dif(fim.segundos, grupo[0].segundos) <= FIM_DO_DONO_S:
         return f"sem o log do sistema: o Wi-Fi estava firme, não voltou e o piloto desligou a projeção {tempo.dif(fim.segundos, grupo[0].segundos):.0f} s depois"
@@ -1114,6 +1403,34 @@ def _aviso_calor(texto):
     return texto
 
 
+_MOTIVO_CARTAO_BATERIA = {
+    "charger in": "o carregador foi ligado",
+    "battery above the limit": "a bateria subiu acima de 10 %",
+    "dash gone, it starts again when the dash is back": "o painel caiu (volta a alternar quando ele reconectar)",
+    "projection over": "a projeção acabou",
+}
+
+
+def _aviso_bateria(texto):
+    """As linhas da bateria fraca (<= 10 % sem carregador; BatteryLowWatch, plano 35 passo E, 26/11/2026): o aviso no celular e o cartão no painel.
+
+    O cartão no painel (decisão do dono de 26/11/2026) alterna: 60 s na tela, 60 s fora, enquanto a bateria está fraca sem carregador. A linha do aviso diz se o cartão foi
+    pedido; `battery pill alternation starts` marca quando a alternância recomeça (carregador tirado, bateria caiu de novo, painel de volta, retomada) e `... stops` quando para, com o motivo."""
+    m = re.search(r"battery pill alternation starts at (\d+)% \((\d+) s shown, (\d+) s out\)", texto)
+    if m:
+        return f"cartão de bateria fraca no painel passa a alternar com a bateria a {m.group(1)} % ({m.group(2)} s na tela, {m.group(3)} s fora)"
+    m = re.search(r"battery pill alternation stops(?: at (\d+)%)?: (.+)$", texto)
+    if m:
+        nivel = f" com a bateria a {m.group(1)} %" if m.group(1) else ""
+        return f"cartão de bateria fraca no painel para de alternar{nivel}: {_MOTIVO_CARTAO_BATERIA.get(m.group(2).strip(), m.group(2).strip())}"
+    m = re.search(r"battery at (\d+)% with no charger .*phone notice: (shown|not shown[^;]*); dash pill: (asked|none|waiting for the dash)", texto)
+    if not m:
+        return texto
+    celular = "feito" if m.group(2) == "shown" else "NÃO feito (as notificações do app estão desligadas)"
+    painel = {"asked": "pedido (alterna: 60 s na tela, 60 s fora)", "waiting for the dash": "espera o painel conectar"}.get(m.group(3), "nenhum")
+    return f"aviso de bateria fraca: {m.group(1)} % sem carregador; aviso no celular: {celular}; cartão no painel: {painel}"
+
+
 def _marca_gravacao(texto):
     """A linha que a Marca do piloto escreve sobre a gravação da sessão do Android Auto: guardada (nome do par), cópia no lugar de outra, ou não feita.
 
@@ -1162,13 +1479,22 @@ def versoes_do_app(linhas):
     return [f"app {v}: {len(a)} {'abertura' if len(a) == 1 else 'aberturas'} ({', '.join(a)})" for v, a in por.items()]
 
 
+# Desde o plano 35 (25/11/2026) o app escreve o instante: `first frame confirmed by the dash 7420 ms after streaming began (09 06 55)`.
+PRIMEIRO_QUADRO_DO_APP = re.compile(r"^first frame confirmed by the dash (\d+) ms after streaming began(?: \(([^)]*)\))?")
 VIDEO_COM_PAINEL = re.compile(r"^video fps target=.*?\((\d+)frames/([\d.]+)s\).*?\bdash=([\d.]+)")
 
 
 def _primeiro_quadro_do_painel(bloco):
-    """(linha `video fps`, texto) do primeiro quadro que o painel confirmou, calculado: a primeira janela de 5 s depois do `→ STREAMING` com `dash=` acima de zero (o painel quase nunca
-    confirma quadro: `dash=0.4` uma vez por viagem). O instante exato está nessa janela, não é escrito pelo app; por isso o texto diz de quanto a quanto. None se o app já escreveu a
-    linha do primeiro quadro (`dash DECODED first IDR`, que o leitor já conta), se não transmitiu ou se o painel nunca confirmou."""
+    """(linha, texto) do primeiro quadro que o painel confirmou. Desde o plano 35 o app escreve o instante (`first frame confirmed by the dash N ms after streaming began`): o texto
+    traz o tempo medido por ele e a linha é a dele. Num registro antigo, que não tem essa linha, é calculado: a primeira janela de 5 s depois do `→ STREAMING` com `dash=` acima de
+    zero (o painel quase nunca confirma quadro: `dash=0.4` uma vez por viagem); o instante exato está nessa janela, por isso o texto diz de quanto a quanto. None se o app já escreveu
+    a linha do primeiro quadro de antes (`dash DECODED first IDR`, que o leitor já conta), se não transmitiu ou se o painel nunca confirmou."""
+    do_app = next(((x, PRIMEIRO_QUADRO_DO_APP.match(x.texto)) for x in bloco if PRIMEIRO_QUADRO_DO_APP.match(x.texto)), None)
+    if do_app is not None:
+        x, m = do_app
+        ms = int(m.group(1))
+        aviso = f"; confirmado pelo aviso {m.group(2)}" if m.group(2) else ""
+        return x, f"painel confirmou o primeiro quadro {tempo.dec(ms / 1000)} s depois de transmitir ({ms} ms, medido pelo app{aviso})"
     if any("dash DECODED first IDR" in x.texto for x in bloco):
         return None
     transmitindo = next((x for x in bloco if "→ STREAMING" in x.texto), None)
@@ -1193,7 +1519,10 @@ def linha_do_tempo(linhas):
         termico_antes = None
         grupos = _grupos_de_queda(bloco)
         quedas_do_bloco = {id(g[0]): g for g in grupos}
-        interrupcoes = quedas.interrupcoes(bloco, grupos)
+        de_proposito = proposito.periodos(bloco)  # the analog screen and the rider's exit: no picture on purpose, told apart (30/11/2026)
+        presos = proposito.presos(bloco)  # the rider's exit stuck through the reconnections (the old build's defect): told, and it still counts as no picture
+        comecos = {id(p["inicio"]): p for p in de_proposito + presos}
+        interrupcoes = quedas.interrupcoes(bloco, grupos, de_proposito, presos)
         sem_imagem = {id(i["voltou"]): i for i in interrupcoes if i["voltou"] is not None}
         sem_imagem_final = next((i for i in interrupcoes if i["final"]), None)
         ligado_unido = quedas.ligado_unido(bloco, interrupcoes)
@@ -1226,6 +1555,7 @@ def linha_do_tempo(linhas):
                     saida.append(f"{x.hora}  bateria {bateria[0]}% → {bateria[-1]}%")
                 saida += [f"{x.hora}  {linha}" for linha in corrente.texto(bloco)]  # the current, the charge and the CPU of the REau (the device line's new fields; nothing in an old log)
                 saida += [f"{x.hora}  {linha}" for linha in gps_chave.texto(bloco)]  # the time the GPS was on because of the speed key (nothing without it)
+                saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
                 presa = _leitura_presa(bloco)
                 if presa:
                     saida.append(f"{x.hora}  {presa}")
@@ -1235,6 +1565,9 @@ def linha_do_tempo(linhas):
                 por_ritmo = _video_por_ritmo(bloco)
                 if por_ritmo:
                     saida.append(f"{x.hora}  {por_ritmo}")
+                do_codificador = codificador.texto(bloco)  # the encoder of the video, its rate, its SPS and the shape of the stream (26/11/2026; nothing in an older log)
+                if do_codificador:
+                    saida.append(f"{x.hora}  {do_codificador}")
                 telas = _tela_por_tempo(bloco)
                 if telas:
                     saida.append(f"{x.hora}  {telas}")
@@ -1245,6 +1578,8 @@ def linha_do_tempo(linhas):
                 saida.append(f"{x.hora}  {_marca_gravacao(t)}")  # what the mark did to the session recording (plan 22)
             elif x.etiqueta == "heat":
                 saida.append(f"{x.hora}  {_aviso_calor(t)}")  # the phone-is-hot notice (plan 22)
+            elif x.etiqueta == "battery":
+                saida.append(f"{x.hora}  {_aviso_bateria(t)}")  # the low-battery notice, on the phone and on the dash (plan 35, step E)
             elif x.etiqueta == "settings" and t.startswith(("settings in use: ", "connection experiments ON: ")):
                 saida.append(f"{x.hora}  {t}")  # the settings the ride was made with, at the start of each projection, and the connection experiments that were on
             elif x.etiqueta == "wifi" and t.startswith("connected "):
@@ -1269,11 +1604,18 @@ def linha_do_tempo(linhas):
             elif not _nao_e_queda(x, bloco):
                 for procura, diz in EVENTOS:
                     if procura in t:
-                        if diz.startswith(("Wi-Fi na falha", "o que o app enviava")):
+                        if diz.startswith("detalhe do app"):
+                            saida.append(f"{x.hora}  {diz}: {_detalhe_fino(t)}")
+                        elif diz.startswith(("Wi-Fi na falha", "o que o app enviava")):
                             saida.append(f"{x.hora}  {diz}: {t[t.index(procura) + len(procura):].strip()}")
                         else:
                             saida.append(f"{x.hora}  {diz}: {t[:110]}" if diz.startswith(("vigia", "o app", "auth:")) else f"{x.hora}  {diz}")
                         break
+            if id(x) in comecos:
+                saida.append(f"{x.hora}  {proposito.texto_do_periodo(comecos[id(x)])}")
+            ate_a_imagem = proposito.tempo_ate_a_imagem(x, de_proposito) if x.etiqueta == "dash" else None
+            if ate_a_imagem:
+                saida.append(f"{x.hora}  {ate_a_imagem}")
             if id(x) in sem_imagem:
                 saida.append(f"{x.hora}  {quedas.texto_da_interrupcao(sem_imagem[id(x)])}")
             saida += [f"{x.hora}  {novo}" for novo in _eventos_novos(x, bloco)]
@@ -1485,11 +1827,53 @@ def _tela_por_tempo(bloco):
         f"{TELA_NOME[t]} {tempo.duracao_texto(s)} ({100 * s / total:.0f}%)" for t, s in sorted(soma.items(), key=lambda p: -p[1]))
 
 
+# A música na frente (26/11/2026, 08:07:07 a 08:13:46: a tela de música do Android Auto, com o Spotify tocando, foi acusada como "o mapa tomado por um app"; o dono
+# confirmou que era música): o app diz `aa-screen: app spotify (…)` quando a imagem reconhece o Spotify na frente (até a próxima `aa-screen: app …`) e o modo música
+# diz `music mode on: Spotify playing` até o `music mode off: …`. Só vale o que o app escreveu; sem essas linhas, a regra de "apps sem tecla" continua como era.
+APP_NA_FRENTE = re.compile(r"^aa-screen: app (\w+)\b")
+MODO_MUSICA = re.compile(r"^music mode (on|off)\b")
+MUSICA_COBRE_DO_TRECHO = 0.5  # a música na frente por esta fração do trecho sem tecla basta para dizer que a tela de apps era ela
+
+
+def _musica_na_frente(bloco):
+    """Os trechos [(início, fim)] em s em que o app disse ter a música na frente: o Spotify reconhecido pela imagem (`aa-screen: app spotify` até a próxima
+    `aa-screen: app …`) ou o modo música ligado (`music mode on` até o `music mode off`); um trecho aberto vai até o fim da projeção."""
+    fim = bloco[-1].segundos
+    saida = []
+    for etiqueta, regra, abre in (("aa-screen", APP_NA_FRENTE, lambda m: m.group(1) == "spotify"), ("dash", MODO_MUSICA, lambda m: m.group(1) == "on")):
+        inicio = None
+        for x in bloco:
+            m = regra.match(x.texto) if x.etiqueta == etiqueta else None
+            if not m:
+                continue
+            if abre(m) and inicio is None:
+                inicio = x.segundos
+            elif not abre(m) and inicio is not None:
+                saida.append((inicio, x.segundos))
+                inicio = None
+        if inicio is not None:
+            saida.append((inicio, fim))
+    return saida
+
+
+def _segundos_de_musica(bloco, a, b):
+    """Quantos s do trecho [a, b] têm a música na frente (a união dos trechos, sem contar duas vezes o que os dois sinais dizem)."""
+    pedacos = sorted((max(i, a), min(f, b)) for i, f in _musica_na_frente(bloco) if min(f, b) > max(i, a))
+    total, ate = 0.0, a
+    for i, f in pedacos:
+        i = max(i, ate)
+        if f > i:
+            total += f - i
+            ate = f
+    return total
+
+
 def _apps_sem_tecla(bloco):
     """A tela "apps" que a leitura da imagem escolheu (não uma tecla do painel) e ficou por mais de 2 min com a rota ativa (mensagens
     `Nav: position|state` chegando) sem nenhuma tecla do painel (nem toque no celular) nesse tempo (01/11/2026, 18:47:36 a 19:18: o app leu o mapa como app;
     teve uma tecla do joystick sem efeito no meio, por isso vale o trecho sem tecla, não a tela inteira). Quem entrou em "apps" por tecla
-    (`apps (a select in the menu)`) é o dono num app de verdade: não conta."""
+    (`apps (a select in the menu)`) é o dono num app de verdade: não conta. Com a música na frente na maior parte do trecho (`_musica_na_frente`) também não conta
+    (26/11/2026: era a tela de música do Android Auto)."""
     teclas = [x.segundos for x in bloco if (x.etiqueta == "dash" and TECLA_DO_PAINEL.match(x.texto) and TECLA_AVISO not in x.texto)
               or TOQUE_NO_CELULAR in x.texto]
     saida = []
@@ -1502,7 +1886,8 @@ def _apps_sem_tecla(bloco):
         # The longest stretch with no key; the Nav messages that came in it.
         a, b = max(zip(pontos, pontos[1:]), key=lambda p: p[1] - p[0])
         navs = [y for y in bloco if a <= y.segundos <= b and NAV_CHEGANDO.search(y.texto)]
-        if b - a > APPS_SEM_TECLA_S and navs:
+        # The music screen is an app for real, with the route still arriving: the app said the music was in front for most of the stretch, so it is not a map taken as an app.
+        if b - a > APPS_SEM_TECLA_S and navs and _segundos_de_musica(bloco, a, b) < MUSICA_COBRE_DO_TRECHO * (b - a):
             saida.append(f"{x.hora}: tela \"apps\" por {tempo.duracao_texto(fim - inicio)}, {tempo.duracao_texto(b - a)} deles sem nenhuma tecla do painel (nem toque no celular) e com a "
                          f"rota ativa ({len(navs)} mensagens Nav:): a leitura da imagem provavelmente tomou o mapa por um app")
     return saida
@@ -1581,21 +1966,40 @@ def _painel_visto_tarde(bloco):
     """O painel apareceu na varredura há mais de 10 s e o pedido de rede só saiu agora. Vale o pedido que vê o painel (`the dash: … seen N s ago`, N > 10) depois de uma
     olhada do app que não o viu: um pedido anterior sem ele na varredura (01/11/2026, 18:45:57 visto, 18:46:08 pedido: a pausa entre pedidos) ou a olhada da própria espera
     (`scan lookup … → not found`, 03/11/2026: visto às 07:44:46,8, pedido às 07:44:59,8; a pausa de 30 s só foi cortada quando a tela acendeu). Sem olhada anterior sem vê-lo
-    (o primeiro pedido da projeção) ou com o painel já visto no pedido anterior (recusando) não é atraso do app."""
+    (o primeiro pedido da projeção) ou com o painel já visto no pedido anterior (recusando) não é atraso do app.
+
+    Devolve [(texto, do_app)]. O N de `seen N s ago` é a idade do RESULTADO da varredura do Android, não a espera do app. Comparado com o tempo desde a última olhada sem ele (M):
+    N < M − 1 s: o painel foi visto depois dessa olhada, então a pausa entre as olhadas pode ter segurado o app (`do_app`, vai a PROBLEMAS); N > M + 1 s: o painel já estava visto
+    antes da olhada e ela não o trouxe, a lista de redes do Android é que atrasou (informação: «atraso da lista de redes do Android», 03/12/2026, 20:43:05: visto há 17 s, olhada
+    11 s antes); |N − M| < 1 s: perto do limite, sem veredito (também informação)."""
     saida = []
     for pedido, visto_s, anterior, unido in _pedidos_com_painel(bloco):
         if visto_s <= APP_TARDE_S or anterior is None:
             continue
-        depois = f"{pedido.segundos - anterior.segundos:.0f} s depois do anterior" if PEDIDO_DE_REDE.search(anterior.texto) \
-            else f"{pedido.segundos - anterior.segundos:.0f} s depois da última olhada sem vê-lo"
+        desde_a_olhada = pedido.segundos - anterior.segundos
+        depois = f"{desde_a_olhada:.0f} s depois do anterior" if PEDIDO_DE_REDE.search(anterior.texto) else f"{desde_a_olhada:.0f} s depois da última olhada sem vê-lo"
         n = PEDIDO_DE_REDE.search(pedido.texto).group(1)
         medida = f"; visto→pedido {visto_s} s" + (f", pedido→unido {tempo.dec(tempo.dif(unido.segundos, pedido.segundos))} s" if unido is not None else "")
-        saida.append(f"{pedido.hora}: painel visto na varredura há {visto_s} s e o app só pediu a rede agora (pedido #{n}, {depois}): "
-                     f"a pausa entre as olhadas segurou o app{medida}")
+        idade = f"painel visto na varredura há {visto_s} s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #{n}, {depois})"
+        diferenca = visto_s - desde_a_olhada
+        if abs(diferenca) < VISTO_PERTO_DO_LIMITE_S:
+            texto = (f"{pedido.hora}: {idade}: perto do limite (visto há {visto_s} s e a última olhada sem ele há {desde_a_olhada:.0f} s, quase o mesmo instante): "
+                     f"não dá para dizer se foi a pausa do app ou a lista do Android{medida}")
+            saida.append((texto, False))
+        elif diferenca < 0:
+            saida.append((f"{pedido.hora}: {idade}: o painel foi visto depois da última olhada sem ele, então a pausa entre as olhadas pode ter segurado o app{medida}", True))
+        else:
+            saida.append((f"{pedido.hora}: atraso da lista de redes do Android: {idade}: o painel já estava visto antes dessa olhada e ela não o trouxe, então a lista de redes do "
+                          f"Android é que só o trouxe agora; a espera não prova pausa do app{medida}", False))
     return saida
 
 
-def problemas(linhas):
+def _lista_de_redes_tardia(bloco):
+    """O que `_painel_visto_tarde` não põe em PROBLEMAS (o atraso é da lista de redes do Android, ou está perto do limite): informação, nos avisos."""
+    return [f"projeção de {bloco[0].hora} ({bloco[0].arquivo}): {texto}" for texto, do_app in _painel_visto_tarde(bloco) if not do_app]
+
+
+def problemas(linhas, caminhos=()):
     saida = []
     for bloco in projecoes(linhas):
         inicio = f"{bloco[0].hora} ({bloco[0].arquivo})"
@@ -1622,12 +2026,15 @@ def problemas(linhas):
         saida += [f"{e[0].hora}: laço de espera pelo painel — {e[2]} pedidos de rede em {tempo.duracao_texto(e[1])}"
                   for e in _esperas(bloco) if e[1] >= ESPERA_PROBLEMA_S and _painel_apareceu(e)]
         saida += quedas.problemas_das_interrupcoes(quedas.interrupcoes(bloco, _grupos_de_queda(bloco)))
+        saida += [f"{p['inicio'].hora}: {proposito.SAIR_PRESO_NOME} — {tempo.duracao_texto(p['duracao'])} sem o piloto poder voltar ao mapa ({p['como']}); conta como sem imagem"
+                  for p in proposito.presos(bloco)]
         saida += _laco_de_reconexao(bloco)
         saida += _sem_imagem(bloco) + _buracos(bloco) + _quedas(bloco) + _temperatura(bloco) + _sem_resposta(bloco)
         saida += _painel_travado(bloco) + _eperm_repetido(bloco) + _eperm_espera(bloco)
-        saida += _envio_por_politica(bloco)
-        saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + _painel_visto_tarde(bloco) + _apps_recorte_errado_problemas(bloco)
+        saida += _envio_por_politica(bloco) + thread_principal.problemas(bloco)
+        saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + [t for t, do_app in _painel_visto_tarde(bloco) if do_app] + _apps_recorte_errado_problemas(bloco)
         saida += [f"projeção de {inicio}: servidor do AA — {causa}" for causa in _servidor_aa(bloco)[1]]
+    saida += _sistema_fechou(linhas, caminhos)
     # The test of item 1a (the Wi-Fi list with the app behind) fails here, with the reasons; its whole account is in `teste_1a`.
     return saida + varredura.problemas_do_teste(varredura.teste_1a(linhas)) + olhadas.problemas(projecoes(linhas))
 
@@ -1780,10 +2187,17 @@ def _apps_provisorio(bloco):
 def _painel_travado(bloco):
     """O painel que fica na varredura com sinal bom e recusa todos os pedidos de rede, depois de ter falado: o Wi-Fi dele travou
     (01/11/2026, 19:12 a 19:16; o resto do painel funcionava, só a imagem sumiu) e só desligar e ligar a ignição resolve.
-    Com a linha do app (`dash visible but refusing for N s (K tries…)`) é ela que vale; sem ela (registro de antes de 02/11/2026) a
+    Com a linha do app (`dash visible and refusing for N s since first seen (M s since the Wi-Fi was lost; K tries…)`, ou, até 29/11/2026,
+    `dash visible but refusing for M s (K tries…)`, que contava da queda) é ela que vale; sem ela (registro de antes de 02/11/2026) a
     conclusão sai das linhas `unavailable … (mid-session` com o painel na varredura a -75 dBm ou melhor, duas ou mais, passados 30 s da queda."""
     saida = []
     for x in bloco:
+        visto = PAINEL_TRAVADO_VISTO.search(x.texto)
+        if visto:
+            saida.append(f"{x.hora}: painel travado — visível na varredura mas recusando há {visto.group(1)} s desde o primeiro avistamento "
+                         f"({visto.group(2)} s desde a queda do Wi-Fi, {visto.group(3)} tentativas); "
+                         "o Wi-Fi do painel provavelmente travou, só desligar e ligar a ignição resolve")
+            continue
         m = PAINEL_TRAVADO.search(x.texto)
         if m:
             saida.append(f"{x.hora}: painel travado — visível na varredura mas recusando há {m.group(1)} s ({m.group(2)} tentativas); "
@@ -1859,12 +2273,17 @@ def _sem_imagem(bloco):
     if any(x.texto.startswith("resumo ") and DARK.search(x.texto) for x in bloco):
         return []
     saida, parou = [], None
+    de_proposito = proposito.periodos(bloco)
     for x in bloco:
         if "video loop stop" in x.texto:
             parou = x
         elif "→ STREAMING" in x.texto and parou is not None:
-            if x.segundos - parou.segundos > DARK_PROBLEMA_S:
-                saida.append(f"{x.hora}: painel sem imagem — {x.segundos - parou.segundos:.0f} s entre o vídeo parar ({parou.hora}) e voltar")
+            # The analog screen and the rider's exit stop the video on purpose (30/11/2026): that time is not «sem imagem».
+            fora = proposito.sobreposicao(de_proposito, parou.segundos, x.segundos)
+            liquido = tempo.dif(x.segundos, parou.segundos) - fora
+            if liquido > DARK_PROBLEMA_S:
+                de = f", sem contar {proposito.texto_dos_tipos(proposito.por_tipo(de_proposito, parou.segundos, x.segundos))} de propósito" if fora else ""
+                saida.append(f"{x.hora}: painel sem imagem — {liquido:.0f} s entre o vídeo parar ({parou.hora}) e voltar{de}")
             parou = None
     return saida
 
@@ -2012,11 +2431,77 @@ def _buracos(bloco):
     for x in bloco:
         m = re.search(r"gap max=([\d.]+)s", x.texto)
         if x.texto.startswith("resumo ") and m and float(m.group(1)) > 1.0:
-            saida.append(f"{x.hora}: buraco de {float(m.group(1)):.1f} s sem quadro (resumo)")
+            saida.append(f"{x.hora}: buraco de {float(m.group(1)):.1f} s sem quadro (resumo){_o_que_as_janelas_dizem_do_buraco(bloco, x, float(m.group(1)))}")
         escuro = DARK.search(x.texto) if x.texto.startswith("resumo ") else None
         if escuro:
             saida += _sem_imagem_do_resumo(escuro, x, bloco)
     return saida
+
+
+JANELA_DE_VIDEO = re.compile(r"^video fps target=\d+ sent=[\d.]+ \((\d+)frames/([\d.]+)s\).*? repeated=(\d+)")
+TIQUE_DO_VIDEO = re.compile(r"^pace: a tick every (\d+) ms")
+GAP_TOLERANCIA_S = 0.6  # a olhada do laço de vídeo é de 250 ms (`VideoLoop.POLL_MS`) e o quadro pode cair antes ou depois dela: uma janela dentro disto do buraco o confirma
+
+
+def _quadros_esperados(ritmos, inicio, fim):
+    """Os quadros que o ritmo dos `pace: a tick every N ms` dá entre `inicio` e `fim` (segundos do dia), ou None quando algum trecho não tem ritmo (antes da primeira linha da sessão).
+    `ritmos`: [(quando, fps)] em ordem, com `(quando, None)` na partida do laço. Devolve também o ritmo mais lento que valeu no trecho."""
+    total, lento, t = 0.0, None, inicio
+    ativo = None
+    for quando, fps in ritmos:
+        if tempo.assinado(quando, inicio) <= 0:
+            ativo = fps
+            continue
+        if tempo.assinado(quando, fim) >= 0:
+            break
+        if ativo is None:
+            return None
+        total += ativo * tempo.dif(quando, t)
+        lento = ativo if lento is None else min(lento, ativo)
+        t, ativo = quando, fps
+    if ativo is None:
+        return None
+    total += ativo * tempo.dif(fim, t)
+    return total, (ativo if lento is None else min(lento, ativo))
+
+
+def _o_que_as_janelas_dizem_do_buraco(bloco, resumo, gap_s):
+    """O `gap max` do resumo (`RideSummary`) é o maior intervalo entre duas olhadas do laço de vídeo (a cada 250 ms) que acharam quadros novos, em STREAMING; não é o intervalo entre dois
+    quadros, e uma olhada atrasada o levanta sem quadro nenhum faltar. As janelas `video fps … (Nframes/Ws) … repeated=R` dizem se faltou quadro de verdade, mas só as SEM repetição
+    provam: com `repeated=0` cada tique desenhou um quadro novo, então a janela tem tantos quadros quanto o ritmo (`pace: a tick every N ms`, que muda no meio da janela a cada troca de perfil e
+    que o `target=` da linha não acompanha) dá, e um buraco de G s tira G×ritmo deles; com repetição o laço pode dar menos (a repetição vai à metade do ritmo) e a janela não prova nada. Devolve o
+    complemento da linha: vazio sem janela alguma (registro antigo), a janela que o confirma, ou o que as janelas dizem quando nenhuma o confirma (04/12/2026: 1,7 s no resumo de 91 min,
+    nenhuma das janelas sem repetição tem mais de 0,3 s a menos)."""
+    ritmos, janelas = [], []
+    for x in bloco[:bloco.index(resumo)]:
+        if x.texto.startswith("video loop start"):
+            ritmos.append((x.segundos, None))
+            continue
+        tique = TIQUE_DO_VIDEO.match(x.texto)
+        if tique:
+            ritmos.append((x.segundos, 1000.0 / int(tique.group(1))))
+            continue
+        m = JANELA_DE_VIDEO.match(x.texto)
+        if not m or int(m.group(3)) != 0:
+            if m:
+                janelas.append(None)  # a window with repeated frames: counts as seen, proves nothing
+            continue
+        quadros, largura = int(m.group(1)), float(m.group(2))
+        esperado = _quadros_esperados(ritmos, x.segundos - largura, x.segundos)
+        if esperado is None:
+            continue
+        total, lento = esperado
+        janelas.append((x, quadros, round(total), max(0.0, (total - quadros) / lento) if lento else 0.0))
+    vistas = len(janelas)
+    provam = [j for j in janelas if j is not None]
+    if not vistas:
+        return ""
+    pior = max(provam, key=lambda j: j[3], default=None)
+    if pior is not None and pior[3] >= gap_s - GAP_TOLERANCIA_S:
+        return f"; a janela de 5 s das {pior[0].hora[:8]} (sem repetição de quadro) confirma: {pior[1]} quadros contra {pior[2]} do ritmo dela ({pior[3]:.1f} s a menos)"
+    quanto = f", a pior com {pior[1]} quadros contra {pior[2]} esperados ({pior[3]:.1f} s a menos, às {pior[0].hora[:8]})" if pior is not None else ""
+    return (f"; as janelas de 5 s não o confirmam: {len(provam)} das {vistas} provam (as sem repetição de quadro){quanto}. O resumo mede entre duas olhadas de 250 ms do laço de vídeo "
+            "que acharam quadros, então uma olhada atrasada (o laço preso um instante) também o levanta sem quadro nenhum faltar; o índice do vídeo (`video/*.csv`) tira a dúvida")
 
 
 def _interrupcoes_da_imagem(bloco):
@@ -2044,6 +2529,15 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)])
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao = 0.0
+    # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
+    # only if it is that longest one (to within 5 s). A few seconds of the rider's stop cannot be a count of minutes, as in the ride of 03/12/2026 (dark=1/19m20s, one that came back, and the 0,2 s stop of
+    # the Desligar) which the final one used to wipe out. The closed ones are not all the app's: a reconnection of Android Auto, a refit or a change of encoder also go from `video loop stop` to
+    # `→ STREAMING` without the dash going dark, so their number alone does not say that the final one is out of the count (two of those and a final dark of 7 min with dark=1/7m00s).
+    if final is not None:
+        fechadas_vistas = sum(1 for _, v in interrupcoes if v is not None)
+        duracao_final = tempo.dif(resumo.segundos, final[0].segundos)
+        if duracao_final > maior + 5 or (n <= fechadas_vistas and abs(maior - duracao_final) > 5):
+            final = None
     if final is not None:
         duracao = tempo.dif(resumo.segundos, final[0].segundos)
         n -= 1
@@ -2053,12 +2547,38 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
         if abs(maior - duracao) <= 5:
             fechadas = [tempo.dif(v.segundos, p.segundos) for p, v in interrupcoes if v is not None]
             maior = max(fechadas, default=0)
+    # The analog screen and the rider's exit (30/11/2026): the dash was without the picture because the rider asked, and the app's `dark=` of an older build counted it (the exit
+    # that outlived the link: 17 min on 29/11). The longest of the `dark=` that is one of these periods (to within 5 s) is taken out whole; what the log shows of the others is
+    # taken out of the interruptions it sees.
+    de_proposito = [p for p in proposito.periodos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
+    explicado = None
+    for p in sorted(de_proposito, key=lambda q: -q["duracao"]):
+        duracao_p = proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)
+        if duracao_p > DARK_PROBLEMA_S and abs(duracao_p - maior) <= 5:
+            explicado = (p, duracao_p)
+            break
+    if explicado is not None:
+        n -= 1
+        if n < 1:
+            return []
+        total = tempo.duracao_resumo(max(0.0, tempo.duracao_s(total) - explicado[1]))
+        fechadas = [tempo.dif(v.segundos, p.segundos) - proposito.sobreposicao(de_proposito, p.segundos, v.segundos) for p, v in interrupcoes if v is not None]
+        maior = max(fechadas, default=0)
     if maior <= DARK_PROBLEMA_S:
         return []
-    maior_texto = escuro.group(3) if final is None else tempo.duracao_resumo(maior)
+    maior_texto = escuro.group(3) if final is None and explicado is None else tempo.duracao_resumo(maior)
     plural = "interrupção" if n == 1 else "interrupções"
     # The last one (the bike switched off, the image never back) is not counted, and the line says so with its size (item 17a: it was left out without a word).
-    sem_contar = f"; sem contar a última, de {tempo.duracao_texto(duracao)}, com a moto desligada" if final is not None else ""
+    # The last one is "with the bike off" unless the dash was in the scan refusing every join (a dash hung, 04/12/2026 08:57): then it says so (`quedas.py`, `recusada`).
+    travado = final is not None and any(i["final"] and i["recusada"] for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)))
+    sem_contar = (f"; sem contar a última, de {tempo.duracao_texto(duracao)}, {'do painel travado (recusou as associações)' if travado else 'com a moto desligada'}"
+                  if final is not None else "")
+    # The old build's defect (the rider's exit stuck through the reconnections) stays in the figure, and the line says how much of it is that, up to the resumo.
+    presos = [(p, proposito.sobreposicao([p], p["inicio"].segundos, resumo.segundos)) for p in proposito.presos(bloco) if bloco.index(p["inicio"]) < bloco.index(resumo)]
+    if presos:
+        sem_contar += f"; {proposito.SAIR_PRESO_NOME} {tempo.duracao_texto(sum(d for _, d in presos))} (conta)"
+    if explicado is not None:
+        sem_contar += f"; sem contar {explicado[0]['tipo']} {tempo.duracao_texto(explicado[1])}, que o piloto quis (o resumo do app o somou)"
     # Every interruption that came back was an earlier switch-off of the bike (the dash vanished with a steady Wi-Fi and was back minutes later): said so, not a defect.
     moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"]]) else ""
     return [f"{resumo.hora}: painel sem imagem{moto} — {n} {plural}, {total} no total, a maior de {maior_texto} (resumo{sem_contar})"]
@@ -2072,8 +2592,23 @@ def _todas_da_moto(bloco, interrupcoes_):
     return all(id(i["queda"]) in da_moto for i in interrupcoes_)
 
 
+def _wifi_caiu_por_causa_do_vigia(a, b):
+    """O grupo `b` é a perda do Wi-Fi que o vigia do grupo `a` anunciou: `a` abre com o `RX watchdog`, `b` abre com a perda do Wi-Fi e o último pacote do painel que ela diz
+    (`last dash packet N s before`) é de antes do vigia, ou seja, o painel não falou entre o vigia e a perda (o painel derruba o próprio Wi-Fi 10 s depois de calar: 04/12/2026, o
+    vigia às 16:22:15 e a perda às 16:22:30, 15 s depois, com o último pacote às 16:22:04). Uma perda com o painel falando depois do vigia é outra queda."""
+    if "RX watchdog" not in a[0].texto or any("link lost — reconnecting" in x.texto for x in a):
+        return False
+    ultimo = quedas.ULTIMO_PACOTE.search(b[0].texto)
+    return ultimo is not None and b[0].segundos - float(ultimo.group(1)) <= a[0].segundos
+
+
 def _quedas(bloco):
-    grupos = _grupos_de_queda(bloco)
+    grupos = []
+    for g in _grupos_de_queda(bloco):
+        if grupos and _wifi_caiu_por_causa_do_vigia(grupos[-1], g):
+            grupos[-1] = grupos[-1] + g  # o vigia e a perda do Wi-Fi que vem dele são uma queda só
+        else:
+            grupos.append(g)
     return [f"{b[0].hora}: quedas seguidas — {b[0].segundos - a[-1].segundos:.0f} s depois da anterior"
             for a, b in zip(grupos, grupos[1:]) if b[0].segundos - a[-1].segundos < QUEDAS_SEGUIDAS_S]
 
@@ -2113,25 +2648,52 @@ def _em_uso(texto):
 
 
 def _trechos_de_uso(bloco):
-    """As temperaturas da bateria nas olhadas em uso (sem carregador, tela ligada), em trechos: o carregador (uma olhada com `charging=yes`,
-    `charger in` ou `charger out`) fecha o trecho, e as olhadas até 10 min depois do último sinal dele são o calor da carga, não do uso."""
-    trechos, atual, carga_em = [], [], None
+    """As temperaturas da bateria nas olhadas em uso (sem carregador, tela ligada), em trechos de (graus, sem painel): o carregador (uma olhada com `charging=yes`,
+    `charger in` ou `charger out`) fecha o trecho, e as olhadas até 10 min depois do último sinal dele são o calor da carga, não do uso. Sem painel é a olhada com `bike=none`
+    (o Wi-Fi do painel não está unido); uma olhada sem o campo (registro de antes dele) conta como com painel. Um processo novo (`process start`) e um buraco
+    de `USO_BURACO_S` ou mais entre duas olhadas em uso também fecham o trecho: a menor temperatura de antes deles não é o começo do calor que se mede."""
+    trechos, atual, carga_em, ultima = [], [], None, None
     for x in bloco:
+        if x.texto.startswith(tempo.PROCESSO_COMECOU):
+            if atual:
+                trechos.append(atual)
+            atual, ultima = [], None  # o calor da carga (`carga_em`) não esfria só porque o processo mudou
+            continue
         carregador = (x.etiqueta == "system" and x.texto.startswith(("charger in", "charger out"))) or (
             x.texto.startswith("device ") and _device(x.texto, "charging") == "yes")
         if carregador:
             if atual:
                 trechos.append(atual)
-            atual, carga_em = [], x.segundos
+            atual, carga_em, ultima = [], x.segundos, None
         elif x.texto.startswith("device "):
             if carga_em is not None and 0 <= x.segundos - carga_em < CARGA_ESFRIA_S:
                 continue
             g = _device(x.texto, "temp")
             if g and g != "?" and _em_uso(x.texto):
-                atual.append(float(g))
+                if ultima is not None and tempo.dif(x.segundos, ultima) >= USO_BURACO_S and atual:
+                    trechos.append(atual)
+                    atual = []
+                atual.append((float(g), _device(x.texto, "bike") == "none"))
+                ultima = x.segundos
     if atual:
         trechos.append(atual)
     return trechos
+
+
+def _subidas_de_uso(bloco):
+    """As subidas de `SOBE_GRAUS` ou mais dentro de um trecho de uso, de duas qualidades: (com painel, sem painel), cada uma a lista de (menor, maior) dos trechos. A subida
+    é medida em cada olhada contra a menor de antes dela no trecho, e é de quem está na olhada em que ela se vê: a que se vê com o painel unido (ou sem o campo `bike=`) é a do
+    uso com o painel; a que só se vê com `bike=none` é a da tela acesa e do Android Auto decodificando sem painel (25/11/2026, 30 → 38 °C numa parada de 14 min)."""
+    com, sem = [], []
+    for trecho in _trechos_de_uso(bloco):
+        graus = [g for g, _ in trecho]
+        sobe = [g - min(graus[:i + 1]) >= SOBE_GRAUS for i, g in enumerate(graus)]
+        if any(s and not sem_painel for s, (_, sem_painel) in zip(sobe, trecho)):
+            com.append((min(graus), max(graus)))
+        elif any(sobe):
+            ultima = max(i for i, s in enumerate(sobe) if s)
+            sem.append((min(graus[:ultima + 1]), max(g for g, s in zip(graus, sobe) if s)))
+    return com, sem
 
 
 def _temperatura(bloco):
@@ -2141,12 +2703,12 @@ def _temperatura(bloco):
     niveis = [TERMICO.index(t) for t in termicos if t in TERMICO]
     if niveis and max(niveis) >= TERMICO.index("moderate") and max(niveis) > niveis[0]:
         saida.append(f"temperatura subindo: estado térmico {TERMICO[niveis[0]]} → {TERMICO[max(niveis)]}")
-    # Sem o carregador e com a tela ligada, e dentro de um trecho só (o carregador entrando, ou saindo, reinicia a conta): subida de 8 °C ou mais.
-    for graus in _trechos_de_uso(bloco):
-        sobe = max(g - min(graus[:i + 1]) for i, g in enumerate(graus))
-        if sobe >= SOBE_GRAUS:
-            saida.append(f"temperatura subindo: bateria de {min(graus):.1f} °C a {max(graus):.1f} °C (sem carregador, tela ligada)")
-            break
+    # Sem o carregador e com a tela ligada, e dentro de um trecho só (o carregador entrando, ou saindo, reinicia a conta): subida de 8 °C ou mais com o painel unido. A que só
+    # se vê sem painel não é problema: `_temperatura_sem_painel` a conta como informação.
+    com_painel, _ = _subidas_de_uso(bloco)
+    if com_painel:
+        menor, maior = com_painel[0]
+        saida.append(f"temperatura subindo: bateria de {menor:.1f} °C a {maior:.1f} °C (sem carregador, tela ligada)")
     # Acima de 44 °C em qualquer olhada, com ou sem carregador: perto de onde o Android reduz a carga.
     quentes = [(x, float(g)) for x in olhadas for g in [_device(x.texto, "temp")] if g and g != "?" and float(g) > QUENTE_GRAUS]
     if quentes:
@@ -2268,7 +2830,7 @@ def _cartoes_de_chamada(bloco):
         fim_joystick = next((y for y in meio if y.etiqueta == "call" and y.texto.startswith("end: ")), None)
         if fim_joystick is not None:
             partes.append(f"encerrada pelo joystick {tempo.dec(tempo.dif(fim_joystick.segundos, x.segundos))} s depois")
-        fora = next((i for i in interrupcoes if tempo.dif(x.segundos, i["perda"]) <= i["total"]), None)
+        fora = next((i for i in interrupcoes if tempo.dif(x.segundos, i["perda"]) <= i["bruto"]), None)
         if fora is not None:
             partes.append("com o painel fora (sem imagem)")
         saida.append(f"{x.hora[:8]}: cartão de chamada do Android Auto {'; '.join(partes)}"
@@ -2310,9 +2872,20 @@ def _economia(bloco):
     return saida
 
 
+def _temperatura_sem_painel(bloco):
+    """A bateria que subiu 8 °C ou mais com a tela acesa e sem painel (`bike=none`) e sem carregador: é o esperado (o Android Auto segue decodificando o vídeo e a tela está
+    acesa), não defeito. Uma linha por projeção; o alarme é só a subida vista com o painel unido ou a bateria acima de 44 °C (`_temperatura`)."""
+    _, sem_painel = _subidas_de_uso(bloco)
+    if not sem_painel:
+        return []
+    menor, maior = sem_painel[0]
+    return [f"temperatura subiu de {menor:.1f} °C a {maior:.1f} °C sem carregador, com a tela acesa e sem painel: o Android Auto segue decodificando o vídeo e a tela está acesa "
+            f"(causa provável; não alarma, só a subida com o painel unido ou acima de {QUENTE_GRAUS:g} °C)"]
+
+
 def _informes(bloco):
-    """Tudo o que o registro de uma projeção conta e não é defeito: o painel que calou primeiro, o menu sem tecla, os cartões de chamada, o doze e a economia de bateria."""
-    return _painel_calou_primeiro(bloco) + _menu_sem_tecla(bloco) + _cartoes_de_chamada(bloco) + _doze(bloco) + _economia(bloco)
+    """Tudo o que o registro de uma projeção conta e não é defeito: o painel que calou primeiro, o menu sem tecla, os cartões de chamada, o doze, a economia de bateria e a temperatura que sobe sem painel."""
+    return _painel_calou_primeiro(bloco) + _menu_sem_tecla(bloco) + _cartoes_de_chamada(bloco) + _doze(bloco) + _economia(bloco) + _temperatura_sem_painel(bloco) + _lista_de_redes_tardia(bloco)
 
 
 def _eventos_do_painel(t):
@@ -2487,6 +3060,71 @@ def _eventos_da_leva5(etiqueta, t):
     return []
 
 
+# As linhas `[audio]` do som do Bluetooth (0.4.0): `bluetooth device added: A2DP out (rates 44100/48000, channels 2) - now 1 bluetooth output(s), 0 input(s)`.
+BT_APARELHO = re.compile(r"^bluetooth devices? (added|removed): (.*) - now (\d+) bluetooth output\(s\), (\d+) input\(s\)$")
+BT_NO_INICIO = re.compile(r"^bluetooth audio at start: (?!no device)(.*) - (\d+) bluetooth output\(s\), (\d+) input\(s\)$")
+
+
+def _eventos_do_bluetooth(t):
+    """A linha do tempo para o aparelho de áudio Bluetooth que entra ou sai (`[audio] bluetooth device added/removed`) e os que já estavam na partida; só o tipo e a direção (o app nunca diz nome nem endereço)."""
+    m = BT_APARELHO.match(t)
+    if m:
+        tipos = "; ".join(x.split(" (")[0] for x in m.group(2).split("; "))
+        diz = "conectado" if m.group(1) == "added" else "desconectado"
+        return [f"Bluetooth: aparelho de áudio {diz} ({tipos}); agora {m.group(3)} saída(s) e {m.group(4)} entrada(s)"]
+    m = BT_NO_INICIO.match(t)
+    if m:
+        tipos = "; ".join(x.split(" (")[0] for x in m.group(1).split("; "))
+        return [f"Bluetooth: aparelho de áudio já conectado na partida ({tipos}); {m.group(2)} saída(s) e {m.group(3)} entrada(s)"]
+    if t.startswith("audio becoming noisy"):
+        return ["Bluetooth: o Android avisou que o som vai mudar de saída (um fone ou um enlace Bluetooth saiu)"]
+    return []
+
+
+KEEPALIVE_DIZ = re.compile(r"^keepalive: rider says autostart=(\S+) background=(\S+) lock=(\S+) battery=(\S+)$")
+KEEPALIVE_PALAVRAS = {"yes": "sim", "no": "não", "?": "?"}
+FALA_NO_FONE = re.compile(r"^voice: (\w+) said$")
+
+
+def _keepalive(t):
+    """As linhas `keepalive:` do app (26/11/2026, A3): o que o piloto diz ter feito no celular (sem conferência: é a palavra dele) e o que o botão do ajuste do fabricante abriu."""
+    m = KEEPALIVE_DIZ.match(t)
+    if m:
+        nomes = ("inicialização automática", "atividade em segundo plano", "cadeado nos recentes", "bateria sem restrições")
+        itens = ", ".join(f"{n}={KEEPALIVE_PALAVRAS.get(v, v)}" for n, v in zip(nomes, m.groups()))
+        return [f"o piloto diz ter feito (sem conferência): {itens}"]
+    return ["ajuste do fabricante: " + t[len("keepalive: "):]]
+
+
+# `[device] app standby: bucket=working_set background-restricted=no adb=on devopts=off`: written at the first look of a projection and when one of them changes; the last two
+# fields (USB debugging and developer options, 26/11/2026) are not in the lines of a build before them.
+STANDBY_DIZ = re.compile(r"^app standby: bucket=(\S+) background-restricted=(\S+)(?: adb=(\S+) devopts=(\S+))?$")
+STANDBY_BALDE = {"unknown": "sem leitura"}
+STANDBY_SIM_NAO = {"yes": "sim", "no": "não", "?": "sem leitura"}
+STANDBY_LIGADO = {"on": "ligada", "off": "desligada", "?": "sem leitura"}
+STANDBY_LIGADAS = {"on": "ligadas", "off": "desligadas", "?": "sem leitura"}
+
+
+def _balde_do_app(t):
+    """A linha `app standby:` (A4 de 26/11/2026) na linha do tempo: o balde de uso e a restrição de segundo plano que o Android deu ao app e, desde a mesma noite, a depuração USB e as opções
+    de desenvolvedor (S1: a depuração USB pode mudar o trato do sistema do fabricante com o app ao bloquear a tela; o celular do dono a tem ligada e o dos pilotos talvez não, e o registro nunca dizia)."""
+    m = STANDBY_DIZ.match(t)
+    if not m:
+        return []
+    frase = f"o Android pôs o app no balde de uso {STANDBY_BALDE.get(m.group(1), m.group(1))}, restrição de segundo plano: {STANDBY_SIM_NAO.get(m.group(2), m.group(2))}"
+    if m.group(3):
+        frase += f"; depuração USB {STANDBY_LIGADO.get(m.group(3), m.group(3))}, opções de desenvolvedor {STANDBY_LIGADAS.get(m.group(4), m.group(4))}"
+    return [frase]
+
+
+def _fala_no_fone(t):
+    """A linha que o app escreve quando uma frase foi mesmo dita no fone (`voice: APP_BACK said`; A8, 26/11/2026)."""
+    m = FALA_NO_FONE.match(t)
+    if not m:
+        return []
+    return ["fala no fone: o app voltou sozinho, «O REau voltou» (APP_BACK)" if m.group(1) == "APP_BACK" else f"fala no fone: {m.group(1)}"]
+
+
 def _eventos_novos(x, bloco):
     """As linhas de linha do tempo para o que o leitor não contava antes: `has not joined`, as chamadas (`[call]`), o doze e a economia de bateria."""
     t = x.texto
@@ -2500,8 +3138,27 @@ def _eventos_novos(x, bloco):
         if t.startswith("end: "):
             return [f"chamada encerrada pelo joystick ({t[5:60]})"]
         return []
+    if x.etiqueta == "device" and t.startswith("app standby: "):
+        return _balde_do_app(t)
+    if x.etiqueta == "audio":
+        return _fala_no_fone(t) or _eventos_do_bluetooth(t)
+    if x.etiqueta in ("ui", "settings") and t.startswith("keepalive: "):
+        return _keepalive(t)
+    retomada = RETOMADA.match(t) if x.etiqueta == "projection" else None
+    if retomada:
+        return [f"projeção retomada depois de o sistema fechar o REau, tentativa {retomada.group(1)} de {retomada.group(2)}"]
+    # O tempo da morte à imagem: a linha que o app escreve quando o painel confirma o primeiro quadro de uma projeção retomada (plano 35, 25/11/2026).
+    if x.etiqueta == "projection" and t.startswith("resumed projection: the dash confirmed the first frame"):
+        return ["retomada: " + t[len("resumed projection: "):]]
+    # Os avisos de pouca memória do Android (`onTrimMemory(RUNNING_LOW, 10): …`, `onLowMemory(): …`; plano 35): só os de pressão, que são os que apertam as linhas [device].
+    if x.etiqueta == "memory" and ": memory is short" in t:
+        return ["o Android avisou de pouca memória: " + t.split(":", 1)[0]]
+    if x.etiqueta == thread_principal.ETIQUETA:
+        return thread_principal.eventos(t)
     if x.etiqueta == "dash":
         return _eventos_do_painel(t) or _eventos_da_leva5(x.etiqueta, t)
+    if x.etiqueta == codificador.ETIQUETA and codificador.eventos(t):
+        return codificador.eventos(t)
     if x.etiqueta in ("stream", "aa"):
         return _eventos_da_leva5(x.etiqueta, t)
     if x.etiqueta == "system" and t in ("doze on", "doze off"):
@@ -2577,11 +3234,73 @@ def corridas(linhas):
     com a moto), as com Wi-Fi firme (sinal de `chaves.FIRME_DBM` ou melhor antes da queda; sem sinal no registro não é firme), `late`, kbps e o tempo sem imagem."""
     blocos = projecoes(linhas)
     saida = []
-    for bloco, (ligadas, conhecido) in zip(blocos, chaves.por_projecao(linhas, blocos)):
+    for bloco, (ligadas, conhecido), configuracao in zip(blocos, chaves.por_projecao(linhas, blocos), ab.configuracao_por_projecao(linhas, blocos)):
         grupos = [g for g in _grupos_de_queda(bloco) if not _painel_desligou(g, bloco)]
         firmes = sum(1 for g in grupos if (_sinal_antes_dbm(g, bloco) or -999) >= chaves.FIRME_DBM)
-        saida.append(chaves.fatos(bloco, ligadas, conhecido, len(grupos), firmes))
+        fatos = chaves.fatos(bloco, ligadas, conhecido, len(grupos), firmes)
+        fatos["envio_fixo"] = configuracao["envio_fixo"]  # «Só o que mudou» e «Espaçar os pacotes» fixas (0.4.1): a build não tem as chaves, não é «anterior» a elas
+        saida.append(fatos)
     return saida
+
+
+def sessoes_ab(linhas):
+    """Uma entrada por projeção para o teste A/B (`ab.py`): o braço (espaçamento do envio × codificador do vídeo) e os números da sessão. As quedas são as de `corridas` (sem o painel que
+    desligou com a moto); o painel reiniciou é o que a linha do tempo diz dela («Wi-Fi do painel reiniciou») ou «painel desligou e religou»; a idade do painel é a do primeiro pacote
+    depois de cada interrupção que voltou (`quedas.interrupcoes`)."""
+    blocos = projecoes(linhas)
+    saida = []
+    for bloco, configuracao in zip(blocos, ab.configuracao_por_projecao(linhas, blocos)):
+        grupos = _grupos_de_queda(bloco)
+        sem_moto = [g for g in grupos if not _painel_desligou(g, bloco)]
+        reiniciou = sum(1 for g in sem_moto if "Wi-Fi do painel reiniciou" in _resumo_da_queda(g, bloco)[0])
+        religou = sum(1 for g in grupos if _painel_religou(g, bloco) is not None)
+        idades = [i["idade"] for i in quedas.interrupcoes(bloco, grupos) if not i["final"] and i["idade"] is not None]
+        saida.append(ab.fatos(bloco, configuracao, len(sem_moto), reiniciou, religou, idades))
+    return saida
+
+
+ARQUIVOS_DO_ZIP = ("ride-*.log", "logcat-sistema*.txt", "dumpsys-wifi*.txt")
+
+
+def _abre_zips(caminhos, destino):
+    """Os caminhos com cada `.zip` trocado por uma pasta nova dentro de `destino` com o que o leitor lê dele (`ARQUIVOS_DO_ZIP`, pelo nome do arquivo, de qualquer pasta do zip). Só o nome do
+    arquivo é usado: um nome com caminho dentro do zip não escreve fora da pasta."""
+    saida = []
+    for k, c in enumerate(caminhos):
+        if not str(c).lower().endswith(".zip"):
+            saida.append(c)
+            continue
+        pasta = Path(destino) / f"zip{k}"
+        pasta.mkdir()
+        with zipfile.ZipFile(c) as z:
+            for item in z.infolist():
+                nome = Path(item.filename.replace("\\", "/")).name
+                if not item.is_dir() and any(Path(nome).match(padrao) for padrao in ARQUIVOS_DO_ZIP) and not (pasta / nome).exists():
+                    (pasta / nome).write_bytes(z.read(item))
+        saida.append(str(pasta))
+    return saida
+
+
+def main_ab(argv):
+    """O `--ab`: o relatório do teste A/B (`ab.py`) em vez da leitura normal. Devolve o código de saída."""
+    caminhos, desde, ate, _ = _opcoes(argv)
+    if isinstance(caminhos, str):
+        print(caminhos, file=sys.stderr)
+        return 2
+    if not caminhos:
+        print(__doc__)
+        return 2
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            lidos = _abre_zips(caminhos, tmp)
+        except (zipfile.BadZipFile, OSError) as e:
+            print(f"ler_registro.py: não consegui abrir o zip: {e}", file=sys.stderr)
+            return 2
+        linhas = ler(lidos, desde, ate, corte_padrao=False)
+        marcar_fim_de_viagem(lidos, linhas)
+        saida = ab.texto(sessoes_ab(linhas))
+    print("\n".join(saida) or "nenhuma projeção nos arquivos")
+    return 0
 
 
 def _instante_da_opcao(texto, fim_do_dia=False):
@@ -2622,6 +3341,8 @@ def main(argv):
     if any(a in ("-h", "--help") for a in argv):
         print(__doc__)
         return 0
+    if "--ab" in argv:
+        return main_ab([a for a in argv if a != "--ab"])
     if not argv:
         print(__doc__)
         return 2
@@ -2649,11 +3370,14 @@ def main(argv):
         print(f"por data e build — {g}")
     print("\n".join(linha_do_tempo(linhas)) or "nenhuma projeção nos arquivos")
     janela = (desde, ate) if desde is not None or ate is not None else None
-    achados = problemas(linhas) + do_sistema(caminhos, linhas, janela) + do_dumpsys_wifi(caminhos, linhas, janela) + da_escrita_no_painel(caminhos, linhas)
+    achados = problemas(linhas, caminhos) + do_sistema(caminhos, linhas, janela) + do_dumpsys_wifi(caminhos, linhas, janela) + da_escrita_no_painel(caminhos, linhas)
     achados += [a for a, do_app in _crash_da_coleta(caminhos, linhas) if do_app]
     achados = explicar_pedidos_expirados(achados, caminhos, linhas, janela)
     moto = [a for a in achados if MOTO_DESLIGADA in a]
     achados = [a for a in achados if MOTO_DESLIGADA not in a]
+    # As paradas que o `am instrument` faz (rodada de testes de aparelho) não são problema: uma seção só, resumida.
+    testes = [a for a in achados if PARADA_DE_TESTE in a]
+    achados = [a for a in achados if PARADA_DE_TESTE not in a]
     # A queda do Android Auto que o REau não causou (nenhum discar nem byebye dele nos 60 s antes) é informação, não defeito: vai para os avisos.
     do_android_auto = [a for a in achados if logcat_sistema.NAO_E_DO_REAU in a]
     achados = [a for a in achados if logcat_sistema.NAO_E_DO_REAU not in a]
@@ -2664,6 +3388,10 @@ def main(argv):
         print("\nMOTO DESLIGADA (o painel sumiu junto com a moto: não é defeito do app, não conta no código de saída):")
         for m in moto:
             print(f"  - {m}")
+    if testes:
+        print("\nPARADAS DE TESTE (o `am instrument` forçou a parada do app ao terminar ou ao começar uma rodada de testes: não é defeito, não conta no código de saída):")
+        for t in _resumo_das_paradas_de_teste(testes):
+            print(f"  - {t}")
     teste = varredura.texto_do_teste(varredura.teste_1a(linhas))
     if teste:
         print("\nTESTE DO ITEM 1a (busca de redes com o app atrás):")
@@ -2675,7 +3403,14 @@ def main(argv):
         for t in chaves.texto(todas):
             print(f"  {t}")
     elif todas:
-        print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
+        fixas = sum(1 for c in todas if c["envio_fixo"])
+        if fixas == len(todas):
+            print("\nCORRIDAS POR CHAVES EXPERIMENTAIS: as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas nesta build (sempre ligadas): nada a comparar")
+        elif fixas:
+            print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: em {fixas} das {len(todas)} projeções as chaves 'Só o que mudou' e 'Espaçar os pacotes' são fixas (build nova, sempre ligadas); "
+                  f"as outras {len(todas) - fixas} não trazem o estado das chaves (build anterior às chaves experimentais): nada a comparar")
+        else:
+            print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
     pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], projecoes(linhas))
     if pacotes:
         print("\nPACOTES DO PAINEL (registro `[detail]`: o batimento e o grupo 03 de cada conexão):")
@@ -2693,6 +3428,12 @@ def main(argv):
     if leituras:
         print("\nLEITURAS DO CLASSIFICADOR DE IMAGEM (picture look com p < 0,98; só as de p < 0,90, a classe UNSURE, entram no alarme, que está em PROBLEMAS; a faixa de 0,90 a 0,98 é informação):")
         for t in leituras:
+            print(f"  {t}")
+    blocos_do_video = projecoes(linhas)
+    video = numeracao.secao(blocos_do_video, ab.configuracao_por_projecao(linhas, blocos_do_video)) if blocos_do_video else []
+    if video:
+        print("\nVÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO (frame_num dos quadros, chaves do codificador, Recuperar imagem do painel e a chave do vídeo leve; o leitor não sabe quando a imagem congelou, só mostra a vizinhança dos buracos):")
+        for t in video:
             print(f"  {t}")
     avisos = avisos_da_leitura(caminhos, linhas, janela) + do_android_auto + avisos_do_painel + avisos_das_gravacoes
     if avisos:

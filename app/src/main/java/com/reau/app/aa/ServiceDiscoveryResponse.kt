@@ -33,6 +33,12 @@ class ServiceDiscoveryResponse(config: AaConfig) :
     AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_SERVICE_DISCOVERY_RESPONSE_VALUE, makeProto(config)) {
 
     companion object {
+        /**
+         * The channels that the response for [config] announces: the control channel (always open) and the id of each service in it, read from the same message
+         * that [makeProto] builds, so what is announced and what a request to open a channel accepts ([ChannelOpen]) never differ.
+         */
+        fun announcedChannels(config: AaConfig): Set<Int> = setOf(Channel.ID_CTR) + makeProto(config).servicesList.map { it.id }
+
         /** KEYCODE values of android.view.KeyEvent, and the rotary wheel's own code. */
         const val KEY_SCROLL_WHEEL = 65536
         const val KEY_UP = 19
@@ -87,7 +93,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         /** The app's own version (28/10/2026: it was a fixed "0.1.0"), so what Android Auto logs about this head unit says which REau it was. */
         private val SOFTWARE_VERSION = com.reau.app.BuildConfig.VERSION_NAME
 
-        private fun makeProto(config: AaConfig): Message = Control.ServiceDiscoveryResponse.newBuilder().apply {
+        private fun makeProto(config: AaConfig): Control.ServiceDiscoveryResponse = Control.ServiceDiscoveryResponse.newBuilder().apply {
             make = MAKE
             model = MODEL
             year = YEAR

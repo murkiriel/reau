@@ -22,4 +22,14 @@
     <string name="debug_arrow_stop">Stop</string>
     <string name="debug_arrow_unnamed">no name yet: write down what the dash draws</string>
     <string name="debug_arrow_hidden">hides the bubble</string>
+    <string name="debug_brand_title">Fake the phone\'s brand</string>
+    <string name="debug_brand_sub">Makes the app read another brand, to see the lock mode\'s default and notice and the \"Keep REau running\" card and page as a rider of that brand would (one per family: Xiaomi for Redmi and POCO, realme for OPPO and OnePlus, vivo for iQOO, Huawei for Honor). The phone must have joined the dash once for the card. The log says, in each session, when a brand is faked. The choice is kept across restarts of the app and of the phone, until you pick the real one again.</string>
+    <string name="debug_brand_real">The real one</string>
+    <string name="debug_brand_xiaomi">As Xiaomi</string>
+    <string name="debug_brand_realme">As realme</string>
+    <string name="debug_brand_vivo">As vivo</string>
+    <string name="debug_brand_huawei">As Huawei</string>
+    <string name="debug_brand_again_title">Keep-alive card</string>
+    <string name="debug_brand_again_sub">Forgets the answer to the notice, so the card comes back on the main screen (it needs a Xiaomi or realme brand, faked or real). On a Motorola faked as Xiaomi, the Autostart button fails on the maker\'s two screens and falls to the app\'s details: that is the chain working, and the log says so.</string>
+    <string name="debug_brand_again">Show the card again</string>
 </resources>

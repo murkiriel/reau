@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -24,8 +25,11 @@ import com.reau.app.video.PhonePreview
 import com.reau.app.weather.WeatherKeeper
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 
 /**
@@ -35,7 +39,14 @@ import org.junit.runner.RunWith
  */
 @RunWith(AndroidJUnit4::class)
 class InfoButtonsTest {
-    @get:Rule val compose = createComposeRule()
+    /**
+     * No test of this class may hold a run (28/11/2026: everyInfoOfTheSettingsOpens went on for more than 8 minutes in the emulator's run of 0.4.0, and the run of
+     * that morning stopped near the same test): a test that goes past [TEST_LIMIT_S] fails, with the stack of where it waited, and the run goes on. Outside the compose
+     * rule (order 0), so the limit counts the screen's setup too.
+     */
+    @get:Rule(order = 0) val limit: Timeout = Timeout.builder().withTimeout(TEST_LIMIT_S, java.util.concurrent.TimeUnit.SECONDS).withLookingForStuckThread(true).build()
+
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     /** An option and the tag of the node that shows it is there (the row's own tag, unless said). */
     private data class Option(val tag: String, val node: String = tag)
@@ -65,17 +76,22 @@ class InfoButtonsTest {
         assertEquals("the (i) of the screen", with.map { it.tag }.sorted(), infoTags().sorted())
     }
 
-    /** Every (i) of [tags] opens its sheet with a text, and "Entendi" closes it. */
+    private fun sheetShown() = compose.onAllNodes(hasTestTag("info_sheet")).fetchSemanticsNodes().isNotEmpty()
+
+    /**
+     * Every (i) of [tags] opens its sheet with a text, and "Entendi" closes it. Each wait has its own limit ([SHEET_WAIT_MS]: the sheet comes and goes with an
+     * animation), where an open-ended `waitForIdle` waited as long as the screen was not idle; a sheet that never comes or never goes fails here with its tag.
+     */
     private fun everyInfoOpens(tags: List<String>) {
         for (tag in tags) {
             val info = compose.onNodeWithTag(tag + SUFFIX, useUnmergedTree = true)
             runCatching { info.performScrollTo() } // the ones in a top bar are not in anything that scrolls
             info.performClick()
-            compose.waitForIdle()
-            compose.onNodeWithTag("info_sheet").assertExists()
+            runCatching { compose.waitUntil(SHEET_WAIT_MS) { sheetShown() } }
+            assertTrue("the (i) of $tag opened no sheet in $SHEET_WAIT_MS ms", sheetShown())
             compose.onNodeWithTag("info_sheet_ok").performScrollTo().performClick()
-            compose.waitForIdle()
-            compose.onNodeWithTag("info_sheet").assertDoesNotExist()
+            runCatching { compose.waitUntil(SHEET_WAIT_MS) { !sheetShown() } }
+            assertFalse("the sheet of $tag did not close in $SHEET_WAIT_MS ms", sheetShown())
         }
     }
 
@@ -86,7 +102,9 @@ class InfoButtonsTest {
         o("answer_calls"), o("gemini"), o("actionEcho"), o("joystickLegend"),
         o("maneuver_fps_profile", "maneuver_fps_profile_locked"), o("speed_fps_profile", "speed_fps_profile_locked"),
         o("card_now"),
-        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("video_pace"), o("driving_side"),
+        o("ride_log"), o("record_video"), o("record_sessions"), o("detailed_log"), o("log_keep"), o("no_dash_stop"), o("resume_after_kill"), o("quiet_reaction"), o("video_encoder"),
+        o("video_pace"), o("driving_side"),
+        o("lock_mode"),
     )
 
     private val settingsWithout = listOf(
@@ -98,8 +116,8 @@ class InfoButtonsTest {
     private fun showSettings() {
         compose.setContent { SettingsScreen(REauSettings(), SettingsActions({}, {}, {}, {})) }
         compose.openDebug()
-        // The stream's numbers (and the (i) of the frame ceiling) are behind "Detalhes" (12/11/2026): opened here, as the rider opens it.
-        compose.onNodeWithTag("profile_details").performScrollTo().performClick()
+        // The stream's mode and keyframe are in sight, with no "Detalhes" row to open (02/12/2026).
+        compose.onNodeWithTag("profile_details").assertDoesNotExist()
     }
 
     @Test
@@ -272,5 +290,11 @@ class InfoButtonsTest {
 
     private companion object {
         const val SUFFIX = "_info"
+
+        /** The most one test of this class may take: the longest, every (i) of the Ajustes opened and closed, takes well under a minute. */
+        const val TEST_LIMIT_S = 180L
+
+        /** The most a sheet may take to come or to go. */
+        const val SHEET_WAIT_MS = 5_000L
     }
 }

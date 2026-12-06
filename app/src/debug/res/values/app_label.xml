@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the Dev build is another app beside the published one (com.reau.app.dev), and the phone's name for it says so. It is the brand, so it is not
+     translated: the one text serves the four languages (the published app's app_label is app_name, "REau", in the same way). -->
+<resources>
+    <string name="app_label" translatable="false">REau Dev</string>
+</resources>

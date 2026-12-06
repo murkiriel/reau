@@ -9,9 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -21,15 +23,16 @@ import androidx.compose.ui.unit.Dp
 import com.reau.app.weather.WeatherCondition
 
 /** The drawable pieces a weather icon is composed from, back to front. */
-internal enum class WeatherGlyphLayer { SUN, SUN_BEHIND, CLOUD, DARK_CLOUD, FOG, DRIZZLE, RAIN, SNOW, BOLT, UNKNOWN }
+internal enum class WeatherGlyphLayer { SUN, SUN_BEHIND, MOON, MOON_BEHIND, CLOUD, DARK_CLOUD, FOG, DRIZZLE, RAIN, SNOW, BOLT, UNKNOWN }
 
 /**
  * Icons that describe the weather at a glance instead of one tint (a single yellow tint read badly): each condition
- * is a stack of coloured layers (sun, clouds, drops, flakes, bolt, fog).
+ * is a stack of coloured layers (sun, clouds, drops, flakes, bolt, fog). At [night] the clear sky is the moon and the partly cloudy one a cloud
+ * over the moon; every other condition is the same by night. (The dash has no moon: this is the app's screen only.)
  */
-internal fun weatherGlyphLayers(condition: WeatherCondition): List<WeatherGlyphLayer> = when (condition) {
-    WeatherCondition.CLEAR -> listOf(WeatherGlyphLayer.SUN)
-    WeatherCondition.PARTLY_CLOUDY -> listOf(WeatherGlyphLayer.SUN_BEHIND, WeatherGlyphLayer.CLOUD)
+internal fun weatherGlyphLayers(condition: WeatherCondition, night: Boolean = false): List<WeatherGlyphLayer> = when (condition) {
+    WeatherCondition.CLEAR -> listOf(if (night) WeatherGlyphLayer.MOON else WeatherGlyphLayer.SUN)
+    WeatherCondition.PARTLY_CLOUDY -> listOf(if (night) WeatherGlyphLayer.MOON_BEHIND else WeatherGlyphLayer.SUN_BEHIND, WeatherGlyphLayer.CLOUD)
     WeatherCondition.CLOUDY -> listOf(WeatherGlyphLayer.CLOUD)
     WeatherCondition.FOG -> listOf(WeatherGlyphLayer.CLOUD, WeatherGlyphLayer.FOG)
     WeatherCondition.DRIZZLE -> listOf(WeatherGlyphLayer.CLOUD, WeatherGlyphLayer.DRIZZLE)
@@ -42,6 +45,7 @@ internal fun weatherGlyphLayers(condition: WeatherCondition): List<WeatherGlyphL
 /** Mid-tone colours that read on both the light and the dark card background. */
 internal fun weatherGlyphColor(layer: WeatherGlyphLayer): Long = when (layer) {
     WeatherGlyphLayer.SUN, WeatherGlyphLayer.SUN_BEHIND -> 0xFFFFB300
+    WeatherGlyphLayer.MOON, WeatherGlyphLayer.MOON_BEHIND -> 0xFFFFCA28
     WeatherGlyphLayer.CLOUD -> 0xFFB0BEC5
     WeatherGlyphLayer.DARK_CLOUD -> 0xFF78909C
     WeatherGlyphLayer.FOG -> 0xFF90A4AE
@@ -52,10 +56,10 @@ internal fun weatherGlyphColor(layer: WeatherGlyphLayer): Long = when (layer) {
     WeatherGlyphLayer.UNKNOWN -> 0xFF9E9E9E
 }
 
-/** The weather icon of [condition], [size] square, described to a screen reader by [contentDescription]. */
+/** The weather icon of [condition], [size] square, described to a screen reader by [contentDescription]; the moon's version when it is [night]. */
 @Composable
-fun WeatherGlyph(condition: WeatherCondition, contentDescription: String, size: Dp, modifier: Modifier = Modifier) {
-    val layers = weatherGlyphLayers(condition)
+fun WeatherGlyph(condition: WeatherCondition, contentDescription: String, size: Dp, modifier: Modifier = Modifier, night: Boolean = false) {
+    val layers = weatherGlyphLayers(condition, night)
     Canvas(modifier.size(size).semantics { this.contentDescription = contentDescription }) {
         // Drawn on a 24-unit grid.
         val u = this.size.minDimension / 24f
@@ -67,6 +71,8 @@ private fun DrawScope.drawLayer(layer: WeatherGlyphLayer, u: Float, color: Color
     when (layer) {
         WeatherGlyphLayer.SUN -> drawSun(Offset(12 * u, 12 * u), 4.6f * u, 8.5f * u, u, color)
         WeatherGlyphLayer.SUN_BEHIND -> drawSun(Offset(9 * u, 8.5f * u), 3.4f * u, 6.4f * u, u, color)
+        WeatherGlyphLayer.MOON -> drawMoon(Offset(12 * u, 12 * u), 1f, u, color)
+        WeatherGlyphLayer.MOON_BEHIND -> drawMoon(Offset(9 * u, 8.5f * u), 0.72f, u, color)
         WeatherGlyphLayer.CLOUD, WeatherGlyphLayer.DARK_CLOUD -> drawCloud(u, color)
         WeatherGlyphLayer.FOG, WeatherGlyphLayer.DRIZZLE, WeatherGlyphLayer.RAIN, WeatherGlyphLayer.SNOW ->
             drawBelowCloud(layer, u, color)
@@ -104,6 +110,17 @@ private fun DrawScope.drawSun(center: Offset, radius: Float, rayEnd: Float, u: F
         val from = Offset(center.x + cos * start, center.y + sin * start)
         drawLine(color, from, Offset(center.x + cos * rayEnd, center.y + sin * rayEnd), 1.6f * u, StrokeCap.Round)
     }
+}
+
+/** A crescent, the ring's own: a disk of [s] times radius 7.2 at [center] less a disk moved up and to the right. */
+private fun DrawScope.drawMoon(center: Offset, s: Float, u: Float, color: Color) {
+    fun disk(c: Offset, r: Float) = Path().apply { addOval(Rect(c, r)) }
+    val crescent = Path.combine(
+        PathOperation.Difference,
+        disk(center, 7.2f * s * u),
+        disk(Offset(center.x + 3.4f * s * u, center.y - 2.6f * s * u), 6f * s * u),
+    )
+    drawPath(crescent, color)
 }
 
 private fun DrawScope.drawCloud(u: Float, color: Color) {

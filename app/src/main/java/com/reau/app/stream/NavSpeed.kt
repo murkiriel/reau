@@ -68,6 +68,16 @@ internal class NavSpeed {
         return goodKmh.takeIf { goodAtMs != Long.MIN_VALUE && nowMs - goodAtMs <= GOOD_MS }
     }
 
+    /**
+     * Whether the route's distance changed within the last [windowMs] before [nowMs]: the maneuvers are advancing (a distance said again is no change, a new maneuver is).
+     * False with no reading (the end of a route clears them). What the nudge for Android Auto's frozen map asks, apart from the speed ([com.reau.app.aa.AaNudge]).
+     */
+    @Synchronized
+    fun advancedWithin(nowMs: Long, windowMs: Long): Boolean {
+        val last = readings.lastOrNull() ?: return false
+        return nowMs - last.atMs <= windowMs
+    }
+
     /** Keeps the speed of the readings so far as the last good one, when they cover [MIN_SPAN_MS] (at [atMs], the last reading's time). */
     private fun captureGood(atMs: Long) {
         val first = readings.firstOrNull() ?: return

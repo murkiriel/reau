@@ -5,6 +5,8 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.video.DashEncoder
+import com.reau.app.dash.video.VideoEncoder
+import com.reau.app.dash.video.KeyframeCap
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.CodecErrors
 import com.reau.app.util.StageStats
@@ -15,6 +17,7 @@ import java.io.File
 import java.util.concurrent.Executors
 import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
+import kotlin.math.roundToInt
 
 /**
  * The video stream to the dash, from the compositor's output to RTP packets:
@@ -59,6 +62,8 @@ internal class VideoLoop(
      * above the profiles, the light screens and the input burst, under the heat's ceiling only ([ThermalCeiling]).
      */
     private val fpsTest: () -> Int? = { null },
+    /** Told at the moment each keyframe goes out to the dash (the quick keyframe when the video focus comes back, [FocusReturnKeyframe]); the default says nothing. */
+    private val onKeyframeOut: () -> Unit = {},
 ) {
     /** What the loop needs of the dash session. */
     interface Dash {
@@ -66,6 +71,9 @@ internal class VideoLoop(
 
         /** A keyframe of [bytes] bytes went out in [packets] RTP packets (only for the dash session's record of what it sent last). */
         fun keyframeSent(bytes: Int, packets: Int) = Unit
+
+        /** A frame of [bytes] bytes went out in [packets] RTP packets, the longest gap between two of them [maxGapNs] (for the fine tail of the ride log). */
+        fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = Unit
 
         /** A keyframe starts to go out (the dash session keeps its routine sends away from the burst). */
         fun keyframeStarting() = Unit
@@ -90,6 +98,10 @@ internal class VideoLoop(
         val clockSlowPercent: Int = 0,
         val bitrateBps: Int = DashConfig.MAX_STREAM_BITRATE_BPS,
         val bitrateMode: BitrateMode? = null,
+        /** Which encoder makes the video ([REauSettings.videoEncoder]: a setting of the rider's since 03/12/2026, in "Phone compatibility"; it began as an experimental test on 26/11/2026): the phone's own unless the rider asked for Android's software one. */
+        val videoEncoder: VideoEncoder = VideoEncoder.PHONE,
+        /** [videoEncoder] is the default of a MediaTek phone, not the rider's choice ([REauSettings.videoEncoderMediaTekDefault]): only the ride log's line of the encoder in use says it. */
+        val videoEncoderMediaTekDefault: Boolean = false,
         val keyframeSec: Int = DashConfig.KEYFRAME_INTERVAL_AUTO,
         val windowMs: Long = StreamGovernor.WINDOW_MS,
         val recordFrames: Int = 0,
@@ -99,19 +111,42 @@ internal class VideoLoop(
         val lightScreenFps: Int = 0,
         /** The size the encoder is built for ([com.reau.app.settings.REauSettings.frameSize]): fixed for the whole stream, so another size is another stream. */
         val frame: DashConfig.FrameSize = DashConfig.FULL_FRAME,
+        /**
+         * The regulator of the keyframe's size ([KeyframeCap]), always on in the app ([withRider]); off (a test), the encoder gets exactly the bitrate it is asked for.
+         * It stays a field, not a fixed `true` in [start]: it is the one place the tests read that every stream the app builds has the cap ([withRider]), and nothing in the app
+         * ever sets it to false.
+         */
+        val keyframeCap: Boolean = true,
+        /**
+         * Profile B's own bitrate (0.4.1: [DashConfig.PROFILE_REDUCED_LIGHT_BPS], always in the app, [withRider]); null (what the plain `Settings()` of the tests has): B keeps A's
+         * bitrate, which is what a stream built with no rider's settings (the plain `Settings()`) gets. It stays nullable because [StreamGovernor]'s `profileBBitrateBps`
+         * is, and what the plain `Settings()` hands the loop is that null.
+         */
+        val profileBBps: Int? = null,
+        /**
+         * The stream is a new one for a dash that was already shown a picture in this projection (a reconnection): its keyframes start small and climb
+         * ([KeyframeCap.startRamp]), where the first stream of a projection starts at the full bitrate.
+         */
+        val rampKeyframes: Boolean = false,
     ) {
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
-         * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same.
+         * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same. The encoder is the one in force
+         * ([REauSettings.videoEncoder]: the rider's choice, the phone's own by default); this file asks nothing of the kind of build itself.
          */
         fun withRider(rider: REauSettings): Settings = copy(
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
             bitrateMode = rider.bitrateMode,
+            videoEncoder = rider.videoEncoder,
+            videoEncoderMediaTekDefault = rider.videoEncoderMediaTekDefault,
             keyframeSec = rider.keyframeSec,
             lightScreenFps = REauSettings.lightScreenFps(rider.videoPace),
             frame = rider.frameSize,
+            // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
+            keyframeCap = true,
+            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,
         )
 
         /**
@@ -134,6 +169,12 @@ internal class VideoLoop(
     private var lastThermal = 0
     private var lastWithheldAskMs: Long? = null
 
+    // The last seconds of the stream (profile, pace, bitrate, keyframes), for the line of the recovery tool ([videoState]).
+    private val trail = VideoStateTrail()
+
+    // One regulator for the whole stream, shared by every encoder it builds (a rebuilt one goes on from the factor the first learned); made by [start] from the setting.
+    private var keyframeCap = KeyframeCap(enabled = false)
+
     // Set by [start] for the encoder it builds, taken by [buildEncoder]: the rebuilt ones do not tell the ride log what the phone offers again.
     private var reportCodecsOfNextEncoder = false
 
@@ -146,13 +187,15 @@ internal class VideoLoop(
     @Synchronized
     fun start(): Boolean {
         if (governor != null) return true
+        keyframeCap = KeyframeCap(settings.keyframeCap)
+        if (settings.rampKeyframes) rampTheKeyframes()
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-            lightScreenFps = settings.lightScreenFps,
+            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
@@ -163,8 +206,10 @@ internal class VideoLoop(
         }
         val out = RtpOutput(
             tap = rec?.let { it::write },
-            onKeyframe = dash::keyframeSent,
+            onKeyframe = ::keyframeWentOut,
             onKeyframeStart = dash::keyframeStarting,
+            onFrame = dash::frameSent,
+            log = log,
             sendRtp = { packet ->
                 dash.sendRtp(packet)
                 // Cheap when no touch is being followed (a flag): the line of a touch is written when its first packet goes out.
@@ -229,12 +274,69 @@ internal class VideoLoop(
         log("stream restart ($reason): keyframe requested, output held until it comes")
     }
 
+    /** A keyframe of [bytes] bytes went out in [packets] RTP packets: the dash session keeps its record, and the owner is told the moment ([onKeyframeOut]). */
+    private fun keyframeWentOut(bytes: Int, packets: Int) {
+        dash.keyframeSent(bytes, packets)
+        onKeyframeOut()
+    }
+
+    /** The stream is a restart: its first keyframes are asked small and climb ([KeyframeCap.startRamp]); the ride log says so. */
+    private fun rampTheKeyframes() {
+        keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
+    }
+
+    /**
+     * The dash is quiet ([com.reau.app.dash.SilenceHold]): the video stops going out, whole frames, and stays stopped, whatever keyframe the encoder makes by itself, until
+     * [resumeAfterSilence]. The output's gate is closed at once, before anything else, so no frame that refers to one the dash did not get can follow.
+     *
+     * The hold belongs to the output of THIS loop: a loop built again while it lasts (a change of pace, the navigation opened again, the analog screen left) has a new output, which is not
+     * held ([RtpOutput] starts each stream with `suspended` false) and so does not hold the video in that rare window. That is safe: its gate starts closed, so what goes out first is its
+     * keyframe, a stream of its own; and a session that fell while the video was held is redone with a new loop and a clean [com.reau.app.dash.SilenceHold] ([DashSession.startStreaming]).
+     */
+    @Synchronized
+    fun holdVideo() {
+        output?.suspend()
+    }
+
+    /**
+     * The dash spoke again after a silence in which the video was held: the next keyframes are asked small and climb ([DashEncoder.startRamp], first, so that the keyframe made
+     * next is already a small one), the output is heard again with its gate still closed, and a keyframe is asked ([restartStream]): the first frame to go out is that keyframe.
+     * Returns how many frames were dropped while held.
+     */
+    @Synchronized
+    fun resumeAfterSilence(reason: String): Int {
+        encoder?.startRamp()
+        val dropped = output?.resume() ?: 0
+        restartStream(reason)
+        return dropped
+    }
+
+    /**
+     * A keyframe is asked of the running encoder, with the stream going on (no hold of the output, unlike [restartStream]): the quick keyframe when the video focus
+     * comes back ([FocusReturnKeyframe]). False when no stream runs.
+     */
+    @Synchronized
+    fun requestKeyframe(reason: String): Boolean {
+        val g = governor ?: return false
+        val running = encoder ?: return false
+        running.requestSyncFrame()
+        g.syncRequested(reason, SystemClock.elapsedRealtime())
+        log("keyframe requested ($reason)")
+        return true
+    }
+
+    /** How the video was in the last seconds, for the ride log's line of the recovery tool (a debug build's). */
+    @Synchronized
+    fun videoState(): String = trail.text(SystemClock.elapsedRealtime())
+
     @Synchronized
     fun stop() {
         val ending = governor ?: return
         governor = null
         // What each pace cost in bits over the whole stream, before the loop's own stop line.
         ending.paceSummary()?.let(log)
+        // What the frames looked like over the whole stream (the keyframes, the slices, the worst second; 26/11/2026).
+        output?.shapeLine()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
         poller?.shutdownNow()
         poller = null
@@ -246,7 +348,10 @@ internal class VideoLoop(
         compositor.setFpsTest(0)
         recorder?.close()
         recorder = null
-        log("video loop stop (${output?.heldBack ?: 0} frames held back before a keyframe, ${output?.idrWithheld ?: 0} keyframes withheld for lack of SPS/PPS)")
+        val gaps = output?.frameNumGaps()?.let { ", $it" } ?: "" // the debug build's count of gaps in the frame numbering
+        val held = output?.heldBack ?: 0
+        val withheld = output?.idrWithheld ?: 0
+        log("video loop stop ($held frames held back before a keyframe, $withheld keyframes withheld for lack of SPS/PPS$gaps)")
         output = null
     }
 
@@ -263,6 +368,7 @@ internal class VideoLoop(
             if (rebuildDue(failedPolls)) {
                 failedPolls = 0
                 log("${RideDiagnostics.WARN}encoder failed for ${REBUILD_AFTER_FAILED_POLLS * POLL_MS} ms: rebuilding it")
+                stopAskingForSoftware()
                 rebuild(g.rebuildAction())
             }
             val timed = encoded.getOrNull()
@@ -280,6 +386,7 @@ internal class VideoLoop(
             compositor.burstGapMs = if (testRate != null) 0L else burstGap(status, g.encoderFps)
             compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
             val polledAtMs = SystemClock.elapsedRealtime()
+            trail.add(polledAtMs, g.paceLabel, counts.frames, counts.bytes, counts.keyBytesMax)
             apply(
                 g.onPoll(
                     StreamGovernor.Poll(
@@ -303,6 +410,7 @@ internal class VideoLoop(
                         encode = timed?.latency ?: StageStats.EMPTY,
                         fpsTest = testRate,
                         fpsTestAsked = asked,
+                        keyframeCapFactor = keyframeCap.takeIf { it.enabled }?.factor,
                     ),
                 ),
             )
@@ -375,16 +483,33 @@ internal class VideoLoop(
         )
     }
 
+    /**
+     * The encoder that just failed while it ran: if it was Android's software one the rider asked for, the rebuild (and any later one of this session) takes the phone's
+     * own instead of the one that failed, which would otherwise be asked for again every few seconds until the rider turned the option off (review of 26/11/2026, S1).
+     * The change belongs to this loop only: the rider's choice stays in [LiveSides]' video settings, so every new stream (a new loop: the next dash session, or the
+     * rider changing the pace, the rate or the keyframe interval) asks for the software encoder again, and if it fails again it is dropped again (review of 26/11/2026, C3).
+     */
+    private fun stopAskingForSoftware() {
+        val next = encoderAfterFailure(settings.videoEncoder, encoder?.softwareInUse == true)
+        if (next == settings.videoEncoder) return
+        settings = settings.copy(videoEncoder = next, videoEncoderMediaTekDefault = false)
+        log("${RideDiagnostics.WARN}software encoder failed: the phone's own from now on")
+    }
+
     private fun logThermal(status: Int) =
         log("thermal ${ThermalCeiling.nameOf(status)}: ceiling ${ThermalCeiling.capFor(status, settings.ceilingFps)} of ${settings.ceilingFps}")
 
     /** An encoder whose output thread hands every buffer to [out]; [encoderKeyframeSec] is its own keyframe interval (the rider's, or longer: [DashLogic.encoderKeyframeSec]). */
     private fun buildEncoder(out: RtpOutput, fps: Int, bitrateBps: Int, encoderKeyframeSec: Int): DashEncoder? {
         lateinit var created: DashEncoder
-        created = DashEncoder(settings.frame) { data, isKey, ptsMs -> out.onEncoded(created, data, isKey, ptsMs) }
+        created = DashEncoder(settings.frame, keyframeCap) { data, isKey, ptsMs -> out.onEncoded(created, data, isKey, ptsMs) }
         // What the phone offers and what the codec accepted go to the ride log once for a stream: the first encoder tells it, a rebuilt one does not.
         created.reportCodecs = reportCodecsOfNextEncoder
         reportCodecsOfNextEncoder = false
+        // The rider's experimental choice of the encoder (26/11/2026), taken when the stream starts; a rebuilt encoder keeps it,
+        // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
+        created.preference = settings.videoEncoder
+        created.preferenceIsMediaTekDefault = settings.videoEncoderMediaTekDefault
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")
         return null
@@ -399,6 +524,10 @@ internal class VideoLoop(
             val load = DashConfig.loadMbPerSec(fps, frame)
             return "fixed video $fps fps / ${bitrateBps / 1000} kbps cap / ${frame.width}x${frame.height} (load $load MB/s)"
         }
+
+        /** The encoder to ask for after [asked] failed while it ran: the software one is not asked for again ([softwareRan]: it was the one in use), the phone's own is kept. */
+        internal fun encoderAfterFailure(asked: VideoEncoder, softwareRan: Boolean): VideoEncoder =
+            if (asked == VideoEncoder.SOFTWARE && softwareRan) VideoEncoder.PHONE else asked
 
         /** The WARN line of the fall back to the dash's own frame, with the pace and ceiling that are kept. */
         internal fun fallbackLine(frame: DashConfig.FrameSize, fps: Int, bitrateBps: Int): String =

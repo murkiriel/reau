@@ -10,13 +10,14 @@ import com.reau.app.settings.LocationUse
 /**
  * The phone's location permission as REau uses it: to read the Wi-Fi list (the dash's full name, [LocationUse], whatever the switch)
  * and, with the rider's switch "Usar a localização" on (the default) and the permission given, the place for the sun ([SunPlace], for the
- * theme by the sunrise and the sunset), learned while REau is on the screen: Android hands no position to an app
- * in the background, which is where the projection runs.
+ * theme by the sunrise and the sunset), learned while REau is on the screen from the last position Android has, and refreshed by a fix of its own
+ * ([PlaceNow]) before each weather fetch, also while the projection runs (its foreground service carries the location type). Android hands no
+ * position to an app in the background otherwise, and REau has no background-location permission.
  */
 object PhonePlace {
     /**
-     * With the switch on and the permission given, the phone's last known place (no new fix asked: nothing turns the GPS
-     * on) is kept for the sun, rounded ([SunPlace]); with the switch off, the place kept is forgotten.
+     * With the switch on and the permission given, the phone's last known place (no new fix asked here: [PlaceNow] asks one, before the weather fetch)
+     * is kept for the sun, rounded ([SunPlace]); with the switch off, the place kept is forgotten.
      */
     @SuppressLint("MissingPermission") // checked just above
     fun learn(context: Context, useLocation: Boolean) {

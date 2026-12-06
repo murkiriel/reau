@@ -81,18 +81,18 @@ The first time, Android asks Connect to device: tap Connect
 8. If you see Another app has the dash, stop the other app’s streaming to the dash. REau retries by itself
 
 21
-00:02:05.400 --> 00:02:12.867
-The dash may have hung: switch the bike off with the key, wait about thirty seconds and switch it on again
+00:02:05.400 --> 00:02:12.800
+The dash may have hung: switch the bike off with the key, wait about twenty seconds and switch it on again
 
 22
-00:02:12.867 --> 00:02:22.400
+00:02:12.800 --> 00:02:22.333
 9. If the dash shows PICTURE STUCK or the app says No new picture, Android Auto stopped sending the picture. It usually comes back by itself
 
 23
-00:02:22.400 --> 00:02:29.533
+00:02:22.333 --> 00:02:29.467
 10. If you turned on the network server, REau doesn’t look for the dash: turn that switch off to use the bike
 
 24
-00:02:29.533 --> 00:02:33.667
+00:02:29.467 --> 00:02:33.600
 More answers are in REau’s frequently asked questions
 

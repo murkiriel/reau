@@ -136,6 +136,58 @@ class Ler(unittest.TestCase):
         self.assertIn("painel calado", tempo[0])
         self.assertTrue(tempo[0].startswith("10:01:00.000"), tempo[0])
 
+    def test_o_vigia_e_a_perda_do_wifi_que_vem_dele_sao_uma_queda_so(self):
+        # Registro de 04/12/2026 (16:22): o último pacote do painel às 16:22:04, o vigia às 16:22:15 e, 15 s depois, a perda do Wi-Fi que o painel provocou ao derrubar o
+        # próprio Wi-Fi. A perda diz `last dash packet 26.0 s before`: o painel não falou entre o vigia e ela, então é a mesma queda (antes saía "quedas seguidas, 15 s depois").
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; rssi -65, mechanism=unknown, validated=true, restricted=false, last dash packet 26.0 s before, screen=on)"),
+            linha("10:01:30.310", "system", "bike network lost"),
+        )
+        self.assertFalse(any("quedas seguidas" in x for x in self.problemas(texto)))
+
+    def test_o_vigia_e_uma_perda_do_wifi_com_o_painel_falando_no_meio_continuam_seguidas(self):
+        # Aqui o último pacote do painel veio 3 s antes da perda (depois do vigia): foi outra queda, e as duas continuam sendo "seguidas".
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; rssi -65, mechanism=unknown, validated=true, restricted=false, last dash packet 3.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("15 s depois da anterior", seguidas[0])
+
+    def test_a_perda_do_wifi_do_vigia_une_so_uma_vez_e_a_queda_seguinte_continua_contando(self):
+        # O vigia + a perda dele são uma queda; uma terceira 20 s depois do fim dela ainda é "seguida" (contada do fim da queda unida, 10:01:30.3).
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:30.300", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 26.0 s before, screen=on)"),
+            linha("10:01:50.300", "wifi", "W: link lost — reconnecting in 4000ms (after 10 s on 2457 MHz; last dash packet 0.4 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("20 s depois da anterior", seguidas[0])
+
+    def test_so_o_vigia_abre_a_queda_que_a_perda_do_wifi_une(self):
+        # Uma queda que não começou pelo vigia (aqui a rede da moto perdida) não une a perda do Wi-Fi que vem 40 s depois, mesmo com o último pacote de antes dela.
+        texto = projecao(
+            linha("10:01:00.000", "system", "bike network lost"),
+            linha("10:01:40.000", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 50.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("40 s depois da anterior", seguidas[0])
+
+    def test_a_queda_do_vigia_que_ja_trouxe_a_perda_do_wifi_nao_une_a_perda_seguinte(self):
+        # O vigia e a perda do Wi-Fi dele (5 s depois, na mesma queda) já são o grupo; uma segunda perda 30 s depois, mesmo dizendo um último pacote de antes do vigia, é outra queda.
+        texto = projecao(
+            linha("10:01:15.000", "error", "E: RX watchdog: dash silent 10s → link lost"),
+            linha("10:01:20.000", "wifi", "W: link lost — reconnecting in 4000ms (after 124 s on 2457 MHz; last dash packet 16.0 s before, screen=on)"),
+            linha("10:01:50.000", "wifi", "W: link lost — reconnecting in 4000ms (after 10 s on 2457 MHz; last dash packet 40.0 s before, screen=on)"),
+        )
+        seguidas = [x for x in self.problemas(texto) if "quedas seguidas" in x]
+        self.assertEqual(1, len(seguidas), seguidas)
+        self.assertIn("30 s depois da anterior", seguidas[0])
+
     def test_duas_quedas_separadas_continuam_sendo_seguidas(self):
         texto = projecao(
             linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"),
@@ -516,6 +568,20 @@ class Ler(unittest.TestCase):
         tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
         self.assertIn("painel visível mas recusando", tempo)
 
+    TRAVADO_VISTO = ("W: dash visible and refusing for 121 s since first seen (581 s since the Wi-Fi was lost; 9 tries, -58 dBm) — "
+                     "dash Wi-Fi likely hung; rider told to cycle ignition")
+
+    def test_a_linha_nova_de_painel_travado_conta_do_primeiro_avistamento_e_diz_os_dois_tempos(self):
+        texto = projecao(linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"), linha("10:11:00.000", "wifi", self.TRAVADO_VISTO))
+        p = [x for x in self.problemas(texto) if "painel travado" in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("há 121 s desde o primeiro avistamento", p[0])
+        self.assertIn("581 s desde a queda do Wi-Fi", p[0])
+        self.assertIn("9 tentativas", p[0])
+        self.assertIn("ignição", p[0])
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
+        self.assertIn("painel visível mas recusando", tempo)
+
     def recusas(self, *sinais, quando=("10:01:09", "10:01:45", "10:02:30")):
         """A queda de 10:01:00 e, a cada hora de `quando`, um pedido que expirou com o painel na varredura no sinal dado."""
         linhas = [linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms"), linha("10:01:00.003", "system", "bike network lost")]
@@ -570,6 +636,28 @@ class Ler(unittest.TestCase):
         texto = projecao(linha("10:01:00.000", "wifi", "send tail before the Wi-Fi was lost (on this network for 59 s): the last 10 s of RTP (up to the last packet, 0 s ago) 8.0 pkt/s 9.0 kB/s"))
         tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
         self.assertIn("o que o app enviava antes do silêncio: the Wi-Fi was lost (on this network for 59 s)", tempo)
+
+    def test_o_detalhe_fino_do_que_o_app_enviava_entra_na_linha_do_tempo_em_portugues_e_as_linhas_de_baixo_nao(self):
+        texto = projecao(
+            linha("10:01:00.000", "link", "fine tail before a watchdog fired (last 15 s): 3 keyframes in 61 frames, biggest 28728 B in 21 pkts, longest gap between packets 41 ms; 120 commands out, 340 in"),
+            linha("10:01:00.001", "link", "fine tail t-14 s: video K 28728B/21p gap 3ms, P 8100B/6p gap 2ms | tx 0501×3 264B | title 88B same | rx 0101 6B, 0C*×5 40B"))
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
+        self.assertIn("detalhe do app antes do silêncio: a watchdog fired: nos últimos 15 s, 3 quadros-chave em 61 quadros, maior quadro 28728 B em 21 pacotes, "
+                      "maior intervalo sem pacote 41 ms; 120 comandos enviados, 340 recebidos", tempo)
+        self.assertEqual(1, tempo.count("detalhe do app antes do silêncio"))
+        self.assertNotIn("t-14 s", tempo)
+
+    def test_o_detalhe_fino_diz_ha_quanto_tempo_o_painel_estava_calado_e_que_a_janela_termina_na_ultima_mensagem_dele(self):
+        # Revisão do plano 34, A2 (26/11/2026): a janela de 15 s termina na última mensagem do painel, não na hora em que o app escreveu.
+        texto = projecao(linha("10:01:00.000", "link", "fine tail before a watchdog fired (last 15 s): 3 keyframes in 61 frames, biggest 28728 B in 21 pkts, "
+                                                       "longest gap between packets 41 ms; 120 commands out, 340 in; the dash had been quiet for 4 s (the window ends at its last message)"))
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
+        self.assertIn("a watchdog fired: nos últimos 15 s até a última mensagem do painel (calado há 4 s), 3 quadros-chave em 61 quadros", tempo)
+
+    def test_o_detalhe_fino_sem_resumo_sai_como_veio(self):
+        texto = projecao(linha("10:01:00.000", "link", "fine tail before the Wi-Fi was lost (last 15 s): nothing exchanged"))
+        tempo = "\n".join(ler_registro.linha_do_tempo(ler_registro.ler([self.arquivo(texto)])))
+        self.assertIn("detalhe do app antes do silêncio: the Wi-Fi was lost (last 15 s): nothing exchanged", tempo)
 
     def test_autenticacao_que_expira_e_pedido_de_rede_com_o_painel_na_varredura_entram_nos_problemas(self):
         texto = projecao(
@@ -1410,6 +1498,25 @@ class RegrasNovas(unittest.TestCase):
                   for h in ("10:04:00.000", "10:05:00.000", "10:06:00.000", "10:07:00.000")]
         self.assertEqual([], [x for x in self.problemas(self.apps_por_imagem(*self.NAV, *teclas)) if 'tela "apps"' in x])
 
+    def test_a_tela_de_musica_com_o_spotify_na_frente_nao_alarma(self):
+        # 26/11/2026: a tela de música do Android Auto (o app disse `app spotify` e `music mode on`) foi acusada como o mapa tomado por um app.
+        musica = [self.tela("10:03:00.100", "app spotify (the picture, from none)"), linha("10:03:00.200", "dash", "music mode on: Spotify playing")]
+        self.assertEqual([], [x for x in self.problemas(self.apps_por_imagem(*musica, *self.NAV)) if 'tela "apps"' in x])
+
+    def test_so_o_modo_musica_ligado_na_maior_parte_do_trecho_tambem_nao_alarma(self):
+        musica = [linha("10:03:00.200", "dash", "music mode on: Spotify playing"), linha("10:07:30.000", "dash", "music mode off: Spotify left the screen")]
+        self.assertEqual([], [x for x in self.problemas(self.apps_por_imagem(*musica, *self.NAV)) if 'tela "apps"' in x])
+
+    def test_a_musica_que_so_tocou_um_pedaco_curto_do_trecho_ainda_alarma(self):
+        musica = [self.tela("10:03:00.100", "app spotify (the picture, from none)"), self.tela("10:03:40.000", "app none (the picture, from spotify)")]
+        p = [x for x in self.problemas(self.apps_por_imagem(*musica, *self.NAV)) if 'tela "apps"' in x]
+        self.assertEqual(1, len(p), p)
+
+    def test_so_a_linha_de_midia_sem_o_app_na_frente_nao_desculpa_o_trecho(self):
+        # Music playing in the background with the map on the screen: the picture still may have taken the map for an app.
+        midia = [linha("10:03:00.100", "aa-media", "aa-media: playing, source Spotify")]
+        self.assertEqual(1, len([x for x in self.problemas(self.apps_por_imagem(*midia, *self.NAV)) if 'tela "apps"' in x]))
+
     def test_o_toque_no_celular_e_entrada_e_o_aviso_do_painel_nao_e_tecla(self):
         toques = [linha(h, "aa", "[AA] touch down sent to Android Auto") for h in ("10:04:00.000", "10:05:00.000", "10:06:00.000", "10:07:00.000")]
         self.assertEqual([], [x for x in self.problemas(self.apps_por_imagem(*self.NAV, *toques)) if 'tela "apps"' in x])
@@ -1460,7 +1567,50 @@ class RegrasNovas(unittest.TestCase):
                          self.pedido("10:02:08.700", 7, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 11 s ago"))
         p = [x for x in self.problemas(texto) if "painel visto na varredura" in x]
         self.assertEqual(1, len(p), p)
-        self.assertTrue(p[0].startswith("10:02:08.700: painel visto na varredura há 11 s e o app só pediu a rede agora (pedido #7, 69 s depois do anterior)"), p)
+        self.assertTrue(p[0].startswith("10:02:08.700: painel visto na varredura há 11 s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #7, 69 s depois do anterior)"), p)
+        self.assertIn("a pausa entre as olhadas pode ter segurado o app", p[0])  # visto 11 s < 69 s desde o pedido anterior: o painel apareceu depois da última olhada sem ele
+
+    def informes(self, texto):
+        d = Path(tempfile.mkdtemp())
+        (d / "ride-20261004-100000.log").write_text(texto, encoding="utf-8")
+        linhas = ler_registro.ler([d])
+        return [x for b in ler_registro.projecoes(linhas) for x in ler_registro._informes(b)], ler_registro.avisos_da_leitura([d], linhas), ler_registro.problemas(linhas)
+
+    def test_o_painel_visto_antes_da_olhada_que_nao_o_trouxe_e_atraso_da_lista_do_android_e_nao_problema_20_43_05(self):
+        # 03/12/2026 20:43:05: a olhada sem o painel 11 s antes do pedido, e o pedido o traz visto há 17 s: o painel já estava na varredura do Android antes dessa olhada e ela não o
+        # trouxe, então a demora é da lista que o Android entregou (a idade é a do resultado da varredura): informação, não PROBLEMAS, e não afirma pausa do app.
+        texto = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"),
+                         self.pedido("10:01:11.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 17 s ago"))
+        informes, avisos, problemas = self.informes(texto)
+        self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x or "atraso da lista de redes" in x])
+        achados = [x for x in informes if "atraso da lista de redes do Android" in x]
+        self.assertEqual(1, len(achados), informes)
+        self.assertIn("painel visto na varredura há 17 s (a idade do resultado da varredura do Android, não a espera do app)", achados[0])
+        self.assertIn("a espera não prova pausa do app", achados[0])
+        self.assertNotIn("pode ter segurado", achados[0])
+        self.assertIn(achados[0], avisos)  # e chega aos AVISOS DA LEITURA
+
+    def test_perto_do_limite_diz_que_nao_da_para_dizer_e_e_so_informacao(self):
+        # visto há 12 s e a olhada sem ele há 12 s (ou 11,4 s): quase o mesmo instante, sem veredito
+        for visto, ate in ((12, "10:01:12.000"), (12, "10:01:12.400"), (13, "10:01:12.200")):
+            texto = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido(ate, 2, f"the dash: 'RE_****30' -57 dBm 2422 MHz seen {visto} s ago"))
+            informes, _, problemas = self.informes(texto)
+            self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x], (visto, ate))
+            achados = [x for x in informes if "perto do limite" in x]
+            self.assertEqual(1, len(achados), (visto, ate, informes))
+            self.assertIn("não dá para dizer se foi a pausa do app ou a lista do Android", achados[0])
+            self.assertNotIn("atraso da lista de redes do Android", achados[0])
+
+    def test_a_um_segundo_do_limite_ja_ha_veredito(self):
+        # M = 12 s: visto há 11 s (1 s abaixo) acusa o app; visto há 13 s (1 s acima) é a lista do Android
+        app = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido("10:01:12.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 11 s ago"))
+        informes, _, problemas = self.informes(app)
+        self.assertEqual(1, len([x for x in problemas if "pode ter segurado o app" in x]), problemas)
+        self.assertEqual([], [x for x in informes if "perto do limite" in x or "atraso da lista" in x or "pode ter segurado" in x])  # o que acusa o app não vai aos avisos
+        android = projecao(self.pedido("10:01:00.000", 1, "the dash not among them"), self.pedido("10:01:12.000", 2, "the dash: 'RE_****30' -57 dBm 2422 MHz seen 13 s ago"))
+        informes, _, problemas = self.informes(android)
+        self.assertEqual([], [x for x in problemas if "painel visto na varredura" in x])
+        self.assertEqual(1, len([x for x in informes if "atraso da lista de redes do Android" in x]), informes)
 
     def test_o_painel_visto_ha_10_s_ou_menos_ou_sem_pedido_anterior_sem_ele_nao_alarma(self):
         visto = lambda n: f"the dash: 'RE_****30' -57 dBm 2422 MHz seen {n} s ago"
@@ -1522,6 +1672,65 @@ class AvisoDeCelularQuente(unittest.TestCase):
     def test_nao_conta_como_marca_do_piloto(self):
         tempo, _ = self.tempo(linha("10:05:00.000", "heat", "W: battery at 45.0 C (charging=false, thermal=none): at or over 44.0 C, rider told the phone is hot"))
         self.assertNotIn("marca do piloto", tempo)
+
+
+class AvisoDeBateriaFraca(unittest.TestCase):
+    """Plano 35, passo E: o aviso de bateria <= 10 % sem carregador (a etiqueta `battery`) vai à linha do tempo, sem virar problema nem marca."""
+
+    def test_a_pill_that_waits_for_the_dash_is_said(self):
+        texto = ("W: battery at 8% with no charger (at or under 10%): rider told the phone may shut down "
+                 "(phone notice: shown; dash pill: waiting for the dash)")
+        self.assertIn("cartão no painel: espera o painel conectar", ler_registro._aviso_bateria(texto))
+
+    def tempo(self, *meio):
+        d = Path(tempfile.mkdtemp())
+        (d / "ride-20261126-100000.log").write_text(projecao(*meio), encoding="utf-8")
+        linhas = ler_registro.ler([d / "ride-20261126-100000.log"])
+        return "\n".join(ler_registro.linha_do_tempo(linhas)), ler_registro.problemas(linhas)
+
+    def test_o_aviso_aparece_na_linha_do_tempo_com_o_nivel(self):
+        tempo, _ = self.tempo(linha(
+            "10:05:00.000", "battery",
+            "W: battery at 9% with no charger (at or under 10%): rider told the phone may shut down (phone notice: shown; dash pill: asked)"))
+        self.assertIn("aviso de bateria fraca: 9 % sem carregador; aviso no celular: feito; cartão no painel: pedido (alterna: 60 s na tela, 60 s fora)", tempo)
+
+    def test_sem_permissao_e_sem_painel_o_aviso_diz_o_que_nao_saiu(self):
+        tempo, _ = self.tempo(linha(
+            "10:05:00.000", "battery",
+            "W: battery at 10% with no charger (at or under 10%): rider told the phone may shut down "
+            "(phone notice: not shown, the app's notifications are off; dash pill: none)"))
+        self.assertIn("aviso no celular: NÃO feito (as notificações do app estão desligadas); cartão no painel: nenhum", tempo)
+
+    def test_nao_conta_como_marca_nem_como_problema(self):
+        tempo, problemas = self.tempo(linha(
+            "10:05:00.000", "battery",
+            "W: battery at 10% with no charger (at or under 10%): rider told the phone may shut down (phone notice: shown; dash pill: asked)"))
+        self.assertNotIn("marca do piloto", tempo)
+        self.assertFalse(any("bateria" in p for p in problemas))
+
+    def test_a_alternancia_do_cartao_comeca_e_para_com_o_motivo(self):
+        tempo, problemas = self.tempo(
+            linha("10:05:00.000", "battery", "battery at 9% with no charger (at or under 10%): rider told the phone may shut down (phone notice: shown; dash pill: asked)"),
+            linha("10:20:00.000", "battery", "battery pill alternation stops at 9%: charger in"),
+            linha("10:30:00.000", "battery", "battery pill alternation starts at 8% (60 s shown, 60 s out)"),
+            linha("10:31:00.000", "battery", "battery pill alternation stops at 12%: battery above the limit"),
+            linha("10:32:00.000", "battery", "battery pill alternation stops at 8%: dash gone, it starts again when the dash is back"),
+            linha("10:40:00.000", "battery", "battery pill alternation stops: projection over"),
+        )
+        self.assertIn("cartão de bateria fraca no painel para de alternar com a bateria a 9 %: o carregador foi ligado", tempo)
+        self.assertIn("cartão de bateria fraca no painel passa a alternar com a bateria a 8 % (60 s na tela, 60 s fora)", tempo)
+        self.assertIn("para de alternar com a bateria a 12 %: a bateria subiu acima de 10 %", tempo)
+        self.assertIn("para de alternar com a bateria a 8 %: o painel caiu (volta a alternar quando ele reconectar)", tempo)
+        self.assertIn("cartão de bateria fraca no painel para de alternar: a projeção acabou", tempo)
+        self.assertNotIn("marca do piloto", tempo)
+        self.assertFalse(any("bateria" in p for p in problemas))
+
+    def test_um_motivo_novo_passa_como_veio(self):
+        self.assertIn("para de alternar: something new", ler_registro._aviso_bateria("battery pill alternation stops: something new"))
+
+    def test_uma_linha_desconhecida_passa_como_veio(self):
+        tempo, _ = self.tempo(linha("10:05:00.000", "battery", "battery: something new"))
+        self.assertIn("battery: something new", tempo)
 
 
 ETAPAS_ANTIGA = ("video fps target=4 sent=3.9 (20frames/5.0s) composed=3.9 kbps=300 set=400k frame=9000B source=152 drawn=20 repeated=0 compose=3.4ms "
@@ -1986,7 +2195,7 @@ class PainelVistoPedidoUnido(unittest.TestCase):
         linhas = self.arquivo(self.PROCURA("10:01:33.152"), self.pedido("10:01:59.846", 1, self.visto(13)), self.UNIDO("10:02:03.690"))
         p = [x for x in ler_registro.problemas(linhas) if "painel visto na varredura" in x]
         self.assertEqual(1, len(p), p)
-        self.assertTrue(p[0].startswith("10:01:59.846: painel visto na varredura há 13 s e o app só pediu a rede agora (pedido #1, 27 s depois da última olhada sem vê-lo)"), p)
+        self.assertTrue(p[0].startswith("10:01:59.846: painel visto na varredura há 13 s (a idade do resultado da varredura do Android, não a espera do app) quando o app pediu a rede (pedido #1, 27 s depois da última olhada sem vê-lo)"), p)
         self.assertIn("visto→pedido 13 s, pedido→unido 3,8 s", p[0])
 
     def test_a_linha_do_tempo_mede_visto_pedido_e_unido_pelo_seen(self):

@@ -55,6 +55,17 @@ class WebSectionTest {
     @After
     fun tearDown() = WebAccess.clear()
 
+    /**
+     * The switch turned on as the rider does it: the section is shown as with the projection running, so turning it on asks first ([WebOnDialog]: the dash stops and the
+     * picture goes to the browser alone) and nothing changes before the answer.
+     */
+    private fun turnTheServerOn() {
+        compose.onNodeWithTag("web_view").performScrollTo().tapSwitch()
+        assertEquals("not before the answer", false, settings.webView)
+        compose.onNodeWithTag("web_on_confirm").assertIsDisplayed().performClick()
+        assertEquals(true, settings.webView)
+    }
+
     @Test
     fun offAtFirstWithNothingBelowTheSwitch() {
         compose.onNodeWithTag("web_view").performScrollTo().assertIsOff()
@@ -64,8 +75,7 @@ class WebSectionTest {
 
     @Test
     fun theSwitchShowsTheTouchSwitchAndTheWarning() {
-        compose.onNodeWithTag("web_view").performScrollTo().tapSwitch()
-        assertEquals(true, settings.webView)
+        turnTheServerOn()
         compose.onNodeWithTag("web_touch").performScrollTo().assertIsOff().tapSwitch()
         assertEquals(true, settings.webTouch)
         compose.onNodeWithTag("web_warning").performScrollTo().assertTextContains("mapa", substring = true)
@@ -83,8 +93,7 @@ class WebSectionTest {
         val switch = compose.onNodeWithTag("web_view").fetchSemanticsNode().boundsInRoot
         val said = compose.onNodeWithTag(notice).fetchSemanticsNode().boundsInRoot
         assertTrue("the notice at $said is under the switch at $switch", said.top >= switch.bottom - 1f)
-        compose.onNodeWithTag("web_view").performScrollTo().tapSwitch()
-        assertEquals(true, settings.webView)
+        turnTheServerOn()
         compose.onNodeWithTag(notice).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("web_warning").performScrollTo().assertIsDisplayed()
     }

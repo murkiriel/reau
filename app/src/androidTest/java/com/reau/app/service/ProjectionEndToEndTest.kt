@@ -1,10 +1,12 @@
 package com.reau.app.service
 
 import android.net.Network
-import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.DeviceKind
+import com.reau.app.SystemChanges
+import com.reau.app.TestDevice
 import com.reau.app.aa.AaLinkState
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.FakeAndroidAutoPeer
@@ -23,6 +25,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -40,7 +43,7 @@ class ProjectionEndToEndTest {
     private val originalSides = ProjectionService.sidesFactory
     private val aaPort = ServerSocket(0).use { it.localPort }
 
-    @Volatile private var dash = FakeDashPeer().apply { autoAck = true }
+    @Volatile private var dash = FakeDashPeer().apply { autoAck = true; beatEverySecond() }
     private var androidAuto = FakeAndroidAutoPeer(listenOn = aaPort)
     private var video = FakeAndroidAutoVideo(androidAuto, units)
 
@@ -73,6 +76,16 @@ class ProjectionEndToEndTest {
         val noDash = testName.methodName.startsWith("withNoDashYet")
         val touch = testName.methodName.startsWith("withThePhoneTouchOn") || noDash
         val oldCeiling = testName.methodName.startsWith("aFrameRateCeiling")
+        // A projection another test class left running keeps ITS sides (a start on a running service is taken by them): the first test of this class then waited 40 s for
+        // a stream its fakes never got (28/11/2026: "androidAuto=SERVER_OFF, dash=OFF, dashRetries=1", which is what the phone's own sides say on an emulator, and no test
+        // of this class asks for). So nothing of a projection may be left before this one starts.
+        if (ProjectionService.projection.value.phase != Phase.STOPPED || serviceRunning()) {
+            ProjectionService.stop(context)
+            await("the projection of a test before this one stopped", 15_000) { ProjectionService.projection.value.phase == Phase.STOPPED }
+            await("the service of a test before this one gone", 15_000) { !serviceRunning() }
+        }
+        // The screen Android Auto shows is told by the picture and kept for the process: this test's projection starts with none known.
+        com.reau.app.aa.AaScreens.watch.reset()
         ProjectionService.sidesFactory = { ctx, report ->
             LiveSides(
                 ctx, report,
@@ -84,6 +97,9 @@ class ProjectionEndToEndTest {
                     linkUp = { _, _ -> if (noDash) noDashLinkUp else loopbackLinkUp },
                     // Not the compositor's own default, so the test below can see the setting reach the picture.
                     mapping = FIT,
+                    // The picture of the stream the fit was made for ([PlanSettings.PLAN]'s mapping lies in the 528x304 frame, as the app's own stream is): the Setup's own default is the
+                    // 526x300 fallback, where the saved fit is outside the frame, is refused and leaves the dome filled.
+                    video = com.reau.app.stream.VideoLoop.Settings(frame = com.reau.app.dash.DashConfig.VIDEO_FRAME),
                     // What a change while running is told apart from, as on the phone. The stream's pace is no longer a
                     // choice (the store always gives the fixed 6 fps), so the one test about a stream change starts the
                     // running stream at the old, higher ceiling: the store's value then differs from it.
@@ -111,6 +127,20 @@ class ProjectionEndToEndTest {
         androidAuto.close()
         dash.close()
         ProjectionService.sidesFactory = originalSides
+    }
+
+    /**
+     * The dash goes away and another stands in its place. Both answer to the phone's one fixed port, so the new one starts its heartbeat only once the
+     * phone has seen the old one gone: before that its beats would be taken for the old dash still being there.
+     */
+    private fun swapDash(): FakeDashPeer {
+        val gone = dash
+        val back = FakeDashPeer().apply { autoAck = true }
+        dash = back
+        gone.close()
+        await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash != DashLink.READY }
+        back.beatEverySecond()
+        return back
     }
 
     private fun await(what: String, timeoutMs: Long, condition: () -> Boolean) {
@@ -142,10 +172,6 @@ class ProjectionEndToEndTest {
         return types.take(3) == listOf(NAL_SPS, NAL_PPS, NAL_IDR)
     }
 
-    private fun shell(command: String) {
-        ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
-    }
-
     // ── 1 ──────────────────────────────────────────────────────────────────────────────────────────────────
 
     @Test
@@ -154,10 +180,11 @@ class ProjectionEndToEndTest {
         assertTrue("the first unit is ${first.take(16)}", isKeyframeBundle(first))
         assertTrue(ProjectionService.projection.value.streaming)
 
-        // The session is streaming, not only ready: the projection keep-alive (05 56 55) goes out at 4 Hz then.
+        // The session is streaming, not only ready: the projection flag (05 56 55) goes out. It is a latch ("send only what changed", always on): said when the projection starts
+        // and reaffirmed every 2 s, the video being what keeps it alive.
         Thread.sleep(2_000)
         val keepAlives = dash.receivedSinceHandshake().count { it.type == 0x05 && it.sub == 0x56 && it.value.firstOrNull() == 0x55.toByte() }
-        assertTrue("projection keep-alives: $keepAlives", keepAlives >= 6)
+        assertTrue("projection flag said as a latch: $keepAlives", keepAlives in 1..3)
     }
 
     /** The fit chosen in the settings is where Android Auto's picture lands on the dash: decoded and checked. */
@@ -166,16 +193,18 @@ class ProjectionEndToEndTest {
         await("enough frames for Android Auto's picture to be in them", 15_000) { dash.firstUnits.size >= 30 }
         val chunks = dash.firstUnits.mapIndexed { i, unit -> H264TestDecoder.Chunk(unit, i * 62L) }
         val picture = H264TestDecoder().decode(chunks).last()
-        PictureCheck.assertShows(picture, FIT)
+        // The fit follows the screen Android Auto shows, told by the picture alone (FitFollower): a picture taken for a navigation app gets the navigation's crop, any other
+        // the apps' fit. The test pattern is no real screen, so what is proven is that the picture is where the settings put it FOR the screen REau took it for (the test
+        // expected the apps' fit always, and the picture filling the frame was the navigation's default crop).
+        val screen = com.reau.app.aa.AaScreens.watch.screen.value
+        val expected = if (screen == com.reau.app.aa.AaScreen.NAV) SettingsStore.open(context).load().navMapping else FIT
+        PictureCheck.assertShows(picture, expected)
     }
 
     @Test
     fun aBikeWiFiThatFailsIsTriedAgainUntilItIsThere() {
         failuresLeft.set(2)
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
 
         await("video at the dash once the Wi-Fi lets it through", 90_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
         assertEquals("both refusals were used up", 0, failuresLeft.get())
@@ -318,10 +347,7 @@ class ProjectionEndToEndTest {
 
     @Test
     fun aDashThatGoesAwayIsConnectedAgainAndTheVideoReopensWithAKeyframe() {
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
 
         await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash == DashLink.DROPPED }
         await("video at the new dash", 60_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
@@ -456,8 +482,11 @@ class ProjectionEndToEndTest {
         SessionSettle.inUseMs = SessionSettle.WAIT_MS
         com.reau.app.data.RideDiagnostics.logAndWait("test", marker)
         try {
-            repeat(4) { i ->
-                store.save(saved.copy(density = saved.density + 10 * (i + 1)))
+            // Only the densities offered are kept (REauSettings.DENSITIES; any other goes back to 180): two of them, not the one saved, in turn.
+            val others = REauSettings.DENSITIES.filter { it != saved.density }
+            val changes = listOf(others[0], others[1], others[0], others[1])
+            for (density in changes) {
+                store.save(saved.copy(density = density))
                 ProjectionService.refit(context)
                 Thread.sleep(200)
             }
@@ -468,7 +497,7 @@ class ProjectionEndToEndTest {
                 .substringAfter(marker)
             val reconfigured = Regex("AaReceiver: new configuration").findAll(log).count()
             assertEquals("one reconfiguration for the four changes:\n$log", 1, reconfigured)
-            assertTrue("with the last density", log.contains("density ${saved.density + 40}"))
+            assertTrue("with the last density", log.contains("density ${changes.last()}"))
         } finally {
             SessionSettle.inUseMs = savedWait
             store.save(saved)
@@ -478,7 +507,8 @@ class ProjectionEndToEndTest {
     @Test
     fun aDensityChangedWhileRunningReachesAndroidAutoAndTheDashStaysConnected() {
         // Every video setting applies while running: the density goes to a new Android Auto session; the dash keeps its connection and its frames meanwhile.
-        val wanted = SettingsStore.open(context).load().density + 40
+        // One of the densities offered (REauSettings.DENSITIES), not the one saved: any other goes back to 180.
+        val wanted = SettingsStore.open(context).load().density.let { saved -> REauSettings.DENSITIES.first { it != saved } }
         withSettings({ it.copy(density = wanted) }) {
             assertNotNull("Android Auto's session was ended with a bye", awaitMessage(androidAuto, Control.ControlMsgType.MESSAGE_BYEBYE_REQUEST_VALUE))
             val from = SystemClock.elapsedRealtime()
@@ -527,7 +557,12 @@ class ProjectionEndToEndTest {
     /** The app is in the background all along here: the test starts the service, no screen of the app is open. */
     @Test
     fun fiveMinutesWithTheScreenOffAndTheDashNeverGoesASecondWithoutAFrame() {
-        shell("input keyevent KEYCODE_SLEEP")
+        // The one test of the class that touches the phone itself (it puts the screen to sleep): on a real phone only with `-e allowDeviceChanges true`.
+        assumeTrue(
+            "skipped on a phone: this test puts the screen to sleep; it runs on an emulator, or on a phone only with `-e ${DeviceKind.ALLOW_ARGUMENT} true`",
+            TestDevice.mayChangeTheSystem,
+        )
+        SystemChanges.sleepScreen()
         try {
             val from = SystemClock.elapsedRealtime()
             Thread.sleep(SCREEN_OFF_MS)
@@ -537,7 +572,7 @@ class ProjectionEndToEndTest {
             assertTrue("longest gap $gap ms in ${(to - from) / 1000} s, ${framesBetween(dash, from, to)} frames", gap <= MAX_GAP_MS)
             assertTrue(ProjectionService.projection.value.streaming)
         } finally {
-            shell("input keyevent KEYCODE_WAKEUP")
+            SystemChanges.undoAll()
         }
     }
 
@@ -562,7 +597,8 @@ class ProjectionEndToEndTest {
         val arrived = dash.frameArrivals.size
         assertTrue("frames counted ($frames) as the fake dash got them ($arrived)", kotlin.math.abs(frames - arrived) <= 3)
         assertTrue("the phone's battery known: $line", " battery ?" !in line && " thermal max=?" !in line)
-        assertTrue("no mark: $line", line.endsWith(" marks=0"))
+        // The summary goes on after the marks (the unknown buttons and maneuvers, the time with no image): " marks=0 " in it, not at its end.
+        assertTrue("no mark: $line", " marks=0 " in line || line.endsWith(" marks=0"))
     }
 
     /** What the log folder holds and the end of the newest ride file, for a failure's message. */
@@ -580,10 +616,7 @@ class ProjectionEndToEndTest {
     @Test
     fun aDashThatGoesAwayAndIsRefusedTwiceIsOneDropAndTwoFailedTriesInTheSummary() {
         failuresLeft.set(2)
-        val gone = dash
-        val back = FakeDashPeer().apply { autoAck = true }
-        dash = back
-        gone.close()
+        val back = swapDash()
         await("video at the dash once the Wi-Fi lets it through", 90_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
         assertEquals("both refusals were used up", 0, failuresLeft.get())
         // One log file holds every projection of the process: this one's summary is the one that comes after the others'.

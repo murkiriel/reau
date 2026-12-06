@@ -138,4 +138,100 @@ class TimeToPictureTest {
             marks.keyframeSent(9_000),
         )
     }
+
+    @Test
+    fun `the time the analog screen held the video is not counted and the line says how much`() {
+        val marks = TimeToPictureMarks()
+        marks.requested(1_000)
+        marks.networkUp(4_000)
+        marks.analogHold(true, 4_300)
+        marks.authenticated(4_500)
+        marks.streaming(6_000)
+        marks.analogHold(false, 104_300)
+        assertEquals(
+            "time to picture: 5.1 s (request→network 3.0 s, network→auth 0.3 s, auth→first keyframe 1.8 s; analog screen 100.0 s not counted)",
+            marks.keyframeSent(106_100),
+        )
+    }
+
+    @Test
+    fun `a hold with no analog screen in the connection leaves the line as it was`() {
+        val marks = TimeToPictureMarks()
+        marks.analogHold(true, 100)
+        marks.analogHold(false, 900)
+        marks.requested(1_000)
+        marks.networkUp(2_000)
+        marks.authenticated(3_000)
+        marks.streaming(4_000)
+        assertEquals("time to picture: 4.0 s (request→network 1.0 s, network→auth 1.0 s, auth→first keyframe 2.0 s)", marks.keyframeSent(5_000))
+    }
+
+    @Test
+    fun `an analog screen still held at the keyframe is counted up to it and goes on to the next connection`() {
+        val marks = TimeToPictureMarks()
+        marks.requested(1_000)
+        marks.networkUp(2_000)
+        marks.authenticated(3_000)
+        marks.analogHold(true, 3_500)
+        marks.streaming(4_000)
+        assertEquals(
+            "time to picture: 2.5 s (request→network 1.0 s, network→auth 1.0 s, auth→first keyframe 0.5 s; analog screen 1.5 s not counted)",
+            marks.keyframeSent(5_000),
+        )
+        marks.authenticated(6_000)
+        marks.streaming(6_500)
+        marks.analogHold(false, 9_000)
+        assertEquals(
+            "time to picture: 1.0 s from the authentication (request→network ?, network→auth ?, auth→first keyframe 1.0 s; " +
+                "?: no request in this connection, the network was already up; analog screen 3.0 s not counted)",
+            marks.keyframeSent(10_000),
+        )
+    }
+
+    @Test
+    fun `forgetting clears the analog hold too`() {
+        val marks = TimeToPictureMarks()
+        marks.analogHold(true, 100)
+        marks.forget()
+        marks.authenticated(2_000)
+        marks.streaming(3_000)
+        assertEquals(
+            "time to picture: 2.0 s from the authentication (request→network ?, network→auth ?, auth→first keyframe 2.0 s; " +
+                "?: no request in this connection, the network was already up)",
+            marks.keyframeSent(4_000),
+        )
+    }
+
+    @Test
+    fun `two holds in one connection are both left out`() {
+        val marks = TimeToPictureMarks()
+        marks.requested(0)
+        marks.networkUp(1_000)
+        marks.authenticated(2_000)
+        marks.analogHold(true, 2_000)
+        marks.analogHold(false, 12_000)
+        marks.analogHold(true, 14_000)
+        marks.streaming(15_000)
+        marks.analogHold(false, 25_000)
+        assertEquals(
+            "time to picture: 5.0 s (request→network 1.0 s, network→auth 1.0 s, auth→first keyframe 3.0 s; analog screen 21.0 s not counted)",
+            marks.keyframeSent(26_000),
+        )
+    }
+
+    @Test
+    fun `a second hold while one is going on does not restart it`() {
+        val marks = TimeToPictureMarks()
+        marks.requested(0)
+        marks.networkUp(1_000)
+        marks.authenticated(2_000)
+        marks.analogHold(true, 2_000)
+        marks.analogHold(true, 8_000)
+        marks.streaming(9_000)
+        marks.analogHold(false, 12_000)
+        assertEquals(
+            "time to picture: 3.0 s (request→network 1.0 s, network→auth 1.0 s, auth→first keyframe 1.0 s; analog screen 10.0 s not counted)",
+            marks.keyframeSent(13_000),
+        )
+    }
 }

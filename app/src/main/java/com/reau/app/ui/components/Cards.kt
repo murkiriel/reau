@@ -170,13 +170,16 @@ fun SupportButton(action: CardAction, modifier: Modifier = Modifier) {
 
 /**
  * A quiet button with an [icon] ("Voltar ao padrão", "Mandar o wallpaper"): Ouro suave text in the dark
- * theme, Grafite underlined in Ouro in the light one.
+ * theme, Grafite underlined in Ouro in the light one. With [experimental] the label and the icon are in red, as every experimental text of the app
+ * ([com.reau.app.ui.ExperimentalMark]).
  */
 @Composable
-fun GhostButton(@DrawableRes icon: Int, label: String, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun GhostButton(
+    @DrawableRes icon: Int, label: String, tag: String, onClick: () -> Unit, modifier: Modifier = Modifier, experimental: Boolean = false,
+) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
-    val ink = if (dark) colors.secondary else colors.onSurface
+    val ink = if (experimental) colors.error else if (dark) colors.secondary else colors.onSurface
     Row(
         modifier.heightIn(min = REauSpace.touch).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 6.dp).testTag(tag),

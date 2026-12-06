@@ -11,7 +11,6 @@ package com.reau.app.aa
 import android.content.Context
 import android.os.SystemClock
 import android.view.Surface
-import com.reau.app.OtherEdition
 import java.io.File
 import java.io.IOException
 import java.net.InetAddress
@@ -21,6 +20,7 @@ import java.net.Socket
 import java.net.SocketTimeoutException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledThreadPoolExecutor
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
@@ -84,10 +84,14 @@ internal class AaReceiver(
         /** Between tries while Android Auto accepts and does not answer, so the tries are spaced. */
         val unresponsiveRedialMs: Long = 5_000,
         val dialTimeoutMs: Int = 800,
+        /** The longest wait between dials while Android Auto accepts and does not answer ([DialPace]: 5 s, 10 s, 20 s, then this). */
+        val unresponsiveCapMs: Long = DialPace.CAP_MS,
         /** How often a session writes its `aa-stats` line. */
         val statsEveryMs: Long = STATS_EVERY_MS,
         /** How long a dial waits after Android Auto was woken ([AaWake]). */
         val wakeWaitMs: Long = AaWake.WAIT_MS,
+        /** The longest a request for a new session waits for the session in use to finish negotiating ([SessionNegotiation]); 0: none, the session is ended at once. */
+        val negotiationCeilingMs: Long = SessionNegotiation.CEILING_MS,
     )
 
     /**
@@ -132,6 +136,11 @@ internal class AaReceiver(
         val usb: UsbSessionEnd = UsbSessionEnd.shared,
         /** What waking Android Auto does ([AaWake]); null: its settings are opened, as when the head unit server is off. */
         val wake: (() -> Unit)? = null,
+        /**
+         * The rider is asked to stop and start Android Auto's head unit server by hand (true), or no longer (false): two negotiations in a row that Android Auto
+         * never answered after a change of the USB ([GuidedRepair]). null: nobody is told.
+         */
+        val onRepair: ((Boolean) -> Unit)? = null,
     )
 
     private val port = options.port
@@ -150,6 +159,13 @@ internal class AaReceiver(
     private val usb = options.usb
     private val musicResume = MusicResume({ SystemClock.elapsedRealtime() })
     private val wake = options.wake ?: ::openAndroidAutoSettings
+    private val onRepair = options.onRepair
+
+    // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
+    private val mutes = MuteTracker(usb, timing.unresponsiveRedialMs, timing.unresponsiveCapMs)
+    private var dials = 0
+    private var lastSocketClosedAtMs: Long? = null
+    private var waitedForUsbMs = 0L
 
     @Volatile var state: AaLinkState = AaLinkState.IDLE
         private set
@@ -214,13 +230,39 @@ internal class AaReceiver(
     /**
      * [config] for the sessions from now on (the density and margins apply without switching off). Android Auto
      * reads them only when a session begins, so the session going on is ended with a bye, as switching off does, and
-     * the next one, dialled at once as after any drop, is told them.
+     * the next one, dialled at once as after any drop, is told them. A session that is still negotiating gets no bye: the end waits
+     * for its first picture, or for the ceiling ([SessionNegotiation]), and many changes meanwhile are one, with the latest values.
      */
     fun reconfigure(config: AaConfig) {
         this.config = config
-        val current = session ?: return
+        negotiation.request()
+    }
+
+    /** The session in use ends with a bye for the latest configuration ([reconfigure]); with no session open, the next one is told it. */
+    private fun endSessionForNewConfig() {
+        val current = session ?: return AaLog.i("AaReceiver: new configuration with no session open: the next one is told it")
+        val config = this.config
         AaLog.i("AaReceiver: new configuration (density ${config.density}, ${config.margins}): a new session")
         current.stop()
+    }
+
+    // Whether the session being made is still negotiating, and the request for a new one that waits for it.
+    private val negotiation = SessionNegotiation(
+        ceilingMs = timing.negotiationCeilingMs, now = { SystemClock.elapsedRealtime() }, later = ::runLater, say = { AaLog.i("AaReceiver: $it") },
+        end = ::endSessionForNewConfig,
+    )
+
+    // The ceiling's timer: one thread, started at the first wait and gone a second after the last.
+    private val timer by lazy {
+        ScheduledThreadPoolExecutor(1) { Thread(it, "aa-negotiation").apply { isDaemon = true } }.apply {
+            setKeepAliveTime(1, TimeUnit.SECONDS)
+            allowCoreThreadTimeOut(true)
+        }
+    }
+
+    private fun runLater(delayMs: Long, action: () -> Unit): () -> Unit {
+        val job = timer.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        return { job.cancel(false) }
     }
 
     // The rider's mark keeps a copy of the session recording (MarkFreezer); the copy runs on a thread of its own, never the read thread's.
@@ -234,19 +276,61 @@ internal class AaReceiver(
      * It returns at once (the files are opened here, the bytes copied on another thread). False when there is nothing to keep: the option
      * is off, or no session is open.
      */
-    fun freezeRecording(mark: Int): Boolean {
-        val keeper = freezer ?: return false
-        val snapshot = sentRecorder?.snapshot()
-        if (snapshot == null) {
-            com.reau.app.data.RideDiagnostics.log("mark", "mark $mark: no session recording is open to keep a copy of")
-            return false
+    fun freezeRecording(mark: Int): Boolean = MarkFreezer.keep(freezer, sentRecorder, freezeIo, mark)
+
+    /**
+     * The debug build's nudge for a frozen map ([AaNudge]): Android Auto's video focus is taken away and given back and a keyframe is asked for, through the transport's own
+     * gate ([AapTransport.triggerFocusCycleRecovery]). Nothing without a session.
+     */
+    fun nudgeVideoFocus() {
+        val transport = session ?: return AaLog.i("no Android Auto session: nudge not sent")
+        transport.triggerFocusCycleRecovery()
+    }
+
+    /**
+     * The video focus is held away from Android Auto on purpose ([held] true: the dash shows its analog screen, [com.reau.app.service.AnalogHold]) or given back.
+     * Kept for the sessions that begin while it is held (Android Auto came back with the dash still analog): they get no gain. Nothing is sent without a session.
+     */
+    fun holdVideoFocus(held: Boolean) {
+        focusHeld = held
+        val transport = session ?: return AaLog.i("no Android Auto session: video focus ${if (held) "held" else "given back"} for the next one")
+        if (held) transport.holdVideoFocus() else transport.releaseVideoFocus()
+    }
+
+    /** Makes the transport's focus what the receiver says it is now: held away or given back. */
+    private fun followFocusHold(transport: AapTransport) {
+        if (transport.videoFocusHeld == focusHeld) return
+        if (focusHeld) transport.holdVideoFocus() else transport.releaseVideoFocus()
+    }
+
+    /** One look, about once a second, at whether the open session has sent no picture at all ([VideoSilence]); [tell] gets each change. */
+    private fun lookForSilence(transport: AapTransport, silence: VideoSilence, stats: AaStats, tell: (Boolean) -> Unit) {
+        if (silenceOnPurpose(transport, silence, tell)) return
+        silence.check(SystemClock.elapsedRealtime(), stats.totals().units)?.let { silent ->
+            if (silent) {
+                AaLog.w("AaReceiver: the session is open and Android Auto has sent no picture for ${VideoSilence.SILENT_AFTER_MS / 1000} s")
+            } else {
+                AaLog.i("AaReceiver: Android Auto's picture came")
+            }
+            tell(silent)
         }
-        freezeIo.execute {
-            runCatching { keeper.freeze(snapshot, mark) }
-                .onFailure { com.reau.app.data.RideDiagnostics.warn("mark", "mark $mark: keeping the session recording failed: $it") }
-        }
+    }
+
+    /**
+     * Android Auto told on purpose to draw nothing (the dash is analog) is no silent Android Auto: with the focus held away the 10 s of [silence] start over, and a silence that was told ends ([tell]
+     * false). True when the focus is held, and the look is over.
+     */
+    private fun silenceOnPurpose(transport: AapTransport, silence: VideoSilence, tell: (Boolean) -> Unit): Boolean {
+        if (!transport.videoFocusHeld) return false
+        if (silence.restart(SystemClock.elapsedRealtime())) tell(false)
         return true
     }
+
+    /** Whether the video focus is held away from Android Auto now. */
+    @Volatile private var focusHeld = false
+
+    /** Told with the reason each time the video focus comes back to Android Auto (see [AapTransport.onFocusBack]); null: nobody listens. */
+    @Volatile var onVideoFocusBack: ((String) -> Unit)? = null
 
     /** A key or a wheel step for Android Auto (the dash's joystick); nothing without a session. */
     fun sendInput(command: AaCommand) {
@@ -373,10 +457,15 @@ internal class AaReceiver(
         val waking = AaWake(
             enabled = { callIn == null }, wake = wake, pause = { Thread.sleep(it) }, say = ::logReceiver,
             waitMs = timing.wakeWaitMs,
+            // Not for what a change of the USB explains: opening Android Auto's settings cured none of the two mutes of 28/11/2026 that it was tried on.
+            usbExplains = mutes::usbExplains,
         )
+        // A change of the USB cuts the wait between dials short: the next dial is a clean one, after the port has settled.
+        val onUsbChange: () -> Unit = { poke.release() }
+        usb.listen(onUsbChange)
         try {
             waitAfterTheLastStop()
-            while (isCurrent(mine)) {
+            while (isCurrent(mine) && settledForDial(mine)) {
                 val socket = waking.dialing({ SystemClock.elapsedRealtime() }, { AaRestartGap.lastEndedAtMs }) { nextSocket(mine, tries = refused.count) }
                 if (socket == null) {
                     refused.refused(android.os.SystemClock.elapsedRealtime())
@@ -389,13 +478,25 @@ internal class AaReceiver(
         } catch (_: InterruptedException) {
             // stop() woke the loop
         } finally {
+            usb.unlisten(onUsbChange)
             closeListener()
         }
+    }
+
+    /**
+     * No dial before the USB has been quiet for [UsbSessionEnd.SETTLE_MS] (the dial at 150 ms of 0.4.0 met Android Auto tearing the old session down); only a
+     * receiver that dials. Whether this loop is still the current one after the wait.
+     */
+    private fun settledForDial(mine: Int): Boolean {
+        if (callIn == null) waitedForUsbMs = usb.awaitSettled({ Thread.sleep(it) }, ::logReceiver)
+        return isCurrent(mine)
     }
 
     /** One dialled connection: its state report, and the session on it. */
     private fun serve(mine: Int, socket: Socket, refused: RefusedDials, unanswered: HandshakeStreak, waking: AaWake) {
         refused.connected(android.os.SystemClock.elapsedRealtime())?.let(::logReceiver)
+        // A connection accepted says the server is on: the update time of Android Auto is kept, to tell later whether an update turned it off (AaUpdatedServerOff).
+        runCatching { AaUpdatedServerOff.markSeenOn(context) }
         // A "still closing the previous session" or a "not responding" already said is not taken back by the next
         // dial being accepted: only an answer (or the port refusing) takes it back.
         val held = synchronized(lock) { state }
@@ -407,12 +508,36 @@ internal class AaReceiver(
             ),
         )
         val acceptedAt = SystemClock.elapsedRealtime()
+        dials++
+        dialAcceptedAtMs = acceptedAt
+        AaLog.i(DialLog.accepted(dials, usb.sinceLastChangeMs(), waitedForUsbMs, lastSocketClosedAtMs?.let { acceptedAt - it }))
         val result = runSession(mine, socket)
+        val closedAt = SystemClock.elapsedRealtime()
+        lastSocketClosedAtMs = closedAt
         // A negotiation Android Auto never answered: the next dial is preceded by one wake, once in a projection (it may be frozen by Android).
         if (result == Handshake.MUTE) waking.muteNegotiation()
         // And what REau can read of Android Auto at that moment goes to the log, one line for each (not for a stop that cut the handshake short).
         if (result == Handshake.MUTE && isCurrent(mine)) reportMute(unanswered.inARow + 1, acceptedAt)
-        afterSession(mine, unanswered, handshook = result == Handshake.DONE)
+        // Two mutes in a row after a USB change: the rider is asked to stop and start the server by hand (GuidedRepair).
+        if (result == Handshake.MUTE && isCurrent(mine)) repairChanged(mutes.muted())
+        afterSession(mine, unanswered, handshook = result == Handshake.DONE, mute = result == Handshake.MUTE, heldMs = closedAt - acceptedAt)
+    }
+
+    /** When the dial of the session now running was accepted (the dialling thread's own), for the line of the answer. */
+    private var dialAcceptedAtMs = 0L
+
+    /** The rider is asked for the repair ([changed] true) or no longer (false): said in the log and to the service. */
+    private fun repairChanged(changed: Boolean?) {
+        if (changed == null) return
+        logReceiver(
+            if (changed) {
+                "Android Auto stays mute after the USB changed (${GuidedRepair.THRESHOLD} negotiations in a row): " +
+                    "the rider is asked to stop and start its head unit server by hand"
+            } else {
+                "the request to repair Android Auto by hand is over"
+            },
+        )
+        onRepair?.invoke(changed)
     }
 
     /** The [AaProcessState] line for the [inARow]-th handshake in a row that Android Auto left unanswered; its connection was accepted at [acceptedAt]. */
@@ -455,6 +580,8 @@ internal class AaReceiver(
         val socket = dial(logFailure = firstTry(tries))
         if (socket == null) {
             report(mine, AaLinkState.SERVER_OFF)
+            // The server is off, not stuck: that is another notice, and nothing is left to repair by hand.
+            repairChanged(mutes.refused())
             // The server that was closing a session is gone: no doubt about a session left to count.
             AaRestartGap.portRefused()
             pause(timing.redialMs)
@@ -499,16 +626,20 @@ internal class AaReceiver(
     }
 
     /** After a session: dropped and dialled again soon, or, from the third unanswered handshake, unresponsive. */
-    private fun afterSession(mine: Int, unanswered: HandshakeStreak, handshook: Boolean) {
+    private fun afterSession(mine: Int, unanswered: HandshakeStreak, handshook: Boolean, mute: Boolean, heldMs: Long) {
         // Stopped: no dial again, so no wait for it (the second before dialling again used to hold the Desligar,
         // the stop's interrupt swallowed by the video decoder waiting on its own thread).
         if (!isCurrent(mine)) return
         // Android Auto closes its sessions at every change of the USB: said, and (when the handshake had been answered) dialled again at once.
-        val ending = usb.noteEnd { AaLog.i(it) }
-        if (handshook) musicResume.sessionEnded(ending.sinceMs != null, playingAtEnd)
-        if (!unanswered.after(handshook)) {
+        val drop = SessionEnd.settle(usb, unanswered, handshook, say = { AaLog.i(it) }, musicEnded = { musicResume.sessionEnded(it, playingAtEnd) })
+        if (drop != null) {
             report(mine, AaLinkState.DROPPED)
-            ending.pauseAfterDrop(timing.afterDropMs) { Thread.sleep(it) }
+            // After a USB end the first dial waits for the port to settle; the line says how long, to measure it on the bike.
+            drop.sinceMs?.let {
+                logReceiver("waiting ${drop.waitAfterDropMs(timing.afterDropMs)} ms before the first dial after the USB end (the USB changed $it ms before it)")
+            }
+            if (mute) logReceiver(DialLog.mute(dials, heldMs, unanswered.inARow, mutes.fromUsb, drop.waitAfterDropMs(timing.afterDropMs)))
+            drop.pauseAfterDrop(timing.afterDropMs) { Thread.sleep(it) }
             return
         }
         // Right after REau's own stop, or from where this process began to dial when a session it did not see may have just
@@ -535,17 +666,24 @@ internal class AaReceiver(
                         PreviousSessionClosing.within(now, AaRestartGap.lastStoppedAtMs) ->
                             CLOSING_NOTE
                         else -> FROZEN_NOTE
-                    } + OtherEdition.logNote(context),
+                    },
             )
         }
         report(mine, kind)
-        pause(timing.unresponsiveRedialMs)
+        // Android Auto stuck (not the wait for the previous session to close, which clears by itself): the dials are spaced, 5, 10, 20, then 30 s, each with no socket open.
+        val wait = mutes.slowWaitMs(kind, timing.unresponsiveRedialMs)
+        if (mute) logReceiver(DialLog.mute(dials, heldMs, unanswered.inARow, mutes.fromUsb, wait))
+        // The rider back from Android Auto's settings, or the USB changed: the pace starts again.
+        if (pause(wait)) {
+            mutes.hurry()
+            logReceiver(DialLog.hurried("the rider is back from Android Auto's settings or the USB changed"))
+        }
     }
 
-    /** Waits [ms] between dials, or less if [dialSoon] pokes; a poke from before the wait does not count. */
-    private fun pause(ms: Long) {
+    /** Waits [ms] between dials, or less if [dialSoon] pokes; a poke from before the wait does not count. True when a poke cut it short. */
+    private fun pause(ms: Long): Boolean {
         poke.drainPermits()
-        poke.tryAcquire(ms, TimeUnit.MILLISECONDS)
+        return poke.tryAcquire(ms, TimeUnit.MILLISECONDS)
     }
 
     private fun dial(logFailure: Boolean): Socket? {
@@ -567,6 +705,8 @@ internal class AaReceiver(
     /** Runs one session on [socket] and returns when it has ended: how its handshake went. */
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     private fun runSession(mine: Int, socket: Socket): Handshake {
+        // Negotiating from here, before the configuration is read: a change made after this waits for the first picture, one made before is read just below.
+        negotiation.begin()
         val config = this.config
         val link = SocketAccessoryConnection(socket)
         val transport = AapTransport(context, protocolMinor = config.protocolMinor, versionRequests = config.versionRequests)
@@ -582,6 +722,9 @@ internal class AaReceiver(
         stats.onKeyframe = transport::keyframeArrived
         // No keyframe cycle while the compositor is stuck inside a frame (the cycle waits and goes out when it is free).
         transport.keyframeBlocked = { downstreamBusyMs() >= DecoderStallWatch.DOWNSTREAM_BUSY_MS }
+        transport.onFocusBack = { why -> onVideoFocusBack?.invoke(why) }
+        // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
+        followFocusHold(transport)
         val sink = AaVideoSink(stats, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
@@ -604,10 +747,13 @@ internal class AaReceiver(
             // Answered: a later process (this one killed mid-session) has no old stop to count a window from.
             AaRestartGap.answered(context)
             answered = true
+            // The time to the answer, for the ride's proof of which wait works; nothing is left to repair, the pace and the origin of mutes start again.
+            AaLog.i(DialLog.answered(dials, SystemClock.elapsedRealtime() - dialAcceptedAtMs, usb.sinceLastChangeMs()))
+            repairChanged(mutes.answered())
             sink.setSurface(videoSurface)
             // The music and phone status channels, read when announced and asked for.
             val cards = if (onNowPlaying != null || onCaller != null) AapCards(onNowPlaying, onCaller, onMediaApp, AaMedia.watch::playback) else null
-            val reading = AapMessageHandlerType(transport, config, sink::process, onNavigation, microphone, cards, onAudio)
+            val reading = AapMessageHandlerType(transport, config, endingNegotiation(transport, sink), onNavigation, microphone, cards, onAudio)
             handler = reading
             val counted = AaStatsHandler(stats, reading)
             transport.startReading(if (recorder == null) counted else RecordingHandler(recorder, counted))
@@ -616,6 +762,10 @@ internal class AaReceiver(
             statsLine.scheduleWithFixedDelay(transport::keyframeTick, KEYFRAME_TICK_MS, KEYFRAME_TICK_MS, TimeUnit.MILLISECONDS)
             session = transport
             sentRecorder = recorder
+            // A change that came during the handshake (a session's values are read when it begins): it asks for a new session now, which waits for the picture.
+            if (this.config != config) negotiation.request()
+            // The focus was held or given back between the transport's making and here: the last word is the receiver's.
+            followFocusHold(transport)
             // The session's day/night: if Android Auto has already started the night sensor (with the transport's
             // default, day) the value goes out now; if not, it is what the sensor will start with. Either way a
             // change made meanwhile is not missed.
@@ -624,22 +774,16 @@ internal class AaReceiver(
             // After a USB end, the music that played goes on once the new session is settled.
             if (musicResume.waiting()) statsLine.schedule({ resumeMusic() }, MusicResume.AFTER_OPEN_MS, TimeUnit.MILLISECONDS)
             onVideoSilent?.let { tell ->
-                statsLine.scheduleWithFixedDelay({
-                    silence.check(SystemClock.elapsedRealtime(), stats.totals().units)?.let { silent ->
-                        if (silent) {
-                            AaLog.w("AaReceiver: the session is open and Android Auto has sent no picture for ${VideoSilence.SILENT_AFTER_MS / 1000} s")
-                        } else {
-                            AaLog.i("AaReceiver: Android Auto's picture came")
-                        }
-                        tell(silent)
-                    }
-                }, SILENCE_CHECK_MS, SILENCE_CHECK_MS, TimeUnit.MILLISECONDS)
+                statsLine.scheduleWithFixedDelay(
+                    { lookForSilence(transport, silence, stats, tell) }, SILENCE_CHECK_MS, SILENCE_CHECK_MS, TimeUnit.MILLISECONDS,
+                )
             }
             ended.await()
             AaLog.i("AaReceiver: session ended (clean=${clean.get()}, userExit=${transport.wasUserExit})")
         } finally {
             session = null
             sentRecorder = null
+            negotiation.over()
             microphone?.stop("session ended")
             awaitReadLoopGone(transport)
             statsLine.shutdownNow()
@@ -664,6 +808,22 @@ internal class AaReceiver(
             keepEnd(answered)
         }
         return Handshake.DONE
+    }
+
+    /**
+     * The video path of [transport], told apart for what ends the negotiation: the first picture, once the session is the receiver's ([session]); a picture that comes before
+     * that ends it with the next one. A new session asked for meanwhile goes now ([SessionNegotiation]).
+     */
+    private fun endingNegotiation(transport: AapTransport, sink: AaVideoSink): (AapMessage) -> Boolean {
+        var pictureSeen = false
+        return { message ->
+            sink.process(message).also { isVideo ->
+                if (isVideo && !pictureSeen && session === transport) {
+                    pictureSeen = true
+                    negotiation.settled("the first picture")
+                }
+            }
+        }
     }
 
     /** The new session after a USB end is settled: the music is resumed (PLAY once) or the reason it is not is said. */

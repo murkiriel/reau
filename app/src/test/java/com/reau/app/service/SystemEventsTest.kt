@@ -3,6 +3,7 @@ package com.reau.app.service
 import android.content.Intent
 import android.os.PowerManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 
@@ -155,5 +156,13 @@ class SystemEventsTest {
         assertEquals("a wall charger", false, SystemEvents.changesTheUsb(Intent.ACTION_POWER_CONNECTED) { android.os.BatteryManager.BATTERY_PLUGGED_AC })
         assertEquals("an unknown plug", false, SystemEvents.changesTheUsb(Intent.ACTION_POWER_CONNECTED) { null })
         assertEquals(false, SystemEvents.changesTheUsb(Intent.ACTION_SCREEN_ON) { error("not asked") })
+        // The copy of the state that the system hands the receiver when it is registered (a cold start of the process) is no change of the USB.
+        assertEquals(false, SystemEvents.changesTheUsb(SystemEvents.USB_STATE, initialSticky = true) { error("not asked") })
+        assertEquals(false, SystemEvents.changesTheUsb(Intent.ACTION_POWER_CONNECTED, initialSticky = true) { android.os.BatteryManager.BATTERY_PLUGGED_USB })
+    }
+    @Test
+    fun `the receiver tells the rule whether the broadcast is the copy the system hands it at registration`() {
+        val source = java.io.File("src/main/java/com/reau/app/service/SystemEvents.kt").readText()
+        assertTrue(source.contains("changesTheUsb(intent.action.orEmpty(), initialSticky = isInitialStickyBroadcast)"))
     }
 }

@@ -32,8 +32,8 @@ class AboutDataRuleTest {
     private fun sentences(text: String) = text.trim().split(Regex("""(?<=[.!?])["”’)]?\s+""")).count { it.isNotBlank() }
 
     @Test
-    fun `the screen's body texts are found, three lines and seven parts, in the three languages`() {
-        assertEquals("three lines on top and seven parts: $names", 10, names.size)
+    fun `the screen's body texts are found, three lines and eight parts, in the three languages`() {
+        assertEquals("three lines on top and eight parts: $names", 11, names.size)
         for (name in names) for (folder in listOf("values", "values-pt", "values-es")) {
             assertTrue("$folder/$name", texts.any { it.first == folder && it.second == name })
         }

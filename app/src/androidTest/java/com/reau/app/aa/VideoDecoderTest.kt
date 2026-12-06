@@ -326,7 +326,11 @@ class VideoDecoderTest {
         await("pictures before the failure") { pictures.get() >= 3 }
         assertTrue(lost.isEmpty())
 
-        // The codec is taken away under the decoder: its next dequeue throws IllegalStateException.
+        // The codec is taken away under the decoder: its next dequeue throws IllegalStateException. The output thread is let go first:
+        // on a real phone it sees the release at once (the pending dequeue is cancelled), counts its three failures and restarts the
+        // decoder before this thread's picture arrives, and the picture then finds a new decoder instead of the broken one. That path
+        // (three failures, then a restart) is the design, and is tested elsewhere; here it is the input side that is on trial.
+        VideoDecoder::class.java.getDeclaredField("running").apply { isAccessible = true }.setBoolean(decoder, false)
         val codec = VideoDecoder::class.java.getDeclaredField("codec").apply { isAccessible = true }.get(decoder) as android.media.MediaCodec
         codec.release()
         val next = TestH264Source.encode(frames = 3).first { !it.isConfig && !it.isKey }

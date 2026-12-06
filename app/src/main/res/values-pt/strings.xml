@@ -27,9 +27,11 @@
     <string name="notif_update_title">REau %1$s disponível</string>
     <string name="notif_update_text">Toque para ver a página da versão. Nada é baixado nem instalado.</string>
     <string name="notif_title_dash_stuck">O Wi-Fi do painel travou</string>
-    <string name="notif_text_dash_stuck">O painel está ligado mas não aceita a conexão. Desligue e ligue a ignição da moto; o REau reconecta sozinho</string>
+    <string name="notif_text_dash_stuck">O painel está ligado mas não aceita a conexão. Desligue a ignição da moto, espere uns 20 segundos e ligue de novo (desligar e ligar rápido não destrava); o REau reconecta sozinho</string>
     <string name="notif_title_phone_hot">O celular está quente</string>
     <string name="notif_text_phone_hot">O celular está quente (%1$d °C). Tire-o do sol ou do bolso fechado, ou desligue o carregador, para ele não reduzir o desempenho</string>
+    <string name="notif_title_battery_low">Bateria baixa</string>
+    <string name="notif_text_battery_low">Bateria em %1$d%% — o celular pode desligar durante a viagem. Ligue o carregador.</string>
     <string name="notif_title_wifi_off">Wi-Fi do celular desligado</string>
     <string name="notif_text_wifi_off">Wi-Fi do celular desligado: ligue o Wi-Fi para conectar ao painel</string>
     <string name="notif_title_bind_refused">O Android está recusando a rede do painel</string>
@@ -53,7 +55,7 @@
     <string name="notif_text_dash_taken">Desligue a transmissão do outro app; o REau tenta de novo sozinho</string>
     <string name="notif_text_dash_taken_alert">Outro app está usando a conexão do painel. Feche-o para o REau voltar.</string>
     <string name="notif_title_dash_silent">Painel sem resposta</string>
-    <string name="notif_text_dash_silent">O painel parou de responder. Se não voltar, desligue e ligue a ignição.</string>
+    <string name="notif_text_dash_silent">O painel parou de responder. Se não voltar, desligue a ignição, espere uns 20 segundos e ligue de novo.</string>
     <string name="notif_title_card">Wallpaper no painel</string>
     <string name="notif_text_card">Imagem parada, sem Android Auto</string>
     <string name="notif_text_stopping">Desligando</string>
@@ -61,6 +63,13 @@
     <string name="notif_text_stopping_now">Soltando o Android Auto e o painel</string>
     <string name="notif_action_stop">Desligar</string>
     <string name="notif_action_mark">Marcar</string>
+    <string name="notif_action_recover">Recuperar imagem</string>
+    <string name="recover_button">Recuperar imagem do painel (experimental)</string>
+    <string name="recover_hint">Tente Recuperar; se não voltar, desligue e ligue a projeção; se continuar, desligue a moto.</string>
+    <string name="recover_question_title">A imagem voltou?</string>
+    <string name="recover_question_text">Responda quando puder. Tente Recuperar; se não voltar, desligue e ligue a projeção; se continuar, desligue a moto.</string>
+    <string name="recover_yes">Sim</string>
+    <string name="recover_no">Não</string>
     <string name="share_logs_title">Compartilhar registros do REau</string>
     <string name="share_logs_none">Ainda não há registros para compartilhar</string>
     <string name="share_logs_no_space">Sem espaço livre no celular para preparar os registros</string>
@@ -103,6 +112,7 @@
     <string name="action_open_aa_settings">Abrir as configurações do Android Auto</string>
     <string name="action_get_aa">Instalar o Android Auto</string>
     <string name="aa_missing_note">O Android Auto não está instalado neste celular. Toque em \"Instalar o Android Auto\" para baixá-lo na Google Play, abra-o uma vez para terminar a configuração e volte aqui.</string>
+    <string name="aa_updated_note">O Android Auto foi atualizado, e uma atualização pode desligar o servidor da unidade principal. Se você não o desligou, ligue de novo.</string>
     <string name="aa_store_none">O Android Auto não está instalado e este celular não tem loja de aplicativos nem navegador para baixá-lo.</string>
     <string name="aa_settings_failed">Não foi possível abrir as configurações do Android Auto. Abra o Android Auto pela lista de aplicativos.</string>
     <string name="headline_card">Wallpaper no painel</string>
@@ -147,7 +157,7 @@
     <string name="dash_err_ssid_not_found">Wi‑Fi do painel \'%1$s\' não encontrado por perto — confira se está ligado e ao alcance</string>
     <string name="dash_err_auth_failed">O Wi‑Fi do painel \'%1$s\' está ao alcance, mas o Android não terminou de entrar nele (com a tela apagada o celular pode demorar a entrar, a janela do Android pode ter sido recusada ou a senha pode estar errada). O REau tenta de novo sozinho</string>
     <string name="dash_err_not_found_or_password">Não deu pra conectar em \'%1$s\' — rede não encontrada ou senha errada</string>
-    <string name="dash_err_dash_stuck">O Wi‑Fi do painel \'%1$s\' está recusando a conexão. Se a senha ainda é a senha padrão do painel, ele travou: desligue a moto pela chave, espere uns 30 segundos e ligue de novo; o REau volta a tentar sozinho</string>
+    <string name="dash_err_dash_stuck">O Wi‑Fi do painel \'%1$s\' está recusando a conexão. Se a senha ainda é a senha padrão do painel, ele travou: desligue a moto pela chave, espere uns 20 segundos e ligue de novo; o REau volta a tentar sozinho</string>
     <string name="dash_err_wifi_lost">Wi‑Fi do painel perdido — reconectando…</string>
     <string name="dash_err_link_lost">Conexão perdida — reconectando…</string>
     <!-- The joystick page -->
@@ -160,7 +170,6 @@
     <string name="headline_android_auto_no_video">Android Auto sem imagem</string>
     <string name="aa_no_video_warning">O Android Auto está conectado mas não manda imagem, e o painel fica preto. Force a parada dele (Configurações › Apps › Android Auto › Forçar parada), depois desligue e ligue o REau. Com o Android Auto 17.4 ou mais novo, confira também se o servidor da unidade principal dele está ligado.</string>
     <string name="aa_unresponsive_warning">O Android Auto aceita a conexão e não responde. Nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unidade principal\", depois em ⋮ e \"Iniciar servidor da unidade principal\"; o REau tenta de novo sozinho.</string>
-    <string name="aa_other_edition_warning">O app REau antigo, o do ícone com selo, ainda está instalado neste celular e pode estar usando o Android Auto: o servidor da unidade principal dele aceita uma sessão por vez. Este app o substitui, então pode desinstalá-lo. Se ele estiver ligado, desligue-o (toque em Desligar nele), espere cerca de um minuto e o REau conecta sozinho.</string>
     <string name="joystick_title">Joystick do painel</string>
     <string name="joystick_intro">Escolha o que cada toque do joystick faz. Vale na hora, também com a projeção ligada.</string>
     <string name="joystick_music_on">O painel mostra a música que toca (cartão de música): o modo mídia tem um controle de música.</string>
@@ -184,6 +193,7 @@
     <string name="joystick_action_volume_up">Aumentar volume</string>
     <string name="joystick_action_volume_down">Diminuir volume</string>
     <string name="joystick_action_assistant">Gemini (chave ligada)</string>
+    <string name="joystick_pad_assistant">Gemini (se ligado)</string>
     <string name="joystick_action_zoom_in">Aproximar</string>
     <string name="joystick_action_zoom_out">Afastar</string>
     <string name="joystick_action_swap_map_music">Alternar mapa e música</string>
@@ -256,6 +266,8 @@
     <string name="about_data_web">Só com \"Ligar o servidor de rede\" (desligado de fábrica), quem estiver na mesma rede e digitar o PIN vê a imagem do Android Auto sem criptografia; evite redes de estranhos.</string>
     <string name="about_data_stays_title">O que fica no celular</string>
     <string name="about_data_stays">O registro de diagnóstico não tem posição, ruas, músicas nem quem liga; as gravações opcionais (desligadas por padrão) sim; ficam no celular, o relatório de queda mesmo sem registro; só saem em \"Compartilhar\".</string>
+    <string name="about_data_sensors_title">Sensores do celular</string>
+    <string name="about_data_sensors">O modo de bloqueio lê proximidade e luz só no celular; nada sai dele, e o registro guarda nome, fabricante, tipo e leituras dos sensores, sem posição nem nada que identifique você.</string>
     <string name="about_data_kept_title">O que o REau lembra do painel</string>
     <string name="about_data_kept">Nome e senha do Wi-Fi do painel e o que ele informou, cifrados por uma chave do Android, e a posição arredondada e o último clima, se existirem, na pasta do app.</string>
     <string name="about_data_control_title">O que você controla</string>
@@ -273,7 +285,7 @@
     <string name="credits_dash">Painel Tripper</string>
     <string name="credits_libraries">Bibliotecas e fontes</string>
     <string name="permissions_ask_all_note">Pede de uma vez as que o Android pergunta; a bateria tem o botão na própria linha. Se o Android não mostrar o pedido (você recusou antes), use \"Abrir as permissões do REau no Android\".</string>
-    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. Com o tema pelo sol, o REau lê, ao abrir, a última posição que o Android já tem, sem ligar o GPS, para saber o nascer e o pôr do sol onde você está; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, mesmo atrás de outro app, sem ler a posição; o Android pode mostrar o ícone.</string>
+    <string name="use_location">Ligada por padrão, mas só funciona com a permissão de localização liberada. O REau lê, ao abrir, a última posição que o Android tem e, com o clima ligado, pede uma atual antes de atualizá-lo (cerca de 10 em 10 minutos durante a projeção), para o tema pelo sol e o clima; arredondada a uns 11 km, ela só sai do celular para o serviço de clima, nunca vai ao registro e é esquecida ao desligar isto. Ela também deixa o REau ver as redes Wi-Fi para achar o painel, sem ler a posição; o Android pode mostrar o ícone.</string>
     <string name="log_keep_days">Apaga sozinho o registro e as gravações mais velhos que o prazo escolhido (vale na hora ao escolher e, de novo, ao abrir o app e a cada arquivo novo). Passando de %1$d MB, os registros mais antigos saem primeiro, qualquer que seja o prazo; as gravações têm o teto delas, de %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d dia</item>
@@ -287,6 +299,17 @@
     <string name="no_dash_stop_info">Quando o Wi-Fi do painel some e não volta (a moto foi desligada), o REau continua pedindo por ele, com o Android Auto, o vídeo e as travas do celular ligados, até você tocar em Desligar. Com isto ligado, a projeção se desliga sozinha depois do tempo escolhido sem o painel, como o botão Desligar faria, e uma notificação diz o motivo. A contagem recomeça sempre que o painel volta; \"Sem limite\" mantém o jeito antigo.</string>
     <string name="no_dash_stop_minutes">%1$d min</string>
     <string name="no_dash_stop_never">Sem limite</string>
+    <string name="resume_after_kill_title">Retomar sozinho (experimental)</string>
+    <string name="resume_after_kill_sub">Se o sistema do celular encerrar o REau no meio da viagem, a projeção volta sozinha</string>
+    <string name="resume_after_kill">Quando o sistema do celular fecha o REau no meio da viagem e inicia o serviço dele de novo, a projeção se liga sozinha outra vez, como se você tivesse tocado em Ligar: até 3 vezes em 30 minutos, nunca depois de você mesmo desligar. Não volta depois de uma parada forçada (alguns Xiaomi fazem uma) e, retomada, fica sem microfone (Gemini) e sem localização para a lista de Wi-Fi. Vem ligado, mas é um teste e pode sair numa próxima versão.</string>
+    <string name="quiet_reaction_title">Reação ao painel mudo (experimental)</string>
+    <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e dá tempo para ele reiniciar antes de reconectar</string>
+    <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 80 s do último sinal dele (sem conexão e sem pedido de Wi-Fi do app), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode sair numa próxima versão, para comparar nas viagens.</string>
+    <string name="video_encoder_title">Codificador de vídeo</string>
+    <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
+    <string name="video_encoder_phone">Do celular</string>
+    <string name="video_encoder_software">Software do Android</string>
+    <string name="video_encoder_info">Por padrão, o chip do próprio celular faz o vídeo para o painel, exceto nos celulares com processador MediaTek, onde é o codificador de software do Android. Esta opção escolhe entre os dois (se o celular não tiver o de software, fica o dele); no celular MediaTek que medimos, os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido; num celular com outro processador, o de software fez quadros-chave 2 a 3 vezes maiores. Vale a partir da próxima vez que o vídeo abrir.</string>
     <string name="action_view_logs">Ver o registro</string>
     <string name="log_viewer_title">Registro</string>
     <string name="log_viewer_none">Ainda não há registros.</string>
@@ -343,7 +366,6 @@
     <string name="warn_server_title">Servidor do Android Auto desligado</string>
     <string name="warn_closing_previous_title">Fechando a sessão anterior</string>
     <string name="warn_unresponsive_title">Android Auto não responde</string>
-    <string name="warn_other_edition_title">Outro REau está instalado</string>
     <string name="warn_no_video_title">Android Auto sem imagem</string>
     <string name="warn_battery_exemption_title">Otimização de bateria</string>
     <string name="warn_battery_saver_title">Economia de bateria ligada</string>
@@ -421,15 +443,14 @@
     <string name="answer_title">Atender ligação</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">Pelo joystick do guidão</string>
-    <string name="video_fixed_line">Vídeo: perfil A %1$d fps, perfil B %2$d fps, %3$d kbps, %4$s</string>
     <string name="bitrate_mode_title">Modo da taxa</string>
     <string name="bitrate_cbr">Constante</string>
     <string name="keyframe_title">Quadro-chave</string>
     <string name="profiles_on">Ligado</string>
     <string name="profile_a_title">Perfil A</string>
-    <string name="profile_a_sub">A imagem mais fluida</string>
+    <string name="profile_a_sub">A imagem mais fluida, 400 kbps</string>
     <string name="profile_b_title">Perfil B</string>
-    <string name="profile_b_sub">Mais leve para o Wi-Fi e para o painel</string>
+    <string name="profile_b_sub">Mais leve para o Wi-Fi e para o painel, 200 kbps</string>
     <string name="driving_side_title">Lado da via</string>
     <string name="driving_side_sub">O Automático usa o país da rede de celular ou do chip.</string>
     <string name="driving_side_auto">Automático</string>
@@ -440,10 +461,8 @@
     <string name="video_pace_sub">Original (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 3, mais fluido.</string>
     <string name="video_pace_reau">REau</string>
     <string name="video_pace_original">Original</string>
-    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B tem metade do ritmo do A, é mais leve e entra longe da manobra ou em velocidade alta. O Original é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e para o Wi-Fi; o REau é o mais fluido (6 fps no A, 3 no B). A troca vale na hora, sem desligar a projeção.</string>
+    <string name="video_pace_info">O perfil A é a imagem mais fluida; o B tem metade do ritmo do A, é mais leve e entra longe da manobra ou em velocidade alta. O Original é o ritmo de fábrica (4 fps no A, 2 no B), mais leve para o painel e para o Wi-Fi; o REau é o mais fluido (6 fps no A, 3 no B); nos dois, o A roda a 400 kbps e o B a 200 kbps. A troca vale na hora, sem desligar a projeção.</string>
     <string name="profile_fixed">Fixo</string>
-    <string name="profile_details_title">Detalhes</string>
-    <string name="profile_details_sub">Os números de cada perfil, que não se mudam</string>
     <string name="maneuver_fps_title">Perfil por manobra</string>
     <string name="maneuver_profile_info">Escolhe o perfil de vídeo pela distância até a próxima manobra da rota: a menos de 1 km dela vale o A; mais longe, o B, depois que a distância muda uns 200 m (para não ficar trocando). Só decide com uma rota ativa. Se o perfil por velocidade pedir o B, o B vale.</string>
     <string name="speed_fps_title">Perfil por velocidade</string>
@@ -465,7 +484,7 @@
     <string name="section_info_ring">Anel de informações no painel</string>
     <string name="info_ring_title">Anel de informações</string>
     <string name="info_ring_sub">Todos os cartões ligados por padrão (chuva, vento, trovoada, UV, ar, sol, temperaturas, estado do celular), no título do painel; você desmarca os que não quer</string>
-    <string name="info_ring_info">Desenha um anel à direita da imagem do painel, onde o painel não desenha nada, com uma coisa de cada vez que importa na estrada: o clima (chuva, vento, trovoada, UV, ar, sol, temperaturas) e a bateria, o sinal e o GPS do celular. O botão para baixo do painel no modo mapa o mostra e o esconde; contorno tracejado quer dizer previsão velha. Consulta o Open-Meteo a cada 15 minutos, no lugar arredondado de \"Usar a localização\"; desligado, nada é consultado nem guardado, a não ser que \"Clima no painel\" esteja ligado.</string>
+    <string name="info_ring_info">Desenha um anel à direita da imagem do painel, onde o painel não desenha nada, com uma coisa de cada vez que importa na estrada: o clima (chuva, vento, trovoada, UV, ar, sol, temperaturas) e a bateria, o sinal e o GPS do celular. O botão para baixo do painel no modo mapa o mostra e o esconde; contorno tracejado quer dizer previsão velha. Consulta o Open-Meteo a cada 10 minutos, no lugar arredondado de \"Usar a localização\"; desligado, nada é consultado nem guardado, a não ser que \"Clima no painel\" esteja ligado.</string>
     <string name="info_ring_needs_location">Precisa de \"Usar a localização\" ligado (Ajustes \u2192 Tema) e de internet no celular.</string>
     <string name="info_ring_place_title">No lugar do anel de manobras</string>
     <string name="info_ring_place_sub">À esquerda, onde o painel desenha as manobras. Os dois se revezam</string>
@@ -545,7 +564,9 @@
     <string name="ring_no_gps">sem GPS</string>
     <string name="section_web">Navegador</string>
     <string name="web_view_title">Ligar o servidor de rede</string>
-    <string name="web_view_sub">Outro aparelho abre o endereço no navegador</string>
+    <string name="web_view_sub">Ligado, o painel não é usado: só no navegador</string>
+    <string name="web_on_dialog_title">O painel deixa de ser usado</string>
+    <string name="web_on_dialog_text">Com o servidor de rede ligado, o REau para de usar o painel e mostra a imagem só no navegador. Ligar mesmo assim?</string>
     <string name="web_view_long">Com a projeção rodando, o REau abre um servidor na rede local: um computador ou uma multimídia com navegador, na mesma rede, abre o endereço, digita o PIN de 4 dígitos e vê o Android Auto. Ligado, o REau não procura o painel; o PIN muda a cada vez, e depois de 5 erros o aparelho espera 5 minutos. A imagem vai sem criptografia, a no máximo dois navegadores, e o servidor desliga sozinho quando a projeção termina.</string>
     <string name="web_touch_title">Deixar tocar pelo navegador</string>
     <string name="web_touch_sub">Sem isso, o navegador só olha</string>
@@ -652,7 +673,7 @@
     <string name="joystick_locked_center_short">Mídia</string>
     <string name="joystick_action_info_ring">Anel info.</string>
     <string name="joystick_locked_up">Sair da navegação?</string>
-    <string name="joystick_locked_up_note">No modo mapa, a seta pra cima é o voltar do próprio painel: ele pergunta se você quer sair da navegação. O REau não manda ação nenhuma por ela.</string>
+    <string name="joystick_locked_up_note">No modo mapa, a seta pra cima é o voltar do próprio painel: ele pergunta se você quer sair da navegação. Se você disser que sim, o REau desliga a navegação no painel e segura o cartão da rota até começar uma navegação nova; nada é enviado ao Android Auto.</string>
     <string name="joystick_info_ring_note">No modo mapa, a seta pra baixo mostra e esconde o anel de informações quando ele está ligado nos ajustes; não mexe no anel de manobras. Com o anel de manobras escondido, o painel deixa de mandar este botão, e nenhuma ação sai dele. Com outra ação neste botão, o anel deixa de ser ligado e desligado por ele.</string>
     <string name="joystick_locked_center">Abre o controle de mídia</string>
     <string name="joystick_locked_center_note">No modo mapa, o botão central põe o painel no controle de mídia. Não dá para trocar.</string>
@@ -724,7 +745,7 @@
     <string name="dash_album_art">Manda a capa do álbum para o cartão de música do painel (uma imagem pequena, de 75 por 75). Só aparece com \"Música tocando\" ligada e uma música tocando. Vale na hora (a capa aparece na próxima música ou atualização do cartão).</string>
     <string name="ring_title">Anel de manobras</string>
     <string name="ring_sub">Desligado, o anel some e o painel fica mais limpo</string>
-    <string name="dash_ring">O anel do próprio painel que mostra a curva, desligado por padrão para o painel ficar mais limpo. Desligado, o REau o esconde em todas as telas menos o Waze e o Google Maps, e enquanto ele está escondido o painel não manda os botões do joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; vale na hora.</string>
+    <string name="dash_ring">O anel do próprio painel que mostra a curva, desligado por padrão para o painel ficar mais limpo. Desligado, o REau o esconde em todas as telas menos o Waze e o Google Maps, e enquanto ele está escondido o painel não manda os botões do joystick do modo mapa: sem zoom, e o botão para baixo não liga nem desliga o anel de informações. O botão do meio (no Waze ou no Google Maps), a tela do Android Auto ou uma chamada trazem o anel de volta; no modo analógico do painel, ele aparece sempre; vale na hora.</string>
 
     <string name="bike_group_wifi">Wi-Fi do painel</string>
     <string name="bike_last_read_title">Última leitura</string>
@@ -782,7 +803,7 @@
     <string name="tile_weather_failed">Sem resposta</string>
     <string name="weather_title">Clima no painel</string>
     <string name="weather_sub">Temperatura e ícone do tempo, pela internet</string>
-    <string name="weather_info">Ligado, o REau consulta o serviço Open-Meteo quando você abre o REau e a cada 15 minutos, e manda ao painel a temperatura de agora e um ícone (sol, nublado, chuva, tempestade ou neve); desligado, o painel não recebe nada e o clima guardado é apagado. Precisa de \"Usar a localização\" ligado e de internet; sem internet, vale o último clima por até 3 horas. A temperatura da barra de cima do painel continua sendo a do termômetro da própria moto; a que você vê aqui é a do serviço de clima.</string>
+    <string name="weather_info">Ligado, o REau consulta o serviço Open-Meteo quando você abre o REau e a cada 10 minutos, e manda ao painel a temperatura de agora e um ícone (sol, nublado, chuva, tempestade ou neve); desligado, o painel não recebe nada e o clima guardado é apagado. Precisa de \"Usar a localização\" ligado e de internet; sem internet, vale o último clima por até 3 horas. A temperatura da barra de cima do painel continua sendo a do termômetro da própria moto; a que você vê aqui é a do serviço de clima.</string>
     <string name="weather_state_title">Situação</string>
     <string name="weather_state_no_place">Falta a posição: libere a permissão de localização, deixe \"Usar a localização\" ligada (Ajustes, Tema) e abra o REau uma vez</string>
     <string name="weather_state_no_network">Sem internet no celular agora; vale o último clima por até 3 horas</string>
@@ -812,6 +833,8 @@
     <string name="weather_rain_amount_cd">%1$s milímetros de chuva</string>
     <string name="weather_condition_clear">Céu limpo</string>
     <string name="weather_condition_partly_cloudy">Poucas nuvens</string>
+    <string name="weather_condition_clear_night">Céu limpo, noite</string>
+    <string name="weather_condition_partly_cloudy_night">Poucas nuvens, noite</string>
     <string name="weather_condition_cloudy">Nublado</string>
     <string name="weather_condition_fog">Neblina</string>
     <string name="weather_condition_drizzle">Garoa</string>
@@ -897,19 +920,17 @@
     <string name="update_notice_title">Avisar quando houver atualização</string>
     <string name="update_notice_sub">Uma vez por dia, com internet, o REau pergunta ao GitHub (api.github.com) qual é a última versão, sem conta e sem nada sobre você, e avisa uma vez por versão. Nada é baixado nem instalado.</string>
 
-    <!-- A small line on the main screen while the old app with the seal on its icon (id ending in .lite) is still installed -->
-    <string name="old_app_note">O app REau antigo (o do ícone com selo) ainda está instalado. Não é mais necessário: pode desinstalá-lo.</string>
-
     <string name="warn_wifi_off_title">Wi-Fi do celular desligado</string>
     <string name="wifi_off_warning">Wi-Fi do celular desligado: ligue o Wi-Fi para conectar ao painel</string>
     <string name="action_wifi_on">Ligar o Wi-Fi</string>
     <string name="spoken_alerts_title">Avisos falados no fone</string>
     <string name="spoken_alerts_sub">Fala os avisos importantes no fone do capacete</string>
     <string name="spoken_alerts">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o painel que sumiu ou travou e voltou, o celular quente e o Wi-Fi do celular desligado. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
-    <string name="voice_dash_gone">Painel desconectado. Desligue e ligue a moto.</string>
+    <string name="voice_dash_gone">Painel desconectado. Desligue a moto, espere 20 segundos e ligue.</string>
     <string name="voice_dash_back">Painel de volta.</string>
     <string name="voice_phone_hot">Celular quente. Tire-o do sol ou do bolso fechado.</string>
     <string name="voice_wifi_off">Wi-Fi do celular desligado.</string>
+    <string name="voice_app_back">O REau voltou.</string>
     <!-- O eco da ação e a legenda do joystick: os mesmos nomes curtos (até 19 caracteres, Latin-1, como o painel lê o nome da rua) na faixa dourada e no vídeo do painel -->
     <string name="echo_wheel_previous">Item anterior</string>
     <string name="echo_wheel_next">Próximo item</string>
@@ -951,7 +972,10 @@
     <string name="call_card_calling">Chamando…</string>
     <string name="call_card_ended">Encerrada · %1$s</string>
     <string name="call_card_missed">Chamada perdida</string>
+    <string name="battery_pill_level">Bateria %1$d %%</string>
+    <string name="battery_pill_hint">Ligue o carregador</string>
     <string name="echo_media_mode">Modo mídia</string>
+    <string name="echo_exit_navigation">Sair da navegação</string>
     <string name="action_echo_title">Nome da ação no painel</string>
     <string name="action_echo_sub">Mostra o que cada toque do joystick fez</string>
     <string name="action_echo">Cada toque do joystick que faz alguma coisa mostra o nome curto da ação (Próxima música, Voltar, Atender) por 1,5 segundo no título da faixa dourada do painel, onde fica o nome da rua, e depois o título volta. Com um joystick de guidão que não é preciso, você vê no painel o que o toque realmente fez; um toque que não faz nada não mostra nada. Ligada por padrão; a mudança vale na hora.</string>
@@ -966,5 +990,82 @@
     <string name="tip_gemini_swap_title">Sem intercomunicador? Troque o Gemini</string>
     <string name="tip_gemini_swap_text">O Gemini conversa por voz e precisa de um intercomunicador no capacete. Se você não tem um, troque na tela Joystick do painel (Controle de mídia, botão “Pra baixo”) a ação do Gemini por “Alternar mapa e música”: um toque leva do mapa para o app de música e de volta.</string>
     <string name="tip_video_fps_title">Por que o vídeo não passa de 6 fps</string>
-    <string name="tip_video_fps_text">O painel aceita mais quadros por segundo, mas o mesmo processador que mostra o vídeo também desenha a tela e atende os botões. Nos testes na moto, a 8 fps o ícone da reserva passou a piscar e a 12 fps o painel começou a ignorar os botões. A 6 fps tudo funcionou sem falhas, por isso o REau nunca passa disso. Mesmo assim, o app vem com o ritmo Original (4 fps no A, 2 no B), mais leve para o painel; para uma imagem mais fluida, escolha o REau (6 fps no A, 3 no B) no ajuste \"Ritmo do vídeo\".</string>
+    <string name="tip_video_fps_text">O painel aceita mais quadros por segundo, mas o mesmo processador que mostra o vídeo também desenha a tela e atende os botões. Nos testes na moto, a 8 fps o ícone da reserva passou a piscar e a 12 fps o painel começou a ignorar os botões. A 6 fps tudo funcionou sem falhas, por isso o REau nunca passa disso. Mesmo assim, o app vem com o ritmo Original (4 fps no A, 2 no B), mais leve para o painel; para uma imagem mais fluida, escolha o REau (6 fps no A, 3 no B) no ajuste \"Ritmo do vídeo\". Em qualquer ritmo, o A usa 400 kbps e o B, 200 kbps.</string>
+    <string name="tip_destination_title">Escolha o destino pelo celular</string>
+    <string name="tip_destination_text">Se tocar em pesquisar no Android Auto não der em nada, é normal: com a projeção ligada o Android Auto não deixa digitar. Escolha o destino no Google Maps do celular e a rota aparece no painel.</string>
+    <string name="keepalive_title">Manter o REau vivo</string>
+    <string name="keepalive_intro">Alguns celulares fecham os apps que rodam em segundo plano para economizar bateria, até com o REau projetando no painel, e a viagem fica sem o painel. Estes são os passos para o seu celular diminuir a chance de isso acontecer.</string>
+    <string name="keepalive_honest">Estes passos diminuem a chance, mas não garantem: cada fabricante de celular tem as suas regras, e uma atualização pode mudá-las.</string>
+    <string name="keepalive_brand_xiaomi">Xiaomi, Redmi e POCO (HyperOS ou MIUI)</string>
+    <string name="keepalive_brand_oppo">realme, OPPO e OnePlus (realme UI, ColorOS ou OxygenOS)</string>
+    <string name="keepalive_brand_vivo">vivo e iQOO</string>
+    <string name="keepalive_brand_huawei">Huawei e Honor</string>
+    <string name="keepalive_brand_other">O seu celular</string>
+    <string name="keepalive_step_lock">Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.</string>
+    <string name="keepalive_step_xiaomi_battery">Abra as informações do app do REau, toque em Economia de bateria e escolha \"Sem restrições\".</string>
+    <string name="keepalive_step_autostart">Ligue a Inicialização automática para o REau (nas informações do app, ou na lista de Inicialização automática das configurações do celular).</string>
+    <string name="keepalive_step_xiaomi_performance">Opcional: nas configurações de Bateria do celular, escolha o modo ou plano de desempenho, que segura menos os apps em segundo plano.</string>
+    <string name="keepalive_step_oppo_battery">Abra as informações do app do REau, toque em Uso da bateria e permita a atividade em segundo plano (\"Permitir atividade em segundo plano\").</string>
+    <string name="keepalive_step_oppo_autostart">Ligue a Inicialização automática para o REau (nas informações do app, ou nas configurações do celular, em Bateria ou Apps).</string>
+    <string name="keepalive_step_other_battery">Deixe o REau fora da otimização de bateria: a tela principal pede isso, e a página de permissões mostra se já está feito (\"Fora da otimização de bateria\").</string>
+    <string name="keepalive_step_other_lock">Se o seu celular permite travar apps nos apps recentes (um cadeado no cartão), trave o REau.</string>
+    <string name="keepalive_open_app_info">Abrir as informações do app do REau</string>
+    <string name="permissions_keep_alive">Não deixar o REau ser fechado: passos para o seu celular</string>
+    <string name="action_keepalive_guide">Ver os passos</string>
+    <string name="warn_system_closed_title">O celular fechou o REau</string>
+    <string name="warn_system_closed">O sistema do celular fechou o REau durante a viagem (%1$s), enquanto ele projetava. Isso vem do celular, não do painel. Veja como diminuir a chance de acontecer de novo.</string>
+    <string name="keepalive_open_autostart">Abrir a tela de Inicialização automática</string>
+    <string name="keepalive_battery_exempt">O REau já está fora da otimização de bateria, que é a primeira coisa que ele pede. Os passos abaixo são os do fabricante do celular, e essa isenção não os substitui.</string>
+    <string name="keepalive_battery_not_exempt">O REau ainda não está fora da otimização de bateria: faça isso primeiro (a tela principal pede, e a página de permissões mostra). Depois faça os passos abaixo, que são os do fabricante do celular.</string>
+    <string name="keepalive_check_title">O que você já fez</string>
+    <string name="keepalive_check_hint">Marque o que você fez. O REau não consegue conferir: a sua resposta fica neste celular e vai para o registro da viagem, para ajudar a descobrir por que uma viagem foi encerrada.</string>
+    <string name="keepalive_item_autostart">Inicialização automática ligada</string>
+    <string name="keepalive_item_background">Atividade em segundo plano liberada</string>
+    <string name="keepalive_item_lock">Cadeado no REau nos apps recentes</string>
+    <string name="keepalive_item_battery">Bateria em \"Sem restrições\"</string>
+    <string name="warn_keepalive_title">Mantenha o REau vivo neste celular</string>
+    <string name="warn_keepalive">O fabricante do seu celular pode fechar o REau no meio de uma viagem. Alguns ajustes, feitos uma vez, diminuem essa chance. Veja-os antes da próxima viagem.</string>
+    <string name="keepalive_open_failed">Não foi possível abrir as configurações do celular. Abra Configurações, depois Apps, depois REau, e siga os passos a partir de lá.</string>
+    <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
+    <string name="group_screen_keep">Compatibilidade do celular</string>
+    <string name="group_experimental">Experimental</string>
+    <string name="lock_mode_title">Modo de bloqueio do REau</string>
+    <string name="lock_mode_sub">Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria</string>
+    <string name="lock_mode_info">Algumas marcas de celular fecham o REau quando a tela apaga, e a projeção cai; este modo mantém a tela ligada para evitar isso. Ligado, o botão “Bloquear a tela” aparece na tela principal (com o painel pronto) e, com o REau na frente, a tela entra no bloqueio do REau em vez de apagar, sem pedir o PIN; se ela apagar mesmo assim (botão de energia), o REau a acende de novo sobre o bloqueio; no bolso, a tela apaga ou fica preta sem trancar o celular. Pode gastar mais bateria e só vale com a projeção ligada.</string>
+    <string name="lock_hint_power">Não use o botão de bloqueio do celular</string>
+    <string name="lock_hint_pocket">Guarde no bolso que a tela apagará</string>
+    <string name="lock_notice_title">Modo de bloqueio do REau</string>
+    <string name="lock_notice_suggest_title">Ligue o modo de bloqueio do REau</string>
+    <string name="lock_notice_auto_title">O modo de bloqueio do REau foi ligado</string>
+    <string name="lock_notice_how">Como funciona: com o painel pronto, toque em “Bloquear a tela”, guarde o celular no bolso e pilote. Para sair, arraste o círculo até o fim. Não use o botão de bloqueio do celular.</string>
+    <string name="lock_notice_how_listed">Celulares desta marca costumam fechar o REau com a tela apagada. Por isso, com o painel conectado, toque em “Bloquear a tela”, guarde o celular e pilote. Para sair, arraste o círculo até o fim. Não use o botão de bloqueio do celular.</string>
+    <string name="lock_notice_brand">Neste celular também vale fazer os passos da fabricante (bateria, início automático).</string>
+    <string name="lock_notice_suggest">Celulares desta fabricante costumam fechar apps com a tela apagada, e o REau pode ser fechado no meio da viagem. Recomendamos ligar o modo de bloqueio do REau.</string>
+    <string name="lock_notice_auto">O sistema do celular fechou o REau durante a viagem, com a tela apagada. Por isso o modo de bloqueio do REau foi ligado.</string>
+    <string name="lock_notice_auto_off">Você pode desligá-lo nos Ajustes.</string>
+    <string name="lock_notice_ok">Entendi</string>
+    <string name="lock_notice_steps">Ver os passos</string>
+    <string name="lock_notice_turn_on">Ligar agora</string>
+    <string name="lock_notice_not_now">Agora não</string>
+    <string name="lock_notice_cleaned_title">O REau foi fechado pela limpeza de apps</string>
+    <string name="lock_notice_cleaned">Limpar os apps recentes fecha o REau e derruba a projeção. Trave o REau nos apps recentes: abra os apps recentes, mantenha o dedo sobre o cartão do REau e toque no cadeado.</string>
+    <string name="screen_keep_lock_pause">Apagar a tela nesta viagem</string>
+    <!-- "Bloquear a tela" (0.3.93 test build): ScreenLock, ui/ScreenLockMode, ui/ScreenLockScreen. -->
+    <string name="action_lock_screen">Bloquear a tela</string>
+    <string name="lock_projecting">Projetando no painel</string>
+    <string name="lock_reconnecting">Reconectando ao painel</string>
+    <string name="lock_stop_first">Pare a moto antes de desbloquear</string>
+    <string name="lock_slide">Arraste para desbloquear</string>
+    <string name="lock_card_panel">Painel</string>
+    <string name="lock_card_projection">Projeção</string>
+    <string name="lock_card_battery">Bateria</string>
+
+    <!-- 0.4.1: Android Auto mudo depois de uma troca de USB: o reparo guiado. -->
+    <string name="notif_title_aa_repair">O Android Auto travou</string>
+    <string name="notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unidade principal e ⋮ → Iniciar servidor da unidade principal.</string>
+    <string name="headline_android_auto_repair">Android Auto travou: reinicie o servidor dele</string>
+    <string name="sub_aa_repair">Abra as configurações dele e pare, depois inicie, o servidor da unidade principal no menu ⋮</string>
+    <string name="warn_aa_repair_title">O Android Auto travou</string>
+    <string name="aa_repair_warning">O Android Auto parou de responder depois da troca de USB (o cabo ou o carregador). Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unidade principal\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau conecta de novo sozinho.</string>
+    <string name="lock_aa_repair">O Android Auto travou. Pare a moto e desbloqueie para consertar.</string>
 </resources>

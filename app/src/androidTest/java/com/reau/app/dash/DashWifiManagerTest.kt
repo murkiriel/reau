@@ -2,6 +2,8 @@ package com.reau.app.dash
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.SystemChanges
+import com.reau.app.SystemChangesGuard
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -13,6 +15,7 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -36,6 +39,10 @@ import org.junit.runner.RunWith
  *    (Android hands the Wi-Fi name only to an app on screen with that permission); `svc wifi disable` / `svc wifi enable` take the
  *    network away and give it back, so the emulator must be free of other runs meanwhile;
  *  - a test that cannot read the Wi-Fi name is skipped (assumption), never passed. No `dumpsys deviceidle` is needed here.
+ *
+ * EMULATOR ONLY: the tests switch the device's Wi-Fi off and on and the system's location on. On a real phone every test is skipped (SystemChangesGuard)
+ * unless the run says `-e allowDeviceChanges true`; then each change is written in the book of SystemChanges first, and the tearDown (or, if the run died, the
+ * next run's runner) undoes it: the Wi-Fi back on if it was on, the location back off if it was off.
  */
 @RunWith(AndroidJUnit4::class)
 class DashWifiManagerTest {
@@ -43,15 +50,21 @@ class DashWifiManagerTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var manager: DashWifiManager? = null
 
+    @get:Rule
+    val guard = SystemChangesGuard("the Wi-Fi radio and the system's location")
+
     @After
     fun tearDown() {
-        manager?.disconnect()
-        scope.cancel()
+        try {
+            manager?.disconnect()
+            scope.cancel()
+        } finally {
+            SystemChanges.undoAll()
+        }
     }
 
     private fun shell(command: String) {
-        val pipe = InstrumentationRegistry.getInstrumentation().uiAutomation.executeShellCommand(command)
-        android.os.ParcelFileDescriptor.AutoCloseInputStream(pipe).use { it.readBytes() }
+        SystemChanges.shell(command)
     }
 
     private fun await(what: String, timeoutMs: Long, condition: () -> Boolean) {
@@ -70,7 +83,7 @@ class DashWifiManagerTest {
         // The Wi-Fi name is read with the location permission, as REau does on the phone.
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .grantRuntimePermission(context.packageName, android.Manifest.permission.ACCESS_FINE_LOCATION)
-        shell("cmd location set-location-enabled true")
+        SystemChanges.locationOn()
         Thread.sleep(1_000)
         // Android hands the Wi-Fi name only to an app on screen, as REau is when the rider opens it near the bike.
         androidx.test.core.app.ActivityScenario.launch(com.reau.app.MainActivity::class.java).use {
@@ -84,10 +97,11 @@ class DashWifiManagerTest {
                 dash.state.value.status == WifiConnStatus.CONNECTED && dash.network != null
             }
             try {
-                shell("svc wifi disable")
+                SystemChanges.wifi(on = false)
                 await("the loss noticed", 20_000) { dash.network == null }
             } finally {
-                shell("svc wifi enable")
+                // Waited for, so the next test finds the Wi-Fi as it was (04/12/2026: two of the six were skipped because it had not rejoined yet).
+                wifiBack(ssid)
             }
         }
     }
@@ -117,7 +131,7 @@ class DashWifiManagerTest {
     private fun withTheEmulatorWifiAsTheDash(block: (String) -> Unit) {
         InstrumentationRegistry.getInstrumentation().uiAutomation
             .grantRuntimePermission(context.packageName, android.Manifest.permission.ACCESS_FINE_LOCATION)
-        shell("cmd location set-location-enabled true")
+        SystemChanges.locationOn()
         Thread.sleep(1_000)
         androidx.test.core.app.ActivityScenario.launch(com.reau.app.MainActivity::class.java).use {
             val ssid = joinedSsid()
@@ -167,7 +181,7 @@ class DashWifiManagerTest {
             assertLetGo(dash, "straight after the release")
 
             try {
-                shell("svc wifi disable")
+                SystemChanges.wifi(on = false)
                 // Longer than the pause before a new request (RECONNECT_DELAY) and than a look or two of the watch over a loss.
                 Thread.sleep(RECONNECT_DELAY + SETTLE_MS)
                 assertLetGo(dash, "while the Wi-Fi is away")
@@ -191,7 +205,7 @@ class DashWifiManagerTest {
             val dead = checkNotNull(dash.network)
 
             try {
-                shell("svc wifi disable")
+                SystemChanges.wifi(on = false)
                 awaitTheLossNoticed(dash)
                 await("the reconnection known to be under way", 5_000) { dash.reconnectUnderWay() }
             } finally {
@@ -217,7 +231,7 @@ class DashWifiManagerTest {
             val dash = joinedManager(ssid)
 
             try {
-                shell("svc wifi disable")
+                SystemChanges.wifi(on = false)
                 awaitTheLossNoticed(dash)
                 dash.disconnect()
                 assertLetGo(dash, "straight after the release in the loss")

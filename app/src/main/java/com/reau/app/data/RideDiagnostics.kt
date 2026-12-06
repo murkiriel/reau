@@ -13,7 +13,7 @@ import java.util.Locale
  * Append-only ride/connection log written to the app's internal files dir so it can be pulled
  * off the phone after a ride without root:
  *
- *   adb exec-out run-as com.reau.app tar c files/diag | tar x   (internal storage: [AppFolders])
+ *   adb exec-out run-as com.reau.app.dev tar c files/diag | tar x   (internal storage: [AppFolders]; the debug build is com.reau.app.dev, the published app com.reau.app)
  *
  * Its main job is to localize the dash's "Timeout!": every connection stage is stamped with a
  * +millis offset from the session start, so the gap between "READY", "first video frame sent"
@@ -153,7 +153,9 @@ object RideDiagnostics {
                 sessionStartMs = System.currentTimeMillis()
                 // Which APK wrote the log: name, code and the commit it was built from.
                 val app = "app ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE}, ${BuildConfig.GIT_COMMIT})"
-                val device = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+                // The maker's system version too (26/11/2026): "Android 16" alone cannot tell the maker's layers or their versions apart.
+                val device = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT}), " +
+                    SystemBuild.line(Build.DISPLAY, Build.VERSION.INCREMENTAL)
                 raw("==== process start: $reason — $app, $device ====")
                 noteSpace()
                 flushPending()

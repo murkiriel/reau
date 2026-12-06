@@ -126,4 +126,87 @@ class WaitingForAndroidAutoTest {
         for (t in 0..600) assertNull(w.check(t * 1_000L, up, true, 100))
         assertFalse(w.isWaiting)
     }
+
+    // The dash's analog screen (its 09 07): on a debug build REau holds Android Auto's video focus away, so no picture comes and none is expected. Measured in the dash's behaviour and in
+    // a ride's log: the link went ACTIVE 0,6 s after the dash was connected and the notice came 5 s later for a picture that was never to arrive.
+
+    /** The ride of the report: the dash connected and analog, Android Auto dialling, then answering, then silent of pictures by design. */
+    @Test
+    fun `an analog dash with the link up and no picture, held on purpose, never shows the notice`() {
+        val w = WaitingForAndroidAuto()
+        assertNull("the dash is connected and analog, the link is still dialling", w.check(1_000L, down, true, 0, analogScreen = true))
+        assertNull("the link is up: the missing picture is expected", w.check(1_600L, up, true, 0, analogScreen = true))
+        assertNull("past the 5 s", w.check(6_700L, up, true, 0, analogScreen = true))
+        assertFalse(w.isWaiting)
+    }
+
+    @Test
+    fun `an analog dash longer than the limit with the video not coming never shows the notice`() {
+        val w = WaitingForAndroidAuto()
+        for (t in 0..900) assertNull(w.check(t * 1_000L, up, true, 100, analogScreen = true))
+        assertFalse(w.isWaiting)
+        // ...and the dash going digital again with the link up starts nothing by itself (a quiet map is not a drop)
+        for (t in 901..1_000) assertNull(w.check(t * 1_000L, up, true, 100))
+        assertFalse(w.isWaiting)
+    }
+
+    @Test
+    fun `a notice that was on is taken off when the dash goes analog with the link up`() {
+        val w = WaitingForAndroidAuto()
+        running(w)
+        w.check(10_000L, down, true, 100)
+        assertEquals(true, w.check(15_000L, down, true, 100))
+        assertEquals("the link is back and the dash goes analog", false, w.check(20_000L, up, true, 100, analogScreen = true))
+        assertFalse(w.isWaiting)
+        assertNull(w.check(60_000L, up, true, 100, analogScreen = true))
+    }
+
+    @Test
+    fun `back on the digital screen the count begins from nothing and Android Auto in silence is told after the usual time`() {
+        val w = WaitingForAndroidAuto()
+        for (t in 0..60) assertNull(w.check(t * 1_000L, up, true, 100, analogScreen = true))
+        assertNull("digital again, the link up", w.check(61_000L, up, true, 100))
+        assertNull("the link drops and does not come back: the count starts here, not at the analog time", w.check(62_000L, down, true, 100))
+        assertNull("4,9 s", w.check(66_900L, down, true, 100))
+        assertEquals("5,0 s", true, w.check(67_000L, down, true, 100))
+    }
+
+    @Test
+    fun `an Android Auto that does not answer the negotiation is told even while the dash is analog`() {
+        val w = WaitingForAndroidAuto()
+        assertNull(w.check(1_000L, down, true, 0, analogScreen = true))
+        assertNull("4,9 s", w.check(5_900L, down, true, 0, analogScreen = true))
+        assertEquals("5,0 s, the dash analog all the while", true, w.check(6_000L, down, true, 0, analogScreen = true))
+        assertTrue(w.isWaiting)
+    }
+
+    @Test
+    fun `an Android Auto that answers late in the analog screen is told only if the 5 s are over before it answers`() {
+        val w = WaitingForAndroidAuto()
+        assertNull(w.check(1_000L, down, true, 0, analogScreen = true))
+        assertNull("answers at 4,9 s", w.check(5_900L, up, true, 0, analogScreen = true))
+        assertNull(w.check(20_000L, up, true, 0, analogScreen = true))
+        assertFalse(w.isWaiting)
+    }
+
+    @Test
+    fun `the session that drops while the dash is analog counts from the drop`() {
+        val w = WaitingForAndroidAuto()
+        for (t in 0..9) assertNull(w.check(t * 1_000L, up, true, 100, analogScreen = true))
+        assertNull(w.check(10_000L, down, true, 100, analogScreen = true))
+        assertNull(w.check(14_900L, down, true, 100, analogScreen = true))
+        assertEquals(true, w.check(15_000L, down, true, 100, analogScreen = true))
+    }
+
+    @Test
+    fun `a dash that says nothing of its screen behaves as before`() {
+        val w = WaitingForAndroidAuto()
+        running(w)
+        assertNull(w.check(10_000L, down, true, 100))
+        assertNull(w.check(14_900L, down, true, 100))
+        assertEquals(true, w.check(15_000L, down, true, 100))
+        assertNull("the link up with no picture yet: the notice stays, as before", w.check(20_000L, up, true, 100))
+        assertTrue(w.isWaiting)
+        assertEquals(false, w.check(20_250L, up, true, 101))
+    }
 }

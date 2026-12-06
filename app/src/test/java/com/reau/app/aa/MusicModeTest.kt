@@ -215,4 +215,37 @@ class MusicModeTest {
     }
 
     private fun spotifyScreen() = AaScreen.APPS
+
+    @Test
+    fun `the card stays 4 point 9 s after a pause and goes at 5 s, as the keys do`() {
+        mode.update(true, true, 0)
+        assertTrue(mode.cardOn(9_000))
+        mode.update(true, false, 10_000)
+        assertFalse("the music is not playing", mode.playing(10_000))
+        assertTrue("but the card is still up", mode.cardOn(10_000))
+        assertTrue(mode.cardOn(14_900))
+        assertFalse(mode.cardOn(15_000))
+        assertFalse(mode.cardOn(15_001))
+    }
+
+    @Test
+    fun `the music playing again within the 5 s, a change of song, takes nothing off the card`() {
+        mode.update(true, true, 0)
+        mode.update(true, false, 10_000)
+        mode.update(true, true, 11_200)
+        assertTrue(mode.cardOn(11_200))
+        assertTrue("the old pause's 5 s do not end it", mode.cardOn(15_100))
+        assertTrue(mode.cardOn(300_000))
+        assertEquals(listOf("music mode on: Spotify playing"), said)
+    }
+
+    @Test
+    fun `the card never comes with a pause that was not of a music playing, and goes when Spotify leaves the screen`() {
+        mode.update(true, false, 0)
+        assertFalse(mode.cardOn(1_000))
+        mode.update(true, true, 2_000)
+        mode.update(true, false, 3_000)
+        mode.update(false, false, 4_000)
+        assertFalse("not even in the 5 s", mode.cardOn(4_000))
+    }
 }

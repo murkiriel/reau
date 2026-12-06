@@ -16,7 +16,7 @@ object SettingsInUse {
         "videoPace", "fpsCeiling", "streamBitrateBps", "bitrateMode", "keyframeSec", "clockSlowPercent",
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
-        "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays", "noDashStopMinutes",
+        "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays", "noDashStopMinutes", "resumeAfterKill", "quietReaction", "videoEncoder",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
@@ -25,6 +25,7 @@ object SettingsInUse {
         "maneuverRing", "webView", "webTouch", "webAudio",
         "videoFrame",
         "announceMotorcycle",
+        "lockMode",
     )
 
     /** Left out on purpose: the fine placement of the picture and the numbers on it (said when they change), and the joystick's text. */
@@ -33,12 +34,17 @@ object SettingsInUse {
         "buttonX", "buttonY", "buttonSize", "joystick",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
+        // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).
+        "videoEncoderMediaTekDefault",
     )
 
     fun line(settings: REauSettings): String {
         val fields = settings.fieldsOf(settings.toString())
         val said = fields.filterKeys { it in LOGGED }.entries.joinToString(" ") { (name, value) ->
-            "$name=${if (name == "cardImage") card(value) else value}"
+            val shown = if (name == "cardImage") card(value) else value
+            // The encoder that came from the default of a MediaTek phone says so, so a log never leaves the doubt of a choice.
+            val note = if (name == "videoEncoder" && settings.videoEncoderMediaTekDefault) " (${MediaTekPhone.DEFAULT_NOTE})" else ""
+            "$name=$shown$note"
         }
         return "settings in use: $said"
     }

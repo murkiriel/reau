@@ -27,6 +27,8 @@ def fake_adb(pasta: Path, buffers: str, arquivos: Path | None, extra: str = "") 
         f'echo "$*" >> "{log}"\n'
         'if [ "$1" = devices ]; then printf "List of devices attached\\nABC123\\tdevice\\n"; exit 0; fi\n'
         f'case "$*" in *"logcat -g"*) cat "{pasta / "buffers.txt"}"; exit 0;; esac\n'
+        # the published app is installed on this fake phone (a chosen package that is not installed is warned, and these tests count the warnings)
+        'case "$*" in *"shell dumpsys package com.reau.app") echo "    versionName=0.4.1"; exit 0;; esac\n'
         + extra +
         'case "$*" in *"exec-out run-as com.reau.app tar c -C files "*)\n'
         '  for ultimo; do :; done\n'

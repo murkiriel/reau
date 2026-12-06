@@ -36,14 +36,13 @@ class SettingsScreenVideoTest {
     }
 
     @Test
-    fun theFixedVideoLineAndTheModeAndKeyframeAreShownAndLocked() {
-        // They are behind "Detalhes" since 12/11/2026 (closed at first). Since 20/11/2026 the pace, the bitrate and the picture are one line to read, the same in every build.
-        compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed()
+    fun theModeAndKeyframeAreShownAndLockedAndTheVideoLineIsGone() {
+        // In sight at the end of the group since 02/12/2026: the "Detalhes" row and the line of the video's numbers are gone, the same in every build.
+        compose.onNodeWithTag("profile_details").assertDoesNotExist()
+        compose.onNodeWithTag("video_fixed").assertDoesNotExist()
         for (tag in listOf("bitrate_mode", "keyframe")) {
             compose.onNodeWithTag("${tag}_locked").performScrollTo().assertIsDisplayed()
         }
-        compose.onNodeWithTag("video_fixed").assertTextContains("Vídeo: perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304")
         compose.onNodeWithTag("keyframe_locked").assertTextContains("1 s", substring = true)
         for (tag in listOf("fps", "fps_plus", "fps_minus", "bitrate", "bitrate_slider", "reserve_cap", "flicker_warning", "frame", "bitrate_vbr", "bitrate_cbr", "keyframe_1", "keyframe_2", "keyframe_auto")) {
             compose.onNodeWithTag(tag).assertDoesNotExist()
@@ -52,8 +51,8 @@ class SettingsScreenVideoTest {
     }
 
     @Test
-    fun theProfilesShowTheirNameAndShortLineAndTheNumbersAreBehindDetailsClosedAtFirst() {
-        for (tag in listOf("profile_a_locked", "profile_b_locked", "maneuver_fps_profile_locked", "speed_fps_profile_locked", "profile_details")) {
+    fun theProfilesShowTheirNameAndShortLineAndTheModeAndKeyframeFollowThem() {
+        for (tag in listOf("profile_a_locked", "profile_b_locked", "maneuver_fps_profile_locked", "speed_fps_profile_locked", "bitrate_mode_locked", "keyframe_locked")) {
             compose.onNodeWithTag(tag).performScrollTo().assertIsDisplayed()
         }
         compose.onNodeWithTag("profile_a_locked").assertTextContains("Perfil A", substring = true)
@@ -61,18 +60,7 @@ class SettingsScreenVideoTest {
         compose.onNodeWithTag("profile_b_locked").assertTextContains("Perfil B", substring = true)
         compose.onNodeWithTag("profile_b_locked").assertTextContains("mais leve", substring = true, ignoreCase = true)
         compose.onNodeWithTag("video_fixed").assertDoesNotExist()
-        for (tag in listOf("bitrate_mode", "keyframe")) compose.onNodeWithTag("${tag}_locked").assertDoesNotExist()
-        compose.onNodeWithTag("profile_details").assertTextContains("Detalhes", substring = true)
-    }
-
-    @Test
-    fun detailsOpenAndCloseAndTheValuesInsideAreTheFixedOnes() {
-        compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertIsDisplayed().assertTextContains("perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304", substring = true)
-        compose.onNodeWithTag("keyframe_locked").assertTextContains("1 s", substring = true)
-        compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").assertDoesNotExist()
-        for (tag in listOf("bitrate_mode", "keyframe")) compose.onNodeWithTag("${tag}_locked").assertDoesNotExist()
+        compose.onNodeWithTag("profile_details").assertDoesNotExist()
     }
 
     @Test
@@ -85,15 +73,15 @@ class SettingsScreenVideoTest {
     }
 
     @Test
-    fun pickingReauChangesThePaceAndTheDetailsFollowIt() {
+    fun pickingReauChangesThePaceAndTheProfileLinesKeepTheirBitrates() {
         compose.onNodeWithTag("video_pace_REAU").performScrollTo().performClick()
         assertEquals(VideoPace.REAU, settings.videoPace)
         assertEquals("the pace of A is the pace picked", 6, settings.fpsCeiling)
-        compose.onNodeWithTag("profile_details").performScrollTo().performClick()
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 6 fps, perfil B 3 fps, 400 kbps, 528×304", substring = true)
         compose.onNodeWithTag("video_pace_ORIGINAL").performScrollTo().performClick()
         assertEquals(VideoPace.ORIGINAL, settings.videoPace)
-        compose.onNodeWithTag("video_fixed").performScrollTo().assertTextContains("perfil A 4 fps, perfil B 2 fps, 400 kbps, 528×304", substring = true)
+        compose.onNodeWithTag("video_fixed").assertDoesNotExist()
+        compose.onNodeWithTag("profile_a_locked").performScrollTo().assertTextContains("400 kbps", substring = true)
+        compose.onNodeWithTag("profile_b_locked").assertTextContains("200 kbps", substring = true)
     }
 
     @Test

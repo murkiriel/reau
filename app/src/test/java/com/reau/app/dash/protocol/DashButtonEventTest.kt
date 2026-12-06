@@ -28,7 +28,7 @@ class DashButtonEventTest {
 
     @Test
     fun `the media mode's play-pause and volume codes map to their own events`() {
-        // Media mode of the dash (firmware 11.63: DOWN = 0x07): middle, up, down.
+        // Media mode of the dash (DOWN = 0x07): middle, up, down.
         assertTrue(DashButtonEvent.fromCode(0x05) is DashButtonEvent.PlayPause)
         assertTrue(DashButtonEvent.fromCode(0x06) is DashButtonEvent.VolumeUp)
         assertTrue(DashButtonEvent.fromCode(0x07) is DashButtonEvent.VolumeDown)

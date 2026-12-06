@@ -16,6 +16,7 @@ class ThreadCensusTest {
 
     private val approved = listOf(
         Entry("ScreenTheme.kt", "sun-place", "learns the sun's place off the main thread"),
+        Entry("service/MainThreadWatch.kt", "reau-main-watch", "watches the main thread while a projection runs: it must keep looking when the main thread and the service's worker are stuck"),
         Entry("REauApp.kt", "folders", "creates the app's folders at start"),
         Entry("REauApp.kt", "dash-readings", "loads the saved dash readings at start"),
         Entry("REauApp.kt", "dash-pairing", "warms the pairing key at start"),
@@ -32,6 +33,7 @@ class ThreadCensusTest {
         Entry("aa/AaReceiver.kt", "aa-link", "the Android Auto receive loop, blocking"),
         Entry("aa/AaReceiver.kt", "mark-freeze", "writes the freeze marks off the receive loop"),
         Entry("aa/AaReceiver.kt", "aa-stats", "the statistics line, on a timer"),
+        Entry("aa/AaReceiver.kt", "aa-negotiation", "the ceiling of the wait for a session's negotiation, on a timer"),
         Entry("aa/AaAudioPlayer.kt", "aa-audio-", "one pump per audio stream, blocking AudioTrack writes (the stream's name follows)"),
         Entry("web/ExecutorDelayer.kt", "web-delayer", "the web viewer's delays"),
         Entry("web/WebServer.kt", "web-accept", "the web viewer's accept loop, blocking"),
@@ -44,6 +46,7 @@ class ThreadCensusTest {
         Entry("dash/DashSession.kt", "DashGoodbye", "the goodbye packets, off the main thread (bounded wait)"),
         Entry("dash/DashReadings.kt", "dash-readings-save", "saves the readings off the caller"),
         Entry("service/ProjectionService.kt", "projection", "the single executor every projection event goes through"),
+        Entry("service/ProjectionLock.kt", "projection-lock-", "answers the one-projection lock's token to whoever connects (blocking accept, a daemon); it ends when the lock is released and its server closes"),
         Entry("service/BackgroundRelease.kt", "name", "named by the caller (projection-release)"),
         Entry("util/BoundedRelease.kt", "threadName", "named by the caller, default AaDecoderRelease"),
         Entry("video/DashCompositor.kt", "dash-compositor", "the GL thread; every GL call is on it"),

@@ -83,8 +83,10 @@ class ProjectionMachineBikeNetworkTest {
 
         on(DashChanged(DashLink.READY))
         val ready = state
-        assertTrue(on(BikeNetworkAvailable).isEmpty())
-        assertEquals(ready, state)
+        assertTrue(on(BikeNetworkAvailable, nowMs = 5_000L).isEmpty())
+        // Only the stamp for the drop that may follow (ProjectionMachineNetworkReplacedTest); nothing else is touched.
+        assertEquals(ready.copy(bikeNetworkAtMs = 5_000L), state)
+        state = state.copy(bikeNetworkAtMs = null)
 
         on(DashChanged(DashLink.TAKEN))
         val taken = state
@@ -99,13 +101,13 @@ class ProjectionMachineBikeNetworkTest {
     }
 
     @Test
-    fun `with Android Auto down the dash waits for it instead of being started`() {
+    fun `with Android Auto down the dash is started all the same (the dash no longer waits for it)`() {
         running()
         on(DashChanged(DashLink.DROPPED))
         on(AndroidAutoChanged(AaLinkState.DROPPED))
         val effects = on(BikeNetworkAvailable)
-        assertEquals(listOf(CancelDashRetry), effects)
-        assertEquals(DashLink.OFF, state.dash)
+        assertEquals(listOf(CancelDashRetry, ProjectionEffect.StartDash), effects)
+        assertEquals(DashLink.CONNECTING, state.dash)
     }
 
     /**

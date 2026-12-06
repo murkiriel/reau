@@ -31,8 +31,8 @@ class DashStatsTest {
         stats.received(rx(K1GPacket.tlv(0x09, 0x00, 0x00, 0x09)), nowMs = 1_200)
         stats.received(rx(K1GPacket.tlv(0x0C, 0x02, 0x01, 0x02)), nowMs = 1_300)
         assertEquals(
-            "dash-stats 5.0s: tx=3 (0556=2 0804=1) rx=4 (0900=1 0904=1 0906=1 0C*=1) acks=2 buttons=1 telemetry=1 " +
-                "heartbeats=1 tx-fail=1 last-rx=700ms ago | total tx=3 rx=4 acks=2 buttons=1 telemetry=1 tx-fail=1",
+            "dash-stats 5.0s: tx=3 (0556=2 0804=1) rx=4 (0900=1 0904=1 0906=1 0C*=1) acks=0 buttons=1 telemetry=1 " +
+                "heartbeats=1 tx-fail=1 last-rx=700ms ago | total tx=3 rx=4 acks=0 buttons=1 telemetry=1 tx-fail=1",
             stats.windowLine(windowMs = 5_000, nowMs = 2_000),
         )
     }
@@ -46,7 +46,7 @@ class DashStatsTest {
         stats.received(rx(K1GPacket.tlv(0x01, 0x01, 0x4B)), nowMs = 1_000)
         stats.received(rx(K1GPacket.tlv(0x09, 0x06, 0x55)), nowMs = 1_000)
         val line = stats.windowLine(windowMs = 5_000, nowMs = 2_000)
-        assertTrue(line, "rx=9 (0101=1 0906=1 0C*=5 0F*=2) acks=1 buttons=0 telemetry=7 " in line)
+        assertTrue(line, "rx=9 (0101=1 0906=1 0C*=5 0F*=2) acks=0 buttons=0 telemetry=7 " in line)
         assertFalse("no single kind is told in the window line: $line", "0C02" in line || "0F07" in line)
     }
 
@@ -66,7 +66,7 @@ class DashStatsTest {
         stats.sent(pkt(K1GPacket.tlv(0x06, 0x11, 0x55)))
         assertEquals(
             "dash-stats 2.5s: tx=1 (0611=1) rx=0 () acks=0 buttons=0 telemetry=0 heartbeats=0 tx-fail=0 " +
-                "last-rx=2000ms ago | total tx=1 rx=1 acks=1 buttons=0 telemetry=0 tx-fail=0",
+                "last-rx=2000ms ago | total tx=1 rx=1 acks=0 buttons=0 telemetry=0 tx-fail=0",
             stats.windowLine(windowMs = 2_500, nowMs = 3_000),
         )
     }
@@ -91,11 +91,14 @@ class DashStatsTest {
     }
 
     @Test
-    fun `a decode ack is a 09 06 or 09 04 carrying 55, and the packet header is not a TLV`() {
+    fun `a 09 06 or a 09 04 carrying 55 is not a decode ack, and the packet header is not a TLV`() {
         stats.received(rx(K1GPacket.tlv(0x09, 0x06, 0x55)), nowMs = 1_000)
+        stats.received(rx(K1GPacket.tlv(0x09, 0x04, 0x55)), nowMs = 1_000)
         stats.received(rx(K1GPacket.tlv(0x09, 0x06, 0x00)), nowMs = 1_000)
-        assertEquals(1, stats.totals().acks)
-        assertEquals("the header segment (02 01 \"K1G \") is not counted", 2, stats.totals().rx)
+        assertEquals("no notice of the dash is the receipt of a frame", 0, stats.totals().acks)
+        val line = stats.windowLine(5_000, 2_000)
+        assertTrue(line, " acks=0 " in line)
+        assertEquals("the header segment (02 01 \"K1G \") is not counted", 3, stats.totals().rx)
     }
 
     @Test

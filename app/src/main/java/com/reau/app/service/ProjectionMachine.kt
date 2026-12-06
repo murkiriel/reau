@@ -24,6 +24,12 @@ enum class Headline {
     ANDROID_AUTO_SERVER_OFF,
     ANDROID_AUTO_UNRESPONSIVE,
 
+    /**
+     * Android Auto's server stays mute after a change of the phone's USB (two negotiations in a row, [Projection.aaRepair]): the rider is asked to stop and start
+     * its head unit server by hand, which is what cured it every time, and the tap opens Android Auto's settings.
+     */
+    ANDROID_AUTO_REPAIR,
+
     /** Android Auto does not answer right after REau's own stop: it is still closing the previous session (up to ~1 min). */
     ANDROID_AUTO_CLOSING_PREVIOUS,
 
@@ -91,6 +97,13 @@ data class Projection(
     val stopping: Boolean = false,
     /** The phone's Wi-Fi radio is off (as the Wi-Fi link or Android's broadcast said last); only a running projection keeps it. */
     val wifiOff: Boolean = false,
+    /**
+     * When the bike's Wi-Fi was said to be up while the dash was ready (a network that came under a live session: the session is lost a moment later,
+     * as it was bound to the one that went), or null. Read by the drop that follows ([ProjectionMachine.NETWORK_REPLACED_MS]).
+     */
+    val bikeNetworkAtMs: Long? = null,
+    /** Two negotiations in a row went unanswered after a USB change: the rider is asked to repair Android Auto by hand ([com.reau.app.aa.GuidedRepair]). */
+    val aaRepair: Boolean = false,
 ) {
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
@@ -108,6 +121,9 @@ data class Projection(
      */
     val wifiOffAlarm: Boolean get() = phase == Phase.RUNNING && wifiOff && dash != DashLink.READY && !networkServer
 
+    /** The rider is asked to stop and start Android Auto's head unit server: it asked for it ([aaRepair]) and still has no session. Said on the notification, the screen and the lock screen. */
+    val repairAlarm: Boolean get() = phase == Phase.RUNNING && aaRepair && androidAuto != AaLinkState.ACTIVE && !card
+
     val headline: Headline get() = when {
         phase == Phase.STOPPED && stopping -> Headline.STOPPING
         phase == Phase.STOPPED -> if (problem == null) Headline.STOPPED else Headline.PROBLEM
@@ -116,6 +132,8 @@ data class Projection(
         noVideoAlarm -> Headline.ANDROID_AUTO_NO_VIDEO
         streaming && !card && aaImageStale -> Headline.ANDROID_AUTO_IMAGE_STALE
         streaming -> if (card) Headline.CARD else Headline.STREAMING
+        // The rider's to act on, and before the "not responding" that comes a negotiation later: the exact steps to stop and start the server.
+        repairAlarm -> Headline.ANDROID_AUTO_REPAIR
         // What the rider can act on first: the server is switched on by hand, on the phone.
         androidAuto == AaLinkState.SERVER_OFF -> Headline.ANDROID_AUTO_SERVER_OFF
         // Also the rider's to act on, by force-stopping Android Auto.
@@ -165,6 +183,12 @@ sealed interface ProjectionEvent {
     data object DashRetryDue : ProjectionEvent
 
     /**
+     * The try the machine asked for ([ProjectionEffect.StartDash]) was held back: the dash is being given time to restart itself ([com.reau.app.dash.QuietGrace]). It is dropped again
+     * and waits for its retry, with no try counted (a held try is not one that failed, and each sighting during the wait would otherwise push the next wait up).
+     */
+    data object DashHeld : ProjectionEvent
+
+    /**
      * The bike's Wi-Fi is up (again). A dash dropped and waiting out its retry is tried at once instead of at the end of
      * the wait: the wait is for a dash that is not there, and the Wi-Fi coming back says it is.
      */
@@ -196,6 +220,9 @@ sealed interface ProjectionEvent {
 
     /** Android Auto sends no new picture while the bike moves ([stale]), or the picture is alive again. */
     data class AndroidAutoImageStale(val stale: Boolean) : ProjectionEvent
+
+    /** The rider is asked to repair Android Auto by hand ([needed]) after a USB change left its server mute, or no longer. */
+    data class AndroidAutoRepair(val needed: Boolean) : ProjectionEvent
 }
 
 sealed interface ProjectionEffect {
@@ -227,9 +254,10 @@ data class Step(val state: Projection, val effects: List<ProjectionEffect>)
  * The rules of the projection's life, and nothing else: no thread, no clock, no Android. Given where things stand
  * and what happened, [step] says where they stand now and what is to be done.
  *
- * - Switched on, the service is prepared first; once it is, Android Auto is started, and the dash only once Android
- *   Auto's session is up (Android Auto is made sure of before connecting to the dash). The
- *   card mode, with no Android Auto, starts both at once.
+ * - Switched on, the service is prepared first; once it is, Android Auto and the dash are started together (0.4.1: the dash no longer waits for
+ *   Android Auto's session, since a mute Android Auto left the dash joined and empty for 140 s with nothing on it, 28/11/2026). The dash shows
+ *   black and, after 5 s with no Android Auto, its "waiting for Android Auto" notice ([com.reau.app.aa.WaitingForAndroidAuto]), and Android Auto's
+ *   picture takes its place when it comes, in the same session of the dash and the same frame. The card mode, with no Android Auto, starts both at once.
  * - The two sides fall each on its own. Android Auto's receiver dials again by itself, and the dash keeps getting
  *   video meanwhile (the compositor repeats the last picture). The dash is connected again here, after a wait that
  *   doubles each time up to [MAX_DASH_RETRY_MS]; its video stops while it is away.
@@ -264,20 +292,27 @@ object ProjectionMachine {
         is ProjectionEvent.PrepareFailed -> prepareFailed(state, event.reason)
         ProjectionEvent.Stop -> stop(state)
         ProjectionEvent.StopDone -> if (state.stopping) Step(Projection(), emptyList()) else Step(state, emptyList())
-        // Android Auto's state; its session up with the dash still waiting for it (OFF) starts the dash.
+        // Android Auto's state; its session up with the dash not started yet (OFF: the network server was just switched off) starts the dash.
         // A session that goes away takes its stale picture with it.
+        // A session that is up has nothing to repair.
         is ProjectionEvent.AndroidAutoChanged -> ProjectionNetworkRule.androidAutoChanged(state, event.state).let { next ->
-            if (event.state != AaLinkState.ACTIVE) next.copy(state = next.state.copy(aaImageStale = false)) else next
+            if (event.state != AaLinkState.ACTIVE) {
+                next.copy(state = next.state.copy(aaImageStale = false))
+            } else {
+                next.copy(state = next.state.copy(aaRepair = false))
+            }
         }
         is ProjectionEvent.DashChanged -> dashChanged(state, event.link, nowMs)
         ProjectionEvent.DashRetryDue -> dashRetryDue(state, nowMs, noDashStopMs)
+        ProjectionEvent.DashHeld -> dashHeld(state, nowMs)
         ProjectionEvent.BikeNetworkAvailable -> bikeNetworkAvailable(state, nowMs)
-        ProjectionEvent.DashSighted -> dashSighted(state, nowMs)
+        ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
         is ProjectionEvent.AndroidAutoVideo -> Step(state.copy(aaNoVideo = event.silent && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.AndroidAutoRepair -> Step(state.copy(aaRepair = event.needed && state.phase == Phase.RUNNING), emptyList())
     }
 
     /**
@@ -319,11 +354,12 @@ object ProjectionMachine {
             Step(state, emptyList())
         } else {
             val running = state.copy(phase = Phase.RUNNING, androidAuto = AaLinkState.CONNECTING)
-            if (state.card) {
-                Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartDash))
-            } else {
-                // The dash waits (OFF) for Android Auto's session: see AndroidAutoChanged in step.
+            if (state.networkServer) {
+                // The browser's server is on: Android Auto is for the browser and the dash is not looked for (switched off, it is: see ProjectionNetworkRule).
                 Step(running.copy(dash = DashLink.OFF), listOf(ProjectionEffect.StartAndroidAuto))
+            } else {
+                // Both sides at once: the dash does not wait for Android Auto's session (a mute Android Auto left it joined and empty for 140 s on 28/11/2026).
+                Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartDash))
             }
         }
 
@@ -366,11 +402,27 @@ object ProjectionMachine {
                 val attempt = state.dashRetries + 1
                 val goneAt = state.dashGoneAtMs ?: nowMs
                 val wait = dashRetryDelayMs(attempt, goneMs = nowMs - goneAt)
-                Step(state.copy(dash = link, dashRetries = attempt, dashGoneAtMs = goneAt), stopVideo + ProjectionEffect.RetryDashIn(wait))
+                if (link == DashLink.DROPPED && networkReplaced(state, nowMs)) {
+                    // The dash's Wi-Fi is already up again, as another network, and the session was only bound to the one that went: it is tried now, not
+                    // after the wait (ride log of 28/11/2026: the network was back 8 ms before the session failed and the wait of 2 s followed). The
+                    // count of tries is not advanced, so that if this one fails too the wait is the first one as before.
+                    val now = tryDash(state.copy(dash = link, dashGoneAtMs = goneAt, bikeNetworkAtMs = null))
+                    Step(now.state, stopVideo + now.effects)
+                } else {
+                    Step(state.copy(dash = link, dashRetries = attempt, dashGoneAtMs = goneAt), stopVideo + ProjectionEffect.RetryDashIn(wait))
+                }
             }
             // No full name: not tried again by itself, since each try by the prefix opens Android's network picker.
             else -> Step(state.copy(dash = link), stopVideo)
         }
+    }
+
+    /** A try held back ([ProjectionEvent.DashHeld]): connecting becomes dropped again, the retry is asked for with the wait of the tries so far, and no try is added. */
+    private fun dashHeld(state: Projection, nowMs: Long): Step {
+        if (state.phase != Phase.RUNNING || state.dash != DashLink.CONNECTING) return Step(state, emptyList())
+        val goneAt = state.dashGoneAtMs ?: nowMs
+        val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)
+        return Step(state.copy(dash = DashLink.DROPPED, dashGoneAtMs = goneAt), listOf(ProjectionEffect.RetryDashIn(wait)))
     }
 
     private fun dashRetryDue(state: Projection, nowMs: Long, noDashStopMs: Long): Step {
@@ -378,37 +430,28 @@ object ProjectionMachine {
             val stopped = stop(state)
             return Step(stopped.state, listOf(ProjectionEffect.NotifyNoDash(noDashStopMs)) + stopped.effects)
         }
-        return tryDash(state, nowMs)
+        return tryDash(state)
     }
 
     /**
-     * The dash dropped and has not been back for [limitMs] (one taken by another app is not gone); a limit of 0 or less is none. A dropped
-     * dash waiting for Android Auto to come back ([tryDash]) is as gone: the bike is off whether Android Auto is up or not.
+     * The dash dropped and has not been back for [limitMs] (one taken by another app is not gone); a limit of 0 or less is none. The bike is off
+     * whether Android Auto is up or not.
      */
     private fun goneForTooLong(state: Projection, nowMs: Long, limitMs: Long): Boolean {
         val goneAt = state.dashGoneAtMs ?: return false
-        val gone = state.dash == DashLink.DROPPED || state.dash == DashLink.OFF
-        return limitMs > 0 && state.phase == Phase.RUNNING && gone && nowMs - goneAt >= limitMs
-    }
-
-    private fun tryDash(state: Projection, nowMs: Long): Step = when {
-        // Only a running projection has a dropped dash: stopping clears the state, and the dash is not heard before.
-        state.dash == DashLink.OFF && state.dashGoneAtMs != null && state.phase == Phase.RUNNING -> waitingForAndroidAuto(state, nowMs)
-        state.dash != DashLink.DROPPED && state.dash != DashLink.TAKEN -> Step(state, emptyList())
-        // Android Auto is down: the dash waits for it again (AndroidAutoChanged in step starts it).
-        !state.card && state.androidAuto != AaLinkState.ACTIVE -> waitingForAndroidAuto(state.copy(dash = DashLink.OFF), nowMs)
-        else -> Step(state.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
+        return limitMs > 0 && state.phase == Phase.RUNNING && state.dash == DashLink.DROPPED && nowMs - goneAt >= limitMs
     }
 
     /**
-     * The dropped dash waits for Android Auto, and the clock of its absence keeps going: a retry is still planned, so the "no dash for
-     * twenty minutes" stop comes even when Android Auto went down too (26/10/2026 review: the bike off and Android Auto's server closed
-     * left the projection, its locks and the dialling to Android Auto every 2 s running all night).
+     * A dropped dash is tried again whether Android Auto is up or not (0.4.1). It used to wait for Android Auto's session: on 28/11/2026 the dash's Wi-Fi was back at
+     * 19:01:57 and the dash was not connected until 19:04:17, when the rider's repair of Android Auto came, 140 s of an empty dash. Now it joins and authenticates
+     * as soon as its network is up, shows black and the notice "waiting for Android Auto" meanwhile, and Android Auto's picture enters the same session when it comes.
+     * The clock of its absence keeps going as before, so the "no dash for twenty minutes" stop comes all the same.
      */
-    private fun waitingForAndroidAuto(state: Projection, nowMs: Long): Step {
-        val goneAt = state.dashGoneAtMs ?: return Step(state, emptyList())
-        val wait = dashRetryDelayMs(state.dashRetries.coerceAtLeast(1), goneMs = nowMs - goneAt)
-        return Step(state, listOf(ProjectionEffect.RetryDashIn(wait)))
+    private fun tryDash(state: Projection): Step = when {
+        // Only a running projection has a dropped dash: stopping clears the state, and the dash is not heard before.
+        state.dash != DashLink.DROPPED && state.dash != DashLink.TAKEN -> Step(state, emptyList())
+        else -> Step(state.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
     }
 
     /**
@@ -418,8 +461,10 @@ object ProjectionMachine {
      * all is none of this event's business.
      */
     private fun bikeNetworkAvailable(state: Projection, nowMs: Long): Step {
+        // A network up under a live session: said, for the drop that follows it (the session is lost as it fails to send on the network that went).
+        if (state.phase == Phase.RUNNING && state.dash == DashLink.READY) return Step(state.copy(bikeNetworkAtMs = nowMs), emptyList())
         if (state.phase != Phase.RUNNING || state.dash != DashLink.DROPPED) return Step(state, emptyList())
-        val due = tryDash(state.copy(dashRetries = 0, dashGoneAtMs = null), nowMs)
+        val due = tryDash(state.copy(dashRetries = 0, dashGoneAtMs = null))
         return Step(
             due.state.copy(dashRetries = 0, dashGoneAtMs = null),
             listOf(ProjectionEffect.CancelDashRetry) + due.effects,
@@ -437,13 +482,28 @@ object ProjectionMachine {
         else -> Step(state, emptyList())
     }
 
+    /**
+     * The ready dash drops right after the bike's Wi-Fi came up as a network ([Projection.bikeNetworkAtMs], within [NETWORK_REPLACED_MS]): the session
+     * was lost because its network was replaced, and the new one is up. (A ready dash is always the first of its run of tries: READY starts the count over.)
+     */
+    private fun networkReplaced(state: Projection, nowMs: Long): Boolean {
+        val at = state.bikeNetworkAtMs ?: return false
+        return state.dash == DashLink.READY && nowMs - at in 0..NETWORK_REPLACED_MS
+    }
+
     /** The dash was seen in the scan while it waits for its retry: the wait is cut and it is tried now (the retries and the gone-since stay). */
-    private fun dashSighted(state: Projection, nowMs: Long): Step {
+    private fun dashSighted(state: Projection): Step {
         if (state.phase != Phase.RUNNING || state.dash != DashLink.DROPPED) return Step(state, emptyList())
-        val due = tryDash(state, nowMs)
+        val due = tryDash(state)
         return Step(due.state, listOf(ProjectionEffect.CancelDashRetry) + due.effects)
     }
 
     // 2 s doubled four times is past the ceiling already.
     private const val MAX_DOUBLINGS = 4
+
+    /**
+     * How soon before the drop of a ready dash the bike's Wi-Fi must have come up for the drop to be the session of a network that was replaced. The
+     * log had 8 ms, and a session's first video is two seconds in: a ready dash that drops after more than this had its network for long.
+     */
+    const val NETWORK_REPLACED_MS = 1_500L
 }

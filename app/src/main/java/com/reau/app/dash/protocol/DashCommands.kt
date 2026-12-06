@@ -6,8 +6,8 @@ import java.text.Normalizer
 /**
  * K1G control-plane commands. The packet layouts are interoperability facts, cross-checked
  * against the open-source better-dash reference (Apache-2.0) and against traffic observed
- * on firmware 11.63; some builders are ported from better-dash and say so where they are
- * (see NOTICE for what comes from each project). The layouts here were observed on firmware 11.63 and verified on 13.10
+ * on the dash; some builders are ported from better-dash and say so where they are
+ * (see NOTICE for what comes from each project). The layouts here were measured in the dash's behaviour
  * (connection, video, joystick and cards), as the terms of use say.
  */
 @Suppress("TooManyFunctions") // a flat catalog: one builder per K1G packet
@@ -46,8 +46,7 @@ object DashCommands {
     /**
      * 0A 02 — "read the version": the only request the app makes of the dash for its data (the burst above sends the
      * same one at every connection). The dash answers with the firmware partitions (`0B 02`);
-     * the settings (group 03) and the bike's state (group 0C) it says by itself. DashSession asks again every
-     * [DashSession.DATA_REFRESH_TICKS] s while connected, so the screen "Dados da moto" stays fresh.
+     * the settings (group 03) and the bike's state (group 0C) it says by itself. DashSession asks once, in the burst.
      */
     fun versionQuery(): ByteArray =
         K1GPacket.build(K1GPacket.tlv(0x0A, 0x02, 0xAA, 0x55, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00))
@@ -57,10 +56,9 @@ object DashCommands {
      * of its own: it shows whatever the phone last fed it, so the dash keeps
      * feeding it. better-dash replays a hardcoded capture time (0x0e 0x33 0x34 =
      * 14:51:52) once, which left the dash clock wrong AND frozen. Build it from the
-     * real clock; DashSession re-sends it every 30 s.
+     * real clock; DashSession re-sends it every 30 s (or, when the minute changes: [clockShown]).
      */
-    fun timeSync(): ByteArray {
-        val cal = java.util.Calendar.getInstance()
+    fun timeSync(cal: java.util.Calendar = java.util.Calendar.getInstance()): ByteArray {
         return K1GPacket.build(
             K1GPacket.tlv(
                 0x06, 0x06,
@@ -70,6 +68,12 @@ object DashCommands {
             )
         )
     }
+
+    /**
+     * What the dash shows of [timeSync]: the hour and the minute. The seconds are fed too but never drawn, so a send is due when this changes, not every 30 s.
+     */
+    fun clockShown(cal: java.util.Calendar = java.util.Calendar.getInstance()): ByteArray =
+        byteArrayOf(cal.get(java.util.Calendar.HOUR_OF_DAY).toByte(), cal.get(java.util.Calendar.MINUTE).toByte())
 
     /** Device announce — device name shown on the dash's "Connected to X" screen. */
     fun hostnameAnnounce(hostname: String): ByteArray {
@@ -102,7 +106,10 @@ object DashCommands {
     fun navPlaceholder() = K1GPacket.build(K1GPacket.tlv(0x06, 0x0A, 0x00, 0x00))
 
     // ── Projection control ────────────────────────────────────────────────
-    /** Projection keep-alive; MUST repeat at the encoder frame rate (4 Hz). */
+    /**
+     * Projection flag 05 56 = 0x55. Sent at the encoder's frame rate (4 Hz) until the 0.3.100 test build; since then it is a
+     * latch, said once when the projection starts and again after every new link, the video being what keeps the projection alive.
+     */
     fun projectionFrame() = "0016000200000000020100054B314720000556000155".hexToBytes()
     fun projectionOn()    = "0016000200000000020100054B314720000605000155".hexToBytes()
     fun projectionStop()  = "0016000200000000020100054B3147200005560001AA".hexToBytes()
@@ -111,7 +118,7 @@ object DashCommands {
     // ── Frame-decoded acknowledgements ────────────────────────────────────
     /** Mandatory reply to the dash's 09 06 55 per-IDR "frame decoded" notify. */
     fun frameDecodedIdr() = "0016000200000000020100054B314720000611000155".hexToBytes()
-    /** Reply to 09 04 55. */
+    /** Reply to 09 04 55 (the dash's echo of the navigation latch on). */
     fun frameDecodedP()   = "0016000200000000020100054B314720000612000155".hexToBytes()
 
     // ── Button / event acknowledgement: echo the code back in 06 80 ───────
@@ -486,7 +493,7 @@ object DashCommands {
     internal const val METRES_PER_KM_TENTH = 100.0
     internal const val METRES_PER_MILE_TENTH = 160.9344
 
-    /** The factor the app of the bike's maker uses (a foot is 0.3048 m); the 550-foot limit between feet and tenths of a mile is counted with it. */
+    /** The factor of the dash's own distance units (a foot is 0.3048 m); the 550-foot limit between feet and tenths of a mile is counted with it. */
     internal const val FEET_PER_METRE = 3.281
 
     /**
@@ -593,24 +600,27 @@ object DashCommands {
 
     /**
      * [text] made of characters the dash can draw: composed (NFC, so "e" + an accent is the one Latin-1 letter), the
-     * typographic quotes and dashes as their ASCII, and each remaining character past Latin-1 (a letter of another
-     * script, an emoji) one question mark, counted by code point so a surrogate pair is never split or doubled.
+     * typographic quotes and dashes as their ASCII, what is past Latin-1 in another script written in the Latin alphabet
+     * ([DashTransliteration], 26/11/2026: the dash has no font for Devanagari and the like; the characters that draw nothing, such as a zero-width joiner or a direction
+     * mark, are dropped there first, so they do not turn into question marks), and each character that is still past
+     * Latin-1 (an emoji, or any script when the transliteration is not there) one question mark, counted by code point so a
+     * surrogate pair is never split or doubled. Text that is Latin-1 already comes out unchanged.
      */
     internal fun legible(text: String): String {
-        val out = StringBuilder(text.length)
-        val composed = Normalizer.normalize(text, Normalizer.Form.NFC)
+        val composed = DashTransliteration.toLatin(typographic(Normalizer.normalize(text, Normalizer.Form.NFC)))
+        val out = StringBuilder(composed.length)
         var i = 0
         while (i < composed.length) {
             val cp = composed.codePointAt(i)
             i += Character.charCount(cp)
-            val swap = if (cp < 0x10000) TYPOGRAPHIC[cp.toChar()] else null
-            when {
-                swap != null -> out.append(swap)
-                cp < 0x100 -> out.append(cp.toChar())
-                else -> out.append('?')
-            }
+            out.append(if (cp < 0x100) cp.toChar() else '?')
         }
         return out.toString()
+    }
+
+    private fun typographic(text: String): String {
+        if (text.none { it in TYPOGRAPHIC }) return text
+        return buildString(text.length) { for (c in text) append(TYPOGRAPHIC[c] ?: c.toString()) }
     }
 
     /**
@@ -645,7 +655,10 @@ object DashCommands {
 
     // ── Media now-playing (05 0d) + telephony (05 22) ─────────────────────
     // The packet layout:
-    //   05 0d value = three NUL-separated text fields [album]\0[title]\0[artist], each cut at 19 characters,
+    //   05 0d value = three NUL-separated text fields [title]\0[album]\0[artist], each cut at 19 characters; the dash draws the
+    //   1st and the 3rd, so the song's name goes first. Until 26/11/2026 the order was [album]\0[title]\0[artist], and the owner's photo
+    //   that day (Spotify: song "COUNT UP", artist "Gunna", album "Grand Theft Auto VI") showed the album and the artist, not the song;
+    //   another app that drives this dash reached the same order independently,
     //   with the flags 05 17 (music on / none), 05 19 (playing / paused) and 05 58 (album art follows / none) around it.
     //   05 22 value = caller display name, NUL-terminated, re-sent ~1 Hz while ringing.
     // K1GPacket.build emits the exact captured frame: [len][segcount][..]"K1G "[seq] TT SS LL value.
@@ -656,11 +669,14 @@ object DashCommands {
     // Latin-1: each character in one byte, as the dash reads it; UTF-8 gave "ç" two bytes.
     private fun mediaField(s: String): ByteArray = latin1(s, MEDIA_FIELD_MAX)
 
-    /** 05 0d now-playing card: album / title / artist, NUL-separated, in that order. */
+    /**
+     * 05 0d now-playing card: title / album / artist, NUL-separated, in that order (26/11/2026: the dash draws the 1st and the 3rd field, so the song's
+     * name is first; the album, which came first before, is only kept in the middle).
+     */
     fun nowPlaying(title: String, album: String, artist: String): ByteArray {
         val out = ByteArrayOutputStream()
-        out.write(mediaField(album)); out.write(0x00)
         out.write(mediaField(title)); out.write(0x00)
+        out.write(mediaField(album)); out.write(0x00)
         out.write(mediaField(artist))
         return K1GPacket.build(K1GPacket.tlv(0x05, 0x0D, out.toByteArray()))
     }

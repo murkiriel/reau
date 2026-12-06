@@ -55,7 +55,7 @@ class DashFailureTruthTest {
     fun `a keyframe notice before any video does not confirm the first frame`() {
         session.dispatchIncoming(idrAck, sock)
         assertFalse("not streaming: nothing was sent to be decoded", session.firstFrameConfirmed)
-        assertEquals("still counted as an ack, as before", 1L, session.decodedFrameCount)
+        assertEquals("not counted as a decoded frame either", 0L, session.decodedFrameCount)
     }
 
     @Test
@@ -178,20 +178,45 @@ class DashFailureTruthTest {
     }
 
     @Test
-    fun `too few packets alone make the link weak, with the signal unknown`() {
-        val reason = DashSession.authTimeoutReason(heardFromDash = true, ssid = "RE_AB12_345678", rssiDbm = null, packets = 3, waitedMs = 15_000)
-        assertTrue(reason, "link is weak (3 packets in 15 s)" in reason)
-        assertFalse(reason, "dBm" in reason)
+    fun `few packets on a good signal are a dash that went quiet, never a weak link, and the rider is not told to move the phone`() {
+        // The Xiaomi pilot's ride of 27/11/2026, 15:39: the phone in the rider's pocket a metre from the dash, -54 dBm and 72 Mbps, 2 packets in 21 s. The log said
+        // "the link is weak (-54 dBm, 2 packets in 21 s) ... Move the phone closer to the dash".
+        val reason = DashSession.authTimeoutReason(heardFromDash = true, ssid = "RE_AB12_345678", keySeen = false, rssiDbm = -54, packets = 2, waitedMs = 21_000)
+        assertFalse(reason, "weak" in reason || "too far" in reason || "closer" in reason)
+        assertTrue(reason, "2 packets in 21 s" in reason && "with a good signal, -54 dBm" in reason)
+        assertTrue(reason, "the dash went quiet on its side" in reason && "not the distance" in reason)
+        assertFalse("and the name and the screen type are not blamed either", "SSID" in reason || "Check" in reason || "Digital" in reason || "never sent its key" in reason)
+        for (keySeen in listOf(true, false)) {
+            val each = DashSession.authTimeoutReason(heardFromDash = true, ssid = "RE_AB12_345678", keySeen = keySeen, rssiDbm = -74, packets = 9)
+            assertTrue("keySeen=$keySeen, one dBm above the weak mark: $each", "went quiet" in each && "weak" !in each)
+        }
     }
 
     @Test
-    fun `the weak signal is minus 75 dBm or under, and fewer than ten packets`() {
-        assertTrue(DashSession.weakLink(-75, 100))
-        assertTrue(DashSession.weakLink(-90, 100))
-        assertFalse(DashSession.weakLink(-74, 100))
-        assertFalse(DashSession.weakLink(null, 100))
-        assertTrue(DashSession.weakLink(-60, 9))
-        assertFalse(DashSession.weakLink(-60, 10))
+    fun `few packets with the signal not read are not called a weak link either`() {
+        val reason = DashSession.authTimeoutReason(heardFromDash = true, ssid = "RE_AB12_345678", rssiDbm = null, packets = 3, waitedMs = 15_000)
+        assertTrue(reason, "3 packets in 15 s, signal not read" in reason)
+        assertFalse(reason, "weak" in reason || "closer" in reason || "dBm" in reason)
+    }
+
+    @Test
+    fun `a weak signal with few packets still says both, and to move the phone`() {
+        val reason = DashSession.authTimeoutReason(heardFromDash = true, ssid = "RE_AB12_345678", rssiDbm = -75, packets = 9, waitedMs = 15_000)
+        assertTrue(reason, "link is weak (-75 dBm, 9 packets in 15 s)" in reason && "Move the phone closer" in reason)
+        assertFalse(reason, "went quiet" in reason)
+    }
+
+    @Test
+    fun `the weak signal is minus 75 dBm or under, and only the signal says it, and a quiet dash is fewer than ten packets on a link that is not weak`() {
+        assertTrue(DashSession.weakLink(-75))
+        assertTrue(DashSession.weakLink(-90))
+        assertFalse(DashSession.weakLink(-74))
+        assertFalse(DashSession.weakLink(-54))
+        assertFalse("a signal that was not read is not a weak one", DashSession.weakLink(null))
+        assertTrue(DashSession.quietDash(-60, 9))
+        assertFalse(DashSession.quietDash(-60, 10))
+        assertTrue(DashSession.quietDash(null, 0))
+        assertFalse("on a weak signal the few packets are the signal's", DashSession.quietDash(-80, 3))
         assertEquals(-75, DashSession.WEAK_SIGNAL_DBM)
         assertEquals(10, DashSession.FEW_PACKETS)
     }

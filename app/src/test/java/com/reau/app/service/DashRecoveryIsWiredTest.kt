@@ -86,6 +86,11 @@ class DashRecoveryIsWiredTest {
     }
 
     @Test
+    fun `the log line of the hung dash is given the time since the first sighting and the time since the loss, in that order`() {
+        assertTrue(wifi.between("private fun judgeStuck(", "private fun stuckAtFirstTry(").contains("DashStuck.line(verdict.visibleMs, verdict.absentMs, verdict.tries, rssi, verdict.joins)"))
+    }
+
+    @Test
     fun `the memory of a hung dash is kept by the manual disconnect and let go when the dash is joined or at the first try`() {
         assertTrue(wifi.between("fun disconnect()", "// ── Internal").contains("clearStuck(forgetVerdict = false)"))
         assertTrue("the join of the callback forgets", wifi.between("override fun onAvailable(", "override fun onCapabilitiesChanged").contains("clearStuck()"))
@@ -99,7 +104,7 @@ class DashRecoveryIsWiredTest {
         assertTrue(wifi.contains("DashHeard.tail?.reportOnce(\"the Wi-Fi was lost\""))
         assertTrue(session.contains("stats.sendTail.reportOnce(why, open)"))
         assertTrue(live.contains("override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)"))
-        assertTrue(File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("onKeyframe = dash::keyframeSent"))
+        assertTrue(File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText().contains("private fun keyframeWentOut(bytes: Int, packets: Int) {\n        dash.keyframeSent(bytes, packets)"))
     }
 
     @Test

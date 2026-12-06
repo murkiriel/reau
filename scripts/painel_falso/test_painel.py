@@ -720,6 +720,17 @@ class CommandTest(unittest.TestCase):
                          bench.answers())
         self.assertTrue(bench.said("phone at 192.168.1.20, authenticated; dash age 30 s; no video frame; protocol errors 0"))
 
+    def test_the_screen_command_sends_the_dash_screen_notice_09_07(self):
+        bench = Bench()
+        bench.authenticate()
+        for line in ("screen analog", "screen digital"):
+            self.assertTrue(bench.panel.command(line), line)
+        self.assertEqual([k1g.tlv(0x09, 0x07, 0x55), k1g.tlv(0x09, 0x07, 0xAA)], bench.answers())
+        self.assertTrue(bench.said("09 07 55 sent (the dash shows its analog screen)"))
+        self.assertTrue(bench.said("09 07 AA sent (the dash shows its digital screen)"))
+        self.assertTrue(bench.panel.command("screen"))
+        self.assertTrue(bench.said("not understood: 'screen'"))
+
     def test_quit_stops_and_nonsense_is_said_with_the_list_of_commands(self):
         bench = Bench()
         self.assertFalse(bench.panel.command("quit"))

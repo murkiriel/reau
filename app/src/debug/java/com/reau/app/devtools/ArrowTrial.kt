@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.StateFlow
  * and the route card), with or without guidance; [stop] gives the real arrow back. [label] is what the screen writes for the photo: the byte in hex and
  * its expected name. The release build has an [ArrowTrial] that answers none (`src/release`), so nothing in a release can change the arrow.
  */
+@Suppress("TooManyFunctions")
 object ArrowTrial {
     private val current = MutableStateFlow<Int?>(null)
 

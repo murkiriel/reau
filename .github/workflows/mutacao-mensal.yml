@@ -35,7 +35,10 @@ jobs:
   mutacao:
     name: Mutação da fatia do mês
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # Em 05/12/2026 a lista tem 4 918 mutações, então uma fatia de um doze avos tem 410 (4 918 / 12 = 409,8, o teto é 410). Com o Gradle offline (REAU_GRADLE_OFFLINE, abaixo) cada
+    # mutação leva de 4 a 10 s, ou seja, de 28 a 69 min (410 × 4 s e 410 × 10 s); sem o offline, na lentidão do GitHub de 03/12 (2 min 35 s cada), passaria de 15 horas. 240 min dão até 36 s por mutação (240 × 60 / 410 = 35,1),
+    # com folga para a partida e para o pior caso, e ficam dentro do máximo de 360 do GitHub. Se a lista crescer, conte de novo (ver o comentário do qualidade.yml).
+    timeout-minutes: 240
     steps:
       - name: Baixar o código
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
@@ -64,6 +67,9 @@ jobs:
       # Sai com 1 se alguma mutação sobreviver ou o trecho dela sumiu do arquivo; o log é guardado de qualquer jeito.
       - name: Mutações
         shell: bash # com -e e -o pipefail: o código de saída do Python não é engolido pelo tee
+        env:
+          # Como no qualidade.yml: a linha de base roda online e as mutações com `gradlew --offline`, sem a espera da rede a cada Gradle.
+          REAU_GRADLE_OFFLINE: "1"
         run: python3 scripts/dev/mutacoes.py --fatia "$FATIA/12" 2>&1 | tee mutacoes.log
 
       - name: Resumo das mutações

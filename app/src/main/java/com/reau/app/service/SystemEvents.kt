@@ -15,10 +15,13 @@ import android.net.wifi.WifiManager
 import android.os.BatteryManager
 import android.os.Bundle
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.content.ContextCompat
 import com.reau.app.aa.UsbSessionEnd
+import com.reau.app.dash.JoinTries
 import com.reau.app.dash.PhoneLeftNetwork
+import com.reau.app.dash.QuietGrace
 import com.reau.app.data.RideDiagnostics
 
 /**
@@ -65,13 +68,14 @@ object SystemEvents {
         val battery = LowBattery()
         val supplicant = WifiEvents.Supplicant()
         val networkState = WifiEvents.NetworkState()
+        val joinTiming = WifiEvents.JoinTiming()
         val receiver = object : BroadcastReceiver() {
             override fun onReceive(c: Context, intent: Intent) {
                 val dozing = runCatching { power.isDeviceIdleMode }.getOrNull()
                 val saver = runCatching { power.isPowerSaveMode }.getOrNull()
                 com.reau.app.data.PhoneNow.heard(intent.action.orEmpty(), dozing)
                 // Android Auto closes its sessions at every change of the USB: the receiver is told, to say it and to dial again at once.
-                if (changesTheUsb(intent.action.orEmpty()) { plugged(app) }) UsbSessionEnd.shared.changed()
+                if (changesTheUsb(intent.action.orEmpty(), initialSticky = isInitialStickyBroadcast) { plugged(app) }) UsbSessionEnd.shared.changed()
                 when (val action = intent.action.orEmpty()) {
                     PowerManager.ACTION_DEVICE_IDLE_MODE_CHANGED -> log(toggles.doze(dozing))
                     PowerManager.ACTION_POWER_SAVE_MODE_CHANGED -> log(toggles.saver(saver))
@@ -83,11 +87,14 @@ object SystemEvents {
                         // The projection that runs (if any) is told: with the radio on again, the dash is tried at once.
                         WifiRadio.heard(WifiRadio.of(radio))
                     }
-                    WifiManager.SUPPLICANT_STATE_CHANGED_ACTION -> supplicantLine(intent, supplicant)?.let(::log)
+                    WifiManager.SUPPLICANT_STATE_CHANGED_ACTION -> supplicantLine(intent, supplicant, joinTiming)?.let(::log)
                     WifiManager.NETWORK_STATE_CHANGED_ACTION -> networkStateLine(intent, networkState)?.let(::log)
                     USB_STATE -> log(usbLine(intent.extras?.keySet().orEmpty().associateWith { intent.extras?.getBoolean(it) == true }))
                     else -> {
                         if (action == Intent.ACTION_POWER_CONNECTED) battery.charger()
+                        // The USB power going out near a quiet dash's last datagram is the ignition, not a hung dash (QuietGrace).
+                        if (action == Intent.ACTION_POWER_DISCONNECTED) QuietGrace.shared.powerLost()
+                        if (action == Intent.ACTION_POWER_CONNECTED) QuietGrace.shared.powerBack()
                         // The plug said with the line: what the charger is (USB, a wall charger, wireless), as the sticky battery broadcast says.
                         describe(action, dozing, saver)?.let { log(it + plugSuffix(action, plugged(app))) }
                     }
@@ -120,9 +127,14 @@ object SystemEvents {
         }
     }
 
-    /** Whether this broadcast is a change of the USB: its data link ([USB_STATE]), or a charger that is plugged in as a USB one. */
-    internal fun changesTheUsb(action: String, plugged: () -> Int?): Boolean =
-        action == USB_STATE || action == Intent.ACTION_POWER_CONNECTED && plugSuffix(action, plugged()) == " (usb)"
+    /**
+     * Whether this broadcast is a change of the USB: its data link ([USB_STATE]), or a charger that is plugged in as a USB one. Not the copy of the state that the
+     * system hands a receiver the moment it is registered ([initialSticky]: [USB_STATE] is sticky, and the ride log of 28/11/2026 has it 42 ms after the process began):
+     * that is where the USB IS, not a change of it, and counting it made every cold start wait for the port to settle, take the mutes that followed for the USB's
+     * and hold back the wake of Android Auto that the system's freeze calls for.
+     */
+    internal fun changesTheUsb(action: String, initialSticky: Boolean = false, plugged: () -> Int?): Boolean =
+        !initialSticky && (action == USB_STATE || action == Intent.ACTION_POWER_CONNECTED && plugSuffix(action, plugged()) == " (usb)")
 
     /**
      * The line for the USB data link: `usb connected, configured, adb`, from the extras of the broadcast (each a flag, true when on):
@@ -203,12 +215,17 @@ object SystemEvents {
 
     /** The supplicant's new state and its error, from the broadcast; the SSID and BSSID that come with it are not read. */
     @Suppress("DEPRECATION") // the broadcast is the only way to hear the supplicant's states without the location permission
-    private fun supplicantLine(intent: Intent, supplicant: WifiEvents.Supplicant): String? {
+    private fun supplicantLine(intent: Intent, supplicant: WifiEvents.Supplicant, join: WifiEvents.JoinTiming): String? {
         val state = androidx.core.content.IntentCompat.getParcelableExtra(
             intent, WifiManager.EXTRA_NEW_STATE, android.net.wifi.SupplicantState::class.java,
         )
         if (WifiEvents.leavesANetwork(state?.name)) PhoneLeftNetwork.shared.left()
-        return supplicant.line(state?.name, intent.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0))
+        // The joins that begin and never reach the handshake: the second evidence of a hung dash (StuckDashWatch).
+        JoinTries.shared.state(state?.name)
+        val error = intent.getIntExtra(WifiManager.EXTRA_SUPPLICANT_ERROR, 0)
+        // How long each step of a join took, written once when the join ends (the flight recorder's tag, to read next to what came before a silence).
+        join.state(state?.name, error, SystemClock.elapsedRealtime())?.let { RideDiagnostics.log(com.reau.app.dash.BlackBoxReport.TAG, it) }
+        return supplicant.line(state?.name, error)
     }
 
     /** The network state's new detailed state, from the broadcast; the network info's text (it carries the name) is never written. */
@@ -246,8 +263,11 @@ object SystemEvents {
     /** The bike's network, held by REau, came or went. */
     fun bikeNetwork(available: Boolean): String = "bike network " + if (available) "available" else "lost"
 
-    /** Writes [line] under the `system` tag. */
-    fun log(line: String) = RideDiagnostics.log(TAG, line)
+    /** Writes [line] under the `system` tag, and keeps it in the flight recorder of the dash link ([com.reau.app.dash.BlackBox]) with the clock in microseconds. */
+    fun log(line: String) {
+        com.reau.app.dash.DashHeard.box?.event(line)
+        RideDiagnostics.log(TAG, line)
+    }
 
     private fun onOff(b: Boolean?) = when (b) { true -> "on"; false -> "off"; null -> "?" }
 

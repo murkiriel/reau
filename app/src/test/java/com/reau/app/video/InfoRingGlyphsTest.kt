@@ -31,6 +31,18 @@ class InfoRingGlyphsTest {
     }
 
     @Test
+    fun `the ring's night icons are the weather screen's moon layers`() {
+        assertEquals(
+            weatherGlyphLayers(WeatherCondition.CLEAR, night = true).map { it.name },
+            InfoRingGlyphs.layers(RingIcon.CLEAR_NIGHT).map { it.name },
+        )
+        assertEquals(
+            weatherGlyphLayers(WeatherCondition.PARTLY_CLOUDY, night = true).map { it.name },
+            InfoRingGlyphs.layers(RingIcon.PARTLY_CLOUDY_NIGHT).map { it.name },
+        )
+    }
+
+    @Test
     fun `the colours of the shared layers are the weather screen's`() {
         val pairs = mapOf(
             RingLayer.SUN to WeatherGlyphLayer.SUN, RingLayer.SUN_BEHIND to WeatherGlyphLayer.SUN, RingLayer.CLOUD to WeatherGlyphLayer.CLOUD,

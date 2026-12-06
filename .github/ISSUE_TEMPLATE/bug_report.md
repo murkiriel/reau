@@ -9,7 +9,7 @@ labels: bug
 **Steps to reproduce**
 
 **Versions** (these change the behaviour the most)
-- REau version (foot of the main screen, "REau · 0.3.1"):
+- REau version (foot of the main screen, "REau · 0.4.1"):
 - Android Auto version (foot of the main screen, "Android Auto installed · …"):
 - Dash firmware (Bike data › Dash version › Firmware; it is only there after the dash has connected):
 - Phone model:

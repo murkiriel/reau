@@ -1,4 +1,4 @@
-# Qualidade do REau, uma vez por semana (e quando o mantenedor pedir): cobertura dos testes (JaCoCo) e teste de mutação.
+# Qualidade do REau, uma vez por semana (e quando o mantenedor pedir): todos os testes (os do Python de todas as pastas e o lint do Android), cobertura dos testes (JaCoCo) e teste de mutação.
 # Não é a integração contínua (ci.yml, que roda a cada PR e push): isto demora e não decide nada sobre um PR; só mostra
 # quanto do código os testes pisam e se os testes de verdade travam as decisões (cada mutação muda uma decisão e algum teste tem de falhar).
 # Só lê o código, não assina, não publica nada e não usa segredo. Actions só as oficiais da GitHub, fixadas pelo commit (as mesmas do ci.yml).
@@ -94,20 +94,106 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-  mutacao:
-    name: Teste de mutação (fatia ${{ matrix.fatia }} de 24)
+  testes-python:
+    name: Testes dos scripts (Python)
     runs-on: ubuntu-24.04
-    # 2 473 mutações em 25/11/2026 (python3 scripts/dev/mutacoes.py --lista conta), cada uma um Gradle de testes. Com o daemon ligado e o código já compilado
-    # cada uma leva de 10 a 60 s; uma fatia de um vinte e quatro avos (103 ou 104: 2 473 / 24 = 103,04) leva de 17 a 104 min no pior caso, dentro do limite de 120, com
-    # 16 min de folga para a partida (com vinte e duas fatias, de 101 ou 102, o pior caso seria de 102 min; com vinte e uma, de 106 ou 107, de 107 min; com dez, de 224,
-    # passaria). A folga acaba perto de 2 880 mutações (24 fatias de 120).
-    # Medir a cada execução e ajustar o número de fatias se a lista crescer (o script aceita qualquer N; mudar o 24 aqui, na matriz, na linha do script e no resumo).
-    # (mutacao-mensal.yml roda uma fatia de doze por mês, como rede mais leve.)
+    timeout-minutes: 15
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          # O campo do rodar à mão, senão a variável do repositório, senão o ref da execução (vazio no `with` seria o mesmo que o da execução).
+          ref: ${{ inputs.ref || vars.QUALIDADE_REF || github.sha }}
+          persist-credentials: false
+
+      - name: Dizer qual código foi baixado
+        run: |
+          { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
+
+      # Igual ao trabalho "python" do ci.yml (a Qualidade cobre todos os testes; manter os dois iguais). O Pillow vem primeiro: o `bench` (bench/reduce.py) o usa. O teste do amostrar_cego.py roda o script
+      # com `python3 -I`, que não vê o PYTHONPATH, e é pulado aqui. Versão e hashes fixados em scripts/requirements.txt, instalado numa pasta à parte (o Python do sistema
+      # não aceita pip direto) e sem dependências.
+      - name: Pillow (versão e hashes fixados)
+        run: python3 -m pip install --target "$RUNNER_TEMP/pylibs" --require-hashes --no-deps -r scripts/requirements.txt
+
+      - name: Testes dos scripts (leitor de registros, auditoria de APK, redução, emulador, painel falso)
+        env:
+          PYTHONPATH: ${{ runner.temp }}/pylibs
+        run: |
+          for dir in scripts scripts/registro scripts/dev bench scripts/emu scripts/painel_falso; do
+            echo "== $dir"
+            (cd "$dir" && python3 -B -m unittest discover -p "test_*.py" -v)
+          done
+
+  lint:
+    name: Lint do Android (debug e release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          # O campo do rodar à mão, senão a variável do repositório, senão o ref da execução (vazio no `with` seria o mesmo que o da execução).
+          ref: ${{ inputs.ref || vars.QUALIDADE_REF || github.sha }}
+          persist-credentials: false
+
+      - name: Dizer qual código foi baixado
+        run: |
+          { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: JDK 21 (Temurin) com cache do Gradle
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      # O mesmo SDK do runner do ci.yml (ANDROID_HOME, licenças aceitas); este passo só confere que está lá.
+      - name: Conferir o Android SDK
+        run: |
+          echo "ANDROID_HOME=${ANDROID_HOME:?o runner deveria trazer o Android SDK}"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+
+      # O ci.yml roda só o lintDebug (qualquer aviso falha); aqui também o da release, que olha o código como ele sai no APK. Sem chave de release e sem segredo: o lint não
+      # empacota nada, mas -PreauDebugSigned=true (a chave de debug que o próprio Android Gradle Plugin cria no runner) garante que a configuração da release não
+      # pare por falta de chave, como no build da auditoria do ci.yml.
+      - name: Lint do debug (qualquer aviso falha)
+        run: ./gradlew --console=plain --max-workers=2 :app:lintDebug
+
+      - name: Lint da release (qualquer aviso falha)
+        run: ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:lintRelease
+
+      - name: Guardar os relatórios do lint se algo falhou
+        if: failure()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: relatorios-lint
+          path: |
+            app/build/reports/lint-results-*.html
+            app/build/reports/lint-results-*.xml
+            build/reports/dependency-verification/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  mutacao:
+    name: Teste de mutação (fatia ${{ matrix.fatia }} de 52)
+    runs-on: ubuntu-24.04
+    # 4 918 mutações em 05/12/2026, na 0.4.1 (conte sem efeito colateral: python3 -B -I -c "import sys; sys.path.insert(0, 'scripts/dev'); import mutacoes; print(len(mutacoes.MUTATIONS))";
+    # o --lista também funciona, mas chama mutate.recover), cada uma um Gradle de testes. Com o daemon ligado e o código já compilado cada uma leva de 10 a 60 s; uma fatia de
+    # um cinquenta e dois avos (94 ou 95: 4 918 / 52 = 94,58, o teto é 95) leva de 16 a 95 min no pior caso (10 s e 60 s por mutação), dentro do limite de 120, com 25 min de folga para a partida.
+    # Histórico: 24 fatias até 26/11/2026, depois 26, depois 28 (2 949 a 2 975 mutações), depois 32 (3 265), depois 34 (3 396, 28/11/2026: a folga de 14 min para a partida acabava
+    # perto de 3 604, 34 fatias de 106). Em 04/12/2026 a lista chegou a 4 773: com 34 seriam fatias de 141, e com 44 são de 109, perto das 100 de antes; a folga de 14 min para a partida
+    # já é de 11 min, e acaba de vez perto de 4 840 mutações (44 fatias de 110, 10 min de folga): passando disso, mais fatias (em 04/12/2026, com 4 866, já eram fatias de 111 e 9 min de folga: por isso 52, fatias de 94 e 26 min de folga; com 10 % a mais, 5 353 mutações, seriam fatias de 103 e 17 min de folga, e a folga de 14 min só acaba perto de 5 510 mutações, fatias de 106).
+    # Em 03/12/2026 cada mutação passou a levar 2 min 35 s no GitHub (antes uns 8 s; local, de 8 a 18 s), e o mesmo dia teve falhas ao resolver o plugin
+    # org.gradle.toolchains.foojay-resolver-convention no Plugin Portal: o Gradle esperava a rede a cada partida. Por isso REAU_GRADLE_OFFLINE=1 (abaixo): a linha de base
+    # (o primeiro Gradle, sem mutação, que baixa tudo) roda online e as mutações rodam com --offline. O resumo de cada fatia traz o tempo médio por mutação, para ver lentidão cedo.
+    # Medir a cada execução e ajustar o número de fatias se a lista crescer (o script aceita qualquer N; mudar o 52 aqui, no nome, na matriz, na linha do script e no resumo).
+    # (mutacao-mensal.yml roda uma fatia de doze por mês, como rede mais leve, e não depende deste número.)
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24]
+        fatia: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50, 51, 52]
     env:
       # O daemon fica ligado nesta tarefa: com `daemon=false` cada mutação pagava a partida do Gradle (o que passava de 4 horas no total).
       GRADLE_OPTS: -Dorg.gradle.console=plain
@@ -134,12 +220,15 @@ jobs:
       # Sai com 1 se alguma mutação sobreviver ou o trecho dela sumiu do arquivo; o log é guardado de qualquer jeito.
       - name: Mutações
         shell: bash # com -e e -o pipefail: o código de saída do Python (1 se uma mutação sobrevive) não é engolido pelo tee
-        run: python3 scripts/dev/mutacoes.py --fatia ${{ matrix.fatia }}/24 2>&1 | tee mutacoes.log
+        env:
+          # A linha de base roda online e as mutações com `gradlew --offline` (ver o comentário do trabalho): sem a espera da rede a cada Gradle.
+          REAU_GRADLE_OFFLINE: "1"
+        run: python3 scripts/dev/mutacoes.py --fatia ${{ matrix.fatia }}/52 2>&1 | tee mutacoes.log
 
       - name: Resumo das mutações
         if: always()
         run: |
-          { echo "### Teste de mutação, fatia ${{ matrix.fatia }} de 24"; echo '```'; tail -n 25 mutacoes.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Teste de mutação, fatia ${{ matrix.fatia }} de 52"; echo '```'; tail -n 26 mutacoes.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Guardar o log
         if: always()

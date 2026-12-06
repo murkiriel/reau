@@ -8,7 +8,17 @@ import com.reau.app.service.DayNight
  * the projection's look of every minute), the wait after failed requests ([backoff]).
  */
 internal class WeatherGate(private val maxAgeMs: Long, private val respectBackoff: Boolean, private val backoff: WeatherBackoff) {
-    enum class Verdict { NO_PLACE, FRESH_ENOUGH, BACKING_OFF, GO }
+    /**
+     * [asksForPlace]: whether a current location is asked of Android before going on ([PlaceNow]): when a request is about to be made (GO) or
+     * there is no place at all (NO_PLACE, in case one can be had now). Never when the weather kept is enough or the backoff says wait: then
+     * nothing is fetched, so nothing is worth asking.
+     */
+    enum class Verdict(val asksForPlace: Boolean) {
+        NO_PLACE(true),
+        FRESH_ENOUGH(false),
+        BACKING_OFF(false),
+        GO(true),
+    }
 
     /** The verdict for [place], with the weather [kept] (fetched for [keptPlace]) at the wall clock [nowMs] and the monotonic [monoNowMs]. */
     fun verdict(place: DayNight.Place?, kept: WeatherKeeper.Snapshot?, keptPlace: DayNight.Place?, nowMs: Long, monoNowMs: Long): Verdict = when {
