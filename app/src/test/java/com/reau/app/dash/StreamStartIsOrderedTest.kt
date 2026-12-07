@@ -33,7 +33,6 @@ class StreamStartIsOrderedTest {
         val heartbeat = session.substringAfter("private fun launchStatusHeartbeat(").substringBefore("if (rtpStallFails(sock, mine)) break")
         assertTrue("the loop reads the session's count", "val heartbeatsSinceRx = sentSinceRx.tick(lastRxMs)" in heartbeat)
         assertTrue("and makes none of its own", "HeartbeatsSinceRx()" !in heartbeat)
-        val connect = session.substringAfter("streamingStartMs = 0L\n").substringBefore("lastRxMs = 0L")
-        assertTrue("a new session begins it again", "sentSinceRx.reset()" in connect)
+        assertTrue("a new session begins it again, with the rest of what it forgets", "streamingStartMs = 0L\n                sentSinceRx.reset()\n                lastRxMs = 0L" in session)
     }
 }
