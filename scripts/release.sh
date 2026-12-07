@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Prepara a release do REau: repete, em ordem e parando no primeiro problema, os passos com que a 0.3.0 foi publicada (25/11/2026).
 #   1. a árvore está limpa e a tag v<versão> existe e aponta para o HEAD (o script nunca cria a tag);
-#   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs;
+#   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs, com pelo menos um item;
+#      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
 #   4. ./gradlew :app:assembleRelease;
 #   5. apksigner verify: assinatura v2 verificada e o certificado do projeto (SHA-256 abaixo);
+#   5b. o commit gravado no APK (BuildConfig.GIT_COMMIT, no dex, e o revision do META-INF/version-control-info.textproto, lidos por
+#      scripts/apk_commit.py) é o commit da tag; um APK montado em outro commit, ou fora de um clone (num worktree o Gradle não grava o
+#      revision), não passa (R24, 06/12/2026: o ensaio de 06/12 foi montado em outro commit e num worktree);
 #   6. scripts/apk_audit.py: nada novo em relação à linha de base e a forma de release certa;
 #   7. REau-<versão>.apk e SHA256SUMS na pasta de saída;
 #   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com o APK e o SHA256SUMS;
@@ -21,14 +25,14 @@
 #   --saida PASTA   onde guardar o APK e o SHA256SUMS (padrão: build/release-<versão>/, na raiz do repositório; fora de app/build).
 #   --publicar      cria o rascunho no GitHub; exige --notas. Sem ele, só imprime o comando que rodaria.
 #   --notas ARQUIVO o texto da release (o que a seção do CHANGELOG diz, para quem não é do projeto).
-#   --so-conferir   só os passos 1 a 3, 5 e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
+#   --so-conferir   só os passos 1 a 3, 5, 5b e 6, sobre um APK já montado (--apk CAMINHO): não compila, não copia, não publica. Serve para teste.
 #   --ensaio        (sinônimo: --dry-run) percorre todos os passos sem publicar nem gravar nada fora de app/build: as conferências 1 a 3 rodam, mas
 #                   o que achariam vira "pendência" (a lista sai no fim e o código de saída é 1) em vez de parar o script; a compilação roda,
 #                   mas com a chave de DEPURAÇÃO (-PreauDebugSigned=true, as REAU_* tiradas do ambiente do Gradle): a chave de release nunca é
 #                   usada, e por isso o certificado do APK do ensaio não é o do projeto (o script diz o que a publicação de verdade exigiria);
 #                   apksigner e apk_audit.py rodam; o passo 7 (copiar, somar) e o 8 (gh release create) só são impressos como "[ensaio] faria: ...".
 #                   Vale com ou sem --publicar (com ele, exige --notas como sempre); não combina com --so-conferir.
-# Variáveis de ambiente (para teste): GRADLEW (padrão: ./gradlew), APK_AUDIT (padrão: scripts/apk_audit.py), PYTHON (padrão: python3),
+# Variáveis de ambiente (para teste): GRADLEW (padrão: ./gradlew), APK_AUDIT (padrão: scripts/apk_audit.py), APK_COMMIT (padrão: scripts/apk_commit.py), PYTHON (padrão: python3),
 # GIT e GH (os executáveis de git e gh), ANDROID_HOME / ANDROID_SDK_ROOT (onde está o build-tools/*/apksigner; senão ~/Android/Sdk).
 # Sai com 0 se tudo passou; 1 se uma conferência falhou ou um passo deu erro (no ensaio: se sobrou alguma pendência); 2 se o uso estiver errado.
 set -euo pipefail
@@ -40,6 +44,7 @@ GH="${GH:-gh}"
 PYTHON="${PYTHON:-python3}"
 GRADLEW="${GRADLEW:-$RAIZ/gradlew}"
 APK_AUDIT="${APK_AUDIT:-$RAIZ/scripts/apk_audit.py}"
+APK_COMMIT="${APK_COMMIT:-$RAIZ/scripts/apk_commit.py}"
 
 uso() { sed -n '/^# Uso:/,/^# Variáveis/p' "$0" | sed '$d;s/^# \{0,1\}//' >&2; }
 passo() { echo "== $1"; }
@@ -105,6 +110,8 @@ if [ "$PUBLICAR" -eq 1 ]; then
   [ -n "$NOTAS" ] || { echo "ERRO: --publicar pede --notas ARQUIVO (o texto da release)" >&2; exit 2; }
   [ -s "$NOTAS" ] || { echo "ERRO: o arquivo de notas não existe ou está vazio: $NOTAS" >&2; exit 2; }
 fi
+# O script entra na raiz do repositório adiante: um caminho relativo das notas (dado a partir de onde o mantenedor está) passa a ser absoluto agora.
+if [ -n "$NOTAS" ] && [ -e "$NOTAS" ]; then NOTAS="$(cd "$(dirname "$NOTAS")" && pwd)/$(basename "$NOTAS")"; fi
 TAG="v$VERSAO"
 if [ "$ENSAIO" -eq 1 ]; then echo "ENSAIO: nada será publicado, copiado nem gravado fora de app/build; a chave de release não será usada."; fi
 
@@ -140,7 +147,39 @@ for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
     pendencia "$changelog não tem a seção \"## [$VERSAO] - AAAA-MM-DD\""
   fi
 done
-if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: versionName $VERSION_NAME; seção $VERSAO nos três CHANGELOGs"; fi
+# A seção existe e diz alguma coisa: ao menos um item ("- ...") entre o título dela e o da seção seguinte.
+for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
+  if [ -f "$changelog" ] && grep -Eq "$SECAO" "$changelog" &&
+    ! awk -v sec="## [$VERSAO] - " 'index($0, sec) == 1 { dentro = 1; next } /^## \[/ { dentro = 0 } dentro && /^- / { achou = 1 } END { exit !achou }' "$changelog"; then
+    pendencia "$changelog tem a seção $VERSAO vazia (nenhum item \"- ...\" nela)"
+  fi
+done
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: versionName $VERSION_NAME; seção $VERSAO nos três CHANGELOGs, com itens"; fi
+
+# --- 2b. as notas da release e o que elas citam -----------------------------------------------------------------------------------
+passo "2b. notas da release"
+if [ -z "$NOTAS" ]; then
+  echo "sem --notas: nada a conferir (a publicação pede --notas)"
+elif [ ! -s "$NOTAS" ]; then
+  pendencia "o arquivo de notas não existe ou está vazio: $NOTAS"
+else
+  ANTES="${#PENDENCIAS[@]}"
+  if ! grep -Fq "$VERSAO" "$NOTAS"; then
+    pendencia "as notas ($NOTAS) não citam a versão $VERSAO: são de outra versão?"
+  fi
+  # Os links para arquivos da tag: a tag certa (um link de uma release anterior mandaria o leitor para o texto errado) e um arquivo que existe nela.
+  while IFS= read -r citado; do
+    [ -n "$citado" ] || continue
+    tag_citada="${citado%%/*}"
+    arquivo="${citado#*/}"
+    if [ "$tag_citada" != "$TAG" ]; then
+      pendencia "as notas citam um arquivo da tag $tag_citada ($arquivo), e a release é a $TAG"
+    elif ! "$GIT" cat-file -e "$TAG:$arquivo" 2>/dev/null; then
+      pendencia "as notas citam $arquivo, que não existe na tag $TAG"
+    fi
+  done < <(grep -Eo '/blob/v[0-9]+\.[0-9]+\.[0-9]+/[^) ]+' "$NOTAS" | sed 's|^/blob/||' | sort -u || true)
+  if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: as notas citam a versão $VERSAO e só arquivos que existem na tag $TAG"; fi
+fi
 
 # --- 3. a chave (só os nomes, nunca os valores) ----------------------------------------------------------------------------------
 passo "3. variáveis da chave de assinatura"
@@ -212,6 +251,23 @@ elif [ "$(echo "$CERTS" | sort -u)" != "$CERT_OFICIAL" ]; then
 else
   echo "ok: assinatura v2 verificada; certificado $CERT_OFICIAL"
 fi
+
+# --- 5b. o commit gravado no APK ----------------------------------------------------------------------------------------------------
+passo "5b. commit gravado no APK"
+ESPERADO="${TAG_COMMIT:-$COMMIT}"   # sem a tag (já uma pendência acima), o HEAD
+LEITURA="$("$PYTHON" -B "$APK_COMMIT" "$APK" --dexdump "$(dirname "$APKSIGNER")/dexdump")" || falha "não consegui ler o commit gravado no APK (saída acima)"
+APK_GIT_COMMIT="$(echo "$LEITURA" | sed -n 's/^git_commit=//p')"
+APK_REVISION="$(echo "$LEITURA" | sed -n 's/^revision=//p')"
+ANTES="${#PENDENCIAS[@]}"
+if [ "$APK_GIT_COMMIT" != "${ESPERADO:0:12}" ]; then
+  pendencia "o APK foi montado no commit \"${APK_GIT_COMMIT:-?}\" (BuildConfig.GIT_COMMIT), e a tag $TAG está em ${ESPERADO:0:12}: monte o APK de novo no commit da tag, num clone, não num worktree (\"?\" quer dizer que o Gradle não achou o git)"
+fi
+if [ -z "$APK_REVISION" ]; then
+  pendencia "o APK não grava o commit em META-INF/version-control-info.textproto (NO_VALID_GIT_FOUND: o build rodou fora de um clone completo, num worktree por exemplo): monte num clone do repositório"
+elif [ "$APK_REVISION" != "$ESPERADO" ]; then
+  pendencia "o revision gravado no APK é ${APK_REVISION:0:12}, e a tag $TAG está em ${ESPERADO:0:12}: monte o APK de novo no commit da tag"
+fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: o APK foi montado em ${ESPERADO:0:12}, o commit da tag $TAG"; fi
 
 # --- 6. auditoria -----------------------------------------------------------------------------------------------------------------
 passo "6. apk_audit.py"
