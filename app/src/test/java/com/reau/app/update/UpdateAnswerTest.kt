@@ -135,6 +135,68 @@ class UpdateAnswerTest {
         assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(old, "0.4.1-dev+x", Installed(true, "0b1c2d3e0000")))
     }
 
+    // ── an answer asked before the app was updated (07/12/2026) ──
+
+    private fun asked(commit: String?, askedWith: String?, tag: String = "dev-latest") =
+        UpdateAnswer(tag, "https://github.com/Murkiriel/reau/releases/tag/$tag", commit, 1L, null, askedWith)
+
+    @Test
+    fun `the test build leaves out an answer that was asked with another commit installed, the one it has just installed included`() {
+        // X was kept, the Dev Y came and was installed through the fixed file: the answer about X would call Y new again
+        val answerAboutX = asked("0b1c2d3e", askedWith = "684a19c1f0e2")
+        val beforeUpdate = Installed(true, "684a19c1f0e2")
+        val afterUpdate = Installed(true, "aaaaaaaa1111")
+        assertNotNull("while nothing was installed since, it is news", UpdateCard.shown(answerAboutX, "0.4.1-dev+x", beforeUpdate, null))
+        assertNull(UpdateCard.shown(answerAboutX, "0.4.1-dev+x", afterUpdate, null))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(answerAboutX, "0.4.1-dev+x", beforeUpdate))
+        assertEquals(Line.NONE, UpdateCard.line(answerAboutX, "0.4.1-dev+x", afterUpdate))
+        assertTrue(answerAboutX.isStale(afterUpdate))
+        assertFalse(answerAboutX.isStale(beforeUpdate))
+    }
+
+    @Test
+    fun `the commit asked with is compared by prefix in either length, and what cannot be compared is not stale`() {
+        val answer = asked("0b1c2d3e", askedWith = "684a19c1")
+        assertFalse("the 12 characters of the build against the 8 kept", answer.isStale(Installed(true, "684a19c1f0e2")))
+        assertFalse(answer.isStale(Installed(true, "684A19C1F0E2")))
+        assertTrue(answer.isStale(Installed(true, "f0e2684a19c1")))
+        assertFalse("a commit that is not known now", answer.isStale(Installed(true, "?")))
+        assertFalse("a commit that was not known then", asked("0b1c2d3e", askedWith = "?").isStale(Installed(true, "aaaaaaaa1111")))
+        assertFalse("an answer kept by the version before has none", asked("0b1c2d3e", askedWith = null).isStale(Installed(true, "aaaaaaaa1111")))
+    }
+
+    @Test
+    fun `the published app is never made to leave an answer out by it, whatever commit it was asked with`() {
+        val answer = asked(null, askedWith = "684a19c1f0e2", tag = "v0.5.0")
+        assertFalse(answer.isStale(Installed(false, "aaaaaaaa1111")))
+        assertNotNull(UpdateCard.shown(answer, "0.4.1", Installed(false, "aaaaaaaa1111"), null))
+        assertEquals(Line.NEWER, UpdateCard.line(answer, "0.4.1", Installed(false, "aaaaaaaa1111")))
+        // not even an answer that carries a commit, when it is the published app that reads it
+        assertFalse(asked("0b1c2d3e", askedWith = "684a19c1f0e2", tag = "v0.5.0").isStale(Installed(false, "aaaaaaaa1111")))
+        // and a release answer read by the test build has no commit to compare
+        assertFalse(answer.isStale(Installed(true, "aaaaaaaa1111")))
+    }
+
+    @Test
+    fun `an answer is kept with the commit that was installed when it was asked`() {
+        val dev = ReleaseCheck.Result.Latest("dev-latest", "https://github.com/Murkiriel/reau/releases/tag/dev-latest", "684a19c1")
+        assertEquals("684a19c1f0e2", UpdateAnswer.of(dev, 5L, "684a19c1f0e2")?.askedWith)
+        assertNull("none given, none kept", UpdateAnswer.of(dev, 5L)?.askedWith)
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        HomeCardsStore(prefs).saveUpdateAnswer(asked("684a19c1", askedWith = "0b1c2d3e0000"))
+        assertEquals("0b1c2d3e0000", HomeCardsStore(prefs).updateAnswer()?.askedWith)
+        HomeCardsStore(prefs).saveUpdateAnswer(asked("684a19c1", askedWith = null))
+        assertNull("the next answer leaves none of the last one behind", HomeCardsStore(prefs).updateAnswer()?.askedWith)
+    }
+
+    @Test
+    fun `the Settings' line and button leave the stale answer out too`() {
+        val group = source("ui/UpdateGroup.kt")
+        assertTrue(group.contains("stored?.takeIf { state == UpdateState.Idle && !it.isStale(installed) }?.asLatest()"))
+        assertTrue(source("update/UpdateAnswer.kt").contains("if (answer.isStale(installed)) return null"))
+        assertTrue(source("update/UpdateAnswer.kt").contains("if (answer.isStale(installed)) return Line.NONE"))
+    }
+
     @Test
     fun `the published app ignores the commit of a kept answer`() {
         assertEquals(false, UpdateCard.shown(answer("v0.5.0", commit = "0b1c2d3e"), "0.4.1", release, null)?.dev)
@@ -184,7 +246,7 @@ class UpdateAnswerTest {
     @Test
     fun `the button and the daily job keep the answer in the same place, and the job keeps its own record of what it told`() {
         val job = source("update/UpdateNoticeAndroid.kt")
-        assertTrue(job.contains("UpdateAnswer.of(result, System.currentTimeMillis())?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }"))
+        assertTrue(job.contains("UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }"))
         assertTrue("the answer is kept before the decision", job.indexOf("saveUpdateAnswer(it)") in 0 until job.indexOf("val decision = UpdateNotice.decide("))
         // one notification per version: the record of the notice is untouched, and apart from the card's dismissing
         assertTrue(job.contains("private const val KEY_LAST_TOLD = \"last_told_tag\"") && job.contains("putString(KEY_LAST_TOLD, result.key)"))
@@ -192,7 +254,7 @@ class UpdateAnswerTest {
         val store = source("settings/HomeCardsStore.kt")
         assertFalse("the card's dismissing does not touch the notice's record", store.contains("last_told") || store.contains("update_notice"))
         val group = source("ui/UpdateGroup.kt")
-        assertTrue(group.contains("UpdateAnswer.of(result, System.currentTimeMillis())?.let {") && group.contains("cards.saveUpdateAnswer(it)"))
+        assertTrue(group.contains("UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let {") && group.contains("cards.saveUpdateAnswer(it)"))
         assertTrue("until the next check the line shows the kept answer", group.contains("UpdateState.Idle -> storedMessage(stored, current) ?: stringResource(R.string.update_sub_idle, current)"))
     }
 

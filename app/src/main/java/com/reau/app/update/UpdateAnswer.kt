@@ -7,9 +7,27 @@ import java.time.format.DateTimeFormatter
 /**
  * The last good answer of the check for updates (R88, 06/12/2026), kept by [com.reau.app.settings.HomeCardsStore] so that it outlives the screen: the [tag] of the release (`v0.5.0`, or
  * `dev-latest` for the test build's pre-release, the old ones were `reau-dev-684a19c1`), the address of its [pageUrl], the [commit] of a test version (null for a release) and [atMs], the wall clock when it was
- * asked, and the [apkUrl] of its APK (R88 of 07/12/2026; null when the release had none that may be opened). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
+ * asked, the [apkUrl] of its APK (R88 of 07/12/2026; null when the release had none that may be opened) and [askedWith], the commit that was installed when it was asked
+ * (`BuildConfig.GIT_COMMIT`; null in an answer kept by the version before), which tells the test build that the answer is stale once the app was updated ([isStale]). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
  */
-data class UpdateAnswer(val tag: String, val pageUrl: String, val commit: String?, val atMs: Long, val apkUrl: String? = null) {
+data class UpdateAnswer(
+    val tag: String,
+    val pageUrl: String,
+    val commit: String?,
+    val atMs: Long,
+    val apkUrl: String? = null,
+    val askedWith: String? = null,
+) {
+    /**
+     * Whether this answer of a TEST build is old news: it was asked when another commit was installed ([askedWith], 07/12/2026), so the app was updated since (the fixed file the
+     * "Download" opens is always the newest, so the rider installs the Dev the answer is about, or a newer one) and the answer's "different commit" would call the commit now
+     * installed new again, for up to a day. The card and the Settings' line leave such an answer out until the next check. Only the test build (the one that compares commits)
+     * and only an answer that names a commit: the published app compares numbers, which an update settles by itself, and a stored answer with no [askedWith] (kept by the
+     * version before) or a commit that is not known ("?") cannot be told stale.
+     */
+    internal fun isStale(installed: ReleaseCheck.Installed): Boolean =
+        installed.debugBuild && commit != null && askedWith != null && DevRelease.verdict(installed.commit, askedWith) == ReleaseCheck.Verdict.NEWER
+
     /** What identifies the version in the card dismissed and the version told ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
     val key: String get() = DevRelease.keyOf(tag, commit)
 
@@ -17,9 +35,9 @@ data class UpdateAnswer(val tag: String, val pageUrl: String, val commit: String
     internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit, apkUrl?.let { ReleaseApk.apkUrlOf(tag, it) })
 
     internal companion object {
-        /** The answer to keep for [result] at [atMs], or null when [result] names no release. */
-        fun of(result: ReleaseCheck.Result, atMs: Long): UpdateAnswer? =
-            (result as? ReleaseCheck.Result.Latest)?.let { UpdateAnswer(it.tag, it.pageUrl, it.commit, atMs, it.apkUrl) }
+        /** The answer to keep for [result] at [atMs] by the app that has [installedCommit] (`BuildConfig.GIT_COMMIT`), or null when [result] names no release. */
+        fun of(result: ReleaseCheck.Result, atMs: Long, installedCommit: String? = null): UpdateAnswer? =
+            (result as? ReleaseCheck.Result.Latest)?.let { UpdateAnswer(it.tag, it.pageUrl, it.commit, atMs, it.apkUrl, installedCommit) }
     }
 }
 
@@ -43,6 +61,7 @@ internal object UpdateCard {
     fun shown(answer: UpdateAnswer?, current: String, installed: ReleaseCheck.Installed, dismissedTag: String?): UpdateCardInfo? {
         answer ?: return null
         if (answer.key == dismissedTag) return null
+        if (answer.isStale(installed)) return null
         val newer = ReleaseCheck.verdictFor(current, installed, answer.asLatest()) == ReleaseCheck.Verdict.NEWER
         val dev = installed.debugBuild && answer.commit != null
         return if (newer) UpdateCardInfo(answer.tag, answer.pageUrl, dev = dev, apkUrl = answer.asLatest().apkUrl, key = answer.key) else null
@@ -60,6 +79,7 @@ internal object UpdateCard {
     /** The line of the kept [answer] for the installed app: none while there is no answer or it cannot be compared. */
     fun line(answer: UpdateAnswer?, current: String, installed: ReleaseCheck.Installed): Line {
         answer ?: return Line.NONE
+        if (answer.isStale(installed)) return Line.NONE
         val dev = installed.debugBuild && answer.commit != null
         return when (ReleaseCheck.verdictFor(current, installed, answer.asLatest())) {
             ReleaseCheck.Verdict.NEWER -> if (dev) Line.DEV_NEWER else Line.NEWER

@@ -74,7 +74,7 @@ internal object UpdateNoticeAndroid {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val result = ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)
         // The answer is kept where "Check now" keeps it, for the Settings' line and the card of the home screen; it is not the record of what was told (KEY_LAST_TOLD, below).
-        UpdateAnswer.of(result, System.currentTimeMillis())?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }
+        UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }
         val decision = UpdateNotice.decide(
             true, BuildConfig.VERSION_NAME, result, prefs.getString(KEY_LAST_TOLD, null), ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT),
         )

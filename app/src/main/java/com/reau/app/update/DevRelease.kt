@@ -47,12 +47,13 @@ internal object DevRelease {
 
     /**
      * The answer for the [release] GitHub gave: it must have a tag (an answer without one is bad), and be the pre-release of the tag [TAG] (not a draft, not a release), else it is no test release; its commit comes from the
-     * versioned file ([commitOf]), and one without it is a bad answer. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
+     * versioned file ([commitOf]); one without it, or with two files that name different commits (a publication in the middle), is a bad answer to try again later. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
      */
     fun fromRelease(release: Entry): ReleaseCheck.Result {
         if (release.tagName.isBlank()) return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         if (!release.prerelease || release.draft || release.tagName.trim() != TAG) return ReleaseCheck.Result.NoRelease
-        val commit = release.assets.firstNotNullOfOrNull { commitOf(it.name) } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        // More than one commit in the names is a publication in the middle (or an old file not yet deleted): the fixed file may already be the new one, so no commit is told.
+        val commit = release.assets.mapNotNull { commitOf(it.name) }.distinct().singleOrNull() ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val page = release.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
         return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
     }

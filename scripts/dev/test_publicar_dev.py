@@ -42,6 +42,7 @@ case "$2" in
       cmp -s "$arg" "$FAKE_SENT/$name" 2>/dev/null || cp "$arg" "$FAKE_SENT/$name"
     done ;;
   delete-asset)
+    if [ -n "${FAKE_DELETE_FAILS:-}" ]; then exit 1; fi
     grep -vxF "$4" "$FAKE_ASSETS" > "$FAKE_ASSETS.new" || true
     mv "$FAKE_ASSETS.new" "$FAKE_ASSETS" ;;
   edit)
@@ -59,6 +60,9 @@ case "$1" in
     echo "  origin/dev" ;;
   push)
     if [ -n "${{FAKE_PUSH_FAILS:-}}" ]; then exit 1; fi ;;
+  remote)
+    if [ -n "${{FAKE_REMOTE_FAILS:-}}" ]; then echo "fatal: No such remote" >&2; exit 2; fi
+    echo "${{FAKE_REMOTE_URL-https://github.com/Murkiriel/reau.git}}" ;;
   *) echo "PROIBIDO git $*" >> "$FAKE_LOG"; exit 99 ;;
 esac
 """
@@ -261,6 +265,22 @@ class RefusedTest(Case):
         self.assertIn("o gh não subiu os arquivos", done.stderr)
         self.assertFalse(self.called("gh release delete-asset") or self.called("git push") or self.called("gh release edit"), self.calls())
 
+    def test_every_failed_write_says_to_run_the_script_again_because_it_is_idempotent(self):
+        for variable, message in (("FAKE_UPLOAD_FAILS", "o gh não subiu os arquivos"), ("FAKE_DELETE_FAILS", "o gh não apagou REau-Dev-0123abcd.apk"),
+                                  ("FAKE_PUSH_FAILS", "o git não moveu a tag dev-latest"), ("FAKE_EDIT_FAILS", "o gh não trocou o texto da release")):
+            with self.subTest(variable=variable):
+                self.assets.write_text("REau-Dev.apk\nREau-Dev-0123abcd.apk\n", encoding="utf-8")
+                done = self.publish(env={variable: "1"})
+                self.assertEqual(1, done.returncode, done.stdout)
+                self.assertIn(message, done.stderr)
+                self.assertIn("rode o script de novo (ele é idempotente", done.stderr)
+
+    def test_running_it_again_after_a_failure_in_the_middle_finishes_the_job(self):
+        self.assertEqual(1, self.publish(env={"FAKE_PUSH_FAILS": "1"}).returncode)
+        again = self.publish()
+        self.assertEqual(0, again.returncode, again.stdout + again.stderr)
+        self.assertEqual(sorted(["REau-Dev.apk", f"REau-Dev-{self.commit[:8]}.apk"]), self.release_files())
+
     def test_a_failed_push_stops_before_the_notes_and_says_so(self):
         done = self.publish(env={"FAKE_PUSH_FAILS": "1"})
         self.assertEqual(1, done.returncode)
@@ -283,6 +303,36 @@ class RefusedTest(Case):
                 done = self.publish(env={"FAKE_UPLOAD_SKIPS": missing})
                 self.assertEqual(1, done.returncode, done.stdout)
                 self.assertIn(message, done.stderr)
+
+
+class RemoteTest(Case):
+    def test_the_remotes_that_are_the_repository_of_the_gh_pass_whatever_the_form_and_the_case(self):
+        for url in ("https://github.com/Murkiriel/reau.git", "https://github.com/Murkiriel/reau", "https://github.com/Murkiriel/reau/", "https://github.com/murkiriel/REAU.git",
+                    "https://MURKIRIEL@github.com/Murkiriel/reau.git", "https://x-access-token:abc@github.com/Murkiriel/reau.git", "git@github.com:Murkiriel/reau.git",
+                    "git@github.com:murkiriel/reau", "ssh://git@github.com/Murkiriel/reau.git"):
+            with self.subTest(url=url):
+                self.log.unlink(missing_ok=True)
+                self.assertEqual(0, self.publish("--ensaio", env={"FAKE_REMOTE_URL": url}).returncode)
+
+    def test_a_remote_that_is_another_repository_stops_before_anything_else_is_asked(self):
+        for url in ("https://github.com/Someone/reau.git", "https://github.com/Murkiriel/reau-other.git", "https://github.com/Murkiriel/reau.git.evil", "https://github.com.evil.example/Murkiriel/reau",
+                    "https://evil.example/github.com/Murkiriel/reau", "git@gitlab.com:Murkiriel/reau.git", "git@github.com:Someone/else.git", "https://github.com/xMurkiriel/reau.git",
+                    "http://github.com/Murkiriel/reau.git", "x-https://github.com/Murkiriel/reau.git", "evil-git@github.com:Murkiriel/reau.git", "/tmp/um/clone/local", "", "https://github.com/Murkiriel/reau.git/extra"):
+            with self.subTest(url=url):
+                self.log.unlink(missing_ok=True)
+                done = self.publish(env={"FAKE_REMOTE_URL": url})
+                self.assertStopped(done, "não aponta para o repositório Murkiriel/reau do gh")
+                self.assertFalse(self.called("gh"), self.calls())
+
+    def test_a_remote_that_git_does_not_know_stops(self):
+        self.assertStopped(self.publish(env={"FAKE_REMOTE_FAILS": "1"}), "o git não conhece o remoto origin")
+        self.assertFalse(self.called("gh"), self.calls())
+
+    def test_the_chosen_remote_is_the_one_checked(self):
+        done = self.publish(env={"REMOTO": "outro"})
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("git remote get-url outro", self.calls())
+        self.assertIn(f"git push --force outro {self.commit}:refs/tags/dev-latest", self.calls())
 
 
 class UsageTest(Case):

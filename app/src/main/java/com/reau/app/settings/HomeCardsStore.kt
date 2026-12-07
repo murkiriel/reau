@@ -24,6 +24,7 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         return UpdateAnswer(
             tag, prefs.getString(KEY_UPDATE_PAGE, null).orEmpty(), prefs.getString(KEY_UPDATE_COMMIT, null)?.takeIf { it.isNotBlank() },
             prefs.getLong(KEY_UPDATE_AT, 0L), prefs.getString(KEY_UPDATE_APK, null)?.takeIf { it.isNotBlank() },
+            prefs.getString(KEY_UPDATE_ASKED_WITH, null)?.takeIf { it.isNotBlank() },
         )
     }
 
@@ -34,6 +35,7 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         putString(KEY_UPDATE_COMMIT, answer.commit.orEmpty())
         putLong(KEY_UPDATE_AT, answer.atMs)
         putString(KEY_UPDATE_APK, answer.apkUrl.orEmpty())
+        putString(KEY_UPDATE_ASKED_WITH, answer.askedWith.orEmpty())
     }
 
     /** The key ([com.reau.app.update.UpdateAnswer.key]: the tag, with the commit for a test version) the rider dismissed the "New version" card for, or null: the card never shows for that version again, and shows for any other. */
@@ -59,8 +61,11 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         private const val KEY_UPDATE_COMMIT = "update_commit"
         private const val KEY_UPDATE_AT = "update_at"
         private const val KEY_UPDATE_APK = "update_apk"
+        private const val KEY_UPDATE_ASKED_WITH = "update_asked_with"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed"
-        private val UPDATE_KEYS = setOf(KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_APK, KEY_UPDATE_DISMISSED)
+        private val UPDATE_KEYS = setOf(
+            KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_APK, KEY_UPDATE_ASKED_WITH, KEY_UPDATE_DISMISSED,
+        )
 
         fun open(context: Context): HomeCardsStore = HomeCardsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
     }

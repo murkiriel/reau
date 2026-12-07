@@ -56,7 +56,7 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
             state = UpdateState.Checking
             scope.launch {
                 val result = withContext(Dispatchers.IO) { ReleaseCheck.fetch("REau/${BuildConfig.VERSION_NAME}", BuildConfig.DEBUG) }
-                UpdateAnswer.of(result, System.currentTimeMillis())?.let {
+                UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let {
                     cards.saveUpdateAnswer(it)
                     stored = it
                 }
@@ -98,9 +98,11 @@ internal fun UpdateRow(
     onOpen: (String) -> Unit,
 ) {
     val current = BuildConfig.VERSION_NAME
-    // Until the next check the line and the button are the kept answer's.
-    val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest) ?: stored?.takeIf { state == UpdateState.Idle }?.asLatest()
-    val verdict = latest?.let { ReleaseCheck.verdictFor(current, ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT), it) }
+    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT)
+    // Until the next check the line and the button are the kept answer's (unless the test build was updated since it was asked: [UpdateAnswer.isStale]).
+    val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest)
+        ?: stored?.takeIf { state == UpdateState.Idle && !it.isStale(installed) }?.asLatest()
+    val verdict = latest?.let { ReleaseCheck.verdictFor(current, installed, it) }
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.update_check_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
         Text(

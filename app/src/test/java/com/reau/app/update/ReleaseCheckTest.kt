@@ -117,6 +117,15 @@ class ReleaseCheckTest {
     }
 
     @Test
+    fun `two versioned files that name different commits are a bad answer to try again, the same commit twice is not`() {
+        val both = listOf(fixedApk(), versioned("684a19c1"), versioned("0b1c2d3e"))
+        assertEquals(ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = both)))
+        assertEquals("the other order too", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = both.reversed())))
+        val same = DevRelease.fromRelease(release(assets = listOf(fixedApk(), versioned("684a19c1"), versioned("684a19c1")))) as ReleaseCheck.Result.Latest
+        assertEquals("684a19c1", same.commit)
+    }
+
+    @Test
     fun `the commit is what the versioned file is named for, 7 to 40 hexadecimal characters`() {
         assertEquals("684a19c1", DevRelease.commitOf("REau-Dev-684a19c1.apk"))
         assertEquals("684a19c", DevRelease.commitOf("REau-Dev-684a19c.apk"))
