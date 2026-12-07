@@ -1168,4 +1168,5 @@
     <string name="wallpaper_problem_old_picture">The picture you chose in an earlier version could not be carried over to the copy REau keeps now. The dash shows the default picture. Choose it again.</string>
     <string name="wallpaper_problem_draw_failed">REau could not draw the chosen picture. The dash shows the default picture.</string>
     <string name="wallpaper_problem_too_slow">Reading the chosen picture took too long. The dash shows the default picture.</string>
+    <string name="wallpaper_problem_choice_too_slow">Reading that picture took too long. Try again, or choose another one.</string>
 </resources>

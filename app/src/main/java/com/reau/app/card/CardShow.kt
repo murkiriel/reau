@@ -15,15 +15,35 @@ object CardShow {
     }
 
     /**
-     * Runs [tries] in order. A try is a function that makes the picture and draws it; [failed] hears each one that did not work (its index and problem, to write in the ride log).
-     * A try that is already a problem ([CardTry.problem] with no kind) is given as a [WallpaperFailure] by the caller.
+     * One try's own sign that it was left behind: a try that is too slow is given up, but its thread goes on (reading a file or waiting for a lock cannot be interrupted) and may come to
+     * draw long after another picture went on the dash. It looks at its [Turn] before it draws ([drawIfCurrent]).
      */
-    fun run(tries: List<() -> Unit>, timeoutMs: Long, failed: (index: Int, problem: WallpaperProblem, error: Throwable?) -> Unit): Result {
+    class Turn {
+        @Volatile var abandoned = false
+            private set
+
+        fun abandon() {
+            abandoned = true
+        }
+    }
+
+    /** Draws with [draw] only if [turn] is still the current try, and one try at a time under [lock]: a late try never paints over the picture that went on, nor locks the surface twice. */
+    fun drawIfCurrent(lock: Any, turn: Turn, draw: () -> Unit) = synchronized(lock) { if (!turn.abandoned) draw() }
+
+    /**
+     * Runs [tries] in order. A try is a function of its [Turn] that makes the picture and draws it ([drawIfCurrent]); [failed] hears each one that did not work (its index and problem, to
+     * write in the ride log). A try that is already a problem ([CardTry.problem] with no kind) is given as a [WallpaperFailure] by the caller.
+     */
+    fun run(tries: List<(Turn) -> Unit>, timeoutMs: Long, failed: (index: Int, problem: WallpaperProblem, error: Throwable?) -> Unit): Result {
         var first: WallpaperProblem? = null
         for ((index, attempt) in tries.withIndex()) {
-            val problem = when (val outcome = BoundedCall.run(timeoutMs, "card-$index", attempt)) {
+            val turn = Turn()
+            val problem = when (val outcome = BoundedCall.run(timeoutMs, "card-$index") { attempt(turn) }) {
                 is BoundedCall.Result.Value -> return Result.Drawn(index, first)
-                BoundedCall.Result.TimedOut -> WallpaperProblem.TOO_SLOW.also { failed(index, it, null) }
+                BoundedCall.Result.TimedOut -> WallpaperProblem.TOO_SLOW.also {
+                    turn.abandon()
+                    failed(index, it, null)
+                }
                 is BoundedCall.Result.Failed -> WallpaperProblems.ofDrawing(outcome.error).also { failed(index, it, outcome.error) }
             }
             if (first == null) first = problem

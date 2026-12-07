@@ -178,6 +178,109 @@ class WallpaperStoreTest {
     }
 
     @Test
+    fun `a source that blocks holds neither the ride's reading of the frame nor the going back to default`() {
+        val store = store()
+        store.import(photo("first"))
+        val release = java.util.concurrent.CountDownLatch(1)
+        val inside = java.util.concurrent.CountDownLatch(1)
+        val blocked = object : InputStream() {
+            override fun read(): Int = -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                inside.countDown()
+                release.await()
+                return -1
+            }
+        }
+        val importing = Thread { store.import { blocked } }.apply { isDaemon = true; start() }
+        try {
+            assertTrue("the import is in the provider's read", inside.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            store.frameFile.delete()
+            val ride = BoundedCall.run(1_000, "t") { store.hasFrame() to store.rebuildFrame() }
+            assertEquals("not held behind the read", BoundedCall.Result.Value(false to true), ride)
+            assertEquals("the frame is back", "frame of original of first", store.frameFile.readText())
+            assertEquals(BoundedCall.Result.Value(Unit), BoundedCall.run(1_000, "t") { store.clear() })
+            assertFalse(store.hasPicture())
+        } finally {
+            release.countDown()
+            importing.join(2_000)
+        }
+    }
+
+    @Test
+    fun `a frame found damaged is drawn again from the original when it is forced, and not when it is not`() {
+        val store = store()
+        store.import(photo("photo"))
+        store.frameFile.writeText("cut sh")
+        assertTrue("a frame is there: not drawn again unless forced", store.rebuildFrame())
+        assertEquals("cut sh", store.frameFile.readText())
+        assertTrue(store.rebuildFrame(force = true))
+        assertEquals("frame of original of photo", store.frameFile.readText())
+    }
+
+    @Test
+    fun `a forced frame that cannot be drawn leaves the file as it was, and with no original nothing is forced`() {
+        val store = store()
+        assertFalse(store.rebuildFrame(force = true))
+        store.import(photo("photo"))
+        imaging.failDraw = IOException("no")
+        assertFalse(store.rebuildFrame(force = true))
+        assertEquals("frame of original of photo", store.frameFile.readText())
+    }
+
+    @Test
+    fun `a frame drawn from an original that was replaced meanwhile is thrown away`() {
+        val store = store()
+        store.import(photo("old"))
+        store.frameFile.delete()
+        val drawing = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val slow = object : WallpaperStore.Imaging {
+            override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
+            override fun drawFrame(original: File, frame: File) {
+                val text = original.readText()
+                drawing.countDown()
+                go.await()
+                frame.writeText("frame of $text")
+            }
+        }
+        val rebuilding = WallpaperStore(dir, slow, { lines += it }, { 0L })
+        var result: Boolean? = null
+        val thread = Thread { result = rebuilding.rebuildFrame(force = true) }.apply { start() }
+        assertTrue(drawing.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        // Another choice takes place while the old original is being drawn.
+        Thread.sleep(20)
+        assertEquals(WallpaperStore.Outcome.Done, store.import(photo("new")))
+        go.countDown()
+        thread.join(2_000)
+        assertEquals("the new choice's frame stands", "frame of original of new", store.frameFile.readText())
+        assertEquals(true, result)
+    }
+
+    @Test
+    fun `a frame that appeared while another was being drawn is not replaced by it`() {
+        val store = store()
+        store.import(photo("photo"))
+        store.frameFile.delete()
+        val drawing = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val slow = object : WallpaperStore.Imaging {
+            override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
+            override fun drawFrame(original: File, frame: File) {
+                drawing.countDown()
+                go.await()
+                frame.writeText("late frame")
+            }
+        }
+        val rebuilding = WallpaperStore(dir, slow, { lines += it }, { 0L })
+        val thread = Thread { rebuilding.rebuildFrame() }.apply { start() }
+        assertTrue(drawing.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        store.frameFile.writeText("the frame of another")
+        go.countDown()
+        thread.join(2_000)
+        assertEquals("the frame of another", store.frameFile.readText())
+    }
+
+    @Test
     fun `clearing takes both files away`() {
         val store = store()
         store.import(photo("photo"))

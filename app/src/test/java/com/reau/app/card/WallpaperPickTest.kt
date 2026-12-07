@@ -23,10 +23,10 @@ class WallpaperPickTest {
     }
 
     @Test
-    fun `a provider that stalls ends the choice in too slow, and does not hold the caller`() {
+    fun `a provider that stalls ends the choice in a choice too slow, and does not hold the caller`() {
         val started = System.nanoTime()
         val outcome = WallpaperPick.bounded(100) { Thread.sleep(5_000); WallpaperStore.Outcome.Done }
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_SLOW), outcome)
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW), outcome)
         assertEquals("waited for no more than a moment", true, (System.nanoTime() - started) / 1_000_000 < 2_000)
     }
 

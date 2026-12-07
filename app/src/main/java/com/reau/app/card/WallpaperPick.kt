@@ -16,11 +16,11 @@ object WallpaperPick {
         is WallpaperStore.Outcome.Failed -> Applied(current, outcome.problem)
     }
 
-    /** [import] bounded to [timeoutMs]: a provider that stalls ends in [WallpaperProblem.TOO_SLOW], any failure it throws in its own problem. */
+    /** [import] bounded to [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW], any failure it throws in its own problem. */
     fun bounded(timeoutMs: Long, import: () -> WallpaperStore.Outcome): WallpaperStore.Outcome =
         when (val result = BoundedCall.run(timeoutMs, "wallpaper-import", import)) {
             is BoundedCall.Result.Value -> result.value
-            BoundedCall.Result.TimedOut -> WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_SLOW)
+            BoundedCall.Result.TimedOut -> WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)
             is BoundedCall.Result.Failed -> WallpaperStore.Outcome.Failed(WallpaperProblems.ofChoosing(result.error))
         }
 }

@@ -1155,4 +1155,5 @@
     <string name="wallpaper_problem_old_picture">A imagem que você escolheu numa versão anterior não pôde ser passada para a cópia que o REau guarda agora. O painel mostra a imagem padrão. Escolha-a de novo.</string>
     <string name="wallpaper_problem_draw_failed">O REau não conseguiu desenhar a imagem escolhida. O painel mostra a imagem padrão.</string>
     <string name="wallpaper_problem_too_slow">Ler a imagem escolhida demorou demais. O painel mostra a imagem padrão.</string>
+    <string name="wallpaper_problem_choice_too_slow">Ler essa imagem demorou demais. Tente de novo ou escolha outra.</string>
 </resources>

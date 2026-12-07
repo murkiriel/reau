@@ -1113,4 +1113,5 @@
     <string name="wallpaper_problem_old_picture">पिछले वर्शन में चुनी हुई तस्वीर REau की अपनी कॉपी में नहीं आ सकी। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है। उसे फिर से चुनें।</string>
     <string name="wallpaper_problem_draw_failed">REau चुनी हुई तस्वीर बना नहीं सका। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है।</string>
     <string name="wallpaper_problem_too_slow">चुनी हुई तस्वीर पढ़ने में बहुत देर लगी। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है।</string>
+    <string name="wallpaper_problem_choice_too_slow">वह तस्वीर पढ़ने में बहुत देर लगी। फिर से कोशिश करें या कोई दूसरी चुनें।</string>
 </resources>

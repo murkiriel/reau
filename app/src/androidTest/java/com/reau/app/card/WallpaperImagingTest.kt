@@ -10,7 +10,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.video.DashGlass
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -121,6 +120,6 @@ class WallpaperImagingTest {
         val frame = android.graphics.BitmapFactory.decodeFile(store.frameFile.path)
         assertNotNull(frame)
         assertEquals(DashGlass.FRAME_W to DashGlass.FRAME_H, frame.width to frame.height)
-        assertFalse(File(store.frameFile.parentFile, "incoming.tmp").exists())
+        assertTrue("no temporary file is left", store.frameFile.parentFile!!.list()!!.none { it.contains(".tmp") })
     }
 }

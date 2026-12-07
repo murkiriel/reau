@@ -6,6 +6,7 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
+import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The copy of the rider's wallpaper picture kept in the app's own folder, which is all the ride ever reads (no content address, no permission, no provider that may stall):
@@ -37,6 +38,10 @@ class WallpaperStore(
         data class Failed(val problem: WallpaperProblem) : Outcome
     }
 
+    // Only the swap of the kept files and their removal are under it: never a read of a provider, a decoding or a drawing.
+    private val swap = Any()
+    private val counter = AtomicLong()
+
     val originalFile = File(dir, ORIGINAL)
     val frameFile = File(dir, FRAME)
 
@@ -48,15 +53,16 @@ class WallpaperStore(
 
     /**
      * Takes the picture [open] gives (the system's picker answer, read at once) into the copy kept here. [Outcome.Done] when it is kept; [Outcome.Failed] with why when it is not, nothing
-     * changed. Meant for a thread of its own (it reads and decodes a photo); one import at a time.
+     * changed. Meant for a thread of its own (it reads and decodes a photo). The source is read and decoded OUTSIDE the lock, into temporary files of its own: a provider that
+     * stalls holds no monitor, so the ride's reading of the frame and the "back to default" go on; only the swap of the files is under [swap].
      */
-    @Synchronized
     @Suppress("TooGenericExceptionCaught") // whatever a provider or a decoder throws is one outcome: the picture was not taken
     fun import(open: () -> InputStream?): Outcome {
         val start = clockNs()
-        val incoming = File(dir, INCOMING)
-        val original = File(dir, "$ORIGINAL$TEMP")
-        val frame = File(dir, "$FRAME$TEMP")
+        val turn = counter.incrementAndGet()
+        val incoming = File(dir, "$INCOMING.$turn")
+        val original = File(dir, "$ORIGINAL$TEMP.$turn")
+        val frame = File(dir, "$FRAME$TEMP.$turn")
         return try {
             dir.mkdirs()
             val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
@@ -64,8 +70,10 @@ class WallpaperStore(
             imaging.drawFrame(original, frame)
             // Both are there before either takes its place: a half of a new picture never stands beside the other half of the old.
             if (original.length() == 0L || frame.length() == 0L) throw IOException("the copy or the frame is empty")
-            replace(original, originalFile)
-            replace(frame, frameFile)
+            synchronized(swap) {
+                replace(original, originalFile)
+                replace(frame, frameFile)
+            }
             val took = (clockNs() - start) / NS_PER_MS
             log("wallpaper: kept ${info.mime} ${info.width}x${info.height} (${bytes / 1024} KiB) as ${info.keptW}x${info.keptH}, $took ms")
             Outcome.Done
@@ -83,18 +91,29 @@ class WallpaperStore(
         }
     }
 
-    /** The frame, drawn again from the kept original when it is gone; true when a frame is there afterwards. */
-    @Synchronized
+    /**
+     * The frame, drawn again from the kept original when it is gone; true when a frame is there afterwards. With [force] it is drawn again even if a file is there (a frame found damaged).
+     * The drawing is outside the lock; the swap is under it, and only if the original is still the one drawn from (a new choice made meanwhile has its own frame).
+     */
+    fun rebuildFrame(force: Boolean = false): Boolean {
+        val seen = stamp(originalFile)
+        return when {
+            !force && hasFrame() -> true
+            seen.second == 0L -> false
+            else -> redraw(seen, force)
+        }
+    }
+
     @Suppress("TooGenericExceptionCaught") // as in import
-    fun rebuildFrame(): Boolean {
-        if (hasFrame()) return true
-        if (originalFile.length() == 0L) return false
-        val frame = File(dir, "$FRAME$TEMP")
+    private fun redraw(seen: Pair<Long, Long>, force: Boolean): Boolean {
+        val frame = File(dir, "$FRAME$TEMP.${counter.incrementAndGet()}")
         return try {
             imaging.drawFrame(originalFile, frame)
-            replace(frame, frameFile)
-            log("wallpaper: the frame was drawn again from the kept picture")
-            true
+            val taken = synchronized(swap) {
+                (stamp(originalFile) == seen && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
+            }
+            if (taken) log("wallpaper: the frame was drawn again from the kept picture")
+            hasFrame()
         } catch (e: Exception) {
             log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
             false
@@ -104,11 +123,15 @@ class WallpaperStore(
     }
 
     /** The kept picture goes (the rider went back to the default one). */
-    @Synchronized
     fun clear() {
-        originalFile.delete()
-        frameFile.delete()
+        synchronized(swap) {
+            originalFile.delete()
+            frameFile.delete()
+        }
     }
+
+    // The time and size of [file]: what tells the original drawn from from one that took its place.
+    private fun stamp(file: File) = file.lastModified() to file.length()
 
     // Copies [input] into [to], refusing a source larger than MAX_SOURCE_BYTES; the input is closed.
     private fun copyLimited(input: InputStream, to: File): Long = input.use { from -> to.outputStream().use { out -> copyUpTo(from, out) } }

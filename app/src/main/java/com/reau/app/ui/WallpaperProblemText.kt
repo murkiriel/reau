@@ -21,5 +21,6 @@ object WallpaperProblemText {
         WallpaperProblem.OLD_PICTURE -> R.string.wallpaper_problem_old_picture
         WallpaperProblem.DRAW_FAILED -> R.string.wallpaper_problem_draw_failed
         WallpaperProblem.TOO_SLOW -> R.string.wallpaper_problem_too_slow
+        WallpaperProblem.CHOICE_TOO_SLOW -> R.string.wallpaper_problem_choice_too_slow
     }
 }

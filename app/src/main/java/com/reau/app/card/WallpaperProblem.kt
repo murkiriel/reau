@@ -32,8 +32,11 @@ enum class WallpaperProblem {
     /** Drawing the picture on the dash's frame failed. */
     DRAW_FAILED,
 
-    /** Reading the picture took longer than the wallpaper may wait. */
+    /** Reading the picture took longer than the wallpaper may wait, when it is being shown (the default one goes in its place). */
     TOO_SLOW,
+
+    /** Reading the picture the rider is choosing took too long (a provider that stalls): the picture that was there stays. */
+    CHOICE_TOO_SLOW,
 }
 
 /** A step of the wallpaper's picture failed for the [problem]; any other exception is classified by [WallpaperProblems]. */

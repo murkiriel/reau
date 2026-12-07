@@ -1156,4 +1156,5 @@
     <string name="wallpaper_problem_old_picture">La imagen que elegiste en una versión anterior no se pudo pasar a la copia que REau guarda ahora. El tablero muestra la imagen por defecto. Elígela de nuevo.</string>
     <string name="wallpaper_problem_draw_failed">REau no pudo dibujar la imagen elegida. El tablero muestra la imagen por defecto.</string>
     <string name="wallpaper_problem_too_slow">Leer la imagen elegida tardó demasiado. El tablero muestra la imagen por defecto.</string>
+    <string name="wallpaper_problem_choice_too_slow">Leer esa imagen tardó demasiado. Inténtalo de nuevo o elige otra.</string>
 </resources>

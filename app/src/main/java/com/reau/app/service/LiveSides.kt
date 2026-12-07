@@ -1090,7 +1090,7 @@ internal class LiveSides(
             return
         }
         // Picture after picture until one is drawn, each waited for no longer than CARD_TRY_MS: whatever goes wrong the dash gets a picture, or the rider is told that it cannot.
-        val tries = (listOf(card) + setup.cardFallbacks).map { make -> { drawCard(surface, make()) } }
+        val tries = (listOf(card) + setup.cardFallbacks).map { make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) } }
         val shown = CardShow.run(tries, CARD_TRY_MS) { index, problem, error ->
             val why = error?.let { com.reau.app.util.FailureText.of(it) } ?: "too slow"
             RideDiagnostics.warn("projection", "the card's picture $index could not be drawn: $problem ($why)")
@@ -1105,8 +1105,11 @@ internal class LiveSides(
         }
     }
 
+    // One picture at a time on the compositor's input, and only from a try that was not given up ([CardShow.drawIfCurrent]).
+    private val cardDrawLock = Any()
+
     /** One picture of the card on the compositor's input; whatever goes wrong goes to [CardShow]. */
-    private fun drawCard(surface: android.view.Surface, picture: Bitmap) {
+    private fun drawCard(surface: android.view.Surface, picture: Bitmap, turn: CardShow.Turn) = CardShow.drawIfCurrent(cardDrawLock, turn) {
         val canvas = surface.lockCanvas(null)
         try {
             canvas.drawBitmap(picture, null, Rect(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H), null)
@@ -1590,7 +1593,7 @@ private const val WAITING_POLL_MS = 250L
 private const val RING_TICKS_PER_LOOK = 20
 
 /** The longest the card mode waits for one picture to be made and drawn before it goes on to the next ([CardShow]): the frame is a file of the app's own, so it is a fraction of this. */
-private const val CARD_TRY_MS = 4_000L
+private const val CARD_TRY_MS = 2_000L
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L

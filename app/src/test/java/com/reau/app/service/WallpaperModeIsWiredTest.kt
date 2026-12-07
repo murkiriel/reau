@@ -77,9 +77,23 @@ class WallpaperModeIsWiredTest {
     }
 
     @Test
+    fun `a picture is drawn only by the try that is current, one at a time`() {
+        val draw = live.between("private fun drawCard(", "/** The card cannot be shown at all")
+        assertTrue(draw, "CardShow.drawIfCurrent(cardDrawLock, turn) {" in draw)
+        assertTrue(live, "make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) }" in live)
+        assertTrue(live, "private const val CARD_TRY_MS = 2_000L" in live)
+    }
+
+    @Test
+    fun `a frame found damaged is drawn again from the original once`() {
+        assertTrue(painter, "store.rebuildFrame(force = true)" in painter)
+    }
+
+    @Test
     fun `the card reads only the finished frame of the app's own folder`() {
         val own = painter.between("fun own(store: WallpaperStore): Bitmap {", "/** The picture of")
-        assertTrue(own, "store.rebuildFrame()" in own && "BitmapFactory.decodeFile(store.frameFile.path)" in own)
+        assertTrue(own, "store.rebuildFrame()" in own)
+        assertTrue(painter, "BitmapFactory.decodeFile(store.frameFile.path)" in painter)
         assertEquals("the old reading of an address is gone", false, "fun load(" in painter)
     }
 }

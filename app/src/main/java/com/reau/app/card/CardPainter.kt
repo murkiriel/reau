@@ -85,10 +85,8 @@ object CardPainter {
      */
     fun own(store: WallpaperStore): Bitmap {
         if (!store.rebuildFrame()) throw WallpaperFailure(WallpaperProblem.MISSING)
-        val bitmap = BitmapFactory.decodeFile(store.frameFile.path)
-        // A file that is no frame of the dash's size is no picture to send (damaged or cut short).
-        if (bitmap == null || bitmap.width != DashGlass.FRAME_W || bitmap.height != DashGlass.FRAME_H) throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
-        return bitmap
+        // A file that is no frame of the dash's size is no picture to send (damaged or cut short): it is drawn again from the kept original, once.
+        return frameOf(store) ?: (if (store.rebuildFrame(force = true)) frameOf(store) else null) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
     }
 
     /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. */
@@ -130,3 +128,7 @@ object CardPainter {
         close()
     }
 }
+
+/** The kept frame as a bitmap, null when it is not a frame of the dash's size (damaged, or cut short). */
+private fun frameOf(store: WallpaperStore): Bitmap? =
+    BitmapFactory.decodeFile(store.frameFile.path)?.takeIf { it.width == DashGlass.FRAME_W && it.height == DashGlass.FRAME_H }

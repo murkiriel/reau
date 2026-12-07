@@ -7,7 +7,7 @@ import org.junit.Test
 
 class CardShowTest {
     private val said = mutableListOf<Triple<Int, WallpaperProblem, Boolean>>()
-    private fun run(vararg tries: () -> Unit, timeoutMs: Long = 1_000) =
+    private fun run(vararg tries: (CardShow.Turn) -> Unit, timeoutMs: Long = 1_000) =
         CardShow.run(tries.toList(), timeoutMs) { index, problem, error -> said += Triple(index, problem, error != null) }
 
     @Test
@@ -41,6 +41,41 @@ class CardShowTest {
         val result = run({ throw WallpaperFailure(WallpaperProblem.NOT_READABLE) }, { error("x") })
         assertEquals(CardShow.Result.NothingDrawn(WallpaperProblem.NOT_READABLE), result)
         assertEquals(2, said.size)
+    }
+
+    @Test
+    fun `a try that was given up never draws afterwards, and the one that went is the last on the surface`() {
+        val lock = Any()
+        val onSurface = java.util.Collections.synchronizedList(mutableListOf<Int>())
+        val slow = { turn: CardShow.Turn ->
+            // Not a sleep: an interrupt (what BoundedCall does) must not end it, as a file read or a wait for a lock is not ended by one.
+            val end = System.nanoTime() + 400_000_000L
+            while (System.nanoTime() < end) Thread.onSpinWait()
+            CardShow.drawIfCurrent(lock, turn) { onSurface += 0 }
+        }
+        val next = { turn: CardShow.Turn -> CardShow.drawIfCurrent(lock, turn) { onSurface += 1 } }
+        assertEquals(CardShow.Result.Drawn(1, WallpaperProblem.TOO_SLOW), run(slow, next, timeoutMs = 100))
+        Thread.sleep(800)
+        assertEquals("the late try found itself given up", listOf(1), onSurface.toList())
+    }
+
+    @Test
+    fun `a try that is current draws, a given up one does not, and two never draw at once`() {
+        val lock = Any()
+        val turn = CardShow.Turn()
+        var drawn = 0
+        CardShow.drawIfCurrent(lock, turn) { drawn++ }
+        assertEquals(1, drawn)
+        turn.abandon()
+        CardShow.drawIfCurrent(lock, turn) { drawn++ }
+        assertEquals(1, drawn)
+        var inside = 0
+        var most = 0
+        val threads = List(4) {
+            Thread { CardShow.drawIfCurrent(lock, CardShow.Turn()) { inside++; most = maxOf(most, inside); Thread.sleep(20); inside-- } }.also { it.start() }
+        }
+        threads.forEach { it.join() }
+        assertEquals(1, most)
     }
 
     @Test

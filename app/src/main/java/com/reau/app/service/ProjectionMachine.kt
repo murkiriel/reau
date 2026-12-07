@@ -365,6 +365,9 @@ object ProjectionMachine {
             if (state.networkServer) {
                 // The browser's server is on: Android Auto is for the browser and the dash is not looked for (switched off, it is: see ProjectionNetworkRule).
                 Step(running.copy(dash = DashLink.OFF), listOf(ProjectionEffect.StartAndroidAuto))
+            } else if (state.card) {
+                // The card mode draws its picture in the effect itself, which may wait a moment for a slow file: the dash goes first, so its connection is not behind it.
+                Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash, ProjectionEffect.StartAndroidAuto))
             } else {
                 // Both sides at once: the dash does not wait for Android Auto's session (a mute Android Auto left it joined and empty for 140 s on 28/11/2026).
                 Step(running.copy(dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartAndroidAuto, ProjectionEffect.StartDash))
