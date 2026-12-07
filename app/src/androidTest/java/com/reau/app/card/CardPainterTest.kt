@@ -4,18 +4,14 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
-import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.video.DashGlass
 import com.reau.app.video.RectPx
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
-import java.io.File
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -102,21 +98,6 @@ class CardPainterTest {
         assertEquals(Color.BLUE, placed.getPixel(at.x + at.w / 4, at.y + 3 * at.h / 4))
         assertEquals(Color.YELLOW, placed.getPixel(at.x + 3 * at.w / 4, at.y + 3 * at.h / 4))
         assertEquals("black beside it", Color.BLACK, placed.getPixel(at.x / 2, DashGlass.FRAME_H / 2))
-    }
-
-    @Test
-    fun aRidersPictureIsReadFromItsUriAndAMissingOneIsNull() {
-        val file = File(context.cacheDir, "card_test.png")
-        // Four times the frame each way: read whole, it would be well over the limit.
-        file.outputStream().use { quadrants(2104, 1200).compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val loaded = CardPainter.load(context, Uri.fromFile(file))
-        assertNotNull(loaded)
-        assertEquals("same shape", 2104.0 / 1200, loaded!!.width.toDouble() / loaded.height, 0.01)
-        assertTrue("not kept larger than twice the frame: ${loaded.width}", loaded.width <= 2 * DashGlass.FRAME_W)
-        assertEquals(Color.RED, loaded.getPixel(loaded.width / 4, loaded.height / 4))
-        file.delete()
-
-        assertNull(CardPainter.load(context, Uri.fromFile(File(context.cacheDir, "no_such_card.png"))))
     }
 
     private fun quadrants(w: Int, h: Int): Bitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888).also {

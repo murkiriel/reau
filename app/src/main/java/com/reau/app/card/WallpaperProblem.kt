@@ -1,0 +1,58 @@
+package com.reau.app.card
+
+import java.io.FileNotFoundException
+import java.io.IOException
+
+/**
+ * Why the wallpaper's picture is not the one the rider chose: said in words on the screen (the settings and the main screen) and by name in the ride log,
+ * never with the picture's address or file name.
+ */
+enum class WallpaperProblem {
+    /** Android refused to open the picture (the provider took its permission back). */
+    NO_ACCESS,
+
+    /** The picture could not be read: gone, or the provider failed. */
+    NOT_READABLE,
+
+    /** The format is not one the phone opens, or the file is damaged. */
+    UNSUPPORTED,
+
+    /** More pixels or bytes than REau takes (a photo of hundreds of megapixels). */
+    TOO_BIG,
+
+    /** The phone has no room to keep the copy. */
+    NO_ROOM,
+
+    /** The kept copy is not there when the wallpaper turns on. */
+    MISSING,
+
+    /** The picture chosen in an earlier version could not be carried over to the copy REau keeps now. */
+    OLD_PICTURE,
+
+    /** Drawing the picture on the dash's frame failed. */
+    DRAW_FAILED,
+
+    /** Reading the picture took longer than the wallpaper may wait. */
+    TOO_SLOW,
+}
+
+/** A step of the wallpaper's picture failed for the [problem]; any other exception is classified by [WallpaperProblems]. */
+class WallpaperFailure(val problem: WallpaperProblem, cause: Throwable? = null) : Exception(problem.name, cause)
+
+object WallpaperProblems {
+    /** What went wrong in choosing and keeping a picture, from the exception that said so; a failure that says nothing more is that the picture could not be read. */
+    fun ofChoosing(error: Throwable): WallpaperProblem = when {
+        error is WallpaperFailure -> error.problem
+        error is SecurityException -> WallpaperProblem.NO_ACCESS
+        error is FileNotFoundException -> WallpaperProblem.NOT_READABLE
+        error is OutOfMemoryError -> WallpaperProblem.TOO_BIG
+        error is IOException && error.message.orEmpty().contains(NO_SPACE, ignoreCase = true) -> WallpaperProblem.NO_ROOM
+        else -> WallpaperProblem.NOT_READABLE
+    }
+
+    /** What went wrong in drawing the card on the dash: only a failure that says what it is keeps its name, anything else is that the drawing failed. */
+    fun ofDrawing(error: Throwable): WallpaperProblem = (error as? WallpaperFailure)?.problem ?: WallpaperProblem.DRAW_FAILED
+
+    // The text Android's file system gives for a full disk (ENOSPC).
+    private const val NO_SPACE = "No space left"
+}

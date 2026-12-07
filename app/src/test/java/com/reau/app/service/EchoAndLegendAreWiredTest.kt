@@ -39,7 +39,7 @@ class EchoAndLegendAreWiredTest {
         assertTrue(say, "RideDiagnostics.log(\"dash\", \"action echo: \${label.name}\")" in say)
         assertTrue(say, "map.legend(mode)" in say && "legend.show(card)" in say)
         assertTrue(say, "RideDiagnostics.log(\"dash\", \"joystick legend: " in say)
-        assertTrue("the legend change goes to the compositor", "private fun legendChanged() {\n        compositor.setLegend(legend.current())\n    }" in live)
+        assertTrue("the legend change goes to the compositor", "private fun legendChanged() {\n        compositor.setLegend(WallpaperOverlays.drawn(wallpaper, legend.current()))\n    }" in live)
     }
 
     @Test

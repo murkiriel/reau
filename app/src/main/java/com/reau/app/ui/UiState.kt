@@ -41,6 +41,8 @@ data class MainUiState(
     val keepAliveDue: Boolean = false,
     /** The switch "Modo de bloqueio do REau (teste)": it shows the button "Bloquear a tela" (with the dash ready). */
     val lockModeOn: Boolean = false,
+    /** The problem with the wallpaper's picture the rider has not seen yet ([com.reau.app.card.WallpaperNotice]); null with none to tell. */
+    val wallpaperProblem: com.reau.app.card.WallpaperProblem? = null,
 ) {
     /** Whether Android Auto is installed; when not, its buttons lead to the store instead of to its settings. */
     val androidAutoInstalled: Boolean get() = androidAutoVersion != null
@@ -62,6 +64,9 @@ fun MainUiState.withNetwork(on: Boolean): MainUiState = copy(server = server.cop
 
 /** The state with the time of the exit the system caused, for the notice on the main screen. */
 fun MainUiState.withSystemClosed(atMs: Long?): MainUiState = copy(systemClosedAtMs = atMs)
+
+/** The state with the problem of the wallpaper's picture, for the warning on the main screen. */
+fun MainUiState.withWallpaperProblem(problem: com.reau.app.card.WallpaperProblem?): MainUiState = copy(wallpaperProblem = problem)
 
 /** The state with whether the one notice before the first ride on a Xiaomi or realme phone is due. */
 fun MainUiState.withKeepAliveDue(due: Boolean): MainUiState = copy(keepAliveDue = due)
@@ -105,6 +110,8 @@ data class MainExtras(
     val onDismissSystemClosed: () -> Unit = {},
     /** The one notice before the first ride: "Entendi" (the other button, "Ver os passos", is [onOpenKeepAlive]). */
     val onDismissKeepAliveAdvice: () -> Unit = {},
+    /** "Entendi" on the warning about the wallpaper's picture. */
+    val onDismissWallpaper: () -> Unit = {},
     /** "Bloquear a tela" (0.3.93 test build): REau's own dark screen in front, the screen kept lit by the window at the minimum; only shown with the projection on. */
     val onLockScreen: () -> Unit = {},
     /** "Recuperar imagem do painel" (a debug build's tool, [com.reau.app.dash.PanelRecovery]): the button is only shown in a debug build, with the projection streaming. */
@@ -125,6 +132,8 @@ class SettingsActions(
     val onForgetDash: () -> Unit,
     val onBack: () -> Unit,
     val onPickCardImage: () -> Unit = {},
+    /** "Voltar ao padrão" of the wallpaper: the copy kept of the rider's picture goes. */
+    val onCardReset: () -> Unit = {},
     /** Share the logs (with the recordings when true). */
     val onShareLogs: (withRecordings: Boolean) -> Unit = {},
     /** The language of the app's texts, chosen on the settings (the screens are redrawn in it). */

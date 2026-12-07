@@ -469,7 +469,7 @@
     <string name="speed_fps_title">Perfil por velocidad</string>
     <string name="speed_profile_info">Elige el perfil de video según la velocidad de la ruta: hasta unos 55 km/h, A; desde unos 65 km/h, B; en medio se queda como estaba. Solo decide mientras hay una ruta activa. Si el perfil por maniobra pide el B, gana el B.</string>
     <string name="card_title">Imagen del tablero</string>
-    <string name="card_info">El fondo es una imagen fija que el tablero muestra en lugar de Android Auto, iniciada con el botón \"Enviar fondo\" de la pantalla de inicio; se muestra entera, sin estirar y centrada, con negro alrededor (el tamaño ideal es 526 × 300). REau guarda solo la dirección de la imagen, no una copia: si borras o mueves el archivo, el tablero muestra una tarjeta de prueba de REau, y \"Restablecer al valor por defecto\" vuelve a la imagen de prueba. Un cambio se aplica la próxima vez que empiece el fondo.</string>
+    <string name="card_info">El fondo es una imagen fija que el tablero muestra en lugar de Android Auto, iniciada con el botón \"Enviar fondo\" de la pantalla de inicio; se muestra entera, sin estirar y centrada, con negro alrededor y sin nada encima salvo el aviso de batería baja. Al elegir una imagen, REau guarda en el teléfono una copia reducida y el cuadro listo para el tablero (nada sale del teléfono), y borrar el original no cambia nada; \"Restablecer al valor por defecto\" vuelve a la imagen de prueba. Un cambio se aplica la próxima vez que empiece el fondo.</string>
     <string name="debug_title">Depuración</string>
     <string name="debug_sub">Registros y grabaciones</string>
     <string name="stats_title">FPS y bitrate sobre el video</string>
@@ -1143,4 +1143,17 @@
     <string name="update_card_text">Toca Ver para abrir la página de la versión. No se descarga ni se instala nada.</string>
     <string name="update_card_see">Ver</string>
     <string name="update_card_dismiss">Descartar</string>
+    <string name="card_own_name">tu imagen</string>
+    <string name="card_preview_description">El fondo como lo recibe el tablero</string>
+    <string name="warn_wallpaper_title">La imagen del fondo</string>
+    <string name="problem_card_draw">No se pudo dibujar el fondo en el tablero, ni siquiera la imagen por defecto. Vuelve a encenderlo; si sigue, reinicia el teléfono.</string>
+    <string name="wallpaper_problem_no_access">REau no pudo abrir esa imagen: Android negó el acceso. Elígela de nuevo.</string>
+    <string name="wallpaper_problem_not_readable">REau no pudo leer esa imagen. Elige otra.</string>
+    <string name="wallpaper_problem_unsupported">REau no pudo abrir esa imagen: este teléfono no acepta su formato o el archivo está dañado. Elige otra.</string>
+    <string name="wallpaper_problem_too_big">Esa imagen es demasiado grande para que REau la abra. Elige una más pequeña.</string>
+    <string name="wallpaper_problem_no_room">No hay espacio en el teléfono para guardar una copia de esa imagen.</string>
+    <string name="wallpaper_problem_missing">La imagen elegida para el fondo ya no está en el teléfono. El tablero muestra la imagen por defecto. Elígela de nuevo.</string>
+    <string name="wallpaper_problem_old_picture">La imagen que elegiste en una versión anterior no se pudo pasar a la copia que REau guarda ahora. El tablero muestra la imagen por defecto. Elígela de nuevo.</string>
+    <string name="wallpaper_problem_draw_failed">REau no pudo dibujar la imagen elegida. El tablero muestra la imagen por defecto.</string>
+    <string name="wallpaper_problem_too_slow">Leer la imagen elegida tardó demasiado. El tablero muestra la imagen por defecto.</string>
 </resources>

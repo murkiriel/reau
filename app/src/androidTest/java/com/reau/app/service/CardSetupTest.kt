@@ -7,6 +7,10 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.card.LegibilityCard
 import com.reau.app.card.PicturePlacement
+import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperImaging
+import com.reau.app.card.WallpaperProblem
+import com.reau.app.card.WallpaperStore
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import org.junit.After
@@ -27,6 +31,7 @@ class CardSetupTest {
     @After
     fun tearDown() {
         SettingsStore.open(context).save(REauSettings())
+        WallpaperImaging.storeOf(context).clear()
         file.delete()
     }
 
@@ -58,21 +63,51 @@ class CardSetupTest {
         }
     }
 
+    /** What the dash is sent: the first picture of the card's tries that can be drawn, as the ride does it. */
+    private fun firstDrawn(): Bitmap {
+        val setup = LiveSides.Setup.forCard(context)
+        return (listOf(setup.card!!) + setup.cardFallbacks).firstNotNullOf { runCatching(it).getOrNull() }
+    }
+
+    private fun keepPicture(color: Int) {
+        val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
+        file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val outcome = WallpaperImaging.storeOf(context).import { file.inputStream() }
+        assertEquals(WallpaperStore.Outcome.Done, outcome)
+    }
+
     @Test
-    fun aPickedPictureIsSentPlaced() {
-        Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
-            .let { b -> file.outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) } }
-        SettingsStore.open(context).save(REauSettings(cardImage = Uri.fromFile(file).toString()))
+    fun aPickedPictureIsSentAsTheFrameThatWasKeptAtTheChoice() {
+        keepPicture(Color.BLUE)
+        SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
+        // The file the rider picked is gone: the ride reads only the copy.
+        file.delete()
 
         val bitmap = sent()
         val at = PicturePlacement.inFrame(400, 400)
         assertEquals(Color.BLUE, bitmap.getPixel(at.x + at.w / 2, at.y + at.h / 2))
         assertEquals("black beside it", Color.BLACK, bitmap.getPixel(at.x / 2, 150))
+        assertEquals("black where the glass hides the picture", Color.BLACK, bitmap.getPixel(0, 0))
     }
 
     @Test
-    fun aPictureThatCannotBeReadFallsBackToTheLegibilityCard() {
-        SettingsStore.open(context).save(REauSettings(cardImage = Uri.fromFile(File(context.cacheDir, "gone.png")).toString()))
-        isTheLegibilityCard(sent())
+    fun aCopyThatIsGoneIsSaidAndTheGridIsSentInItsPlace() {
+        WallpaperImaging.storeOf(context).clear()
+        SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
+
+        val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
+        assertEquals(WallpaperProblem.MISSING, (failure as WallpaperFailure).problem)
+        val grid = android.graphics.BitmapFactory.decodeResource(
+            context.resources, com.reau.app.R.drawable.grade_medicao, android.graphics.BitmapFactory.Options().apply { inScaled = false },
+        )
+        assertEquals(grid.getPixel(100, 50), firstDrawn().getPixel(100, 50))
+    }
+
+    @Test
+    fun anAddressOfAnEarlierVersionIsNotReadAndTheGridIsSentInItsPlace() {
+        SettingsStore.open(context).save(REauSettings(cardImage = Uri.fromFile(file).toString()))
+        val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
+        assertEquals(WallpaperProblem.OLD_PICTURE, (failure as WallpaperFailure).problem)
+        assertEquals(526 to 300, firstDrawn().let { it.width to it.height })
     }
 }

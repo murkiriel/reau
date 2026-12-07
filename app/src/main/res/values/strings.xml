@@ -482,7 +482,7 @@
     <string name="speed_fps_title">Profile by speed</string>
     <string name="speed_profile_info">Picks the video profile by the route’s speed: up to about 55 km/h, A; from about 65 km/h, B; in between it stays as it was. It only decides while a route is active. If the maneuver profile asks for B, B wins.</string>
     <string name="card_title">Dash image</string>
-    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto, started by the \"Send wallpaper\" button on the home screen; it shows whole, unstretched and centered, with black around it (the ideal size is 526 × 300). REau keeps only the picture’s address, not a copy: if you delete or move the file, the dash shows a REau test card, and \"Reset to default\" goes back to the test picture. A change applies the next time the wallpaper starts.</string>
+    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto, started by the \"Send wallpaper\" button on the home screen; it shows whole, unstretched and centered, with black around it, and nothing is drawn over it but the low battery notice. When you choose a picture, REau keeps on the phone a reduced copy and the finished frame for the dash (nothing leaves the phone), so deleting the original changes nothing; \"Reset to default\" goes back to the test picture. A change applies the next time the wallpaper starts.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Logs and recordings</string>
     <string name="stats_title">FPS and bitrate on the video</string>
@@ -1155,4 +1155,17 @@
     <string name="update_card_text">Tap See to open the page of the version. Nothing is downloaded or installed.</string>
     <string name="update_card_see">See</string>
     <string name="update_card_dismiss">Dismiss</string>
+    <string name="card_own_name">your picture</string>
+    <string name="card_preview_description">The wallpaper as the dash receives it</string>
+    <string name="warn_wallpaper_title">The wallpaper’s picture</string>
+    <string name="problem_card_draw">The wallpaper could not be drawn on the dash, not even the default picture. Turn it on again; if it keeps happening, restart the phone.</string>
+    <string name="wallpaper_problem_no_access">REau could not open that picture: Android refused access to it. Choose it again.</string>
+    <string name="wallpaper_problem_not_readable">REau could not read that picture. Choose another one.</string>
+    <string name="wallpaper_problem_unsupported">REau could not open that picture: this phone does not accept its format, or the file is damaged. Choose another one.</string>
+    <string name="wallpaper_problem_too_big">That picture is too large for REau to open. Choose a smaller one.</string>
+    <string name="wallpaper_problem_no_room">There is not enough room on the phone to keep a copy of that picture.</string>
+    <string name="wallpaper_problem_missing">The picture chosen for the wallpaper is no longer on the phone. The dash shows the default picture. Choose it again.</string>
+    <string name="wallpaper_problem_old_picture">The picture you chose in an earlier version could not be carried over to the copy REau keeps now. The dash shows the default picture. Choose it again.</string>
+    <string name="wallpaper_problem_draw_failed">REau could not draw the chosen picture. The dash shows the default picture.</string>
+    <string name="wallpaper_problem_too_slow">Reading the chosen picture took too long. The dash shows the default picture.</string>
 </resources>

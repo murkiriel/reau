@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,11 +32,21 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
+import com.reau.app.card.CardPainter
+import com.reau.app.card.WallpaperImaging
+import com.reau.app.card.WallpaperNotice
+import com.reau.app.video.DashGlass
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.AppLanguages
 import com.reau.app.settings.MapTheme
@@ -89,7 +102,7 @@ fun SettingsScreen(
                     OnDashGroup(settings, change)
                     JoystickGroup(settings, change, onOpenJoystick)
                     VideoProfilesGroup(settings, change)
-                    CardGroup(settings, change, actions.onPickCardImage)
+                    CardGroup(settings, change, actions.onPickCardImage, actions.onCardReset)
                     AndroidAutoGroup(settings, change)
                     DebugGroup(settings, change, actions, say)
                     UpdateGroup(settings, change)
@@ -298,23 +311,60 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
     ), tag = "group_video_profiles")
 }
 
-/** The card mode's picture: which one, picking another, back to the legibility card. */
+/**
+ * The card mode's picture: the one the dash is sent (the finished frame the app keeps, as it goes), the problem with it if there is one, picking another, back to the test picture.
+ */
 @Composable
-private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, onPick: () -> Unit) {
+private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, onPick: () -> Unit, onReset: () -> Unit) {
     val actions = listOfNotNull(
         RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = onPick),
         // "Voltar ao padrão": back to our own test picture, which stays until another one is picked. Always there: the
         // wallpaper is for the rider's own picture and for the test picture on the dash.
         RowAction(stringResource(R.string.action_card_legibility), "card_legibility", R.drawable.ic_ms_restart_alt) {
             change(s.copy(cardImage = REauSettings.DEFAULT_CARD))
+            onReset()
         },
     )
-    SettingsGroup(R.drawable.ic_ms_image, stringResource(R.string.group_card), listOf(
+    val problem = WallpaperNotice.problem.collectAsStateWithLifecycle().value
+    val rows = listOfNotNull<@Composable () -> Unit>(
         {
             ActionsRow(
                 stringResource(R.string.card_title), actions, tag = "card_now",
                 info = Info(stringResource(R.string.card_title), stringResource(R.string.card_info)),
             )
         },
-    ), tag = "group_card")
+        { CardPreview(s.cardImage) },
+        problem?.let { found ->
+            {
+                ActionsRow(
+                    stringResource(R.string.warn_wallpaper_title),
+                    listOf(RowAction(stringResource(R.string.action_understood), "card_problem_dismiss", null) { WallpaperNotice.clear() }),
+                    sub = stringResource(WallpaperProblemText.of(found)), tag = "card_problem",
+                )
+            }
+        },
+    )
+    SettingsGroup(R.drawable.ic_ms_image, stringResource(R.string.group_card), rows, tag = "group_card")
+}
+
+/**
+ * The picture as the dash will be sent it: the real frame the app keeps (what [CardChoice.tries] says the wallpaper tries first), read off the main thread; it is read again when
+ * the frame file is new.
+ */
+@Composable
+private fun CardPreview(image: String?) {
+    val context = LocalContext.current
+    val store = remember { WallpaperImaging.storeOf(context) }
+    // The frame's own time is part of the key: choosing another picture keeps the setting as it was (the rider's own) and changes only the file.
+    val stamp = store.frameFile.lastModified()
+    val preview by produceState<ImageBitmap?>(null, image, stamp) {
+        value = withContext(Dispatchers.IO) { runCatching { CardPainter.preview(context, store, image) }.getOrNull()?.asImageBitmap() }
+    }
+    preview?.let {
+        Image(
+            it, stringResource(R.string.card_preview_description),
+            Modifier.fillMaxWidth().padding(16.dp).aspectRatio(DashGlass.FRAME_W.toFloat() / DashGlass.FRAME_H)
+                .clip(MaterialTheme.shapes.small).testTag("card_preview"),
+        )
+    }
 }

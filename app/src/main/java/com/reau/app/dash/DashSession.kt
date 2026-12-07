@@ -326,11 +326,18 @@ class DashSession(
             if (!value) ringByPress.reset()
         }
 
+    /**
+     * The wallpaper mode: a still picture is all the dash shows, so its maneuver ring is never put on the glass, whatever the switch, the joystick, a call or the analog screen say (the picture
+     * is the rider's; the joystick's press that brings the ring back in map mode moves nothing here, [ringAfterPress]). The route card goes with the bubble hidden. Set when the sides are made.
+     */
+    @Volatile var wallpaperMode = false
+
     // With the switch off: the ring shown in the dash's map mode (so its sides keep coming) and hidden in its media mode.
     private val ringByPress = RingByPress()
     // A call, ringing or going on, always shows it: with the ring hidden the dash stops passing the map mode's joystick on, and the joystick is
     // what answers and ends the call ([callerName] is set while Android Auto says there is one). So does the dash's analog screen ([analogDash]).
-    private val ringOn: Boolean
+    private val ringOn: Boolean get() = !wallpaperMode && ringChosen
+    private val ringChosen: Boolean
         get() = callerName != null || maneuverCircleEnabled || ringByPress.shown || analogDash
 
     /**
@@ -355,7 +362,8 @@ class DashSession(
     @Volatile var infoRingPress = true
 
     /** Whether the info ring is on the video now: its switch is on, the rider has not hidden it with the joystick and the screen is a navigation one. */
-    val infoVisible: Boolean get() = ringCycleOn && RingCycle.info(ringStep) && !ringsAwayForScreen
+    val infoVisible: Boolean get() = !wallpaperMode && infoChosen
+    private val infoChosen: Boolean get() = ringCycleOn && RingCycle.info(ringStep) && !ringsAwayForScreen
 
     /**
      * The info ring stays off the dash's own app menu and the other apps' screens (the cropped picture of those screens has no room for
@@ -391,6 +399,7 @@ class DashSession(
     }
 
     internal fun ringAfterScreen(screen: com.reau.app.aa.AaScreen): Boolean {
+        if (wallpaperMode) return false
         val nav = when (screen) {
             com.reau.app.aa.AaScreen.NAV -> true
             com.reau.app.aa.AaScreen.MENU, com.reau.app.aa.AaScreen.APPS -> false
@@ -413,6 +422,7 @@ class DashSession(
      * maneuver ring (a ride of 23/11/2026 hid it with the press that ended the call and showed it with the one that answered) and not the info ring's switch.
      */
     internal fun ringAfterPress(code: Int): Boolean {
+        if (wallpaperMode) return false
         if (callOwnsPress()) return false
         // Under the joystick's volume lock no other command is taken, the info ring's switch included: the joystick says whether the press would be dropped.
         if (infoRingSwitchable && RingCycle.advancesOn(code) && !pressDropped(code)) switchInfoRing(code)

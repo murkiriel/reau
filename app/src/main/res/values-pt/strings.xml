@@ -468,7 +468,7 @@
     <string name="speed_fps_title">Perfil por velocidade</string>
     <string name="speed_profile_info">Escolhe o perfil de vídeo pela velocidade da rota: até uns 55 km/h vale o A; a partir de uns 65 km/h, o B; entre os dois fica o que já estava. Só decide com uma rota ativa. Se o perfil por manobra pedir o B, o B vale.</string>
     <string name="card_title">Imagem para o painel</string>
-    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto, começada pelo botão \"Mandar o wallpaper\" da tela inicial; aparece inteira, sem esticar e centralizada, com preto nas sobras (a medida ideal é 526 × 300). O REau guarda só o endereço da imagem, não uma cópia: se você apagar ou mover o arquivo, o painel mostra um cartão de teste do REau, e \"Voltar ao padrão\" volta à imagem de teste. A mudança vale na próxima vez que o wallpaper ligar.</string>
+    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto, começada pelo botão \"Mandar o wallpaper\" da tela inicial; aparece inteira, sem esticar e centralizada, com preto nas sobras, e nada é desenhado por cima dela além do aviso de bateria baixa. Ao escolher uma imagem, o REau guarda no celular uma cópia reduzida e o quadro pronto para o painel (nada sai do celular), então apagar o original não muda nada; \"Voltar ao padrão\" volta à imagem de teste. A mudança vale na próxima vez que o wallpaper ligar.</string>
     <string name="debug_title">Depuração</string>
     <string name="debug_sub">Registros e gravações</string>
     <string name="stats_title">FPS e bitrate no vídeo</string>
@@ -1142,4 +1142,17 @@
     <string name="update_card_text">Toque em Ver para abrir a página da versão. Nada é baixado nem instalado.</string>
     <string name="update_card_see">Ver</string>
     <string name="update_card_dismiss">Dispensar</string>
+    <string name="card_own_name">sua imagem</string>
+    <string name="card_preview_description">O wallpaper como o painel o recebe</string>
+    <string name="warn_wallpaper_title">A imagem do wallpaper</string>
+    <string name="problem_card_draw">Não foi possível desenhar o wallpaper no painel, nem a imagem padrão. Ligue de novo; se continuar, reinicie o celular.</string>
+    <string name="wallpaper_problem_no_access">O REau não conseguiu abrir essa imagem: o Android negou o acesso. Escolha-a de novo.</string>
+    <string name="wallpaper_problem_not_readable">O REau não conseguiu ler essa imagem. Escolha outra.</string>
+    <string name="wallpaper_problem_unsupported">O REau não conseguiu abrir essa imagem: este celular não aceita o formato dela, ou o arquivo está danificado. Escolha outra.</string>
+    <string name="wallpaper_problem_too_big">Essa imagem é grande demais para o REau abrir. Escolha uma menor.</string>
+    <string name="wallpaper_problem_no_room">Não há espaço no celular para guardar uma cópia dessa imagem.</string>
+    <string name="wallpaper_problem_missing">A imagem escolhida para o wallpaper não está mais no celular. O painel mostra a imagem padrão. Escolha-a de novo.</string>
+    <string name="wallpaper_problem_old_picture">A imagem que você escolheu numa versão anterior não pôde ser passada para a cópia que o REau guarda agora. O painel mostra a imagem padrão. Escolha-a de novo.</string>
+    <string name="wallpaper_problem_draw_failed">O REau não conseguiu desenhar a imagem escolhida. O painel mostra a imagem padrão.</string>
+    <string name="wallpaper_problem_too_slow">Ler a imagem escolhida demorou demais. O painel mostra a imagem padrão.</string>
 </resources>

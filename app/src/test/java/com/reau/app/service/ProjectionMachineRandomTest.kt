@@ -21,6 +21,7 @@ class ProjectionMachineRandomTest {
         add(ProjectionEvent.PrepareFailed("boom"))
         add(ProjectionEvent.Stop)
         add(ProjectionEvent.StopDone)
+        add(ProjectionEvent.CardFailed("the card could not be drawn"))
         AaLinkState.entries.forEach { add(ProjectionEvent.AndroidAutoChanged(it)) }
         DashLink.entries.forEach { add(ProjectionEvent.DashChanged(it)) }
         add(ProjectionEvent.DashRetryDue)

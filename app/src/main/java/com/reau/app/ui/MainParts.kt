@@ -72,12 +72,22 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
         Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)
         Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
+        Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }
         Warning.NAME_NEEDED -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_name_title), stringResource(R.string.dash_name_warning),
             null, CardAction(stringResource(R.string.action_open_bike_data_short), "name_open_settings", extras.onOpenWifi),
             tag = "dash_name_warning",
         )
     }
+}
+
+/** The card for the wallpaper's picture that was not taken or not drawn, in words, with "Entendi". */
+@Composable
+private fun WallpaperWarning(problem: com.reau.app.card.WallpaperProblem, extras: MainExtras) {
+    WarningCard(
+        StatusKind.CONNECTING, R.drawable.ic_ms_image, stringResource(R.string.warn_wallpaper_title), stringResource(WallpaperProblemText.of(problem)),
+        null, CardAction(stringResource(R.string.action_understood), "dismiss_wallpaper", extras.onDismissWallpaper), tag = "wallpaper_warning",
+    )
 }
 
 /** The card for the alert channel muted or blocked in Android, with the way out: Android's window for the permission, or the page of the app or of the channel. */

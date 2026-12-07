@@ -172,6 +172,12 @@ sealed interface ProjectionEvent {
     /** The rider switched it off. */
     data object Stop : ProjectionEvent
 
+    /**
+     * The card mode could not put any picture on the dash (not even the default one): it stops as a Stop does and the screen says [reason], the way a start that failed does.
+     * Nothing for a projection that is not a running card.
+     */
+    data class CardFailed(val reason: String) : ProjectionEvent
+
     /** Every effect of a [Stop] has been carried out (or failed): the projection is stopped for good. */
     data object StopDone : ProjectionEvent
 
@@ -291,7 +297,9 @@ object ProjectionMachine {
         ProjectionEvent.Prepared -> prepared(state)
         is ProjectionEvent.PrepareFailed -> prepareFailed(state, event.reason)
         ProjectionEvent.Stop -> stop(state)
-        ProjectionEvent.StopDone -> if (state.stopping) Step(Projection(), emptyList()) else Step(state, emptyList())
+        is ProjectionEvent.CardFailed -> cardFailed(state, event.reason)
+        // The reason a stop was made for (a card that could not be drawn) stays on the screen once it is done; a stop of the rider's has none.
+        ProjectionEvent.StopDone -> if (state.stopping) Step(Projection(problem = state.problem), emptyList()) else Step(state, emptyList())
         // Android Auto's state; its session up with the dash not started yet (OFF: the network server was just switched off) starts the dash.
         // A session that goes away takes its stale picture with it.
         // A session that is up has nothing to repair.
@@ -369,6 +377,12 @@ object ProjectionMachine {
         } else {
             Step(Projection(problem = reason), listOf(ProjectionEffect.Release))
         }
+
+    private fun cardFailed(state: Projection, reason: String): Step {
+        if (state.phase != Phase.RUNNING || !state.card) return Step(state, emptyList())
+        val stopped = stop(state)
+        return stopped.copy(state = stopped.state.copy(problem = reason))
+    }
 
     private fun stop(state: Projection): Step {
         val effects = when (state.phase) {

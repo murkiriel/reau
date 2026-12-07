@@ -15,8 +15,9 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO,
-        BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED, SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
+        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO,
+        BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED,
+        SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
 
     /** What a shortcut's tile takes from its width besides the words: its padding (12 dp on each side), the icon (36 dp) and the gap between them (10 dp); and the gap between two tiles. */

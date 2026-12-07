@@ -6,7 +6,6 @@ import android.graphics.Rect
 import android.net.Network
 import android.os.PowerManager
 import android.os.StatFs
-import androidx.core.net.toUri
 import com.reau.app.R
 import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaLog
@@ -20,7 +19,14 @@ import com.reau.app.aa.VoiceSource
 import com.reau.app.phone.CallState
 import com.reau.app.aa.AaCommand
 import com.reau.app.aa.NavGuidance
+import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
+import com.reau.app.card.CardShow
+import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperNotice
+import com.reau.app.card.WallpaperOverlays
+import com.reau.app.card.WallpaperProblem
+import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.ActionEchoText
 import com.reau.app.dash.DashPairing
 import com.reau.app.dash.DashPorts
@@ -89,7 +95,9 @@ internal class LiveSides(
         val linkUp: (Context, CoroutineScope) -> DashLinkUp,
         /** Which part of Android Auto's picture goes where on the dash; null keeps the compositor's own (fill the dome). */
         val mapping: FrameFit.Mapping? = null,
+        /** The card mode's picture (null: Android Auto's mode), and the pictures tried one after another when it cannot be drawn or is too slow ([CardShow]). */
         val card: (() -> Bitmap)? = null,
+        val cardFallbacks: List<() -> Bitmap> = emptyList(),
         /** Who holds the dash's port, if anyone; checked before every try to reach the dash (it waits for REau's own last link to let go of it). */
         val dashPort: () -> DashPorts.PortState = { DashPorts.receivePortState(say = { RideDiagnostics.log("projection", it) }) },
         /** Day or night for Android Auto's night sensor, asked every [nightCheckMs] while the sides live. */
@@ -227,26 +235,18 @@ internal class LiveSides(
                 runCatching { context.getSystemService(PowerManager::class.java).currentThermalStatus }.getOrDefault(VideoLoop.THERMAL_UNKNOWN)
 
             /**
-             * The card mode on the phone: as [forPhone], with the picture picked in the settings, or the
-             * legibility card if none was picked or it cannot be read.
+             * The card mode on the phone: as [forPhone], with the rider's own picture (the finished frame [WallpaperStore] keeps in the app's folder: no address, no permission, no
+             * provider on the way), else the default grid, else the legibility card ([CardChoice.tries]); each is tried in its turn when the one before cannot be had or drawn.
              */
             fun forCard(context: Context): Setup {
                 val image = SettingsStore.open(context).load().cardImage
-                return forPhone(context).copy(card = { cardPicture(context, image) })
-            }
-
-            private fun cardPicture(context: Context, image: String?): Bitmap {
-                // The default card is named with the full edition's id; it is this app's own drawable, whichever edition runs.
-                val uri = if (image == com.reau.app.settings.REauSettings.DEFAULT_CARD) {
-                    "android.resource://${context.packageName}/drawable/grade_medicao"
-                } else {
-                    image
+                val store = WallpaperImaging.storeOf(context)
+                val pictures = CardChoice.tries(image, store.hasPicture()).map { cardTry ->
+                    val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store) } }
+                        ?: { throw WallpaperFailure(cardTry.problem ?: WallpaperProblem.MISSING) }
+                    make
                 }
-                val picked = uri?.let { CardPainter.load(context, it.toUri()) }
-                if (image != null && picked == null) {
-                    RideDiagnostics.warn("projection", "the picked card picture could not be read, the legibility card goes: $image")
-                }
-                return picked?.let(CardPainter::picture) ?: CardPainter.legibility(context.getString(R.string.card_legibility_sample))
+                return forPhone(context).copy(card = pictures.first(), cardFallbacks = pictures.drop(1))
             }
 
             private fun phoneLinkUp(context: Context, scope: CoroutineScope): DashLinkUp {
@@ -304,6 +304,9 @@ internal class LiveSides(
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    // The wallpaper mode: a still picture and nothing over it but the low battery's pill ([WallpaperOverlays]); the dash's maneuver ring is not sent either ([DashSession.wallpaperMode]).
+    private val wallpaper = setup.card != null
 
     // When the joystick last went to Android Auto, to touch its blue focus away a minute later.
     private val focus = com.reau.app.aa.FocusClearer(setup.focusIdleMs)
@@ -518,7 +521,7 @@ internal class LiveSides(
 
     /** What the legend shows changed (a card came, or its time ran out): the compositor draws it or takes it off. */
     private fun legendChanged() {
-        compositor.setLegend(legend.current())
+        compositor.setLegend(WallpaperOverlays.drawn(wallpaper, legend.current()))
     }
 
     // The volume card on the dash's video ([com.reau.app.dash.VolumeCards]): 2 s after the last step, then the compositor takes it off. Declared before the
@@ -537,7 +540,7 @@ internal class LiveSides(
 
     /** What the volume card shows changed (a step came, or its time ran out): the compositor draws it or takes it off, at once even with the map still. */
     private fun volumeCardChanged() {
-        val showing = volumeCard.current()
+        val showing = WallpaperOverlays.drawn(wallpaper, volumeCard.current())
         compositor.setVolumeCard(showing)
         // The low battery's pill waits for the volume card to go (BatteryPill).
         batteryPill.volumeChanged(showing != null)
@@ -586,8 +589,11 @@ internal class LiveSides(
     // The call card on the dash's video ([com.reau.app.dash.CallCards], [CallCardFeed]): follows Android Auto's word of the calls whatever the switch says; the switch only
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
-        scope, batteryPill::callChanged, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
     )
+
+    /** What the call card's feed wants on the glass: nothing in the wallpaper mode, else it goes through the pill ([WallpaperOverlays]). */
+    private fun callCardShown(notice: com.reau.app.dash.CallNotice?) = batteryPill.callChanged(WallpaperOverlays.drawn(wallpaper, notice))
 
     /** The switch of the call card ([com.reau.app.settings.REauSettings.callCard]): the session stops sending the dash the call (and clears what it sent), the joystick has the call's keys for it. */
     private fun callCardSwitch(on: Boolean) {
@@ -614,6 +620,8 @@ internal class LiveSides(
     private val webPage by lazy { com.reau.app.web.WebPage.load(appContext) }
 
     init {
+        // Before anything of the dash runs: the wallpaper mode never sends the dash's maneuver ring.
+        session.wallpaperMode = wallpaper
         AaLog.sink = { RideDiagnostics.log("aa", it) }
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
         val card = setup.card
@@ -753,7 +761,7 @@ internal class LiveSides(
                     compositor.setInfoRingPlace(place)
                 }
                 // With "Informações no título" the pages are in the dash's title and the ring is not drawn (one or the other).
-                val ringWanted = InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true)
+                val ringWanted = WallpaperOverlays.infoRing(wallpaper, InfoRingFeed.ringDrawn(tuned?.infoRing == true, tuned?.infoTitle == true))
                 val frame = ring.step(started && InfoRingFeed.shown(ringWanted, session.infoVisible)) { setup.infoRing(rotation) }
                 if (posts.changed(frame)) compositor.setInfoRing(frame)
                 delay(InfoRingFeed.pollMs(ringWanted))
@@ -1076,18 +1084,41 @@ internal class LiveSides(
      * counts as up. The compositor's input has no other producer in the card mode.
      */
     private fun showCard(card: () -> Bitmap) {
-        val surface = compositor.inputSurface.takeIf { started } ?: return
-        val picture = runCatching(card).getOrElse {
-            RideDiagnostics.warn("projection", "the card could not be drawn: $it")
+        val surface = compositor.inputSurface.takeIf { started }
+        if (surface == null) {
+            cardFailed(R.string.problem_compositor, "the card has no surface to be drawn on")
             return
         }
+        // Picture after picture until one is drawn, each waited for no longer than CARD_TRY_MS: whatever goes wrong the dash gets a picture, or the rider is told that it cannot.
+        val tries = (listOf(card) + setup.cardFallbacks).map { make -> { drawCard(surface, make()) } }
+        val shown = CardShow.run(tries, CARD_TRY_MS) { index, problem, error ->
+            val why = error?.let { com.reau.app.util.FailureText.of(it) } ?: "too slow"
+            RideDiagnostics.warn("projection", "the card's picture $index could not be drawn: $problem ($why)")
+        }
+        when (shown) {
+            is CardShow.Result.Drawn -> {
+                // A picture that came after others says why they did not; what was told before stays until the rider dismisses it or chooses the picture again.
+                shown.problem?.let(WallpaperNotice::raise)
+                report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
+            }
+            is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw, "no picture of the card could be drawn: ${shown.problem}")
+        }
+    }
+
+    /** One picture of the card on the compositor's input; whatever goes wrong goes to [CardShow]. */
+    private fun drawCard(surface: android.view.Surface, picture: Bitmap) {
         val canvas = surface.lockCanvas(null)
         try {
             canvas.drawBitmap(picture, null, Rect(0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H), null)
         } finally {
             surface.unlockCanvasAndPost(canvas)
         }
-        report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
+    }
+
+    /** The card cannot be shown at all: said in the ride log and on the screen, and the projection ends there (it would wait for ever for a picture that does not come). */
+    private fun cardFailed(reason: Int, logLine: String) {
+        RideDiagnostics.error("projection", logLine)
+        report(ProjectionEvent.CardFailed(appContext.getString(reason)))
     }
 
     // The one who looks after the wait for a quiet dash: it steps aside when the wait begins and puts everything back when it ends, by whatever way (quietWaitEnded is idempotent).
@@ -1557,6 +1588,9 @@ private const val WAITING_POLL_MS = 250L
 
 /** The ring's switch and the dash's ring are looked at every [InfoRingFeed.POLL_MS]; what it says every [RING_TICKS_PER_LOOK] looks (a second): pages turn every few seconds (seven by default, five to thirty). */
 private const val RING_TICKS_PER_LOOK = 20
+
+/** The longest the card mode waits for one picture to be made and drawn before it goes on to the next ([CardShow]): the frame is a file of the app's own, so it is a fraction of this. */
+private const val CARD_TRY_MS = 4_000L
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L

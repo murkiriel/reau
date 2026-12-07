@@ -1,0 +1,35 @@
+package com.reau.app.card
+
+import com.reau.app.settings.REauSettings
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class WallpaperMigrationTest {
+    private val old = "content://media/external/images/media/7"
+
+    @Test
+    fun `an address that still opens becomes the rider's own copy, with nothing to say`() {
+        val asked = mutableListOf<String>()
+        val result = WallpaperMigration.run(old) { asked += it; WallpaperStore.Outcome.Done }
+        assertEquals(WallpaperMigration.Result(REauSettings.OWN_CARD, null), result)
+        assertEquals(listOf(old), asked)
+    }
+
+    @Test
+    fun `an address that does not open sends the default picture back and says the old one was lost`() {
+        for (why in listOf(WallpaperProblem.NO_ACCESS, WallpaperProblem.NOT_READABLE, WallpaperProblem.UNSUPPORTED, WallpaperProblem.TOO_SLOW)) {
+            val result = WallpaperMigration.run(old) { WallpaperStore.Outcome.Failed(why) }
+            assertEquals(why.name, WallpaperMigration.Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE), result)
+        }
+    }
+
+    @Test
+    fun `what needs no migration is not touched and nothing is opened`() {
+        for (current in listOf(null, REauSettings.DEFAULT_CARD, REauSettings.OWN_CARD)) {
+            var opened = false
+            assertNull(current.toString(), WallpaperMigration.run(current) { opened = true; WallpaperStore.Outcome.Done })
+            assertEquals(false, opened)
+        }
+    }
+}

@@ -78,7 +78,7 @@ class BatteryLowIsWiredTest {
         val live = source("service/LiveSides.kt")
         val pill = live.substringAfter("private val batteryPill = com.reau.app.dash.BatteryPill(").substringBefore("private fun callCardSwitch(")
         assertTrue(pill, "show = compositor::setCallCard" in pill)
-        assertTrue(pill, "scope, batteryPill::callChanged," in pill)
+        assertTrue(pill, "scope, ::callCardShown," in pill && "batteryPill.callChanged(WallpaperOverlays.drawn(wallpaper, notice))" in pill)
         assertTrue(pill, "override fun showBatteryLow(pct: Int): Boolean = batteryPill.request(" in pill)
         assertTrue(pill, "override fun stopBatteryLow() = batteryPill.stop()" in pill)
         assertTrue(pill, "R.string.battery_pill_level, pct" in pill && "R.string.battery_pill_hint" in pill)

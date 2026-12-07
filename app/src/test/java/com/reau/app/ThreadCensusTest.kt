@@ -18,6 +18,7 @@ class ThreadCensusTest {
         Entry("ScreenTheme.kt", "sun-place", "learns the sun's place off the main thread"),
         Entry("service/MainThreadWatch.kt", "reau-main-watch", "watches the main thread while a projection runs: it must keep looking when the main thread and the service's worker are stuck"),
         Entry("REauApp.kt", "folders", "creates the app's folders at start"),
+        Entry("card/BoundedCall.kt", "name", "a call of the wallpaper's picture that is waited for only so long (the card's tries, the choice of a picture): a thread each, a daemon, left behind when its time is up; the callers name it"),
         Entry("REauApp.kt", "dash-readings", "loads the saved dash readings at start"),
         Entry("REauApp.kt", "dash-pairing", "warms the pairing key at start"),
         Entry("REauApp.kt", "update-job", "puts the daily update-check job back at start (a binder call to the job scheduler)"),

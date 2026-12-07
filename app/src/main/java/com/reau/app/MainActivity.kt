@@ -48,6 +48,7 @@ import com.reau.app.ui.ServerUi
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
 import com.reau.app.ui.withSystemClosed
+import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
 import com.reau.app.ui.SettingsScreen
 import com.reau.app.util.DiagnosticsExport
@@ -207,13 +208,13 @@ class MainActivity : ComponentActivity() {
         settingsVersion++
     }
 
-    // The system's own picker; the picture stays readable after a restart by keeping the permission it grants.
-    private val pickCardImage = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@registerForActivityResult
-        runCatching { contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
-        val store = SettingsStore.open(this)
-        store.save(store.load().copy(cardImage = uri.toString()))
-        settingsVersion++
+    // The system's own picker. What it answers is only good for as long as the app lives (the access it grants is temporary), so the picture is copied at once, off the main
+    // thread, into the app's own folder (WallpaperIntake): nothing that follows depends on the address, the permission or the provider.
+    private val wallpaperIntake by lazy {
+        com.reau.app.card.WallpaperIntake(applicationContext, wallpaperScope) { runOnUiThread { settingsVersion++ } }
+    }
+    private val pickCardImage = registerForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) wallpaperIntake.pick(uri)
     }
 
     // Before Android 13 the chosen language is put on the context here (from 13 the system holds it).
@@ -245,6 +246,8 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }
             }
         }
+        // A picture chosen for the wallpaper in an earlier version is carried over to the copy the app keeps now, once (or the default one is back, and the rider told).
+        wallpaperIntake.migrate()
         if (savedInstanceState == null) quickStart(intent)
         openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
@@ -268,6 +271,8 @@ class MainActivity : ComponentActivity() {
             // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
             val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
             val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
+            // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
+            val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
             var inSettings by rememberSaveable { mutableStateOf(false) }
             var inAndroidAuto by rememberSaveable { mutableStateOf(false) }
             var inJoystick by rememberSaveable { mutableStateOf(false) }
@@ -380,6 +385,7 @@ class MainActivity : ComponentActivity() {
                 kept.SaveableStateProvider(MAIN_SCREEN) {
                     MainScreen(
                         mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)
+                            .withWallpaperProblem(wallpaperProblem)
                             .withKeepAliveDue(keepAliveDue),
                         onToggle = { toggle(projection) },
                         onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
@@ -432,7 +438,8 @@ class MainActivity : ComponentActivity() {
             }
         },
         onBack = onBack,
-        onPickCardImage = { pickCardImage.launch(arrayOf("image/*")) },
+        onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
+        onCardReset = wallpaperIntake::reset,
         onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = it) },
         onLanguage = { com.reau.app.settings.AppLanguages.set(this, it) },
         onViewLogs = { open(SettingsPage.LOGS) },
@@ -451,6 +458,7 @@ class MainActivity : ComponentActivity() {
             if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             open()
         },
+        onDismissWallpaper = com.reau.app.card.WallpaperNotice::clear,
         onDismissSystemClosed = {
             com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)
             com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood, after the system closed REau")
@@ -458,10 +466,14 @@ class MainActivity : ComponentActivity() {
         onDismissKeepAliveAdvice = { com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood") },
     )
 
+    /** The name the main screen gives the picture the card mode sends: the rider's own copy is "your picture", the built-in one its own name. */
+    private fun cardName(image: String): String =
+        if (image == REauSettings.OWN_CARD) getString(R.string.card_own_name) else CardName.shown(this, image)
+
     /** What the main screen shows: the projection, its start, the card's picture, the server, battery, dash and permissions. */
     private fun mainState(projection: com.reau.app.service.Projection, settings: REauSettings, startedAt: Long?, dashName: String) =
         MainUiState(
-            projection, androidAutoVersion, settings.cardImage?.let { CardName.shown(this, it) },
+            projection, androidAutoVersion, settings.cardImage?.let { cardName(it) },
             ServerUi(),
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
@@ -877,6 +889,9 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
 private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE }
 
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+
+/** The wallpaper picture's copy and its decoding: the app's own scope, for a screen turned (the activity made again) in the middle of it must not cancel the copy of the photo. */
+private val wallpaperScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO)
 
 /** How long "Esquecer o painel" waits for the projection it switched off to stop before it clears the pairing anyway. */
 private const val FORGET_WAIT_STOP_MS = 5_000L

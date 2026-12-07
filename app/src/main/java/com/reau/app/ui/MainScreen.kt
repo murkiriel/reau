@@ -98,7 +98,8 @@ fun MainScreen(
                         .padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    val warnings = MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff) +
+                    val warnings = WallpaperProblemText.warnings(state.wallpaperProblem) +
+                        MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff) +
                         MainLook.alertWarnings(state.alertLevel) +
                         MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +
                         MainLook.keepAliveWarnings(state.keepAliveDue, state.systemClosedAtMs != null)

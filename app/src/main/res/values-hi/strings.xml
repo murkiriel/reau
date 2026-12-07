@@ -451,7 +451,7 @@
     <string name="speed_fps_title">रफ़्तार के हिसाब से प्रोफ़ाइल</string>
     <string name="speed_profile_info">रूट की रफ़्तार से वीडियो प्रोफ़ाइल चुनता है: करीब 55 km/h तक A; करीब 65 km/h से B; बीच में जैसी थी वैसी रहती है। यह तभी तय करता है जब कोई रूट चालू हो। अगर मोड़ वाली प्रोफ़ाइल B माँगे, तो B ही चलती है।</string>
     <string name="card_title">डैश की तस्वीर</string>
-    <string name="card_info">वॉलपेपर एक स्थिर तस्वीर है जिसे डैश Android Auto की जगह दिखाता है; इसे होम स्क्रीन के \"वॉलपेपर भेजें\" बटन से शुरू किया जाता है; यह पूरी, बिना खिंचे और बीच में दिखती है, चारों ओर काला छोड़कर (आदर्श आकार 526 × 300 है)। REau तस्वीर की सिर्फ़ जगह (पता) रखता है, कॉपी नहीं: अगर आप फ़ाइल मिटा दें या हटा दें, तो डैश REau का टेस्ट कार्ड दिखाता है, और \"डिफ़ॉल्ट पर रीसेट करें\" टेस्ट तस्वीर पर लौटा देता है। बदलाव वॉलपेपर के अगली बार शुरू होने पर लागू होता है।</string>
+    <string name="card_info">वॉलपेपर एक स्थिर तस्वीर है जिसे डैश Android Auto की जगह दिखाता है; इसे होम स्क्रीन के \"वॉलपेपर भेजें\" बटन से शुरू किया जाता है; यह पूरी, बिना खिंचे और बीच में दिखती है, चारों ओर काला छोड़कर, और इसके ऊपर बैटरी कम होने की सूचना के सिवा कुछ नहीं बनता। तस्वीर चुनने पर REau फ़ोन में उसकी छोटी की हुई कॉपी और डैश के लिए तैयार फ़्रेम रख लेता है (कुछ भी फ़ोन से बाहर नहीं जाता), इसलिए असली फ़ाइल मिटाने से कुछ नहीं बदलता; \"डिफ़ॉल्ट पर रीसेट करें\" टेस्ट तस्वीर पर लौटा देता है। बदलाव वॉलपेपर के अगली बार शुरू होने पर लागू होता है।</string>
     <string name="debug_title">डीबग</string>
     <string name="debug_sub">लॉग और रिकॉर्डिंग</string>
     <string name="stats_title">वीडियो पर FPS और बिटरेट</string>
@@ -1099,4 +1099,18 @@
     <string name="update_card_text">वर्शन का पेज खोलने के लिए “देखें” दबाएँ। कुछ भी डाउनलोड या इंस्टॉल नहीं होता।</string>
     <string name="update_card_see">देखें</string>
     <string name="update_card_dismiss">हटाएँ</string>
+    <!-- 0.5.0: a cópia da imagem do wallpaper, os avisos de problema e a tela sem anéis (tradução sem revisão de falante nativo, 07/12/2026). -->
+    <string name="card_own_name">आपकी तस्वीर</string>
+    <string name="card_preview_description">वॉलपेपर, जैसा डैश को मिलता है</string>
+    <string name="warn_wallpaper_title">वॉलपेपर की तस्वीर</string>
+    <string name="problem_card_draw">वॉलपेपर डैश पर नहीं बन सका, डिफ़ॉल्ट तस्वीर भी नहीं। फिर से चालू करें; फिर भी न हो तो फ़ोन रीस्टार्ट करें।</string>
+    <string name="wallpaper_problem_no_access">REau वह तस्वीर नहीं खोल सका: Android ने पहुँच नहीं दी। उसे फिर से चुनें।</string>
+    <string name="wallpaper_problem_not_readable">REau वह तस्वीर पढ़ नहीं सका। कोई दूसरी चुनें।</string>
+    <string name="wallpaper_problem_unsupported">REau वह तस्वीर नहीं खोल सका: इस फ़ोन में उसका फ़ॉर्मैट नहीं चलता या फ़ाइल ख़राब है। कोई दूसरी चुनें।</string>
+    <string name="wallpaper_problem_too_big">वह तस्वीर इतनी बड़ी है कि REau उसे नहीं खोल सकता। कोई छोटी चुनें।</string>
+    <string name="wallpaper_problem_no_room">फ़ोन में उस तस्वीर की कॉपी रखने की जगह नहीं है।</string>
+    <string name="wallpaper_problem_missing">वॉलपेपर के लिए चुनी हुई तस्वीर अब फ़ोन में नहीं है। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है। उसे फिर से चुनें।</string>
+    <string name="wallpaper_problem_old_picture">पिछले वर्शन में चुनी हुई तस्वीर REau की अपनी कॉपी में नहीं आ सकी। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है। उसे फिर से चुनें।</string>
+    <string name="wallpaper_problem_draw_failed">REau चुनी हुई तस्वीर बना नहीं सका। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है।</string>
+    <string name="wallpaper_problem_too_slow">चुनी हुई तस्वीर पढ़ने में बहुत देर लगी। डैश डिफ़ॉल्ट तस्वीर दिखा रहा है।</string>
 </resources>

@@ -18,8 +18,8 @@ import com.reau.app.video.StatsOverlay
  * in their own places (the owner's own phone, 28/10/2026), the dash's cards and the weather on (the info ring and the maneuver ring off), the joystick's
  * calls and Gemini on, Android Auto's server and the bike's Wi-Fi by themselves; the debug recordings and the detailed log on in a debug build and
  * off in a release. [cardImage] is the picture the card mode
- * sends (a content URI the rider picked, or the measuring grid built in, [DEFAULT_CARD]); null sends the legibility
- * card.
+ * sends: the rider's own, kept as a copy in the app's folder ([OWN_CARD]), or the measuring grid built in ([DEFAULT_CARD]); null sends the legibility
+ * card. (Up to 0.4.1 it was the content address the rider picked: it is carried over to a copy at the next opening, [com.reau.app.card.WallpaperMigration].)
  *
  * The video to the dash (it lagged at speed with more) is one fixed envelope, the same in a debug and in a release build, measured on this dash: the pace of [videoPace] ([fpsCeiling]: 4 frames a second by default, 6 in
  * REau's own pace; the reduced profile is half of it), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
@@ -603,6 +603,9 @@ data class REauSettings(
          * edition's: a card shown reads the app's own (LiveSides.cardPicture).
          */
         const val DEFAULT_CARD = "android.resource://com.reau.app/drawable/grade_medicao"
+
+        /** The rider's own wallpaper picture: the copy [com.reau.app.card.WallpaperStore] keeps (a name, not an address: nothing of the rider's is in the settings). */
+        const val OWN_CARD = "reau:wallpaper"
 
         /** The field of the menu fit kept while off: not said in the change lines, [menuFit] is. */
         private const val KEPT_MENU_FIT = "menuFitKept"
