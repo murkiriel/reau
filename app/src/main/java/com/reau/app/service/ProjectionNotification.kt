@@ -402,7 +402,7 @@ object ProjectionNotification {
     }
 
     /**
-     * Told once per trip when the phone's battery is at [pct] percent with no charger ([BatteryLowWatch]), in the alert channel so it is heard with the
+     * Told once per fall (armed again after a rise to 20 %) when the phone's battery is at [pct] percent with no charger ([BatteryLowWatch]), in the alert channel so it is heard with the
      * screen off in a pocket (the ride of 25/11/2026 went from 12 % to 4 % in 2 minutes and the phone shut REau down). Nothing is posted when the rider has
      * the app's notifications off (Android 13 and later: no POST_NOTIFICATIONS); the answer says whether it was posted, for the ride log. It stays while the
      * projection runs (a resume after a death by the system keeps it, and does not post it again); [clearBatteryLow] takes it away when the projection ends, so a

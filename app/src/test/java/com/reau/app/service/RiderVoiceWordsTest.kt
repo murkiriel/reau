@@ -26,6 +26,7 @@ class RiderVoiceWordsTest {
         assertEquals(R.string.voice_phone_hot, VoiceWords.of(VoiceCue.PHONE_HOT))
         assertEquals(R.string.voice_wifi_off, VoiceWords.of(VoiceCue.WIFI_OFF))
         assertEquals(R.string.voice_app_back, VoiceWords.of(VoiceCue.APP_BACK))
+        assertEquals(R.string.voice_battery_low, VoiceWords.of(VoiceCue.BATTERY_LOW))
     }
 
     @Test
@@ -37,9 +38,11 @@ class RiderVoiceWordsTest {
         assertEquals("O REau voltou.", text("values-pt", "voice_app_back"))
         assertEquals("REau is back.", text("values", "voice_app_back"))
         assertEquals("REau volvió.", text("values-es", "voice_app_back"))
+        // 06/12/2026 (R13): the low battery is said too, with the same words as its notice's advice.
+        assertEquals("Bateria baixa. Ligue o carregador.", text("values-pt", "voice_battery_low"))
         // The existing notice does not say the video is lowered (it says to take the phone out of the sun), so the phrase says what the notice says.
         assertTrue(text("values-pt", "voice_phone_hot").startsWith("Celular quente."))
-        for (name in listOf("voice_dash_gone", "voice_dash_back", "voice_phone_hot", "voice_wifi_off", "voice_app_back")) {
+        for (name in listOf("voice_dash_gone", "voice_dash_back", "voice_phone_hot", "voice_wifi_off", "voice_app_back", "voice_battery_low")) {
             val said = folders.map { text(it, name) }
             assertEquals("$name is different in the three languages: $said", 3, said.toSet().size)
             for (s in said) assertTrue("$name is a short sentence: $s", s.isNotBlank() && s.length < 80 && s.endsWith("."))
@@ -48,7 +51,7 @@ class RiderVoiceWordsTest {
 
     @Test
     fun `no phrase carries a placeholder, since the voice says the words as they are`() {
-        for (folder in folders) for (name in listOf("voice_dash_gone", "voice_dash_back", "voice_phone_hot", "voice_wifi_off", "voice_app_back")) {
+        for (folder in folders) for (name in listOf("voice_dash_gone", "voice_dash_back", "voice_phone_hot", "voice_wifi_off", "voice_app_back", "voice_battery_low")) {
             assertFalse("$folder $name", "%" in text(folder, name))
         }
     }

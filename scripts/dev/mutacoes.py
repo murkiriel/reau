@@ -6485,8 +6485,8 @@ MUTATIONS += [
 
 MUTATIONS += [
     # Plano 35, passo E (26/11/2026): o aviso de bateria fraca (<= 10 % sem carregador, uma vez por projeção) no celular e a pílula no painel (5 s, cede à chamada e ao volume).
-    ("plano35/E Bateria fraca: o limite de 10 % vira 5 %", MAIN + "service/BatteryLowWatch.kt",
-     "const val LOW_PCT = 10", "const val LOW_PCT = 5", ["BatteryLowWatchTest"]),
+    ("plano35/E Bateria fraca: o limite de 15 % vira 5 %", MAIN + "service/BatteryLowWatch.kt",
+     "const val LOW_PCT = 15", "const val LOW_PCT = 5", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: o aviso sai também com o carregador ligado", MAIN + "service/BatteryLowWatch.kt",
      "batteryPct in 0..lowPct && charging == false", "batteryPct in 0..lowPct && charging != null", ["BatteryLowWatchTest"]),
     ("plano35/E Bateria fraca: o aviso sai de novo na mesma projeção (o aviso dado não é lembrado)", MAIN + "service/BatteryLowWatch.kt",
@@ -10317,6 +10317,32 @@ MUTATIONS += [
      'Tem uma página de Ajuda (e um “?” em cada tela) e,', 'Tem uma página de Dicas e,', ['HelpTest']),
     ('Ajuda: o FAQ em inglês volta a falar da página Tips', 'docs/en/faq.html',
      'The same advice is in REau’s <strong>Help</strong>', 'This is on REau’s <strong>Tips</strong> page', ['HelpTest']),
+]
+
+# 06/12/2026 (R13): the low-battery notice at 15 %, once per fall (armed again at 20 %), also said by the voice.
+MUTATIONS += [
+    ("R13 Bateria baixa: o rearme vem logo acima do limite (16 %), não aos 20 %", MAIN + "service/BatteryLowWatch.kt",
+     "const val REARM_PCT = 20", "const val REARM_PCT = 16", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: o rearme pede mais que 20 % (o 20 exato não arma)", MAIN + "service/BatteryLowWatch.kt",
+     "batteryPct >= rearmPct", "batteryPct > rearmPct", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: o rearme só vale com o carregador desligado", MAIN + "service/BatteryLowWatch.kt",
+     "if (told && batteryPct != null && batteryPct >= rearmPct) {", "if (told && batteryPct != null && batteryPct >= rearmPct && charging == false) {", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: o rearme também vale sem aviso dado (a marca seria apagada à toa)", MAIN + "service/BatteryLowWatch.kt",
+     "if (told && batteryPct != null && batteryPct >= rearmPct) {", "if (batteryPct != null && batteryPct >= rearmPct) {", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: a subida a 20 % diz que armou mas não arma o aviso", MAIN + "service/BatteryLowWatch.kt",
+     "            told = false\n            rearmed = true\n", "            rearmed = true\n", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: o rearme dito não é consumido (a marca seria apagada a cada olhar)", MAIN + "service/BatteryLowWatch.kt",
+     "rearmed.also { rearmed = false }", "rearmed", ["BatteryLowWatchTest"]),
+    ("R13 Bateria baixa: o serviço não apaga a marca do aviso dado quando rearma", MAIN + "service/ProjectionService.kt",
+     "runCatching { resumeBook.clearBatteryTold() }", "Unit", ["BatteryLowIsWiredTest"]),
+    ("R13 Bateria baixa: o aviso não é falado no fone", MAIN + "service/ProjectionService.kt",
+     "RiderVoice.speak(VoiceCue.BATTERY_LOW)", "Unit", ["BatteryLowIsWiredTest"]),
+    ("R13 Bateria baixa: a marca do aviso dado continua depois do rearme", MAIN + "service/ProjectionResumeBook.kt",
+     "if (prefs.contains(BATTERY_TOLD)) prefs.edit(commit = true) { remove(BATTERY_TOLD) }", "if (prefs.contains(BATTERY_TOLD)) prefs.edit(commit = true) { }", ["ProjectionResumeBookTest"]),
+    ("R13 Bateria baixa: a voz da bateria baixa fala a frase do app que voltou", MAIN + "service/RiderVoice.kt",
+     "VoiceCue.BATTERY_LOW -> R.string.voice_battery_low", "VoiceCue.BATTERY_LOW -> R.string.voice_app_back", ["RiderVoiceWordsTest"]),
+    ("R13 Bateria baixa: a frase falada em português perde o conselho do carregador", "app/src/main/res/values-pt/strings.xml",
+     '<string name="voice_battery_low">Bateria baixa. Ligue o carregador.</string>', '<string name="voice_battery_low">Bateria baixa.</string>', ["RiderVoiceWordsTest"]),
 ]
 
 

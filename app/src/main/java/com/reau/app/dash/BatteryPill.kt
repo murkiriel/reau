@@ -3,8 +3,8 @@ package com.reau.app.dash
 import com.reau.app.util.MonotonicClock
 
 /**
- * The pill of the low battery on the dash's video (plan 35, step E, 26/11/2026): when [com.reau.app.service.BatteryLowWatch] says the phone is at 10 % or under
- * with no charger, the rider also sees it on the dash, in the call card's place and look ([CallCards.batteryNotice]): "Battery 10 %" and, in red, "Plug in the charger".
+ * The pill of the low battery on the dash's video (plan 35, step E, 26/11/2026): when [com.reau.app.service.BatteryLowWatch] says the phone is at 15 % or under
+ * with no charger, the rider also sees it on the dash, in the call card's place and look ([CallCards.batteryNotice]): "Battery 15 %" and, in red, "Plug in the charger".
  * Ride of 25/11/2026: the phone went from 12 % to 4 % in 2 minutes with the screen off in a pocket; the dash is what the rider is looking at.
  *
  * The owner's decision of 26/11/2026: 5 s was too little. The pill alternates for as long as it is asked for: [SHOW_MS] (1 minute) on the glass, [OUT_MS] (1 minute) off it,

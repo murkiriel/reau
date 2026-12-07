@@ -984,8 +984,8 @@ class ProjectionService : Service() {
         stateSummary = summary
         // Armed for this projection: one warning when the battery passes 44 C, another only after it fell under 41 C (BatteryHeatWatch).
         val heat = BatteryHeatWatch()
-        // Armed for this trip: one warning when the battery is at 10 % or under with no charger, never a second one (BatteryLowWatch, 26/11/2026); a projection resumed
-        // after a death by the system is the same trip, and the mark says whether the warning was already given.
+        // Armed for this trip: one warning when the battery is at 15 % or under with no charger, a second only after it went back up to 20 % (BatteryLowWatch, 26/11/2026, limit
+        // of 06/12/2026); a projection resumed after a death by the system is the same trip, and the mark says whether the warning was already given.
         val told = runCatching { resumeBook.batteryTold() }.getOrDefault(false)
         val low = BatteryLowWatch(alreadyTold = told)
         batteryLow = low
@@ -1060,7 +1060,7 @@ class ProjectionService : Service() {
     }
 
     /**
-     * The rider's notice that the battery is nearly out with no charger ([BatteryLowWatch]), once per trip, and its line in the ride log: the level, and
+     * The rider's notice that the battery is nearly out with no charger ([BatteryLowWatch]), once per fall (armed again after a rise to 20 %), and its line in the ride log: the level, and
      * whether the notice was posted or the rider has the app's notifications off (26/11/2026; the ride of 25/11 went from 12 % to 4 % in 2 minutes). The dash's pill is
      * another thing and has its own life: it alternates (a minute on, a minute out) at each look while the battery is low with no charger and the dash is up, and it
      * stops, said in the log, when the charger came in, the battery went above the limit or the dash went; with the notice told already (a resumed ride) it still starts.
@@ -1070,11 +1070,17 @@ class ProjectionService : Service() {
         // The pill waits for the dash: drawn with no dash connected it would run its minute unseen (26/11/2026); the phone's notice goes at once.
         val dashUp = ProjectionResume.dashUp(controller.state.dash)
         val due = low.offer(pct, state.charging)
+        if (low.takeRearmed()) {
+            runCatching { resumeBook.clearBatteryTold() }
+            RideDiagnostics.log("battery", "battery back at $pct% (at or over ${BatteryLowWatch.REARM_PCT}%): a new low-battery notice is possible")
+        }
         val step = low.pillStep(dashUp)
         val onDash = step.asks && sides?.showBatteryLow(pct) == true
         if (due) {
             val shown = ProjectionNotification.showBatteryLow(this, pct)
             runCatching { resumeBook.recordBatteryTold() }
+            // The same notice in the rider's headset when the spoken alerts are on (the switch is read by the voice itself); the notice is shown whatever happens there.
+            RiderVoice.speak(VoiceCue.BATTERY_LOW)
             val pill = if (onDash) "asked" else if (low.lowNow && !dashUp) "waiting for the dash" else "none"
             RideDiagnostics.warn(
                 "battery",

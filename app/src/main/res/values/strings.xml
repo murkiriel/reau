@@ -939,12 +939,13 @@
     <string name="action_wifi_on">Turn on Wi-Fi</string>
     <string name="spoken_alerts_title">Spoken alerts in the headset</string>
     <string name="spoken_alerts_sub">Speaks the important alerts in the helmet headset</string>
-    <string name="spoken_alerts">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the dash gone or stuck and back again, the phone hot and the phone’s Wi-Fi off. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
+    <string name="spoken_alerts">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the dash gone or stuck and back again, the phone hot, the battery low and the phone’s Wi-Fi off. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
     <string name="voice_dash_gone">Dash disconnected. Turn the motorcycle off, wait 20 seconds, then on.</string>
     <string name="voice_dash_back">Dash is back.</string>
     <string name="voice_phone_hot">Phone is hot. Take it out of the sun or a closed pocket.</string>
     <string name="voice_wifi_off">Phone Wi-Fi is off.</string>
     <string name="voice_app_back">REau is back.</string>
+    <string name="voice_battery_low">Battery low. Plug in the charger.</string>
     <!-- The action echo and the joystick legend: the same short names (at most 19 characters, Latin-1, as the dash reads the street name) in the dash’s gold band and on its video -->
     <string name="echo_wheel_previous">Previous item</string>
     <string name="echo_wheel_next">Next item</string>

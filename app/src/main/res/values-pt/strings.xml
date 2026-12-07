@@ -926,12 +926,13 @@
     <string name="action_wifi_on">Ligar o Wi-Fi</string>
     <string name="spoken_alerts_title">Avisos falados no fone</string>
     <string name="spoken_alerts_sub">Fala os avisos importantes no fone do capacete</string>
-    <string name="spoken_alerts">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o painel que sumiu ou travou e voltou, o celular quente e o Wi-Fi do celular desligado. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
+    <string name="spoken_alerts">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o painel que sumiu ou travou e voltou, o celular quente, a bateria baixa e o Wi-Fi do celular desligado. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
     <string name="voice_dash_gone">Painel desconectado. Desligue a moto, espere 20 segundos e ligue.</string>
     <string name="voice_dash_back">Painel de volta.</string>
     <string name="voice_phone_hot">Celular quente. Tire-o do sol ou do bolso fechado.</string>
     <string name="voice_wifi_off">Wi-Fi do celular desligado.</string>
     <string name="voice_app_back">O REau voltou.</string>
+    <string name="voice_battery_low">Bateria baixa. Ligue o carregador.</string>
     <!-- O eco da ação e a legenda do joystick: os mesmos nomes curtos (até 19 caracteres, Latin-1, como o painel lê o nome da rua) na faixa dourada e no vídeo do painel -->
     <string name="echo_wheel_previous">Item anterior</string>
     <string name="echo_wheel_next">Próximo item</string>

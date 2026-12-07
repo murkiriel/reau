@@ -927,12 +927,13 @@
     <string name="action_wifi_on">Encender el Wi-Fi</string>
     <string name="spoken_alerts_title">Avisos hablados en el auricular</string>
     <string name="spoken_alerts_sub">Dice los avisos importantes en el auricular del casco</string>
-    <string name="spoken_alerts">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el tablero que se fue o se trabó y volvió, el teléfono caliente y el Wi-Fi del teléfono apagado. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
+    <string name="spoken_alerts">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el tablero que se fue o se trabó y volvió, el teléfono caliente, la batería baja y el Wi-Fi del teléfono apagado. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
     <string name="voice_dash_gone">Tablero desconectado. Apaga la moto, espera 20 segundos y enciende.</string>
     <string name="voice_dash_back">Tablero de vuelta.</string>
     <string name="voice_phone_hot">Celular caliente. Sácalo del sol o del bolsillo cerrado.</string>
     <string name="voice_wifi_off">Wi-Fi del teléfono apagado.</string>
     <string name="voice_app_back">REau volvió.</string>
+    <string name="voice_battery_low">Batería baja. Conecta el cargador.</string>
     <!-- El eco de la acción y la leyenda del joystick: los mismos nombres cortos (hasta 19 caracteres, Latin-1, como el tablero lee el nombre de la calle) en la franja dorada y en el video del tablero -->
     <string name="echo_wheel_previous">Elemento anterior</string>
     <string name="echo_wheel_next">Elemento siguiente</string>

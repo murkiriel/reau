@@ -22,6 +22,8 @@ class BatteryLowIsWiredTest {
         val warn = service.substringAfter("private fun warnIfBatteryLow").substringBefore("/**")
         assertTrue(warn, "val due = low.offer(pct, state.charging)" in warn && "val step = low.pillStep(dashUp)" in warn)
         assertTrue(warn, "if (due) {" in warn)
+        assertTrue("the voice says it with the notice", warn.indexOf("ProjectionNotification.showBatteryLow(this, pct)") in 0 until warn.indexOf("RiderVoice.speak(VoiceCue.BATTERY_LOW)"))
+        assertTrue("armed again: the ride's mark is cleared", "if (low.takeRearmed()) {" in warn && "resumeBook.clearBatteryTold()" in warn)
         assertTrue(warn, "ProjectionNotification.showBatteryLow(this, pct)" in warn)
         assertTrue(warn, "val onDash = step.asks && sides?.showBatteryLow(pct) == true" in warn)
         assertTrue(warn, "if (step.stops) {" in warn && "sides?.stopBatteryLow()" in warn)
@@ -65,6 +67,7 @@ class BatteryLowIsWiredTest {
     fun `the notice's words are in the four languages, with the level`() {
         for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
             val text = strings(dir)
+            assertTrue("$dir: the voice's phrase, with no placeholder", Regex("""name="voice_battery_low">[^<%]+\.|name="voice_battery_low">[^<%]+।""").containsMatchIn(text))
             assertTrue(dir, Regex("""name="notif_text_battery_low">[^<]*%1\${'$'}d%%""").containsMatchIn(text))
             assertTrue(dir, Regex("""name="notif_title_battery_low">[^<]+<""").containsMatchIn(text))
         }

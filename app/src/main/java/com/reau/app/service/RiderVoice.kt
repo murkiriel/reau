@@ -23,6 +23,9 @@ enum class VoiceCue {
      * pocket the rider hears nothing either way, so the one thing worth a phrase is that the projection is up again.
      */
     APP_BACK,
+
+    /** The phone's battery is at the low limit or under with no charger (the notice of the low battery; 06/12/2026). */
+    BATTERY_LOW,
 }
 
 /**
@@ -65,6 +68,7 @@ object VoiceWords {
         VoiceCue.PHONE_HOT -> R.string.voice_phone_hot
         VoiceCue.WIFI_OFF -> R.string.voice_wifi_off
         VoiceCue.APP_BACK -> R.string.voice_app_back
+        VoiceCue.BATTERY_LOW -> R.string.voice_battery_low
     }
 }
 
