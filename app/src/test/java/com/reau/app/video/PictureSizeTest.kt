@@ -117,7 +117,7 @@ class PictureSizeTest {
     @Test
     fun `every encoder of a stream is built for the stream's picture and its surface is drawn at that size`() {
         val loop = source("stream/VideoLoop.kt")
-        assertTrue(loop.contains("created = DashEncoder(settings.frame, keyframeCap) {"))
+        assertTrue(loop.contains("created = DashEncoder(settings.frame, keyframeCap, transitions) {"))
         assertTrue("the first output", loop.contains("compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted)"))
         assertTrue("a rebuilt encoder's", loop.contains("compositor.swapOutputThen(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted,"))
         assertEquals("the picture is set where the stream is made and nowhere else", 1, Regex("""settings = fallback""").findAll(loop).count())

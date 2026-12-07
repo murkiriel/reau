@@ -53,6 +53,11 @@ internal class StreamGovernor(
      * and for [activeBitrateBps] again when it leaves B. Null (the switch off, and every test that does not give it): B keeps A's bitrate and no poll asks for one, as before.
      */
     private val profileBBitrateBps: Int? = null,
+    /**
+     * Profile B's own pace (R86, the debug build's "Vídeo mais forte": 4 fps against A's 6, which is not the half of it): B runs at this while it is under A's, else (null, or A lowered
+     * by the heat to this or less) at the exact half of A as always.
+     */
+    private val reducedFpsOverride: Int? = null,
 ) {
     /** What happened since the previous poll ([dashAcks] is the dash's running total). */
     data class Poll(
@@ -281,7 +286,8 @@ internal class StreamGovernor(
         QualityTier.REDUCED -> profileBFps(fullFps)
     }
 
-    private fun profileBFps(full: Int): Int = (full / 2).coerceAtLeast(NAV_MIN_FPS)
+    private fun profileBFps(full: Int): Int =
+        reducedFpsOverride?.takeIf { it < full }?.coerceAtLeast(NAV_MIN_FPS) ?: (full / 2).coerceAtLeast(NAV_MIN_FPS)
 
     private var pace: DashCompositor.Pace? = null
 

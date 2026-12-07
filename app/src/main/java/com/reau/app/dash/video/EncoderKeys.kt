@@ -31,6 +31,19 @@ internal object EncoderKeys {
         }
     }
 
+    /**
+     * What the codec in [c] accepts of the two features the contained transitions use ([TransitionPolicy]), read in every build and once per codec that opens: its answers to `qp-bounds`
+     * (only from API 31, where the quantiser keys exist) and `intra-refresh`. Anything the codec cannot say counts as no. Never throws.
+     */
+    fun accepts(c: MediaCodec): CodecAccepts = runCatching {
+        val caps = c.codecInfo.getCapabilitiesForType(MIME)
+        acceptsFrom(Build.VERSION.SDK_INT, featureOf(caps, FEATURE_QP_BOUNDS), featureOf(caps, FEATURE_INTRA_REFRESH))
+    }.getOrDefault(CodecAccepts.NONE)
+
+    /** The answers as [accepts] reads them: `qp-bounds` counts only from API 31 ([sdkInt]); an answer that is null (the codec could not say) is a no. */
+    fun acceptsFrom(sdkInt: Int, qpBounds: Boolean?, intraRefresh: Boolean?): CodecAccepts =
+        CodecAccepts(intraRefresh = intraRefresh == true, qpBounds = sdkInt >= Build.VERSION_CODES.S && qpBounds == true)
+
     /** Whether the `encoder keys:` line is told: a debug build, with the codec reports on. */
     fun wanted(reportCodecs: Boolean, debugBuild: Boolean): Boolean = reportCodecs && debugBuild
 

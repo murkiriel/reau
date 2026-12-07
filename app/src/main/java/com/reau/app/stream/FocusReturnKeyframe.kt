@@ -20,6 +20,11 @@ internal class FocusReturnKeyframe(
     /** Whether the video to the dash is held now (nothing to ask for then). */
     private val held: () -> Boolean = { false },
     private val nowMs: () -> Long,
+    /**
+     * Told at once when the focus comes back and a quick keyframe is going to be asked for (R01): the transition begins now, [DELAY_MS] before the keyframe, so that the bitrate's ramp and the
+     * codec's floor or gradual refresh are in force when it is made. Called outside this object's lock. The default does nothing.
+     */
+    private val early: () -> Unit = {},
     private val log: (String) -> Unit = { RideDiagnostics.log("stream", it) },
 ) {
     private var lastAskedMs: Long? = null
@@ -29,18 +34,22 @@ internal class FocusReturnKeyframe(
     private var generation = 0
 
     /** The focus came back ([why], for the log): the quick keyframe is arranged. */
-    @Synchronized
     fun focusBack(why: String) {
-        val now = nowMs()
-        val mine = ++generation
-        backAtMs = now
-        backWhy = why
-        val last = lastAskedMs
-        if (last != null && now - last < MIN_GAP_MS) {
-            asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"
-            return
+        val mine = synchronized(this) {
+            val now = nowMs()
+            val mine = ++generation
+            backAtMs = now
+            backWhy = why
+            val last = lastAskedMs
+            if (last != null && now - last < MIN_GAP_MS) {
+                asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"
+                return
+            }
+            asked = "asked at $DELAY_MS ms"
+            mine
         }
-        asked = "asked at $DELAY_MS ms"
+        // Outside the lock: the loop's own lock is taken there, and the loop's output thread reports its keyframes to this object.
+        runCatching { early() }
         after(DELAY_MS) { due(mine) }
     }
 

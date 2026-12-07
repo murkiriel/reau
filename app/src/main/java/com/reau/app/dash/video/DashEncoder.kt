@@ -4,6 +4,7 @@ import android.media.MediaCodec
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.media.MediaFormat
+import android.os.SystemClock
 import android.util.Log
 import android.view.Surface
 import com.reau.app.dash.BitrateMode
@@ -51,6 +52,11 @@ class DashEncoder(
      * what the others asked ([requestBitrate], [prepare]) times its factor. The default is one that is off: the bitrate is exactly what is asked.
      */
     private val keyframeCap: KeyframeCap = KeyframeCap(enabled = false),
+    /**
+     * The contained transitions of the stream (R01, [TransitionGuard]): shared by every encoder the stream builds, like [keyframeCap]. It is told what the codec accepts when the
+     * encoder opens, begins the windows ([beginTransition]) and sees each keyframe go out; the default is one of its own that nothing else reads.
+     */
+    private val transitions: TransitionGuard = TransitionGuard(),
     private val onFrame: (ByteArray, Boolean, Long) -> Unit,
 ) {
     companion object {
@@ -193,6 +199,18 @@ class DashEncoder(
     /** The bitrate the others want (the profile's, [requestBitrate]); what the codec is asked is this times [KeyframeCap.factor] ([applyBitrate]). */
     @Volatile private var baseBps = BITRATE
 
+    /**
+     * The kind of the opening this encoder is built for ([TransitionKind.OPENING] unless the loop says the stream is a reconnection or the return from the analog screen); set before [prepare].
+     * Whatever the kind, an opening is never gradual: the dash needs a whole keyframe from nothing ([TransitionPolicy.containment]).
+     */
+    var openingKind: TransitionKind = TransitionKind.OPENING
+
+    /** The intra refresh's period in frames, the encoder's rate hint of [prepare] (about a second of frames). */
+    @Volatile private var refreshPeriodFrames = FPS
+
+    /** Set when a codec refused to be configured with the floor under the quantiser: the next try of the ladder leaves it out. */
+    private var floorRefused = false
+
     /** The size of the encoder's last SPS/PPS buffer, which the processor puts before each keyframe (counted in what the dash is sent, [KeyframeCap.sentBytes]). */
     @Volatile private var parameterSetBytes = 0
 
@@ -251,6 +269,8 @@ class DashEncoder(
         bitrateMode: BitrateMode? = null,
     ): Boolean {
         baseBps = bitrateBps
+        refreshPeriodFrames = fpsHint
+        floorRefused = false
         // A rebuilt encoder goes on from the factor the regulator holds (1.0 for the first one, and always with it off).
         val ask = Ask(fpsHint, keyframeCap.effective(bitrateBps), iFrameIntervalSec, frame)
         // Every AVC encoder that can take the size and Baseline, hardware first (a software fallback runs the CPU hot, which
@@ -321,17 +341,29 @@ class DashEncoder(
         return EncoderOrder.pick(preference, names(phone), softwareNames)
     }
 
-    /** Creates, configures and starts one codec instance; releases it again if any step throws. */
+    /**
+     * Creates, configures and starts one codec instance; releases it again if any step throws. What the codec accepts of the transition features is read here ([EncoderKeys.accepts]); at an
+     * opening with the hard cap the floor under the keyframe's quantiser goes into [format] ([TransitionPolicy.floorFormatKeys]), so even the very first keyframe is held, and a codec that
+     * refuses it is tried again by the ladder without ([floorRefused]).
+     */
     private fun startCodec(name: String?, format: MediaFormat, detail: String): MediaCodec {
         val c = if (name != null) MediaCodec.createByCodecName(name) else MediaCodec.createEncoderByType(MIME)
         return runCatching {
             codecName = c.name
             Log.i(TAG, "Encoder: ${c.name} $detail")
             com.reau.app.data.RideDiagnostics.log("stream", "encoder: ${c.name} $detail")
-            c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)
+            val accepts = EncoderKeys.accepts(c)
+            val floor = TransitionPolicy.containment(openingKind, accepts) == Containment.HARD_CAP && !floorRefused
+            if (floor) TransitionPolicy.floorFormatKeys().forEach { (key, value) -> format.setInteger(key, value) }
+            configureNoting(c, format, floor)
+            transitions.accepts = accepts
+            transitions.opened(openingKind, if (floor) Containment.HARD_CAP else Containment.NONE, SystemClock.elapsedRealtime())
             inputSurface = c.createInputSurface()
             c.start()
             val inputFormat = if (reportCodecs) EncoderReport.inputFormat(c) else null
+            // Every build: what the phone's codec accepted, and what each kind of transition gets from it, so a ride log says it without a guess.
+            val echoed = if (floor) EncoderReport.inputFormat(c)?.containsKey(TransitionPolicy.KEY_QP_I_MIN) else null
+            com.reau.app.data.RideDiagnostics.log("stream", TransitionPolicy.sessionLine(c.name, accepts, openingKind, echoed))
             outputPump = EncoderOutputPump(c, onFormat = { if (reportCodecs) EncoderReport.outputAnnounced(format, inputFormat, it, rateSent) }) { idx, info ->
                 emitOutput(c, idx, info)
             }.also { it.start() }
@@ -342,6 +374,13 @@ class DashEncoder(
             runCatching { c.release() }
             inputSurface?.release(); inputSurface = null
         }.getOrThrow()
+    }
+
+    /** Configures [c] with [format]; a codec that refuses it while [floor] (the floor under the keyframe's quantiser) is in it is remembered, so that the ladder's next try leaves the floor out. */
+    private fun configureNoting(c: MediaCodec, format: MediaFormat, floor: Boolean) {
+        val done = runCatching { c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE) }
+        if (done.isFailure && floor) floorRefused = true
+        done.getOrThrow()
     }
 
     /** Whether the encoder [name] offers the bitrate [mode]; null when that cannot be read (no name, no capabilities). */
@@ -412,9 +451,13 @@ class DashEncoder(
      * (the same live parameter as [requestBitrate]; no IDR, no reconfigure) and the change goes to the ride log.
      */
     private fun regulateKeyframe(data: ByteArray) {
-        val change = keyframeCap.onKeyframe(KeyframeCap.sentBytes(data, parameterSetBytes)) ?: return
-        val bps = applyBitrate()
-        com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
+        val sent = KeyframeCap.sentBytes(data, parameterSetBytes)
+        keyframeCap.onKeyframe(sent)?.let { change ->
+            val bps = applyBitrate()
+            com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
+        }
+        // The keyframe of a transition says its size to the log, and the first of an opening starts the window of the floor.
+        transitions.keyframe(SystemClock.elapsedRealtime(), sent).line?.let { com.reau.app.data.RideDiagnostics.log("stream", it) }
     }
 
     /**
@@ -425,6 +468,45 @@ class DashEncoder(
         val change = keyframeCap.startRamp() ?: return
         val bps = applyBitrate()
         com.reau.app.data.RideDiagnostics.log("stream", KeyframeCap.changeLine(change, bps))
+    }
+
+    /**
+     * A transition begins on this running encoder ([TransitionKind]; R01): the bitrate's ramp first when [ramp] ([startRamp], so that the keyframe made next is already a small one), then what
+     * [TransitionGuard.begin] decides for this codec goes to it at once (the floor under the keyframe's quantiser, or the intra refresh, never both). Returns the containment, for the loop to
+     * know whether it must still ask for the keyframe: with [Containment.GRADUAL] it must not. Never throws.
+     */
+    fun beginTransition(kind: TransitionKind, ramp: Boolean): Containment {
+        if (ramp) startRamp()
+        val begun = transitions.begin(kind, SystemClock.elapsedRealtime())
+        applyActs(begun.acts)
+        com.reau.app.data.RideDiagnostics.log("stream", begun.line)
+        return begun.containment
+    }
+
+    /** Whether the gradual refresh is on now (the loop asks no keyframe in the middle of it). */
+    val gradualOn: Boolean get() = transitions.gradualOn
+
+    /** From the loop's poll: the window of a transition that has lasted its time ends, and the codec is let go. */
+    fun transitionTick() {
+        val tick = transitions.tick(SystemClock.elapsedRealtime())
+        if (tick.acts.isNotEmpty()) applyActs(tick.acts)
+        tick.line?.let { com.reau.app.data.RideDiagnostics.log("stream", it) }
+    }
+
+    /** Sends [acts] to the running codec in one `setParameters`, so that the floor or the refresh is in force before the sync frame that follows it in the same call. */
+    private fun applyActs(acts: List<TransitionAct>) {
+        if (acts.isEmpty()) return
+        val c = codec ?: return
+        val (keys, sync) = TransitionPolicy.parameters(acts, refreshPeriodFrames)
+        runCatching {
+            c.setParameters(android.os.Bundle().apply {
+                keys.forEach { (key, value) -> putInt(key, value) }
+                if (sync) putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0)
+            })
+        }.onFailure {
+            Log.w(TAG, "transition parameters failed: ${it.message}")
+            com.reau.app.data.RideDiagnostics.warn("stream", "transition parameters ${keys.keys} failed: ${it.javaClass.simpleName}: ${it.message}")
+        }
     }
 
     /** Asks the codec for what the others want times the regulator's factor in force; the one place that does, so two threads cannot leave the older value behind. Returns what was asked. */

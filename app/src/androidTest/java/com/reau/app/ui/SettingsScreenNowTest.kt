@@ -64,6 +64,7 @@ class SettingsScreenNowTest {
         Row("no_dash_stop", "Desligar sozinho sem o painel", "Turn off by itself without the dash"),
         Row("resume_after_kill", "Retomar sozinho (experimental)", "Resume by itself (experimental)"),
         Row("quiet_reaction", "Reação ao painel mudo (experimental)", "Quiet dash reaction (experimental)"),
+        Row("stronger_video", "Vídeo mais forte (experimental)", "Stronger video (experimental)"),
         Row("video_pace", "Ritmo do vídeo", "Video pace"),
         Row("driving_side", "Lado da via", "Driving side"),
         Row("lock_mode", "Modo de bloqueio do REau", "REau lock mode"),

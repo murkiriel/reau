@@ -7,6 +7,8 @@ import com.reau.app.dash.DashConfig
 import com.reau.app.dash.video.DashEncoder
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.dash.video.KeyframeCap
+import com.reau.app.dash.video.TransitionGuard
+import com.reau.app.dash.video.TransitionKind
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.CodecErrors
 import com.reau.app.util.StageStats
@@ -128,13 +130,32 @@ internal class VideoLoop(
          * ([KeyframeCap.startRamp]), where the first stream of a projection starts at the full bitrate.
          */
         val rampKeyframes: Boolean = false,
+        /**
+         * The stream is the one the video loop is built again for when the dash leaves its analog screen (R01): like a reconnection it opens with small keyframes that climb, and its opening
+         * is contained ([TransitionKind.ANALOG_RETURN]). The first stream of a projection and a loop built again for a change of pace are neither.
+         */
+        val analogReturn: Boolean = false,
+        /**
+         * Profile B's own pace (R86, the debug build's "Vídeo mais forte": 4 fps against A's 6, not its half); null: B is the exact half of A, as always. See [StreamGovernor].
+         */
+        val profileBFps: Int? = null,
+        /** The debug build's "Vídeo mais forte" is in force (R86): only for the ride log's line of the stream's start, the numbers are in [bitrateBps], [profileBBps] and [profileBFps]. */
+        val strongerVideo: Boolean = false,
     ) {
+        /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
+        val openingKind: TransitionKind
+            get() = when {
+                rampKeyframes -> TransitionKind.RECONNECTION
+                analogReturn -> TransitionKind.ANALOG_RETURN
+                else -> TransitionKind.OPENING
+            }
+
         /**
          * These settings with what the rider's own settings decide of the stream: the rate ceiling and clock, the bitrate, its mode and keyframe
          * interval and the light-screen pace. What a projection starts with and what a new stream takes up, the same. The encoder is the one in force
          * ([REauSettings.videoEncoder]: the rider's choice, the phone's own by default); this file asks nothing of the kind of build itself.
          */
-        fun withRider(rider: REauSettings): Settings = copy(
+        fun withRider(rider: REauSettings): Settings = rider.videoProfiles().let { profiles -> copy(
             ceilingFps = rider.fpsCeiling,
             clockSlowPercent = rider.clockSlowPercent,
             bitrateBps = rider.streamBitrateBps,
@@ -146,14 +167,22 @@ internal class VideoLoop(
             frame = rider.frameSize,
             // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
             keyframeCap = true,
-            profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS,
-        )
+            // A's and B's numbers come from the profiles of the rider's pace and of the debug build's "Vídeo mais forte" (R86); with it off they are the ones of always.
+            profileBBps = profiles.reducedBps,
+            profileBFps = profiles.reducedFps.takeIf { profiles.stronger },
+            strongerVideo = profiles.stronger,
+        ) }
 
         /**
          * These settings at the dash's own 526x300 frame, for when no encoder of the phone takes the picture that was chosen: the same pace and the same
          * bitrate ceiling, only the picture changes, so the dash is never left without an image. A stream already at that frame is returned as it is.
          */
         fun atFullFrame(): Settings = if (frame == DashConfig.FULL_FRAME) this else copy(frame = DashConfig.FULL_FRAME)
+    }
+
+    /** This loop is the one built for the dash's return from its analog screen ([Settings.analogReturn]); said before [start], by whoever builds it. */
+    fun returningFromAnalog() {
+        settings = settings.copy(analogReturn = true)
     }
 
     /** The picture the stream runs in: [Settings.frame], or the dash's 526x300 after the fall back ([startAtFullFrame]), which the owner of the loop reads to compose in it too. */
@@ -175,6 +204,12 @@ internal class VideoLoop(
     // One regulator for the whole stream, shared by every encoder it builds (a rebuilt one goes on from the factor the first learned); made by [start] from the setting.
     private var keyframeCap = KeyframeCap(enabled = false)
 
+    // The contained transitions of the stream (R01), one for all its encoders like the regulator: the windows of the floor and of the gradual refresh and the record of the keyframes they made.
+    private var transitions = TransitionGuard()
+
+    // The kind of the opening of the next encoder built: the stream's own ([Settings.openingKind]) for the first one, a plain opening for the ones built again.
+    private var nextOpeningKind = TransitionKind.OPENING
+
     // Set by [start] for the encoder it builds, taken by [buildEncoder]: the rebuilt ones do not tell the ride log what the phone offers again.
     private var reportCodecsOfNextEncoder = false
 
@@ -188,14 +223,18 @@ internal class VideoLoop(
     fun start(): Boolean {
         if (governor != null) return true
         keyframeCap = KeyframeCap(settings.keyframeCap)
+        transitions = TransitionGuard()
+        nextOpeningKind = settings.openingKind
+        // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
         if (settings.rampKeyframes) rampTheKeyframes()
+        else if (settings.analogReturn) rampTheKeyframes()
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
         if (thermalCapped(ceiling, settings.ceilingFps)) logThermal(status)
         val g = StreamGovernor(
             ceiling, settings.clockSlowPercent, settings.windowMs, settings.bitrateBps, settings.keyframeSec,
-            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps,
+            lightScreenFps = settings.lightScreenFps, profileBBitrateBps = settings.profileBBps, reducedFpsOverride = settings.profileBFps,
         )
         // The test card's pace from the first frame (it also sets the keyframe interval the encoder is built for), and the card itself on the compositor.
         val asked = runCatching { fpsTest() }.getOrNull()
@@ -226,13 +265,7 @@ internal class VideoLoop(
         recorder = rec
         encoder = fresh
         governor = g
-        log(
-            "video loop start: ${g.fps} fps (ceiling $ceiling, ${g.profilesText}), " +
-                "${videoChoiceText(settings.ceilingFps, settings.bitrateBps, settings.frame)}, keyframe ${g.keyframeSec}s fixed" +
-                " (encoder asked ${DashEncoder.iFrameIntervalText(g.encoderKeyframeSec, g.encoderFps)}, pace up to ${g.gopFps} fps)" +
-                ", ${g.activeBitrateBps / 1000} kbps (${settings.bitrateBps / 1000} chosen) ${settings.bitrateMode ?: "default"}, " +
-                "clock ${settings.clockSlowPercent}% slow",
-        )
+        log(startLine(g, ceiling))
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
@@ -245,6 +278,15 @@ internal class VideoLoop(
         }
         return true
     }
+
+    /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01, R86) whether "Vídeo mais forte" is in force and the kind of the opening. */
+    private fun startLine(g: StreamGovernor, ceiling: Int): String =
+        "video loop start: ${g.fps} fps (ceiling $ceiling, ${g.profilesText}), " +
+            "${videoChoiceText(settings.ceilingFps, settings.bitrateBps, settings.frame)}, keyframe ${g.keyframeSec}s fixed" +
+            " (encoder asked ${DashEncoder.iFrameIntervalText(g.encoderKeyframeSec, g.encoderFps)}, pace up to ${g.gopFps} fps)" +
+            ", ${g.activeBitrateBps / 1000} kbps (${settings.bitrateBps / 1000} chosen) ${settings.bitrateMode ?: "default"}, " +
+            "clock ${settings.clockSlowPercent}% slow, stronger video=${if (settings.strongerVideo) "on" else "off"}, " +
+            "opening kind: ${settings.openingKind.label}"
 
     /**
      * No encoder of the phone could be prepared. With a picture other than the dash's own 526x300 that may be the picture's fault (a size no encoder
@@ -269,6 +311,9 @@ internal class VideoLoop(
     fun restartStream(reason: String) {
         val g = governor ?: return
         output?.holdUntilKeyframe()
+        // A restart needs a whole keyframe from nothing (the gate opens only with one): never the gradual refresh, and one that is on is turned off before the keyframe is asked for; the
+        // floor under its quantiser goes up where the codec takes it (the ramp is [resumeAfterSilence]'s and the loop start's).
+        encoder?.beginTransition(TransitionKind.RECONNECTION, ramp = false)
         encoder?.requestSyncFrame()
         g.syncRequested(reason, SystemClock.elapsedRealtime())
         log("stream restart ($reason): keyframe requested, output held until it comes")
@@ -312,6 +357,18 @@ internal class VideoLoop(
     }
 
     /**
+     * Android Auto's picture comes back after a black screen, inside this stream (the video focus came back, [FocusReturnKeyframe]): the transition begins at once, before the keyframe that
+     * [requestKeyframe] asks for 400 ms later (R01). The next keyframes are asked small and climb, and the codec is told what it accepts: the gradual refresh (then no keyframe is asked for at all),
+     * or the floor under the keyframe's quantiser. False when no stream runs.
+     */
+    @Synchronized
+    fun beginBlackScreenReturn(): Boolean {
+        val running = encoder ?: return false
+        running.beginTransition(TransitionKind.BLACK_SCREEN_RETURN, ramp = true)
+        return true
+    }
+
+    /**
      * A keyframe is asked of the running encoder, with the stream going on (no hold of the output, unlike [restartStream]): the quick keyframe when the video focus
      * comes back ([FocusReturnKeyframe]). False when no stream runs.
      */
@@ -319,6 +376,11 @@ internal class VideoLoop(
     fun requestKeyframe(reason: String): Boolean {
         val g = governor ?: return false
         val running = encoder ?: return false
+        if (running.gradualOn) {
+            // The picture is coming in a part at a time (R01): a keyframe now would be the big one that this avoids; the window ends with one small sync frame.
+            log("keyframe not requested ($reason): the gradual refresh is bringing the picture in")
+            return true
+        }
         running.requestSyncFrame()
         g.syncRequested(reason, SystemClock.elapsedRealtime())
         log("keyframe requested ($reason)")
@@ -337,6 +399,8 @@ internal class VideoLoop(
         ending.paceSummary()?.let(log)
         // What the frames looked like over the whole stream (the keyframes, the slices, the worst second; 26/11/2026).
         output?.shapeLine()?.let(log)
+        // What the transitions of the stream made of its keyframes (R01), against the cap.
+        transitions.summary()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
         poller?.shutdownNow()
         poller = null
@@ -359,6 +423,8 @@ internal class VideoLoop(
         val g = governor ?: return@synchronized
         val out = output ?: return@synchronized
         runCatching {
+            // A window of a contained transition that has lasted its time ends here (R01): the codec is let go, a quarter of a second at the latest after it.
+            runCatching { encoder?.transitionTick() }
             val encoded = runCatching { encoder?.collectOutput() }
             encoded.exceptionOrNull()?.let { if (!outputFailing) log("${RideDiagnostics.WARN}encoder output failing: ${CodecErrors.describe(it)}") }
             outputFailing = encoded.isFailure
@@ -502,7 +568,10 @@ internal class VideoLoop(
     /** An encoder whose output thread hands every buffer to [out]; [encoderKeyframeSec] is its own keyframe interval (the rider's, or longer: [DashLogic.encoderKeyframeSec]). */
     private fun buildEncoder(out: RtpOutput, fps: Int, bitrateBps: Int, encoderKeyframeSec: Int): DashEncoder? {
         lateinit var created: DashEncoder
-        created = DashEncoder(settings.frame, keyframeCap) { data, isKey, ptsMs -> out.onEncoded(created, data, isKey, ptsMs) }
+        created = DashEncoder(settings.frame, keyframeCap, transitions) { data, isKey, ptsMs -> out.onEncoded(created, data, isKey, ptsMs) }
+        // The first encoder of the stream opens as the stream does (a reconnection, the return from the analog screen); one built again for a failed encoder is a plain opening.
+        created.openingKind = nextOpeningKind
+        nextOpeningKind = TransitionKind.OPENING
         // What the phone offers and what the codec accepted go to the ride log once for a stream: the first encoder tells it, a rebuilt one does not.
         created.reportCodecs = reportCodecsOfNextEncoder
         reportCodecsOfNextEncoder = false

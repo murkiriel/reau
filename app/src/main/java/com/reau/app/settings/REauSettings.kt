@@ -123,6 +123,13 @@ data class REauSettings(
      */
     val quietReaction: Boolean = true,
     /**
+     * "Vídeo mais forte" (R86, the owner's request of 06/12/2026): profile A at 6 fps / 512 kbps and profile B at 4 fps / 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]); off by default, to
+     * compare the drops of the two on the rides. An experiment of the debug build only: what a release uses is [strongerVideoInUse], off whatever is stored here. A change counts at once: it is a
+     * new stream to the dash with the new numbers ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
+     * not touched by it).
+     */
+    val strongerVideo: Boolean = false,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -323,6 +330,12 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
+    /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]) in a debug build, where the row is; never in a release (the owner's request of 06/12/2026). */
+    fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo
+
+    /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
+    fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
+
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
 
@@ -471,6 +484,8 @@ data class REauSettings(
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
+            // "Vídeo mais forte" is a debug build's too: a release reads, logs and stores it off.
+            strongerVideo = strongerVideoInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,
@@ -483,8 +498,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoPace.fullFps,
-            streamBitrateBps = DashConfig.PROFILE_FULL_BPS,
+            fpsCeiling = videoProfiles(debugBuild).fullFps,
+            streamBitrateBps = videoProfiles(debugBuild).fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),

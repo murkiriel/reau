@@ -25,7 +25,7 @@ class KeyframeCapIsWiredTest {
         assertTrue("after the send, so the keyframe is not held back by the regulator", emit.indexOf("onFrame(data, isKeyFrame(info.flags), lastPtsMs)") in 0 until emit.indexOf("regulateKeyframe(data)"))
         assertTrue("the SPS/PPS buffer's size is kept for the sum", "parameterSetBytes = data.size" in emit && "BUFFER_FLAG_CODEC_CONFIG" in emit)
         val regulate = encoder.between("private fun regulateKeyframe(", "The stream starts again on this running encoder")
-        assertTrue(regulate, "keyframeCap.onKeyframe(KeyframeCap.sentBytes(data, parameterSetBytes)) ?: return" in regulate)
+        assertTrue(regulate, "val sent = KeyframeCap.sentBytes(data, parameterSetBytes)" in regulate && "keyframeCap.onKeyframe(sent)?.let { change ->" in regulate)
         assertTrue(regulate, "RideDiagnostics.log(\"stream\", KeyframeCap.changeLine(change, bps))" in regulate)
     }
 
@@ -49,7 +49,7 @@ class KeyframeCapIsWiredTest {
     fun `the encoder is built with no regulator by default, which asks exactly what it is asked`() {
         assertTrue("private val keyframeCap: KeyframeCap = KeyframeCap(enabled = false)," in encoder)
         assertEquals("the one place the codec is asked its bitrate live", 1, Regex("""putInt\(MediaCodec\.PARAMETER_KEY_VIDEO_BITRATE""").findAll(encoder).count())
-        assertFalse("no quantizer is asked of the codec (the MediaTek one ignores it)", "KEY_VIDEO_QP" in encoder || "PARAMETER_KEY_VIDEO_QP" in encoder)
+        assertFalse("the quantizer is asked only through the transitions' own keys, on a codec that says qp-bounds ([TransitionPolicy])", "KEY_VIDEO_QP" in encoder || "PARAMETER_KEY_VIDEO_QP" in encoder)
     }
 
     @Test
@@ -57,7 +57,7 @@ class KeyframeCapIsWiredTest {
         assertTrue("private var keyframeCap = KeyframeCap(enabled = false)" in loop)
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
         assertTrue(start, "keyframeCap = KeyframeCap(settings.keyframeCap)" in start)
-        assertTrue("created = DashEncoder(settings.frame, keyframeCap) {" in loop)
+        assertTrue("created = DashEncoder(settings.frame, keyframeCap, transitions) {" in loop)
         assertEquals("only the loop builds the encoder", 1, Regex("""DashEncoder\(""").findAll(loop).count())
         assertTrue("always on, with no switch", "            keyframeCap = true,\n" in loop)
         assertTrue(com.reau.app.stream.VideoLoop.Settings().withRider(com.reau.app.settings.REauSettings()).keyframeCap)

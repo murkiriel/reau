@@ -140,4 +140,39 @@ class FocusReturnKeyframeTest {
         val source = java.io.File("src/main/java/com/reau/app/stream/FocusReturnKeyframe.kt").readText()
         assertTrue("forBuild" !in source && "BuildConfig" !in source)
     }
+
+    @Test
+    fun `the transition begins at once when the focus comes back, 400 ms before the keyframe, and not when no keyframe is going to be asked`() {
+        val early = mutableListOf<Long>()
+        val withEarly = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { asked++.let { loopRuns } },
+            nowMs = { now },
+            early = { early += now },
+            log = { lines += it },
+        )
+        now = 1_000
+        withEarly.focusBack("the analog screen ended")
+        assertEquals("at the moment of the focus, before the wait", listOf(1_000L), early)
+        assertEquals(0, asked)
+        advance(1_400)
+        assertEquals(1, asked)
+        now = 2_000
+        withEarly.focusBack("the phone went back to the projection")
+        assertEquals("inside the 5 s gap no keyframe is asked, so the transition does not begin either", listOf(1_000L), early)
+    }
+
+    @Test
+    fun `a transition that fails to begin does not stop the keyframe from being arranged`() {
+        val failing = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { asked++.let { loopRuns } },
+            nowMs = { now },
+            early = { error("no loop") },
+            log = { lines += it },
+        )
+        failing.focusBack("x")
+        advance(400)
+        assertEquals(1, asked)
+    }
 }

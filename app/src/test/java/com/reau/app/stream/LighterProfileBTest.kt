@@ -127,7 +127,7 @@ class LighterProfileBTest {
         assertTrue(loop, "is StreamGovernor.Action.SetBitrate -> {\n                    encoder?.requestBitrate(action.bps)" in loop)
         // The one regulator of the stream goes to every encoder the loop builds, the phone's own or Android's software one ([VideoLoop.Settings.videoEncoder]).
         val build = loop.substringAfter("private fun buildEncoder(").substringBefore("return null")
-        assertTrue(build, "DashEncoder(settings.frame, keyframeCap)" in build && "created.preference = settings.videoEncoder" in build)
+        assertTrue(build, "DashEncoder(settings.frame, keyframeCap, transitions)" in build && "created.preference = settings.videoEncoder" in build)
     }
 
     @Test
@@ -135,7 +135,8 @@ class LighterProfileBTest {
         assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings()).profileBBps)
         assertEquals(200_000, VideoLoop.Settings().withRider(REauSettings(streamBitrateBps = 300_000, fpsCeiling = 4)).profileBBps)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
-        assertTrue("fixed, with no switch", "profileBBps = DashConfig.PROFILE_REDUCED_LIGHT_BPS," in loop)
+        assertTrue("fixed, with no switch of its own (the debug build's stronger video only changes the profiles)", "profileBBps = profiles.reducedBps," in loop)
+        assertTrue("the profiles say it", "DashConfig.PROFILE_REDUCED_LIGHT_BPS" in File("src/main/java/com/reau/app/settings/VideoProfiles.kt").readText())
         assertTrue("the governor gets it", "profileBBitrateBps = settings.profileBBps" in loop)
     }
 }

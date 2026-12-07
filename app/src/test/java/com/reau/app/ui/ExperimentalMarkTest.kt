@@ -65,8 +65,9 @@ class ExperimentalMarkTest {
         // The pilots' "Modo de bloqueio do REau (teste)" is red in Portuguese only, as it was in the 0.3.100: "test" and "prueba" do not mark a row (the FPS test card would be red).
         // The other rows are plain ("Anunciar como moto" and the ring included).
         // 04/12/2026 (the owner): "Reação ao painel mudo" joins it, in the same section, to compare the new reaction to a quiet dash with the old one on the rides.
+        // 06/12/2026 (the owner): "Vídeo mais forte" (R86) joins them, off by default, to compare the drops of 512/256 kbps with the usual 400/200 on the rides.
         val experimental = setOf(
-            "resume_after_kill_title", "quiet_reaction_title",
+            "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title",
         )
         for (folder in listOf("values", "values-es", "values-hi")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
@@ -81,7 +82,7 @@ class ExperimentalMarkTest {
     @Test
     fun `the Hindi titles of the experimental rows say prayogik, so they are red as the others`() {
         val hindi = File("src/main/res/values-hi/strings.xml").readText()
-        for (name in listOf("resume_after_kill_title", "quiet_reaction_title")) {
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "stronger_video_title")) {
             val title = Regex("""<string name="$name">(.*?)</string>""").find(hindi)!!.groupValues[1]
             assertTrue("$name: $title", title.endsWith("(प्रायोगिक)"))
             assertTrue(name, ExperimentalMark.marks(title))
@@ -97,7 +98,7 @@ class ExperimentalMarkTest {
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
-            for (name in listOf("resume_after_kill", "quiet_reaction")) {
+            for (name in listOf("resume_after_kill", "quiet_reaction", "stronger_video")) {
                 val long = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]
                 assertTrue("$folder/$name: $long", phrase in long)
             }

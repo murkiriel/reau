@@ -306,6 +306,9 @@
     <string name="quiet_reaction_title">Reação ao painel mudo (experimental)</string>
     <string name="quiet_reaction_sub">Quando o painel cala, segura o vídeo e dá tempo para ele reiniciar antes de reconectar</string>
     <string name="quiet_reaction">Quando o painel para de responder com o Wi-Fi ainda unido, o REau para de mandar vídeo depois de 2 s (o batimento continua) e, se o painel falar de novo, manda outra vez com os primeiros quadros-chave menores. Se não falar, depois de 10 s o REau sai da frente até 80 s do último sinal dele (sem conexão e sem pedido de Wi-Fi do app), para ele poder reiniciar sozinho. Desligado, reconecta depois de 4 s com o vídeo seguindo; isto é um teste e pode sair numa próxima versão, para comparar nas viagens.</string>
+    <string name="stronger_video_title">Vídeo mais forte (experimental)</string>
+    <string name="stronger_video_sub">Perfil A com 512 kbps e 6 fps, perfil B com 256 kbps e 4 fps</string>
+    <string name="stronger_video">Aumenta o vídeo para o painel: o perfil A de 400 para 512 kbps a 6 fps e o perfil B de 200 para 256 kbps a 4 fps, seja qual for o ritmo de vídeo escolhido; desligado (o padrão), o vídeo fica como sempre. Uma mudança inicia um fluxo novo na hora, com o painel continuando conectado, e o limite de 50 kB do quadro-chave vale nos dois casos. Isto é um teste e pode sair numa próxima versão, para comparar as quedas dos dois nas viagens.</string>
     <string name="video_encoder_title">Codificador de vídeo</string>
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>

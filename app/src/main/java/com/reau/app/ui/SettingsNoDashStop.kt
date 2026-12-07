@@ -51,6 +51,20 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Vídeo mais forte" (R86, the owner's request of 06/12/2026): profile A at 6 fps / 512 kbps and B at 4 fps / 256 kbps instead of 400 and 200 kbps, off by default. An experiment of the debug
+ * build only, to compare the drops of the two on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the numbers
+ * ([REauSettings.strongerVideoInUse]). A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
+ */
+@Composable
+internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, "stronger_video", now = true,
+    ) {
+        change(s.copy(strongerVideo = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

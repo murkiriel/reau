@@ -393,6 +393,8 @@ internal class LiveSides(
         ask = { loops.loop?.requestKeyframe("video focus back") == true },
         held = { analogHold.holding },
         nowMs = { android.os.SystemClock.elapsedRealtime() },
+        // The transition of the picture's return begins at once (R01), 400 ms before the keyframe: the ramp and the codec's floor or gradual refresh are in force when it is made.
+        early = { loops.loop?.beginBlackScreenReturn() },
     )
 
     private val analogActuator = object : AnalogHold.Actuator {
@@ -416,7 +418,13 @@ internal class LiveSides(
 
         override fun startLoop() {
             RideDiagnostics.log("projection", "video to the dash starts again: the dash is digital (a new stream, a keyframe first)")
-            loops.start { live.newLoop() }
+            // The loop built now is the return from the analog screen (R01): it opens with small keyframes that climb and its opening is contained.
+            live.analogReturnNext = true
+            try {
+                loops.start { live.newLoop() }
+            } finally {
+                live.analogReturnNext = false
+            }
         }
     }
     private val appContext = context.applicationContext
@@ -1478,6 +1486,9 @@ internal class LiveSides(
             receiver?.reconfigure(config)
         }
 
+        /** Set while the loop being built is the return from the dash's analog screen ([analogActuator]'s start of the loop), so [newLoop] says so to the stream. */
+        @Volatile var analogReturnNext = false
+
         /** Android Auto's new session is up: the compositor takes its picture's size and the fit made for it. */
         fun applyPendingFit() {
             val mapping = pendingMapping ?: return
@@ -1534,6 +1545,8 @@ internal class LiveSides(
                 // The first keyframe that goes to the dash after the video focus came back says its time ([com.reau.app.stream.FocusReturnKeyframe]; every build).
                 onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) },
             )
+            // The loop built for the dash's return from its analog screen says so before it starts (R01): its opening is contained and its first keyframes start small.
+            if (analogReturnNext) fresh.returningFromAnalog()
             if (fresh.start()) {
                 followFallback(fresh.frame)
                 return fresh

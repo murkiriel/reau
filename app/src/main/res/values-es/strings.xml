@@ -307,6 +307,9 @@
     <string name="quiet_reaction_title">Reacción al tablero mudo (experimental)</string>
     <string name="quiet_reaction_sub">Cuando el tablero calla, retiene el video y le da tiempo para reiniciarse antes de reconectar</string>
     <string name="quiet_reaction">Cuando el tablero deja de responder con el Wi-Fi todavía unido, REau deja de mandar video tras 2 s (el latido sigue) y, si el tablero vuelve a hablar, lo manda otra vez con los primeros fotogramas clave más pequeños. Si no habla, tras 10 s REau se aparta hasta 80 s después de su última señal (sin conexión ni pedido de Wi-Fi de la app), para que pueda reiniciarse solo. Apagado, reconecta tras 4 s con el video siguiendo; esto es una prueba y puede salir en una próxima versión, para comparar en los viajes.</string>
+    <string name="stronger_video_title">Video más fuerte (experimental)</string>
+    <string name="stronger_video_sub">Perfil A a 512 kbps y 6 fps, perfil B a 256 kbps y 4 fps</string>
+    <string name="stronger_video">Sube el video al tablero: el perfil A de 400 a 512 kbps a 6 fps y el perfil B de 200 a 256 kbps a 4 fps, sea cual sea el ritmo de video elegido; apagado (lo normal), el video queda como siempre. Un cambio inicia un flujo nuevo al instante, con el tablero siguiendo conectado, y el límite de 50 kB del fotograma clave vale en ambos casos. Esto es una prueba y puede salir en una próxima versión, para comparar las caídas de los dos en los viajes.</string>
     <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>

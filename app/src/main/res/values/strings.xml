@@ -320,6 +320,9 @@
     <string name="quiet_reaction_title">Quiet dash reaction (experimental)</string>
     <string name="quiet_reaction_sub">When the dash goes quiet, hold the video and give it time to restart before reconnecting</string>
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
+    <string name="stronger_video_title">Stronger video (experimental)</string>
+    <string name="stronger_video_sub">Profile A at 512 kbps and 6 fps, profile B at 256 kbps and 4 fps</string>
+    <string name="stronger_video">Raises the video to the dash: profile A from 400 to 512 kbps at 6 fps and profile B from 200 to 256 kbps at 4 fps, whatever video pace is chosen; off (the default), the video is as always. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way. This is a test and may be removed in a later version, to compare the drops of the two on the rides.</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
