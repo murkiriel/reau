@@ -87,7 +87,8 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `a choice given up as slow is passed by in the store, and the stores of a folder are not made apart`() {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
-        assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede()" in intake)
+        assertEquals("the choice and the carrying over both give up a slow provider's choice", 2, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
+        assertFalse(intake, "store.import" in intake || ".import {" in intake)
         assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Superseded) return@launch" in intake)
     }
 

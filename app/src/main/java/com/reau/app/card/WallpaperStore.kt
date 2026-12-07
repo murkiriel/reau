@@ -93,9 +93,8 @@ class WallpaperStore(
      * stalls holds no monitor, so the ride's reading of the frame and the "back to default" go on; only the swap of the files is under [swap].
      */
     @Suppress("TooGenericExceptionCaught") // whatever a provider or a decoder throws is one outcome: the picture was not taken
-    fun import(open: () -> InputStream?): Outcome {
+    fun import(open: () -> InputStream?, choice: Long = beginChoice()): Outcome {
         val start = clockNs()
-        val choice = folder.chosen.incrementAndGet()
         val incoming = folder.temp(INCOMING)
         val original = folder.temp(ORIGINAL + TEMP)
         val frame = folder.temp(FRAME + TEMP)
@@ -176,12 +175,15 @@ class WallpaperStore(
         folder.sweep()
     }
 
+    /** The number of a new choice: the caller that may have to give it up ([supersede]) takes it first and hands it to [import]. */
+    fun beginChoice(): Long = folder.chosen.incrementAndGet()
+
     /**
-     * The choice that is being read is given up (it took too long and the rider was told so): if it ends later, it is thrown away and does not take the place of the picture the rider
-     * has, as a later choice's end would not.
+     * The [choice] that is being read is given up (it took too long and the rider was told so): if it ends later, it is thrown away and does not take the place of the picture the rider
+     * has. Only that one: if a later choice was made, it is already passed by and the later one is left alone.
      */
-    fun supersede() {
-        folder.chosen.incrementAndGet()
+    fun supersede(choice: Long) {
+        folder.chosen.compareAndSet(choice, choice + 1)
     }
 
     private fun replace(from: File, to: File) {

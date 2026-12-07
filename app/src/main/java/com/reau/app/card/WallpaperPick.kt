@@ -1,6 +1,7 @@
 package com.reau.app.card
 
 import com.reau.app.settings.REauSettings
+import java.io.InputStream
 
 /** What the settings and the screen become after the rider chose a picture for the wallpaper. */
 object WallpaperPick {
@@ -15,6 +16,17 @@ object WallpaperPick {
         WallpaperStore.Outcome.Done -> Applied(REauSettings.OWN_CARD, null)
         is WallpaperStore.Outcome.Failed -> Applied(current, outcome.problem)
         WallpaperStore.Outcome.Superseded -> Applied(current, null)
+    }
+
+    /**
+     * The picture [open] gives, taken into [store] in no more than [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW] and that choice, and only it, is given up
+     * in the store, so that if the provider wakes up later its picture does not take the place of the rider's. The choice of a picture and the carrying over of an old one both go by here.
+     */
+    fun importBounded(store: WallpaperStore, timeoutMs: Long, open: () -> InputStream?): WallpaperStore.Outcome {
+        val choice = store.beginChoice()
+        val outcome = bounded(timeoutMs) { store.import(open, choice) }
+        if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede(choice)
+        return outcome
     }
 
     /** [import] bounded to [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW], any failure it throws in its own problem. */

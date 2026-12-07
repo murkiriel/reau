@@ -105,9 +105,9 @@ class WallpaperStoreTest {
     @Test
     fun `an address that gives nothing, or fails to open, is a picture that cannot be read`() {
         val store = store()
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import { null })
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import { throw FileNotFoundException("gone") })
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ACCESS), store.import { throw SecurityException("no permission") })
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import({ null }))
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import({ throw FileNotFoundException("gone") }))
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NO_ACCESS), store.import({ throw SecurityException("no permission") }))
         assertFalse(store.hasPicture())
     }
 
@@ -124,7 +124,7 @@ class WallpaperStoreTest {
                 return 1
             }
         }
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import { broken })
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.NOT_READABLE), store.import({ broken }))
         assertFalse(store.hasPicture())
         assertEquals(emptyList<String>(), dir.list()!!.toList())
     }
@@ -140,7 +140,7 @@ class WallpaperStoreTest {
                 return len
             }
         }
-        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_BIG), store.import { endless })
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_BIG), store.import({ endless }))
         assertTrue("$read bytes read", read <= WallpaperFrame.MAX_SOURCE_BYTES + 64 * 1024)
         assertEquals(emptyList<String>(), dir.list()!!.toList())
     }
@@ -191,7 +191,7 @@ class WallpaperStoreTest {
                 return -1
             }
         }
-        val importing = Thread { store.import { blocked } }.apply { isDaemon = true; start() }
+        val importing = Thread { store.import({ blocked }) }.apply { isDaemon = true; start() }
         try {
             assertTrue("the import is in the provider's read", inside.await(2, java.util.concurrent.TimeUnit.SECONDS))
             store.frameFile.delete()
@@ -309,9 +309,9 @@ class WallpaperStoreTest {
         }
     }
 
-    private fun importing(store: WallpaperStore, open: () -> InputStream?): Pair<Thread, () -> WallpaperStore.Outcome?> {
+    private fun importing(store: WallpaperStore, open: () -> InputStream?, choice: Long = store.beginChoice()): Pair<Thread, () -> WallpaperStore.Outcome?> {
         var outcome: WallpaperStore.Outcome? = null
-        val thread = Thread { outcome = store.import(open) }.apply { isDaemon = true; start() }
+        val thread = Thread { outcome = store.import(open, choice) }.apply { isDaemon = true; start() }
         return thread to { thread.join(3_000); outcome }
     }
 
@@ -365,12 +365,39 @@ class WallpaperStoreTest {
         store.import(photo("kept"))
         val release = java.util.concurrent.CountDownLatch(1)
         val inside = java.util.concurrent.CountDownLatch(1)
-        val (_, result) = importing(store, held("late", release, inside))
+        val slow = store.beginChoice()
+        val (_, result) = importing(store, held("late", release, inside), slow)
         assertTrue(inside.await(2, java.util.concurrent.TimeUnit.SECONDS))
-        store.supersede()
+        store.supersede(slow)
         release.countDown()
         assertEquals(WallpaperStore.Outcome.Superseded, result())
         assertEquals("original of kept", store.originalFile.readText())
+    }
+
+    @Test
+    fun `the slow choice given up leaves a newer one that is under way to be applied, whether it is still being read or done`() {
+        for (newerDone in listOf(false, true)) {
+            val store = WallpaperStore(File(dir, "n$newerDone"), RecordingImaging(), { lines += it })
+            val slow = store.beginChoice()
+            val releaseSlow = java.util.concurrent.CountDownLatch(1)
+            val insideSlow = java.util.concurrent.CountDownLatch(1)
+            val (_, resultSlow) = importing(store, held("slow", releaseSlow, insideSlow), slow)
+            assertTrue(insideSlow.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            val releaseNewer = java.util.concurrent.CountDownLatch(1)
+            val insideNewer = java.util.concurrent.CountDownLatch(1)
+            val (_, resultNewer) = importing(store, held("newer", releaseNewer, insideNewer))
+            assertTrue(insideNewer.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            if (newerDone) {
+                releaseNewer.countDown()
+                assertEquals(WallpaperStore.Outcome.Done, resultNewer())
+            }
+            store.supersede(slow)
+            releaseNewer.countDown()
+            releaseSlow.countDown()
+            assertEquals("the slow one is thrown away", WallpaperStore.Outcome.Superseded, resultSlow())
+            assertEquals("the newer one is applied: done first $newerDone", WallpaperStore.Outcome.Done, resultNewer())
+            assertEquals("original of newer", store.originalFile.readText())
+        }
     }
 
     @Test

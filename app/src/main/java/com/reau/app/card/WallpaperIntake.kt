@@ -18,9 +18,7 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
     fun pick(uri: Uri) {
         scope.launch {
             val store = WallpaperImaging.storeOf(context)
-            val outcome = WallpaperPick.bounded(IMPORT_MS) { store.import { context.contentResolver.openInputStream(uri) } }
-            // A provider that stalled and was given up: if it wakes up later, its picture is not to take the place of the rider's.
-            if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede()
+            val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.contentResolver.openInputStream(uri) }
             // A later choice was made while this one was read: it speaks for itself, and nothing here touches the settings or the notice.
             if (outcome == WallpaperStore.Outcome.Superseded) return@launch
             val settings = SettingsStore.open(context)
@@ -38,7 +36,7 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
             val settings = SettingsStore.open(context)
             val before = settings.load().cardImage
             val result = WallpaperMigration.run(before) { address ->
-                WallpaperPick.bounded(IMPORT_MS) { WallpaperImaging.storeOf(context).import { context.contentResolver.openInputStream(address.toUri()) } }
+                WallpaperPick.importBounded(WallpaperImaging.storeOf(context), IMPORT_MS) { context.contentResolver.openInputStream(address.toUri()) }
             } ?: return@launch
             // Read again: the rider may have changed other settings while the picture was being taken.
             val fresh = settings.load()

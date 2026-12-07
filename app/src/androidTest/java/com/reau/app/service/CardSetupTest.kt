@@ -72,7 +72,7 @@ class CardSetupTest {
     private fun keepPicture(color: Int) {
         val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val outcome = WallpaperImaging.storeOf(context).import { file.inputStream() }
+        val outcome = WallpaperImaging.storeOf(context).import({ file.inputStream() })
         assertEquals(WallpaperStore.Outcome.Done, outcome)
     }
 

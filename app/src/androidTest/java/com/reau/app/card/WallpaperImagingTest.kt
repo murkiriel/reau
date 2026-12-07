@@ -115,7 +115,7 @@ class WallpaperImagingTest {
     fun aPictureTakenFromAStreamEndsAsTheKeptFrameAndTheOriginal() {
         val store = WallpaperStore(file("kept"), WallpaperImaging)
         val png = java.io.ByteArrayOutputStream().also { quadrants(1200, 700).compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
-        assertEquals(WallpaperStore.Outcome.Done, store.import { ByteArrayInputStream(png) })
+        assertEquals(WallpaperStore.Outcome.Done, store.import({ ByteArrayInputStream(png) }))
         assertTrue(store.hasFrame())
         val frame = android.graphics.BitmapFactory.decodeFile(store.frameFile.path)
         assertNotNull(frame)
