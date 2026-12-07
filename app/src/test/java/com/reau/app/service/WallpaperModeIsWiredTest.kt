@@ -81,7 +81,14 @@ class WallpaperModeIsWiredTest {
         val draw = live.between("private fun drawCard(", "/** The card cannot be shown at all")
         assertTrue(draw, "CardShow.drawIfCurrent(cardDrawLock, turn) {" in draw)
         assertTrue(live, "make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) }" in live)
-        assertTrue(live, "private const val CARD_TRY_MS = 2_000L" in live)
+        assertTrue(live, "private const val CARD_TRY_MS = 4_000L" in live)
+    }
+
+    @Test
+    fun `a choice given up as slow is passed by in the store, and the stores of a folder are not made apart`() {
+        val intake = File(main, "card/WallpaperIntake.kt").readText()
+        assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede()" in intake)
+        assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Superseded) return@launch" in intake)
     }
 
     @Test

@@ -14,6 +14,7 @@ object WallpaperPick {
     fun applied(outcome: WallpaperStore.Outcome, current: String?): Applied = when (outcome) {
         WallpaperStore.Outcome.Done -> Applied(REauSettings.OWN_CARD, null)
         is WallpaperStore.Outcome.Failed -> Applied(current, outcome.problem)
+        WallpaperStore.Outcome.Superseded -> Applied(current, null)
     }
 
     /** [import] bounded to [timeoutMs]: a provider that stalls ends in [WallpaperProblem.CHOICE_TOO_SLOW], any failure it throws in its own problem. */

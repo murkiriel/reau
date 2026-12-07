@@ -17,7 +17,12 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
     /** The picture at [uri], a picker's answer, taken now. */
     fun pick(uri: Uri) {
         scope.launch {
-            val outcome = WallpaperPick.bounded(IMPORT_MS) { WallpaperImaging.storeOf(context).import { context.contentResolver.openInputStream(uri) } }
+            val store = WallpaperImaging.storeOf(context)
+            val outcome = WallpaperPick.bounded(IMPORT_MS) { store.import { context.contentResolver.openInputStream(uri) } }
+            // A provider that stalled and was given up: if it wakes up later, its picture is not to take the place of the rider's.
+            if (outcome == WallpaperStore.Outcome.Failed(WallpaperProblem.CHOICE_TOO_SLOW)) store.supersede()
+            // A later choice was made while this one was read: it speaks for itself, and nothing here touches the settings or the notice.
+            if (outcome == WallpaperStore.Outcome.Superseded) return@launch
             val settings = SettingsStore.open(context)
             val now = settings.load()
             val applied = WallpaperPick.applied(outcome, now.cardImage)

@@ -14,6 +14,8 @@ object WallpaperMigration {
     fun run(cardImage: String?, import: (address: String) -> WallpaperStore.Outcome): Result? {
         if (!CardChoice.isOldAddress(cardImage)) return null
         return when (import(cardImage!!)) {
+            // The rider chose a picture meanwhile: nothing to carry over, nothing to tell.
+            WallpaperStore.Outcome.Superseded -> null
             WallpaperStore.Outcome.Done -> Result(REauSettings.OWN_CARD, null)
             is WallpaperStore.Outcome.Failed -> Result(REauSettings.DEFAULT_CARD, WallpaperProblem.OLD_PICTURE)
         }

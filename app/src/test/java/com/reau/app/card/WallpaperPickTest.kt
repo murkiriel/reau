@@ -23,6 +23,11 @@ class WallpaperPickTest {
     }
 
     @Test
+    fun `a choice that was passed by while it was read changes nothing`() {
+        assertEquals(WallpaperPick.Applied(REauSettings.DEFAULT_CARD, null), WallpaperPick.applied(WallpaperStore.Outcome.Superseded, REauSettings.DEFAULT_CARD))
+    }
+
+    @Test
     fun `a provider that stalls ends the choice in a choice too slow, and does not hold the caller`() {
         val started = System.nanoTime()
         val outcome = WallpaperPick.bounded(100) { Thread.sleep(5_000); WallpaperStore.Outcome.Done }

@@ -280,6 +280,148 @@ class WallpaperStoreTest {
         assertEquals("the frame of another", store.frameFile.readText())
     }
 
+    /** An imaging that reads each source in turn and may hold it, recording the names of the files it is given. */
+    private class RecordingImaging(val seen: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())) : WallpaperStore.Imaging {
+        override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
+            seen += source.name
+            seen += original.name
+            original.writeText("original of ${source.readText()}")
+            return WallpaperStore.Imaging.Info("image/jpeg", 10, 10, 10, 10)
+        }
+
+        override fun drawFrame(original: File, frame: File) {
+            seen += frame.name
+            frame.writeText("frame of ${original.readText()}")
+        }
+    }
+
+    /** A source that gives [text] once [release] is counted down. */
+    private fun held(text: String, release: java.util.concurrent.CountDownLatch, inside: java.util.concurrent.CountDownLatch = java.util.concurrent.CountDownLatch(1)): () -> InputStream? = {
+        object : InputStream() {
+            private var rest: InputStream? = null
+            override fun read(): Int = -1
+            override fun read(b: ByteArray, off: Int, len: Int): Int {
+                inside.countDown()
+                release.await()
+                val stream = rest ?: ByteArrayInputStream(text.toByteArray()).also { rest = it }
+                return stream.read(b, off, len)
+            }
+        }
+    }
+
+    private fun importing(store: WallpaperStore, open: () -> InputStream?): Pair<Thread, () -> WallpaperStore.Outcome?> {
+        var outcome: WallpaperStore.Outcome? = null
+        val thread = Thread { outcome = store.import(open) }.apply { isDaemon = true; start() }
+        return thread to { thread.join(3_000); outcome }
+    }
+
+    @Test
+    fun `two stores of one folder do not share a temporary file, and the later choice keeps its files when the earlier one wakes up`() {
+        val imagingA = RecordingImaging()
+        val imagingB = RecordingImaging()
+        val a = WallpaperStore(dir, imagingA, { lines += it })
+        val b = WallpaperStore(dir, imagingB, { lines += it })
+        val releaseA = java.util.concurrent.CountDownLatch(1)
+        val insideA = java.util.concurrent.CountDownLatch(1)
+        val (_, resultA) = importing(a, held("photo A", releaseA, insideA))
+        assertTrue(insideA.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        val (_, resultB) = importing(b, photo("photo B"))
+        try {
+            assertEquals("the later choice is not held behind the stalled one", WallpaperStore.Outcome.Done, resultB())
+        } finally {
+            releaseA.countDown()
+        }
+        assertEquals("the earlier choice was passed by", WallpaperStore.Outcome.Superseded, resultA())
+        assertEquals("frame of original of photo B", a.frameFile.readText())
+        assertEquals("original of photo B", a.originalFile.readText())
+        val names = (imagingA.seen + imagingB.seen).filter { it.contains(".tmp.") }
+        assertEquals("every temporary file has a name of its own: $names", names.size, names.toSet().size)
+        assertEquals(listOf("frame.png", "original.jpg"), dir.list()!!.sorted())
+    }
+
+    @Test
+    fun `of two choices only the latest takes its place, whichever ends first`() {
+        val imaging = RecordingImaging()
+        val store = WallpaperStore(dir, imaging, { lines += it })
+        for (earlierEndsFirst in listOf(true, false)) {
+            val releaseA = java.util.concurrent.CountDownLatch(1)
+            val releaseB = java.util.concurrent.CountDownLatch(1)
+            val insideA = java.util.concurrent.CountDownLatch(1)
+            val insideB = java.util.concurrent.CountDownLatch(1)
+            val (_, resultA) = importing(store, held("A$earlierEndsFirst", releaseA, insideA))
+            assertTrue(insideA.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            val (_, resultB) = importing(store, held("B$earlierEndsFirst", releaseB, insideB))
+            assertTrue(insideB.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            if (earlierEndsFirst) { releaseA.countDown(); resultA(); releaseB.countDown() } else { releaseB.countDown(); resultB(); releaseA.countDown() }
+            assertEquals(WallpaperStore.Outcome.Superseded, resultA())
+            assertEquals(WallpaperStore.Outcome.Done, resultB())
+            assertEquals("original of B$earlierEndsFirst", store.originalFile.readText())
+        }
+    }
+
+    @Test
+    fun `a choice given up because it was slow does not take the place of the picture if it wakes up`() {
+        val store = WallpaperStore(dir, RecordingImaging(), { lines += it })
+        store.import(photo("kept"))
+        val release = java.util.concurrent.CountDownLatch(1)
+        val inside = java.util.concurrent.CountDownLatch(1)
+        val (_, result) = importing(store, held("late", release, inside))
+        assertTrue(inside.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        store.supersede()
+        release.countDown()
+        assertEquals(WallpaperStore.Outcome.Superseded, result())
+        assertEquals("original of kept", store.originalFile.readText())
+    }
+
+    @Test
+    fun `a frame drawn again is thrown away when the picture went back to default meanwhile`() {
+        val store = store()
+        store.import(photo("photo"))
+        store.frameFile.delete()
+        val drawing = java.util.concurrent.CountDownLatch(1)
+        val go = java.util.concurrent.CountDownLatch(1)
+        val slow = object : WallpaperStore.Imaging {
+            override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
+            override fun drawFrame(original: File, frame: File) {
+                drawing.countDown()
+                go.await()
+                frame.writeText("late frame")
+            }
+        }
+        var result: Boolean? = null
+        val thread = Thread { result = WallpaperStore(dir, slow).rebuildFrame() }.apply { start() }
+        assertTrue(drawing.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        store.clear()
+        go.countDown()
+        thread.join(2_000)
+        assertFalse(store.hasFrame())
+        assertEquals(false, result)
+    }
+
+    @Test
+    fun `the leftovers of a process that ended midway go when the store is made, and the ones in use are left alone at the clear`() {
+        dir.mkdirs()
+        listOf("incoming.tmp.9", "original.jpg.tmp.3", "frame.png.tmp.12", "frame.png", "original.jpg").forEach { File(dir, it).writeText("x") }
+        val store = store()
+        assertEquals(listOf("frame.png", "original.jpg"), dir.list()!!.sorted())
+
+        val release = java.util.concurrent.CountDownLatch(1)
+        val inside = java.util.concurrent.CountDownLatch(1)
+        val (_, result) = importing(store, held("photo", release, inside))
+        assertTrue(inside.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        File(dir, "frame.png.tmp.77").writeText("orphan")
+        try {
+            assertEquals(BoundedCall.Result.Value(Unit), BoundedCall.run(1_000, "t") { store.clear() })
+            val left = dir.list()!!.sorted()
+            assertFalse("the orphan went: $left", "frame.png.tmp.77" in left)
+            assertTrue("the one in use stays: $left", left.any { it.startsWith("incoming.tmp.") })
+        } finally {
+            release.countDown()
+        }
+        assertEquals("the choice that clear passed by is thrown away", WallpaperStore.Outcome.Superseded, result())
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
     @Test
     fun `clearing takes both files away`() {
         val store = store()

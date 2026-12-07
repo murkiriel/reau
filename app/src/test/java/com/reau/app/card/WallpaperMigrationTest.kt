@@ -25,6 +25,11 @@ class WallpaperMigrationTest {
     }
 
     @Test
+    fun `a choice made meanwhile leaves nothing to carry over or to tell`() {
+        assertNull(WallpaperMigration.run(old) { WallpaperStore.Outcome.Superseded })
+    }
+
+    @Test
     fun `what needs no migration is not touched and nothing is opened`() {
         for (current in listOf(null, REauSettings.DEFAULT_CARD, REauSettings.OWN_CARD)) {
             var opened = false

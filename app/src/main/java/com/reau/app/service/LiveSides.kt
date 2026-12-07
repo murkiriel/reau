@@ -1593,7 +1593,7 @@ private const val WAITING_POLL_MS = 250L
 private const val RING_TICKS_PER_LOOK = 20
 
 /** The longest the card mode waits for one picture to be made and drawn before it goes on to the next ([CardShow]): the frame is a file of the app's own, so it is a fraction of this. */
-private const val CARD_TRY_MS = 2_000L
+private const val CARD_TRY_MS = 4_000L
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L
