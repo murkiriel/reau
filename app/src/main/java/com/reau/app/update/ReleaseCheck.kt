@@ -9,7 +9,9 @@ import javax.net.ssl.HttpsURLConnection
 /**
  * Asks GitHub which release of REau is the latest, when the rider taps "Check now" and, once a day by itself while the switch "Notify when there is an update" is on ([UpdateNotice]): one `GET` of
  * [URL], with no account, no key and nothing about the rider in it (GitHub sees the phone's address, as any site does). It only
- * says whether a newer version is published; it downloads and installs nothing, and the page of the release opens in the browser.
+ * says whether a newer version is published, and where its APK is. REau itself downloads and installs nothing: "Download" opens the APK's address in the browser (Android
+ * downloads it; the rider installs it) and "Notes" opens the page of the release. The address is read from the answer's `assets` and kept only when it is exactly the project's own
+ * ([apkUrlOf], [chooseApk]); with no such APK the page of the release opens, as before.
  * Pure but for [fetch], so the JVM tests cover the reading of the answer and the comparison of the versions.
  *
  * The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), asks another question, [DevRelease]'s: [DevRelease.urlFor] gives it the list of releases and [fetch] reads its answer
@@ -20,6 +22,15 @@ internal object ReleaseCheck {
 
     /** The release pages that may be opened: the project's own. */
     const val RELEASES_PREFIX = "https://github.com/Murkiriel/reau/"
+
+    /** The addresses of the APKs that may be opened: the release downloads of the project's own, under the tag of the release (`.../releases/download/v0.4.1/REau-0.4.1.apk`). */
+    const val DOWNLOAD_PREFIX = RELEASES_PREFIX + "releases/download/"
+
+    /** The name of the APK of a published release that never changes (the link `releases/latest/download/REau.apk` always has the newest). */
+    const val FIXED_APK = "REau.apk"
+
+    /** What a test build's APK is called: `REau-Dev-684a19c1.apk`. */
+    const val DEV_APK_PREFIX = "REau-Dev"
     private const val TIMEOUT_MS = 10_000
     private const val MAX_BODY_BYTES = 1_000_000
 
@@ -29,8 +40,9 @@ internal object ReleaseCheck {
     sealed interface Result {
         /**
          * The latest release: its tag (`v0.1.0`) and the address of its page. For the test build's pre-release, [commit] is the hash its tag ends with (`684a19c1`); null for a release.
+         * [apkUrl] is the address of its APK, already checked ([apkUrlOf]); null when the release has none that may be opened (the page is opened then).
          */
-        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null) : Result
+        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null, val apkUrl: String? = null) : Result
 
         /** GitHub knows the project and has published nothing. */
         data object NoRelease : Result
@@ -43,17 +55,55 @@ internal object ReleaseCheck {
     /** The latest release out of GitHub's answer, or a bad answer. (The JSON reader is org.json, which the test JVM lacks: [fromFields] is tested there.) */
     fun parse(json: String): Result {
         val root = runCatching { JSONObject(json) }.getOrNull() ?: return Result.Failed(Why.BAD_ANSWER)
-        return fromFields(root.optString("tag_name", ""), root.optString("html_url", ""))
+        return fromFields(root.optString("tag_name", ""), root.optString("html_url", ""), assetsOf(root.optJSONArray("assets")))
     }
 
-    /** The release out of the two fields of the answer that matter: its [tagName] and the address of its page, [htmlUrl]. */
-    fun fromFields(tagName: String, htmlUrl: String): Result {
+    /** A file of a release: its [name] and the address it is downloaded from, `browser_download_url`. */
+    data class Asset(val name: String, val url: String)
+
+    /** The files of a release out of the `assets` of GitHub's answer: what is not an object with a name and an address is left out. */
+    internal fun assetsOf(array: org.json.JSONArray?): List<Asset> {
+        array ?: return emptyList()
+        return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map { Asset(it.optString("name", ""), it.optString("browser_download_url", "")) }
+    }
+
+    /** The release out of the fields of the answer that matter: its [tagName], the address of its page, [htmlUrl], and its files, [assets] (the published app takes [FIXED_APK] or `REau-<version>.apk`). */
+    fun fromFields(tagName: String, htmlUrl: String, assets: List<Asset> = emptyList()): Result {
         val tag = tagName.trim()
         val page = htmlUrl.trim()
         if (tag.isEmpty() || coreOf(tag) == null) return Result.Failed(Why.BAD_ANSWER)
         // The page is opened in the browser: only the project's own addresses; anything else falls back to the project's releases.
         val safePage = if (page.startsWith(RELEASES_PREFIX)) page else RELEASES_PREFIX + "releases"
-        return Result.Latest(tag, safePage)
+        return Result.Latest(tag, safePage, apkUrl = chooseApk(tag, assets, dev = false))
+    }
+
+    private val SAFE_TAG = Regex("[A-Za-z0-9][A-Za-z0-9._+-]*")
+    private val APK_NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")
+
+    /**
+     * [url] if it is the address of an APK of the release [tag] in the project's own repository, else null: exactly `https://github.com/Murkiriel/reau/releases/download/<tag>/<name>.apk`,
+     * the tag the very one of the release (never another release's, never another repository, never `http`), and a plain file name (no folder, no `..`, no query, no fragment). It is
+     * checked again when a kept answer is used, because the answer is stored.
+     */
+    fun apkUrlOf(tag: String, url: String): String? {
+        val whole = url.trim()
+        val wanted = tag.trim()
+        if (!SAFE_TAG.matches(wanted) || ".." in wanted) return null
+        val name = whole.removePrefix("$DOWNLOAD_PREFIX$wanted/")
+        if (name.length == whole.length || !APK_NAME.matches(name) || ".." in name) return null
+        return whole
+    }
+
+    /**
+     * The address of the APK to download out of the [assets] of the release [tag]: for the published app (`dev` false) [FIXED_APK] if the release has it, else `REau-<version>.apk`
+     * (the tag without its `v`); for the test build the first `REau-Dev*.apk`. Only a file whose address passes [apkUrlOf] and ends with its own name counts; none is null, and the
+     * page of the release is opened instead.
+     */
+    fun chooseApk(tag: String, assets: List<Asset>, dev: Boolean): String? {
+        fun urlOf(asset: Asset): String? = apkUrlOf(tag, asset.url)?.takeIf { it.endsWith("/" + asset.name) }
+        if (dev) return assets.firstNotNullOfOrNull { asset -> if (asset.name.startsWith(DEV_APK_PREFIX) && asset.name.endsWith(".apk")) urlOf(asset) else null }
+        val version = tag.trim().removePrefix("v").removePrefix("V")
+        return listOf(FIXED_APK, "REau-$version.apk").firstNotNullOfOrNull { wanted -> assets.firstNotNullOfOrNull { if (it.name == wanted) urlOf(it) else null } }
     }
 
     /** What the app that asks is: a test build or the published one, and the commit it was built from (the 12 characters of `BuildConfig.GIT_COMMIT`, `?` when unknown). */

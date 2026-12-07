@@ -8,7 +8,8 @@ import org.json.JSONArray
  * The test build's own question (R87, 06/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published release but for its own
  * newest test version: it lists the project's latest releases ([URL], the same single request, no account), takes the first PRE-release whose tag begins with [TAG_PREFIX]
  * (`reau-dev-684a19c1`: the end of the tag is the commit it was built from) and compares that commit with the one the installed app was built from ([verdict]). The page is the
- * pre-release's, opened in the browser only under the project's own address ([ReleaseCheck.RELEASES_PREFIX]); nothing is downloaded or installed. The published app never asks
+ * pre-release's, opened in the browser only under the project's own address ([ReleaseCheck.RELEASES_PREFIX]), and so is its `REau-Dev*.apk` ([ReleaseCheck.chooseApk]): "Download"
+ * opens it in the browser, REau itself downloads and installs nothing. The published app never asks
  * it: [urlFor] gives it the latest release as always. Pure but for [parseList], so the JVM tests cover [fromEntries].
  */
 internal object DevRelease {
@@ -25,13 +26,22 @@ internal object DevRelease {
     fun urlFor(debugBuild: Boolean): String = if (debugBuild) URL else ReleaseCheck.URL
 
     /** One release of GitHub's list, with the only fields that matter. */
-    class Entry(val tagName: String, val htmlUrl: String, val prerelease: Boolean, val draft: Boolean = false)
+    class Entry(
+        val tagName: String,
+        val htmlUrl: String,
+        val prerelease: Boolean,
+        val draft: Boolean = false,
+        val assets: List<ReleaseCheck.Asset> = emptyList(),
+    )
 
     /** The test build's pre-release out of GitHub's list (a JSON array), or a bad answer. (The JSON reader is org.json, which the test JVM lacks: [fromEntries] is tested there.) */
     fun parseList(json: String): ReleaseCheck.Result {
         val array = runCatching { JSONArray(json) }.getOrNull() ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val entries = (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map {
-            Entry(it.optString("tag_name", ""), it.optString("html_url", ""), it.optBoolean("prerelease", false), it.optBoolean("draft", false))
+            Entry(
+                it.optString("tag_name", ""), it.optString("html_url", ""), it.optBoolean("prerelease", false), it.optBoolean("draft", false),
+                ReleaseCheck.assetsOf(it.optJSONArray("assets")),
+            )
         }
         return fromEntries(entries)
     }
@@ -46,7 +56,7 @@ internal object DevRelease {
         val tag = first.tagName.trim()
         val commit = commitOf(tag) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val page = first.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + tag)
-        return ReleaseCheck.Result.Latest(tag, page, commit)
+        return ReleaseCheck.Result.Latest(tag, page, commit, ReleaseCheck.chooseApk(tag, first.assets, dev = true))
     }
 
     /** The commit a test build's tag ends with (`reau-dev-684a19c1` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case; null for any other tag. */

@@ -96,9 +96,10 @@ internal object UpdateNoticeAndroid {
                 description = context.getString(R.string.notif_update_channel_desc)
             },
         )
-        // The page is the project's own address (ReleaseCheck keeps it so), opened in the browser by the tap.
-        val open = PendingIntent.getActivity(context, 0, Intent(Intent.ACTION_VIEW, latest.pageUrl.toUri()), PendingIntent.FLAG_IMMUTABLE)
-        val text = context.getString(R.string.notif_update_text)
+        // The APK's address, or the page when the release has no APK to open, is the project's own (ReleaseCheck keeps it so), opened in the browser by the tap: Android downloads it.
+        val apk = UpdateCard.safeApk(latest.tag, latest.apkUrl)
+        val open = PendingIntent.getActivity(context, 0, Intent(Intent.ACTION_VIEW, (apk ?: latest.pageUrl).toUri()), PendingIntent.FLAG_IMMUTABLE)
+        val text = context.getString(if (apk != null) R.string.notif_update_text_apk else R.string.notif_update_text)
         val notification = Notification.Builder(context, UpdateNotice.CHANNEL_ID)
             .setContentTitle(
                 if (BuildConfig.DEBUG) {

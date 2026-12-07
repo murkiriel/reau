@@ -1,0 +1,224 @@
+package com.reau.app.update
+
+import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.settings.HomeCardsStore
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The direct download (07/12/2026): which file of a release is the APK ([ReleaseCheck.chooseApk]), which address may be opened ([ReleaseCheck.apkUrlOf], malicious ones among them),
+ * what is kept of it and what the card, the notice and the line do with it. REau itself downloads nothing: the browser opens the address.
+ */
+class ReleaseApkTest {
+    private fun url(tag: String, name: String) = "https://github.com/Murkiriel/reau/releases/download/$tag/$name"
+    private fun asset(tag: String, name: String) = ReleaseCheck.Asset(name, url(tag, name))
+    private fun page(tag: String) = "https://github.com/Murkiriel/reau/releases/tag/$tag"
+    private fun latest(tag: String, assets: List<ReleaseCheck.Asset>) = ReleaseCheck.fromFields(tag, page(tag), assets) as ReleaseCheck.Result.Latest
+
+    // ── the published app's choice ──
+
+    @Test
+    fun `the fixed name is the choice when the release has it, and it comes before the versioned one`() {
+        val both = listOf(asset("v0.5.0", "REau-0.5.0.apk"), asset("v0.5.0", "REau.apk"), asset("v0.5.0", "SHA256SUMS"))
+        assertEquals(url("v0.5.0", "REau.apk"), latest("v0.5.0", both).apkUrl)
+    }
+
+    @Test
+    fun `a release without the fixed name takes REau-version dot apk, the tag without its v`() {
+        val old = listOf(asset("v0.4.1", "SHA256SUMS"), asset("v0.4.1", "REau-0.4.1.apk"))
+        assertEquals(url("v0.4.1", "REau-0.4.1.apk"), latest("v0.4.1", old).apkUrl)
+        assertEquals(url("V0.4.1", "REau-0.4.1.apk"), latest("V0.4.1", listOf(asset("V0.4.1", "REau-0.4.1.apk"))).apkUrl)
+    }
+
+    @Test
+    fun `no APK of the right name is no address and the page is what opens`() {
+        assertNull(latest("v0.4.1", emptyList()).apkUrl)
+        assertNull("another version's APK", latest("v0.4.1", listOf(asset("v0.4.1", "REau-0.4.0.apk"))).apkUrl)
+        assertNull("the checksums", latest("v0.4.1", listOf(asset("v0.4.1", "SHA256SUMS"))).apkUrl)
+        assertNull("a test build's APK is not the published app's", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev-684a19c1.apk"))).apkUrl)
+        assertNull("a name that only ends alike", latest("v0.4.1", listOf(asset("v0.4.1", "xREau.apk"))).apkUrl)
+        assertEquals(page("v0.4.1"), latest("v0.4.1", emptyList()).pageUrl)
+    }
+
+    @Test
+    fun `an address of another tag, another repository, plain http or another path is not taken, and the next good file is`() {
+        val evil = listOf(
+            ReleaseCheck.Asset("REau.apk", url("v0.3.0", "REau.apk")),
+            ReleaseCheck.Asset("REau.apk", "https://github.com/Someone/else/releases/download/v0.5.0/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", "http://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", "https://evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/raw/main/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"),
+            ReleaseCheck.Asset("REau.apk", ""),
+        )
+        assertNull(latest("v0.5.0", evil).apkUrl)
+        assertEquals(url("v0.5.0", "REau-0.5.0.apk"), latest("v0.5.0", evil + asset("v0.5.0", "REau-0.5.0.apk")).apkUrl)
+    }
+
+    @Test
+    fun `an address whose file is not the asset's name, or is not a plain apk name, is not taken`() {
+        assertNull("the name says one thing, the address another", latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "Other.apk")))).apkUrl)
+        assertNull(latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "REau.apk") + "?token=1"))).apkUrl)
+        assertNull(latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "REau.apk") + "#x"))).apkUrl)
+    }
+
+    @Test
+    fun `the address of an apk is exactly the project's, under the very tag, with a plain file name`() {
+        val tag = "v0.5.0"
+        assertEquals(url(tag, "REau.apk"), ReleaseCheck.apkUrlOf(tag, url(tag, "REau.apk")))
+        assertEquals("surrounding blanks do not count", url(tag, "REau.apk"), ReleaseCheck.apkUrlOf(tag, " " + url(tag, "REau.apk") + "\n"))
+        val bad = listOf(
+            url("v0.5.1", "REau.apk"), // another tag
+            url("v0.5.00", "REau.apk"),
+            "http://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk", // http
+            "HTTPS://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk",
+            "https://github.com/murkiriel/reau/releases/download/v0.5.0/REau.apk", // another case is another address
+            "https://github.com/Murkiriel/reau-other/releases/download/v0.5.0/REau.apk",
+            "https://github.com.evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk",
+            "https://github.com@evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/sub/REau.apk", // a folder
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/../v0.4.0/REau.apk",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/..%2Fv0.4.0%2FREau.apk",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk.exe", // not an apk
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk/",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/.apk",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau..apk", // two dots in a row
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk?x=1",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk#frag",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/RE au.apk",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk javascript:alert(1)",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0",
+            "https://github.com/Murkiriel/reau/releases/download//REau.apk",
+            "file:///sdcard/REau.apk",
+            "javascript:alert(1)",
+            "https://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk\nhttps://evil.example/x.apk",
+            "",
+            "   ",
+        )
+        for (candidate in bad) assertNull(candidate, ReleaseCheck.apkUrlOf(tag, candidate))
+    }
+
+    @Test
+    fun `a tag that could change the address is no tag for one`() {
+        for (tag in listOf("", " ", "..", "v0/../v1", "v0.5.0/x", "v0.5.0?x", "v0.5.0#x", "v0 5", "../v0.5.0", "v0.5.0/..", "-x", "v0..5")) {
+            assertNull("[$tag]", ReleaseCheck.apkUrlOf(tag, "https://github.com/Murkiriel/reau/releases/download/$tag/REau.apk"))
+        }
+    }
+
+    // ── the test build's choice ──
+
+    private fun entry(tag: String, assets: List<ReleaseCheck.Asset>, prerelease: Boolean = true) = DevRelease.Entry(tag, page(tag), prerelease, false, assets)
+
+    private fun devLatest(tag: String, assets: List<ReleaseCheck.Asset>) = DevRelease.fromEntries(listOf(entry(tag, assets))) as ReleaseCheck.Result.Latest
+
+    @Test
+    fun `the test build takes the REau-Dev apk of the pre-release it chose, never the published app's`() {
+        val tag = "reau-dev-684a19c1"
+        val assets = listOf(asset(tag, "REau.apk"), asset(tag, "SHA256SUMS"), asset(tag, "REau-Dev-684a19c1.apk"))
+        assertEquals(url(tag, "REau-Dev-684a19c1.apk"), devLatest(tag, assets).apkUrl)
+        assertNull("no REau-Dev file", devLatest(tag, listOf(asset(tag, "REau.apk"), asset(tag, "REau-0.4.1.apk"))).apkUrl)
+        assertNull("no file at all", devLatest(tag, emptyList()).apkUrl)
+        assertEquals("the page is still the pre-release's", page(tag), devLatest(tag, emptyList()).pageUrl)
+        assertEquals("684a19c1", devLatest(tag, assets).commit)
+    }
+
+    @Test
+    fun `the test build takes no address of another tag, repository, scheme or path`() {
+        val tag = "reau-dev-684a19c1"
+        val name = "REau-Dev-684a19c1.apk"
+        for (bad in listOf(
+            url("reau-dev-0b1c2d3e", name),
+            url("v0.4.1", name),
+            "https://github.com/Someone/else/releases/download/$tag/$name",
+            "http://github.com/Murkiriel/reau/releases/download/$tag/$name",
+            "https://github.com/Murkiriel/reau/releases/latest/download/$name",
+            "https://github.com/Murkiriel/reau/releases/download/$tag/x/$name",
+            "https://evil.example/$name",
+        )) assertNull(bad, devLatest(tag, listOf(ReleaseCheck.Asset(name, bad))).apkUrl)
+    }
+
+    @Test
+    fun `the test build looks only at the first pre-release's files, not an older one's`() {
+        val first = "reau-dev-684a19c1"
+        val older = "reau-dev-0b1c2d3e"
+        val list = listOf(entry(first, emptyList()), entry(older, listOf(asset(older, "REau-Dev-0b1c2d3e.apk"))))
+        assertNull((DevRelease.fromEntries(list) as ReleaseCheck.Result.Latest).apkUrl)
+    }
+
+    // ── what is kept, the card and the notice ──
+
+    @Test
+    fun `the address is kept with the answer, and a kept address is checked again for its tag`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        val kept = UpdateAnswer("v0.5.0", page("v0.5.0"), null, 7L, url("v0.5.0", "REau.apk"))
+        HomeCardsStore(prefs).saveUpdateAnswer(kept)
+        assertEquals(kept, HomeCardsStore(prefs).updateAnswer())
+        HomeCardsStore(prefs).saveUpdateAnswer(UpdateAnswer("v0.5.1", page("v0.5.1"), null, 8L))
+        assertNull("an answer with none leaves none behind", HomeCardsStore(prefs).updateAnswer()?.apkUrl)
+        val result = ReleaseCheck.Result.Latest("v0.5.0", page("v0.5.0"), null, url("v0.5.0", "REau.apk"))
+        assertEquals(url("v0.5.0", "REau.apk"), UpdateAnswer.of(result, 1L)?.apkUrl)
+        assertEquals(url("v0.5.0", "REau.apk"), kept.asLatest().apkUrl)
+        assertNull("an address of another tag, written by hand, is dropped", kept.copy(tag = "v0.6.0").asLatest().apkUrl)
+        assertNull(kept.copy(apkUrl = "https://evil.example/REau.apk").asLatest().apkUrl)
+    }
+
+    @Test
+    fun `the card carries the address only when it is the tag's own`() {
+        val installed = ReleaseCheck.Installed(debugBuild = false)
+        val card = UpdateCard.shown(UpdateAnswer("v0.5.0", page("v0.5.0"), null, 1L, url("v0.5.0", "REau.apk")), "0.4.1", installed, null)
+        assertEquals(url("v0.5.0", "REau.apk"), card?.apkUrl)
+        assertNull(UpdateCard.shown(UpdateAnswer("v0.5.0", page("v0.5.0"), null, 1L, url("v0.4.0", "REau.apk")), "0.4.1", installed, null)?.apkUrl)
+        assertNotNull(UpdateCard.shown(UpdateAnswer("v0.5.0", page("v0.5.0"), null, 1L), "0.4.1", installed, null))
+        assertNull(UpdateCard.safeApk("v0.5.0", null))
+        assertNull(UpdateCard.safeApk("v0.5.0", "https://evil.example/REau.apk"))
+        assertEquals(url("v0.5.0", "REau.apk"), UpdateCard.safeApk("v0.5.0", url("v0.5.0", "REau.apk")))
+    }
+
+    // ── the wiring, read from the source ──
+
+    private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
+
+    @Test
+    fun `the card, the notice and the line open the checked APK address and fall back to the page`() {
+        val card = source("ui/UpdateCardView.kt")
+        assertTrue(card.contains("UpdateCard.safeApk(info.tag, info.apkUrl)") && card.contains("\"update_card_download\"") && card.contains("uri.openUri(apk)"))
+        assertTrue("without an address the page opens", card.contains("uri.openUri(UpdateCard.safePage(info.pageUrl))"))
+        val job = source("update/UpdateNoticeAndroid.kt")
+        assertTrue(job.contains("val apk = UpdateCard.safeApk(latest.tag, latest.apkUrl)") && job.contains("(apk ?: latest.pageUrl).toUri()"))
+        val group = source("ui/UpdateGroup.kt")
+        assertTrue(group.contains("UpdateCard.safeApk(tag, url)?.let { apk -> runCatching { uri.openUri(apk) } }"))
+        assertTrue(group.contains("if (apk != null) SupportButton(CardAction(stringResource(R.string.update_button_download), \"update_download\")"))
+        assertTrue(group.contains("stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open), \"update_open\""))
+        // REau opens an address in the browser and nothing more: no download, no installer, no permission to install
+        for (code in listOf(card, job, group, source("update/ReleaseCheck.kt"))) {
+            for (word in listOf("DownloadManager", "PackageInstaller", "REQUEST_INSTALL_PACKAGES", "FileOutputStream", "FileProvider")) assertFalse(word, code.contains(word))
+        }
+        assertFalse(File("src/main/AndroidManifest.xml").readText().contains("REQUEST_INSTALL_PACKAGES"))
+    }
+
+    @Test
+    fun `the texts of the download are in the four languages and no longer say nothing is downloaded`() {
+        val names = listOf("notif_update_text_apk", "update_button_download", "update_button_notes", "update_card_download", "update_card_text_apk")
+        val english = mutableMapOf<String, String>()
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            val xml = File("src/main/res/$folder/strings.xml").readText()
+            for (name in names) {
+                val value = Regex("""<string name="$name">([^<]+)</string>""").find(xml)?.groupValues?.get(1)
+                assertNotNull("$folder/$name", value)
+                if (folder == "values") english[name] = value!! else assertTrue("$folder/$name is the English text", english[name] != value)
+            }
+            val sub = Regex("""<string name="update_notice_sub">([^<]+)</string>""").find(xml)!!.groupValues[1]
+            assertFalse("$folder: the daily text still says nothing is downloaded", Regex("Nothing is downloaded|Nada é baixado|No se descarga ni se instala nada|कुछ भी डाउनलोड या इंस्टॉल नहीं होता").containsMatchIn(sub))
+        }
+        val pt = File("src/main/res/values-pt/strings.xml").readText()
+        assertTrue(pt.contains("""<string name="update_card_download">Baixar</string>""") && pt.contains("""<string name="update_button_notes">Notas</string>"""))
+        assertFalse("the card with an APK does not say nothing is downloaded", english.getValue("update_card_text_apk").contains("Nothing is downloaded"))
+    }
+}

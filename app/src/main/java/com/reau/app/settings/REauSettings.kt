@@ -306,7 +306,7 @@ data class REauSettings(
     val lockMode: Boolean = false,
     /**
      * Once a day, with the internet on, REau asks GitHub (the same single request as the "Check now" button, [com.reau.app.update.ReleaseCheck]) whether a newer version is
-     * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). Nothing is downloaded or installed. On by default; off cancels the daily job.
+     * published, and posts one notification per version ([com.reau.app.update.UpdateNotice]). REau downloads and installs nothing itself. On by default; off cancels the daily job.
      */
     val updateNotice: Boolean = true,
 ) {

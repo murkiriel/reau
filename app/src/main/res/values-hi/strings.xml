@@ -25,6 +25,7 @@
     <string name="notif_update_channel_desc">चुपचाप बताती है कि REau का नया वर्शन आ गया है</string>
     <string name="notif_update_title">REau %1$s उपलब्ध है</string>
     <string name="notif_update_text">रिलीज़ पेज देखने के लिए टैप करें। कुछ भी डाउनलोड या इंस्टॉल नहीं होता।</string>
+    <string name="notif_update_text_apk">APK को ब्राउज़र में डाउनलोड करने के लिए टैप करें। इंस्टॉल कब करना है, यह आप तय करते हैं।</string>
     <string name="notif_title_dash_stuck">डैश का वाई-फ़ाई अटक गया</string>
     <string name="notif_text_dash_stuck">डैश चालू है, पर कनेक्शन नहीं ले रहा। बाइक का इग्निशन बंद करें, करीब 20 सेकंड रुकें और फिर चालू करें (झट से बंद-चालू करने से नहीं खुलता); REau अपने आप दोबारा जुड़ जाता है</string>
     <string name="notif_title_phone_hot">फ़ोन गर्म है</string>
@@ -880,8 +881,10 @@
     <string name="update_failed">GitHub ने उम्मीद के मुताबिक़ जवाब नहीं दिया। बाद में फिर कोशिश करें।</string>
     <string name="update_button_check">अभी जाँचें</string>
     <string name="update_button_open">रिलीज़ देखें</string>
+    <string name="update_button_download">डाउनलोड</string>
+    <string name="update_button_notes">नोट्स</string>
     <string name="update_notice_title">अपडेट होने पर सूचित करें</string>
-    <string name="update_notice_sub">दिन में एक बार, इंटरनेट होने पर, REau GitHub (api.github.com) से नवीनतम वर्शन पूछता है, बिना किसी खाते के और आपके बारे में कुछ भेजे बिना, और हर वर्शन पर एक बार बताता है। कुछ भी डाउनलोड या इंस्टॉल नहीं होता।</string>
+    <string name="update_notice_sub">दिन में एक बार, इंटरनेट होने पर, REau GitHub (api.github.com) से नवीनतम वर्शन पूछता है, बिना किसी खाते के और आपके बारे में कुछ भेजे बिना, और हर वर्शन पर एक बार बताता है। REau खुद कुछ भी डाउनलोड या इंस्टॉल नहीं करता: APK ब्राउज़र से तभी डाउनलोड होता है, जब आप “डाउनलोड” दबाते हैं।</string>
     <string name="warn_wifi_off_title">फ़ोन का वाई-फ़ाई बंद है</string>
     <string name="wifi_off_warning">फ़ोन का वाई-फ़ाई बंद है: डैश से जुड़ने के लिए वाई-फ़ाई चालू करें</string>
     <string name="action_wifi_on">वाई-फ़ाई चालू करें</string>
@@ -1097,6 +1100,8 @@
     <string name="update_card_title">नया वर्शन उपलब्ध है: %1$s</string>
     <string name="update_card_title_dev">नई REau Dev</string>
     <string name="update_card_text">वर्शन का पेज खोलने के लिए “देखें” दबाएँ। कुछ भी डाउनलोड या इंस्टॉल नहीं होता।</string>
+    <string name="update_card_text_apk">APK को ब्राउज़र से डाउनलोड करने के लिए “डाउनलोड” दबाएँ। REau खुद कुछ इंस्टॉल नहीं करता: बस डाउनलोड की गई फ़ाइल खोलें।</string>
+    <string name="update_card_download">डाउनलोड</string>
     <string name="update_card_see">देखें</string>
     <string name="update_card_dismiss">हटाएँ</string>
     <!-- 0.5.0: a cópia da imagem do wallpaper, os avisos de problema e a tela sem anéis (tradução sem revisão de falante nativo, 07/12/2026). -->

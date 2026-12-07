@@ -29,6 +29,7 @@
     <string name="notif_update_channel_desc">Tells you, quietly, that a newer version of REau is published</string>
     <string name="notif_update_title">REau %1$s available</string>
     <string name="notif_update_text">Tap to see the release page. Nothing is downloaded or installed.</string>
+    <string name="notif_update_text_apk">Tap to download the APK in your browser. You choose when to install it.</string>
     <string name="notif_title_dash_stuck">The dash’s Wi-Fi is stuck</string>
     <string name="notif_text_dash_stuck">The dash is on but not accepting the connection. Turn the motorcycle’s ignition off, wait about 20 seconds and turn it on again (a quick off and on does not clear it); REau reconnects by itself</string>
     <string name="notif_title_phone_hot">Phone is hot</string>
@@ -931,8 +932,10 @@
     <string name="update_failed">GitHub did not answer as expected. Try again later.</string>
     <string name="update_button_check">Check now</string>
     <string name="update_button_open">See the release</string>
+    <string name="update_button_download">Download</string>
+    <string name="update_button_notes">Notes</string>
     <string name="update_notice_title">Notify when there is an update</string>
-    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. Nothing is downloaded or installed.</string>
+    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. REau downloads and installs nothing by itself: the APK is only downloaded, by your browser, when you tap Download.</string>
 
     <string name="warn_wifi_off_title">Phone Wi-Fi is off</string>
     <string name="wifi_off_warning">Phone Wi-Fi is off: turn on Wi-Fi to connect to the dash</string>
@@ -1153,6 +1156,8 @@
     <string name="update_card_title">New version available: %1$s</string>
     <string name="update_card_title_dev">New REau Dev</string>
     <string name="update_card_text">Tap See to open the page of the version. Nothing is downloaded or installed.</string>
+    <string name="update_card_text_apk">Tap Download to get the APK with your browser. REau installs nothing by itself: just open the downloaded file.</string>
+    <string name="update_card_download">Download</string>
     <string name="update_card_see">See</string>
     <string name="update_card_dismiss">Dismiss</string>
     <string name="card_own_name">your picture</string>

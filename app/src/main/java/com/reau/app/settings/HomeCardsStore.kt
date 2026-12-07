@@ -23,16 +23,17 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         val tag = prefs.getString(KEY_UPDATE_TAG, null)?.takeIf { it.isNotBlank() } ?: return null
         return UpdateAnswer(
             tag, prefs.getString(KEY_UPDATE_PAGE, null).orEmpty(), prefs.getString(KEY_UPDATE_COMMIT, null)?.takeIf { it.isNotBlank() },
-            prefs.getLong(KEY_UPDATE_AT, 0L),
+            prefs.getLong(KEY_UPDATE_AT, 0L), prefs.getString(KEY_UPDATE_APK, null)?.takeIf { it.isNotBlank() },
         )
     }
 
-    /** Keeps [answer] in place of the last one, the four values together. */
+    /** Keeps [answer] in place of the last one, the five values together. */
     fun saveUpdateAnswer(answer: UpdateAnswer) = prefs.edit {
         putString(KEY_UPDATE_TAG, answer.tag)
         putString(KEY_UPDATE_PAGE, answer.pageUrl)
         putString(KEY_UPDATE_COMMIT, answer.commit.orEmpty())
         putLong(KEY_UPDATE_AT, answer.atMs)
+        putString(KEY_UPDATE_APK, answer.apkUrl.orEmpty())
     }
 
     /** The tag the rider dismissed the "New version" card for, or null: the card never shows for that version again, and shows for any other. */
@@ -57,8 +58,9 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         private const val KEY_UPDATE_PAGE = "update_page"
         private const val KEY_UPDATE_COMMIT = "update_commit"
         private const val KEY_UPDATE_AT = "update_at"
+        private const val KEY_UPDATE_APK = "update_apk"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed"
-        private val UPDATE_KEYS = setOf(KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_DISMISSED)
+        private val UPDATE_KEYS = setOf(KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_APK, KEY_UPDATE_DISMISSED)
 
         fun open(context: Context): HomeCardsStore = HomeCardsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
     }

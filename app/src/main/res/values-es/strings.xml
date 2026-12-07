@@ -26,6 +26,7 @@
     <string name="notif_update_channel_desc">Avisa, sin ruido, de que hay una versión más nueva de REau publicada</string>
     <string name="notif_update_title">REau %1$s disponible</string>
     <string name="notif_update_text">Toca para ver la página de la versión. No se descarga ni se instala nada.</string>
+    <string name="notif_update_text_apk">Toca para descargar el APK con el navegador. Tú decides cuándo instalarlo.</string>
     <string name="notif_title_dash_stuck">El Wi-Fi del tablero se trabó</string>
     <string name="notif_text_dash_stuck">El tablero está encendido pero no acepta la conexión. Apaga el contacto de la moto, espera unos 20 segundos y vuelve a encenderlo (apagar y encender rápido no lo destraba); REau se reconecta sola</string>
     <string name="notif_title_phone_hot">El teléfono está caliente</string>
@@ -919,8 +920,10 @@
     <string name="update_failed">GitHub no respondió como se esperaba. Inténtalo más tarde.</string>
     <string name="update_button_check">Buscar ahora</string>
     <string name="update_button_open">Ver la versión</string>
+    <string name="update_button_download">Descargar</string>
+    <string name="update_button_notes">Notas</string>
     <string name="update_notice_title">Avisar cuando haya una actualización</string>
-    <string name="update_notice_sub">Una vez al día, con internet, REau le pregunta a GitHub (api.github.com) cuál es la última versión, sin cuenta y sin nada sobre ti, y avisa una vez por versión. No se descarga ni se instala nada.</string>
+    <string name="update_notice_sub">Una vez al día, con internet, REau le pregunta a GitHub (api.github.com) cuál es la última versión, sin cuenta y sin nada sobre ti, y avisa una vez por versión. REau no descarga ni instala nada por sí solo: el APK solo se descarga, con el navegador, cuando tocas Descargar.</string>
 
     <string name="warn_wifi_off_title">Wi-Fi del teléfono apagado</string>
     <string name="wifi_off_warning">Wi-Fi del teléfono apagado: enciende el Wi-Fi para conectar al tablero</string>
@@ -1141,6 +1144,8 @@
     <string name="update_card_title">Nueva versión disponible: %1$s</string>
     <string name="update_card_title_dev">Nueva REau Dev</string>
     <string name="update_card_text">Toca Ver para abrir la página de la versión. No se descarga ni se instala nada.</string>
+    <string name="update_card_text_apk">Toca Descargar para bajar el APK con el navegador. REau no instala nada por sí solo: solo abre el archivo descargado.</string>
+    <string name="update_card_download">Descargar</string>
     <string name="update_card_see">Ver</string>
     <string name="update_card_dismiss">Descartar</string>
     <string name="card_own_name">tu imagen</string>

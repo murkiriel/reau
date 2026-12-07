@@ -215,7 +215,7 @@ class UpdateNoticeTest {
         assertTrue(code, code.contains("NotificationChannel(UpdateNotice.CHANNEL_ID"))
         assertTrue("low importance: no sound", code.contains("NotificationManager.IMPORTANCE_LOW"))
         assertFalse(code, code.contains("ALERT_CHANNEL_ID") || code.contains("IMPORTANCE_HIGH"))
-        assertTrue(code, code.contains("Intent(Intent.ACTION_VIEW, latest.pageUrl.toUri())"))
+        assertTrue(code, code.contains("Intent(Intent.ACTION_VIEW, (apk ?: latest.pageUrl).toUri())"))
         assertTrue(code, code.contains("PendingIntent.FLAG_IMMUTABLE"))
         assertTrue(code, code.contains("""getString(R.string.notif_update_title, UpdateNotice.versionLabel(latest.tag))"""))
         // The page is the project's own: ReleaseCheck keeps any other address out.
@@ -242,7 +242,7 @@ class UpdateNoticeTest {
     @Test
     fun `the updates group keeps the title, the version line, the button and the result, and no signature, debug text or note`() {
         val group = text("main/java/com/reau/app/ui/UpdateGroup.kt")
-        for (kept in listOf("R.string.update_check_title", "R.string.update_sub_idle", "R.string.update_button_check", "R.string.update_button_open", "\"update_status\"")) {
+        for (kept in listOf("R.string.update_check_title", "R.string.update_sub_idle", "R.string.update_button_check", "R.string.update_button_open", "R.string.update_button_download", "\"update_status\"")) {
             assertTrue(kept, group.contains(kept))
         }
         for (gone in listOf("SigningBlock", "SigningCheck", "update_sign", "update_info", "update_note", "Fingerprint")) assertFalse(gone, group.contains(gone))

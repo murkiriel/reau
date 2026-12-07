@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murkiriel/reau/releases/latest"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=download&color=E1AD01" alt="Latest release"></a>
+  <a href="https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=download&color=E1AD01" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84" alt="Android 10 or newer">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0">
   <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20PT%20%C2%B7%20ES%20%C2%B7%20HI-555" alt="English, Portuguese, Spanish, Hindi">
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://murkiriel.github.io/reau/en/"><b>Website</b></a> ·
-  <a href="https://github.com/Murkiriel/reau/releases/latest"><b>Download the APK</b></a> ·
+  <a href="https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk"><b>Download the APK</b></a> ·
   <a href="README.pt-br.md">Português</a> ·
   <a href="README.es.md">Español</a>
 </p>
@@ -69,7 +69,7 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
 
 1. A phone with **Android 10 or newer** and **Android Auto**.
 2. Turn on Android Auto's developer mode and its **head unit server** (REau opens that screen for you).
-3. Install the APK from [Releases](https://github.com/Murkiriel/reau/releases/latest), tap **Turn on** and pick the dash's Wi-Fi.
+3. Install the [APK](https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk) (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi.
 
 The step-by-step guide, with pictures, is on the [website](https://murkiriel.github.io/reau/en/).
 

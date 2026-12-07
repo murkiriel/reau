@@ -192,7 +192,7 @@ class UpdateAnswerTest {
         val main = source("ui/MainScreen.kt")
         assertTrue(main.contains("extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }"))
         val card = source("ui/UpdateCardView.kt")
-        for (tag in listOf("\"update_card\"", "\"update_card_see\"", "\"update_card_dismiss\"")) assertTrue(tag, card.contains(tag))
+        for (tag in listOf("\"update_card\"", "\"update_card_download\"", "\"update_card_see\"", "\"update_card_dismiss\"")) assertTrue(tag, card.contains(tag))
         assertTrue("the page is the project's own", card.contains("UpdateCard.safePage(info.pageUrl)"))
         assertTrue("the Dev says Dev", card.contains("if (info.dev) stringResource(R.string.update_card_title_dev)"))
         assertTrue("the Settings' button opens the same checked page", source("ui/UpdateGroup.kt").contains("uri.openUri(UpdateCard.safePage(url))"))

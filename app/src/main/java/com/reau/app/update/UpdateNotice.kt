@@ -3,7 +3,7 @@ package com.reau.app.update
 /**
  * The daily notice of a newer version (P32A): the decisions of it, with no Android in them. Once a day, with the internet on, [UpdateCheckJob] asks GitHub the
  * very question of the "Check now" button ([ReleaseCheck.fetch]: one request, no account, nothing about the rider) and, if the published version is newer than this
- * build, posts one notification, once per version. Nothing is downloaded or installed; the tap opens the release page in the browser.
+ * build, posts one notification, once per version. REau downloads and installs nothing itself; the tap opens the APK's address (or, with none, the release page) in the browser, which downloads it.
  *
  * [decide] says what to do with an answer, [plan] what to do with the job when the switch or the app start asks, [logLine] what the ride log says. The JobScheduler
  * and the notification are [UpdateNoticeAndroid]'s.

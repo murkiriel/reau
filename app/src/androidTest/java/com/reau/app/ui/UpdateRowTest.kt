@@ -122,6 +122,37 @@ class UpdateRowTest {
     }
 
     @Test
+    fun aKeptAnswerWithAnApkHasDownloadAndNotesAndTheDownloadOpensTheApk() {
+        val apk = "https://github.com/Murkiriel/reau/releases/download/v99.0.0/REau.apk"
+        val downloaded = mutableListOf<String>()
+        compose.setContent {
+            AppTheme {
+                UpdateRow(
+                    state, { checks++ },
+                    com.reau.app.update.UpdateAnswer("v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", null, System.currentTimeMillis(), apk),
+                    { _, url -> downloaded += url },
+                ) { opened += it }
+            }
+        }
+        compose.onNodeWithTag("update_download").assertIsDisplayed().performClick()
+        assertEquals(listOf(apk), downloaded)
+        compose.onNodeWithTag("update_open").assertIsDisplayed().performClick()
+        assertEquals(listOf("https://github.com/Murkiriel/reau/releases/tag/v99.0.0"), opened)
+    }
+
+    @Test
+    fun aKeptAnswerWithAnApkOfAnotherTagHasNoDownload() {
+        showKept(
+            com.reau.app.update.UpdateAnswer(
+                "v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", null, System.currentTimeMillis(),
+                "https://github.com/Murkiriel/reau/releases/download/v98.0.0/REau.apk",
+            ),
+        )
+        compose.onNodeWithTag("update_download").assertDoesNotExist()
+        compose.onNodeWithTag("update_open").assertIsDisplayed()
+    }
+
+    @Test
     fun aKeptAnswerOfTheVersionInstalledSaysUpToDateAndHasNoButton() {
         // The version installed, as each build compares it: the published app by number (an old release is "up to date"), the test build by commit (only the pre-release of its own
         // commit is "the latest REau Dev"; a release's answer is not compared with it, and the line then says nothing of the kept answer).
@@ -138,19 +169,20 @@ class UpdateRowTest {
     }
 
     @Test
-    fun theNewVersionCardOfTheHomeScreenOpensTheKeptPageAndDismisses() {
+    fun theNewVersionCardOfTheHomeScreenOffersTheDownloadAndDismisses() {
         var dismissed = 0
         compose.setContent {
             MainScreen(
                 MainUiState(com.reau.app.service.Projection()), {}, {}, {},
                 MainExtras(
-                    updateCard = com.reau.app.update.UpdateCardInfo("v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", dev = false),
+                    updateCard = com.reau.app.update.UpdateCardInfo("v99.0.0", "https://github.com/Murkiriel/reau/releases/tag/v99.0.0", dev = false, apkUrl = "https://github.com/Murkiriel/reau/releases/download/v99.0.0/REau.apk"),
                     onDismissUpdate = { dismissed++ },
                 ),
             )
         }
         compose.onNodeWithTag("update_card").assertIsDisplayed()
-        compose.onNodeWithTag("update_card_see").assertExists()
+        compose.onNodeWithTag("update_card_download").assertExists()
+        compose.onNodeWithTag("update_card_see").assertDoesNotExist()
         compose.onNodeWithTag("update_card_dismiss").performClick()
         assertEquals(1, dismissed)
     }

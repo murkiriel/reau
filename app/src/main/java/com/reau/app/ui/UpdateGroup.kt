@@ -38,8 +38,9 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * The last group of the settings: "Check for updates" (the version, the "Check now" button and what GitHub answered) and the switch of the daily notice. Nothing
- * is downloaded or installed; the check asks only when the rider taps, and, with the switch on, once a day by itself ([com.reau.app.update.UpdateNotice]).
+ * The last group of the settings: "Check for updates" (the version, the "Check now" button, "Download" and "Notes" for a newer version, and what GitHub answered) and the switch
+ * of the daily notice. REau downloads and installs nothing itself: "Download" opens the APK's address in the browser. The check asks when the rider taps and, with the switch on,
+ * once a day by itself ([com.reau.app.update.UpdateNotice]).
  */
 @Composable
 internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit) {
@@ -66,7 +67,12 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
     SettingsGroup(
         R.drawable.ic_ms_sync, stringResource(R.string.group_update),
         listOf(
-            { UpdateRow(state, check, stored = stored) { url -> runCatching { uri.openUri(UpdateCard.safePage(url)) } } },
+            {
+                UpdateRow(
+                    state, check, stored = stored,
+                    onDownload = { tag, url -> UpdateCard.safeApk(tag, url)?.let { apk -> runCatching { uri.openUri(apk) } } },
+                ) { url -> runCatching { uri.openUri(UpdateCard.safePage(url)) } }
+            },
             {
                 SwitchRow(
                     stringResource(R.string.update_notice_title), settings.updateNotice,
@@ -84,7 +90,13 @@ internal fun UpdateGroup(settings: REauSettings, change: (REauSettings) -> Unit)
 }
 
 @Composable
-internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, stored: UpdateAnswer? = null, onOpen: (String) -> Unit) {
+internal fun UpdateRow(
+    state: UpdateState,
+    onCheck: () -> Unit,
+    stored: UpdateAnswer? = null,
+    onDownload: (tag: String, apkUrl: String) -> Unit = { _, _ -> },
+    onOpen: (String) -> Unit,
+) {
     val current = BuildConfig.VERSION_NAME
     // Until the next check the line and the button are the kept answer's.
     val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest) ?: stored?.takeIf { state == UpdateState.Idle }?.asLatest()
@@ -99,7 +111,10 @@ internal fun UpdateRow(state: UpdateState, onCheck: () -> Unit, stored: UpdateAn
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally)) {
             SupportButton(CardAction(stringResource(R.string.update_button_check), "update_check", onCheck))
             if (latest != null && verdict == ReleaseCheck.Verdict.NEWER) {
-                SupportButton(CardAction(stringResource(R.string.update_button_open), "update_open") { onOpen(latest.pageUrl) })
+                val apk = UpdateCard.safeApk(latest.tag, latest.apkUrl)
+                // With an APK to open: "Download" opens it, "Notes" is the release's page; without one the page is the only button, as it was.
+                if (apk != null) SupportButton(CardAction(stringResource(R.string.update_button_download), "update_download") { onDownload(latest.tag, apk) })
+                SupportButton(CardAction(stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open), "update_open") { onOpen(latest.pageUrl) })
             }
         }
     }
