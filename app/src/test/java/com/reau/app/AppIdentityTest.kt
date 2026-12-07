@@ -38,8 +38,8 @@ class AppIdentityTest {
     }
 
     @Test
-    fun `this is the 0 4 line of releases`() {
-        assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.startsWith("0.4."))
+    fun `this is the 0 5 line of releases`() {
+        assertTrue(BuildConfig.VERSION_NAME, BuildConfig.VERSION_NAME.startsWith("0.5."))
     }
 
     @Test

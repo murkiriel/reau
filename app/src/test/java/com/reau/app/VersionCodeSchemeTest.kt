@@ -134,6 +134,18 @@ class VersionCodeSchemeTest {
         assertTrue("the old code of the clock would pass 0.4.1 and block it: $minutesIn2027", minutesIn2027 > scheme("0.4.1"))
     }
 
+    @Test
+    fun `the 0_5_0 test build installs over the 0_4_1 one and over every earlier test build, and its release over both`() {
+        assertEquals("0.5.0", buildName())
+        assertEquals(30_050_000, buildCode())
+        assertEquals(30_050_099, debugCode())
+        val debugOfPrevious = scheme("0.4.1") + 99
+        assertEquals("the debug of 0.4.1 is the one in the phones", 30_040_199, debugOfPrevious)
+        assertTrue("the Dev installs over the 0.4.1 Dev", debugCode() > debugOfPrevious)
+        assertTrue("the release installs over it as well", buildCode() > debugOfPrevious)
+        assertTrue("and over the published 0.4.1", buildCode() > scheme("0.4.1"))
+    }
+
     private companion object {
         /** The first and the last name of the pilots' series after 0.3.99 that take [pilotScheme]'s code (0.3.100 to 0.3.108), and the step between their codes. */
         const val PILOT_FIRST = 100
