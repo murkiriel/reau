@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=baixar&color=E1AD01" alt="Última versão"></a>
+  <a href="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=baixar&color=E1AD01" alt="Última versão"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84" alt="Android 10 ou mais novo">
   <img src="https://img.shields.io/badge/licença-AGPL--3.0-blue" alt="AGPL-3.0">
   <img src="https://img.shields.io/badge/idiomas-PT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20HI-555" alt="Português, inglês, espanhol, hindi">
@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://murkiriel.github.io/reau/pt/"><b>Site</b></a> ·
-  <a href="https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk"><b>Baixar o APK</b></a> ·
+  <a href="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"><b>Baixar o APK</b></a> ·
   <a href="README.md">English</a> ·
   <a href="README.es.md">Español</a>
 </p>
@@ -69,7 +69,7 @@ O REau não desenha mapa próprio: ele repete no painel o que o app de navegaç�
 
 1. Um celular com **Android 10 ou mais novo** e o **Android Auto**.
 2. Ligue o modo de desenvolvedor do Android Auto e o **servidor da unidade principal** (o REau abre essa tela para você).
-3. Instale o [APK](https://github.com/Murkiriel/reau/releases/download/v0.4.1/REau-0.4.1.apk) (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel.
+3. Instale o [APK](https://github.com/Murkiriel/reau/releases/latest/download/REau.apk) (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel.
 
 O passo a passo, com imagens, está no [site](https://murkiriel.github.io/reau/pt/).
 

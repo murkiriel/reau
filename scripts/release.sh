@@ -3,8 +3,9 @@
 #   1. a árvore está limpa e a tag v<versão> existe e aponta para o HEAD (o script nunca cria a tag);
 #   2. o versionName do build é a versão pedida e a seção "## [<versão>] - AAAA-MM-DD" existe nos três CHANGELOGs, com pelo menos um item;
 #      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
-#   2c. os links de BAIXAR do site (docs/) e dos READMEs apontam para o link fixo https://github.com/Murkiriel/reau/releases/latest/download/REau.apk
-#      (nenhum preso a uma versão, ".../releases/download/v<versão>/..."), e nenhum texto cita o nome de um APK de outra versão (REau-<outra>.apk);
+#   2c. os links de BAIXAR do site (docs/) e dos READMEs são o link fixo https://github.com/Murkiriel/reau/releases/latest/download/REau.apk (cada README
+#      e a página inicial e a de instalação de cada idioma o trazem), nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o da REau Dev,
+#      ".../releases/download/dev-latest/...", passa), e nenhum texto cita o nome de um APK de outra versão (REau-<outra>.apk);
 #      as releases do GitHub são imutáveis, então o link fixo só funciona a partir de uma release que já traga o REau.apk (esta traz);
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
@@ -187,9 +188,10 @@ else
 fi
 
 # --- 2c. os links de baixar -------------------------------------------------------------------------------------------------------
-# O link de download do site e dos READMEs é o fixo (.../releases/latest/download/REau.apk): sempre baixa o APK da release mais nova. Um link
-# ".../releases/download/v<versão>/..." fica preso à versão e passa a baixar um APK velho; e um nome "REau-<outra versão>.apk" no texto manda o
-# leitor procurar o arquivo errado. As releases são imutáveis (o que está publicada não muda), então é o commit da tag que tem de trazer os links certos.
+# O link de baixar o APK do site e dos READMEs é sempre o fixo (.../releases/latest/download/REau.apk): ele baixa o APK da release mais nova, e o
+# site não precisa de ajuste a cada versão (07/12/2026). Um link ".../releases/download/v<versão>/..." fica preso à versão e passa a baixar um APK
+# velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link da REau Dev (.../releases/download/dev-latest/REau-Dev.apk,
+# a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
 passo "2c. links de download do site e dos READMEs"
 ANTES="${#PENDENCIAS[@]}"
 LINK_FIXO="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"
@@ -197,19 +199,25 @@ ALVOS=()
 if [ -d docs ]; then ALVOS+=(docs); fi
 for leia_me in README*.md; do if [ -f "$leia_me" ]; then ALVOS+=("$leia_me"); fi; done
 if [ "${#ALVOS[@]}" -gt 0 ]; then
-  PRESOS="$(grep -rEno --include='*.html' --include='*.md' 'https://github\.com/[^"'"'"' )<>]*/releases/download/[^"'"'"' )<>]*' "${ALVOS[@]}" || true)"
+  PRESOS="$(grep -rEno --include='*.html' --include='*.md' 'https://github\.com/[^"'"'"' )<>]*/releases/download/v[0-9][^"'"'"' )<>]*' "${ALVOS[@]}" || true)"
   if [ -n "$PRESOS" ]; then
     echo "$PRESOS" | head -20 >&2
-    TROCA='s#https://github\.com/Murkiriel/reau/releases/download/[^"<> )]*#'"$LINK_FIXO"'#g'
+    TROCA='s#https://github\.com/Murkiriel/reau/releases/download/v[0-9][^"<> )]*#'"$LINK_FIXO"'#g'
     pendencia "há link de download preso a uma versão (arquivo:linha acima). Troque por $LINK_FIXO com:  sed -i -E '$TROCA' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor, o nome do APK nele inclusive); depois faça o commit e mova a tag"
   fi
+  # Os arquivos que oferecem o APK (os três READMEs, a página inicial e a de instalação de cada idioma) trazem o link fixo.
+  for oferece in README*.md docs/*/index.html docs/*/install.html; do
+    if [ -f "$oferece" ] && ! grep -qF "$LINK_FIXO" "$oferece"; then
+      pendencia "$oferece não traz o link de baixar fixo $LINK_FIXO (o link de baixar o APK de uma release é sempre esse)"
+    fi
+  done
   VELHOS="$(grep -rEno --include='*.html' --include='*.md' 'REau-[0-9]+\.[0-9]+\.[0-9]+\.apk' "${ALVOS[@]}" | awk -F: -v certo="REau-$VERSAO.apk" '$NF != certo' || true)"
   if [ -n "$VELHOS" ]; then
     echo "$VELHOS" | head -20 >&2
     pendencia "o site ou os READMEs citam o nome de um APK de outra versão (arquivo:linha:nome acima): use REau.apk (o nome do link fixo) ou REau-$VERSAO.apk"
   fi
 fi
-if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: nenhum link de download do site ou dos READMEs preso a uma versão, nenhum nome de APK de outra versão"; fi
+if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: os links de download do site e dos READMEs são o fixo, nenhum preso a uma versão, nenhum nome de APK de outra versão"; fi
 
 # --- 3. a chave (só os nomes, nunca os valores) ----------------------------------------------------------------------------------
 passo "3. variáveis da chave de assinatura"

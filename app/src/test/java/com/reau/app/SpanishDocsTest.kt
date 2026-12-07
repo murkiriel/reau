@@ -76,8 +76,7 @@ class SpanishDocsTest {
     @Test
     fun `the sitemap lists the Spanish pages`() {
         val sitemap = File(root, "docs/sitemap.xml").readText()
-        // The REau Dev page is a fixed address for the test build, with `noindex`: not in the sitemap (SiteIntegrityTest checks that).
-        for (page in File(root, "docs/es").list { _, n -> n.endsWith(".html") && n != "dev.html" }.orEmpty()) {
+        for (page in File(root, "docs/es").list { _, n -> n.endsWith(".html") }.orEmpty()) {
             assertTrue("$page is not in the sitemap", "/reau/es/${if (page == "index.html") "" else page}" in sitemap)
         }
     }

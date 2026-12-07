@@ -590,10 +590,11 @@ class DryRunTest(ReleaseCase):
 
 FIXED = "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"
 STUCK = "https://github.com/Murkiriel/reau/releases/download/v0.3.0/REau-0.3.0.apk"
+DEV = "https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk"
 
 
 class DownloadLinksTest(ReleaseCase):
-    """Step 2c: the download links of the site and of the READMEs are the fixed one, none stuck to a version, none naming another version's APK."""
+    """Step 2c: the download links of the site and of the READMEs are the fixed one (the READMEs and the home and install pages carry it), none stuck to a version, none naming another version's APK."""
 
     def write(self, name: str, text: str) -> None:
         path = self.r.repo / name
@@ -609,12 +610,18 @@ class DownloadLinksTest(ReleaseCase):
         self.write("README.md", f"Install the [APK]({FIXED}). Install `REau.apk` (or REau-0.3.1.apk).\n")
         done = self.r.run("0.3.1")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertIn("ok: nenhum link de download do site ou dos READMEs preso a uma versão", done.stdout)
+        self.assertIn("ok: os links de download do site e dos READMEs são o fixo, nenhum preso a uma versão", done.stdout)
 
     def test_a_tree_with_no_site_and_no_readme_has_nothing_to_check(self):
         done = self.r.run("0.3.1")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
-        self.assertIn("ok: nenhum link de download", done.stdout)
+        self.assertIn("ok: os links de download", done.stdout)
+
+    def test_the_link_of_the_dev_pre_release_is_not_a_link_stuck_to_a_version(self):
+        self.write("docs/en/install.html", f'<a href="{FIXED}">REau.apk</a> <a href="{DEV}">REau-Dev.apk</a> <a href="https://github.com/Murkiriel/reau/releases/tag/dev-latest">Dev</a>')
+        self.write("README.md", f"[APK]({FIXED}) and [Dev]({DEV}).\n")
+        done = self.r.run("0.3.1")
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
 
     def test_a_link_stuck_to_an_old_version_stops_before_the_build_and_says_the_file_and_the_fix(self):
         self.write("docs/en/install.html", f'<p><a class="btn p" href="{STUCK}">Download the APK</a></p>')
@@ -625,34 +632,62 @@ class DownloadLinksTest(ReleaseCase):
         self.assertIn("sed -i -E", done.stderr)
         self.assertIn(f"#{FIXED}#g", done.stderr)
 
+    def test_the_sed_it_suggests_turns_the_stuck_link_into_the_fixed_one_and_leaves_the_dev_link(self):
+        self.write("docs/en/install.html", f'<a href="{STUCK}">x</a> <a href="{DEV}">y</a> <a href="https://github.com/Murkiriel/reau/releases/download/v1.2.3/REau.apk">z</a>')
+        done = self.r.run("0.3.1")
+        command = next(line for line in done.stderr.splitlines() if "sed -i -E" in line)
+        expression = command.split("sed -i -E '", 1)[1].split("' docs/", 1)[0]
+        page = self.r.repo / "docs/en/install.html"
+        subprocess.run(["sed", "-i", "-E", expression, str(page)], check=True)
+        self.assertEqual(f'<a href="{FIXED}">x</a> <a href="{DEV}">y</a> <a href="{FIXED}">z</a>', page.read_text(encoding="utf-8"))
+
     def test_a_link_stuck_to_the_version_being_released_stops_too(self):
         # the fixed link is what stays valid in the next release: a link to this version's file would be old as soon as the next one is out
         self.write("README.es.md", "Instala el [APK](https://github.com/Murkiriel/reau/releases/download/v0.3.1/REau-0.3.1.apk).\n")
         self.assertStopped(self.r.run("0.3.1"), "há link de download preso a uma versão")
 
     def test_every_stuck_link_of_a_language_or_a_readme_is_found(self):
-        for name in ("docs/es/faq.html", "docs/index.html", "README.pt-br.md", "docs/dev.html"):
+        for name in ("docs/es/faq.html", "docs/index.html", "README.pt-br.md", "docs/pt/install.html"):
             with self.subTest(name=name):
                 self.r.log.unlink(missing_ok=True)
                 self.write(name, f"[x]({STUCK})\n")
                 self.assertStopped(self.r.run("0.3.1"), "há link de download preso a uma versão")
-                self.write(name, "sem link\n")
+                self.write(name, f"[x]({FIXED})\n")
+
+    def test_the_pages_and_readmes_that_offer_the_apk_must_carry_the_fixed_link(self):
+        for name in ("README.md", "README.pt-br.md", "README.es.md", "docs/pt/index.html", "docs/en/index.html", "docs/es/install.html"):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write(name, "<p>sem o link de baixar</p>\n")
+                done = self.r.run("0.3.1")
+                self.assertStopped(done, f"{name} não traz o link de baixar fixo {FIXED}")
+                self.write(name, f"<a href='{FIXED}'>baixar</a>\n")
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_a_link_to_another_file_of_the_release_does_not_stand_for_the_fixed_one(self):
+        self.write("README.md", "[APK](https://github.com/Murkiriel/reau/releases/latest/download/SHA256SUMS) [Dev](" + DEV + ")\n")
+        self.assertStopped(self.r.run("0.3.1"), "README.md não traz o link de baixar fixo")
+
+    def test_a_page_that_does_not_offer_the_apk_needs_no_link(self):
+        self.write("docs/pt/faq.html", "<p>perguntas</p>")
+        self.write("docs/pt/privacidade.html", "<p>texto</p>")
+        self.assertEqual(0, self.r.run("0.3.1").returncode)
 
     def test_the_name_of_another_versions_apk_in_the_text_stops(self):
-        self.write("docs/pt/install.html", "<p>Baixe o arquivo <code>REau-0.3.0.apk</code>.</p>")
+        self.write("docs/pt/install.html", f'<p>Baixe o arquivo <code>REau-0.3.0.apk</code>. <a href="{FIXED}">link</a></p>')
         done = self.r.run("0.3.1")
         self.assertStopped(done, "citam o nome de um APK de outra versão")
         self.assertIn("docs/pt/install.html:1:REau-0.3.0.apk", done.stderr)
 
     def test_the_name_of_this_versions_apk_and_the_fixed_name_are_fine(self):
-        self.write("docs/pt/install.html", "<p>REau-0.3.1.apk e REau.apk</p>")
+        self.write("docs/pt/install.html", f'<p>REau-0.3.1.apk e REau.apk <a href="{FIXED}">link</a></p>')
         self.assertEqual(0, self.r.run("0.3.1").returncode)
 
     def test_a_longer_version_is_not_taken_for_this_one(self):
         for name in ("REau-10.3.1.apk", "REau-0.3.10.apk", "REau-0.13.1.apk"):
             with self.subTest(name=name):
                 self.r.log.unlink(missing_ok=True)
-                self.write("docs/pt/install.html", f"<p>{name}</p>")
+                self.write("docs/pt/install.html", f'<p>{name} <a href="{FIXED}">link</a></p>')
                 self.assertStopped(self.r.run("0.3.1"), "citam o nome de um APK de outra versão")
 
     def test_the_dry_run_lists_it_as_a_pending_item_and_goes_on(self):
@@ -660,6 +695,7 @@ class DownloadLinksTest(ReleaseCase):
         done = self.r.run("0.3.1", "--ensaio")
         self.assertEqual(1, done.returncode, done.stdout + done.stderr)
         self.assertIn("PENDÊNCIA (a publicação de verdade pararia aqui): há link de download preso a uma versão", done.stderr)
+        self.assertIn("README.md não traz o link de baixar fixo", done.stderr)
         self.assertTrue(self.r.called("gradlew"))
 
 
