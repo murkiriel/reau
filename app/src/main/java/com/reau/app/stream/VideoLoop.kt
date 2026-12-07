@@ -327,6 +327,8 @@ internal class VideoLoop(
 
     /** The stream is a restart: its first keyframes are asked small and climb ([KeyframeCap.startRamp]); the ride log says so. */
     private fun rampTheKeyframes() {
+        // The stream's own ramp counts for the next return of the picture too (M1): the analog return's focus-back, a moment after, does not begin it again.
+        transitions.rampStarted(SystemClock.elapsedRealtime())
         keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
     }
 

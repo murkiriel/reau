@@ -9,13 +9,7 @@ import com.reau.app.dash.DashConfig
  * with it off differ in one thing only). The 528x304 picture, the 1 s keyframe and the cap of 50 kB of a keyframe are the same in both.
  */
 data class VideoProfiles(val fullFps: Int, val fullBps: Int, val reducedFps: Int, val reducedBps: Int, val stronger: Boolean) {
-    /** The ride log's words: `stronger video=on A 6 fps / 512 kbps, B 4 fps / 256 kbps`. */
-    fun text(): String =
-        "stronger video=${if (stronger) "on" else "off"} A $fullFps fps / ${fullBps / KBPS} kbps, B $reducedFps fps / ${reducedBps / KBPS} kbps"
-
     companion object {
-        private const val KBPS = 1000
-
         /** The profiles for the rider's [pace] and the key ([stronger], already the build's answer: [REauSettings.strongerVideoInUse]). */
         fun of(pace: VideoPace, stronger: Boolean): VideoProfiles =
             if (stronger) {

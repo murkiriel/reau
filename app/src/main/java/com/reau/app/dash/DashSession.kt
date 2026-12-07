@@ -200,6 +200,9 @@ class DashSession(
 
     // Wall-clock of entering STREAMING — see firstAckTimedOut's own doc for the real gap this closes.
     @Volatile private var streamingStartMs = 0L
+
+    /** The heartbeats sent since the dash last spoke, for the RX watchdog; one for the session, started again with each stream ([startStreaming]). */
+    private val sentSinceRx = HeartbeatsSinceRx()
     // When this session's sockets were opened (0: not yet), for the line of what was sent before the dash went quiet.
     @Volatile private var socketsOpenedMs = 0L
     // The network of this session, and the minute of Wi-Fi link before now (one sample every 5 s): see [linkProbe].
@@ -1231,11 +1234,15 @@ class DashSession(
 
     fun startStreaming() {
         if (_state.value != DashState.READY) return
-        _state.value = DashState.STREAMING
+        // Everything the heartbeat loop reads about this stream is in place BEFORE the state says STREAMING (the loop is another thread: reading STREAMING with the old stream's start time, or
+        // with the old count of heartbeats, would judge the new stream's silence by the old one's clock).
+        streamingStartMs = MonotonicClock.nowMs()
         silenceHold.reset()
+        // The "at least 2 heartbeats" before a silence counts against the dash starts again with each stream, so a stream's first turns never inherit the count of the one before.
+        sentSinceRx.reset()
         restreamPending = streamsStarted > 0
         streamsStarted++
-        streamingStartMs = MonotonicClock.nowMs()
+        _state.value = DashState.STREAMING
         // The dash's 10 s mark came before the stream: it was alive then, so the stream starts at the pace of one that is (no wait for
         // a mark that does not come again, 12:00:53 to 12:01:08 at 2 fps on 20/10/2026).
         if (clockNoticeBeforeStream) aliveWithoutAck = true
@@ -1461,6 +1468,7 @@ class DashSession(
                 com.reau.app.dash.protocol.DashTransliteration.newSession(scope)
                 aliveWithoutAck = false
                 streamingStartMs = 0L
+                sentSinceRx.reset()
                 lastRxMs = 0L
                 rxPackets = 0
                 notices0906 = 0
@@ -1983,7 +1991,6 @@ class DashSession(
         heartbeatJob?.cancel()
         heartbeatJob = scope.launch(Dispatchers.IO) {
             var n = 0
-            val sentSinceRx = HeartbeatsSinceRx()
             while (isActive) {
                 val slid = quietBeforeRoutine()
                 val status = phoneStatusProvider()

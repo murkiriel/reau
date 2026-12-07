@@ -67,8 +67,6 @@ class StrongerVideoSettingTest {
         assertEquals(VideoProfiles(6, 400_000, 3, 200_000, stronger = false), VideoProfiles.of(VideoPace.REAU, stronger = false))
         for (pace in VideoPace.entries) assertEquals(VideoProfiles(6, 512_000, 4, 256_000, stronger = true), VideoProfiles.of(pace, stronger = true))
         assertEquals(listOf(6, 512_000, 4, 256_000), listOf(DashConfig.STRONG_FULL_FPS, DashConfig.STRONG_FULL_BPS, DashConfig.STRONG_REDUCED_FPS, DashConfig.STRONG_REDUCED_BPS))
-        assertEquals("stronger video=on A 6 fps / 512 kbps, B 4 fps / 256 kbps", VideoProfiles.of(VideoPace.ORIGINAL, true).text())
-        assertEquals("stronger video=off A 6 fps / 400 kbps, B 3 fps / 200 kbps", VideoProfiles.of(VideoPace.REAU, false).text())
     }
 
     @Test

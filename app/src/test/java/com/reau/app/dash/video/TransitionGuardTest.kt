@@ -20,11 +20,13 @@ class TransitionGuardTest {
     private val boundsOnly = CodecAccepts(intraRefresh = false, qpBounds = true)
     private val neither = CodecAccepts.NONE
 
-    private fun guard(accepts: CodecAccepts) = TransitionGuard().also { it.accepts = accepts }
+    /** A guard of an encoder that just opened (its stream not open yet: no keyframe out) on a codec that accepts [accepts]. */
+    private fun guard(accepts: CodecAccepts) = TransitionGuard().also {
+        it.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, accepts), accepts, TransitionPolicy.QP_I_MIN_RELAXED, 0)
+    }
 
     /** A guard whose stream is open: its opening and first keyframe went by. */
     private fun open(accepts: CodecAccepts): TransitionGuard = guard(accepts).also {
-        it.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, accepts), 0)
         it.keyframe(100, 9_000)
         it.tick(10_000)
     }
@@ -48,8 +50,8 @@ class TransitionGuardTest {
     fun `a stream whose first keyframe has not gone out is not open - its picture's return is not gradual`() {
         assertEquals(Containment.HARD_CAP, TransitionPolicy.containment(TransitionKind.BLACK_SCREEN_RETURN, both, streamOpen = false))
         assertEquals(Containment.GRADUAL, TransitionPolicy.containment(TransitionKind.BLACK_SCREEN_RETURN, both, streamOpen = true))
-        val g = guard(both)
-        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, 0)
+        val g = TransitionGuard()
+        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, both, 10, 0)
         val begun = g.begin(TransitionKind.BLACK_SCREEN_RETURN, 50)
         assertEquals("the analog return's own focus-back must not take the opening's floor off", Containment.HARD_CAP, begun.containment)
         assertEquals(emptyList<TransitionAct>(), begun.acts)
@@ -61,9 +63,11 @@ class TransitionGuardTest {
         val g = open(both)
         val begun = g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
         assertEquals(Containment.GRADUAL, begun.containment)
-        assertEquals(listOf(TransitionAct.REFRESH_ON), begun.acts)
+        assertEquals("the refresh runs under the floor where the codec takes both", listOf(TransitionAct.REFRESH_ON, TransitionAct.QP_FLOOR_ON), begun.acts)
         assertFalse("no big keyframe is asked for", begun.askSync)
         assertTrue(g.gradualOn)
+        val alone = open(refreshOnly).begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertEquals("with no bounds, the refresh alone", listOf(TransitionAct.REFRESH_ON), alone.acts)
     }
 
     @Test
@@ -94,7 +98,10 @@ class TransitionGuardTest {
         gradual.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
         assertEquals(emptyList<TransitionAct>(), gradual.tick(21_000).acts)
         val end = gradual.tick(20_000 + TransitionPolicy.WINDOW_MS)
-        assertEquals(listOf(TransitionAct.REFRESH_OFF, TransitionAct.SYNC_FRAME), end.acts)
+        assertEquals(listOf(TransitionAct.REFRESH_OFF, TransitionAct.QP_FLOOR_OFF, TransitionAct.SYNC_FRAME), end.acts)
+        val refreshAlone = open(refreshOnly)
+        refreshAlone.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertEquals(listOf(TransitionAct.REFRESH_OFF, TransitionAct.SYNC_FRAME), refreshAlone.tick(22_500).acts)
         assertNotNull(end.line)
         assertFalse(gradual.gradualOn)
     }
@@ -105,7 +112,7 @@ class TransitionGuardTest {
         g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
         val restart = g.begin(TransitionKind.RECONNECTION, 20_500)
         assertEquals(Containment.HARD_CAP, restart.containment)
-        assertEquals("the refresh is off first, then the floor is up", listOf(TransitionAct.REFRESH_OFF, TransitionAct.QP_FLOOR_ON), restart.acts)
+        assertEquals("the refresh is off, the floor that was under it stays", listOf(TransitionAct.REFRESH_OFF), restart.acts)
         assertFalse(restart.askSync) // the caller of a restart asks for its keyframe itself
         assertFalse(g.gradualOn)
         val noFloor = open(refreshOnly)
@@ -116,7 +123,6 @@ class TransitionGuardTest {
     @Test
     fun `the opening never gets the refresh, whatever the codec says, and its floor window starts at the first keyframe`() {
         val g = guard(both)
-        g.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, both), 0)
         assertFalse(g.gradualOn)
         // However long the first picture takes to exist, the floor stays up until its keyframe is out and the window has run.
         assertEquals(emptyList<TransitionAct>(), g.tick(60_000).acts)
@@ -128,7 +134,6 @@ class TransitionGuardTest {
     @Test
     fun `an opening on a codec without the bounds has no window at all`() {
         val g = guard(refreshOnly)
-        g.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, refreshOnly), 0)
         g.keyframe(100, 12_000)
         assertEquals(emptyList<TransitionAct>(), g.tick(100_000).acts)
     }
@@ -156,9 +161,9 @@ class TransitionGuardTest {
 
     @Test
     fun `the summary counts each kind and the keyframes of the transitions against the cap`() {
-        val g = guard(boundsOnly)
+        val g = TransitionGuard()
         assertNull(g.summary())
-        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, 0)
+        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, boundsOnly, 10, 0)
         g.keyframe(100, 30_000)
         g.tick(10_000)
         g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
@@ -195,6 +200,13 @@ class TransitionGuardTest {
     }
 
     @Test
+    fun `the window is 2 5 s and the floor 30, the numbers the log and the changelog speak of`() {
+        assertEquals(2_500L, TransitionPolicy.WINDOW_MS)
+        assertEquals(30, TransitionPolicy.QP_I_MIN_FLOOR)
+        assertEquals(10, TransitionPolicy.QP_I_MIN_RELAXED)
+    }
+
+    @Test
     fun `the cap stays at 50 kB`() {
         assertEquals(50_000, KeyframeCap.CAP_BYTES)
     }
@@ -219,7 +231,8 @@ class TransitionGuardTest {
                 "opening, reconnection, analog return: none; opening kind: opening",
             TransitionPolicy.sessionLine("c2.android.avc.encoder", neither, TransitionKind.OPENING, floorEchoed = null),
         )
-        assertTrue(TransitionPolicy.sessionLine("x", both, TransitionKind.OPENING, null).contains("black screen return: gradual refresh; opening, reconnection, analog return: hard cap"))
+        assertTrue(TransitionPolicy.sessionLine("x", both, TransitionKind.OPENING, null).contains("black screen return: gradual refresh under the floor; opening, reconnection, analog return: hard cap"))
+        assertTrue(TransitionPolicy.sessionLine("x", refreshOnly, TransitionKind.OPENING, null).contains("black screen return: gradual refresh; opening, reconnection, analog return: none"))
     }
 
     @Test
@@ -236,7 +249,7 @@ class TransitionGuardTest {
     @Test
     fun `a new opening closes the stream again, and the opening's own floor is not undone by a return that comes at once`() {
         val g = open(both)
-        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, 30_000)
+        g.opened(TransitionKind.ANALOG_RETURN, Containment.HARD_CAP, both, 10, 30_000)
         val begun = g.begin(TransitionKind.BLACK_SCREEN_RETURN, 30_050)
         assertEquals(Containment.HARD_CAP, begun.containment)
         assertEquals(emptyList<TransitionAct>(), begun.acts)
@@ -259,5 +272,94 @@ class TransitionGuardTest {
         g.begin(TransitionKind.BLACK_SCREEN_RETURN, 40_000)
         assertEquals("transition keyframe: black screen return, hard cap: 50001 B (cap 50000 B), OVER the cap", g.keyframe(40_100, 50_001).line)
         assertTrue("only the second is counted over the cap", g.summary()!!.endsWith("over the 50000 B cap 1"))
+    }
+
+    // ---- M1: the ramp is not begun again by a run of returns
+
+    @Test
+    fun `a return of the picture begins a ramp only when none began in the last 10 s, whoever began it`() {
+        val g = open(boundsOnly)
+        assertTrue("none yet", g.rampWanted(1_000))
+        assertNull(g.sinceRampMs(1_000))
+        g.rampStarted(20_000)
+        assertFalse(g.rampWanted(20_000))
+        assertFalse(g.rampWanted(29_999))
+        assertTrue("at exactly the quiet time it may begin again", g.rampWanted(30_000))
+        assertEquals(4_200L, g.sinceRampMs(24_200))
+        assertEquals(10_000L, TransitionPolicy.RAMP_QUIET_MS)
+    }
+
+    // ---- M2: a codec that refuses the gradual refresh is taken down one way, and its keyframe is asked for
+
+    @Test
+    fun `a codec that refuses the refresh goes to the hard cap where it takes the bounds, and the keyframe is asked for`() {
+        val g = open(both)
+        assertEquals(listOf(TransitionAct.REFRESH_ON, TransitionAct.QP_FLOOR_ON), g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000).acts)
+        assertTrue(g.gradualOn)
+        val fell = g.fallback(20_000)
+        assertEquals(Containment.HARD_CAP, fell.containment)
+        assertEquals("nothing of the refused bundle is taken as in force, so the floor is asked again alone", listOf(TransitionAct.QP_FLOOR_ON), fell.acts)
+        assertTrue("the keyframe the gradual way had swallowed is asked for", fell.askSync)
+        assertFalse("the loop's own keyframe request is no longer swallowed", g.gradualOn)
+        assertTrue(fell.line, "refused by the codec" in fell.line)
+        assertEquals("and it is not tried again in this stream", Containment.HARD_CAP, g.begin(TransitionKind.BLACK_SCREEN_RETURN, 30_000).containment)
+    }
+
+    @Test
+    fun `a codec with only the refresh that refuses it, or one that refuses the floor, goes to none, and a new encoder is asked again`() {
+        val g = open(refreshOnly)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        val fell = g.fallback(20_000)
+        assertEquals(Containment.NONE, fell.containment)
+        assertEquals(emptyList<TransitionAct>(), fell.acts)
+        assertTrue(fell.askSync)
+        assertFalse(g.gradualOn)
+
+        val bounds = open(boundsOnly)
+        bounds.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertEquals(Containment.NONE, bounds.fallback(20_000).containment)
+        assertEquals("a floor that was refused is not asked again", Containment.NONE, bounds.begin(TransitionKind.BLACK_SCREEN_RETURN, 30_000).containment)
+        bounds.opened(TransitionKind.RECONNECTION, Containment.HARD_CAP, boundsOnly, 10, 40_000)
+        bounds.keyframe(40_100, 9_000)
+        assertEquals("another encoder is another codec: it is asked again", Containment.HARD_CAP, bounds.begin(TransitionKind.BLACK_SCREEN_RETURN, 50_000).containment)
+    }
+
+    @Test
+    fun `a restart whose floor is refused is not the gradual way's business - it falls to none and asks no more than it did`() {
+        val g = open(boundsOnly)
+        val restart = g.begin(TransitionKind.RECONNECTION, 20_000)
+        assertEquals(Containment.HARD_CAP, restart.containment)
+        val fell = g.fallback(20_000)
+        assertEquals(Containment.NONE, fell.containment)
+        assertFalse("the restart's caller asks for its own keyframe", fell.askSync)
+    }
+
+    // ---- B2: only the encoder that opened last counts
+
+    @Test
+    fun `the keyframes of an older encoder, still running while a new one is prepared, are not counted and do not start the new one's window`() {
+        val g = TransitionGuard()
+        val old = g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 10, 0)
+        val fresh = g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 10, 1_000)
+        assertTrue(fresh != old)
+        assertNull(g.keyframe(1_100, 12_000, from = old).line)
+        assertEquals("the new encoder's floor has not begun its window", emptyList<TransitionAct>(), g.tick(60_000).acts)
+        assertEquals("transition keyframe: opening, hard cap: 9000 B (cap 50000 B)", g.keyframe(61_000, 9_000, from = fresh).line)
+        assertEquals(listOf(TransitionAct.QP_FLOOR_OFF), g.tick(63_500).acts)
+    }
+
+    // ---- M3: what the floor goes back to
+
+    @Test
+    fun `the floor goes back to the codec's own default when it says one under the floor, else to 10`() {
+        assertEquals(10, TransitionPolicy.relaxedQp(null))
+        assertEquals(8, TransitionPolicy.relaxedQp(8))
+        assertEquals(0, TransitionPolicy.relaxedQp(0))
+        assertEquals("a default at or over the floor would not be a release", 10, TransitionPolicy.relaxedQp(30))
+        assertEquals(10, TransitionPolicy.relaxedQp(-1))
+        val g = TransitionGuard()
+        g.opened(TransitionKind.OPENING, Containment.HARD_CAP, boundsOnly, 8, 0)
+        assertEquals(8, g.relaxedQp)
+        assertEquals(mapOf("video-qp-i-min" to 8), TransitionPolicy.parameters(listOf(TransitionAct.QP_FLOOR_OFF), 6, g.relaxedQp).first)
     }
 }

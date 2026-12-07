@@ -40,6 +40,22 @@ internal object EncoderKeys {
         acceptsFrom(Build.VERSION.SDK_INT, featureOf(caps, FEATURE_QP_BOUNDS), featureOf(caps, FEATURE_INTRA_REFRESH))
     }.getOrDefault(CodecAccepts.NONE)
 
+    /**
+     * The codec's own default for the floor under the I-frame's quantiser, if its default format says one (`video-qp-i-min`), for the floor to go back to when a window ends; null when it says
+     * nothing (then [TransitionPolicy.QP_I_MIN_RELAXED]) or cannot be read. Never throws.
+     */
+    fun defaultQpIMin(c: MediaCodec): Int? = runCatching {
+        val format = c.codecInfo.getCapabilitiesForType(MIME).defaultFormat
+        if (format.containsKey(TransitionPolicy.KEY_QP_I_MIN)) format.getInteger(TransitionPolicy.KEY_QP_I_MIN) else null
+    }.getOrNull()
+
+    /** The integer the running codec says it holds for [key] in its input format, or in its output format; null when it echoes none, there is no codec, or it cannot be read. Never throws. */
+    fun echoedInt(c: MediaCodec?, key: String): Int? = c?.let { codec ->
+        listOf({ codec.inputFormat }, { codec.outputFormat }).firstNotNullOfOrNull { read ->
+            runCatching { read().takeIf { it.containsKey(key) }?.getInteger(key) }.getOrNull()
+        }
+    }
+
     /** The answers as [accepts] reads them: `qp-bounds` counts only from API 31 ([sdkInt]); an answer that is null (the codec could not say) is a no. */
     fun acceptsFrom(sdkInt: Int, qpBounds: Boolean?, intraRefresh: Boolean?): CodecAccepts =
         CodecAccepts(intraRefresh = intraRefresh == true, qpBounds = sdkInt >= Build.VERSION_CODES.S && qpBounds == true)

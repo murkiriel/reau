@@ -20,32 +20,82 @@ class TransitionIsWiredTest {
     private fun String.between(from: String, to: String) = substringAfter(from).substringBefore(to)
 
     @Test
-    fun `an opening with the hard cap has the floor in its format before it is configured, and a codec that refuses it is tried again without`() {
-        val start = encoder.between("private fun startCodec(", "private fun modeOffered(")
-        assertTrue(start, start.indexOf("val accepts = EncoderKeys.accepts(c)") in 0 until start.indexOf("configureNoting(c, format, floor)"))
-        assertTrue(start, "TransitionPolicy.containment(openingKind, accepts) == Containment.HARD_CAP && !floorRefused" in start)
-        assertTrue(start, start.indexOf("TransitionPolicy.floorFormatKeys().forEach") in 0 until start.indexOf("configureNoting(c, format, floor)"))
-        val noting = encoder.between("private fun configureNoting(", "/** Whether the encoder [name]")
-        assertTrue(noting, "c.configure(format, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE)" in noting && "if (done.isFailure && floor) floorRefused = true" in noting && "done.getOrThrow()" in noting)
-        assertTrue("the guard knows the opening before the codec starts", start.indexOf("transitions.opened(") in 0 until start.indexOf("c.start()"))
-        assertTrue("in every build: the line of what the codec accepted", "TransitionPolicy.sessionLine(" in start && "RideDiagnostics.log(" in start)
+    fun `an opening with the hard cap has the floor in its format before it is configured`() {
+        val once = encoder.between("private fun startOnce(", "private fun announceOpening(")
+        assertTrue(once, once.indexOf("val accepts = EncoderKeys.accepts(c)") in 0 until once.indexOf("c.configure("))
+        assertTrue(once, "allowFloor && TransitionPolicy.containment(openingKind, accepts) == Containment.HARD_CAP" in once)
+        assertTrue(once, once.indexOf("TransitionPolicy.floorFormatKeys().forEach") in 0 until once.indexOf("c.configure("))
+        assertTrue("what the codec says is read once per codec started", "EncoderKeys.accepts(c)" in once && "EncoderKeys.defaultQpIMin(c)" in once)
+        assertTrue("startOnce never tells the guard: only a prepare that succeeded does", "transitions." !in once)
+    }
+
+    @Test
+    fun `a codec that fails with the floor is tried again, the same candidate without it, and only then is the floor blamed`() {
+        val start = encoder.between("private fun startCodec(", "private fun startOnce(")
+        assertTrue(start, "if (!floorInFormat) throw failure" in start)
+        assertTrue("the floor's presence in the format is what makes it a suspect", "floorInFormat = floor\n" in encoder.between("private fun startOnce(", "private fun announceOpening("))
+        assertTrue(start, start.indexOf("format.removeKey(TransitionPolicy.KEY_QP_I_MIN)") in 0 until start.indexOf("startOnce(name, format, detail, allowFloor = false)"))
+        assertTrue("blamed only after the second try went", start.indexOf("floorRefused = true") > start.indexOf("runCatching { startOnce(name, format, detail, allowFloor = false) }.getOrElse { throw failure }"))
+        assertTrue("a failure the floor does not explain is thrown as it came", "getOrElse { throw failure }" in start)
+        assertEquals("never marked anywhere else", 1, Regex("""floorRefused = true""").findAll(encoder).count())
+        val prepare = encoder.between("    fun prepare(", "lastPrepareError = \"tried \"")
+        assertTrue("each candidate of the ladder starts with the floor allowed", prepare.indexOf("for (name in names) {\n            floorRefused = false") > 0)
+    }
+
+    @Test
+    fun `the guard hears of an encoder only when its prepare succeeded, and ignores the keyframes of an older one`() {
+        assertEquals("only one place tells the guard", 1, Regex("""transitions\.opened\(""").findAll(encoder).count())
+        val announce = encoder.between("private fun announceOpening(", "/** Whether the encoder [name]")
+        assertTrue(announce, "guardToken = transitions.opened(" in announce && "TransitionPolicy.sessionLine(" in announce)
+        val prepare = encoder.between("    fun prepare(", "lastPrepareError = \"tried \"")
+        assertTrue(prepare, "started.onSuccess" in prepare && prepare.indexOf("openInfo?.let { announceOpening(it) }") > prepare.indexOf("started.onSuccess"))
+        assertTrue("a prepare begins with nothing to announce", prepare.indexOf("openInfo = null") in 0 until prepare.indexOf("started.onSuccess"))
+        assertTrue("each keyframe is told with its encoder's token", "transitions.keyframe(SystemClock.elapsedRealtime(), sent, guardToken)" in encoder)
     }
 
     @Test
     fun `each keyframe out is told to the guard, and the window ends from the loop's poll`() {
         val regulate = encoder.between("private fun regulateKeyframe(", "fun startRamp()")
-        assertTrue(regulate, "transitions.keyframe(SystemClock.elapsedRealtime(), sent)" in regulate)
+        assertTrue(regulate, "transitions.keyframe(SystemClock.elapsedRealtime(), sent, guardToken)" in regulate)
         val poll = loop.between("private fun poll()", "val timed = encoded.getOrNull()")
         assertTrue(poll, "encoder?.transitionTick()" in poll)
         assertTrue(encoder, "fun transitionTick()" in encoder && "transitions.tick(" in encoder)
     }
 
     @Test
-    fun `the floor or the refresh goes to the codec in one call with the sync frame, so it is in force when the keyframe is made`() {
+    fun `the keys go to the codec in one call and the sync frame apart, so a bundle that throws does not lose it`() {
         val apply = encoder.between("private fun applyActs(", "/** Asks the codec for what the others want")
-        assertTrue(apply, "TransitionPolicy.parameters(acts, refreshPeriodFrames)" in apply)
-        assertTrue(apply, "PARAMETER_KEY_REQUEST_SYNC_FRAME" in apply && "c.setParameters(" in apply)
+        assertTrue(apply, "TransitionPolicy.parameters(acts, refreshPeriodFrames, transitions.relaxedQp)" in apply)
+        assertTrue(apply, "c.setParameters(" in apply && "PARAMETER_KEY_REQUEST_SYNC_FRAME" !in apply)
+        assertTrue("the sync frame is its own request, whatever became of the keys", apply.indexOf("if (sync) requestSyncFrame()") > apply.indexOf("c.setParameters("))
         assertTrue("never throws into the frame path", "runCatching" in apply)
+        assertTrue("and says whether the keys went", "}.isSuccess" in apply && "return sent" in apply)
+    }
+
+    @Test
+    fun `the end of a window is tried once more when the codec refuses, and says what the codec echoes of the floor`() {
+        val letGo = encoder.between("private fun letGo(", "/**\n     * Sends the keys")
+        assertTrue(letGo, "if (!applyActs(acts)) {" in letGo && "applyActs(acts.filter { it != TransitionAct.SYNC_FRAME })" in letGo)
+        assertTrue("told", "the codec refused to be let go, tried again" in letGo)
+        assertTrue(letGo, "EncoderKeys.echoedInt(codec, TransitionPolicy.KEY_QP_I_MIN)" in letGo && "floor released, asked" in letGo)
+        assertTrue("the tick lets go through it", "if (tick.acts.isNotEmpty()) letGo(tick.acts)" in encoder)
+    }
+
+    @Test
+    fun `a codec that refuses the transition's parameters is taken down one way, and the log says it`() {
+        val begin = encoder.between("fun beginTransition(", "private fun rampForTransition(")
+        assertTrue(begin, "while (!sent && begun.containment != Containment.NONE && falls++ < MAX_FALLS) {" in begin)
+        assertTrue(begin, "begun = transitions.fallback(now)" in begin && "RideDiagnostics.warn(\"stream\", begun.line)" in begin)
+        assertTrue("the gradual refresh that took says so", "gradual refresh on, a period of" in begin)
+    }
+
+    @Test
+    fun `a return of the picture begins no ramp when one began in the last 10 s, and says so`() {
+        val ramp = encoder.between("private fun rampForTransition(", "/** Whether the gradual refresh is on now")
+        assertTrue(ramp, "if (transitions.rampWanted(now)) {" in ramp && "startRamp()" in ramp && "ramp not begun again" in ramp)
+        assertTrue("any ramp counts, the restart's and the stream's own too", "transitions.rampStarted(SystemClock.elapsedRealtime())" in encoder.between("fun startRamp() {", "val change = keyframeCap.startRamp()"))
+        assertTrue("the loop's own start ramp counts", "transitions.rampStarted(SystemClock.elapsedRealtime())" in loop.between("private fun rampTheKeyframes() {", "keyframeCap.startRamp()"))
+        assertTrue("only the return of the picture is held back, a restart's ramp is not", "if (ramp) rampForTransition(kind, now)" in encoder)
     }
 
     @Test
@@ -74,7 +124,7 @@ class TransitionIsWiredTest {
         val start = loop.between("fun start(): Boolean {", "val status = thermalStatus()")
         assertTrue(start, "transitions = TransitionGuard()" in start && "nextOpeningKind = settings.openingKind" in start)
         assertTrue(start, "if (settings.rampKeyframes) rampTheKeyframes()" in start && "else if (settings.analogReturn) rampTheKeyframes()" in start)
-        assertTrue("created.openingKind = nextOpeningKind" in loop)
+        assertTrue("created.openingKind = nextOpeningKind\n        nextOpeningKind = TransitionKind.OPENING" in loop)
         assertTrue("the summary goes to the log when the stream stops", "transitions.summary()?.let(log)" in loop)
         assertEquals("only the loop builds the encoder", 1, Regex("""DashEncoder\(""").findAll(loop).count())
     }
@@ -82,6 +132,7 @@ class TransitionIsWiredTest {
     @Test
     fun `the loop built for the return from the analog screen says so, and a reconnection says its own kind first`() {
         assertTrue("live.analogReturnNext = true" in live)
+        assertTrue("the flag is put down whatever happens to the loop being built", "} finally {\n                live.analogReturnNext = false" in live)
         val new = live.between("fun newLoop(): VideoLoop? {", "return fresh")
         assertTrue(new, new.indexOf("val fresh = VideoLoop(") in 0 until new.indexOf("if (analogReturnNext) fresh.returningFromAnalog()"))
         assertTrue(new, new.indexOf("if (analogReturnNext) fresh.returningFromAnalog()") in 0 until new.indexOf("if (fresh.start())"))
@@ -91,7 +142,7 @@ class TransitionIsWiredTest {
     @Test
     fun `the keyframe gate and the 1 s keyframe are as they were - the guard never touches the output or the interval`() {
         val guard = source("dash/video/TransitionGuard.kt")
-        assertFalse("the guard knows nothing of the gate or the output", "KeyframeGate" in guard.substringAfter("*/\nclass TransitionGuard") || "RtpOutput" in guard.substringAfter("*/\nclass TransitionGuard"))
+        assertFalse("the guard knows nothing of the gate or the output", "KeyframeGate" in guard.substringAfter("class TransitionGuard(") || "RtpOutput" in guard.substringAfter("class TransitionGuard("))
         assertFalse("nor of the keyframe interval", "KEY_I_FRAME_INTERVAL" in guard || "iFrameInterval" in guard)
         val gate = source("stream/KeyframeGate.kt")
         assertTrue("the gate opens only with an IDR picture", "val key = isKey && carriesIdr(annexB)" in gate)

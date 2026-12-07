@@ -60,8 +60,15 @@ object TransitionPolicy {
      */
     const val QP_I_MIN_FLOOR = 30
 
-    /** What the floor is put back to when the window ends: the usual lowest quantiser a codec uses, so a steady ride's keyframes are as they were. */
+    /**
+     * What the floor is put back to when the window ends, when the codec's own default cannot be read ([EncoderKeys.defaultQpIMin] asks its default format first): 10, the lowest quantiser an encoder
+     * of this size and rate ever uses in practice (H.264 goes from 0 to 51, and under 10 a picture costs far more bits than the 6 fps / 400 kbps stream can give), so a steady ride's
+     * keyframes are as they were whatever the codec's own default is.
+     */
     const val QP_I_MIN_RELAXED = 10
+
+    /** A ramp of the bitrate that began less than this long ago is not begun again by a return of the picture (R01, M1): a run of focus cycles must not keep the whole stream soft. */
+    const val RAMP_QUIET_MS = 10_000L
 
     /** How long a window of containment lasts, from its start (from the first keyframe, at an opening): the keyframes in it are held, then the codec is let go. */
     const val WINDOW_MS = 2_500L
@@ -80,19 +87,22 @@ object TransitionPolicy {
         else -> Containment.NONE
     }
 
+    /** What the floor goes back to for a codec whose own default is [codecDefault] (null: unknown): that default when it is a quantiser under the floor, else [QP_I_MIN_RELAXED]. */
+    fun relaxedQp(codecDefault: Int?): Int = codecDefault?.takeIf { it in 0 until QP_I_MIN_FLOOR } ?: QP_I_MIN_RELAXED
+
     /** What the encoder is configured with at its opening when the containment is the hard cap: the floor, from the very first keyframe. */
     fun floorFormatKeys(): Map<String, Int> = mapOf(KEY_QP_I_MIN to QP_I_MIN_FLOOR)
 
     /**
      * The codec's live parameters for [acts] and whether the sync frame is among them. [refreshPeriodFrames] is the intra refresh's period in frames (the encoder's rate hint: about a
-     * second), 0 turning it off.
+     * second), 0 turning it off. [relaxedQp] is what the floor goes back to ([QP_I_MIN_RELAXED], or the codec's own default).
      */
-    fun parameters(acts: List<TransitionAct>, refreshPeriodFrames: Int): Pair<Map<String, Int>, Boolean> {
+    fun parameters(acts: List<TransitionAct>, refreshPeriodFrames: Int, relaxedQp: Int = QP_I_MIN_RELAXED): Pair<Map<String, Int>, Boolean> {
         val map = LinkedHashMap<String, Int>()
         for (act in acts) {
             when (act) {
                 TransitionAct.QP_FLOOR_ON -> map[KEY_QP_I_MIN] = QP_I_MIN_FLOOR
-                TransitionAct.QP_FLOOR_OFF -> map[KEY_QP_I_MIN] = QP_I_MIN_RELAXED
+                TransitionAct.QP_FLOOR_OFF -> map[KEY_QP_I_MIN] = relaxedQp
                 TransitionAct.REFRESH_ON -> map[MediaFormat.KEY_INTRA_REFRESH_PERIOD] = refreshPeriodFrames.coerceAtLeast(1)
                 TransitionAct.REFRESH_OFF -> map[MediaFormat.KEY_INTRA_REFRESH_PERIOD] = 0
                 TransitionAct.SYNC_FRAME -> Unit
@@ -109,8 +119,10 @@ object TransitionPolicy {
         val inStream = containment(TransitionKind.BLACK_SCREEN_RETURN, accepts)
         val restarts = containment(TransitionKind.OPENING, accepts)
         val echo = floorEchoed?.let { " (floor echoed by the codec: ${if (it) "yes" else "no"})" } ?: ""
+        // With both features the refresh runs under the floor, so the periodic keyframe inside its window is held too (R01, M2).
+        val withFloor = if (inStream == Containment.GRADUAL && accepts.qpBounds) " under the floor" else ""
         return "transition containment: $codec accepts ${accepts.text()}; " +
-            "${TransitionKind.BLACK_SCREEN_RETURN.label}: ${inStream.label}; " +
+            "${TransitionKind.BLACK_SCREEN_RETURN.label}: ${inStream.label}$withFloor; " +
             "opening, reconnection, analog return: ${restarts.label}$echo; opening kind: ${openingKind.label}"
     }
 }
@@ -122,14 +134,23 @@ object TransitionPolicy {
  * The rules, in short:
  * - A kind that is [TransitionKind.inStream] and a codec that takes the intra refresh: the refresh is turned on and NO keyframe is asked for ([Begin.askSync] false); the picture
  *   comes in over the window, and at its end the refresh is turned off and one sync frame is asked (a clean point of a settled picture, small), so the 1 s rhythm of keyframes goes on.
+ *   Where the codec also takes `qp-bounds`, the floor goes up with the refresh, so the periodic keyframe that may come inside the window is held by the floor and not only by the ramp.
  * - Otherwise, with `qp-bounds`: the floor goes up for the window, and the keyframe is asked for as before (inside a stream). At an opening the floor is already in the format
  *   ([TransitionPolicy.floorFormatKeys]) and the window starts at the first keyframe, so it never ends before the first picture exists.
  * - Otherwise nothing is asked of the codec (the ramp of the bitrate is the video loop's and the encoder's).
  * - Another [begin] in the middle of a window ends the old one's effect first, so a restart (which needs a whole keyframe) never finds the refresh on.
+ * - A codec that refuses what a [begin] asked ([fallback]) is not asked that again in this stream, and the transition goes on the next way down (gradual, hard cap, none) with its keyframe asked for.
+ * - The keyframes and the windows belong to the encoder that was [opened] last: what an older encoder (still running while a new one is prepared) says is ignored.
  */
+@Suppress("TooManyFunctions") // one small question or answer each (the windows, the ramp, the record); splitting them would scatter one state
 class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
-    /** What the codec in use accepts, set by the encoder when it opens (a rebuilt encoder sets it again). */
+    /** What the codec in use accepts, set by [opened] (a rebuilt encoder sets it again). */
     @Volatile var accepts: CodecAccepts = CodecAccepts.NONE
+        private set
+
+    /** What the floor goes back to for the codec in use ([opened]): its own default when it could be read, else [TransitionPolicy.QP_I_MIN_RELAXED]. */
+    @Volatile var relaxedQp: Int = TransitionPolicy.QP_I_MIN_RELAXED
+        private set
 
     /** What [begin] decided: the containment, what to do to the codec now, and whether the keyframe is still to be asked for by the caller. */
     class Begin(val containment: Containment, val acts: List<TransitionAct>, val askSync: Boolean, val line: String)
@@ -147,10 +168,23 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
 
     private var active: Containment? = null
     private var activeKind: TransitionKind? = null
+    private var lastKind = TransitionKind.OPENING
+
+    /** What is up on the codec now: the intra refresh and the floor under the keyframe's quantiser. */
+    private var refreshOn = false
+    private var floorOn = false
+
+    /** The codec refused the refresh, or the floor, when asked live: not asked again in this stream (until another encoder is [opened]). */
+    private var refreshRefused = false
+    private var floorRefusedLive = false
+
+    /** The encoder whose keyframes and windows count: the last [opened]. */
+    private var owner = 0
 
     /** When the window of [active] started; null at an opening until its first keyframe. */
     private var windowStartMs: Long? = null
     private var pending: Pending? = null
+    private var lastRampMs: Long? = null
     private val counts = EnumMap<TransitionKind, Int>(TransitionKind::class.java)
     private var largestKeyframe = 0
     private var overCap = 0
@@ -159,18 +193,45 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     /** Whether the gradual refresh is on now: a keyframe asked for in the middle of it would only bring the big one back. */
     val gradualOn: Boolean @Synchronized get() = active == Containment.GRADUAL
 
+    /** What the codec in use may be asked, after what it refused live. */
+    private fun usable() = CodecAccepts(accepts.intraRefresh && !refreshRefused, accepts.qpBounds && !floorRefusedLive)
+
     /**
-     * The encoder opened ([kind]: an opening, a reconnection or an analog return, the kind of the loop that built it). [containment] is what was put in its format: with the hard cap the floor
-     * is already on, and the window starts at the first keyframe ([keyframe]).
+     * An encoder opened, for real (its prepare succeeded; one that failed, or a try of the ladder that did not start, never calls this, so the state of the encoder it replaces is not touched).
+     * [kind] is the kind of the loop that built it (an opening, a reconnection or an analog return); [containment] what was put in its format (with the hard cap the floor is already on, and the
+     * window starts at the first keyframe, [keyframe]); [codecAccepts] what the codec says it accepts; [relaxed] what the floor goes back to. Returns the encoder's token for [keyframe].
      */
     @Synchronized
-    fun opened(kind: TransitionKind, containment: Containment, nowMs: Long) {
+    fun opened(kind: TransitionKind, containment: Containment, codecAccepts: CodecAccepts, relaxed: Int, nowMs: Long): Int {
         count(kind)
+        accepts = codecAccepts
+        relaxedQp = relaxed
+        refreshRefused = false
+        floorRefusedLive = false
         streamOpen = false
+        refreshOn = false
+        floorOn = containment == Containment.HARD_CAP
         active = containment.takeIf { it == Containment.HARD_CAP }
         activeKind = kind.takeIf { active != null }
+        lastKind = kind
         windowStartMs = null
         pending = Pending(kind, containment, nowMs)
+        owner++
+        return owner
+    }
+
+    /** Whether a return of the picture may begin a ramp of the bitrate now: none began in the last [TransitionPolicy.RAMP_QUIET_MS] (M1). */
+    @Synchronized
+    fun rampWanted(nowMs: Long): Boolean = lastRampMs?.let { nowMs - it >= TransitionPolicy.RAMP_QUIET_MS } ?: true
+
+    /** How long ago the last ramp began, for the log (null: none yet). */
+    @Synchronized
+    fun sinceRampMs(nowMs: Long): Long? = lastRampMs?.let { nowMs - it }
+
+    /** A ramp of the bitrate began at [nowMs], whoever began it (a return of the picture, a restart, the stream's own start): the next return of the picture waits for it to be long past. */
+    @Synchronized
+    fun rampStarted(nowMs: Long) {
+        lastRampMs = nowMs
     }
 
     /**
@@ -179,14 +240,11 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
      */
     @Synchronized
     fun begin(kind: TransitionKind, nowMs: Long): Begin {
-        val wanted = TransitionPolicy.containment(kind, accepts, streamOpen)
+        val wanted = TransitionPolicy.containment(kind, usable(), streamOpen)
         if (!kind.inStream) streamOpen = false
-        val acts = ArrayList<TransitionAct>()
-        val before = active
-        if (before != null && before != wanted) acts += undo(before)
-        if (wanted != before) acts += doing(wanted)
-        active = wanted.takeIf { it != Containment.NONE }
+        val acts = moveTo(wanted)
         activeKind = kind.takeIf { active != null }
+        lastKind = kind
         windowStartMs = nowMs
         pending = Pending(kind, wanted, nowMs)
         count(kind)
@@ -197,11 +255,32 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     }
 
     /**
-     * A keyframe of [bytes] (as sent to the dash) went out at [nowMs]. The first one after a transition began is the one the log tells, with how it compares to the cap; at an opening it also
-     * starts the window of the floor.
+     * The codec refused what the last [begin] asked of it (its `setParameters` threw): nothing of it is taken as in force, the refused feature is not asked again in this stream, and the transition
+     * goes on the next way down: from the gradual refresh to the hard cap where the codec takes it, from that to none. The keyframe is asked for ([Begin.askSync]) whenever the kind is in the
+     * stream, which the gradual way had not done.
      */
     @Synchronized
-    fun keyframe(nowMs: Long, bytes: Int): Seen {
+    fun fallback(nowMs: Long): Begin {
+        val from = active ?: Containment.NONE
+        if (from == Containment.GRADUAL) refreshRefused = true else floorRefusedLive = true
+        refreshOn = false
+        floorOn = false
+        val wanted = TransitionPolicy.containment(lastKind, usable(), streamOpen)
+        val acts = moveTo(wanted)
+        activeKind = lastKind.takeIf { active != null }
+        windowStartMs = nowMs
+        pending = Pending(lastKind, wanted, nowMs)
+        val line = "transition: ${lastKind.label}, ${from.label} refused by the codec, ${wanted.label} instead"
+        return Begin(wanted, acts, lastKind.inStream, line)
+    }
+
+    /**
+     * A keyframe of [bytes] (as sent to the dash) went out at [nowMs] from the encoder [from] (its token from [opened]; the default is the one in use). The first one after a transition began is
+     * the one the log tells, with how it compares to the cap; at an opening it also starts the window of the floor.
+     */
+    @Synchronized
+    fun keyframe(nowMs: Long, bytes: Int, from: Int = owner): Seen {
+        if (from != owner) return Seen(null)
         streamOpen = true
         if (active != null && windowStartMs == null) windowStartMs = nowMs
         val p = pending ?: return Seen(null)
@@ -220,10 +299,16 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         val started = windowStartMs ?: return Tick(emptyList(), null)
         if (nowMs - started < TransitionPolicy.WINDOW_MS) return Tick(emptyList(), null)
         val kind = activeKind
+        val wasRefreshing = refreshOn
+        val acts = ArrayList<TransitionAct>()
+        if (refreshOn) acts += TransitionAct.REFRESH_OFF
+        if (floorOn) acts += TransitionAct.QP_FLOOR_OFF
+        if (wasRefreshing) acts += TransitionAct.SYNC_FRAME
+        refreshOn = false
+        floorOn = false
         active = null
         activeKind = null
         windowStartMs = null
-        val acts = undo(mode) + if (mode == Containment.GRADUAL) listOf(TransitionAct.SYNC_FRAME) else emptyList()
         return Tick(acts, "transition window over: ${kind?.label ?: "?"}, ${mode.label}, the codec is let go after ${nowMs - started} ms")
     }
 
@@ -244,15 +329,16 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         counts[kind] = (counts[kind] ?: 0) + 1
     }
 
-    private fun doing(c: Containment): List<TransitionAct> = when (c) {
-        Containment.GRADUAL -> listOf(TransitionAct.REFRESH_ON)
-        Containment.HARD_CAP -> listOf(TransitionAct.QP_FLOOR_ON)
-        Containment.NONE -> emptyList()
-    }
-
-    private fun undo(c: Containment): List<TransitionAct> = when (c) {
-        Containment.GRADUAL -> listOf(TransitionAct.REFRESH_OFF)
-        Containment.HARD_CAP -> listOf(TransitionAct.QP_FLOOR_OFF)
-        Containment.NONE -> emptyList()
+    /** The acts that take the codec from what is up now to what [wanted] needs, and the state as it will be. The refresh runs under the floor where the codec takes both (M2). */
+    private fun moveTo(wanted: Containment): List<TransitionAct> {
+        val refresh = wanted == Containment.GRADUAL
+        val floor = wanted == Containment.HARD_CAP || (refresh && usable().qpBounds)
+        val acts = ArrayList<TransitionAct>()
+        if (refresh != refreshOn) acts += if (refresh) TransitionAct.REFRESH_ON else TransitionAct.REFRESH_OFF
+        if (floor != floorOn) acts += if (floor) TransitionAct.QP_FLOOR_ON else TransitionAct.QP_FLOOR_OFF
+        refreshOn = refresh
+        floorOn = floor
+        active = wanted.takeIf { it != Containment.NONE }
+        return acts
     }
 }
