@@ -250,4 +250,14 @@ class TransitionGuardTest {
         assertEquals(TransitionKind.ANALOG_RETURN, s.copy(analogReturn = true).openingKind)
         assertEquals(TransitionKind.RECONNECTION, s.copy(rampKeyframes = true, analogReturn = true).openingKind)
     }
+
+    @Test
+    fun `a keyframe of exactly the cap is not over it, one byte more is`() {
+        val g = open(boundsOnly)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertEquals("transition keyframe: black screen return, hard cap: 50000 B (cap 50000 B)", g.keyframe(20_100, 50_000).line)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 40_000)
+        assertEquals("transition keyframe: black screen return, hard cap: 50001 B (cap 50000 B), OVER the cap", g.keyframe(40_100, 50_001).line)
+        assertTrue("only the second is counted over the cap", g.summary()!!.endsWith("over the 50000 B cap 1"))
+    }
 }
