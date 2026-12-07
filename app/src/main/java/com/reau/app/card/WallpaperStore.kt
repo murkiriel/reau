@@ -47,7 +47,7 @@ class WallpaperStore(
      * What every store of one folder shares, whichever instance asks (the screens make a store each time): the lock of the swap of the kept files and their removal (never a read of a
      * provider, a decoding or a drawing), the numbers of the temporary files and of the choices, and the names of the temporary files in use.
      */
-    private class Folder {
+    private class Folder(val dir: File) {
         val swap = Any()
         val temps = AtomicLong()
         val chosen = AtomicLong()
@@ -56,13 +56,26 @@ class WallpaperStore(
 
         /** The generation of the files in place: the number of the choice that put them there (or of the going back to default); only under [swap]. */
         var applied = 0L
+
+        // A temporary file with a name of its own in the folder (the number is shared by every store of it), noted as in use until [drop].
+        fun temp(kind: String): File = File(dir, "$kind.${temps.incrementAndGet()}").also { live += it.name }
+
+        fun drop(file: File) {
+            file.delete()
+            live -= file.name
+        }
+
+        // The temporary files nobody is using: the live names are left alone.
+        fun sweep() {
+            dir.list()?.filter { ".tmp." in it && it !in live }?.forEach { File(dir, it).delete() }
+        }
     }
 
-    private val folder = folders.getOrPut(dir.absoluteFile.normalize().path) { Folder() }
+    private val folder = folders.getOrPut(dir.absoluteFile.normalize().path) { Folder(dir) }
 
     init {
         // The leftovers of a process that ended in the middle of a choice, once for the folder (nobody here is using them yet).
-        if (folder.swept.compareAndSet(false, true)) sweep()
+        if (folder.swept.compareAndSet(false, true)) folder.sweep()
     }
 
     val originalFile = File(dir, ORIGINAL)
@@ -83,9 +96,9 @@ class WallpaperStore(
     fun import(open: () -> InputStream?): Outcome {
         val start = clockNs()
         val choice = folder.chosen.incrementAndGet()
-        val incoming = temp(INCOMING)
-        val original = temp(ORIGINAL + TEMP)
-        val frame = temp(FRAME + TEMP)
+        val incoming = folder.temp(INCOMING)
+        val original = folder.temp(ORIGINAL + TEMP)
+        val frame = folder.temp(FRAME + TEMP)
         return try {
             dir.mkdirs()
             val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
@@ -105,7 +118,7 @@ class WallpaperStore(
             log("wallpaper: the picture was not kept (${WallpaperProblem.TOO_BIG}, ${e.javaClass.simpleName})")
             Outcome.Failed(WallpaperProblem.TOO_BIG)
         } finally {
-            listOf(incoming, original, frame).forEach(::drop)
+            listOf(incoming, original, frame).forEach(folder::drop)
         }
     }
 
@@ -137,7 +150,7 @@ class WallpaperStore(
 
     @Suppress("TooGenericExceptionCaught") // as in import
     private fun redraw(seen: Long, force: Boolean): Boolean {
-        val frame = temp(FRAME + TEMP)
+        val frame = folder.temp(FRAME + TEMP)
         return try {
             imaging.drawFrame(originalFile, frame)
             val taken = synchronized(folder.swap) {
@@ -149,7 +162,7 @@ class WallpaperStore(
             log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
             false
         } finally {
-            drop(frame)
+            folder.drop(frame)
         }
     }
 
@@ -160,7 +173,7 @@ class WallpaperStore(
             frameFile.delete()
             folder.applied = folder.chosen.incrementAndGet()
         }
-        sweep()
+        folder.sweep()
     }
 
     /**
@@ -169,34 +182,6 @@ class WallpaperStore(
      */
     fun supersede() {
         folder.chosen.incrementAndGet()
-    }
-
-    // A temporary file with a name of its own in the folder (the number is shared by every store of it), noted as in use until [drop].
-    private fun temp(kind: String): File = File(dir, "$kind.${folder.temps.incrementAndGet()}").also { folder.live += it.name }
-
-    private fun drop(file: File) {
-        file.delete()
-        folder.live -= file.name
-    }
-
-    // The temporary files nobody is using: [folders]' live names are left alone.
-    private fun sweep() {
-        dir.list()?.filter { ".tmp." in it && it !in folder.live }?.forEach { File(dir, it).delete() }
-    }
-
-    // Copies [input] into [to], refusing a source larger than MAX_SOURCE_BYTES; the input is closed.
-    private fun copyLimited(input: InputStream, to: File): Long = input.use { from -> to.outputStream().use { out -> copyUpTo(from, out) } }
-
-    private fun copyUpTo(from: InputStream, out: OutputStream): Long {
-        val buffer = ByteArray(BUFFER)
-        var total = 0L
-        while (true) {
-            val n = from.read(buffer)
-            if (n < 0) return total
-            total += n
-            if (total > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
-            out.write(buffer, 0, n)
-        }
     }
 
     private fun replace(from: File, to: File) {
@@ -211,7 +196,23 @@ class WallpaperStore(
         const val FRAME = "frame.png"
         private const val INCOMING = "incoming.tmp"
         private const val TEMP = ".tmp"
-        private const val BUFFER = 64 * 1024
         private const val NS_PER_MS = 1_000_000L
+    }
+}
+
+private const val BUFFER = 64 * 1024
+
+// Copies [input] into [to], refusing a source larger than MAX_SOURCE_BYTES; the input is closed.
+private fun copyLimited(input: InputStream, to: File): Long = input.use { from -> to.outputStream().use { out -> copyUpTo(from, out) } }
+
+private fun copyUpTo(from: InputStream, out: OutputStream): Long {
+    val buffer = ByteArray(BUFFER)
+    var total = 0L
+    while (true) {
+        val n = from.read(buffer)
+        if (n < 0) return total
+        total += n
+        if (total > WallpaperFrame.MAX_SOURCE_BYTES) throw WallpaperFailure(WallpaperProblem.TOO_BIG)
+        out.write(buffer, 0, n)
     }
 }
