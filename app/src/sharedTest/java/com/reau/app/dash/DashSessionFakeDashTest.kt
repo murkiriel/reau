@@ -1,5 +1,6 @@
 package com.reau.app.dash
 
+import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -247,7 +248,8 @@ class DashSessionFakeDashTest {
     private fun startStreamingWithTheDashJustHeard(s: DashSession, fake: FakeDashPeer) {
         val heard = s.stats.totals().rx
         fake.ackIdrFrame()
-        waitUntil(state = { s.stats.totals().rx }, predicate = { it > heard })
+        val after = waitUntil(state = { s.stats.totals().rx }, predicate = { it > heard })
+        assertTrue("the ack of the fake dash was heard before the stream starts (rx $heard, then $after)", after > heard)
         s.startStreaming()
     }
 
@@ -278,6 +280,32 @@ class DashSessionFakeDashTest {
         waitUntil(timeoutMs = 4_000, state = { resumed.get() }, predicate = { it >= 1 })
         assertEquals("the dash spoke: the video goes again, told once", 1, resumed.get())
         assertEquals(DashState.STREAMING, s.state.value)
+    }
+
+    @Test
+    fun aDashQuietWhenTheStreamBeginsIsNotHeldForTheSilenceThatCameBeforeItButOnlyForThatOfTheStreamItself() {
+        // The panel quiet at the entry: its last packet is older than the limit when the stream starts (the entry into the navigation takes about 2 s after the authentication).
+        // The video is held only once the limit has passed counting from the start of the stream, never in the first lap; and the silence after the start still holds it.
+        val pauseMs = 1_500L
+        val timing = DashSession.Timing(watchdogTickMs = 200, silencePauseMs = pauseMs, quietWatchdogMs = 30_000, reaffirmMs = 300)
+        val (s, _) = newSession(timing = timing)
+        val heldAtMs = java.util.concurrent.atomic.AtomicLong(0L)
+        s.quietReaction = { true }
+        s.onVideoHold = { heldAtMs.compareAndSet(0L, MonotonicClock.nowMs()) }
+        s.connect("DashFake")
+        val ready = waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals(DashState.READY, ready)
+        runBlocking { delay(2 * pauseMs) } // the fake dash says nothing more: its last packet is now older than the limit
+        assertEquals("nothing was held while the session only waited to stream", 0L, heldAtMs.get())
+        val startedAtMs = MonotonicClock.nowMs()
+        s.startStreaming()
+
+        waitUntil(timeoutMs = 8_000, state = { heldAtMs.get() }, predicate = { it != 0L })
+        assertTrue("the silence of the stream itself holds the video", heldAtMs.get() != 0L)
+        assertTrue(
+            "held ${heldAtMs.get() - startedAtMs} ms into the stream: not before the limit of $pauseMs ms, counted from its start",
+            heldAtMs.get() - startedAtMs >= pauseMs,
+        )
     }
 
     @Test

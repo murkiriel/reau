@@ -2162,7 +2162,11 @@ class DashSession(
      */
     fun takeRestream(): Boolean = restreamPending.also { restreamPending = false }
 
-    /** One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks (with the reaction on). */
+    /**
+     * One look at the dash's silence, in the heartbeat loop: the video is held from [SilenceHold.PAUSE_AFTER_MS] and sent again when the dash speaks (with the reaction on). The
+     * silence counts from the dash's last packet or from the start of the stream, the later of the two ([SilenceHold.silentSince]): the entry into the navigation takes about 2 s
+     * after the last packet of the authentication, and the video must not be held before its first keyframe has even gone out.
+     */
     private fun noteSilence(heartbeatsSinceRx: Int) {
         if (!quietNow()) {
             // The switch went off while the video was held: it goes again.
@@ -2172,7 +2176,9 @@ class DashSession(
             }
             return
         }
-        val look = silenceHold.look(_state.value == DashState.STREAMING, lastRxMs, MonotonicClock.nowMs(), heartbeatsSinceRx)
+        val look = silenceHold.look(
+            _state.value == DashState.STREAMING, SilenceHold.silentSince(lastRxMs, streamingStartMs), MonotonicClock.nowMs(), heartbeatsSinceRx,
+        )
         when (look.step) {
             SilenceHold.Step.PAUSE -> {
                 // The gate first, then the line and the failure count: nothing of the video that follows may reach a dash that is not answering.
