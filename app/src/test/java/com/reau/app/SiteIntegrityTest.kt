@@ -70,11 +70,14 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the sitemap lists every page of the three languages once, and no page that is not there`() {
+    fun `the sitemap lists every page of the three languages once, except the ones that ask not to be indexed, and no page that is not there`() {
         val listed = Regex("""<loc>https://murkiriel\.github\.io/reau/([^<]*)</loc>""").findAll(File(docs, "sitemap.xml").readText())
             .map { it.groupValues[1] }.toList()
-        val expected = listOf("") + languages.flatMap { language -> pages(language).map { "$language/" + if (it.name == "index.html") "" else it.name } }
+        // The REau Dev page (dev.html, in the three languages) is a fixed address for the test build, with `noindex`: it is not in the sitemap.
+        val indexed = { page: File -> !page.readText().contains("""<meta name="robots" content="noindex">""") }
+        val expected = listOf("") + languages.flatMap { language -> pages(language).filter(indexed).map { "$language/" + if (it.name == "index.html") "" else it.name } }
         assertEquals(expected.sorted(), listed.sorted())
+        assertTrue("the test pages are the only ones left out", languages.flatMap(::pages).filterNot(indexed).map { it.name }.toSet() == setOf("dev.html"))
     }
 
     @Test

@@ -1,6 +1,7 @@
-"""Tests for docs/dev.html and docs/assets/dev.js: the fixed address of the REau Dev (the test build), 07/12/2026.
+"""Tests for docs/dev.html, docs/{pt,en,es}/dev.html and docs/assets/dev.js: the fixed address of the REau Dev (the test build), 07/12/2026.
 
-GitHub has no fixed link for a pre-release whose tag changes with every build, so the site has a small page that asks GitHub's public API for
+GitHub has no fixed link for a pre-release whose tag changes with every build, so the site has a fixed address (docs/dev.html, which picks the
+browser's language like the home page) and three pages in the layout of the site (docs/pt, en and es/dev.html) that ask GitHub's public API for
 the latest releases, takes the first PRE-release `reau-dev-*` and sends the browser to its `REau-Dev*.apk`. The script runs here in Node (when it
 is installed; the tests are skipped otherwise) against a fake page and a fake `fetch`: nothing goes to the network. Run from the repo root:
 python3 -I -m unittest discover -s scripts -p "test_dev_page.py" -v
@@ -15,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
 SCRIPT = DOCS / "assets" / "dev.js"
-PAGE = DOCS / "dev.html"
+ROOT_PAGE = DOCS / "dev.html"
 DOWNLOAD = "https://github.com/Murkiriel/reau/releases/download/"
 
 # Loads dev.js in a sandbox with a fake page and a fake fetch; prints what the page did as JSON. argv: the script's path, then a JSON {answer, ok, reject}.
@@ -23,10 +24,11 @@ HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const [path, spec] = [process.argv[1], JSON.parse(process.argv[2])];
 const calls = [], replaced = [], timers = [], cleared = [], hidden = {}, links = [{hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }}];
-const waits = [{hidden: false}], fails = [{hidden: true}];
+const waits = [{hidden: false}], fails = [{hidden: true}], listeners = {};
 const sandbox = {
   document: {
     querySelector: (s) => (s === '.dev-wait' ? waits[0] : null),
+    ...(spec.withEvents ? {addEventListener: (name, fn) => { (listeners[name] = listeners[name] || []).push(fn); }} : {}),
     querySelectorAll: (s) => (s === '.dev-wait' ? waits : s === '.dev-fail' ? fails : s === 'a.dev-apk' ? links : []),
   },
   location: {replace: (u) => replaced.push(u)},
@@ -43,7 +45,13 @@ const sandbox = {
 };
 vm.runInNewContext(fs.readFileSync(path, 'utf8'), sandbox);
 setTimeout(() => {
-  console.log(JSON.stringify({calls: calls.map(({url, options}) => ({url, options})), timers, cleared, replaced, waitHidden: waits[0].hidden, failHidden: fails[0].hidden, link: links[0].attrs.href || null, linkHidden: links[0].hidden}));
+  let afterSwitch = null;
+  if (spec.switchAfter) {  // the site's script swaps the page's texts, links included: the link goes back to its first address, then the event is sent
+    links[0].attrs.href = 'https://github.com/Murkiriel/reau/releases'; links[0].hidden = true;
+    (listeners['reau:lang'] || []).forEach((fn) => fn());
+    afterSwitch = links[0].hidden ? null : links[0].attrs.href;
+  }
+  console.log(JSON.stringify({listening: Object.keys(listeners), afterSwitch, calls: calls.map(({url, options}) => ({url, options})), timers, cleared, replaced, waitHidden: waits[0].hidden, failHidden: fails[0].hidden, link: links[0].attrs.href || null, linkHidden: links[0].hidden}));
 }, 20);
 """
 
@@ -158,6 +166,17 @@ class DevScriptTest(unittest.TestCase):
                 self.assertFalse(got["failHidden"])
                 self.assertIsNone(got["link"])
 
+    def test_the_apk_link_is_put_back_when_the_language_is_switched_after_the_file_was_found(self):
+        tag = "reau-dev-8fe33b55"
+        got = self.run_page(answer=[release(tag, [asset(tag, "REau-Dev-8fe33b55.apk")])], withEvents=True, switchAfter=True)
+        self.assertEqual(f"{DOWNLOAD}{tag}/REau-Dev-8fe33b55.apk", got["link"])
+        self.assertEqual(["reau:lang"], got["listening"])
+        self.assertEqual(f"{DOWNLOAD}{tag}/REau-Dev-8fe33b55.apk", got["afterSwitch"])
+        # With no file found, a switch changes nothing.
+        got = self.run_page(reject=True, withEvents=True, switchAfter=True)
+        self.assertIsNone(got["afterSwitch"])
+        self.assertTrue(got["linkHidden"])
+
     def test_the_script_has_no_library_no_tracking_and_one_address(self):
         text = SCRIPT.read_text(encoding="utf-8")
         for word in ("localStorage", "sessionStorage", "document.cookie", "XMLHttpRequest", "sendBeacon", "import(", "require(", "eval(", "innerHTML", "document.write"):
@@ -165,33 +184,110 @@ class DevScriptTest(unittest.TestCase):
         self.assertEqual({"https://api.github.com/repos/Murkiriel/reau/releases?per_page=10", "https://github.com/Murkiriel/reau/releases"}, set(re.findall(r"https://[^'\" ]+", text)))
 
 
-class DevPageTest(unittest.TestCase):
-    def test_the_page_loads_the_script_says_what_it_does_in_three_languages_and_is_not_indexed(self):
-        html = PAGE.read_text(encoding="utf-8")
-        self.assertIn('<script src="/reau/assets/dev.js" defer></script>', html)
-        self.assertIn('<meta name="robots" content="noindex">', html)
-        for text in ("Baixando a REau Dev mais recente…", "Downloading the latest REau Dev…", "Descargando la REau Dev más reciente…"):
-            self.assertIn(text, html)
-        for lang in ("pt-BR", "en", "es"):
-            self.assertIn(f'<section lang="{lang}">', html)
-        self.assertEqual(3, html.count('class="dev-wait"'))
-        self.assertEqual(3, html.count('class="dev-fail" hidden'))
-        self.assertIn("<noscript>", html)
-        self.assertEqual(["/reau/assets/dev.js", "/reau/assets/site.js"], re.findall(r'<script src="([^"]+)"', html))
+LANGUAGES = {"pt": "pt-BR", "en": "en", "es": "es"}
+WAIT = {"pt": "Baixando a REau Dev mais recente…", "en": "Downloading the latest REau Dev…", "es": "Descargando la REau Dev más reciente…"}
 
-    def test_it_is_a_fixed_address_that_the_menu_the_sitemap_and_the_languages_do_not_know(self):
+
+class DevPageTest(unittest.TestCase):
+    """docs/{pt,en,es}/dev.html, three pages in the layout of the site, and docs/dev.html, the fixed address that picks the language."""
+
+    def page(self, language: str) -> str:
+        return (DOCS / language / "dev.html").read_text(encoding="utf-8")
+
+    def test_each_language_has_its_page_in_the_layout_of_the_site_with_the_script_and_no_index(self):
+        for language, said in LANGUAGES.items():
+            with self.subTest(language=language):
+                html = self.page(language)
+                self.assertTrue(html.startswith(f'<!doctype html><html lang="{said}">'))
+                self.assertIn('<meta name="robots" content="noindex">', html)
+                self.assertIn('<link rel="stylesheet" href="../assets/site.css">', html)
+                self.assertIn(f'<link rel="canonical" href="https://murkiriel.github.io/reau/{language}/dev.html">', html)
+                for other in LANGUAGES:
+                    self.assertIn(f'<link rel="alternate" hreflang="{LANGUAGES[other]}" href="https://murkiriel.github.io/reau/{other}/dev.html">', html)
+                for part in ('<header class="top">', '<nav class="main"', '<div class="langs"', '<footer class="foot">', '<noscript><p>'):
+                    self.assertIn(part, html)
+                self.assertEqual(["../assets/dev.js", "../assets/site.js"], re.findall(r'<script src="([^"]+)"', html))
+                self.assertIn(WAIT[language], html)
+                self.assertEqual(1, html.count('class="dev-wait"'))
+                self.assertEqual(1, html.count('class="dev-fail" hidden'))
+                self.assertEqual(1, html.count('class="dev-apk" href="https://github.com/Murkiriel/reau/releases" hidden'))
+                self.assertEqual(1, html.count("<h1"))
+                self.assertNotIn("<section", html)  # one language per page
+                self.assertNotIn("innerHTML", html)
+
+    def test_the_flags_lead_to_the_page_of_the_other_language_and_mark_the_current_one(self):
+        for language in LANGUAGES:
+            with self.subTest(language=language):
+                flags = re.search(r'<div class="langs".*?</div>', self.page(language), re.S).group(0)
+                links = re.findall(r'<a href="([^"]+)" hreflang="([^"]+)"[^>]*?( aria-current="page")?>', flags)
+                self.assertEqual(["pt-BR", "en", "es"], [hreflang for _, hreflang, _ in links])
+                for href, hreflang, current in links:
+                    target = next(code for code, said in LANGUAGES.items() if said == hreflang)
+                    self.assertEqual("dev.html" if target == language else f"../{target}/dev.html", href)
+                    self.assertEqual(target == language, bool(current))
+
+    def test_the_menu_is_the_sites_own_with_no_item_for_the_dev_and_the_sitemap_does_not_list_the_pages(self):
         self.assertNotIn("dev.html", (DOCS / "sitemap.xml").read_text(encoding="utf-8"))
-        for page in DOCS.glob("*/*.html"):
-            self.assertNotIn("dev.html", page.read_text(encoding="utf-8"), page.name)
+        for language in LANGUAGES:
+            nav = lambda html: re.search(r'<nav class="main".*?<div class="langs"', html, re.S).group(0)
+            own = nav(self.page(language))
+            self.assertEqual(nav((DOCS / language / "privacy.html").read_text(encoding="utf-8")).replace(' aria-current="page"', ""), own)
+            self.assertNotIn("dev.html", own)
+            for page in (DOCS / language).glob("*.html"):
+                if page.name != "dev.html":
+                    self.assertNotIn("dev.html", page.read_text(encoding="utf-8"), page.name)
         self.assertNotIn("dev.html", (DOCS / "index.html").read_text(encoding="utf-8"))
         self.assertNotIn("dev.html", (DOCS / "404.html").read_text(encoding="utf-8"))
 
-    def test_the_page_names_only_the_projects_own_github_addresses(self):
-        html = PAGE.read_text(encoding="utf-8")
-        hosts = set(re.findall(r'(?:href|src)="(https?://[^"/]+)', html))
-        self.assertEqual({"https://github.com"}, hosts)
-        for link in re.findall(r'href="(https://github\.com[^"]*)"', html):
-            self.assertTrue(link.startswith("https://github.com/Murkiriel/reau"), link)
+    def test_the_fixed_address_is_kept_and_has_the_three_links_without_javascript(self):
+        html = ROOT_PAGE.read_text(encoding="utf-8")
+        self.assertIn('<meta name="robots" content="noindex">', html)
+        self.assertEqual(["pt/dev.html", "en/dev.html", "es/dev.html"], re.findall(r'<a class="btn p" href="([^"]+)"', html))
+        self.assertNotIn("<script src=", html)
+        for language in LANGUAGES:
+            self.assertTrue((DOCS / language / "dev.html").is_file())
+
+    def test_the_fixed_address_picks_the_language_of_the_browser_like_the_home_page(self):
+        # The chooser is the home page's own, with the page added to its destination.
+        def chooser(path: Path) -> str:
+            return re.search(r"<script>try\{var s=null;.*?</script>", path.read_text(encoding="utf-8"), re.S).group(0)
+
+        self.assertEqual(chooser(DOCS / "index.html").replace("location.replace(v+'/')", "location.replace(v+'/dev.html')"), chooser(ROOT_PAGE))
+
+    def test_the_chooser_goes_to_the_right_language(self):
+        if not shutil.which("node"):
+            self.skipTest("node is not installed")
+        code = r"""
+const vm = require('vm');
+const [script, spec] = [process.argv[1], JSON.parse(process.argv[2])];
+let went = null;
+const sandbox = {
+  localStorage: {getItem: () => { if (spec.broken) throw new Error('blocked'); return spec.stored; }},
+  navigator: {language: spec.language},
+  location: {replace: (u) => { went = u; }},
+};
+vm.runInNewContext(script, sandbox);
+console.log(JSON.stringify(went));
+"""
+        script = re.search(r"<script>(try\{var s=null;.*?)</script>", ROOT_PAGE.read_text(encoding="utf-8"), re.S).group(1)
+        cases = [
+            ({"language": "pt-BR"}, "pt/dev.html"), ({"language": "pt-PT"}, "pt/dev.html"), ({"language": "es-MX"}, "es/dev.html"), ({"language": "es"}, "es/dev.html"),
+            ({"language": "en-US"}, "en/dev.html"), ({"language": "de"}, "en/dev.html"), ({"language": None}, "en/dev.html"),
+            ({"language": "en-US", "stored": "pt"}, "pt/dev.html"), ({"language": "pt-BR", "stored": "es"}, "es/dev.html"), ({"language": "pt-BR", "stored": "xx"}, "pt/dev.html"),
+            ({"language": "es-ES", "broken": True}, "es/dev.html"),
+        ]
+        for spec, want in cases:
+            with self.subTest(spec=spec):
+                done = subprocess.run(["node", "-e", code, script, json.dumps(spec)], capture_output=True, text=True, check=True)
+                self.assertEqual(want, json.loads(done.stdout))
+
+    def test_the_pages_name_only_the_projects_own_github_addresses(self):
+        for language in LANGUAGES:
+            html = self.page(language)
+            hosts = set(re.findall(r'(?:href|src)="(https?://[^"/]+)', html))
+            self.assertEqual({"https://github.com"}, hosts - {"https://murkiriel.github.io"})
+            for link in re.findall(r'href="(https://github\.com[^"]*)"', html):
+                self.assertTrue(link.startswith("https://github.com/Murkiriel/reau"), link)
 
 
 if __name__ == "__main__":
