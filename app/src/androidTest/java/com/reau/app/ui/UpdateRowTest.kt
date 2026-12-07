@@ -158,7 +158,7 @@ class UpdateRowTest {
         // commit is "the latest REau Dev"; a release's answer is not compared with it, and the line then says nothing of the kept answer).
         val answer = if (BuildConfig.DEBUG) {
             val commit = BuildConfig.GIT_COMMIT.take(8)
-            com.reau.app.update.UpdateAnswer("reau-dev-$commit", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-$commit", commit, System.currentTimeMillis())
+            com.reau.app.update.UpdateAnswer("dev-latest", "https://github.com/Murkiriel/reau/releases/tag/dev-latest", commit, System.currentTimeMillis())
         } else {
             com.reau.app.update.UpdateAnswer("v0.0.1", "https://github.com/Murkiriel/reau/releases/tag/v0.0.1", null, System.currentTimeMillis())
         }

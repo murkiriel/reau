@@ -29,7 +29,7 @@ class UpdateAnswerTest {
     fun `only an answer that names a release is kept`() {
         val latest = ReleaseCheck.Result.Latest("v0.5.0", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0")
         assertEquals(UpdateAnswer("v0.5.0", latest.pageUrl, null, 42L), UpdateAnswer.of(latest, 42L))
-        val dev = ReleaseCheck.Result.Latest("reau-dev-684a19c1", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-684a19c1", "684a19c1")
+        val dev = ReleaseCheck.Result.Latest("dev-latest", "https://github.com/Murkiriel/reau/releases/tag/dev-latest", "684a19c1")
         assertEquals("684a19c1", UpdateAnswer.of(dev, 1L)?.commit)
         assertNull(UpdateAnswer.of(ReleaseCheck.Result.NoRelease, 1L))
         for (why in ReleaseCheck.Why.entries) assertNull("$why", UpdateAnswer.of(ReleaseCheck.Result.Failed(why), 1L))
@@ -42,13 +42,13 @@ class UpdateAnswerTest {
         assertNull(HomeCardsStore(prefs).dismissedUpdate())
         HomeCardsStore(prefs).saveUpdateAnswer(answer("v0.5.0", at = 123_456L))
         assertEquals(answer("v0.5.0", at = 123_456L), HomeCardsStore(prefs).updateAnswer())
-        HomeCardsStore(prefs).saveUpdateAnswer(answer("reau-dev-684a19c1", commit = "684a19c1", at = 9L))
-        assertEquals(answer("reau-dev-684a19c1", commit = "684a19c1", at = 9L), HomeCardsStore(prefs).updateAnswer())
+        HomeCardsStore(prefs).saveUpdateAnswer(answer("dev-latest", commit = "684a19c1", at = 9L))
+        assertEquals(answer("dev-latest", commit = "684a19c1", at = 9L), HomeCardsStore(prefs).updateAnswer())
         // the next answer is a failure: nothing is written, the last good one stays
         UpdateAnswer.of(ReleaseCheck.Result.Failed(ReleaseCheck.Why.OFFLINE), 10L)?.let { HomeCardsStore(prefs).saveUpdateAnswer(it) }
-        assertEquals("reau-dev-684a19c1", HomeCardsStore(prefs).updateAnswer()?.tag)
-        HomeCardsStore(prefs).dismissUpdate("reau-dev-684a19c1")
-        assertEquals("reau-dev-684a19c1", HomeCardsStore(prefs).dismissedUpdate())
+        assertEquals("dev-latest", HomeCardsStore(prefs).updateAnswer()?.tag)
+        HomeCardsStore(prefs).dismissUpdate("dev-latest-684a19c1")
+        assertEquals("dev-latest-684a19c1", HomeCardsStore(prefs).dismissedUpdate())
         assertEquals("a release after a test version has no commit left over", null, HomeCardsStore(prefs).also { it.saveUpdateAnswer(answer("v0.5.0")) }.updateAnswer()?.commit)
     }
 
@@ -107,14 +107,32 @@ class UpdateAnswerTest {
     @Test
     fun `the test build's card is by commit, says it is the Dev, and goes once it is the pre-release's commit`() {
         val dev = Installed(debugBuild = true, commit = "684a19c1f0e2")
-        val newer = answer("reau-dev-0b1c2d3e", commit = "0b1c2d3e")
+        val newer = answer("dev-latest", commit = "0b1c2d3e")
         val card = UpdateCard.shown(newer, "0.4.1-dev+26.12.06-10.00", dev, null)
         assertTrue(card!!.dev)
-        assertEquals("reau-dev-0b1c2d3e", card.tag)
-        assertNull("dismissed for that test version", UpdateCard.shown(newer, "0.4.1-dev+x", dev, "reau-dev-0b1c2d3e"))
-        assertNotNull("the next test version shows it again", UpdateCard.shown(answer("reau-dev-aaaaaaaa", commit = "aaaaaaaa"), "0.4.1-dev+x", dev, "reau-dev-0b1c2d3e"))
+        assertEquals("dev-latest", card.tag)
+        assertEquals("dev-latest-0b1c2d3e", card.key)
+        assertNull("dismissed for that test version", UpdateCard.shown(newer, "0.4.1-dev+x", dev, "dev-latest-0b1c2d3e"))
+        assertNotNull("the next test version shows it again, though the tag is the same", UpdateCard.shown(answer("dev-latest", commit = "aaaaaaaa"), "0.4.1-dev+x", dev, "dev-latest-0b1c2d3e"))
+        assertNotNull("dismissing the tag alone hides nothing", UpdateCard.shown(newer, "0.4.1-dev+x", dev, "dev-latest"))
         assertNull("installed from that commit", UpdateCard.shown(newer, "0.4.1-dev+x", Installed(true, "0b1c2d3e9999"), null))
         assertNull("a commit that is not known cannot say", UpdateCard.shown(newer, "0.4.1-dev+x", Installed(true, "?"), null))
+    }
+
+    @Test
+    fun `an answer kept by the version before, of a reau-dev pre-release, still compares, shows and is dismissed as it was`() {
+        val dev = Installed(debugBuild = true, commit = "684a19c1f0e2")
+        val old = UpdateAnswer(
+            "reau-dev-0b1c2d3e", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-0b1c2d3e", "0b1c2d3e", 1L,
+            "https://github.com/Murkiriel/reau/releases/download/reau-dev-0b1c2d3e/REau-Dev-0b1c2d3e.apk",
+        )
+        val card = UpdateCard.shown(old, "0.4.1-dev+x", dev, null)
+        assertTrue(card!!.dev)
+        assertEquals("reau-dev-0b1c2d3e", card.key)
+        assertEquals(old.apkUrl, card.apkUrl)
+        assertNull("the dismissal it had still hides it", UpdateCard.shown(old, "0.4.1-dev+x", dev, "reau-dev-0b1c2d3e"))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(old, "0.4.1-dev+x", dev))
+        assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(old, "0.4.1-dev+x", Installed(true, "0b1c2d3e0000")))
     }
 
     @Test
@@ -139,9 +157,9 @@ class UpdateAnswerTest {
         assertEquals(Line.NONE, UpdateCard.line(null, "0.4.1", release))
         assertEquals(Line.NONE, UpdateCard.line(answer("nightly"), "0.4.1", release))
         val dev = Installed(true, "684a19c1f0e2")
-        assertEquals(Line.DEV_NEWER, UpdateCard.line(answer("reau-dev-0b1c2d3e", "0b1c2d3e"), "0.4.1-dev+x", dev))
-        assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(answer("reau-dev-684a19c1", "684a19c1"), "0.4.1-dev+x", dev))
-        assertEquals(Line.NONE, UpdateCard.line(answer("reau-dev-684a19c1", "684a19c1"), "0.4.1-dev+x", Installed(true, "?")))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(answer("dev-latest", "0b1c2d3e"), "0.4.1-dev+x", dev))
+        assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(answer("dev-latest", "684a19c1"), "0.4.1-dev+x", dev))
+        assertEquals(Line.NONE, UpdateCard.line(answer("dev-latest", "684a19c1"), "0.4.1-dev+x", Installed(true, "?")))
     }
 
     @Test
@@ -169,7 +187,7 @@ class UpdateAnswerTest {
         assertTrue(job.contains("UpdateAnswer.of(result, System.currentTimeMillis())?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }"))
         assertTrue("the answer is kept before the decision", job.indexOf("saveUpdateAnswer(it)") in 0 until job.indexOf("val decision = UpdateNotice.decide("))
         // one notification per version: the record of the notice is untouched, and apart from the card's dismissing
-        assertTrue(job.contains("private const val KEY_LAST_TOLD = \"last_told_tag\"") && job.contains("putString(KEY_LAST_TOLD, result.tag)"))
+        assertTrue(job.contains("private const val KEY_LAST_TOLD = \"last_told_tag\"") && job.contains("putString(KEY_LAST_TOLD, result.key)"))
         assertFalse("the job does not read the card's dismissing", job.contains("dismissedUpdate"))
         val store = source("settings/HomeCardsStore.kt")
         assertFalse("the card's dismissing does not touch the notice's record", store.contains("last_told") || store.contains("update_notice"))
@@ -184,7 +202,7 @@ class UpdateAnswerTest {
         assertTrue(activity.contains("val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))"))
         assertTrue(activity.contains("LaunchedEffect(refresh) {") && activity.contains("answer = homeCards.updateAnswer()") && activity.contains("dismissed = homeCards.dismissedUpdate()"))
         assertTrue(activity.contains("com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)"))
-        assertTrue(activity.contains("homeCards.dismissUpdate(it.tag)"))
+        assertTrue(activity.contains("homeCards.dismissUpdate(it.key)"))
         assertTrue("the card follows what the job writes at once, and stops listening", source("ui/HomeCardsFollow.kt").substringAfter("val watch = homeCards.watch {").contains("onDispose { watch.close() }"))
         assertTrue(activity.contains("DisposableEffect(homeCards) {"))
         assertFalse("the dismissing does not touch what the notice told", activity.contains("last_told_tag") || activity.contains("\"update_notice\""))
@@ -196,6 +214,20 @@ class UpdateAnswerTest {
         assertTrue("the page is the project's own", card.contains("UpdateCard.safePage(info.pageUrl)"))
         assertTrue("the Dev says Dev", card.contains("if (info.dev) stringResource(R.string.update_card_title_dev)"))
         assertTrue("the Settings' button opens the same checked page", source("ui/UpdateGroup.kt").contains("uri.openUri(UpdateCard.safePage(url))"))
+    }
+
+    @Test
+    fun `the card dismissed and the version told are kept by the key of the version, so one test version does not hide the next`() {
+        assertTrue(source("update/UpdateAnswer.kt").contains("UpdateCardInfo(answer.tag, answer.pageUrl, dev = dev, apkUrl = answer.asLatest().apkUrl, key = answer.key)"))
+        val follow = source("ui/HomeCardsFollow.kt")
+        assertTrue(follow.contains("homeCards.dismissUpdate(it.key)") && follow.contains("dismissed = it.key"))
+        assertFalse("the dismissing is not by the tag", follow.contains("dismissUpdate(it.tag)") || follow.contains("dismissed = it.tag"))
+        val job = source("update/UpdateNoticeAndroid.kt")
+        assertTrue(job.contains("putString(KEY_LAST_TOLD, result.key)"))
+        assertFalse(job.contains("putString(KEY_LAST_TOLD, result.tag)"))
+        assertTrue("the notice compares the key", source("update/UpdateNotice.kt").contains("if (latest.key == lastTold) Decision.ALREADY_TOLD else Decision.NOTIFY"))
+        assertTrue("the answer's key is the version's", source("update/UpdateAnswer.kt").contains("val key: String get() = DevRelease.keyOf(tag, commit)"))
+        assertTrue(source("update/ReleaseCheck.kt").contains("val key: String get() = DevRelease.keyOf(tag, commit)"))
     }
 
     @Test

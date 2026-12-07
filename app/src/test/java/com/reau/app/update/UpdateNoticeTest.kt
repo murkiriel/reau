@@ -102,7 +102,7 @@ class UpdateNoticeTest {
         assertEquals(Plan.NOTHING, UpdateNotice.plan(UpdateNotice.jobWanted(false), pending = false))
     }
 
-    private fun dev(commit: String) = ReleaseCheck.Result.Latest("reau-dev-$commit", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-$commit", commit)
+    private fun dev(commit: String) = ReleaseCheck.Result.Latest("dev-latest", "https://github.com/Murkiriel/reau/releases/tag/dev-latest", commit)
 
     @Test
     fun `a test build is told about a pre-release built from another commit, once per test version`() {
@@ -110,12 +110,19 @@ class UpdateNoticeTest {
         assertEquals(Decision.NOTIFY, UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("0b1c2d3e"), null, installed = ReleaseCheck.Installed(true, installed)))
         assertEquals(
             "the same test version again", Decision.ALREADY_TOLD,
-            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("0b1c2d3e"), "reau-dev-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
+            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("0b1c2d3e"), "dev-latest-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
         )
         assertEquals(
             "a newer test version after one told", Decision.NOTIFY,
-            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("aaaaaaaa"), "reau-dev-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
+            UpdateNotice.decide(true, "0.4.1-dev+26.12.06-10.00", dev("aaaaaaaa"), "dev-latest-0b1c2d3e", installed = ReleaseCheck.Installed(true, installed)),
         )
+    }
+
+    @Test
+    fun `the ride log names the test version by its commit, since the tag of the fixed pre-release is always the same`() {
+        assertEquals("update check (daily): newer dev-latest-0b1c2d3e, told", UpdateNotice.logLine(Decision.NOTIFY, dev("0b1c2d3e")))
+        assertEquals("update check (daily): newer dev-latest-0b1c2d3e, already told", UpdateNotice.logLine(Decision.ALREADY_TOLD, dev("0b1c2d3e")))
+        assertEquals("update check (daily): newer v0.3.1, told", UpdateNotice.logLine(Decision.NOTIFY, latest("v0.3.1")))
     }
 
     @Test
@@ -205,7 +212,7 @@ class UpdateNoticeTest {
         assertTrue(code, code.contains("""ReleaseCheck.fetch("REau/${'$'}{BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)"""))
         assertTrue(code, code.contains("UpdateNotice.plan(UpdateNotice.jobWanted(enabled), pending = scheduler.getPendingJob(UpdateNotice.JOB_ID) != null)"))
         assertTrue("the switch off cancels", code.contains("scheduler.cancel(UpdateNotice.JOB_ID)"))
-        assertTrue("one notification per version: the tag is kept only when it was posted", code.contains("post(context, result)") && code.contains("putString(KEY_LAST_TOLD, result.tag)"))
+        assertTrue("one notification per version: the key is kept only when it was posted", code.contains("post(context, result)") && code.contains("putString(KEY_LAST_TOLD, result.key)"))
         assertTrue("a refused notification permission does not count as told", code.contains("areNotificationsEnabled()"))
     }
 

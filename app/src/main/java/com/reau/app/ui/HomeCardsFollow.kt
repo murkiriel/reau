@@ -39,9 +39,9 @@ internal fun rememberUpdateCard(homeCards: com.reau.app.settings.HomeCardsStore,
     val card = com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)
     return card to {
         card?.let {
-            RideDiagnostics.log("ui", "the rider dismissed the new version card (${it.tag})")
-            homeCards.dismissUpdate(it.tag)
-            dismissed = it.tag
+            RideDiagnostics.log("ui", "the rider dismissed the new version card (${it.key})")
+            homeCards.dismissUpdate(it.key)
+            dismissed = it.key
         }
         Unit
     }

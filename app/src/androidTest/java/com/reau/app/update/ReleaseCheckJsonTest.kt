@@ -40,29 +40,29 @@ class ReleaseCheckJsonTest {
         }
     }
 
-    /** The shape of GitHub's list of releases: pre-releases and releases mixed, the newest first, other `html_url`s nested in the authors and assets. */
-    private val list = """[
-        {"html_url":"https://github.com/Murkiriel/reau/releases/tag/v0.5.0","tag_name":"v0.5.0","draft":false,"prerelease":false,"author":{"html_url":"https://github.com/x"}},
-        {"html_url":"https://github.com/Murkiriel/reau/releases/tag/reau-dev-684a19c1","tag_name":"reau-dev-684a19c1","draft":false,"prerelease":true,
-         "author":{"html_url":"https://github.com/x"},
-         "assets":[{"name":"REau-Dev-684a19c1.apk","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/reau-dev-684a19c1/REau-Dev-684a19c1.apk"}],"body":"a \"quoted\" note and a tag_name text"},
-        {"html_url":"https://github.com/Murkiriel/reau/releases/tag/reau-dev-0b1c2d3e","tag_name":"reau-dev-0b1c2d3e","draft":false,"prerelease":true}]"""
+    /** The shape of GitHub's answer for the fixed pre-release: other `html_url`s nested in the author and the assets, a text in the body that looks like a field. */
+    private val devRelease = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-latest","tag_name":"dev-latest","draft":false,"prerelease":true,
+        "author":{"html_url":"https://github.com/x"},
+        "assets":[{"name":"REau-Dev.apk","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk"},
+                  {"name":"REau-Dev-684a19c1.apk","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev-684a19c1.apk"}],
+        "body":"a \"quoted\" note and a tag_name text"}"""
 
     @Test
-    fun theTestPreReleaseIsReadFromTheListAndTheReleaseBeforeItIsLeftAlone() {
-        val latest = DevRelease.parseList(list) as ReleaseCheck.Result.Latest
-        assertEquals("reau-dev-684a19c1", latest.tag)
+    fun theTestPreReleaseIsReadFromItsAnswerWithTheCommitOfTheVersionedFileAndTheFixedFileToDownload() {
+        val latest = DevRelease.parse(devRelease) as ReleaseCheck.Result.Latest
+        assertEquals("dev-latest", latest.tag)
         assertEquals("684a19c1", latest.commit)
-        assertEquals("https://github.com/Murkiriel/reau/releases/tag/reau-dev-684a19c1", latest.pageUrl)
-        assertEquals("https://github.com/Murkiriel/reau/releases/download/reau-dev-684a19c1/REau-Dev-684a19c1.apk", latest.apkUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-latest", latest.pageUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk", latest.apkUrl)
     }
 
     @Test
-    fun aListWithNoTestPreReleaseIsNoReleaseAndWhatIsNotAListIsABadAnswer() {
-        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parseList("[]"))
-        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parseList("""[{"tag_name":"v0.5.0","html_url":"","prerelease":false}]"""))
-        for (bad in listOf("", "not json", "{}", """{"message":"Not Found"}""")) {
-            assertEquals(bad, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parseList(bad))
+    fun aReleaseThatIsNotTheTestPreReleaseIsNoReleaseAndWhatIsNotOneIsABadAnswer() {
+        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parse("""{"tag_name":"v0.5.0","html_url":"","prerelease":false}"""))
+        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parse(devRelease.replace(""""prerelease":true""", """"prerelease":false""")))
+        assertEquals("no file with the commit", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse("""{"tag_name":"dev-latest","prerelease":true,"assets":[]}"""))
+        for (bad in listOf("", "not json", "{}", "[]", """{"message":"Not Found"}""")) {
+            assertEquals(bad, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse(bad))
         }
     }
 }

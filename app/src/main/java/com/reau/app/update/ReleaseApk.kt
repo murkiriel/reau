@@ -8,14 +8,14 @@ import org.json.JSONArray
  * (org.json, which the test JVM lacks), so the JVM tests cover the rest.
  */
 internal object ReleaseApk {
-    /** The addresses of the APKs that may be opened: the release downloads of the project's own, under the tag of the release (`.../releases/download/v0.4.1/REau-0.4.1.apk`). */
+    /** The addresses of the APKs that may be opened: the release downloads of the project's own, under the tag of the release (`.../releases/download/v0.4.1/REau-0.4.1.apk`, or `.../releases/download/dev-latest/REau-Dev.apk` for the test build). */
     const val DOWNLOAD_PREFIX = ReleaseCheck.RELEASES_PREFIX + "releases/download/"
 
     /** The name of the APK of a published release that never changes (the link `releases/latest/download/REau.apk` always has the newest). */
     const val FIXED_APK = "REau.apk"
 
-    /** What a test build's APK is called: `REau-Dev-684a19c1.apk`. */
-    const val DEV_APK_PREFIX = "REau-Dev"
+    /** The name of the test build's APK that never changes: the link `releases/download/dev-latest/REau-Dev.apk` always has the newest REau Dev. */
+    const val DEV_FIXED_APK = "REau-Dev.apk"
 
     private val SAFE_TAG = Regex("[A-Za-z0-9][A-Za-z0-9._+-]*")
     private val APK_NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")
@@ -45,13 +45,15 @@ internal object ReleaseApk {
 
     /**
      * The address of the APK to download out of the [assets] of the release [tag]: for the published app (`dev` false) [FIXED_APK] if the release has it, else
-     * `REau-<version>.apk` (the tag without its `v`); for the test build the first `REau-Dev*.apk`. Only a file whose address passes [apkUrlOf] and ends with its own name counts;
-     * none is null, and the page of the release is opened instead.
+     * `REau-<version>.apk` (the tag without its `v`); for the test build [DEV_FIXED_APK] (the file that is always the newest, even if the answer is a day old and a newer Dev has
+     * come since: the versioned file of the answer is deleted by then), else the versioned one, `REau-Dev-<commit>.apk` ([DevRelease.commitOf]). Only a file whose address passes
+     * [apkUrlOf] and ends with its own name counts; none is null, and the page of the release is opened instead.
      */
     fun chooseApk(tag: String, assets: List<Asset>, dev: Boolean): String? {
         fun urlOf(asset: Asset): String? = apkUrlOf(tag, asset.url)?.takeIf { it.endsWith("/" + asset.name) }
         if (dev) {
-            return assets.firstNotNullOfOrNull { if (it.name.startsWith(DEV_APK_PREFIX) && it.name.endsWith(".apk")) urlOf(it) else null }
+            val names = listOf<(String) -> Boolean>({ it == DEV_FIXED_APK }, { DevRelease.commitOf(it) != null })
+            return names.firstNotNullOfOrNull { wanted -> assets.firstNotNullOfOrNull { if (wanted(it.name)) urlOf(it) else null } }
         }
         val version = tag.trim().removePrefix("v").removePrefix("V")
         val names = listOf(FIXED_APK, "REau-$version.apk")

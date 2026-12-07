@@ -2,30 +2,30 @@ package com.reau.app.update
 
 import com.reau.app.update.ReleaseCheck.Verdict
 import com.reau.app.update.ReleaseCheck.Why
-import org.json.JSONArray
+import org.json.JSONObject
 
 /**
- * The test build's own question (R87, 06/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published release but for its own
- * newest test version: it lists the project's latest releases ([URL], the same single request, no account), takes the first PRE-release whose tag begins with [TAG_PREFIX]
- * (`reau-dev-684a19c1`: the end of the tag is the commit it was built from) and compares that commit with the one the installed app was built from ([verdict]). The page is the
- * pre-release's, opened in the browser only under the project's own address ([ReleaseCheck.RELEASES_PREFIX]), and so is its `REau-Dev*.apk` ([ReleaseApk.chooseApk]): "Download"
- * opens it in the browser, REau itself downloads and installs nothing. The published app never asks
- * it: [urlFor] gives it the latest release as always. Pure but for [parseList], so the JVM tests cover [fromEntries].
+ * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
+ * release but for its own newest test version, which lives in ONE fixed pre-release of the project, the tag [TAG] (`dev-latest`, title "REau Dev"): the release is the same for ever, and
+ * each new test version only replaces its files and moves the tag. It reads that release ([URL], one request, no account) and takes the commit from the name of its versioned
+ * file, `REau-Dev-<commit>.apk` ([commitOf]: 7 to 40 hexadecimal characters); a release without that file is a bad answer. The commit is compared with the one the installed app
+ * was built from ([verdict]). "Download" opens the fixed file, `REau-Dev.apk` ([ReleaseApk.chooseApk]), in the browser: REau itself downloads and installs nothing. The published app
+ * never asks this: [urlFor] gives it the latest release as always. Pure but for [parse], so the JVM tests cover [fromRelease].
  */
 internal object DevRelease {
-    /** The list the test build reads: the project's ten latest releases, pre-releases among them. */
-    const val URL = "https://api.github.com/repos/Murkiriel/reau/releases?per_page=10"
+    /** The test build's release: the pre-release of the fixed tag [TAG] (not a list: a release that stays put never falls out of a page of the newest ones). */
+    const val URL = "https://api.github.com/repos/Murkiriel/reau/releases/tags/dev-latest"
 
-    /** What a test build's pre-release tag begins with; the rest is the commit's hash (`reau-dev-684a19c1`). */
-    const val TAG_PREFIX = "reau-dev-"
+    /** The tag of the test build's one pre-release, which never changes. */
+    const val TAG = "dev-latest"
 
+    private val VERSIONED_APK = Regex("REau-Dev-([0-9a-f]{7,40})\\.apk")
     private const val MIN_HASH = 7
-    private const val MAX_HASH = 40
 
-    /** The request's address: the release list for a test build, the latest release ([ReleaseCheck.URL]) for the published app. */
+    /** The request's address: the test build's release for a test build, the latest release ([ReleaseCheck.URL]) for the published app. */
     fun urlFor(debugBuild: Boolean): String = if (debugBuild) URL else ReleaseCheck.URL
 
-    /** One release of GitHub's list, with the only fields that matter. */
+    /** The release, with the only fields that matter. */
     class Entry(
         val tagName: String,
         val htmlUrl: String,
@@ -34,37 +34,37 @@ internal object DevRelease {
         val assets: List<ReleaseApk.Asset> = emptyList(),
     )
 
-    /** The test build's pre-release out of GitHub's list (a JSON array), or a bad answer. (The JSON reader is org.json, which the test JVM lacks: [fromEntries] is tested there.) */
-    fun parseList(json: String): ReleaseCheck.Result {
-        val array = runCatching { JSONArray(json) }.getOrNull() ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
-        val entries = (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map {
+    /** The test build's release out of GitHub's answer (a JSON object), or a bad answer. (The JSON reader is org.json, which the test JVM lacks: [fromRelease] is tested there.) */
+    fun parse(json: String): ReleaseCheck.Result {
+        val root = runCatching { JSONObject(json) }.getOrNull() ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        return fromRelease(
             Entry(
-                it.optString("tag_name", ""), it.optString("html_url", ""), it.optBoolean("prerelease", false), it.optBoolean("draft", false),
-                ReleaseApk.assetsOf(it.optJSONArray("assets")),
-            )
-        }
-        return fromEntries(entries)
+                root.optString("tag_name", ""), root.optString("html_url", ""), root.optBoolean("prerelease", false), root.optBoolean("draft", false),
+                ReleaseApk.assetsOf(root.optJSONArray("assets")),
+            ),
+        )
     }
 
     /**
-     * The test build's pre-release out of the list, in the order GitHub gives it (the newest first): the first that is a pre-release (not a draft) with a tag that begins with
-     * [TAG_PREFIX]. None of them is no release; one whose tag does not end with a hash ([commitOf]) is a bad answer, never skipped for an older one (that would call a build "new"
-     * that is not). The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
+     * The answer for the [release] GitHub gave: it must have a tag (an answer without one is bad), and be the pre-release of the tag [TAG] (not a draft, not a release), else it is no test release; its commit comes from the
+     * versioned file ([commitOf]), and one without it is a bad answer. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
      */
-    fun fromEntries(entries: List<Entry>): ReleaseCheck.Result {
-        val first = entries.firstOrNull { it.prerelease && !it.draft && it.tagName.trim().startsWith(TAG_PREFIX) } ?: return ReleaseCheck.Result.NoRelease
-        val tag = first.tagName.trim()
-        val commit = commitOf(tag) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
-        val page = first.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + tag)
-        return ReleaseCheck.Result.Latest(tag, page, commit, ReleaseApk.chooseApk(tag, first.assets, dev = true))
+    fun fromRelease(release: Entry): ReleaseCheck.Result {
+        if (release.tagName.isBlank()) return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        if (!release.prerelease || release.draft || release.tagName.trim() != TAG) return ReleaseCheck.Result.NoRelease
+        val commit = release.assets.firstNotNullOfOrNull { commitOf(it.name) } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        val page = release.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
+        return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
     }
 
-    /** The commit a test build's tag ends with (`reau-dev-684a19c1` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case; null for any other tag. */
-    fun commitOf(tag: String): String? {
-        val whole = tag.trim()
-        val hash = whole.removePrefix(TAG_PREFIX)
-        return hash.takeIf { it.length != whole.length && it.length in MIN_HASH..MAX_HASH && it.all { c -> c in '0'..'9' || c in 'a'..'f' } }
-    }
+    /** The commit a test build's versioned file is named for (`REau-Dev-684a19c1.apk` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case; null for any other name. */
+    fun commitOf(assetName: String): String? = VERSIONED_APK.matchEntire(assetName)?.groupValues?.get(1)
+
+    /**
+     * What identifies a version in what the app keeps (the card dismissed, the version told): the tag of a release, and for the test build's fixed release, whose tag is the same
+     * for every test version, the tag with the [commit]. A kept answer of the old `reau-dev-<commit>` pre-releases keeps its own tag, so what was kept before still matches.
+     */
+    fun keyOf(tag: String, commit: String?): String = if (commit != null && tag.trim() == TAG) "$TAG-$commit" else tag
 
     /**
      * Whether the test build [installed] (the commit it was built from, the 12 characters of `BuildConfig.GIT_COMMIT`, or `?` outside a git checkout) is the one the pre-release was

@@ -36,10 +36,10 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         putString(KEY_UPDATE_APK, answer.apkUrl.orEmpty())
     }
 
-    /** The tag the rider dismissed the "New version" card for, or null: the card never shows for that version again, and shows for any other. */
+    /** The key ([com.reau.app.update.UpdateAnswer.key]: the tag, with the commit for a test version) the rider dismissed the "New version" card for, or null: the card never shows for that version again, and shows for any other. */
     fun dismissedUpdate(): String? = prefs.getString(KEY_UPDATE_DISMISSED, null)?.takeIf { it.isNotBlank() }
 
-    fun dismissUpdate(tag: String) = prefs.edit { putString(KEY_UPDATE_DISMISSED, tag) }
+    fun dismissUpdate(key: String) = prefs.edit { putString(KEY_UPDATE_DISMISSED, key) }
 
     /**
      * Runs [onChange] each time the answer of the check for updates or the version dismissed is written, by whoever writes it: "Check now", the daily job (behind the screen,

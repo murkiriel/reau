@@ -80,7 +80,7 @@ internal object UpdateNoticeAndroid {
         )
         RideDiagnostics.log("update", UpdateNotice.logLine(decision, result))
         if (decision == UpdateNotice.Decision.NOTIFY && result is ReleaseCheck.Result.Latest && post(context, result)) {
-            prefs.edit { putString(KEY_LAST_TOLD, result.tag) }
+            prefs.edit { putString(KEY_LAST_TOLD, result.key) }
         }
     }
 
@@ -88,7 +88,7 @@ internal object UpdateNoticeAndroid {
     private fun post(context: Context, latest: ReleaseCheck.Result.Latest): Boolean {
         val manager = context.getSystemService(NotificationManager::class.java)
         if (!manager.areNotificationsEnabled()) {
-            RideDiagnostics.log("update", "update check (daily): notifications are off for the app, ${latest.tag} not told")
+            RideDiagnostics.log("update", "update check (daily): notifications are off for the app, ${latest.key} not told")
             return false
         }
         manager.createNotificationChannel(

@@ -14,8 +14,8 @@ import javax.net.ssl.HttpsURLConnection
  * ([ReleaseApk]); with no such APK the page of the release opens, as before.
  * Pure but for [fetch], so the JVM tests cover the reading of the answer and the comparison of the versions.
  *
- * The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), asks another question, [DevRelease]'s: [DevRelease.urlFor] gives it the list of releases and [fetch] reads its answer
- * as [DevRelease.parseList]; the published app gets [URL] and reads its answer as before.
+ * The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), asks another question, [DevRelease]'s: [DevRelease.urlFor] gives it the fixed pre-release and [fetch] reads its answer
+ * as [DevRelease.parse]; the published app gets [URL] and reads its answer as before.
  */
 internal object ReleaseCheck {
     const val URL = "https://api.github.com/repos/Murkiriel/reau/releases/latest"
@@ -34,7 +34,10 @@ internal object ReleaseCheck {
          * The latest release: its tag (`v0.1.0`) and the address of its page. For the test build's pre-release, [commit] is the hash its tag ends with (`684a19c1`); null for a release.
          * [apkUrl] is the address of its APK, already checked ([ReleaseApk.apkUrlOf]); null when the release has none that may be opened (the page is opened then).
          */
-        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null, val apkUrl: String? = null) : Result
+        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null, val apkUrl: String? = null) : Result {
+            /** What identifies this version in what the app keeps ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
+            val key: String get() = DevRelease.keyOf(tag, commit)
+        }
 
         /** GitHub knows the project and has published nothing. */
         data object NoRelease : Result
@@ -114,7 +117,7 @@ internal object ReleaseCheck {
         String(com.reau.app.util.CappedRead.read(input, MAX_BODY_BYTES).bytes, Charsets.UTF_8)
 
     private fun read(connection: HttpsURLConnection, debugBuild: Boolean): Result =
-        connection.inputStream.use(::readCapped).let { if (debugBuild) DevRelease.parseList(it) else parse(it) }
+        connection.inputStream.use(::readCapped).let { if (debugBuild) DevRelease.parse(it) else parse(it) }
 
     /** The one request: the latest release, or with [debugBuild] the test build's pre-release. Blocking: call it off the main thread. Never throws. */
     fun fetch(userAgent: String, debugBuild: Boolean = false): Result = try {
