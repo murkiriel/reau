@@ -123,8 +123,17 @@ class UpdateRowTest {
 
     @Test
     fun aKeptAnswerOfTheVersionInstalledSaysUpToDateAndHasNoButton() {
-        showKept(com.reau.app.update.UpdateAnswer("v0.0.1", "https://github.com/Murkiriel/reau/releases/tag/v0.0.1", null, System.currentTimeMillis()))
-        status().assertIsDisplayed().assertTextContains(context.getString(R.string.update_stored_up_to_date), substring = true)
+        // The version installed, as each build compares it: the published app by number (an old release is "up to date"), the test build by commit (only the pre-release of its own
+        // commit is "the latest REau Dev"; a release's answer is not compared with it, and the line then says nothing of the kept answer).
+        val answer = if (BuildConfig.DEBUG) {
+            val commit = BuildConfig.GIT_COMMIT.take(8)
+            com.reau.app.update.UpdateAnswer("reau-dev-$commit", "https://github.com/Murkiriel/reau/releases/tag/reau-dev-$commit", commit, System.currentTimeMillis())
+        } else {
+            com.reau.app.update.UpdateAnswer("v0.0.1", "https://github.com/Murkiriel/reau/releases/tag/v0.0.1", null, System.currentTimeMillis())
+        }
+        val says = if (BuildConfig.DEBUG) R.string.update_stored_dev_up_to_date else R.string.update_stored_up_to_date
+        showKept(answer)
+        status().assertIsDisplayed().assertTextContains(context.getString(says), substring = true)
         compose.onNodeWithTag("update_open").assertDoesNotExist()
     }
 

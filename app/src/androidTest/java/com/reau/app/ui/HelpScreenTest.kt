@@ -53,7 +53,7 @@ class HelpScreenTest {
         for (screen in HelpScreenId.entries) {
             compose.onNodeWithTag("help_group_${screen.tag}").performScrollTo().assertExists()
             for (question in Help.of(screen)) {
-                compose.onNodeWithTag("help_item_${question.tag}_title").performScrollTo().assertIsDisplayed().assertTextEquals(context.getString(question.title))
+                compose.onNodeWithTag("help_item_${question.tag}_title", useUnmergedTree = true).performScrollTo().assertIsDisplayed().assertTextEquals(context.getString(question.title))
             }
         }
     }
