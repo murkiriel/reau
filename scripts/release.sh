@@ -112,6 +112,8 @@ if [ "$PUBLICAR" -eq 1 ]; then
 fi
 # O script entra na raiz do repositório adiante: um caminho relativo das notas (dado a partir de onde o mantenedor está) passa a ser absoluto agora.
 if [ -n "$NOTAS" ] && [ -e "$NOTAS" ]; then NOTAS="$(cd "$(dirname "$NOTAS")" && pwd)/$(basename "$NOTAS")"; fi
+# O mesmo para o APK do --so-conferir (a conferência dele roda depois da entrada na raiz).
+if [ -n "$APK" ] && [ -e "$APK" ]; then APK="$(cd "$(dirname "$APK")" && pwd)/$(basename "$APK")"; fi
 TAG="v$VERSAO"
 if [ "$ENSAIO" -eq 1 ]; then echo "ENSAIO: nada será publicado, copiado nem gravado fora de app/build; a chave de release não será usada."; fi
 
@@ -167,7 +169,7 @@ else
   if ! grep -Fq "$VERSAO" "$NOTAS"; then
     pendencia "as notas ($NOTAS) não citam a versão $VERSAO: são de outra versão?"
   fi
-  # Os links para arquivos da tag: a tag certa (um link de uma release anterior mandaria o leitor para o texto errado) e um arquivo que existe nela.
+  # Os links para arquivos da tag (o nome termina antes de uma âncora #, de uma consulta ?, de um fecho > ) ] ou de aspas, e perde a pontuação final de frase): a tag certa (um link de uma release anterior mandaria o leitor para o texto errado) e um arquivo que existe nela.
   while IFS= read -r citado; do
     [ -n "$citado" ] || continue
     tag_citada="${citado%%/*}"
@@ -177,7 +179,7 @@ else
     elif ! "$GIT" cat-file -e "$TAG:$arquivo" 2>/dev/null; then
       pendencia "as notas citam $arquivo, que não existe na tag $TAG"
     fi
-  done < <(grep -Eo '/blob/v[0-9]+\.[0-9]+\.[0-9]+/[^) ]+' "$NOTAS" | sed 's|^/blob/||' | sort -u || true)
+  done < <(grep -Eo '/blob/v[0-9]+\.[0-9]+\.[0-9]+/[^] )<>"'"'"'`#?]+' "$NOTAS" | sed -E 's|^/blob/||; s/[.,;:!]+$//' | sort -u || true)
   if [ "${#PENDENCIAS[@]}" -eq "$ANTES" ]; then echo "ok: as notas citam a versão $VERSAO e só arquivos que existem na tag $TAG"; fi
 fi
 

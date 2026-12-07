@@ -211,6 +211,22 @@ class RefusedBeforeBuildingTest(ReleaseCase):
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
         self.assertStopped(done, "citam CHANGELOG.fr.md, que não existe na tag v0.3.1")
 
+    def test_a_link_with_an_anchor_a_query_a_bracket_or_a_final_punctuation_is_the_same_file(self):
+        for ending in ("#section", ".", ">", "?plain=1", ",", "#a?b.", ")", "\"", "]", ";"):
+            with self.subTest(ending=ending):
+                self.r.notes.write_text(f"REau 0.3.1. <https://example.org/p/blob/v0.3.1/CHANGELOG.md{ending} fim\n", encoding="utf-8")
+                done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+                self.assertIn("ok: as notas citam a versão 0.3.1", done.stdout)
+
+    def test_a_link_to_a_missing_file_still_stops_with_an_anchor_or_a_final_dot(self):
+        for ending in ("#section", ".", "?plain=1", ">"):
+            with self.subTest(ending=ending):
+                self.r.log.unlink(missing_ok=True)
+                self.r.notes.write_text(f"REau 0.3.1. https://example.org/p/blob/v0.3.1/NAO-HA.md{ending}\n", encoding="utf-8")
+                done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+                self.assertStopped(done, "citam NAO-HA.md, que não existe na tag v0.3.1")
+
     def test_a_notes_file_that_does_not_exist_stops_even_without_publishing(self):
         done = self.r.run("0.3.1", "--notas", str(self.r.tmp / "nao-ha.md"))
         self.assertStopped(done, "o arquivo de notas não existe ou está vazio")
@@ -395,6 +411,11 @@ class ReleaseRunTest(ReleaseCase):
         self.assertEqual(1, done.returncode)
         self.assertIn("REAU_KEYSTORE_PASSWORD", done.stderr)
         self.assertFalse(self.r.called("apksigner"))
+
+    def test_only_check_takes_a_relative_apk_path_from_where_the_script_was_called(self):
+        done = self.r.run("0.3.1", "--so-conferir", "--apk", self.r.apk.name)
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertTrue(self.r.called(f"audit {self.r.apk}"), self.r.calls())
 
     def test_only_check_with_an_apk_of_another_commit_stops(self):
         done = self.r.run("0.3.1", "--so-conferir", "--apk", str(self.r.apk), env={"FAKE_APK_GIT_COMMIT": "f4159745aaaa"})
