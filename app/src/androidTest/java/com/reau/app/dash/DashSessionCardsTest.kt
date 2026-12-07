@@ -63,11 +63,12 @@ class DashSessionCardsTest {
     }
 
     @Test
-    fun theSongIsRepeatedEverySecondUntilCleared() {
+    fun theSongIsSaidAgainEveryReinforcementUntilCleared() {
         val (s, fake) = streaming()
         s.updateNowPlaying("Song", "Album", "Band")
         pause(2_600)
         val sent = fake.countOf(0x05, 0x0D)
+        // The first one and one reinforcement ([SendOnChange.REFRESH_MS], met by the 2nd or 3rd lap of the 1 Hz loop); a card every lap would be 3 or 4.
         assertTrue("about 2 or 3 music cards in 2.6 s, got $sent", sent in 2..4)
         val card = fake.received.last { it.type == 0x05 && it.sub == 0x0D }.value
         // Title, album, artist, in that order (26/11/2026: the dash draws the 1st and the 3rd).
@@ -123,8 +124,11 @@ class DashSessionCardsTest {
         assertArrayEquals("the call card at once, encrypted under the session key", "Ana\u0000".toByteArray(Charsets.ISO_8859_1),
             DashSession.aesDecryptCbc(first, fake.sessionKey!!))
 
-        pause(2_000)
-        assertTrue("repeated while ringing", fake.countOf(0x05, 0x22) >= 3)
+        // Said again while it rings, as every shown field: not every lap of the 1 Hz loop but each time [SendOnChange.REFRESH_MS] has passed, and the first lap that finds it due
+        // is the 2nd or the 3rd (1.5 s to 2.5 s after it went). So after the REFRESH plus two laps it went at least twice (the first and one more), and never at a lap's rate.
+        pause(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS - 400)
+        val cards = fake.countOf(0x05, 0x22)
+        assertTrue("said again while ringing, but not every lap: $cards call cards in ${(SendOnChange.REFRESH_MS + 2 * CARD_LAP_MS) / 1_000.0} s", cards in 2..3)
 
         fun states(tlvs: List<com.reau.app.dash.protocol.Tlv>) =
             tlvs.filter { it.type == 0x05 && it.sub == 0x21 }.map { it.value.single().toInt() and 0xFF }
@@ -142,5 +146,10 @@ class DashSessionCardsTest {
         val after = states(fake.received.drop(atClear))
         assertTrue("no call, every second: $after", after.isNotEmpty() && after.all { it == 0x32 })
         assertEquals("the session still streams, so the rounds still run", DashState.STREAMING, s.state.value)
+    }
+
+    private companion object {
+        /** The cards' loop runs once a second (the app's own lap). */
+        const val CARD_LAP_MS = 1_000L
     }
 }

@@ -12,6 +12,7 @@ import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.FakeAndroidAutoPeer
 import com.reau.app.aa.FakeAndroidAutoVideo
 import com.reau.app.dash.DashSocket
+import com.reau.app.dash.QuietGrace
 import com.reau.app.dash.FakeDashPeer
 import com.reau.app.aa.Channel
 import com.reau.app.aa.proto.Control
@@ -141,6 +142,17 @@ class ProjectionEndToEndTest {
         await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash != DashLink.READY }
         back.beatEverySecond()
         return back
+    }
+
+    /**
+     * How long a dash that went away may take to be connected again and to get video. With the reaction to a quiet dash in force (a debug build's switch, on by default, the one this
+     * test runs under) the app stays out of the dash's way until [QuietGrace.GRACE_MS] after its last datagram, and only then tries it again: the wait is that long and not the
+     * [RETRY_WAIT_MS] a build without the reaction needs (a release, or the switch off), with [RETRY_SLACK_MS] over it for the look every [QuietGrace.POLL_MS], the join and the first
+     * keyframe.
+     */
+    private fun dashBackWaitMs(): Long {
+        val graceOn = SettingsStore.open(context).load().quietReactionInUse()
+        return if (graceOn) QuietGrace.GRACE_MS + RETRY_SLACK_MS else RETRY_WAIT_MS
     }
 
     private fun await(what: String, timeoutMs: Long, condition: () -> Boolean) {
@@ -350,7 +362,7 @@ class ProjectionEndToEndTest {
         val back = swapDash()
 
         await("the dash seen as lost", 20_000) { ProjectionService.projection.value.dash == DashLink.DROPPED }
-        await("video at the new dash", 60_000) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
+        await("video at the new dash", dashBackWaitMs()) { back.frameArrivals.size >= 5 && ProjectionService.projection.value.streaming }
         assertTrue("the stream to the new dash opens with a keyframe", isKeyframeBundle(back.firstUnits.first()))
     }
 
@@ -637,6 +649,12 @@ class ProjectionEndToEndTest {
 
     private companion object {
         const val STREAMING_WAIT_MS = 40_000L
+
+        /** The wait for video at a new dash when the app does not stay out of a quiet dash's way ([dashBackWaitMs]). */
+        const val RETRY_WAIT_MS = 60_000L
+
+        /** What is added to [QuietGrace.GRACE_MS] for the app's look at the end of the wait, the join and the first keyframe. */
+        const val RETRY_SLACK_MS = 30_000L
         const val MAX_GAP_MS = 1_000L
         const val PACE_WINDOW_MS = 3_000L
 
