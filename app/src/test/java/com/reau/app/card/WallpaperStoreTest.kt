@@ -26,6 +26,7 @@ class WallpaperStoreTest {
         var failDraw: Throwable? = null
         var keptFrom: String? = null
         var emptyFrame = false
+        var drawn = 0
 
         override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {
             failKeep?.let { throw it }
@@ -35,6 +36,7 @@ class WallpaperStoreTest {
         }
 
         override fun drawFrame(original: File, frame: File) {
+            drawn++
             failDraw?.let { throw it }
             frame.writeText(if (emptyFrame) "" else "frame of ${original.readText()}")
         }
@@ -165,6 +167,14 @@ class WallpaperStoreTest {
         assertFalse("a frame that cannot be drawn is no frame", store.rebuildFrame())
         assertFalse(store.hasFrame())
         assertEquals(listOf("original.jpg"), dir.list()!!.sorted())
+    }
+
+    @Test
+    fun `with no original there is nothing to draw from, and the imaging is not even asked`() {
+        val store = store()
+        assertFalse(store.rebuildFrame())
+        assertEquals(0, imaging.drawn)
+        assertFalse(store.hasFrame())
     }
 
     @Test
