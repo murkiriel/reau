@@ -7,6 +7,7 @@
   var DOWNLOAD = PAGE + '/download/';
   var TAG = /^reau-dev-[0-9a-f]{7,40}$/;
   var NAME = /^REau-Dev[A-Za-z0-9._-]*\.apk$/;
+  var TIMEOUT_MS = 8000;
 
   // The address of the REau-Dev APK of the first test pre-release of the list (GitHub gives the newest first), or null: only the project's own address, under that very tag.
   // Never an older pre-release's file when the newest has none (that would hand out an old build as the latest).
@@ -34,7 +35,10 @@
       each('.dev-fail', function (p) { p.hidden = false; });
     }
     if (typeof fetch !== 'function') { failed(); return; }
-    fetch(API, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit', referrerPolicy: 'no-referrer' })
+    // A request that never answers gives up after TIMEOUT_MS and the page shows its fallback (the Releases page).
+    var control = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = control ? setTimeout(function () { control.abort(); }, TIMEOUT_MS) : null;
+    fetch(API, { headers: { Accept: 'application/vnd.github+json' }, credentials: 'omit', referrerPolicy: 'no-referrer', signal: control ? control.signal : undefined })
       .then(function (answer) { if (!answer.ok) throw new Error('status'); return answer.json(); })
       .then(function (list) {
         var apk = pick(list);
@@ -42,7 +46,8 @@
         each('a.dev-apk', function (link) { link.setAttribute('href', apk); link.hidden = false; });
         location.replace(apk);
       })
-      .catch(failed);
+      .catch(failed)
+      .then(function () { if (timer) clearTimeout(timer); });
   }
 
   if (typeof document !== 'undefined' && document.querySelector('.dev-wait')) run();

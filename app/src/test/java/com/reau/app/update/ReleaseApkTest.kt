@@ -205,6 +205,32 @@ class ReleaseApkTest {
     }
 
     @Test
+    fun `the card and the notice say the text of the APK when they open the APK, and the old text when they open the page`() {
+        val card = source("ui/UpdateCardView.kt")
+        assertTrue(card.contains("stringResource(if (apk != null) R.string.update_card_text_apk else R.string.update_card_text)"))
+        val job = source("update/UpdateNoticeAndroid.kt")
+        assertTrue(job.contains("context.getString(if (apk != null) R.string.notif_update_text_apk else R.string.notif_update_text)"))
+        // the title of a Dev notice and the other texts are not touched by the choice
+        assertEquals(1, Regex("notif_update_text_apk").findAll(job).count())
+        assertEquals(1, Regex("update_card_text_apk").findAll(card).count())
+    }
+
+    @Test
+    fun `the home page does not say that the update check downloads nothing without saying that Download does`() {
+        val root = listOf(File(".."), File(".")).first { File(it, "docs").isDirectory }
+        val says = mapOf(
+            "en" to "the check downloads nothing: the APK only comes down when you tap Download",
+            "pt" to "a verificação não baixa nada: o APK só é baixado quando você toca em Baixar",
+            "es" to "la comprobación no descarga nada: el APK solo se descarga cuando tocas Descargar",
+        )
+        for ((lang, sentence) in says) {
+            val html = File(root, "docs/$lang/index.html").readText()
+            assertTrue("$lang: $sentence", sentence in html)
+            assertFalse("$lang: a bare 'downloads nothing' beside the Download button", Regex("\\((it downloads nothing|sem baixar nada|no descarga nada)\\)").containsMatchIn(html))
+        }
+    }
+
+    @Test
     fun `the texts of the download are in the four languages and no longer say nothing is downloaded`() {
         val names = listOf("notif_update_text_apk", "update_button_download", "update_button_notes", "update_card_download", "update_card_text_apk")
         val english = mutableMapOf<String, String>()

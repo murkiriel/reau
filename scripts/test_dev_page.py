@@ -22,7 +22,7 @@ DOWNLOAD = "https://github.com/Murkiriel/reau/releases/download/"
 HARNESS = r"""
 const vm = require('vm'), fs = require('fs');
 const [path, spec] = [process.argv[1], JSON.parse(process.argv[2])];
-const calls = [], replaced = [], hidden = {}, links = [{hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }}];
+const calls = [], replaced = [], timers = [], cleared = [], hidden = {}, links = [{hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }}];
 const waits = [{hidden: false}], fails = [{hidden: true}];
 const sandbox = {
   document: {
@@ -30,8 +30,12 @@ const sandbox = {
     querySelectorAll: (s) => (s === '.dev-wait' ? waits : s === '.dev-fail' ? fails : s === 'a.dev-apk' ? links : []),
   },
   location: {replace: (u) => replaced.push(u)},
+  AbortController,
+  setTimeout: (fn, ms) => { timers.push(ms); if (spec.fireTimer) Promise.resolve().then(fn); return timers.length; },
+  clearTimeout: (id) => cleared.push(id),
   fetch: (url, options) => {
-    calls.push({url, options});
+    calls.push({url, options: {...options, signal: !!options.signal}, signal: options.signal});
+    if (spec.hang) return new Promise((resolve, reject) => options.signal.addEventListener('abort', () => reject(new Error('aborted'))));
     if (spec.reject) return Promise.reject(new Error('offline'));
     return Promise.resolve({ok: spec.ok !== false, json: () => Promise.resolve(spec.answer)});
   },
@@ -39,7 +43,7 @@ const sandbox = {
 };
 vm.runInNewContext(fs.readFileSync(path, 'utf8'), sandbox);
 setTimeout(() => {
-  console.log(JSON.stringify({calls, replaced, waitHidden: waits[0].hidden, failHidden: fails[0].hidden, link: links[0].attrs.href || null, linkHidden: links[0].hidden}));
+  console.log(JSON.stringify({calls: calls.map(({url, options}) => ({url, options})), timers, cleared, replaced, waitHidden: waits[0].hidden, failHidden: fails[0].hidden, link: links[0].attrs.href || null, linkHidden: links[0].hidden}));
 }, 20);
 """
 
@@ -124,6 +128,24 @@ class DevScriptTest(unittest.TestCase):
         self.assertEqual(f"{DOWNLOAD}{tag}/REau-Dev-8fe33b55.apk", got["link"])
         self.assertFalse(got["linkHidden"])
         self.assertTrue(got["failHidden"])
+
+    def test_a_request_that_never_answers_is_given_up_after_8_seconds_and_shows_the_fallback(self):
+        got = self.run_page(hang=True, fireTimer=True)
+        self.assertEqual([8000], got["timers"])
+        self.assertTrue(got["calls"][0]["options"]["signal"])
+        self.assertEqual([], got["replaced"])
+        self.assertTrue(got["waitHidden"])
+        self.assertFalse(got["failHidden"])
+        self.assertIsNone(got["link"])
+
+    def test_the_timer_is_set_with_the_request_and_cleared_when_the_answer_comes(self):
+        tag = "reau-dev-8fe33b55"
+        got = self.run_page(answer=[release(tag, [asset(tag, "REau-Dev-8fe33b55.apk")])])
+        self.assertEqual([8000], got["timers"])
+        self.assertEqual([1], got["cleared"])
+        self.assertEqual(1, len(got["replaced"]))
+        failed = self.run_page(reject=True)
+        self.assertEqual([1], failed["cleared"])
 
     def test_with_no_answer_or_no_apk_nothing_is_opened_and_the_fallback_is_shown(self):
         good = [release("reau-dev-8fe33b55", [asset("reau-dev-8fe33b55", "REau-Dev-8fe33b55.apk")])]

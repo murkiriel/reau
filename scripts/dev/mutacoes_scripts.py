@@ -1138,4 +1138,12 @@ MUTATIONS_SCRIPTS = [
      "if (!answer.ok) throw new Error('status'); ", "", ["test_dev_page.py"]),
     ("download/dev.html: a página sai no índice das buscas", "docs/dev.html",
      '<meta name="robots" content="noindex">', "", ["test_dev_page.py"]),
+    ("download/dev.js: o pedido espera para sempre", "docs/assets/dev.js",
+     "var TIMEOUT_MS = 8000;", "var TIMEOUT_MS = 80000;", ["test_dev_page.py"]),
+    ("download/dev.js: o tempo estourado não aborta o pedido", "docs/assets/dev.js",
+     "setTimeout(function () { control.abort(); }, TIMEOUT_MS)", "setTimeout(function () {}, TIMEOUT_MS)", ["test_dev_page.py"]),
+    ("download/dev.js: o pedido não leva o sinal de abortar", "docs/assets/dev.js",
+     ", signal: control ? control.signal : undefined", "", ["test_dev_page.py"]),
+    ("download/dev.js: o tempo-limite não é desarmado quando a resposta chega", "docs/assets/dev.js",
+     "      .then(function () { if (timer) clearTimeout(timer); });", "      .then(function () {});", ["test_dev_page.py"]),
 ]
