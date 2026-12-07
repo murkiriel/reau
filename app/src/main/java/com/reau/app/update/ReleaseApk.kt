@@ -39,7 +39,8 @@ internal object ReleaseApk {
         val wanted = tag.trim()
         val name = whole.removePrefix("$DOWNLOAD_PREFIX$wanted/")
         val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted
-        return whole.takeIf { tagOk && name.length != whole.length && APK_NAME.matches(name) && ".." !in name }
+        // A prefix that is not there leaves the whole address in `name`, which no plain file name matches.
+        return whole.takeIf { tagOk && APK_NAME.matches(name) && ".." !in name }
     }
 
     /**

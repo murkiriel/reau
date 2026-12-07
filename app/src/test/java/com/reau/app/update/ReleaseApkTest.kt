@@ -41,6 +41,7 @@ class ReleaseApkTest {
         assertNull("another version's APK", latest("v0.4.1", listOf(asset("v0.4.1", "REau-0.4.0.apk"))).apkUrl)
         assertNull("the checksums", latest("v0.4.1", listOf(asset("v0.4.1", "SHA256SUMS"))).apkUrl)
         assertNull("a test build's APK is not the published app's", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev-684a19c1.apk"))).apkUrl)
+        assertNull("not even one named for the version", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev-0.4.1.apk"))).apkUrl)
         assertNull("a name that only ends alike", latest("v0.4.1", listOf(asset("v0.4.1", "xREau.apk"))).apkUrl)
         assertEquals(page("v0.4.1"), latest("v0.4.1", emptyList()).pageUrl)
     }
