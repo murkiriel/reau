@@ -11,14 +11,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The direct download (07/12/2026): which file of a release is the APK ([ReleaseCheck.chooseApk]), which address may be opened ([ReleaseCheck.apkUrlOf], malicious ones among them),
+ * The direct download (07/12/2026): which file of a release is the APK ([ReleaseApk.chooseApk]), which address may be opened ([ReleaseApk.apkUrlOf], malicious ones among them),
  * what is kept of it and what the card, the notice and the line do with it. REau itself downloads nothing: the browser opens the address.
  */
 class ReleaseApkTest {
     private fun url(tag: String, name: String) = "https://github.com/Murkiriel/reau/releases/download/$tag/$name"
-    private fun asset(tag: String, name: String) = ReleaseCheck.Asset(name, url(tag, name))
+    private fun asset(tag: String, name: String) = ReleaseApk.Asset(name, url(tag, name))
     private fun page(tag: String) = "https://github.com/Murkiriel/reau/releases/tag/$tag"
-    private fun latest(tag: String, assets: List<ReleaseCheck.Asset>) = ReleaseCheck.fromFields(tag, page(tag), assets) as ReleaseCheck.Result.Latest
+    private fun latest(tag: String, assets: List<ReleaseApk.Asset>) = ReleaseCheck.fromFields(tag, page(tag), assets) as ReleaseCheck.Result.Latest
 
     // ── the published app's choice ──
 
@@ -48,14 +48,14 @@ class ReleaseApkTest {
     @Test
     fun `an address of another tag, another repository, plain http or another path is not taken, and the next good file is`() {
         val evil = listOf(
-            ReleaseCheck.Asset("REau.apk", url("v0.3.0", "REau.apk")),
-            ReleaseCheck.Asset("REau.apk", "https://github.com/Someone/else/releases/download/v0.5.0/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", "http://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", "https://evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/raw/main/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"),
-            ReleaseCheck.Asset("REau.apk", ""),
+            ReleaseApk.Asset("REau.apk", url("v0.3.0", "REau.apk")),
+            ReleaseApk.Asset("REau.apk", "https://github.com/Someone/else/releases/download/v0.5.0/REau.apk"),
+            ReleaseApk.Asset("REau.apk", "http://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
+            ReleaseApk.Asset("REau.apk", "https://evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk"),
+            ReleaseApk.Asset("REau.apk", "https://github.com/Murkiriel/reau/raw/main/REau.apk"),
+            ReleaseApk.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0/REau.apk"),
+            ReleaseApk.Asset("REau.apk", "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"),
+            ReleaseApk.Asset("REau.apk", ""),
         )
         assertNull(latest("v0.5.0", evil).apkUrl)
         assertEquals(url("v0.5.0", "REau-0.5.0.apk"), latest("v0.5.0", evil + asset("v0.5.0", "REau-0.5.0.apk")).apkUrl)
@@ -63,16 +63,16 @@ class ReleaseApkTest {
 
     @Test
     fun `an address whose file is not the asset's name, or is not a plain apk name, is not taken`() {
-        assertNull("the name says one thing, the address another", latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "Other.apk")))).apkUrl)
-        assertNull(latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "REau.apk") + "?token=1"))).apkUrl)
-        assertNull(latest("v0.5.0", listOf(ReleaseCheck.Asset("REau.apk", url("v0.5.0", "REau.apk") + "#x"))).apkUrl)
+        assertNull("the name says one thing, the address another", latest("v0.5.0", listOf(ReleaseApk.Asset("REau.apk", url("v0.5.0", "Other.apk")))).apkUrl)
+        assertNull(latest("v0.5.0", listOf(ReleaseApk.Asset("REau.apk", url("v0.5.0", "REau.apk") + "?token=1"))).apkUrl)
+        assertNull(latest("v0.5.0", listOf(ReleaseApk.Asset("REau.apk", url("v0.5.0", "REau.apk") + "#x"))).apkUrl)
     }
 
     @Test
     fun `the address of an apk is exactly the project's, under the very tag, with a plain file name`() {
         val tag = "v0.5.0"
-        assertEquals(url(tag, "REau.apk"), ReleaseCheck.apkUrlOf(tag, url(tag, "REau.apk")))
-        assertEquals("surrounding blanks do not count", url(tag, "REau.apk"), ReleaseCheck.apkUrlOf(tag, " " + url(tag, "REau.apk") + "\n"))
+        assertEquals(url(tag, "REau.apk"), ReleaseApk.apkUrlOf(tag, url(tag, "REau.apk")))
+        assertEquals("surrounding blanks do not count", url(tag, "REau.apk"), ReleaseApk.apkUrlOf(tag, " " + url(tag, "REau.apk") + "\n"))
         val bad = listOf(
             url("v0.5.1", "REau.apk"), // another tag
             url("v0.5.00", "REau.apk"),
@@ -102,21 +102,21 @@ class ReleaseApkTest {
             "",
             "   ",
         )
-        for (candidate in bad) assertNull(candidate, ReleaseCheck.apkUrlOf(tag, candidate))
+        for (candidate in bad) assertNull(candidate, ReleaseApk.apkUrlOf(tag, candidate))
     }
 
     @Test
     fun `a tag that could change the address is no tag for one`() {
         for (tag in listOf("", " ", "..", "v0/../v1", "v0.5.0/x", "v0.5.0?x", "v0.5.0#x", "v0 5", "../v0.5.0", "v0.5.0/..", "-x", "v0..5")) {
-            assertNull("[$tag]", ReleaseCheck.apkUrlOf(tag, "https://github.com/Murkiriel/reau/releases/download/$tag/REau.apk"))
+            assertNull("[$tag]", ReleaseApk.apkUrlOf(tag, "https://github.com/Murkiriel/reau/releases/download/$tag/REau.apk"))
         }
     }
 
     // ── the test build's choice ──
 
-    private fun entry(tag: String, assets: List<ReleaseCheck.Asset>, prerelease: Boolean = true) = DevRelease.Entry(tag, page(tag), prerelease, false, assets)
+    private fun entry(tag: String, assets: List<ReleaseApk.Asset>, prerelease: Boolean = true) = DevRelease.Entry(tag, page(tag), prerelease, false, assets)
 
-    private fun devLatest(tag: String, assets: List<ReleaseCheck.Asset>) = DevRelease.fromEntries(listOf(entry(tag, assets))) as ReleaseCheck.Result.Latest
+    private fun devLatest(tag: String, assets: List<ReleaseApk.Asset>) = DevRelease.fromEntries(listOf(entry(tag, assets))) as ReleaseCheck.Result.Latest
 
     @Test
     fun `the test build takes the REau-Dev apk of the pre-release it chose, never the published app's`() {
@@ -141,7 +141,7 @@ class ReleaseApkTest {
             "https://github.com/Murkiriel/reau/releases/latest/download/$name",
             "https://github.com/Murkiriel/reau/releases/download/$tag/x/$name",
             "https://evil.example/$name",
-        )) assertNull(bad, devLatest(tag, listOf(ReleaseCheck.Asset(name, bad))).apkUrl)
+        )) assertNull(bad, devLatest(tag, listOf(ReleaseApk.Asset(name, bad))).apkUrl)
     }
 
     @Test
@@ -195,9 +195,9 @@ class ReleaseApkTest {
         val group = source("ui/UpdateGroup.kt")
         assertTrue(group.contains("UpdateCard.safeApk(tag, url)?.let { apk -> runCatching { uri.openUri(apk) } }"))
         assertTrue(group.contains("if (apk != null) SupportButton(CardAction(stringResource(R.string.update_button_download), \"update_download\")"))
-        assertTrue(group.contains("stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open), \"update_open\""))
+        assertTrue(group.contains("stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open)") && group.contains("CardAction(notes, \"update_open\")"))
         // REau opens an address in the browser and nothing more: no download, no installer, no permission to install
-        for (code in listOf(card, job, group, source("update/ReleaseCheck.kt"))) {
+        for (code in listOf(card, job, group, source("update/ReleaseCheck.kt"), source("update/ReleaseApk.kt"))) {
             for (word in listOf("DownloadManager", "PackageInstaller", "REQUEST_INSTALL_PACKAGES", "FileOutputStream", "FileProvider")) assertFalse(word, code.contains(word))
         }
         assertFalse(File("src/main/AndroidManifest.xml").readText().contains("REQUEST_INSTALL_PACKAGES"))

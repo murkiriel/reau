@@ -923,7 +923,7 @@
     <string name="update_button_download">Descargar</string>
     <string name="update_button_notes">Notas</string>
     <string name="update_notice_title">Avisar cuando haya una actualización</string>
-    <string name="update_notice_sub">Una vez al día, con internet, REau le pregunta a GitHub (api.github.com) cuál es la última versión, sin cuenta y sin nada sobre ti, y avisa una vez por versión. REau no descarga ni instala nada por sí solo: el APK solo se descarga, con el navegador, cuando tocas Descargar.</string>
+    <string name="update_notice_sub">Una vez al día, con internet, REau le pregunta a GitHub (api.github.com) cuál es la última versión, sin cuenta y sin nada sobre ti, y avisa una vez por versión. REau no descarga ni instala nada; Descargar abre el APK.</string>
 
     <string name="warn_wifi_off_title">Wi-Fi del teléfono apagado</string>
     <string name="wifi_off_warning">Wi-Fi del teléfono apagado: enciende el Wi-Fi para conectar al tablero</string>

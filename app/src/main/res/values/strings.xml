@@ -935,7 +935,7 @@
     <string name="update_button_download">Download</string>
     <string name="update_button_notes">Notes</string>
     <string name="update_notice_title">Notify when there is an update</string>
-    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. REau downloads and installs nothing by itself: the APK is only downloaded, by your browser, when you tap Download.</string>
+    <string name="update_notice_sub">Once a day, with internet, REau asks GitHub (api.github.com) for the latest version, with no account and nothing about you, and tells you once per version. REau downloads and installs nothing itself; Download opens the APK in your browser.</string>
 
     <string name="warn_wifi_off_title">Phone Wi-Fi is off</string>
     <string name="wifi_off_warning">Phone Wi-Fi is off: turn on Wi-Fi to connect to the dash</string>

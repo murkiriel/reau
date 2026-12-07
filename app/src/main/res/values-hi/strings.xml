@@ -884,7 +884,7 @@
     <string name="update_button_download">डाउनलोड</string>
     <string name="update_button_notes">नोट्स</string>
     <string name="update_notice_title">अपडेट होने पर सूचित करें</string>
-    <string name="update_notice_sub">दिन में एक बार, इंटरनेट होने पर, REau GitHub (api.github.com) से नवीनतम वर्शन पूछता है, बिना किसी खाते के और आपके बारे में कुछ भेजे बिना, और हर वर्शन पर एक बार बताता है। REau खुद कुछ भी डाउनलोड या इंस्टॉल नहीं करता: APK ब्राउज़र से तभी डाउनलोड होता है, जब आप “डाउनलोड” दबाते हैं।</string>
+    <string name="update_notice_sub">दिन में एक बार, इंटरनेट होने पर, REau GitHub (api.github.com) से नवीनतम वर्शन पूछता है, बिना किसी खाते के और आपके बारे में कुछ भेजे बिना, और हर वर्शन पर एक बार बताता है। REau खुद कुछ डाउनलोड या इंस्टॉल नहीं करता; “डाउनलोड” बस APK खोलता है।</string>
     <string name="warn_wifi_off_title">फ़ोन का वाई-फ़ाई बंद है</string>
     <string name="wifi_off_warning">फ़ोन का वाई-फ़ाई बंद है: डैश से जुड़ने के लिए वाई-फ़ाई चालू करें</string>
     <string name="action_wifi_on">वाई-फ़ाई चालू करें</string>

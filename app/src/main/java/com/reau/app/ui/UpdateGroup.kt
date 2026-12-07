@@ -114,7 +114,8 @@ internal fun UpdateRow(
                 val apk = UpdateCard.safeApk(latest.tag, latest.apkUrl)
                 // With an APK to open: "Download" opens it, "Notes" is the release's page; without one the page is the only button, as it was.
                 if (apk != null) SupportButton(CardAction(stringResource(R.string.update_button_download), "update_download") { onDownload(latest.tag, apk) })
-                SupportButton(CardAction(stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open), "update_open") { onOpen(latest.pageUrl) })
+                val notes = stringResource(if (apk != null) R.string.update_button_notes else R.string.update_button_open)
+                SupportButton(CardAction(notes, "update_open") { onOpen(latest.pageUrl) })
             }
         }
     }

@@ -10,8 +10,8 @@ import java.time.format.DateTimeFormatter
  * asked, and the [apkUrl] of its APK (R88 of 07/12/2026; null when the release had none that may be opened). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
  */
 data class UpdateAnswer(val tag: String, val pageUrl: String, val commit: String?, val atMs: Long, val apkUrl: String? = null) {
-    /** The answer as the check gives it, to be compared with the installed app again; the kept APK address is checked again for this tag ([ReleaseCheck.apkUrlOf]), as anything stored. */
-    internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit, apkUrl?.let { ReleaseCheck.apkUrlOf(tag, it) })
+    /** The answer as the check gives it, to be compared with the installed app again; the kept APK address is checked again for this tag ([ReleaseApk.apkUrlOf]), as anything stored. */
+    internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit, apkUrl?.let { ReleaseApk.apkUrlOf(tag, it) })
 
     internal companion object {
         /** The answer to keep for [result] at [atMs], or null when [result] names no release. */
@@ -41,14 +41,15 @@ internal object UpdateCard {
         answer ?: return null
         if (answer.tag == dismissedTag) return null
         val newer = ReleaseCheck.verdictFor(current, installed, answer.asLatest()) == ReleaseCheck.Verdict.NEWER
-        return if (newer) UpdateCardInfo(answer.tag, answer.pageUrl, dev = installed.debugBuild && answer.commit != null, apkUrl = answer.asLatest().apkUrl) else null
+        val dev = installed.debugBuild && answer.commit != null
+        return if (newer) UpdateCardInfo(answer.tag, answer.pageUrl, dev = dev, apkUrl = answer.asLatest().apkUrl) else null
     }
 
     /** The page a button may open: the project's own address, else the project's releases (a kept address is checked again when it is used). */
     fun safePage(url: String): String = if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url else ReleaseCheck.RELEASES_PREFIX + "releases"
 
-    /** The APK a button may open: the one of this release's tag in the project's own repository ([ReleaseCheck.apkUrlOf]), else null (the page is opened instead). */
-    fun safeApk(tag: String, url: String?): String? = url?.let { ReleaseCheck.apkUrlOf(tag, it) }
+    /** The APK a button may open: the one of this release's tag in the project's own repository ([ReleaseApk.apkUrlOf]), else null (the page is opened instead). */
+    fun safeApk(tag: String, url: String?): String? = url?.let { ReleaseApk.apkUrlOf(tag, it) }
 
     /** What the line of the kept answer says. */
     enum class Line { NONE, NEWER, UP_TO_DATE, DEV_NEWER, DEV_UP_TO_DATE }
