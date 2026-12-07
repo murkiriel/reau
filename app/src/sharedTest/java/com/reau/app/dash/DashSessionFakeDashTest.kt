@@ -237,6 +237,20 @@ class DashSessionFakeDashTest {
         assertEquals(DashState.ERROR, state)
     }
 
+    /**
+     * Starts the stream with the dash just heard, and the ack in: the ack is sent while the session is still READY and waited for (its count of the dash's packets goes up, which
+     * is after the time of the last one was taken), and only then does the stream start. The old order (start, then ack) raced the session's own look: the dash's last packet
+     * was then about 2 s old (the navigation's entry takes that long), the look every [DashSession.Timing.watchdogTickMs] found a silence of the 600 ms the test holds the video
+     * from, and held it before the ack was taken; on a loaded machine the ack came after that look, the video was resumed, and what the test counts from the silence began with a
+     * resume that was no one's of the silence.
+     */
+    private fun startStreamingWithTheDashJustHeard(s: DashSession, fake: FakeDashPeer) {
+        val heard = s.stats.totals().rx
+        fake.ackIdrFrame()
+        waitUntil(state = { s.stats.totals().rx }, predicate = { it > heard })
+        s.startStreaming()
+    }
+
     @Test
     fun withTheReactionOnAQuietDashHoldsTheVideoButNotTheHeartbeat_AndWhenItSpeaksTheVideoGoesAgainWithNoReconnection() {
         // The ride of 04/12/2026: the dash quiet with its Wi-Fi joined. The hold of the video is the output's (RtpOutputSuspendTest); here the session's part: it says so at once, the
@@ -250,8 +264,7 @@ class DashSessionFakeDashTest {
         s.onVideoResume = { resumed.incrementAndGet() }
         s.connect("DashFake")
         waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
-        s.startStreaming()
-        fake.ackIdrFrame()
+        startStreamingWithTheDashJustHeard(s, fake)
 
         waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
         assertEquals("the video is held once for the silence", 1, held.get())
@@ -276,8 +289,7 @@ class DashSessionFakeDashTest {
         s.onVideoHold = { held.incrementAndGet() }
         s.connect("DashFake")
         waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
-        s.startStreaming()
-        fake.ackIdrFrame()
+        startStreamingWithTheDashJustHeard(s, fake)
         waitUntil(timeoutMs = 6_000, state = { held.get() }, predicate = { it >= 1 })
         assertEquals("the video is held", true, s.holdingVideo)
 
