@@ -130,6 +130,37 @@ class AndroidAutoCaiESeguiu(unittest.TestCase):
         self.assertEqual("painel", lista[0]["tipo"])
 
 
+class AntesDeOPainelTransmitir(unittest.TestCase):
+    """Regression of the first review: the Android Auto falls and comes back BEFORE the dash ever transmitted (the dash joins minutes later): the dash had not been joined, so «o painel
+    seguiu unido» is false. The `→ STREAMING` that comes after the fall does not make the projection «transmitting» at the time of it."""
+
+    CHEGOU = linha("10:03:00.000", "session", "AUTHENTICATING → STREAMING")
+
+    def test_a_queda_do_android_auto_antes_do_primeiro_streaming_nao_diz_que_o_painel_seguiu_unido(self):
+        b, lista = interrupcoes(FECHOU, DO_APP, VOLTOU, FOCO, self.CHEGOU)
+        self.assertEqual("painel", lista[0]["tipo"])
+        self.assertEqual("10:03:00", lista[0]["voltou"].hora[:8])
+        t = linha_do_tempo(FECHOU, DO_APP, VOLTOU, FOCO, self.CHEGOU)
+        self.assertNotIn("o painel seguiu unido", t)
+        self.assertNotIn("sem imagem 3,5 s desde a queda do Android Auto", t)
+
+    def test_a_queda_depois_do_primeiro_streaming_continua_android_auto(self):
+        _, lista = interrupcoes(self.CHEGOU, FECHOU, DO_APP, VOLTOU, FOCO)
+        self.assertEqual("android_auto", lista[0]["tipo"])
+
+    def test_a_linha_do_laco_de_video_antes_da_queda_tambem_diz_que_transmitia(self):
+        laco = linha("10:01:00.000", "stream", "video loop start: 6 fps (ceiling 6, profile A 6 fps / 400 kbps)")
+        _, lista = interrupcoes(laco, FECHOU, DO_APP, VOLTOU, FOCO)
+        self.assertEqual("android_auto", lista[0]["tipo"])
+
+    def test_cada_queda_olha_so_o_que_veio_antes_dela(self):
+        # the first fall is before the first STREAMING (not the dash's), the second one is after it
+        de_novo = linha("10:04:00.000", "aa", "[AA] AaReceiver: session ended (clean=false, userExit=false)")
+        volta = linha("10:04:03.000", "aa", "[AA] Handshake: Status OK sent (8). Handshake successful.")
+        _, lista = interrupcoes(FECHOU, VOLTOU, self.CHEGOU, de_novo, volta)
+        self.assertEqual(["painel", "android_auto"], [i["tipo"] for i in lista])
+
+
 class PareamentoDasQuedas(unittest.TestCase):
     """Defect 2: each fall with the return that is its own."""
 

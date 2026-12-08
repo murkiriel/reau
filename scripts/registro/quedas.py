@@ -62,6 +62,8 @@ JANELA_DO_APP_S = 1.0
 SESSAO_AA_FECHOU = "AaReceiver: session ended"
 # The Android Auto session answered again (the same text as `ler_registro.NEGOCIACAO_OK`, which a test keeps equal): after it the Android Auto was back, so a later end of the image is not its drop.
 NEGOCIACAO_OK = "Handshake successful"
+# The first sign that the dash got video: the `→ STREAMING` or the video loop starting (what `numeracao.transmitiu` also takes, without the resumo, which speaks of the whole projection).
+PRIMEIRO_VIDEO = "video loop start"
 # The Android Auto asked for the projection again and the dash got its first keyframe (`[stream] focus back (Android Auto asked for the projection): the first keyframe to the dash 41 ms after it`):
 # the picture of the Android Auto is back on a dash that never left (no `→ STREAMING` comes, the session of the dash did not end). Without that line (an older build) the answered handshake is the return.
 FOCO_VOLTOU = "focus back (Android Auto asked for the projection)"
@@ -114,7 +116,11 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
     if presos_ is None:
         presos_ = proposito.presos(bloco)
     saida, fim_anterior = [], None
-    transmitia = numeracao.transmitiu(bloco)  # (the Android Auto's own return only counts for a dash that had a picture to lose)
+    # The position of each line (by identity: two equal lines are not the same one), and where the dash first transmitted: the Android Auto's own return only counts for a dash that
+    # had a picture to lose AT THE TIME of its fall (a `→ STREAMING` that comes after it, minutes later, does not make the dash joined before: 15/11/2026, 06:11, the dash only joined at 06:19).
+    posicao = {id(x): k for k, x in enumerate(bloco)}
+    primeiro_video = next((k for k, x in enumerate(bloco) if "→ STREAMING" in x.texto or x.texto.startswith(PRIMEIRO_VIDEO)), len(bloco))
+    inicios = [posicao[id(o[0])] for o in grupos]
     for g in grupos:
         inicio = g[0]
         if fim_anterior is not None and tempo.assinado(inicio.segundos, fim_anterior) < 0:
@@ -123,17 +129,18 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
         # 13:02:03.759 against 13:02:06.071 made 98,3 s of what was ~96 s, 08/11/2026).
         ancora = next(((x, float(m.group(1))) for x in g for m in [ULTIMO_PACOTE.search(x.texto)] if m), None)
         perda = tempo.dif(ancora[0].segundos, ancora[1]) if ancora else inicio.segundos
-        depois = bloco[bloco.index(g[-1]) + 1:]
+        ultima = posicao[id(g[-1])]
+        depois = bloco[ultima + 1:]
         voltou = next((x for x in depois if "→ STREAMING" in x.texto), None)
         fechos = [x for x in g if SESSAO_AA_FECHOU in x.texto]
         # A fall of the Android Auto ALONE (the group is only the end of its session) on a dash that was transmitting: the dash did not leave, so no `→ STREAMING` comes for it, and the
         # next one of the log (the return of a LATER fall of the dash, hours on, 05/12/2026) is not its end. Its image is back when the Android Auto is (`_volta_do_android_auto`), looked for only
         # up to the next fall: and a `→ STREAMING` that comes first (the dash did restart) is still the end, as before.
         tipo = "painel"
-        if fechos and len(fechos) == len(g) and transmitia:
-            corte = min((bloco.index(o[0]) for o in grupos if bloco.index(o[0]) > bloco.index(g[-1])), default=len(bloco))
-            volta_aa = _volta_do_android_auto(bloco[bloco.index(g[-1]) + 1:corte])
-            if volta_aa is not None and (voltou is None or bloco.index(volta_aa) < bloco.index(voltou)):
+        if fechos and len(fechos) == len(g) and primeiro_video < posicao[id(inicio)]:
+            corte = min((k for k in inicios if k > ultima), default=len(bloco))
+            volta_aa = _volta_do_android_auto(bloco[ultima + 1:corte])
+            if volta_aa is not None and (voltou is None or posicao[id(volta_aa)] < posicao[id(voltou)]):
                 voltou, tipo = volta_aa, "android_auto"
         fim = voltou if voltou is not None else bloco[-1]
         fim_anterior = fim.segundos
