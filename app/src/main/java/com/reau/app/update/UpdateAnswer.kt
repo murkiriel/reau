@@ -6,7 +6,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * The last good answer of the check for updates (R88, 06/12/2026), kept by [com.reau.app.settings.HomeCardsStore] so that it outlives the screen: the [tag] of the release (`v0.5.0`, or
- * `dev-latest` for the test build's pre-release, the old ones were `reau-dev-684a19c1`), the address of its [pageUrl], the [commit] of a test version (null for a release) and [atMs], the wall clock when it was
+ * `dev-build` for the test build's pre-release; the older ones were `dev-latest` and, before it, `reau-dev-684a19c1`), the address of its [pageUrl], the [commit] of a test version (null for a release) and [atMs], the wall clock when it was
  * asked, the [apkUrl] of its APK (R88 of 07/12/2026; null when the release had none that may be opened) and [askedWith], the commit that was installed when it was asked
  * (`BuildConfig.GIT_COMMIT`; null in an answer kept by the version before), which tells the test build that the answer is stale once the app was updated ([isStale]). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
  */
@@ -19,14 +19,18 @@ data class UpdateAnswer(
     val askedWith: String? = null,
 ) {
     /**
-     * Whether this answer of a TEST build is old news: it was asked when another commit was installed ([askedWith], 07/12/2026), so the app was updated since (the fixed file the
-     * "Download" opens is always the newest, so the rider installs the Dev the answer is about, or a newer one) and the answer's "different commit" would call the commit now
-     * installed new again, for up to a day. The card and the Settings' line leave such an answer out until the next check. Only the test build (the one that compares commits)
-     * and only an answer that names a commit: the published app compares numbers, which an update settles by itself, and a stored answer with no [askedWith] (kept by the
-     * version before) or a commit that is not known ("?") cannot be told stale.
+     * Whether this answer of a TEST build is old news, and to be left out until the next check. Two cases, both only for the test build (the one that compares commits) and only for an answer that names a commit
+     * (the published app compares numbers, which an update settles by itself):
+     * 1. it is of a release that is not the test build's today ([DevRelease.TAG]): a `dev-latest` or `reau-dev-<commit>` answer kept by a version before 08/12/2026, whose releases were left frozen, so their
+     *    "newest" file is no newer than the app that is running and their commit would be called new for nothing, and the address in them (the frozen file) is not to be offered;
+     * 2. it was asked when another commit was installed ([askedWith], 07/12/2026), so the app was updated since (the fixed file the "Download" opens is always the newest, so the rider installs the Dev the
+     *    answer is about, or a newer one) and the answer's "different commit" would call the commit now installed new again, for up to a day. A stored answer with no [askedWith] or a commit that is not
+     *    known ("?") cannot be told stale this way.
+     * The card and the Settings' line leave such an answer out until the next check, which writes an answer of the right tag.
      */
     internal fun isStale(installed: ReleaseCheck.Installed): Boolean =
-        installed.debugBuild && commit != null && askedWith != null && DevRelease.verdict(installed.commit, askedWith) == ReleaseCheck.Verdict.NEWER
+        installed.debugBuild && commit != null &&
+            (tag != DevRelease.TAG || (askedWith != null && DevRelease.verdict(installed.commit, askedWith) == ReleaseCheck.Verdict.NEWER))
 
     /** What identifies the version in the card dismissed and the version told ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
     val key: String get() = DevRelease.keyOf(tag, commit)

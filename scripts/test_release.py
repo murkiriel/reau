@@ -619,10 +619,22 @@ class DryRunTest(ReleaseCase):
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         self.assertTrue(self.r.called("gh release create"))
 
+    def test_the_summary_sends_the_draft_to_the_publishing_script_and_not_to_the_publish_button_of_the_site(self):
+        fake_apksigner(self.r.sdk / "build-tools" / "36.1.0" / "apksigner", OFFICIAL)
+        done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn("scripts/publicar_release.sh 0.3.1", done.stdout)
+        self.assertIn('NÃO com o botão "Publish" do site', done.stdout)
+        self.assertIn("a release sairia mutável", done.stdout)
+        # the script's own header says it too, and it never publishes the draft by itself
+        header = "\n".join(line for line in (Path(__file__).resolve().parent / "release.sh").read_text(encoding="utf-8").splitlines() if line.startswith("#"))
+        self.assertIn("scripts/publicar_release.sh <versão>", header)
+        self.assertFalse(self.r.called("gh release edit"), self.r.calls())
+
 
 FIXED = "https://github.com/Murkiriel/reau/releases/latest/download/REau.apk"
 STUCK = "https://github.com/Murkiriel/reau/releases/download/v0.3.0/REau-0.3.0.apk"
-DEV = "https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk"
+DEV = "https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk"
 
 
 class DownloadLinksTest(ReleaseCase):
@@ -650,7 +662,7 @@ class DownloadLinksTest(ReleaseCase):
         self.assertIn("ok: os links de download", done.stdout)
 
     def test_the_link_of_the_dev_pre_release_is_not_a_link_stuck_to_a_version(self):
-        self.write("docs/en/install.html", f'<a href="{FIXED}">REau.apk</a> <a href="{DEV}">REau-Dev.apk</a> <a href="https://github.com/Murkiriel/reau/releases/tag/dev-latest">Dev</a>')
+        self.write("docs/en/install.html", f'<a href="{FIXED}">REau.apk</a> <a href="{DEV}">REau-Dev.apk</a> <a href="https://github.com/Murkiriel/reau/releases/tag/dev-build">Dev</a>')
         self.write("README.md", f"[APK]({FIXED}) and [Dev]({DEV}).\n")
         done = self.r.run("0.3.1")
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)

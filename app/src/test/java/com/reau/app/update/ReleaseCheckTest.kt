@@ -76,28 +76,28 @@ class ReleaseCheckTest {
 
     // ── the test build's own pre-release (R87, 06/12/2026) ──
 
-    private fun versioned(commit: String) = ReleaseApk.Asset("REau-Dev-$commit.apk", "https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev-$commit.apk")
-    private fun fixedApk() = ReleaseApk.Asset("REau-Dev.apk", "https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk")
+    private fun devAsset(label: String? = "REau Dev 684a19c1", name: String = "REau-Dev.apk", tag: String = "dev-build") =
+        ReleaseApk.Asset(name, "https://github.com/Murkiriel/reau/releases/download/$tag/$name", label)
     private fun release(
-        tag: String = "dev-latest", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(fixedApk(), versioned("684a19c1")),
+        tag: String = "dev-build", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(devAsset()),
     ) = DevRelease.Entry(tag, url, prerelease, draft, assets)
 
     @Test
-    fun `the test build reads the fixed pre-release, takes its commit from the versioned file and its address from the fixed one`() {
+    fun `the test build reads the fixed pre-release, takes its commit from the label of its one file and its address from the same file`() {
         val latest = DevRelease.fromRelease(release()) as ReleaseCheck.Result.Latest
-        assertEquals("dev-latest", latest.tag)
+        assertEquals("dev-build", latest.tag)
         assertEquals("684a19c1", latest.commit)
-        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-latest", latest.pageUrl)
-        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk", latest.apkUrl)
-        assertEquals("dev-latest-684a19c1", latest.key)
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-build", latest.pageUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk", latest.apkUrl)
+        assertEquals("dev-build-684a19c1", latest.key)
     }
 
     @Test
-    fun `only the pre-release of the tag dev-latest is the test build's release, not a release, a draft or another tag`() {
-        for (no in listOf(release(prerelease = false), release(draft = true), release(tag = "reau-dev-684a19c1"), release(tag = "dev-latest-2"), release(tag = "v0.5.0"))) {
+    fun `only the pre-release of the tag dev-build is the test build's release, not a release, a draft, the frozen dev-latest or another tag`() {
+        for (no in listOf(release(prerelease = false), release(draft = true), release(tag = "dev-latest"), release(tag = "reau-dev-684a19c1"), release(tag = "dev-build-2"), release(tag = "v0.5.0"))) {
             assertEquals(no.tagName, ReleaseCheck.Result.NoRelease, DevRelease.fromRelease(no))
         }
-        assertEquals("a tag with blanks around it is the tag, and is told as it is", "dev-latest", (DevRelease.fromRelease(release(tag = " dev-latest ")) as ReleaseCheck.Result.Latest).tag)
+        assertEquals("a tag with blanks around it is the tag, and is told as it is", "dev-build", (DevRelease.fromRelease(release(tag = " dev-build ")) as ReleaseCheck.Result.Latest).tag)
     }
 
     @Test
@@ -106,37 +106,42 @@ class ReleaseCheckTest {
     }
 
     @Test
-    fun `a dev-latest without a versioned file with a hash is a bad answer`() {
-        val fixedOnly = listOf(fixedApk())
-        val badNames = listOf("REau-Dev-.apk", "REau-Dev-xyz.apk", "REau-Dev-684g19c1.apk", "684a19c1.apk", "-684a19c1.apk", "REau-Dev-684A19C1.apk", "REau-Dev-12345.apk", "REau-Dev-" + "a".repeat(41) + ".apk", "REau-Dev-684a19c1-x.apk", "REau-Dev-684a19c1.apk.zip", "xREau-Dev-684a19c1.apk", "REau-684a19c1.apk", "SHA256SUMS")
-        for (bad in badNames) {
-            val assets = fixedOnly + ReleaseApk.Asset(bad, "https://github.com/Murkiriel/reau/releases/download/dev-latest/$bad")
-            assertEquals(bad, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = assets)))
-        }
+    fun `a dev-build whose file has no label of the form REau Dev hash is a bad answer`() {
+        val badLabels = listOf(
+            null, "", " ", "null", "REau Dev", "REau Dev ", "REau Dev xyz", "REau Dev 684g19c1", "REau Dev 684A19C1", "REau Dev 12345", "REau Dev " + "a".repeat(41), "REau Dev 684a19c1 ", " REau Dev 684a19c1",
+            "REau Dev 684a19c1\n", "REau Dev 684a19c1 x", "REau-Dev-684a19c1", "REau-Dev-684a19c1.apk", "reau dev 684a19c1", "REau  Dev 684a19c1", "xREau Dev 684a19c1", "684a19c1",
+        )
+        for (bad in badLabels) assertEquals("[$bad]", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = listOf(devAsset(label = bad)))))
+    }
+
+    @Test
+    fun `a dev-build without the file REau-Dev dot apk is a bad answer, whatever the other files say, and a versioned file is not read`() {
         assertEquals(ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = emptyList())))
+        for (name in listOf("REau-Dev-684a19c1.apk", "REau.apk", "REau-Dev.apk.zip", "xREau-Dev.apk", "reau-dev.apk", "SHA256SUMS")) {
+            assertEquals(name, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = listOf(devAsset(name = name)))))
+        }
+        // the commit is in the label of THE file, not of another: a label on any other file tells nothing
+        val other = listOf(devAsset(name = "SHA256SUMS"), devAsset(label = null))
+        assertEquals(ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = other)))
+        val both = listOf(devAsset(name = "REau-Dev-0b1c2d3e.apk", label = "REau Dev 0b1c2d3e"), devAsset())
+        assertEquals("the label of REau-Dev.apk is the one read", "684a19c1", (DevRelease.fromRelease(release(assets = both)) as ReleaseCheck.Result.Latest).commit)
     }
 
     @Test
-    fun `two versioned files that name different commits are a bad answer to try again, the same commit twice is not`() {
-        val both = listOf(fixedApk(), versioned("684a19c1"), versioned("0b1c2d3e"))
-        assertEquals(ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = both)))
-        assertEquals("the other order too", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = both.reversed())))
-        val same = DevRelease.fromRelease(release(assets = listOf(fixedApk(), versioned("684a19c1"), versioned("684a19c1")))) as ReleaseCheck.Result.Latest
-        assertEquals("684a19c1", same.commit)
-    }
-
-    @Test
-    fun `the commit is what the versioned file is named for, 7 to 40 hexadecimal characters`() {
-        assertEquals("684a19c1", DevRelease.commitOf("REau-Dev-684a19c1.apk"))
-        assertEquals("684a19c", DevRelease.commitOf("REau-Dev-684a19c.apk"))
-        assertEquals("a".repeat(40), DevRelease.commitOf("REau-Dev-" + "a".repeat(40) + ".apk"))
-        for (no in listOf("REau-Dev.apk", "REau-Dev-.apk", "REau-Dev-684a1.apk", "REau-Dev-GGGGGGGG.apk", "REau-Dev-684g19c1.apk", "684a19c1.apk", "-684a19c1.apk", "REau-Dev-684a19c1", "reau-dev-684a19c1.apk", "REau-Dev-684a19c1.apk ", "")) assertNull(no, DevRelease.commitOf(no))
+    fun `the commit is what the label says, REau Dev and 7 to 40 hexadecimal characters, nothing else`() {
+        assertEquals("684a19c1", DevRelease.commitOf("REau Dev 684a19c1"))
+        assertEquals("684a19c", DevRelease.commitOf("REau Dev 684a19c"))
+        assertEquals("a".repeat(40), DevRelease.commitOf("REau Dev " + "a".repeat(40)))
+        for (no in listOf("REau-Dev.apk", "REau Dev ", "REau Dev 684a1", "REau Dev GGGGGGGG", "REau Dev 684g19c1", "684a19c1", "REau Dev 684a19c1.apk", "REau-Dev-684a19c1.apk", "reau dev 684a19c1", "REau Dev 684a19c1 ", "REau Dev 684a19c1\n", "")) {
+            assertNull(no, DevRelease.commitOf(no))
+        }
+        assertNull("no label", DevRelease.commitOf(null))
     }
 
     @Test
     fun `the page of the test pre-release is opened only under the project, else the tag's page is`() {
         val evil = DevRelease.fromRelease(release(url = "https://evil.example/x")) as ReleaseCheck.Result.Latest
-        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-latest", evil.pageUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-build", evil.pageUrl)
         val other = DevRelease.fromRelease(release(url = "https://github.com/Someone/else/releases/tag/x")) as ReleaseCheck.Result.Latest
         assertTrue(other.pageUrl.startsWith(ReleaseCheck.RELEASES_PREFIX))
         val none = DevRelease.fromRelease(release(url = "")) as ReleaseCheck.Result.Latest
@@ -145,12 +150,13 @@ class ReleaseCheckTest {
 
     @Test
     fun `what the app keeps is told apart by the commit for the fixed release and by the tag for any other`() {
-        assertEquals("dev-latest-684a19c1", DevRelease.keyOf("dev-latest", "684a19c1"))
-        assertEquals("another test version is another key", "dev-latest-0b1c2d3e", DevRelease.keyOf("dev-latest", "0b1c2d3e"))
+        assertEquals("dev-build-684a19c1", DevRelease.keyOf("dev-build", "684a19c1"))
+        assertEquals("another test version is another key", "dev-build-0b1c2d3e", DevRelease.keyOf("dev-build", "0b1c2d3e"))
         assertEquals("a kept answer of the old pre-releases keeps its tag", "reau-dev-684a19c1", DevRelease.keyOf("reau-dev-684a19c1", "684a19c1"))
+        assertEquals("so does one of the frozen dev-latest", "dev-latest", DevRelease.keyOf("dev-latest", "684a19c1"))
         assertEquals("a release has its tag", "v0.5.0", DevRelease.keyOf("v0.5.0", null))
         assertEquals("v0.5.0", DevRelease.keyOf("v0.5.0", "684a19c1"))
-        assertEquals("dev-latest", DevRelease.keyOf("dev-latest", null))
+        assertEquals("dev-build", DevRelease.keyOf("dev-build", null))
     }
 
     @Test
@@ -167,7 +173,7 @@ class ReleaseCheckTest {
 
     @Test
     fun `the test build's verdict is by commit and the published app's is by number, whatever commit the answer has`() {
-        val dev = ReleaseCheck.Result.Latest("dev-latest", page("dev-latest"), "0b1c2d3e")
+        val dev = ReleaseCheck.Result.Latest("dev-build", page("dev-build"), "0b1c2d3e")
         assertEquals(Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1-dev+26.12.06-10.00", ReleaseCheck.Installed(true, "684a19c1f0e2"), dev))
         assertEquals(Verdict.UP_TO_DATE, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "0b1c2d3e0000"), dev))
         // the published app reads the tag as a version, and a tag that is no version is not comparable
@@ -187,12 +193,20 @@ class ReleaseCheckTest {
     fun `the published app keeps asking for the latest release, and only a debug build asks for the fixed pre-release`() {
         assertEquals("https://api.github.com/repos/Murkiriel/reau/releases/latest", DevRelease.urlFor(false))
         assertEquals(ReleaseCheck.URL, DevRelease.urlFor(false))
-        assertEquals("https://api.github.com/repos/Murkiriel/reau/releases/tags/dev-latest", DevRelease.urlFor(true))
-        assertEquals("dev-latest", DevRelease.TAG)
+        assertEquals("https://api.github.com/repos/Murkiriel/reau/releases/tags/dev-build", DevRelease.urlFor(true))
+        assertEquals("dev-build", DevRelease.TAG)
         val code = java.io.File("src/main/java/com/reau/app/update/ReleaseCheck.kt").readText()
         assertTrue("the published app's answer is read as before", code.contains("if (debugBuild) DevRelease.parse(it) else parse(it)"))
         val dev = java.io.File("src/main/java/com/reau/app/update/DevRelease.kt").readText()
         assertTrue("the release is read from GitHub's fields", listOf("\"tag_name\"", "\"html_url\"", "\"prerelease\"", "\"draft\"").all { dev.contains(it) })
+    }
+
+    @Test
+    fun `the label of a file is read from the JSON as null when GitHub gives none, never as the text null`() {
+        val code = java.io.File("src/main/java/com/reau/app/update/ReleaseApk.kt").readText()
+        assertTrue(code.contains("""if (asset.isNull("label")) null else asset.optString("label", "")"""))
+        assertTrue("the label goes into the file", code.contains("""it.optString("browser_download_url", ""), labelOf(it))"""))
+        assertNull("a file has no label unless it is given one", ReleaseApk.Asset("REau-Dev.apk", "https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk").label)
     }
 
     @Test

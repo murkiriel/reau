@@ -40,7 +40,7 @@ class ReleaseApkTest {
         assertNull(latest("v0.4.1", emptyList()).apkUrl)
         assertNull("another version's APK", latest("v0.4.1", listOf(asset("v0.4.1", "REau-0.4.0.apk"))).apkUrl)
         assertNull("the checksums", latest("v0.4.1", listOf(asset("v0.4.1", "SHA256SUMS"))).apkUrl)
-        assertNull("a test build's APK is not the published app's", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev-684a19c1.apk"))).apkUrl)
+        assertNull("a test build's APK is not the published app's", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev.apk"))).apkUrl)
         assertNull("not even one named for the version", latest("v0.4.1", listOf(asset("v0.4.1", "REau-Dev-0.4.1.apk"))).apkUrl)
         assertNull("a name that only ends alike", latest("v0.4.1", listOf(asset("v0.4.1", "xREau.apk"))).apkUrl)
         assertEquals(page("v0.4.1"), latest("v0.4.1", emptyList()).pageUrl)
@@ -115,36 +115,35 @@ class ReleaseApkTest {
 
     // ── the test build's choice ──
 
-    private val devTag = "dev-latest"
+    private val devTag = "dev-build"
+    private fun devFile(tag: String = devTag, name: String = "REau-Dev.apk", label: String? = "REau Dev 684a19c1") = ReleaseApk.Asset(name, url(tag, name), label)
     private fun devRelease(assets: List<ReleaseApk.Asset>, prerelease: Boolean = true) = DevRelease.Entry(devTag, page(devTag), prerelease, false, assets)
 
     private fun devLatest(assets: List<ReleaseApk.Asset>) = DevRelease.fromRelease(devRelease(assets)) as ReleaseCheck.Result.Latest
 
     @Test
-    fun `the test build downloads the fixed REau-Dev apk, and the versioned one when the fixed one is not there, never the published app's`() {
-        val versioned = asset(devTag, "REau-Dev-684a19c1.apk")
-        val assets = listOf(asset(devTag, "REau.apk"), asset(devTag, "SHA256SUMS"), versioned, asset(devTag, "REau-Dev.apk"))
+    fun `the test build downloads its one file, REau-Dev dot apk, never the published app's`() {
+        val assets = listOf(asset(devTag, "REau.apk"), asset(devTag, "SHA256SUMS"), devFile(), asset(devTag, "REau-0.4.1.apk"))
         assertEquals(url(devTag, "REau-Dev.apk"), devLatest(assets).apkUrl)
-        assertEquals("the fixed one comes first whatever the order", url(devTag, "REau-Dev.apk"), devLatest(assets.reversed()).apkUrl)
-        assertEquals("the versioned one is the reserve", url(devTag, "REau-Dev-684a19c1.apk"), devLatest(listOf(asset(devTag, "REau.apk"), versioned)).apkUrl)
+        assertEquals("whatever the order", url(devTag, "REau-Dev.apk"), devLatest(assets.reversed()).apkUrl)
         assertEquals("684a19c1", devLatest(assets).commit)
         assertEquals(page(devTag), devLatest(assets).pageUrl)
     }
 
     @Test
-    fun `the test build takes no file that is neither REau-Dev dot apk nor REau-Dev-hash dot apk`() {
-        val versioned = asset(devTag, "REau-Dev-684a19c1.apk")
-        for (name in listOf("REau.apk", "REau-0.4.1.apk", "REau-Dev.apk.zip", "REau-Dev-x.apk", "xREau-Dev.apk", "REau-Dev-.apk", "REau-Dev-xyz.apk", "reau-dev.apk")) {
+    fun `the test build takes no file that is not exactly REau-Dev dot apk, a versioned one included`() {
+        for (name in listOf("REau.apk", "REau-0.4.1.apk", "REau-Dev.apk.zip", "REau-Dev-x.apk", "xREau-Dev.apk", "REau-Dev-.apk", "REau-Dev-xyz.apk", "reau-dev.apk", "REau-Dev-684a19c1.apk")) {
             assertNull(name, ReleaseApk.chooseApk(devTag, listOf(asset(devTag, name)), dev = true))
         }
         assertNull("no file at all", ReleaseApk.chooseApk(devTag, emptyList(), dev = true))
-        assertEquals("a release without the address falls back to the page", page(devTag), devLatest(listOf(versioned)).pageUrl)
+        assertNull("the release has no fallback to a versioned file", ReleaseApk.chooseApk(devTag, listOf(asset(devTag, "REau-Dev-684a19c1.apk"), asset(devTag, "REau.apk")), dev = true))
     }
 
     @Test
     fun `the test build takes no address of another tag, repository, scheme or path`() {
         val name = "REau-Dev.apk"
         for (bad in listOf(
+            url("dev-latest", name),
             url("reau-dev-0b1c2d3e", name),
             url("v0.4.1", name),
             "https://github.com/Someone/else/releases/download/$devTag/$name",
@@ -156,19 +155,33 @@ class ReleaseApkTest {
             "",
         )) {
             assertNull(bad, ReleaseApk.chooseApk(devTag, listOf(ReleaseApk.Asset(name, bad)), dev = true))
-            val withVersioned = listOf(ReleaseApk.Asset(name, bad), asset(devTag, "REau-Dev-684a19c1.apk"))
-            assertEquals("the next good file is taken: $bad", url(devTag, "REau-Dev-684a19c1.apk"), ReleaseApk.chooseApk(devTag, withVersioned, dev = true))
         }
     }
 
     @Test
-    fun `the test build's link is the fixed address of the project's own and the old pre-releases' kept answers still open their file`() {
-        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk", devLatest(listOf(asset(devTag, "REau-Dev.apk"), asset(devTag, "REau-Dev-684a19c1.apk"))).apkUrl)
-        // an answer kept by the previous version (tag reau-dev-<hash>, its own file) is read as it was, and nothing in it breaks
+    fun `the test build's link is the fixed address of the project's own, and the answers kept by the versions before are left out`() {
+        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk", devLatest(listOf(devFile())).apkUrl)
+        val installed = ReleaseCheck.Installed(debugBuild = true, commit = "0b1c2d3e0000")
+        // an answer kept by the previous version (tag reau-dev-<hash>, its own file) is read as it was, and nothing in it breaks...
         val old = UpdateAnswer("reau-dev-684a19c1", page("reau-dev-684a19c1"), "684a19c1", 5L, url("reau-dev-684a19c1", "REau-Dev-684a19c1.apk"))
         assertEquals(url("reau-dev-684a19c1", "REau-Dev-684a19c1.apk"), old.asLatest().apkUrl)
         assertEquals("reau-dev-684a19c1", old.key)
-        assertNull("a kept address of another tag is still dropped", old.copy(tag = "dev-latest").asLatest().apkUrl)
+        assertNull("a kept address of another tag is still dropped", old.copy(tag = "dev-build").asLatest().apkUrl)
+        // ...but a test build does not call it new: it is of a frozen release, and it waits for the next check
+        assertTrue(old.isStale(installed))
+        assertNull(UpdateCard.shown(old, "0.5.0-dev+x", installed, null))
+        // the same for the frozen dev-latest, with or without the commit it was asked with
+        val frozen = UpdateAnswer("dev-latest", page("dev-latest"), "684a19c1", 5L, url("dev-latest", "REau-Dev.apk"))
+        assertTrue(frozen.isStale(installed))
+        assertTrue(frozen.copy(askedWith = "0b1c2d3e0000").isStale(installed))
+        assertNull(UpdateCard.shown(frozen, "0.5.0-dev+x", installed, null))
+        assertEquals(UpdateCard.Line.NONE, UpdateCard.line(frozen, "0.5.0-dev+x", installed))
+        // an answer of the tag dev-build is read as ever
+        val now = UpdateAnswer("dev-build", page("dev-build"), "684a19c1", 5L, url("dev-build", "REau-Dev.apk"), "0b1c2d3e0000")
+        assertFalse(now.isStale(installed))
+        assertEquals(url("dev-build", "REau-Dev.apk"), UpdateCard.shown(now, "0.5.0-dev+x", installed, null)?.apkUrl)
+        // a published app never has a test build's answer to leave out
+        assertFalse(frozen.isStale(ReleaseCheck.Installed(debugBuild = false)))
     }
 
     // ── what is kept, the card and the notice ──

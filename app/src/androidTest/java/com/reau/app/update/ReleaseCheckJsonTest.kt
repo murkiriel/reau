@@ -40,27 +40,37 @@ class ReleaseCheckJsonTest {
         }
     }
 
-    /** The shape of GitHub's answer for the fixed pre-release: other `html_url`s nested in the author and the assets, a text in the body that looks like a field. */
-    private val devRelease = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-latest","tag_name":"dev-latest","draft":false,"prerelease":true,
+    /** The shape of GitHub's answer for the fixed pre-release: other `html_url`s nested in the author and the assets, the commit in the `label` of the one file, a text in the body that looks like a field. */
+    private fun devRelease(label: String = """"label":"REau Dev 684a19c1"""") = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-build","tag_name":"dev-build","draft":false,"prerelease":true,
         "author":{"html_url":"https://github.com/x"},
-        "assets":[{"name":"REau-Dev.apk","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk"},
-                  {"name":"REau-Dev-684a19c1.apk","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev-684a19c1.apk"}],
+        "assets":[{"name":"REau-Dev.apk",$label,"content_type":"application/vnd.android.package-archive","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk"}],
         "body":"a \"quoted\" note and a tag_name text"}"""
 
     @Test
-    fun theTestPreReleaseIsReadFromItsAnswerWithTheCommitOfTheVersionedFileAndTheFixedFileToDownload() {
-        val latest = DevRelease.parse(devRelease) as ReleaseCheck.Result.Latest
-        assertEquals("dev-latest", latest.tag)
+    fun theTestPreReleaseIsReadFromItsAnswerWithTheCommitOfTheLabelOfTheOneFileAndThatFileToDownload() {
+        val latest = DevRelease.parse(devRelease()) as ReleaseCheck.Result.Latest
+        assertEquals("dev-build", latest.tag)
         assertEquals("684a19c1", latest.commit)
-        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-latest", latest.pageUrl)
-        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk", latest.apkUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/tag/dev-build", latest.pageUrl)
+        assertEquals("https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk", latest.apkUrl)
+    }
+
+    @Test
+    fun aLabelThatIsNullAbsentOrOfAnotherFormIsABadAnswerAndNeverTheTextNull() {
+        for (label in listOf(""""label":null""", "", """"label":""""", """"label":"null"""", """"label":"REau Dev"""", """"label":"REau Dev xyz"""", """"label":"REau-Dev-684a19c1.apk"""", """"label":12345678""")) {
+            assertEquals(label, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse(devRelease(label)))
+        }
+        val files = ReleaseApk.assetsOf(org.json.JSONObject(devRelease(""""label":null""")).getJSONArray("assets"))
+        assertEquals(null, files.single().label)
+        assertEquals("REau Dev 684a19c1", ReleaseApk.assetsOf(org.json.JSONObject(devRelease()).getJSONArray("assets")).single().label)
     }
 
     @Test
     fun aReleaseThatIsNotTheTestPreReleaseIsNoReleaseAndWhatIsNotOneIsABadAnswer() {
         assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parse("""{"tag_name":"v0.5.0","html_url":"","prerelease":false}"""))
-        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parse(devRelease.replace(""""prerelease":true""", """"prerelease":false""")))
-        assertEquals("no file with the commit", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse("""{"tag_name":"dev-latest","prerelease":true,"assets":[]}"""))
+        assertEquals(ReleaseCheck.Result.NoRelease, DevRelease.parse(devRelease().replace(""""prerelease":true""", """"prerelease":false""")))
+        assertEquals("the frozen tag is not read", ReleaseCheck.Result.NoRelease, DevRelease.parse(devRelease().replace(""""tag_name":"dev-build"""", """"tag_name":"dev-latest"""")))
+        assertEquals("no file with the commit", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse("""{"tag_name":"dev-build","prerelease":true,"assets":[]}"""))
         for (bad in listOf("", "not json", "{}", "[]", """{"message":"Not Found"}""")) {
             assertEquals(bad, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse(bad))
         }

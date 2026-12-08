@@ -5,7 +5,7 @@
 #      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
 #   2c. os links de BAIXAR do site (docs/) e dos READMEs são o link fixo https://github.com/Murkiriel/reau/releases/latest/download/REau.apk (cada README
 #      e a página inicial e a de instalação de cada idioma o trazem), nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o da REau Dev,
-#      ".../releases/download/dev-latest/...", passa), e nenhum texto cita o nome de um APK de outra versão (REau-<outra>.apk);
+#      ".../releases/download/dev-build/...", passa), e nenhum texto cita o nome de um APK de outra versão (REau-<outra>.apk);
 #      as releases do GitHub são imutáveis, então o link fixo só funciona a partir de uma release que já traga o REau.apk (esta traz);
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
@@ -19,7 +19,9 @@
 #   8. com --publicar, a release como RASCUNHO no GitHub (gh release create --draft --verify-tag), com os dois APKs e o SHA256SUMS;
 #   9. o resumo e o que fica com o mantenedor.
 # Não assina por conta própria (a chave vem do build.gradle.kts, pelas variáveis acima), não cria tag, não faz push e não publica:
-# o rascunho só vira release quando o mantenedor clica em "Publish".
+# o rascunho só vira release quando o mantenedor roda  scripts/publicar_release.sh <versão>  (NÃO com o botão "Publish" do site: com a opção
+# "immutable releases" do repositório desligada, como fica fora desse script, a release sairia MUTÁVEL; o script liga a opção, publica,
+# confere que a release saiu imutável e desliga a opção de novo).
 # Com --ensaio (ou --dry-run) percorre o mesmo caminho sem efeito algum: as conferências e a compilação rodam de verdade e o que mudaria o
 # repositório, a pasta de saída ou o GitHub só é impresso, como "[ensaio] faria: <comando>" (ver abaixo).
 #
@@ -191,7 +193,7 @@ fi
 # --- 2c. os links de baixar -------------------------------------------------------------------------------------------------------
 # O link de baixar o APK do site e dos READMEs é sempre o fixo (.../releases/latest/download/REau.apk): ele baixa o APK da release mais nova, e o
 # site não precisa de ajuste a cada versão (07/12/2026). Um link ".../releases/download/v<versão>/..." fica preso à versão e passa a baixar um APK
-# velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link da REau Dev (.../releases/download/dev-latest/REau-Dev.apk,
+# velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link da REau Dev (.../releases/download/dev-build/REau-Dev.apk,
 # a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
 passo "2c. links de download do site e dos READMEs"
 ANTES="${#PENDENCIAS[@]}"
@@ -375,7 +377,9 @@ cat <<EOF
                 $SAIDA/SHA256SUMS
 
 Fica com o mantenedor:
-  - revisar o rascunho no GitHub (título, texto, os três arquivos) e publicar (uma release publicada não aceita arquivo novo; confira que ela é a "Latest");
+  - revisar o rascunho no GitHub (título, texto, os três arquivos) e publicá-lo com  scripts/publicar_release.sh $VERSAO
+    (NÃO com o botão "Publish" do site: a opção "immutable releases" do repositório fica desligada fora desse script, e a release sairia mutável;
+    o script a liga, publica como "Latest", confere que a release saiu imutável e desliga a opção; uma release publicada não aceita arquivo novo);
   - baixar o que foi publicado e conferir:  gh release download $TAG -D conferir && (cd conferir && sha256sum -c SHA256SUMS)
     e o certificado do APK baixado com apksigner verify --print-certs; e que o link fixo baixa o mesmo APK:
     curl -sIL $LINK_FIXO | grep -i '^HTTP\|^location';

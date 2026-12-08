@@ -5,21 +5,22 @@ import com.reau.app.update.ReleaseCheck.Why
 import org.json.JSONObject
 
 /**
- * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
- * release but for its own newest test version, which lives in ONE fixed pre-release of the project, the tag [TAG] (`dev-latest`, title "REau Dev"): the release is the same for ever, and
- * each new test version only replaces its files and moves the tag. It reads that release ([URL], one request, no account) and takes the commit from the name of its versioned
- * file, `REau-Dev-<commit>.apk` ([commitOf]: 7 to 40 hexadecimal characters); a release without that file is a bad answer. The commit is compared with the one the installed app
- * was built from ([verdict]). "Download" opens the fixed file, `REau-Dev.apk` ([ReleaseApk.chooseApk]), in the browser: REau itself downloads and installs nothing. The published app
- * never asks this: [urlFor] gives it the latest release as always. Pure but for [parse], so the JVM tests cover [fromRelease].
+ * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026; one file with the commit in its label, 08/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
+ * release but for its own newest test version, which lives in ONE fixed pre-release of the project, the tag [TAG] (`dev-build`, title "REau Dev"): the release is the same for ever, and
+ * each new test version only replaces its one file and moves the tag. It reads that release ([URL], one request, no account), finds its one file, `REau-Dev.apk` ([ReleaseApk.DEV_FIXED_APK]),
+ * and takes the commit from the LABEL of that file, `REau Dev <commit>` ([commitOf]: 7 to 40 hexadecimal characters, which GitHub gives back as the asset's `label`); a release without
+ * that file, or whose label is missing or of another form, is a bad answer. The commit is compared with the one the installed app was built from ([verdict]). "Download" opens
+ * that same file's address ([ReleaseApk.chooseApk]) in the browser: REau itself downloads and installs nothing. The published app never asks this: [urlFor] gives it the latest release as
+ * always. The earlier fixed tag, `dev-latest`, was left frozen (immutable releases) and is not read any more. Pure but for [parse], so the JVM tests cover [fromRelease].
  */
 internal object DevRelease {
     /** The test build's release: the pre-release of the fixed tag [TAG] (not a list: a release that stays put never falls out of a page of the newest ones). */
-    const val URL = "https://api.github.com/repos/Murkiriel/reau/releases/tags/dev-latest"
+    const val URL = "https://api.github.com/repos/Murkiriel/reau/releases/tags/dev-build"
 
     /** The tag of the test build's one pre-release, which never changes. */
-    const val TAG = "dev-latest"
+    const val TAG = "dev-build"
 
-    private val VERSIONED_APK = Regex("REau-Dev-([0-9a-f]{7,40})\\.apk")
+    private val LABEL = Regex("REau Dev ([0-9a-f]{7,40})")
     private const val MIN_HASH = 7
 
     /** The request's address: the test build's release for a test build, the latest release ([ReleaseCheck.URL]) for the published app. */
@@ -47,23 +48,23 @@ internal object DevRelease {
 
     /**
      * The answer for the [release] GitHub gave: it must have a tag (an answer without one is bad), and be the pre-release of the tag [TAG] (not a draft, not a release), else it is no test release; its commit comes from the
-     * versioned file ([commitOf]); one without it, or with two files that name different commits (a publication in the middle), is a bad answer to try again later. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
+     * label of its file `REau-Dev.apk` ([commitOf]); a release without that file, or whose label is null or not `REau Dev <commit>`, is a bad answer to try again later. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
      */
     fun fromRelease(release: Entry): ReleaseCheck.Result {
         if (release.tagName.isBlank()) return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         if (!release.prerelease || release.draft || release.tagName.trim() != TAG) return ReleaseCheck.Result.NoRelease
-        // More than one commit in the names is a publication in the middle (or an old file not yet deleted): the fixed file may already be the new one, so no commit is told.
-        val commit = release.assets.mapNotNull { commitOf(it.name) }.distinct().singleOrNull() ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        val file = release.assets.firstOrNull { it.name == ReleaseApk.DEV_FIXED_APK } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
+        val commit = commitOf(file.label) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val page = release.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
         return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
     }
 
-    /** The commit a test build's versioned file is named for (`REau-Dev-684a19c1.apk` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case; null for any other name. */
-    fun commitOf(assetName: String): String? = VERSIONED_APK.matchEntire(assetName)?.groupValues?.get(1)
+    /** The commit a test build's file is labelled with (`REau Dev 684a19c1` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case, and nothing else in the label; null for any other label, or none. */
+    fun commitOf(label: String?): String? = label?.let { LABEL.matchEntire(it)?.groupValues?.get(1) }
 
     /**
      * What identifies a version in what the app keeps (the card dismissed, the version told): the tag of a release, and for the test build's fixed release, whose tag is the same
-     * for every test version, the tag with the [commit]. A kept answer of the old `reau-dev-<commit>` pre-releases keeps its own tag, so what was kept before still matches.
+     * for every test version, the tag with the [commit]. A kept answer of the older pre-releases (`dev-latest`, `reau-dev-<commit>`) keeps its own tag as its key.
      */
     fun keyOf(tag: String, commit: String?): String = if (commit != null && tag.trim() == TAG) "$TAG-$commit" else tag
 

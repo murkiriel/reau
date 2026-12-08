@@ -1,21 +1,25 @@
 #!/usr/bin/env bash
-# Publica uma REau Dev (07/12/2026) na pré-release FIXA do GitHub, a de tag dev-latest e título "REau Dev", que é criada uma vez, à mão, e muda
-# a cada versão de teste. Dois arquivos do mesmo APK ficam nela:
-#   REau-Dev.apk            nome fixo: o link https://github.com/Murkiriel/reau/releases/download/dev-latest/REau-Dev.apk baixa sempre a mais nova
-#                           (é o que o site, os testadores e o botão "Baixar" da REau Dev abrem);
-#   REau-Dev-<hash8>.apk    com os 8 primeiros caracteres do commit no nome: é de onde a REau Dev tira o commit da versão (DevRelease.kt).
+# Publica uma REau Dev (07/12/2026; um arquivo só, com o commit no rótulo, 08/12/2026) na pré-release FIXA do GitHub, a de tag dev-build e título "REau Dev",
+# que é criada uma vez, à mão, e muda a cada versão de teste. UM arquivo fica nela:
+#   REau-Dev.apk   nome fixo: o link https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk baixa sempre a mais nova
+#                  (é o que o site, os testadores e o botão "Baixar" da REau Dev abrem); o commit vai no RÓTULO do arquivo (o "label" que o GitHub
+#                  devolve na API), exatamente "REau Dev <hash8>" (os 8 primeiros caracteres do commit): é de onde a REau Dev tira o commit da
+#                  versão (DevRelease.kt). O gh define o rótulo com "arquivo#rótulo" no gh release upload.
+# A tag dev-latest das versões até a d7e74fbe ficou IMUTÁVEL (a opção "immutable releases" estava ligada): não se mexe mais nela e este script não a lê.
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
 #   1. o hash é de um commit que existe aqui e que já está em algum ramo do remoto (a tag levaria para o GitHub um commit que ninguém publicou);
 #      o remoto (git remote get-url) é o MESMO repositório que o gh usa (Murkiriel/reau, por https ou ssh, com ou sem .git, dono em qualquer caixa):
 #      senão a tag iria para um lugar e os arquivos para outro; o APK é um arquivo ZIP não vazio; o arquivo das notas existe e não está vazio;
-#   2. a release dev-latest EXISTE, é PRÉ-release, não é rascunho e NÃO é imutável (gh release view --json isImmutable): numa release imutável
-#      os arquivos não podem ser trocados nem a tag movida, e o script para sem tocar em nada;
-#   3. sobe REau-Dev.apk e REau-Dev-<hash8>.apk (gh release upload --clobber: o que tiver o mesmo nome é trocado);
-#   4. apaga os outros REau-Dev-<hash>.apk (a versão anterior): fica um só arquivo com commit no nome;
-#   5. move a tag dev-latest para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-latest); nenhum ramo é tocado;
+#   2. a opção "immutable releases" DO REPOSITÓRIO está DESLIGADA (gh api repos/Murkiriel/reau/immutable-releases --jq .enabled dá false): ligada, a
+#      release deixaria de poder trocar arquivo e mover tag para sempre, e o script para sem escrever nada (a opção fica ligada só durante
+#      scripts/publicar_release.sh, que a desliga ao sair); e a release dev-build EXISTE, é PRÉ-release, não é rascunho e NÃO é imutável
+#      (gh release view --json isImmutable);
+#   3. sobe REau-Dev.apk com o rótulo "REau Dev <hash8>" (gh release upload --clobber: o arquivo e o rótulo anteriores são trocados);
+#   4. apaga qualquer outro REau-Dev-<hash>.apk que sobrar (os de antes de 08/12/2026): fica um só arquivo;
+#   5. move a tag dev-build para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-build); nenhum ramo é tocado;
 #   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file);
-#   7. confere que a release agora tem os dois arquivos, e só um com commit no nome.
-# NÃO cria a release (isso é feito uma vez, à mão, com a imutabilidade desligada), NÃO mexe em outra tag nem em release de versão, não assina nem compila nada.
+#   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau Dev <hash8>", e que continua NÃO imutável.
+# NÃO cria a release (isso é feito uma vez, à mão, com a opção desligada), NÃO mexe em outra tag nem em release de versão, não assina nem compila nada.
 # Se um passo de escrita falhar no meio (3 a 6), rode o script de novo: ele é idempotente (o --clobber troca o que já subiu, o apagar só tira o que
 # sobrou, a tag é movida para o mesmo commit e o texto é o mesmo). Sem segredos: usa o gh e o git já autenticados do mantenedor.
 #
@@ -29,7 +33,7 @@
 set -euo pipefail
 
 REPO="Murkiriel/reau"
-TAG="dev-latest"
+TAG="dev-build"
 GIT="${GIT:-git}"
 GH="${GH:-gh}"
 REMOTO="${REMOTO:-origin}"
@@ -89,32 +93,38 @@ REPO_MINUSCULAS="${REPO,,}"
   || falha "o remoto $REMOTO não aponta para o repositório $REPO do gh (aponta para $URL_REMOTO): a tag iria para um lugar e os arquivos para outro. Use REMOTO=<o remoto certo>"
 echo "ok: commit $COMMIT, APK $(wc -c < "$APK") bytes, notas $NOTAS"
 
-# --- 2. a release fixa -----------------------------------------------------------------------------------------------------------
-passo "2. a pré-release $TAG"
+# --- 2. a opção do repositório e a release fixa ---------------------------------------------------------------------------------
+passo "2. a opção do repositório e a pré-release $TAG"
+OPCAO="$("$GH" api "repos/$REPO/immutable-releases" --jq .enabled 2>/dev/null)" \
+  || falha "não consegui ler a opção \"immutable releases\" do repositório (gh api repos/$REPO/immutable-releases): sem saber se ela está desligada, nada é escrito"
+if [ "$OPCAO" = "true" ]; then
+  falha "a opção \"immutable releases\" do repositório está LIGADA: a release $TAG ficaria imutável para sempre (arquivo fixo, tag que não se move). Ela fica ligada só durante scripts/publicar_release.sh (que a desliga ao sair): desligue-a nas configurações do repositório e rode de novo"
+fi
+[ "$OPCAO" = "false" ] || falha "não consegui saber se a opção \"immutable releases\" está desligada (o gh disse: $OPCAO)"
 ESTADO="$("$GH" release view "$TAG" --repo "$REPO" --json isPrerelease,isDraft,isImmutable --jq '"\(.isPrerelease) \(.isDraft) \(.isImmutable)"')" \
-  || falha "o gh não achou a release $TAG (ela é criada uma vez, à mão, como pré-release, com a imutabilidade desligada; este script não a cria)"
+  || falha "o gh não achou a release $TAG (ela é criada uma vez, à mão, como pré-release, com a opção desligada; este script não a cria)"
 read -r PRE RASCUNHO IMUTAVEL <<< "$ESTADO"
 if [ "$IMUTAVEL" = "true" ]; then
-  falha "a release $TAG é IMUTÁVEL: seus arquivos não trocam e a tag não se move. Desligue a imutabilidade nas configurações do repositório e recrie a release, como pré-release"
+  falha "a release $TAG é IMUTÁVEL: seu arquivo não troca e a tag não se move. Apague-a e recrie-a, como pré-release, com a opção desligada"
 fi
 [ "$IMUTAVEL" = "false" ] || falha "não consegui saber se a release $TAG é imutável (o gh disse: $ESTADO)"
 [ "$PRE" = "true" ] || falha "a release $TAG não é uma pré-release (o gh disse: $ESTADO)"
 [ "$RASCUNHO" = "false" ] || falha "a release $TAG é um rascunho (o gh disse: $ESTADO)"
-echo "ok: $TAG existe, é pré-release e não é imutável"
+echo "ok: a opção está desligada; $TAG existe, é pré-release e não é imutável"
 
-# --- 3. os arquivos --------------------------------------------------------------------------------------------------------------
-passo "3. REau-Dev.apk e REau-Dev-$HASH8.apk"
+# --- 3. o arquivo ----------------------------------------------------------------------------------------------------------------
+ROTULO="REau Dev $HASH8"
+passo "3. REau-Dev.apk com o rótulo \"$ROTULO\""
 PASTA="$(mktemp -d)"
 trap 'rm -rf "$PASTA"' EXIT
 cp -f "$APK" "$PASTA/REau-Dev.apk"
-cp -f "$APK" "$PASTA/REau-Dev-$HASH8.apk"
-fazer "$GH" release upload "$TAG" "$PASTA/REau-Dev.apk" "$PASTA/REau-Dev-$HASH8.apk" --clobber --repo "$REPO" || falha "o gh não subiu os arquivos (pode ter subido só um): $RECOMECAR"
+fazer "$GH" release upload "$TAG" "$PASTA/REau-Dev.apk#$ROTULO" --clobber --repo "$REPO" || falha "o gh não subiu o arquivo: $RECOMECAR"
 
-# --- 4. o versionado antigo ------------------------------------------------------------------------------------------------------
-passo "4. os arquivos com outro commit no nome"
+# --- 4. o que sobrar -------------------------------------------------------------------------------------------------------------
+passo "4. os outros arquivos .apk"
 NOMES="$("$GH" release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')" || falha "o gh não listou os arquivos da release"
 while IFS= read -r nome; do
-  if [[ "$nome" =~ ^REau-Dev-[0-9a-f]{7,40}\.apk$ ]] && [ "$nome" != "REau-Dev-$HASH8.apk" ]; then
+  if [[ "$nome" =~ ^REau-Dev-[0-9a-f]{7,40}\.apk$ ]]; then
     fazer "$GH" release delete-asset "$TAG" "$nome" --yes --repo "$REPO" || falha "o gh não apagou $nome: $RECOMECAR"
   fi
 done <<< "$NOMES"
@@ -133,11 +143,14 @@ if [ "$ENSAIO" -eq 1 ]; then
   echo "[ensaio] nada foi escrito: as conferências 1 e 2 passaram."
   exit 0
 fi
-DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name')" || falha "o gh não listou os arquivos da release depois"
-grep -qx "REau-Dev.apk" <<< "$DEPOIS" || falha "a release não tem REau-Dev.apk depois da subida"
-grep -qx "REau-Dev-$HASH8.apk" <<< "$DEPOIS" || falha "a release não tem REau-Dev-$HASH8.apk depois da subida"
-COM_COMMIT="$(grep -Ecx 'REau-Dev-[0-9a-f]{7,40}\.apk' <<< "$DEPOIS" || true)"
-[ "$COM_COMMIT" = "1" ] || falha "a release deveria ter UM arquivo com commit no nome e tem $COM_COMMIT: a REau Dev leria o commit errado"
+# Uma linha "nome<TAB>rótulo" por arquivo da release; só pode haver um .apk, REau-Dev.apk, e o rótulo tem de ser o desta versão.
+TAB=$'\t'
+DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)\t\(.label // "")"')" || falha "o gh não listou os arquivos da release depois"
+APKS="$(grep -E "^[^$TAB]*\.apk$TAB" <<< "$DEPOIS" || true)"
+[ -n "$APKS" ] && [ "$(wc -l <<< "$APKS")" = "1" ] || falha "a release deveria ter UM arquivo .apk e tem: ${APKS:-nenhum}"
+[ "$APKS" = "REau-Dev.apk$TAB$ROTULO" ] || falha "o arquivo .apk da release deveria ser REau-Dev.apk com o rótulo \"$ROTULO\" e é: $APKS (a REau Dev leria o commit errado)"
+IMUTAVEL_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json isImmutable --jq .isImmutable)" || falha "o gh não disse se a release ficou imutável"
+[ "$IMUTAVEL_DEPOIS" = "false" ] || falha "a release $TAG ficou IMUTÁVEL (isImmutable: $IMUTAVEL_DEPOIS): a próxima Dev não poderia trocar o arquivo nem mover a tag. Veja se a opção \"immutable releases\" do repositório está ligada, desligue-a e recrie a release"
 cat <<EOF
 ok: REau Dev $HASH8 publicada em https://github.com/$REPO/releases/tag/$TAG
   link fixo: https://github.com/$REPO/releases/download/$TAG/REau-Dev.apk

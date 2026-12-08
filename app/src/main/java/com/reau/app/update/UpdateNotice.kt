@@ -8,7 +8,7 @@ package com.reau.app.update
  * [decide] says what to do with an answer, [plan] what to do with the job when the switch or the app start asks, [logLine] what the ride log says. The JobScheduler
  * and the notification are [UpdateNoticeAndroid]'s.
  *
- * The test build ("REau Dev", a debug build) has the job too, since 06/12/2026: it asks for its own newest pre-release (the fixed tag `dev-latest`, [DevRelease.URL]) and compares
+ * The test build ("REau Dev", a debug build) has the job too, since 06/12/2026: it asks for its own newest pre-release (the fixed tag `dev-build`, [DevRelease.URL]) and compares
  * commits, and the key of each test version carries its commit, so "once per version" is once per test build.
  */
 internal object UpdateNotice {
