@@ -70,7 +70,8 @@ fun WhatsNewSheet(onDismiss: () -> Unit) {
             text.lines.forEachIndexed { i, line ->
                 Text(
                     "•  $line", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp, lineHeight = 22.sp), modifier = Modifier.testTag("whats_new_line_${i + 1}"),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp, lineHeight = 22.sp),
+                    modifier = Modifier.testTag("whats_new_line_${i + 1}"),
                 )
             }
             SheetButton(stringResource(R.string.action_understood), "whats_new_sheet_ok", onDismiss)
