@@ -1644,6 +1644,9 @@ def _leitura_presa(bloco):
 VIDEO_5S = re.compile(r"kbps=(\d+) .*?frame=(\d+)B")
 VIDEO_COMPLETA = re.compile(r"full=(true|false)")
 VIDEO_IDR = re.compile(r"idr=(\d+)\(max (\d+)B/(\d+)pkt\)")
+# Since R59 (08/12/2026) the line also has `idr/s=1.00[encoder:2,asked:3]` (who made the keyframes) and `keygap_max=1250` (the longest gap in ms between two keyframes), before `idrcap=`.
+VIDEO_ORIGEM_IDR = re.compile(r"\bidr/s=[\d.]+\[encoder:(\d+),asked:(\d+)\]")
+VIDEO_VAO_IDR = re.compile(r"\bkeygap_max=(\d+)")
 VIDEO_REDUCAO = re.compile(r"reduction (\w+)")
 VIDEO_DESCARTADOS = re.compile(r"(\d+) packets discarded")
 VIDEO_ESPERA_TICK = re.compile(r"tickwait=(\d+)/(\d+)/(\d+)ms")
@@ -1684,6 +1687,12 @@ def _video(bloco):
         if por_ritmo:
             partes.append("quadros-chave por segundo " + ", ".join(
                 f"{ritmo} fps {taxa:.2f}".replace(".", ",") for ritmo, (taxa, _) in sorted(por_ritmo.items())))
+        origem = [m for x in janelas for m in [VIDEO_ORIGEM_IDR.search(x.texto)] if m]
+        if origem:
+            partes.append(f"quadros-chave do codificador {sum(int(m.group(1)) for m in origem)}, pedidos {sum(int(m.group(2)) for m in origem)}")
+        vaos = [int(m.group(1)) for x in janelas for m in [VIDEO_VAO_IDR.search(x.texto)] if m]
+        if vaos:
+            partes.append(f"maior vão entre quadros-chave {max(vaos)} ms")
     reducao = [m.group(1) for x in bloco for m in [VIDEO_REDUCAO.search(x.texto)] if m and x.texto.startswith("video loop start")]
     if reducao:
         partes.append(f"redução {reducao[-1]}")

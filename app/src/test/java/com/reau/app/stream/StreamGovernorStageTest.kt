@@ -58,8 +58,8 @@ class StreamGovernorStageTest {
         val encode: StageStats = StageStats.EMPTY,
     )
 
-    /** The keyframe rate of R59 closes the line, after the stage measurements (`idr/s=1.00[encoder:2,asked:3]`); these tests are about the fields before it. */
-    private fun String.withoutKeyRate() = replace(Regex(""" idr/s=\S+$"""), "")
+    /** The keyframe rate of R59 closes the line, after the stage measurements (`idr/s=1.00[encoder:2,asked:3] keygap_max=1250`); these tests are about the fields before it. */
+    private fun String.withoutKeyRate() = replace(Regex(""" idr/s=\S+ keygap_max=\d+$"""), "")
 
     @Test
     fun `the window's worst compose and encode, their percentile, the looks, the latch and the wakeups end the line`() {

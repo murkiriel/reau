@@ -61,7 +61,9 @@ class KeyframeRateTest {
             val (run, _, keys) = profileB(Codec.COUNT_KEPT, phasePolls = phase)
             // The encoder's own, every 6 frames = 2 s at 3 fps, and the requests for the seconds between them.
             assertTrue("phase $phase: the rate is the interval's, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.95..1.05)
-            assertTrue("phase $phase: no gap above the interval, the grace and two polls, got ${longestGapMs(keys)} ms", longestGapMs(keys) <= 1_750)
+            assertTrue("phase $phase: no gap above the interval, the grace and the frame that the request takes, got ${longestGapMs(keys)} ms", longestGapMs(keys) <= 1_750)
+            // Known and left as it is (the owner's decision of the review): the request comes the interval and the grace after the encoder's own keyframe, and the keyframe it makes
+            // comes a frame of the pace later, so that with this codec the gaps are 1.25 to 1.75 s and 0.25 to 0.75 s by turns, 1 s on average. `keygap_max=` shows it on the ride.
             encoderKeys += run.lines.takeLast(6).sumOf { Regex("""encoder:(\d+)""").find(it)!!.groupValues[1].toInt() }
         }
         assertTrue("the encoder's own keyframes were seen as its own in some of the phases", encoderKeys > 0)
@@ -80,6 +82,16 @@ class KeyframeRateTest {
         assertTrue("one a second, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.95..1.05)
         assertTrue("every keyframe was asked for", run.asksAfter(from, "pace") in 38..41)
         assertTrue("no gap past the interval and a poll", longestGapMs(keys) <= 1_250)
+    }
+
+    @Test
+    fun `the lines of a codec that is asked once a second say a longest gap of one second, those of one that keeps a count not more than 1750 ms`() {
+        val (ignoring, _, _) = profileB(Codec.IGNORES_INTERVAL, seconds = 30)
+        assertTrue(ignoring.lines.takeLast(5).toString(), ignoring.lines.takeLast(5).all { keyGapMaxOf(it) in 1_000..1_250 })
+        for (phase in 0 until PHASES) {
+            val (kept, _, _) = profileB(Codec.COUNT_KEPT, seconds = 30, phasePolls = phase)
+            assertTrue("phase $phase: ${kept.lines.takeLast(5)}", kept.lines.takeLast(5).all { keyGapMaxOf(it) in 1_000..1_750 })
+        }
     }
 
     @Test
@@ -162,6 +174,55 @@ class KeyframeRateTest {
     }
 
     @Test
+    fun `a request is still waited for exactly ASK_ANSWER_MS after it, and no longer a poll later`() {
+        // The request of the stream start is at 0 ms; poll 8 is at 2000 ms and poll 9 at 2250.
+        val atTheLimit = firstWindowLine(setOf(8))
+        assertTrue(atTheLimit, "[encoder:0,asked:1]" in atTheLimit)
+        val after = firstWindowLine(setOf(9))
+        assertTrue(after, "[encoder:1,asked:0]" in after)
+    }
+
+    private fun keyGapMaxOf(line: String): Long = Regex("""keygap_max=(\d+)""").find(line)!!.groupValues[1].toLong()
+
+    @Test
+    fun `the window's line says the longest gap between two keyframes, in ms, before idrcap`() {
+        // The window of these polls closes at poll 21 (5250 ms). Keys at polls 2, 10 and 19: gaps of 2000 and 2250 ms, and 500 ms open at the close.
+        val closed = firstWindowLine(setOf(2, 10, 19))
+        assertEquals(closed, 2_250L, keyGapMaxOf(closed))
+        // One key at poll 2 (500 ms) and none after it: the gap still open at the close, 4750 ms, is the worst of the window.
+        val open = firstWindowLine(setOf(2))
+        assertEquals(open, 4_750L, keyGapMaxOf(open))
+        // No keyframe came out at all: nothing to measure.
+        val none = firstWindowLine(emptySet())
+        assertEquals(none, 0L, keyGapMaxOf(none))
+        assertTrue(closed, closed.indexOf(" idr/s=") < closed.indexOf(" keygap_max="))
+    }
+
+    @Test
+    fun `the gap is counted from a keyframe of the window before, and idrcap stays the last field`() {
+        val g = config.governor()
+        g.start(0)
+        var now = 0L
+        val lines = ArrayList<String>()
+        for (n in 1..61) {
+            now += GovernorBench.POLL_MS
+            val actions = g.onPoll(
+                StreamGovernor.Poll(
+                    nowMs = now, compositor = com.reau.app.video.DashCompositor.Stats(sourceFrames = 1, drawn = 1, repeated = 0, composeNs = 2_000_000L), framesOut = 1, bytesOut = 1_000L,
+                    keyframes = if (n == 2 || n == 30) 1 else 0, lateFrames = 0, encodeNs = 8_000_000L, dashAcks = 0, firstFrameConfirmed = true, thermalOk = true, keyframeCapFactor = 0.9,
+                ),
+            )
+            actions.filterIsInstance<Action.Log>().filter { it.line.startsWith(GovernorTrace.WINDOW_LINE) }.forEach { lines += it.line }
+        }
+        // Windows close at polls 21, 41 and 61 (5250, 10250, 15250 ms): the second one has the key of poll 30 (7500 ms) after the 500 ms one: a gap of 7000 ms.
+        assertEquals(lines.toString(), 3, lines.size)
+        assertEquals(lines[1], 7_000L, keyGapMaxOf(lines[1]))
+        assertTrue(lines[1], lines[1].endsWith(" idrcap=0.90"))
+        // The third window has no key of its own: the gap open at its close, from poll 30 to poll 61 (7500 to 15250 ms), is counted.
+        assertEquals(lines[2], 7_750L, keyGapMaxOf(lines[2]))
+    }
+
+    @Test
     fun `a request that nobody answered is not waited for for ever, the keyframe long after it is the encoder's own`() {
         val line = firstWindowLine(setOf(14))
         assertTrue(line, "[encoder:1,asked:0]" in line)
@@ -202,7 +263,7 @@ class KeyframeRateTest {
 
     @Test
     fun `paceAskDue counts from the last request, or from the encoder's own keyframe and the grace past the interval`() {
-        // The last was a request (the own is older or none): the interval, no more.
+        // The last was a request (the own is older or none): the interval, no more, whatever the time the requests take to be answered.
         assertFalse(DashLogic.paceAskDue(1_999, 1_000, -1, 1_000))
         assertTrue(DashLogic.paceAskDue(2_000, 1_000, -1, 1_000))
         assertTrue(DashLogic.paceAskDue(2_000, 1_000, 500, 1_000))
@@ -216,7 +277,7 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `the grace past the interval is a poll, so that a codec that keeps the interval is not asked on its own keyframe's heels`() {
+    fun `the grace past the interval is a poll and an answer is waited for 2 s`() {
         assertEquals(250L, DashLogic.OWN_KEYFRAME_GRACE_MS)
         assertEquals(2_000L, DashLogic.ASK_ANSWER_MS)
     }

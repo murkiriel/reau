@@ -21,7 +21,7 @@
          pace=333/666
          stats=4.0fps/320kbps
          reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-   5500  log: video fps target=3 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=11 drawn=11 repeated=9 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=11(2.2/s) idr/s=0.80[encoder:4,asked:0]
+   5500  log: video fps target=3 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=11 drawn=11 repeated=9 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=11(2.2/s) idr/s=0.80[encoder:4,asked:0] keygap_max=2000
    6250  stats=3.0fps/120kbps
    6500  sync=pace
    7000  encoder failed, rebuildAction(): rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
@@ -34,7 +34,7 @@
   10000  encoder failed, rebuildAction(): rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
 # the map moves
   10250  stats=3.0fps/280kbps
-  10500  log: video fps target=3 sent=2.2 (11frames/5.0s) composed=2.2 kbps=152 set=400k frame=8636B source=7 drawn=7 repeated=4 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:2,idle:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=7(1.4/s) idr/s=0.80[encoder:1,asked:3]
+  10500  log: video fps target=3 sent=2.2 (11frames/5.0s) composed=2.2 kbps=152 set=400k frame=8636B source=7 drawn=7 repeated=4 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:2,idle:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=7(1.4/s) idr/s=0.80[encoder:1,asked:3] keygap_max=2000
   11250  stats=3.0fps/120kbps
   11500  sync=pace
   12000  end, 48 polls
@@ -58,7 +58,7 @@
          pace=333/666
          stats=4.0fps/320kbps
          reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-   5500  log: video fps target=3 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=11 drawn=11 repeated=9 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=11(2.2/s) idr/s=0.80[encoder:4,asked:0]
+   5500  log: video fps target=3 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=11 drawn=11 repeated=9 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=11(2.2/s) idr/s=0.80[encoder:4,asked:0] keygap_max=2000
    6250  stats=3.0fps/120kbps
    6500  sync=pace
    7000  encoder failed, rebuildAction(): rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
@@ -71,7 +71,7 @@
   10000  encoder failed, rebuildAction(): rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
 # the map moves
   10250  stats=3.0fps/280kbps
-  10500  log: video fps target=3 sent=2.2 (11frames/5.0s) composed=2.2 kbps=152 set=300k frame=8636B source=7 drawn=7 repeated=4 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:2,idle:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=7(1.4/s) idr/s=0.80[encoder:1,asked:3]
+  10500  log: video fps target=3 sent=2.2 (11frames/5.0s) composed=2.2 kbps=152 set=300k frame=8636B source=7 drawn=7 repeated=4 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:2,idle:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=7(1.4/s) idr/s=0.80[encoder:1,asked:3] keygap_max=2000
   11250  stats=3.0fps/120kbps
   11500  sync=pace
   12000  end, 48 polls

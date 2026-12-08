@@ -11138,6 +11138,22 @@ MUTATIONS += [
      ["KeyframeRateTest"]),
     ("R59 StreamGovernor: a janela não soma os quadros-chave do codificador", MAIN + "stream/StreamGovernor.kt",
      "            encoderKeyframes += k.encoder\n", "", ["KeyframeRateTest"]),
+    # R59, segunda rodada: a fronteira da espera por resposta, o piso de vão, o maior vão da janela (`keygap_max=`) e o resumo do leitor.
+    ("R59 StreamGovernor: o pedido sem resposta deixa de ser esperado já aos 2 s exatos", MAIN + "stream/StreamGovernor.kt",
+     "if (askOutstanding && p.nowMs - askedAtMs > DashLogic.ASK_ANSWER_MS) askOutstanding = false", "if (askOutstanding && p.nowMs - askedAtMs >= DashLogic.ASK_ANSWER_MS) askOutstanding = false",
+     ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o maior vão não vai para a janela", MAIN + "stream/StreamGovernor.kt",
+     "            keyGapMaxMs = maxOf(keyGapMaxMs, k.gapMs)\n", "", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o vão ainda aberto ao fechar a janela não conta", MAIN + "stream/StreamGovernor.kt",
+     "maxOf(w.keyGapMaxMs, if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L)", "w.keyGapMaxMs", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o último quadro-chave não é guardado para o vão", MAIN + "stream/StreamGovernor.kt",
+     "        lastKeyMs = p.nowMs\n", "", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: a linha de 5 s perde o keygap_max", MAIN + "stream/StreamGovernor.kt",
+     '            " keygap_max=${maxOf(w.keyGapMaxMs, if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L)}" +', '            "" +', ["KeyframeRateTest"]),
+    ("R59 leitor: o resumo do vídeo diz o menor vão e não o maior", "scripts/registro/ler_registro.py",
+     'partes.append(f"maior vão entre quadros-chave {max(vaos)} ms")', 'partes.append(f"maior vão entre quadros-chave {min(vaos)} ms")', ["registro/test_ler_registro.py"]),
+    ("R59 leitor: o resumo do vídeo não soma os quadros-chave do codificador", "scripts/registro/ler_registro.py",
+     'f"quadros-chave do codificador {sum(int(m.group(1)) for m in origem)}, pedidos', 'f"quadros-chave do codificador {max(int(m.group(1)) for m in origem)}, pedidos', ["registro/test_ler_registro.py"]),
 ]
 
 

@@ -19,7 +19,7 @@
 # after the withheld keyframe
    4250  stats=6.0fps/320kbps
    5250  stats=6.0fps/320kbps
-   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,the dash spoke again after 3 s of silence:1,withheld:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:3,asked:2]
+   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,the dash spoke again after 3 s of silence:1,withheld:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:3,asked:2] keygap_max=1000
    6250  stats=6.0fps/320kbps
    7000  end, 28 polls
 
@@ -40,6 +40,6 @@
 # after the withheld keyframe
    4250  stats=6.0fps/320kbps
    5250  stats=6.0fps/320kbps
-   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,the dash spoke again after 3 s of silence:1,withheld:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:3,asked:2]
+   5500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,the dash spoke again after 3 s of silence:1,withheld:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:3,asked:2] keygap_max=1000
    6250  stats=6.0fps/320kbps
    7000  end, 28 polls

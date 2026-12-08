@@ -23,13 +23,22 @@ import java.security.MessageDigest
  * (the start ramp is the 3 fps still pace, 334 ms), the encoder is built for 6 (so its own keyframes do for profile A, and `sync=pace` is only profile B's),
  * the light screens stay at 6, and no trace has a `bitrate=` after the first one (it was 400/200 kbps, and a half of each, before). The checks below say it.
  *
- * RECORDED AGAIN a second time for R59 (the pace's keyframe request counts from the encoder's own keyframes): on this bench's encoder (a request restarts its count) the only
- * changes are the new `idr/s=…[encoder:N,asked:M]` at the end of every window line, the first `sync=pace` after the pace falls from 6 to 3 fps (1 s later when the encoder's own keyframe
- * of the 6 fps count came inside that second, as in case 4), a few `sync=pace` that moved 0.5 s for the same reason (case 7 in the speed wobble), and the one idle sync of case 15. The
- * traces with no change but the suffix are 1, 2, 3, 6, 9, 11, 12, 13, 14 and 16 (`KeyframeRateTest` has the codecs that do not restart their count).
+ * RECORDED AGAIN a second time for R59 (the pace's keyframe request counts from the encoder's own keyframes too): on this bench's encoder (a request restarts its count) the only
+ * changes are the new `idr/s=…[encoder:N,asked:M] keygap_max=N` at the end of every window line, and what follows from the pace's `sync=pace` that the encoder's own keyframe makes needless:
+ *  - cases 4, 5, 8 and 17: the first `sync=pace` after the pace falls from 6 to 3 fps is ELIMINATED (the encoder's own keyframe of the 6 fps count fell inside that second), and
+ *    nothing else of the trace moves;
+ *  - case 7 (speed wobble): the same elimination at 11 s, and at 34 s one more is eliminated and the ones after it come 0.5 s earlier than they did;
+ *  - case 10: the one at 11.25 s is eliminated and the next two (12.25 s and 13.25 s) come 0.25 s later;
+ *  - case 15: the first request of the pace is eliminated, the next ones move 0.25 s later (6.25 s to 6.5 s, 7.25 s to 7.5 s) and the one at 8.25 s is gone, and the 2 s clock of the idle request (the still screen, after a rebuilt encoder) runs out once, at
+ *    9.5 s, in each configuration;
+ *  - by consequence, the window lines and the `stats=` lines that held an eliminated or moved keyframe change their numbers: `kbps=` and `frame=` of the 5 s line (216 to 200 kbps and
+ *    9000 to 8333 B in cases 4, 5 and 8; 264 to 248 kbps in case 17) and the kbps of the `stats=` of the second that followed (280 to 200 kbps, or 200 to 120).
+ * The traces with no change but the new fields are 1, 2, 3, 6, 9, 11, 12, 13, 14 and 16 (`KeyframeRateTest` has the codecs that do not restart their count).
  *
  * To record (only when a case is added, or the bench itself changes, on code whose behaviour is known to be the wanted one; say so in the
- * commit, and never together with a change of `app/src/main`, except for the fixed video of plan 32):
+ * commit, and never together with a change of `app/src/main`, except for two: the fixed video of plan 32, and R59, whose change of `app/src/main` IS what the files show, and
+ * is the one that adds fields to the window line and moves the pace's keyframe requests. The justification of R59 is that every difference of the files was listed and explained
+ * before they were recorded (the paragraph above), and that the traces were compared with the old files with the new fields taken out: ten cases did not change at all):
  *
  *     REAU_GRAVAR_OURO=1 ./gradlew --offline :app:testDebugUnitTest --tests '*.GovernadorOuroTest' --rerun
  *
@@ -135,8 +144,8 @@ class GovernadorOuroTest {
         // The fixed video: the start ramp (334 ms), profile A (167 ms), profile B (333 ms, the exact half of the pace), and the bitrate set once, at the start, whatever the picture does.
         assertEquals("the bitrate is set once per stream and nothing moves it", 2 * GovernorCases.ALL.size, Regex("""bitrate=\d+""").findAll(all).count())
         assertTrue("no bitrate below the ceilings (400 kbps; 300 for the 200 kbps experiment, raised to give a 6 fps frame its bits)", "bitrate=100000" !in all && "bitrate=200000" !in all)
-        // No idle sync: the encoder's own keyframes do at the idle pace. One exception since R59 (the pace's request counts from the encoder's own keyframes too, so a pace request that fell at
-        // 8.25 s now falls 0.25 s later, into the still screen, where the 2 s clock of the idle request runs): the still screen of case 15, after a rebuilt encoder, asks once at 9.5 s.
+        // No idle sync: the encoder's own keyframes do at the idle pace. One exception since R59: the pace's requests count from the encoder's own keyframes too, so those of case 15 moved,
+        // and the 2 s clock of the idle request (the still screen, after a rebuilt encoder) runs out inside the trace once, at 9.5 s, in each of the two configurations.
         for (case in GovernorCases.ALL) {
             val idle = GovernorConfig.REAL.flatMap { trace(it, case.steps) }.count { "sync=idle" in it }
             assertEquals("${case.file}: idle syncs", if (case.file == "15-encoder-failed") GovernorConfig.REAL.size else 0, idle)

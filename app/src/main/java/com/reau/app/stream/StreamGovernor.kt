@@ -141,6 +141,7 @@ internal class StreamGovernor(
         var keyframes = 0
         var encoderKeyframes = 0
         var askedKeyframes = 0
+        var keyGapMaxMs = 0L
         var keyBytesMax = 0
         var keyPacketsMax = 0
         var allFull = true
@@ -165,6 +166,7 @@ internal class StreamGovernor(
             keyframes += p.keyframes
             encoderKeyframes += k.encoder
             askedKeyframes += k.asked
+            keyGapMaxMs = maxOf(keyGapMaxMs, k.gapMs)
             keyBytesMax = maxOf(keyBytesMax, p.keyBytesMax)
             keyPacketsMax = maxOf(keyPacketsMax, p.keyPacketsMax)
             allFull = allFull && full
@@ -306,6 +308,9 @@ internal class StreamGovernor(
     // R59: the keyframes the encoder gives out by itself, told from the ones that answer a request: a request is waited for ([askOutstanding], asked at [askedAtMs]) and the next keyframe
     // answers it; a keyframe that comes with none waited for is the encoder's own, and the pace's request counts from it ([DashLogic.paceAskDue]).
     private var lastOwnKeyMs = -1L
+
+    // R59: when the last keyframe of either kind came out (the poll that saw it), for the longest gap between two of them in the window's line (`keygap_max=`).
+    private var lastKeyMs = -1L
     private var askOutstanding = false
     private var askedAtMs = 0L
     private var window: Window? = null
@@ -528,7 +533,7 @@ internal class StreamGovernor(
     }
 
     /** The keyframes of a poll by who made them: [encoder] by itself, [asked] because a request was waited for. */
-    private class PollKeyframes(val encoder: Int, val asked: Int)
+    private class PollKeyframes(val encoder: Int, val asked: Int, val gapMs: Long = 0L)
 
     /**
      * Tells the keyframes that came out in this poll (R59): the first one answers the request that is waited for, if there is one (and it is not older than
@@ -541,7 +546,9 @@ internal class StreamGovernor(
         askOutstanding = false
         val own = p.keyframes - asked
         if (own > 0) lastOwnKeyMs = p.nowMs
-        return PollKeyframes(own, asked)
+        val gap = if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L
+        lastKeyMs = p.nowMs
+        return PollKeyframes(own, asked, gap)
     }
 
     private fun sync(reason: String, nowMs: Long): List<Action> {
@@ -597,8 +604,10 @@ internal class StreamGovernor(
             com.reau.app.video.TickWait.text(w.tickWaits), judged, if (w.thermalOk) "OK" else "HOT", w.link.text(), keyframeSec,
             w.keyframes, w.keyBytesMax, w.keyPacketsMax, syncSummary(), fullFps, windowVerdict(judged, target, sentFps, kbps, w.thermalOk, activeBitrateBps),
         ) + StageReport.text(w.compose.stats(), w.encode.stats(), w.look.stats(), w.latch.stats(), w.wakeups, elapsedMs) +
-            // R59: the keyframes a second and who made them, to check on the dash that the rate is the rider's interval and no more. (`idrcap=` stays the last field.)
+            // R59: the keyframes a second and who made them, and the longest gap between two keyframes that the window saw (the one still open when it closed counts too), to check on the dash
+            // that the rate is the rider's interval and no more and what the worst second looked like. (`idrcap=` stays the last field.)
             String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes) +
+            " keygap_max=${maxOf(w.keyGapMaxMs, if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L)}" +
             (p.keyframeCapFactor?.let { String.format(Locale.US, " idrcap=%.2f", it) } ?: "")
         // The line is all a window gives: nothing it measured moves the pace or the keyframe interval, so it asks for no new encoder.
         return listOf(Action.Log(line))

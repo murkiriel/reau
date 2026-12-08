@@ -36,9 +36,9 @@ class KeyframeCapLineTest {
     @Test
     fun `with it off the line has no such field, and with it on the line is the same one with the field after it`() {
         assertFalse(line(null), "idrcap" in line(null))
-        // The keyframe rate of R59 (`idr/s=`) comes after the stage measurements and before the regulator's field.
-        assertTrue(line(null), line(null).substringAfterLast(' ').startsWith("idr/s="))
-        assertTrue(line(null), line(null).substringBeforeLast(' ').substringAfterLast(' ').startsWith("wake="))
+        // The keyframe rate and gap of R59 (`idr/s=… keygap_max=…`) come after the stage measurements and before the regulator's field.
+        assertTrue(line(null), line(null).substringAfterLast(' ').startsWith("keygap_max="))
+        assertTrue(line(null), line(null).substringBeforeLast(" idr/s=").substringAfterLast(' ').startsWith("wake="))
         assertEquals(line(null) + " idrcap=0.82", line(0.82))
     }
 }

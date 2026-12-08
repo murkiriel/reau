@@ -1546,6 +1546,20 @@ class RegrasNovas(unittest.TestCase):
         video = [x for x in self.tempo(texto).splitlines() if "vídeo:" in x][0]
         self.assertIn("quadros-chave por segundo 4 fps 1,00, 6 fps 1,40", video)
 
+    def test_o_resumo_do_video_diz_a_origem_dos_quadros_chave_e_o_maior_vao_da_projecao(self):
+        def janela(hora, encoder, asked, vao):
+            return linha(hora, "stream", f"video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=200 frame=8000B kf=1s idr={encoder + asked}(max 12000B/9pkt) sync=3 "
+                                         f"compose_max=- idr/s=1.00[encoder:{encoder},asked:{asked}] keygap_max={vao} idrcap=0.90")
+        texto = projecao(janela("10:00:10.000", 2, 3, 1250), janela("10:00:15.000", 0, 5, 1750), janela("10:00:20.000", 2, 3, 1000))
+        video = [x for x in self.tempo(texto).splitlines() if "vídeo:" in x][0]
+        self.assertIn("quadros-chave do codificador 4, pedidos 11", video)
+        self.assertIn("maior vão entre quadros-chave 1750 ms", video)
+
+    def test_linha_de_antes_do_r59_nao_diz_origem_nem_vao(self):
+        video = [x for x in self.tempo(projecao(*self.janelas(4, 2, 5))).splitlines() if "vídeo:" in x][0]
+        self.assertNotIn("do codificador", video)
+        self.assertNotIn("maior vão", video)
+
     def test_a_6_fps_acima_de_1_2_por_segundo_alarma_e_ate_1_2_nao(self):
         p = [x for x in self.problemas(projecao(*self.janelas(6, 3, 7))) if "quadros-chave" in x]
         self.assertEqual(1, len(p), p)
