@@ -11134,7 +11134,7 @@ MUTATIONS += [
     ("R59 StreamGovernor: a taxa de quadros-chave da linha é a da janela inteira em quadros", MAIN + "stream/StreamGovernor.kt",
      "w.keyframes * 1000.0 / elapsedMs", "w.keyframes * 1000.0 / elapsedMs / 2", ["KeyframeRateTest"]),
     ("R59 StreamGovernor: a linha de 5 s perde a taxa e a origem dos quadros-chave", MAIN + "stream/StreamGovernor.kt",
-     '            String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes)', '            ""',
+     '            String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes) +', '            "" +',
      ["KeyframeRateTest"]),
     ("R59 StreamGovernor: a janela não soma os quadros-chave do codificador", MAIN + "stream/StreamGovernor.kt",
      "            encoderKeyframes += k.encoder\n", "", ["KeyframeRateTest"]),
