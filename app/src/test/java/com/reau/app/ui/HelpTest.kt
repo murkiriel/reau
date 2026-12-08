@@ -69,7 +69,7 @@ class HelpTest {
             "offline_route" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
             "fixed_buttons" to ("Botões que não mudam" to "No Modo mapa, o “Botão central” (mídia) e o “Pra cima” (Sair da navegação?) são do painel e não mudam."),
             // R32 (08/12/2026): the question about the music is now the one the owner said was a user's mistake ("play/pause does nothing"); the music card is told by the Media tab.
-            "music" to ("Tocar/pausar não responde" to "Em qualquer player, ponha “Tocar/pausar” no “Botão central” da aba Mídia; fora do Spotify ele é “Confirmar”. Depois do volume, espere 5 s."),
+            "music" to ("Tocar/pausar não responde" to "Fora do Spotify o centro é “Confirmar”: ponha “Tocar/pausar” no “Botão central” da aba Mídia. Com o aviso de volume, espere 5 s após o volume."),
             "screen_off" to ("Tela apagou no bolso" to "No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Fora do bolso, ela acende."),
             "black_screen" to ("Tela toda preta" to "Sem sentir o bolso, o celular deixa a tela preta após 5 s no escuro. Um traço longo nela volta."),
             "unlock" to ("Como sair do bloqueio" to "Pare a moto e arraste o círculo até o fim, em “Arraste para desbloquear”."),

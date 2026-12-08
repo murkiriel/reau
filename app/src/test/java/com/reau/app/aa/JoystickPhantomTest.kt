@@ -7,6 +7,7 @@ import com.reau.app.aa.JoystickBindings.Mode
 import com.reau.app.aa.JoystickBindings.Slot
 import com.reau.app.dash.protocol.DashButtonEvent
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -121,9 +122,14 @@ class JoystickPhantomTest {
 
     @Test
     fun `a side that moved no focus leaves nothing to take back`() {
+        // R32 (08/12/2026): a side with a song's key is held 250 ms, in any player, and the centre within the wait drops it (the ghost); one that came long before the centre went at its time.
         val m = JoystickMap(JoystickBindings.DEFAULT.with(Slot(Mode.MEDIA, Control.RIGHT, Gesture.ONCE), Action.NEXT_SONG))
-        assertEquals(listOf(AaCommand.Key(87)), m.press(right, 0).sent)
-        assertEquals(listOf(confirm), m.press(center, 200).sent)
+        assertTrue(m.press(right, 0).sent.isEmpty())
+        assertEquals("the ghost is dropped and no wheel step goes back", listOf(confirm), m.press(center, 200).sent)
+        assertNull(m.release(1_000))
+        assertTrue(m.press(right, 5_000).sent.isEmpty())
+        assertEquals(listOf(AaCommand.Key(87)), m.release(5_250)?.sent)
+        assertEquals("a centre long after has nothing to take back either", listOf(confirm), m.press(center, 5_600).sent)
     }
 
     @Test

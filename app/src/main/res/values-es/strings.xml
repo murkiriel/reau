@@ -186,7 +186,7 @@
     <string name="joystick_profile_map_music_about">Zoom en el mapa; música y volumen en el modo multimedia. Nada que mueva el foco o los menús de Android Auto.</string>
     <string name="joystick_profile_map_only">Solo mapa, con control multimedia</string>
     <string name="joystick_profile_map_only_about">Música en el propio mapa: anterior, siguiente y reproducir/pausar, sin zoom. También música y volumen en el modo multimedia.</string>
-    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify, elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa solo abre este control. Tras un toque de volumen, solo vale el volumen durante 5 s.</string>
+    <string name="joystick_media_hint">En este modo el centro hace lo que dice esta página: fuera de Spotify, elige “Reproducir/pausar” para él (los perfiles distintos de Completo ya lo hacen). El centro del modo mapa abre el control multimedia. Con el aviso de volumen activado, tras un toque de volumen solo vale el volumen durante 5 s.</string>
     <string name="joystick_control_left">Izquierda</string>
     <string name="joystick_control_right">Derecha</string>
     <string name="joystick_control_up">Arriba</string>
@@ -1045,7 +1045,7 @@
     <string name="help_fixed_buttons_title">Botones que no cambian</string>
     <string name="help_fixed_buttons_text">En el Modo mapa, el “Botón central” (multimedia) y “Arriba” (¿Salir de la navegación?) son del tablero y no cambian.</string>
     <string name="help_music_title">Reproducir/pausar no responde</string>
-    <string name="help_music_text">En cualquier reproductor, pon “Reproducir/pausar” en el “Botón central” de la pestaña Multimedia; fuera de Spotify es “Confirmar”. Tras el volumen, espera 5 s.</string>
+    <string name="help_music_text">Fuera de Spotify el centro es “Confirmar”: pon “Reproducir/pausar” en el “Botón central” de la pestaña Multimedia. Con el aviso de volumen, espera 5 s tras el volumen.</string>
     <string name="help_screen_off_title">La pantalla se apagó en el bolsillo</string>
     <string name="help_screen_off_text">En el bolsillo, el sensor de proximidad apaga la pantalla sin bloquear el celular. Fuera del bolsillo, se enciende.</string>
     <string name="help_black_screen_title">Pantalla toda negra</string>

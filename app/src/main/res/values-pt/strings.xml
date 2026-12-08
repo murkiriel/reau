@@ -186,7 +186,7 @@
     <string name="joystick_profile_map_music_about">Zoom no mapa; música e volume no modo mídia. Nada que mexa no foco ou nos menus do Android Auto.</string>
     <string name="joystick_profile_map_only">Só mapa com controle de mídia</string>
     <string name="joystick_profile_map_only_about">Música no próprio mapa: anterior, próxima e tocar/pausar, sem zoom. No modo mídia, música e volume também.</string>
-    <string name="joystick_media_hint">Neste modo o centro faz o que esta página diz: fora do Spotify, escolha “Tocar/pausar” para ele (os perfis além do Completo já fazem isso). O centro do modo mapa só abre este controle. Depois de um toque de volume, só o volume vale por 5 s.</string>
+    <string name="joystick_media_hint">Neste modo o centro faz o que esta página diz: fora do Spotify, escolha “Tocar/pausar” para ele (os perfis além do Completo já fazem isso). O centro do modo mapa abre o controle de mídia. Com o aviso de volume ligado, depois de um toque de volume só o volume vale por 5 s.</string>
     <string name="joystick_control_left">Pra esquerda</string>
     <string name="joystick_control_right">Pra direita</string>
     <string name="joystick_control_up">Pra cima</string>
@@ -1044,7 +1044,7 @@
     <string name="help_fixed_buttons_title">Botões que não mudam</string>
     <string name="help_fixed_buttons_text">No Modo mapa, o “Botão central” (mídia) e o “Pra cima” (Sair da navegação?) são do painel e não mudam.</string>
     <string name="help_music_title">Tocar/pausar não responde</string>
-    <string name="help_music_text">Em qualquer player, ponha “Tocar/pausar” no “Botão central” da aba Mídia; fora do Spotify ele é “Confirmar”. Depois do volume, espere 5 s.</string>
+    <string name="help_music_text">Fora do Spotify o centro é “Confirmar”: ponha “Tocar/pausar” no “Botão central” da aba Mídia. Com o aviso de volume, espere 5 s após o volume.</string>
     <string name="help_screen_off_title">Tela apagou no bolso</string>
     <string name="help_screen_off_text">No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Fora do bolso, ela acende.</string>
     <string name="help_black_screen_title">Tela toda preta</string>

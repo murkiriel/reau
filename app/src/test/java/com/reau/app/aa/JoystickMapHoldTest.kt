@@ -18,6 +18,8 @@ import org.junit.Test
  * ghost: a side just before the centre; a song skipped cannot be taken back). The clock is the test's: every press and release gives its time.
  */
 class JoystickMapHoldTest {
+    private val left = DashButtonEvent.PrevTrack(0x0A)
+    private val right = DashButtonEvent.NextTrack(0x09)
     private val mapLeft = DashButtonEvent.ZoomIn(0x14)
     private val mapRight = DashButtonEvent.ZoomOut(0x13)
     private val mapDown = DashButtonEvent.Unknown(0x15)
@@ -51,7 +53,7 @@ class JoystickMapHoldTest {
     }
 
     @Test
-    fun `a ghost - a side and the map's centre within the 250 ms is the centre alone, the side is dropped and never sent`() {
+    fun `the map's centre is the dash's own, so a side up to 249 ms before it is the ghost and is dropped, even under 150 ms where a rider's centre would otherwise be ignored`() {
         for (gap in listOf(1L, 111L, 150L, 202L, 249L)) {
             val m = third()
             m.press(mapRight, 100_000)
@@ -170,12 +172,77 @@ class JoystickMapHoldTest {
     }
 
     @Test
-    fun `the media mode's centre also drops a map side that is held`() {
+    fun `the media centre does not drop a map side that is held, nor the map centre a media side, only the centre of the same mode`() {
         val m = third()
         m.press(mapRight, 10_000)
         val press = m.press(mediaCenter, 10_150)
-        assertTrue(press.lines.toString(), press.lines.any { it.contains("dropped as the dash's ghost") })
-        assertNull(m.release(11_000))
+        assertTrue(press.lines.toString(), press.lines.none { it.contains("ghost") })
+        assertEquals("the map side is still held, and goes", listOf(next), m.release(10_250)?.sent)
+        val media = third()
+        media.press(right, 20_000)
+        val map = media.press(mapCenter, 20_150)
+        assertTrue(map.lines.toString(), map.lines.none { it.contains("ghost") })
+        assertEquals("the media side is still held, and goes", listOf(next), media.release(20_250)?.sent)
+    }
+
+    @Test
+    fun `a media side with a song's key is held too with the music mode off, and the media centre drops it as the ghost`() {
+        for (gap in listOf(100L, 150L, 249L)) {
+            val m = third()
+            assertTrue(m.press(right, 10_000).sent.isEmpty())
+            assertEquals(10_250L, m.heldDueMs())
+            val press = m.press(mediaCenter, 10_000 + gap)
+            assertEquals("gap $gap: the centre's own action, and not the side", listOf(playPause), press.sent)
+            assertTrue("gap $gap: ${press.lines}", press.lines.any { it.contains("held side: right dropped as the dash's ghost") })
+            assertNull(m.release(11_000))
+        }
+    }
+
+    @Test
+    fun `a media side with a song's key goes after the 250 ms when no centre comes, left and right, with the music mode off`() {
+        val m = third()
+        m.press(left, 10_000)
+        assertNull(m.release(10_249))
+        assertEquals(listOf(previous), m.release(10_250)?.sent)
+        m.press(right, 20_000)
+        assertEquals(listOf(next), m.release(20_250)?.sent)
+    }
+
+    @Test
+    fun `a media centre under 100 ms after a held side is the side's own gesture, ignored, and the side still goes`() {
+        val m = third()
+        m.press(right, 10_000)
+        val press = m.press(mediaCenter, 10_050)
+        assertTrue(press.sent.isEmpty())
+        assertEquals(listOf(next), m.release(10_250)?.sent)
+    }
+
+    @Test
+    fun `a held media side moved no focus, so the media centre after it has no step to take back`() {
+        val m = JoystickMap(JoystickBindings.DEFAULT.with(Slot(Mode.MEDIA, Control.RIGHT, Gesture.ONCE), Action.NEXT_SONG))
+        m.press(right, 10_000)
+        val press = m.press(mediaCenter, 10_150)
+        assertEquals("the page's centre, confirm, and no wheel step before it", listOf(AaCommand.Key(23)), press.sent)
+    }
+
+    @Test
+    fun `an action of a media side that is no song's goes at once, as always`() {
+        val m = JoystickMap(JoystickBindings.DEFAULT)
+        assertEquals(listOf(AaCommand.Scroll(1)), m.press(right, 10_000).sent)
+        assertNull(m.heldDueMs())
+    }
+
+    @Test
+    fun `the held side log line says held side, or music mode when it is the music mode own side`() {
+        val m = third()
+        m.press(mapRight, 10_000)
+        assertEquals(listOf("held side: right sent 250 ms after the tap"), m.release(10_250)?.lines)
+        val media = third()
+        media.press(right, 20_000)
+        assertEquals(listOf("held side: right sent 250 ms after the tap"), media.release(20_250)?.lines)
+        val music = third().also { it.musicActive = { true } }
+        music.press(right, 30_000)
+        assertEquals(listOf("music mode: right sent 250 ms after the tap"), music.release(30_250)?.lines)
     }
 
     @Test

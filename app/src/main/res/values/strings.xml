@@ -188,7 +188,7 @@
     <string name="joystick_profile_map_music_about">Zoom on the map; music and volume in the media mode. Nothing that moves Android Auto’s focus or menus.</string>
     <string name="joystick_profile_map_only">Map only, with media control</string>
     <string name="joystick_profile_map_only_about">Music on the map itself: previous, next and play/pause, with no zoom. Music and volume in the media mode too.</string>
-    <string name="joystick_media_hint">In this mode the center does what this page says, so outside Spotify choose “Play/pause” for it (the profiles other than Full do). The map mode’s center only opens this control. After a volume tap, only volume is taken for 5 s.</string>
+    <string name="joystick_media_hint">In this mode the center does what this page says, so outside Spotify choose “Play/pause” for it (the profiles other than Full do). The map mode’s center opens media control. With the volume notice on, after a volume tap only volume is taken for 5 s.</string>
     <string name="joystick_control_left">Left</string>
     <string name="joystick_control_right">Right</string>
     <string name="joystick_control_up">Up</string>
@@ -1057,7 +1057,7 @@
     <string name="help_fixed_buttons_title">Buttons that do not change</string>
     <string name="help_fixed_buttons_text">In Map mode, the “Center button” (media) and “Up” (Exit navigation?) belong to the dash and cannot be changed.</string>
     <string name="help_music_title">Play/pause does nothing</string>
-    <string name="help_music_text">In any player, put “Play/pause” on the “Center button” of the Media tab; outside Spotify it is “Confirm”. After volume, wait 5 s.</string>
+    <string name="help_music_text">Outside Spotify the center is “Confirm”: put “Play/pause” on the “Center button” of the Media tab. With the volume notice, wait 5 s after volume.</string>
     <string name="help_screen_off_title">Screen went off in the pocket</string>
     <string name="help_screen_off_text">In a pocket, the proximity sensor turns the screen off without locking the phone. Out of the pocket, it lights up.</string>
     <string name="help_black_screen_title">Screen all black</string>

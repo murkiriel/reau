@@ -69,9 +69,10 @@ class JoystickProfileWiringTest {
     @Test
     fun `the text under the media tab and the volume notice say the three things that make play-pause do nothing`() {
         val hint = text("values-pt", "joystick_media_hint")!!
-        assertTrue(hint, "fora do Spotify" in hint && "“Tocar/pausar”" in hint && "só abre este controle" in hint && "5 s" in hint)
+        assertTrue(hint, "fora do Spotify" in hint && "“Tocar/pausar”" in hint && "abre o controle de mídia" in hint && "Com o aviso de volume ligado" in hint && "5 s" in hint)
+        assertFalse("the map centre is no 'only' of a control", "só abre" in hint)
         assertTrue(text("values-pt", "volume_card")!!.contains("5 s o joystick só aceita volume"))
-        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("5 s"))
+        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("Com o aviso de volume, espere 5 s"))
         for (folder in folders) assertTrue("$folder: the 5 s", text(folder, "volume_card")!!.contains("5") && text(folder, "joystick_media_hint")!!.contains("5"))
     }
 
@@ -111,5 +112,20 @@ class JoystickProfileWiringTest {
         assertTrue(table, table.contains("<tr><td>Modo mapa, baixo</td><td>Anel de informações</td><td>Anel de informações</td><td>Tocar/pausar</td></tr>"))
         assertTrue(table, table.contains("<tr><td>Mídia, cima</td><td>Menu de apps</td><td>Aumentar volume</td><td>Aumentar volume</td></tr>"))
         assertTrue(table, table.contains("<tr><td>Mídia, centro</td><td>Confirmar</td><td>Tocar/pausar</td><td>Tocar/pausar</td></tr>"))
+    }
+
+    @Test
+    fun `the FAQ about the music says the side waits in any player and in both modes, and that the map mode does not become the music mode`() {
+        val docs = File("../docs").takeIf { it.isDirectory } ?: File("docs")
+        val words = mapOf(
+            "pt" to listOf("com ou sem o Spotify, em qualquer player", "do mesmo modo", "o modo mapa não vira modo música"),
+            "en" to listOf("with or without Spotify, in any player", "of the same mode", "map mode does not become music mode"),
+            "es" to listOf("con o sin Spotify, en cualquier reproductor", "del mismo modo", "el modo mapa no se vuelve modo música"),
+        )
+        for ((language, needed) in words) {
+            val q8 = File(docs, "$language/faq.html").readText().substringAfter("id=\"s8-q8\"").substringBefore("id=\"s8-q9\"")
+            for (word in needed) assertTrue("$language: $word", q8.contains(word))
+            assertFalse("$language: the old promise that the map mode never changes", q8.contains("nunca muda") || q8.contains("never changes") || q8.contains("nunca cambia"))
+        }
     }
 }

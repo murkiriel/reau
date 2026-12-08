@@ -60,10 +60,13 @@ class SongTapReachesAndroidAutoTest {
     }
 
     @Test
-    fun `a song key on a side goes at once with the music mode off`() {
+    fun `a song key on a side goes a quarter of a second after the tap with the music mode off`() {
+        // R32 (08/12/2026): it went at once; now it is held like the music mode's side, so that a ghost before the centre does not skip a song in any player.
         val map = JoystickMap(page(slot(Mode.MEDIA, Control.RIGHT) to Action.NEXT_SONG, slot(Mode.MEDIA, Control.LEFT) to Action.PREVIOUS_SONG))
-        assertEquals(listOf<AaCommand>(next), map.press(mediaRight, 0).sent)
-        assertEquals(listOf<AaCommand>(previous), map.press(mediaLeft, 5_000).sent)
+        assertEquals(emptyList<AaCommand>(), map.press(mediaRight, 0).sent)
+        assertEquals(listOf<AaCommand>(next), map.release(JoystickMap.HELD_SIDE_MS)?.sent)
+        assertEquals(emptyList<AaCommand>(), map.press(mediaLeft, 5_000).sent)
+        assertEquals(listOf<AaCommand>(previous), map.release(5_000 + JoystickMap.HELD_SIDE_MS)?.sent)
     }
 
     @Test
