@@ -4,7 +4,6 @@ package com.reau.app.ui
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Matrix
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -55,6 +54,7 @@ import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEvent
@@ -104,7 +104,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 
 /** What the editor opens: the kept photo as a bitmap (null when it cannot be read) and the parameters saved with it. */
-private class Loaded(val bitmap: Bitmap?, val params: WallpaperParams)
+private class Loaded(val bitmap: Bitmap?, val photo: WallpaperPhoto?, val params: WallpaperParams)
 
 private val ParamsSaver = Saver<WallpaperParams, String>(save = { it.serialized() }, restore = { WallpaperParams.parse(it) })
 
@@ -130,9 +130,10 @@ fun WallpaperEditorScreen(onClose: () -> Unit, onSaved: (live: Boolean) -> Unit)
         Column(Modifier.fillMaxSize()) {
             val ready = loaded
             val bitmap = ready?.bitmap
+            val photo = ready?.photo
             val turn = remember { mutableStateOf<(() -> Unit)?>(null) }
             REauTopBar(stringResource(R.string.wallpaper_editor_title), onClose, titleTag = "wallpaper_editor_title", backTag = "wallpaper_editor_back") {
-                if (bitmap != null) {
+                if (bitmap != null && photo != null) {
                     IconButton({ turn.value?.invoke() }, Modifier.heightIn(min = 48.dp).testTag("wallpaper_turn")) {
                         MsIcon(R.drawable.ic_ms_rotate_right, 24.dp, LocalContentColor.current, description = stringResource(R.string.wallpaper_turn))
                     }
@@ -140,16 +141,18 @@ fun WallpaperEditorScreen(onClose: () -> Unit, onSaved: (live: Boolean) -> Unit)
             }
             when {
                 ready == null -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text(stringResource(R.string.wallpaper_editor_loading)) }
-                bitmap == null -> Unreadable(onClose)
-                else -> EditorBody(bitmap, ready.params, onClose, onSaved) { turn.value = it }
+                bitmap == null || photo == null -> Unreadable(onClose)
+                else -> EditorBody(bitmap, photo, ready.params, onClose, onSaved) { turn.value = it }
             }
         }
     }
 }
 
 private fun loadKept(store: WallpaperStore): Loaded {
+    // Off the main thread: decoding the kept photo and reading its pixels (the exact result is drawn from them) take a moment on a large photo.
     val bitmap = runCatching { BitmapFactory.decodeFile(store.originalFile.path) }.getOrNull()
-    return Loaded(bitmap, store.params())
+    val photo = bitmap?.let { runCatching { WallpaperImaging.photoOf(it) }.getOrNull() }
+    return Loaded(bitmap.takeIf { photo != null }, photo, store.params())
 }
 
 @Composable
@@ -161,15 +164,16 @@ private fun Unreadable(onClose: () -> Unit) {
 }
 
 @Composable
-private fun EditorBody(bitmap: Bitmap, initial: WallpaperParams, onClose: () -> Unit, onSaved: (live: Boolean) -> Unit, registerTurn: (() -> Unit) -> Unit) {
+private fun EditorBody(
+    bitmap: Bitmap, photo: WallpaperPhoto, initial: WallpaperParams, onClose: () -> Unit, onSaved: (live: Boolean) -> Unit, registerTurn: (() -> Unit) -> Unit,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var params by rememberSaveable(stateSaver = ParamsSaver) { mutableStateOf(initial) }
-    val photo = remember(bitmap) { WallpaperImaging.photoOf(bitmap) }
     val turnedSize = WallpaperTransform.turnedSize(bitmap.width, bitmap.height, params.turns)
     val pw = turnedSize.w
     val ph = turnedSize.h
-    val shown = remember(bitmap, params.turns) { turnedBitmap(bitmap, params.turns).asImageBitmap() }
+    val shown = remember(bitmap) { bitmap.asImageBitmap() }
     var saving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<WallpaperProblem?>(null) }
     var more by rememberSaveable { mutableStateOf(false) }
@@ -188,7 +192,7 @@ private fun EditorBody(bitmap: Bitmap, initial: WallpaperParams, onClose: () -> 
             ZoomRow(params, pw, ph) { params = it }
             ToneRows(params) { params = it }
             result?.let { WeightLine(it.bytes) }
-            MoreAdjustments(more, { more = it }, params, pw, ph, result?.frame) { params = it }
+            MoreAdjustments(more, { more = it }, params, pw, ph, result?.image) { params = it }
             problem?.let {
                 Text(
                     stringResource(WallpaperProblemText.of(it)), color = MaterialTheme.colorScheme.error,
@@ -224,18 +228,21 @@ private fun androidx.compose.foundation.layout.RowScope.RowCancel(onClose: () ->
     }
 }
 
-private fun turnedBitmap(bitmap: Bitmap, turns: Int): Bitmap {
-    val quarter = Math.floorMod(turns, WallpaperParams.TURNS)
-    if (quarter == 0) return bitmap
-    return Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, Matrix().apply { postRotate(90f * quarter) }, true)
-}
+/** What the editor shows of the exact result: the weight estimate and the frame as a picture. */
+private class Result(val bytes: Int, val image: ImageBitmap)
 
-/** The exact frame and its weight for [params], drawn off the main thread a moment after the last change (not while the photo is being moved). */
+/** The exact frame and its weight for [params], drawn (and made a picture of) off the main thread a moment after the last change, not while the photo is being moved. */
 @Composable
-private fun rememberResult(photo: WallpaperPhoto, params: WallpaperParams): WallpaperPixels.Rendered? {
-    val result by produceState<WallpaperPixels.Rendered?>(null, photo, params) {
+private fun rememberResult(photo: WallpaperPhoto, params: WallpaperParams): Result? {
+    val result by produceState<Result?>(null, photo, params) {
         delay(RESULT_DELAY_MS)
-        value = withContext(Dispatchers.Default) { WallpaperPixels.render(photo, params) }
+        // A failure (memory, on a large photo) leaves the last result as it was: it is a preview, the save has its own answer.
+        value = withContext(Dispatchers.Default) {
+            runCatching {
+                val rendered = WallpaperPixels.render(photo, params)
+                Result(rendered.bytes, WallpaperImaging.bitmapOf(rendered.frame).asImageBitmap())
+            }.getOrNull()
+        } ?: value
     }
     return result
 }
@@ -268,13 +275,20 @@ private fun PhotoWindow(image: ImageBitmap, params: WallpaperParams, pw: Int, ph
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val at = WallpaperTransform.placement(params, pw, ph)
-            drawImage(
-                image,
-                dstOffset = IntOffset((window.left + at.left * k).roundToInt(), (window.top + at.top * k).roundToInt()),
-                dstSize = IntSize((at.width * k).roundToInt().coerceAtLeast(1), (at.height * k).roundToInt().coerceAtLeast(1)),
-                filterQuality = FilterQuality.Medium,
-                colorFilter = tone,
-            )
+            // The kept photo is drawn turned by the canvas, about the middle of its place: no second bitmap is made for a turn.
+            val middle = Offset((window.left + (at.left + at.width / 2) * k).toFloat(), (window.top + (at.top + at.height / 2) * k).toFloat())
+            val sideways = Math.floorMod(params.turns, 2) == 1
+            val drawnW = ((if (sideways) at.height else at.width) * k).roundToInt().coerceAtLeast(1)
+            val drawnH = ((if (sideways) at.width else at.height) * k).roundToInt().coerceAtLeast(1)
+            withTransform({ rotate(90f * Math.floorMod(params.turns, WallpaperParams.TURNS), middle) }) {
+                drawImage(
+                    image,
+                    dstOffset = IntOffset((middle.x - drawnW / 2f).roundToInt(), (middle.y - drawnH / 2f).roundToInt()),
+                    dstSize = IntSize(drawnW, drawnH),
+                    filterQuality = FilterQuality.Medium,
+                    colorFilter = tone,
+                )
+            }
         }
         WallpaperMask(window, Modifier.fillMaxSize())
         if (dragging) Guides(window, params, pw, ph)
@@ -295,6 +309,8 @@ private class GestureEnv(
     /** One event of the touch, [moved] being how far it has gone in all: past the slop, or with two fingers, it moves the photo (and is consumed); true when the parameters changed. */
     fun step(event: PointerEvent, moved: Float): Boolean {
         if (event.changes.size <= 1 && moved <= slop) return false
+        // Only past the slop (or with two fingers) is it a drag: the guides do not come on for a tap.
+        dragging(true)
         val changed = move(event)
         event.changes.forEach { if (it.positionChanged()) it.consume() }
         return changed
@@ -318,7 +334,7 @@ private class GestureEnv(
     }
 
     /** The touch ended: after a pinch or a drag the magnet takes the photo to what it is near; a tap is the first or the second of a double tap, which fits. */
-    fun ended(edited: Boolean, down: PointerInputChange, up: PointerInputChange?, moved: Float) {
+    fun ended(edited: Boolean, multi: Boolean, down: PointerInputChange, up: PointerInputChange?, moved: Float) {
         val (now, size, _) = current.value
         when {
             edited -> {
@@ -329,6 +345,8 @@ private class GestureEnv(
                     buzz()
                 }
             }
+            // Two fingers that did not move are no tap: they would be the first of a double tap.
+            multi -> taps.broken()
             up != null && WallpaperTaps.isTap(up.uptimeMillis - down.uptimeMillis, moved, slop) -> {
                 if (taps.tapped(up.uptimeMillis, up.position.x, up.position.y)) {
                     onParams(WallpaperTransform.doubleTapped(now, size.first, size.second))
@@ -344,15 +362,16 @@ private suspend fun AwaitPointerEventScope.editGesture(env: GestureEnv) {
     val down = awaitFirstDown(requireUnconsumed = false)
     var moved = 0f
     var edited = false
-    env.dragging(true)
+    var multi = false
     var last: PointerEvent
     do {
         last = awaitPointerEvent()
         moved += last.calculatePan().getDistance()
+        multi = multi || last.changes.size > 1
         edited = env.step(last, moved) || edited
     } while (last.changes.any { it.pressed })
     env.dragging(false)
-    env.ended(edited, down, last.changes.firstOrNull(), moved)
+    env.ended(edited, multi, down, last.changes.firstOrNull(), moved)
 }
 
 /** The centre lines of the window while the photo is being moved; gold on the axis where the magnet would take the photo's middle to the window's. */
@@ -370,13 +389,15 @@ private fun Guides(window: Rect, params: WallpaperParams, pw: Int, ph: Int) {
 
 @Composable
 private fun FitRow(params: WallpaperParams, pw: Int, ph: Int, onParams: (WallpaperParams) -> Unit) {
+    // One segment only, even where the height is the whole photo or the cover (the first that fits).
+    val highlighted = WallpaperTransform.highlighted(params, pw, ph)
     SegmentRow {
         for ((fit, label, tag) in listOf(
             Triple(WallpaperFit.WHOLE, R.string.wallpaper_fit_whole, "wallpaper_fit_whole"),
             Triple(WallpaperFit.HEIGHT, R.string.wallpaper_fit_height, "wallpaper_fit_height"),
             Triple(WallpaperFit.COVER, R.string.wallpaper_fit_cover, "wallpaper_fit_cover"),
         )) {
-            val chosen = WallpaperTransform.matches(params, fit, pw, ph)
+            val chosen = fit == highlighted
             Segment(stringResource(label), chosen, tag, Modifier) { onParams(WallpaperTransform.fitted(params, fit, pw, ph)) }
         }
     }
@@ -448,11 +469,18 @@ private fun WeightLine(bytes: Int) {
         stringResource(R.string.wallpaper_weight, level, (bytes + 500) / 1000),
         style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("wallpaper_weight"),
     )
+    // Over the video's own cap a keyframe is held back: said, so the rider raises the lightness or chooses a simpler picture.
+    if (WallpaperWeight.overCap(bytes)) {
+        Text(
+            stringResource(R.string.wallpaper_weight_over_cap), color = MaterialTheme.colorScheme.error,
+            style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("wallpaper_weight_over_cap"),
+        )
+    }
 }
 
 @Composable
 private fun MoreAdjustments(
-    open: Boolean, onOpen: (Boolean) -> Unit, params: WallpaperParams, pw: Int, ph: Int, frame: IntArray?, onParams: (WallpaperParams) -> Unit,
+    open: Boolean, onOpen: (Boolean) -> Unit, params: WallpaperParams, pw: Int, ph: Int, image: ImageBitmap?, onParams: (WallpaperParams) -> Unit,
 ) {
     androidx.compose.material3.TextButton({ onOpen(!open) }, Modifier.heightIn(min = 48.dp).testTag("wallpaper_more")) {
         MsIcon(if (open) R.drawable.ic_ms_expand_less else R.drawable.ic_ms_expand_more, 20.dp, MaterialTheme.colorScheme.onSurface)
@@ -474,10 +502,10 @@ private fun MoreAdjustments(
     }
     Text(stringResource(R.string.wallpaper_softness_help), style = MaterialTheme.typography.bodySmall)
     MoveRow(params, pw, ph, onParams)
-    frame?.let {
+    image?.let {
         Text(stringResource(R.string.wallpaper_result), style = MaterialTheme.typography.titleSmall)
         Image(
-            WallpaperImaging.bitmapOf(it).asImageBitmap(), stringResource(R.string.wallpaper_result),
+            it, stringResource(R.string.wallpaper_result),
             Modifier.fillMaxWidth().aspectRatio(DashGlass.FRAME_W.toFloat() / DashGlass.FRAME_H).testTag("wallpaper_result"),
         )
     }

@@ -184,4 +184,51 @@ class WallpaperStoreEditTest {
         WallpaperStore(dir, slow).rebuildFrame(force = true)
         assertEquals("the editor's frame stands", "frame of original of a with ${WallpaperParams(zoom = 2.0).serialized()}", store.frameFile.readText())
     }
+
+    private fun memoryShort(): WallpaperStore.Imaging = object : WallpaperStore.Imaging by imaging {
+        override fun drawFrame(original: File, frame: File, params: WallpaperParams) = throw OutOfMemoryError("test")
+    }
+
+    @Test
+    fun `a save that runs out of memory is a picture too big, and leaves what was kept`() {
+        val store = store()
+        store.import(photo("a"))
+        val kept = WallpaperParams(zoom = 1.5)
+        store.edit(kept)
+        val frame = store.frameFile.readText()
+        assertEquals(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_BIG), WallpaperStore(dir, memoryShort(), { lines += it }).edit(WallpaperParams(zoom = 3.0)))
+        assertEquals(frame, store.frameFile.readText())
+        assertEquals(kept, store.params())
+        assertEquals(listOf("frame.png", "original.jpg", "params.txt"), dir.list()!!.sorted())
+        assertTrue(lines.last(), "OutOfMemoryError" in lines.last())
+    }
+
+    @Test
+    fun `a frame drawn again that runs out of memory is not had, and the temporary file is gone`() {
+        val store = store()
+        store.import(photo("a"))
+        store.frameFile.delete()
+        assertFalse(WallpaperStore(dir, memoryShort(), { lines += it }).rebuildFrame())
+        assertEquals(listOf("original.jpg"), dir.list()!!.sorted())
+        assertTrue(lines.last(), "OutOfMemoryError" in lines.last())
+    }
+
+    @Test
+    fun `a frame drawn again while another photo is chosen does not take the place of the new one's`() {
+        val store = store()
+        store.import(photo("a"))
+        store.frameFile.delete()
+        var chosen = false
+        val late = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                if (!chosen) {
+                    chosen = true
+                    store().import(photo("b"))
+                }
+                imaging.drawFrame(original, frame, params)
+            }
+        }
+        WallpaperStore(dir, late).rebuildFrame()
+        assertEquals("the new photo's own frame stands", "frame of original of b with ${WallpaperParams.DEFAULT.serialized()}", store.frameFile.readText())
+    }
 }

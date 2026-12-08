@@ -269,4 +269,16 @@ class WallpaperTransformTest {
         assertEquals(p.sanitized(), WallpaperTransform.zoomedAround(p, 1600, 900, 0.0, 0.0, 0.0).sanitized())
         assertTrue(abs(WallpaperTransform.placement(WallpaperParams(zoom = 1e9), 2048, 2048).scale) <= 1.0 + 1e-4)
     }
+
+    @Test
+    fun `only one shortcut is marked, the first that the parameters are exactly`() {
+        // A wide photo: the height is the cover, so both are the same photo and only Height (before Cover) is marked.
+        val wide = WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.COVER, 1600, 900)
+        assertEquals(WallpaperFit.HEIGHT, WallpaperTransform.highlighted(wide, 1600, 900))
+        // A tall photo: the height is the whole photo; the whole is marked, not the height.
+        assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(WallpaperParams.DEFAULT, 1000, 2000))
+        assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(WallpaperParams.DEFAULT, 1600, 900))
+        assertEquals(WallpaperFit.COVER, WallpaperTransform.highlighted(WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.COVER, 1635, 962), 1635, 962))
+        assertEquals(WallpaperFit.FREE, WallpaperTransform.highlighted(WallpaperTransform.pannedBy(wide, 1600, 900, 0.0, 3.0).copy(zoom = 1.5), 1600, 900))
+    }
 }

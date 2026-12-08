@@ -260,11 +260,29 @@ class WallpaperPixelsTest {
     }
 
     @Test
-    fun `auto never blurs more than 1_2 px, and falls on that one when none brings the frame under the target`() {
-        val noise = Random(5).let { r -> WallpaperPhoto(w, h, IntArray(w * h) { val v = r.nextInt(256); rgb(v, v, v) }) }
-        val auto = WallpaperPixels.render(noise, WallpaperParams())
+    fun `auto blurs no more than 1_2 px while that brings the frame under the cap, even if it stays over the target`() {
+        val textured = detailed(2048, 1152, 8)
+        val auto = WallpaperPixels.render(textured, WallpaperParams())
         assertEquals(1.2, auto.sigma, 0.0)
-        assertTrue(auto.bytes > WallpaperPixels.TARGET_BYTES)
+        assertTrue("over the target but under the cap: ${auto.bytes}", auto.bytes > WallpaperPixels.TARGET_BYTES && auto.bytes <= WallpaperPixels.CEILING_BYTES)
+    }
+
+    @Test
+    fun `auto goes on to the strong blur only when 1_2 px leaves the frame over the cap`() {
+        // Black and white grain, the worst a picture can be: even 1.2 px of blur leaves it far over the cap.
+        val noise = Random(5).let { r -> WallpaperPhoto(w, h, IntArray(w * h) { val v = if (r.nextBoolean()) 255 else 0; rgb(v, v, v) }) }
+        val auto = WallpaperPixels.render(noise, WallpaperParams())
+        assertEquals(1.8, auto.sigma, 0.0)
+        val medium = WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.MEDIUM))
+        assertTrue("the medium blur leaves it over the cap: ${medium.bytes}", medium.bytes > WallpaperPixels.CEILING_BYTES)
+        assertTrue("and the strong one is lighter: ${auto.bytes} < ${medium.bytes}", auto.bytes < medium.bytes)
+    }
+
+    @Test
+    fun `a fixed softness never goes on to another, however heavy the frame stays`() {
+        val noise = Random(5).let { r -> WallpaperPhoto(w, h, IntArray(w * h) { val v = r.nextInt(256); rgb(v, v, v) }) }
+        assertEquals(1.2, WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.MEDIUM)).sigma, 0.0)
+        assertEquals(0.0, WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.OFF)).sigma, 0.0)
     }
 
     @Test

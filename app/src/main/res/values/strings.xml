@@ -1200,6 +1200,11 @@
     <string name="wallpaper_example_dunes">Dunes at sunset</string>
     <string name="wallpaper_example_speed_lines">Lines of speed</string>
     <string name="wallpaper_example_light_rivers">Rivers of light</string>
+    <string name="wallpaper_example_amber_waves">Amber waves</string>
+    <string name="wallpaper_example_relief">Golden relief</string>
+    <string name="wallpaper_example_sepia_plain">Sepia plain</string>
+    <string name="wallpaper_example_misty_forest">Misty forest</string>
+    <string name="wallpaper_example_aurora">Northern lights</string>
     <string name="wallpaper_editor_title">Adjust the wallpaper</string>
     <string name="wallpaper_editor_loading">Opening the picture…</string>
     <string name="wallpaper_editor_unreadable">REau could not open the kept picture. Choose it again in the Settings.</string>
@@ -1215,6 +1220,7 @@
     <string name="wallpaper_contrast">Contrast</string>
     <string name="wallpaper_sun">Sun</string>
     <string name="wallpaper_weight">Weight of the picture for the dash: %1$s (about %2$d kB)</string>
+    <string name="wallpaper_weight_over_cap">Too heavy for the dash: the video may hold it back. Raise the lightness or choose a simpler picture.</string>
     <string name="wallpaper_weight_light">light</string>
     <string name="wallpaper_weight_medium">medium</string>
     <string name="wallpaper_weight_heavy">heavy</string>
@@ -1235,6 +1241,6 @@
     <string name="wallpaper_reset">Reset the adjustments</string>
     <string name="wallpaper_save">Save</string>
     <string name="wallpaper_saving">Saving…</string>
-    <string name="wallpaper_saved_live">Saved. The dash is showing the new picture.</string>
+    <string name="wallpaper_saved_live">Saved. The new picture is being sent to the dash.</string>
     <string name="wallpaper_saved_later">Saved. The dash shows it the next time the wallpaper is turned on.</string>
 </resources>

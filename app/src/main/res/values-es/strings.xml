@@ -1188,6 +1188,11 @@
     <string name="wallpaper_example_dunes">Dunas al atardecer</string>
     <string name="wallpaper_example_speed_lines">Líneas de velocidad</string>
     <string name="wallpaper_example_light_rivers">Ríos de luz</string>
+    <string name="wallpaper_example_amber_waves">Ondas ámbar</string>
+    <string name="wallpaper_example_relief">Relieve dorado</string>
+    <string name="wallpaper_example_sepia_plain">Llanura en sepia</string>
+    <string name="wallpaper_example_misty_forest">Bosque con niebla</string>
+    <string name="wallpaper_example_aurora">Aurora boreal</string>
     <string name="wallpaper_editor_title">Ajustar el fondo</string>
     <string name="wallpaper_editor_loading">Abriendo la imagen…</string>
     <string name="wallpaper_editor_unreadable">REau no pudo abrir la imagen guardada. Elíjala de nuevo en los Ajustes.</string>
@@ -1203,6 +1208,7 @@
     <string name="wallpaper_contrast">Contraste</string>
     <string name="wallpaper_sun">Sol</string>
     <string name="wallpaper_weight">Peso de la imagen para el tablero: %1$s (unos %2$d kB)</string>
+    <string name="wallpaper_weight_over_cap">Demasiado pesada para el tablero: el vídeo puede retenerla. Suba la ligereza o elija una imagen más simple.</string>
     <string name="wallpaper_weight_light">ligero</string>
     <string name="wallpaper_weight_medium">medio</string>
     <string name="wallpaper_weight_heavy">pesado</string>
@@ -1223,6 +1229,6 @@
     <string name="wallpaper_reset">Restablecer los ajustes</string>
     <string name="wallpaper_save">Guardar</string>
     <string name="wallpaper_saving">Guardando…</string>
-    <string name="wallpaper_saved_live">Guardado. El tablero muestra la imagen nueva.</string>
+    <string name="wallpaper_saved_live">Guardado. La imagen nueva se está enviando al tablero.</string>
     <string name="wallpaper_saved_later">Guardado. El tablero la muestra la próxima vez que se active el fondo.</string>
 </resources>

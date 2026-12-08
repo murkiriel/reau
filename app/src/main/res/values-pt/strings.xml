@@ -1187,6 +1187,11 @@
     <string name="wallpaper_example_dunes">Dunas ao pôr do sol</string>
     <string name="wallpaper_example_speed_lines">Linhas de velocidade</string>
     <string name="wallpaper_example_light_rivers">Rios de luz</string>
+    <string name="wallpaper_example_amber_waves">Ondas âmbar</string>
+    <string name="wallpaper_example_relief">Relevo dourado</string>
+    <string name="wallpaper_example_sepia_plain">Planície em sépia</string>
+    <string name="wallpaper_example_misty_forest">Floresta com neblina</string>
+    <string name="wallpaper_example_aurora">Aurora boreal</string>
     <string name="wallpaper_editor_title">Ajustar o wallpaper</string>
     <string name="wallpaper_editor_loading">Abrindo a imagem…</string>
     <string name="wallpaper_editor_unreadable">O REau não conseguiu abrir a imagem guardada. Escolha-a de novo nos Ajustes.</string>
@@ -1202,6 +1207,7 @@
     <string name="wallpaper_contrast">Contraste</string>
     <string name="wallpaper_sun">Sol</string>
     <string name="wallpaper_weight">Peso da imagem para o painel: %1$s (cerca de %2$d kB)</string>
+    <string name="wallpaper_weight_over_cap">Pesada demais para o painel: o vídeo pode segurá-la. Aumente a leveza ou escolha uma imagem mais simples.</string>
     <string name="wallpaper_weight_light">leve</string>
     <string name="wallpaper_weight_medium">médio</string>
     <string name="wallpaper_weight_heavy">pesado</string>
@@ -1222,6 +1228,6 @@
     <string name="wallpaper_reset">Zerar os ajustes</string>
     <string name="wallpaper_save">Salvar</string>
     <string name="wallpaper_saving">Salvando…</string>
-    <string name="wallpaper_saved_live">Salvo. O painel está mostrando a imagem nova.</string>
+    <string name="wallpaper_saved_live">Salvo. A imagem nova está sendo enviada ao painel.</string>
     <string name="wallpaper_saved_later">Salvo. O painel a mostra na próxima vez que o wallpaper for ligado.</string>
 </resources>

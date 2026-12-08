@@ -89,7 +89,13 @@ class WallpaperModeIsWiredTest {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
         assertEquals("the choice, the example and the carrying over all give up a slow provider's choice", 3, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
         assertFalse(intake, "store.import" in intake || ".import {" in intake)
-        assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Superseded) return@launch" in intake)
+        val guard = "if (outcome == WallpaperStore.Outcome.Superseded) return@launch"
+        // The guard is in each of the two choices, one by one (the same line in the other would hide its loss).
+        val pick = intake.substringAfter("fun pick(uri: Uri) {").substringBefore("fun pickExample(")
+        val example = intake.substringAfter("fun pickExample(").substringBefore("fun migrate(")
+        assertTrue(pick, guard in pick && "settings.save" in pick && pick.indexOf(guard) < pick.indexOf("settings.save"))
+        assertTrue(example, guard in example && "settings.save" in example && example.indexOf(guard) < example.indexOf("settings.save"))
+        assertEquals("the guard is in those two and nowhere else", 2, Regex(Regex.escape(guard)).findAll(intake).count())
     }
 
     @Test

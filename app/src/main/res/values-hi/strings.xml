@@ -1145,6 +1145,11 @@
     <string name="wallpaper_example_dunes">सूर्यास्त के समय रेत के टीले</string>
     <string name="wallpaper_example_speed_lines">रफ़्तार की लकीरें</string>
     <string name="wallpaper_example_light_rivers">रोशनी की नदियाँ</string>
+    <string name="wallpaper_example_amber_waves">एम्बर लहरें</string>
+    <string name="wallpaper_example_relief">सुनहरा उभार</string>
+    <string name="wallpaper_example_sepia_plain">सीपिया मैदान</string>
+    <string name="wallpaper_example_misty_forest">धुंध भरा जंगल</string>
+    <string name="wallpaper_example_aurora">ध्रुवीय ज्योति</string>
     <string name="wallpaper_editor_title">वॉलपेपर ठीक करें</string>
     <string name="wallpaper_editor_loading">तस्वीर खुल रही है…</string>
     <string name="wallpaper_editor_unreadable">REau रखी हुई तस्वीर नहीं खोल सका। उसे सेटिंग में फिर से चुनें।</string>
@@ -1160,6 +1165,7 @@
     <string name="wallpaper_contrast">कंट्रास्ट</string>
     <string name="wallpaper_sun">धूप</string>
     <string name="wallpaper_weight">डैश के लिए तस्वीर का वज़न: %1$s (लगभग %2$d kB)</string>
+    <string name="wallpaper_weight_over_cap">डैश के लिए बहुत भारी: वीडियो इसे रोक सकता है। हल्कापन बढ़ाएँ या सरल तस्वीर चुनें।</string>
     <string name="wallpaper_weight_light">हल्का</string>
     <string name="wallpaper_weight_medium">मध्यम</string>
     <string name="wallpaper_weight_heavy">भारी</string>
@@ -1180,6 +1186,6 @@
     <string name="wallpaper_reset">सेटिंग हटाएँ</string>
     <string name="wallpaper_save">सहेजें</string>
     <string name="wallpaper_saving">सहेजा जा रहा है…</string>
-    <string name="wallpaper_saved_live">सहेज लिया। डैश नई तस्वीर दिखा रहा है।</string>
+    <string name="wallpaper_saved_live">सहेज लिया। नई तस्वीर डैश को भेजी जा रही है।</string>
     <string name="wallpaper_saved_later">सहेज लिया। अगली बार वॉलपेपर चालू होने पर डैश इसे दिखाएगा।</string>
 </resources>

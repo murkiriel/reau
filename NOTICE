@@ -395,10 +395,15 @@ Material Symbols (Apache License 2.0)
   redesign: the Rounded style's SVGs (symbols/web/<name>/
   materialsymbolsrounded/<name>_24px.svg, FILL 0, weight 400; the power icon
   at weight 500, opsz 40), turned into Android vector drawables with the same
-  path data. Two exceptions: ic_ms_dns.xml is the "dns" glyph of Google's
-  Material Icons set (also Apache License 2.0), and ic_ms_weather.xml is REau's
+  path data. Three exceptions: ic_ms_dns.xml and ic_ms_rotate_right.xml are the
+  "dns" and "rotate_right" glyphs of Google's Material Icons set (also Apache
+  License 2.0), and ic_ms_weather.xml is REau's
   own drawing, as is ic_stat_reau.xml (the notification silhouette). The license
   text is in licenses/icons/.
+
+Example wallpaper pictures
+  app/src/main/res/raw/wallpaper_example_*.webp, the ten example wallpapers of the
+  Settings, were made for REau and follow the project's license.
 
 Kotlin and kotlinx.coroutines (Apache License 2.0)
   Copyright JetBrains s.r.o. and the Kotlin Programming Language contributors.

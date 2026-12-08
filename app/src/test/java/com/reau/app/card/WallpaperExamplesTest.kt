@@ -7,42 +7,92 @@ import org.junit.Test
 import java.io.File
 
 class WallpaperExamplesTest {
+    private companion object {
+        val IDS = listOf("dusk_road", "night_road", "dunes", "speed_lines", "light_rivers", "amber_waves", "relief", "sepia_plain", "misty_forest", "aurora")
+    }
+
     private val res = File("src/main/res")
 
     @Test
-    fun `there are five examples, each with an id of its own and a file of its own`() {
+    fun `there are ten examples, each with an id of its own and a file of its own`() {
         val all = WallpaperExamples.all
-        assertEquals(5, all.size)
+        assertEquals(10, all.size)
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals(all.size, all.map { it.image }.toSet().size)
         assertEquals(all.size, all.map { it.title }.toSet().size)
         for (example in all) assertTrue(example.id, File(res, "raw/wallpaper_example_${example.id}.webp").isFile)
     }
 
-    @Test
-    fun `each is a small WebP of the frame's own size, with the glass's corners black`() {
-        for (example in WallpaperExamples.all) {
-            val file = File(res, "raw/wallpaper_example_${example.id}.webp")
-            assertTrue("${example.id} is ${file.length()} bytes", file.length() in 1_000..40_000)
-            val head = file.readBytes()
-            assertEquals("RIFF", String(head, 0, 4))
-            assertEquals("WEBP", String(head, 8, 4))
+    /** The chunks of a WebP file: its four-letter names, in order, and the data of each. */
+    private fun chunks(bytes: ByteArray): List<Pair<String, ByteArray>> {
+        assertEquals("RIFF", String(bytes, 0, 4))
+        assertEquals("WEBP", String(bytes, 8, 4))
+        val out = mutableListOf<Pair<String, ByteArray>>()
+        var at = 12
+        while (at + 8 <= bytes.size) {
+            val size = (0..3).sumOf { (bytes[at + 4 + it].toInt() and 0xFF) shl (8 * it) }
+            out += String(bytes, at, 4) to bytes.copyOfRange(at + 8, at + 8 + size)
+            at += 8 + size + (size and 1)
         }
-        assertTrue("together they weigh little in the APK", WallpaperExamples.all.sumOf { File(res, "raw/wallpaper_example_${it.id}.webp").length() } < 150_000)
+        assertEquals("the file ends where its chunks end", bytes.size, at)
+        return out
+    }
+
+    private fun size(chunk: Pair<String, ByteArray>): Pair<Int, Int> {
+        val d = chunk.second
+        fun u(i: Int) = d[i].toInt() and 0xFF
+        return if (chunk.first == "VP8 ") {
+            assertEquals("the start code of a key frame", listOf(0x9D, 0x01, 0x2A), listOf(u(3), u(4), u(5)))
+            ((u(6) or (u(7) shl 8)) and 0x3FFF) to ((u(8) or (u(9) shl 8)) and 0x3FFF)
+        } else {
+            assertEquals("the signature of a lossless image", 0x2F, u(0))
+            val bits = u(1) or (u(2) shl 8) or (u(3) shl 16) or (u(4).toLong().shl(24).toInt())
+            ((bits and 0x3FFF) + 1) to (((bits ushr 14) and 0x3FFF) + 1)
+        }
     }
 
     @Test
-    fun `the names of the files and of the titles carry nothing of where the pictures came from`() {
-        val files = File(res, "raw").list()!!.filter { "wallpaper_example" in it }
-        assertEquals(5, files.size)
-        for (name in files) assertTrue(name, Regex("wallpaper_example_[a-z_]+\\.webp").matches(name))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+    fun `each is a small plain WebP of the frame's own size, with no metadata of any kind`() {
+        for (example in WallpaperExamples.all) {
+            val file = File(res, "raw/wallpaper_example_${example.id}.webp")
+            assertTrue("${example.id} is ${file.length()} bytes", file.length() in 1_000..50_000)
+            val parts = chunks(file.readBytes())
+            assertEquals("${example.id}: one chunk, the picture's (no VP8X, EXIF, XMP or ICCP)", 1, parts.size)
+            assertTrue(example.id + " " + parts[0].first, parts[0].first == "VP8 " || parts[0].first == "VP8L")
+            assertEquals(example.id, 526 to 300, size(parts[0]))
+        }
+        assertTrue("together they weigh little in the APK", WallpaperExamples.all.sumOf { File(res, "raw/wallpaper_example_${it.id}.webp").length() } < 300_000)
+    }
+
+    @Test
+    fun `the files and the titles are the ten that were chosen, in the four languages`() {
+        assertEquals(
+            IDS.sorted(),
+            File(res, "raw").list()!!.filter { it.startsWith("wallpaper_example_") }.map { it.removePrefix("wallpaper_example_").removeSuffix(".webp") }.sorted(),
+        )
+        assertEquals("the five lightest first, then the heavier ones", IDS, WallpaperExamples.all.map { it.id })
+        val expected = mapOf(
+            "values" to listOf(
+                "Road at dusk", "Road at night", "Dunes at sunset", "Lines of speed", "Rivers of light",
+                "Amber waves", "Golden relief", "Sepia plain", "Misty forest", "Northern lights",
+            ),
+            "values-pt" to listOf(
+                "Estrada ao entardecer", "Estrada à noite", "Dunas ao pôr do sol", "Linhas de velocidade", "Rios de luz",
+                "Ondas âmbar", "Relevo dourado", "Planície em sépia", "Floresta com neblina", "Aurora boreal",
+            ),
+            "values-es" to listOf(
+                "Carretera al atardecer", "Carretera de noche", "Dunas al atardecer", "Líneas de velocidad", "Ríos de luz",
+                "Ondas ámbar", "Relieve dorado", "Llanura en sepia", "Bosque con niebla", "Aurora boreal",
+            ),
+            "values-hi" to listOf(
+                "शाम की सड़क", "रात की सड़क", "सूर्यास्त के समय रेत के टीले", "रफ़्तार की लकीरें", "रोशनी की नदियाँ",
+                "एम्बर लहरें", "सुनहरा उभार", "सीपिया मैदान", "धुंध भरा जंगल", "ध्रुवीय ज्योति",
+            ),
+        )
+        for ((folder, titles) in expected) {
             val xml = File(res, "$folder/strings.xml").readText()
-            for (example in WallpaperExamples.all) {
-                val title = Regex("""<string name="wallpaper_example_${example.id}">(.*?)</string>""").find(xml)?.groupValues?.get(1)
-                assertTrue("$folder: ${example.id}", !title.isNullOrBlank())
-                assertFalse(title!!, title.contains("gpt", ignoreCase = true) || title.contains("image", ignoreCase = true))
-            }
+            val found = WallpaperExamples.all.map { Regex("""<string name="wallpaper_example_${it.id}">(.*?)</string>""").find(xml)?.groupValues?.get(1) }
+            assertEquals(folder, titles, found)
         }
     }
 

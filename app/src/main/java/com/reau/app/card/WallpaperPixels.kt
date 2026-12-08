@@ -249,18 +249,24 @@ object WallpaperPixels {
 
     /**
      * [placed] (the photo on the frame, not yet blurred nor blackened) with the blur [softness] says and the glass's corners black. "Auto" is the least blur of [AUTO_SIGMAS] that brings the
-     * estimate under [TARGET_BYTES], none if it is already under it, and the last one if none does it.
+     * estimate under [TARGET_BYTES], none if it is already under it, and the last one if none does it; if that one leaves it over [CEILING_BYTES], the strong blur.
      */
     fun softened(placed: IntArray, softness: WallpaperSoftness): Rendered {
         val tries = softness.sigma?.let { doubleArrayOf(it) } ?: (doubleArrayOf(0.0) + AUTO_SIGMAS)
         var last: Rendered? = null
         for (sigma in tries) {
-            val frame = blur(placed, sigma).copyOf()
-            WallpaperFrame.blackOutsideGlass(frame)
-            val done = Rendered(frame, sigma, estimateBytes(frame))
+            val done = finished(placed, sigma)
             last = done
             if (softness != WallpaperSoftness.AUTO || done.bytes <= TARGET_BYTES) break
         }
-        return last!!
+        val best = last!!
+        // Auto: if even the last of its blurs leaves the frame over the video's cap, the strong one is tried before giving up.
+        return if (softness == WallpaperSoftness.AUTO && best.bytes > CEILING_BYTES) finished(placed, WallpaperSoftness.STRONG.sigma!!) else best
+    }
+
+    private fun finished(placed: IntArray, sigma: Double): Rendered {
+        val frame = blur(placed, sigma).copyOf()
+        WallpaperFrame.blackOutsideGlass(frame)
+        return Rendered(frame, sigma, estimateBytes(frame))
     }
 }

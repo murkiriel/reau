@@ -130,6 +130,13 @@ object WallpaperTransform {
         return centred && abs(ln(p.zoom / reachableZoom(fit, pw, ph))) < FIT_TOLERANCE
     }
 
+    /**
+     * The one shortcut to mark for [params]: the first of Whole, Height and Cover it is exactly (the height is the whole photo or the cover, so two of them can be the same photo: only the
+     * first is marked), else [WallpaperFit.FREE].
+     */
+    fun highlighted(params: WallpaperParams, pw: Int, ph: Int): WallpaperFit =
+        listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER).firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE
+
     /** Which of the whole photo and the cover [params] is exactly (the "height" is always one of them), else [WallpaperFit.FREE]. [pw]×[ph] is the photo after its turns. */
     fun fitOf(params: WallpaperParams, pw: Int, ph: Int): WallpaperFit =
         DISTINCT_FITS.firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE

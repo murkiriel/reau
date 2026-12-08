@@ -57,4 +57,11 @@ class WallpaperTapsTest {
         assertEquals(WallpaperWeight.HEAVY, WallpaperWeight.of(2 * target + 1))
         assertEquals(WallpaperWeight.LIGHT, WallpaperWeight.of(0))
     }
+
+    @Test
+    fun `a frame is over the cap only past 50 kB, the exact cap is not`() {
+        assertFalse(WallpaperWeight.overCap(WallpaperPixels.CEILING_BYTES))
+        assertTrue(WallpaperWeight.overCap(WallpaperPixels.CEILING_BYTES + 1))
+        assertFalse(WallpaperWeight.overCap(0))
+    }
 }

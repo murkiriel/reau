@@ -56,10 +56,10 @@ class WallpaperStore(
         val live: MutableSet<String> = ConcurrentHashMap.newKeySet()
         val swept = AtomicBoolean(false)
 
-        /** The generation of the files in place: the number of the choice that put them there (or of the going back to default); only under [swap]. */
+        /** The generation of the photo in place: the number of the choice that put it there (or of the going back to default); an edit of the editor is judged by it; only under [swap]. */
         var applied = 0L
 
-        /** How many times the editor's [edit] replaced the frame since: a frame drawn again from older parameters is not put over a newer one; only under [swap]. */
+        /** How many times the files in place were replaced (a choice, the going back to default, an edit) since: a frame drawn again from older ones is not put over a newer; only under [swap]. */
         var revision = 0L
 
         // A temporary file with a name of its own in the folder (the number is shared by every store of it), noted as in use until [drop].
@@ -151,7 +151,7 @@ class WallpaperStore(
      * The drawing is outside the lock; the swap is under it, and only if the files in place are still the ones drawn from (a choice made meanwhile has its own frame).
      */
     fun rebuildFrame(force: Boolean = false): Boolean {
-        val seen = synchronized(folder.swap) { folder.applied to folder.revision }
+        val seen = synchronized(folder.swap) { folder.revision }
         return when {
             !force && hasFrame() -> true
             originalFile.length() == 0L -> false
@@ -160,16 +160,19 @@ class WallpaperStore(
     }
 
     @Suppress("TooGenericExceptionCaught") // as in import
-    private fun redraw(seen: Pair<Long, Long>, force: Boolean): Boolean {
+    private fun redraw(seen: Long, force: Boolean): Boolean {
         val frame = folder.temp(FRAME + TEMP)
         return try {
             imaging.drawFrame(originalFile, frame, params())
             val taken = synchronized(folder.swap) {
-                (folder.applied == seen.first && folder.revision == seen.second && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
+                (folder.revision == seen && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
             }
             if (taken) log("wallpaper: the frame was drawn again from the kept picture")
             hasFrame()
         } catch (e: Exception) {
+            log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
+            false
+        } catch (e: OutOfMemoryError) {
             log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
             false
         } finally {
@@ -221,6 +224,9 @@ class WallpaperStore(
         } catch (e: Exception) {
             log("wallpaper: the editor's frame could not be drawn (${e.javaClass.simpleName})")
             Outcome.Failed(WallpaperProblems.ofDrawing(e))
+        } catch (e: OutOfMemoryError) {
+            log("wallpaper: the editor's frame could not be drawn (${e.javaClass.simpleName})")
+            Outcome.Failed(WallpaperProblem.TOO_BIG)
         } finally {
             folder.drop(frame)
             folder.drop(kept)

@@ -123,4 +123,56 @@ class WallpaperEditorIsWiredTest {
             }
         }
     }
+
+    @Test
+    fun `nothing heavy is done on the main thread, the photo's pixels, the turned picture and the result's picture`() {
+        val load = editor.substringAfter("private fun loadKept(store: WallpaperStore): Loaded {").substringBefore("@Composable")
+        assertTrue(load, "WallpaperImaging.photoOf(it)" in load && "BitmapFactory.decodeFile" in load)
+        assertTrue("loaded in the IO dispatcher", "withContext(Dispatchers.IO) { loadKept(store) }" in editor)
+        val body = editor.substringAfter("private fun EditorBody(").substringBefore("private fun androidx.compose.foundation.layout.RowScope.RowCancel")
+        assertFalse(body, "photoOf" in body || "turnedBitmap" in body || "createBitmap" in body)
+        assertFalse("no second bitmap is made for a turn", "turnedBitmap" in editor || "Matrix()" in editor)
+        assertTrue("the photo is turned by the canvas", "withTransform({ rotate(90f * Math.floorMod(params.turns, WallpaperParams.TURNS), middle) })" in editor)
+        val result = editor.substringAfter("private fun rememberResult(").substringBefore("/**\n * The picture under its window")
+        assertTrue(result, "withContext(Dispatchers.Default) {" in result && "WallpaperImaging.bitmapOf(rendered.frame).asImageBitmap()" in result && "runCatching" in result)
+        assertFalse("the result's bitmap is not made while composing", "bitmapOf(" in editor.substringAfter("private fun MoreAdjustments("))
+    }
+
+    @Test
+    fun `the guides come on only past the slop, and two fingers that did not move are no tap`() {
+        val step = editor.substringAfter("fun step(event: PointerEvent, moved: Float): Boolean {").substringBefore("/** A pinch and a drag")
+        assertTrue(step, step.indexOf("if (event.changes.size <= 1 && moved <= slop) return false") < step.indexOf("dragging(true)"))
+        val gesture = editor.substringAfter("private suspend fun AwaitPointerEventScope.editGesture(").substringBefore("\n}\n")
+        assertFalse("not at the touch's start", "dragging(true)" in gesture)
+        assertTrue(gesture, "multi = multi || last.changes.size > 1" in gesture && "env.ended(edited, multi, down" in gesture)
+        val ended = editor.substringAfter("fun ended(").substringBefore("private suspend fun AwaitPointerEventScope.editGesture")
+        assertTrue(ended, ended.indexOf("multi -> taps.broken()") in 0 until ended.indexOf("WallpaperTaps.isTap("))
+    }
+
+    @Test
+    fun `only one shortcut is marked`() {
+        val row = editor.substringAfter("private fun FitRow(").substringBefore("@Composable")
+        assertTrue(row, "WallpaperTransform.highlighted(params, pw, ph)" in row && "val chosen = fit == highlighted" in row)
+    }
+
+    @Test
+    fun `the weight line warns over the video's cap, and the saved note does not say the dash shows it already`() {
+        val line = editor.substringAfter("private fun WeightLine(").substringBefore("@Composable")
+        assertTrue(line, "if (WallpaperWeight.overCap(bytes))" in line && "R.string.wallpaper_weight_over_cap" in line)
+        val sent = mapOf("values" to "sent", "values-pt" to "enviada", "values-es" to "enviando", "values-hi" to "भेजी")
+        for ((folder, word) in sent) {
+            val text = Regex("""<string name="wallpaper_saved_live">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
+            assertTrue("$folder: $text", word in text)
+            for (claim in listOf("showing", "mostrando", "muestra", "दिखा रहा")) assertFalse("$folder: $text", claim in text)
+        }
+    }
+
+    @Test
+    fun `the site's FAQ tells of the editor and the examples in the three languages, and not of an ideal size`() {
+        for ((lang, word) in mapOf("pt" to "Ajustar a imagem", "en" to "Adjust the picture", "es" to "Ajustar la imagen")) {
+            val faq = File("../docs/$lang/faq.html").readText()
+            assertTrue(lang, word in faq)
+            assertFalse(lang, "526×300)" in faq.substringAfter("id=\"s7-q8\"").substringBefore("id=\"s7-q9\"") || "ideal" in faq.substringAfter("id=\"s7-q8\"").substringBefore("id=\"s7-q9\""))
+        }
+    }
 }
