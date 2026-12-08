@@ -126,8 +126,11 @@ class WallpaperTransformTest {
     @Test
     fun `a pinch keeps the point of the photo under the fingers where it was`() {
         val (w, h) = 2048 to 1536
-        val start = WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.COVER, w, h)
+        // Zoomed and moved, so that the photo's corner is neither at the frame's corner nor centred: both axes have an offset to keep.
+        val zoomed = WallpaperTransform.zoomedAround(WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.COVER, w, h), w, h, 2.0, 263.0, 150.0)
+        val start = WallpaperTransform.pannedBy(zoomed, w, h, 90.0, 40.0)
         val before = WallpaperTransform.placement(start, w, h)
+        assertTrue("the photo's corner is off the frame's, on both axes", before.left < -50 && before.top < -50)
         val fx = 300.0
         val fy = 120.0
         val u = (fx - before.left) / before.scale

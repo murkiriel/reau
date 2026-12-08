@@ -165,4 +165,23 @@ class WallpaperStoreEditTest {
         WallpaperStore(dir, slow).rebuildFrame()
         assertEquals("the editor's frame stands", "frame of original of a with ${WallpaperParams(zoom = 3.0).serialized()}", store.frameFile.readText())
     }
+
+    @Test
+    fun `a frame found damaged and drawn again from older parameters does not take the place of one the editor just saved`() {
+        val store = store()
+        store.import(photo("a"))
+        var saved = false
+        val slow = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                if (!saved) {
+                    saved = true
+                    assertEquals(WallpaperStore.Outcome.Done, store().edit(WallpaperParams(zoom = 2.0)))
+                }
+                imaging.drawFrame(original, frame, params)
+            }
+        }
+        // A frame is there (damaged, so it is drawn again by force) and the editor saves its own while that is being done.
+        WallpaperStore(dir, slow).rebuildFrame(force = true)
+        assertEquals("the editor's frame stands", "frame of original of a with ${WallpaperParams(zoom = 2.0).serialized()}", store.frameFile.readText())
+    }
 }

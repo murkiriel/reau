@@ -68,8 +68,8 @@ class WallpaperParamsTest {
     @Test
     fun `numbers are kept to four places`() {
         assertEquals(1.3333, WallpaperParams(zoom = 4.0 / 3.0).sanitized().zoom, 0.0)
-        assertTrue(WallpaperParams.same(0.12341, 0.12342))
-        assertFalse(WallpaperParams.same(0.1234, 0.1236))
+        assertTrue(WallpaperParams.same(1.0 + 1 / 100_000.0, 1.0 + 2 / 100_000.0))
+        assertFalse(WallpaperParams.same(1.0 + 4 / 10_000.0, 1.0 + 6 / 10_000.0))
     }
 
     @Test
