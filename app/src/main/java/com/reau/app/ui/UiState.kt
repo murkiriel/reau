@@ -102,6 +102,12 @@ data class MainExtras(
     /** The "First steps" card is drawn ([com.reau.app.settings.FirstSteps.shown]), and "Dismiss" on it: it never comes back. */
     val firstStepsShown: Boolean = false,
     val onDismissFirstSteps: () -> Unit = {},
+    /** The "What's new" card ([com.reau.app.settings.WhatsNew.shown]) with its "See" and "Dismiss", and its sheet (open after "See", closed by [onCloseWhatsNew]). */
+    val whatsNewShown: Boolean = false,
+    val whatsNewSheet: Boolean = false,
+    val onSeeWhatsNew: () -> Unit = {},
+    val onDismissWhatsNew: () -> Unit = {},
+    val onCloseWhatsNew: () -> Unit = {},
     /** The "New version" card ([com.reau.app.update.UpdateCard.shown]): what it is about, null while it is not shown, and "Dismiss" on it (for that version). */
     val updateCard: com.reau.app.update.UpdateCardInfo? = null,
     val onDismissUpdate: () -> Unit = {},

@@ -964,6 +964,7 @@
     <string name="help_intro">छोटे जवाब, स्क्रीन-दर-स्क्रीन। वही जो हर स्क्रीन के ऊपर “?” में हैं।</string>
     <string name="help_learn_more">और जानें</string>
     <string name="help_first_steps_button">पहले क़दम देखें</string>
+    <string name="help_whats_new_button">नई बातें देखें</string>
     <string name="help_faq_link">पूरा FAQ वेबसाइट पर देखें</string>
     <string name="help_screen_home">होम</string>
     <string name="help_screen_aa">Android Auto स्क्रीन</string>
@@ -978,6 +979,10 @@
     <string name="first_steps_4">अनुमतियाँ दें, REau को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें और Waze में रूट लगाएँ।</string>
     <string name="first_steps_video">वीडियो देखें</string>
     <string name="first_steps_dismiss">हटाएँ</string>
+    <string name="whats_new_title">%1$s की नई बातें</string>
+    <string name="whats_new_card_text">देखें कि इस वर्शन में क्या बदला है।</string>
+    <string name="whats_new_see">देखें</string>
+    <string name="whats_new_dismiss">हटाएँ</string>
     <string name="help_pocket_title">जेब में फ़ोन</string>
     <string name="help_pocket_text">सेटिंग्स में “REau लॉक मोड” चालू करें और फ़ोन रखने से पहले “स्क्रीन लॉक करें” दबाएँ।</string>
     <string name="help_one_app_title">डैश का एक ही ऐप</string>

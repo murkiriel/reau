@@ -288,6 +288,8 @@ class MainActivity : ComponentActivity() {
             val homeCards = remember { com.reau.app.settings.HomeCardsStore.open(this) }
             var firstSteps by remember { mutableStateOf(homeCards.firstSteps()) }
             com.reau.app.ui.FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
+            val firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty())
+            val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)
             val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))
             // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
             // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
@@ -396,7 +398,9 @@ class MainActivity : ComponentActivity() {
                             onOpenWeather = { page = SettingsPage.WEATHER },
                             onOpenServer = { page = SettingsPage.SERVER },
                             onOpenHelp = { page = SettingsPage.HELP },
-                            firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty()),
+                            firstStepsShown = firstStepsShown,
+                            whatsNewShown = whatsNew.cardShown, whatsNewSheet = whatsNew.sheetOpen,
+                            onSeeWhatsNew = whatsNew.onSee, onDismissWhatsNew = whatsNew.onDismiss, onCloseWhatsNew = whatsNew.onCloseSheet,
                             updateCard = updateCard, onDismissUpdate = dismissUpdate,
                             onDismissFirstSteps = {
                                 RideDiagnostics.log("ui", "the rider dismissed the first steps card")

@@ -1007,6 +1007,7 @@
     <string name="help_intro">Respostas curtas, tela por tela. As mesmas do “?” que fica no alto de cada tela.</string>
     <string name="help_learn_more">Saiba mais</string>
     <string name="help_first_steps_button">Ver os primeiros passos</string>
+    <string name="help_whats_new_button">Ver as novidades</string>
     <string name="help_faq_link">Ver o FAQ completo no site</string>
     <string name="help_screen_home">Inicial</string>
     <string name="help_screen_aa">Tela do Android Auto</string>
@@ -1021,6 +1022,10 @@
     <string name="first_steps_4">Libere as Permissões, deixe o REau fora da otimização de bateria e ponha a rota no Waze.</string>
     <string name="first_steps_video">Ver o vídeo</string>
     <string name="first_steps_dismiss">Dispensar</string>
+    <string name="whats_new_title">Novidades da %1$s</string>
+    <string name="whats_new_card_text">Veja o que mudou nesta versão.</string>
+    <string name="whats_new_see">Ver</string>
+    <string name="whats_new_dismiss">Dispensar</string>
     <string name="help_pocket_title">Celular no bolso</string>
     <string name="help_pocket_text">Ligue o “Modo de bloqueio do REau” em Ajustes e toque em “Bloquear a tela” antes de guardar o celular.</string>
     <string name="help_one_app_title">Só um app de painel</string>

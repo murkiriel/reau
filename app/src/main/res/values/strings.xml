@@ -1020,6 +1020,7 @@
     <string name="help_intro">Short answers, screen by screen. The same ones as the “?” at the top of each screen.</string>
     <string name="help_learn_more">Learn more</string>
     <string name="help_first_steps_button">See the first steps</string>
+    <string name="help_whats_new_button">See what’s new</string>
     <string name="help_faq_link">See the full FAQ on the website</string>
     <string name="help_screen_home">Home</string>
     <string name="help_screen_aa">Android Auto screen</string>
@@ -1034,6 +1035,10 @@
     <string name="first_steps_4">Allow the Permissions, keep REau out of battery optimization and set the route in Waze.</string>
     <string name="first_steps_video">Watch the video</string>
     <string name="first_steps_dismiss">Dismiss</string>
+    <string name="whats_new_title">What’s new in %1$s</string>
+    <string name="whats_new_card_text">See what changed in this version.</string>
+    <string name="whats_new_see">See</string>
+    <string name="whats_new_dismiss">Dismiss</string>
     <string name="help_pocket_title">Phone in your pocket</string>
     <string name="help_pocket_text">Turn on “REau lock mode” in Settings and tap “Lock the screen” before putting the phone away.</string>
     <string name="help_one_app_title">Only one dash app</string>

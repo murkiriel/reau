@@ -107,6 +107,7 @@ fun MainScreen(
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
                     if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)
+                    if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
                         headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(p),
@@ -133,6 +134,7 @@ fun MainScreen(
                 PrimaryPowerButton(p.phase != Phase.STOPPED, elapsed, onToggle, stopping = p.stopping)
             }
         }
+        if (extras.whatsNewSheet) WhatsNewSheet(extras.onCloseWhatsNew)
     }
 }
 

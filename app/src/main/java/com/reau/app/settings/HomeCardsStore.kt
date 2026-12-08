@@ -6,8 +6,8 @@ import androidx.core.content.edit
 import com.reau.app.update.UpdateAnswer
 
 /**
- * What the cards of the home screen remember: the state of the "First steps" card ([FirstSteps]) and, for the "new version" card, the last answer of the check for updates and the
- * version the rider dismissed ([com.reau.app.update.UpdateAnswer]).
+ * What the cards of the home screen remember: the state of the "First steps" card ([FirstSteps]), the last version whose "What's new" was seen ([WhatsNew]) and, for the
+ * "new version" card, the last answer of the check for updates and the version the rider dismissed ([com.reau.app.update.UpdateAnswer]).
  *
  * It is a file of its own, apart from [SettingsStore]'s, on purpose: the settings file is written whole by every save of the settings screen (a copy of the settings held in memory
  * would erase what the daily job wrote behind it), and [SettingsStore] reads an empty file as "a new install" for its once-only steps, which a key written by a card must not change.
@@ -17,6 +17,14 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
     fun firstSteps(): FirstSteps.State = FirstSteps.fromStored(prefs.getString(KEY_FIRST_STEPS, null))
 
     fun setFirstSteps(state: FirstSteps.State) = prefs.edit { putString(KEY_FIRST_STEPS, state.name) }
+
+    /**
+     * The version ([WhatsNew.baseVersion]) whose "What's new" the rider has seen or dismissed, or null when none was kept (a new install that has not opened the app yet, or an update
+     * from a version that kept none: [WhatsNew.seenAtOpen] tells them apart).
+     */
+    fun lastSeenVersion(): String? = prefs.getString(KEY_LAST_SEEN, null)?.takeIf { it.isNotBlank() }
+
+    fun setLastSeenVersion(version: String) = prefs.edit { putString(KEY_LAST_SEEN, version) }
 
     /** The last good answer of the check for updates ([UpdateAnswer]), or null when none was kept. */
     fun updateAnswer(): UpdateAnswer? {
@@ -56,6 +64,7 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
     companion object {
         const val FILE = "reau_home_cards"
         private const val KEY_FIRST_STEPS = "first_steps"
+        private const val KEY_LAST_SEEN = "last_seen_version"
         private const val KEY_UPDATE_TAG = "update_tag"
         private const val KEY_UPDATE_PAGE = "update_page"
         private const val KEY_UPDATE_COMMIT = "update_commit"

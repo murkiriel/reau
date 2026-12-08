@@ -40,14 +40,15 @@ import com.reau.app.ui.components.hairline
 
 /**
  * "Ajuda" (it was "Dicas"), opened by the lightbulb of the main screen's bar: a short line, then every question of [Help.ALL] grouped by screen (the same ones as the "?" of each
- * screen, from the same list: a tap on a question opens its answer under it), the button that opens the first steps again, and the link to the full FAQ on the site, in the
- * app's language. Tags `help_title`, `help_list`, `help_group_<screen>`, `help_item_<tag>` (the row to tap), `help_item_<tag>_answer`, `help_first_steps` and `help_faq`.
+ * screen, from the same list: a tap on a question opens its answer under it), the buttons that open the first steps and the "What's new" of this version again, and the link to the full FAQ on the site, in the
+ * app's language. Tags `help_title`, `help_list`, `help_group_<screen>`, `help_item_<tag>` (the row to tap), `help_item_<tag>_answer`, `help_first_steps`, `help_whats_new` and `help_faq`.
  */
 @Composable
 fun HelpScreen(onBack: () -> Unit) {
     val uri = LocalUriHandler.current
     val language = displayLocale().language
     var steps by rememberSaveable { mutableStateOf(false) }
+    var news by rememberSaveable { mutableStateOf(false) }
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -74,12 +75,17 @@ fun HelpScreen(onBack: () -> Unit) {
                     Modifier.fillMaxWidth(),
                 )
                 SupportButton(
+                    CardAction(stringResource(R.string.help_whats_new_button), "help_whats_new") { news = true },
+                    Modifier.fillMaxWidth(),
+                )
+                SupportButton(
                     CardAction(stringResource(R.string.help_faq_link), "help_faq") { runCatching { uri.openUri(HelpLinks.faqUrl(language)) } },
                     Modifier.fillMaxWidth(),
                 )
             }
         }
         if (steps) FirstStepsSheet { steps = false }
+        if (news) WhatsNewSheet { news = false }
     }
 }
 
