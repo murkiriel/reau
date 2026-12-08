@@ -50,7 +50,7 @@ class NetworkLostIsWiredTest {
     fun `the session puts its sockets in place through the step that tells them a loss that came meanwhile`() {
         val session = File(dir + "dash/DashSession.kt").readText()
         assertTrue(session.between("private suspend fun openSockets(", "launchStatsLine()").contains("socketOpened(sock, network)"))
-        assertTrue(session.between("internal fun socketOpened(", "\n    }").contains("if (network != null && network == lost)"))
+        assertTrue(session.between("internal fun socketOpened(", "\n    }").contains("if (network == lost)"))
     }
 
     @Test

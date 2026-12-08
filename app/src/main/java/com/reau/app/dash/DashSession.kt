@@ -1315,7 +1315,8 @@ class DashSession(
         sock.openedOn = network
         socket = sock
         val lost = lostNetwork.get() ?: return
-        if (network != null && network == lost) {
+        // [lost] is never null here, so a socket with no network (null) is never taken for the lost one's.
+        if (network == lost) {
             Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
             sock.networkLost()
         }
