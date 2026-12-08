@@ -136,6 +136,57 @@ class DashSessionNetworkLostTest {
     }
 
     @Test
+    fun `the same network lost and then coming back does not silence the sockets of the next link for ever`() {
+        val s = DashSession(scope).also { session = it }
+        val first = DashSocket(null)
+        val second = DashSocket(null)
+        try {
+            s.socketOpened(first, 300)
+            assertTrue(s.networkLost(300))
+            assertTrue(first.testOnlyNetworkGone())
+            s.socketOpened(second, 300) // the number comes back (Android gives it again): a new link on it
+            assertFalse("the loss was told to its socket and is over", second.testOnlyNetworkGone())
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
+    fun `a loss kept for sockets that were not in place is used once, not for the next ones too`() {
+        val s = DashSession(scope).also { session = it }
+        assertFalse(s.networkLost(300))
+        val first = DashSocket(null)
+        val second = DashSocket(null)
+        try {
+            s.socketOpened(first, 300)
+            assertTrue(first.testOnlyNetworkGone())
+            s.socketOpened(second, 300)
+            assertFalse("what was kept is let go once it was told", second.testOnlyNetworkGone())
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
+    fun `sockets with no network are never silenced by the loss that was kept, nor by none`() {
+        val s = DashSession(scope).also { session = it }
+        val none = DashSocket(null)
+        val other = DashSocket(null)
+        try {
+            s.socketOpened(none, null)
+            assertFalse("no loss kept", none.testOnlyNetworkGone())
+            s.networkLost(300)
+            s.socketOpened(other, null)
+            assertFalse("a loss kept is of a network, and these have none", other.testOnlyNetworkGone())
+        } finally {
+            none.close()
+            other.close()
+        }
+    }
+
+    @Test
     fun `after a loss and a new connection the new socket sends`() {
         val s = streaming(network = 300)
         val old = socket!!

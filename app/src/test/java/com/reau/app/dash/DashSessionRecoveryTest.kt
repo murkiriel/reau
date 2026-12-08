@@ -185,8 +185,12 @@ class DashSessionRecoveryTest {
         fake.pressButton(0x12)
         await("the rider's exit holds the projection") { s.projectionPaused }
         assertTrue(s.recoveryExitHeld())
-        // The hold is on before its two commands have gone out (a reader of the hold no longer waits for the send, 08/12/2026): a send under the exit's own order waits for them.
-        assertFalse(s.routeHold.sendUnlessExitHeld { true })
+        // The hold is on while its two commands are still being sent, inside the hold's send lock (a reader of the hold does not wait for the send). A send that asks the hold
+        // for its turn takes that same lock: it comes back, and refused (held), only after the exit's send has returned; so the commands have left the session. What is left
+        // to wait for is their arrival at the fake dash, the await below.
+        var ran = false
+        assertFalse("refused: the exit holds the projection", s.routeHold.sendUnlessExitHeld { ran = true; true })
+        assertFalse("and what it was asked to send did not run", ran)
         await("the exit's own AA on the wire, both of its commands") { flagOff(fake) >= 1 && latchOff(fake) >= 1 }
         val offs = flagOff(fake)
         val latchOffs = latchOff(fake)

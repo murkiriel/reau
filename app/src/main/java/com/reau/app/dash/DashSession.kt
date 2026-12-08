@@ -1288,32 +1288,38 @@ class DashSession(
      * The Wi-Fi manager lost [lost], the dash's network. The socket opened on it ([DashSocket.boundTo], which the socket itself keeps, not this session's field that is set a
      * moment after it) is told ([DashSocket.networkLost]) and sends nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the
      * next Wi-Fi the phone joins (ride of 05/12/2026). A loss of another network, an old one that comes late for instance, leaves the socket alone. A loss that comes while the
-     * sockets are being opened is kept ([lostNetwork]) and told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
+     * sockets are being opened is kept ([lostNetwork]) until told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
      * [networkNow], as before. True when the socket was told.
      */
     internal fun networkLost(lost: Any?): Boolean {
         if (lost == null) return false
-        lostNetwork = lost
+        lostNetwork.set(lost)
         val sock = socket
         if (sock == null || !sock.boundTo(lost)) return false
         sock.networkLost()
+        // Told to its socket: nothing is left to tell a later one, so the same network coming back (a number Android gives again) does not silence the next link for ever.
+        lostNetwork.compareAndSet(lost, null)
         return true
     }
 
-    /** The last network the Wi-Fi manager said was lost, for a loss that came before the sockets of the new link were in place. */
-    @Volatile private var lostNetwork: Any? = null
+    /** The last network the Wi-Fi manager said was lost and no socket has been told of yet, for a loss that came before the sockets of the new link were in place. */
+    private val lostNetwork = java.util.concurrent.atomic.AtomicReference<Any?>(null)
 
     /**
      * The sockets of the new link are [sock], opened on [network]: they are the session's, and told at once when the loss of that network came while they were being opened.
-     * (Written before the lost network is read, and [networkLost] writes it before it reads the socket: one of the two always sees the other.)
+     * (Written before the lost network is read, and [networkLost] writes it before it reads the socket: one of the two always sees the other.) What was kept is let go
+     * whether it fitted or not, but only what was read here ([AtomicReference.compareAndSet]): a loss that comes meanwhile is not wiped, and a network lost once never
+     * silences a socket that opens on it later.
      */
     internal fun socketOpened(sock: DashSocket, network: Any?) {
         sock.openedOn = network
         socket = sock
-        if (network != null && network == lostNetwork) {
+        val lost = lostNetwork.get() ?: return
+        if (network != null && network == lost) {
             Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
             sock.networkLost()
         }
+        lostNetwork.compareAndSet(lost, null)
     }
 
     /** A keyframe went out in [packets] RTP packets: kept for the line written when the dash goes quiet ([SendTail]). */

@@ -238,8 +238,7 @@ class DashWifiManager(
      * (the rule is the top-level [reconnectUnderWay]). [WifiDashLinkUp] then waits for that instead of asking anew.
      */
     fun reconnectUnderWay(nowMs: Long = MonotonicClock.nowMs()): Boolean =
-        // By its package: the member above has the same name, and an incremental compile that does not see the file of the top-level one took the call for the member's (mutation runs, 08/12/2026).
-        com.reau.app.dash.reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
+        reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
     private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
