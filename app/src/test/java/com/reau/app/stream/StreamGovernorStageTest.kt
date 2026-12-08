@@ -58,6 +58,9 @@ class StreamGovernorStageTest {
         val encode: StageStats = StageStats.EMPTY,
     )
 
+    /** The keyframe rate of R59 closes the line, after the stage measurements (`idr/s=1.00[encoder:2,asked:3]`); these tests are about the fields before it. */
+    private fun String.withoutKeyRate() = replace(Regex(""" idr/s=\S+$"""), "")
+
     @Test
     fun `the window's worst compose and encode, their percentile, the looks, the latch and the wakeups end the line`() {
         val line = window { i ->
@@ -69,13 +72,13 @@ class StreamGovernorStageTest {
                 wakeups = 7,
             )
         }
-        assertTrue(line, line.endsWith(" compose_max=7.6ms compose_p95=3.5ms encode_max=19.2ms encode_p95=14.5ms look=4/1.15/1.40ms latch=140/0.20/0.20ms wake=140(28.0/s)"))
+        assertTrue(line, line.withoutKeyRate().endsWith(" compose_max=7.6ms compose_p95=3.5ms encode_max=19.2ms encode_p95=14.5ms look=4/1.15/1.40ms latch=140/0.20/0.20ms wake=140(28.0/s)"))
     }
 
     @Test
     fun `a window without the new measurements says so, with the original fields untouched`() {
         val line = window { Poll() }
-        assertTrue(line, line.endsWith(" compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s)"))
+        assertTrue(line, line.withoutKeyRate().endsWith(" compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s)"))
         // The original line, field by field, up to the bracket that closed it before.
         assertTrue(line, line.startsWith("video fps target=4 sent="))
         val original = line.substringBefore(" compose_max=")
@@ -91,7 +94,7 @@ class StreamGovernorStageTest {
         g.poll()
         val first = (0 until 20).flatMap { g.poll(compose = stats(30 * ms), wakeups = 5) }.filterIsInstance<Action.Log>().single { it.line.startsWith("video fps") }.line
         val second = (0 until 20).flatMap { g.poll(compose = stats(2 * ms), wakeups = 1) }.filterIsInstance<Action.Log>().single { it.line.startsWith("video fps") }.line
-        assertTrue(first, " compose_max=30.0ms " in first && first.endsWith("wake=100(20.0/s)"))
-        assertTrue(second, " compose_max=2.0ms " in second && second.endsWith("wake=20(4.0/s)"))
+        assertTrue(first, " compose_max=30.0ms " in first && first.withoutKeyRate().endsWith("wake=100(20.0/s)"))
+        assertTrue(second, " compose_max=2.0ms " in second && second.withoutKeyRate().endsWith("wake=20(4.0/s)"))
     }
 }

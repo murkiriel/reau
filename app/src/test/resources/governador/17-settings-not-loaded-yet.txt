@@ -17,11 +17,10 @@
          pace=333/666
          stats=6.0fps/320kbps
          reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-   4000  sync=pace
-   4250  stats=3.0fps/280kbps
+   4250  stats=3.0fps/200kbps
    5000  sync=pace
    5250  stats=3.0fps/200kbps
-   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=264 set=400k frame=7173B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s)
+   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=400k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1]
    6000  sync=pace
    6250  stats=3.0fps/200kbps
    7000  sync=pace
@@ -42,11 +41,10 @@
          pace=333/666
          stats=6.0fps/320kbps
          reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-   4000  sync=pace
-   4250  stats=3.0fps/280kbps
+   4250  stats=3.0fps/200kbps
    5000  sync=pace
    5250  stats=3.0fps/200kbps
-   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=264 set=300k frame=7173B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=3[stream start:1,pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s)
+   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=300k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1]
    6000  sync=pace
    6250  stats=3.0fps/200kbps
    7000  sync=pace

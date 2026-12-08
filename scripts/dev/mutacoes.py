@@ -11098,6 +11098,49 @@ MUTATIONS += [
 ]
 
 
+# 08/12/2026: R59, o fim do pedido duplicado de quadro-chave. Abaixo do ritmo do codificador o pedido "de ritmo" conta do último quadro-chave, o do pedido ou o do próprio codificador;
+# a linha de 5 s diz a taxa e quem fez cada um (idr/s=1.00[encoder:2,asked:3]).
+MUTATIONS += [
+    ("R59 DashLogic: o pedido de ritmo conta só do último pedido, sem olhar o quadro-chave do codificador", MAIN + "stream/DashLogic.kt",
+     "return nowMs - maxOf(lastAskMs, lastOwnKeyMs) >= intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L", "return nowMs - lastAskMs >= intervalMs",
+     ["KeyframeRateTest", "GovernadorOuroTest"]),
+    ("R59 DashLogic: depois do quadro-chave do codificador o pedido não espera a folga", MAIN + "stream/DashLogic.kt",
+     "intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L", "intervalMs", ["KeyframeRateTest"]),
+    ("R59 DashLogic: a folga vale também depois de um pedido", MAIN + "stream/DashLogic.kt",
+     "intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L", "intervalMs + OWN_KEYFRAME_GRACE_MS", ["KeyframeRateTest"]),
+    ("R59 DashLogic: o pedido de ritmo só sai um instante depois do intervalo", MAIN + "stream/DashLogic.kt",
+     "nowMs - maxOf(lastAskMs, lastOwnKeyMs) >= intervalMs", "nowMs - maxOf(lastAskMs, lastOwnKeyMs) > intervalMs", ["KeyframeRateTest"]),
+    ("R59 DashLogic: a folga do quadro-chave do codificador é de meio segundo", MAIN + "stream/DashLogic.kt",
+     "internal const val OWN_KEYFRAME_GRACE_MS = 250L", "internal const val OWN_KEYFRAME_GRACE_MS = 500L", ["KeyframeRateTest"]),
+    ("R59 DashLogic: o pedido esperado vale para sempre", MAIN + "stream/DashLogic.kt",
+     "internal const val ASK_ANSWER_MS = 2_000L", "internal const val ASK_ANSWER_MS = 2_000_000L", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o pedido de ritmo volta a contar só do último pedido", MAIN + "stream/StreamGovernor.kt",
+     'if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastOwnKeyMs, keyframeSec * 1000L)) sync("pace", nowMs)', 'if (nowMs - lastSyncAtMs >= keyframeSec * 1000L) sync("pace", nowMs)',
+     ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o quadro-chave do codificador não é guardado", MAIN + "stream/StreamGovernor.kt",
+     "if (own > 0) lastOwnKeyMs = p.nowMs", "if (false) lastOwnKeyMs = p.nowMs", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: todo quadro-chave vale como resposta a um pedido", MAIN + "stream/StreamGovernor.kt",
+     "val asked = if (askOutstanding) 1 else 0", "val asked = p.keyframes", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: um pedido feito não fica esperando resposta", MAIN + "stream/StreamGovernor.kt",
+     "        askOutstanding = true\n        askedAtMs = nowMs\n", "        askedAtMs = nowMs\n", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o pedido respondido continua esperando", MAIN + "stream/StreamGovernor.kt",
+     "        val asked = if (askOutstanding) 1 else 0\n        askOutstanding = false\n", "        val asked = if (askOutstanding) 1 else 0\n", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o pedido sem resposta espera para sempre", MAIN + "stream/StreamGovernor.kt",
+     "if (askOutstanding && p.nowMs - askedAtMs > DashLogic.ASK_ANSWER_MS) askOutstanding = false", "", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: o pedido de outra parte (reinício, volta do foco) não conta como pedido", MAIN + "stream/StreamGovernor.kt",
+     "    fun syncRequested(reason: String, nowMs: Long) {\n        sync(reason, nowMs)\n", "    fun syncRequested(reason: String, nowMs: Long) {\n", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: a janela soma a origem trocada", MAIN + "stream/StreamGovernor.kt",
+     "w.encoderKeyframes, w.askedKeyframes)", "w.askedKeyframes, w.encoderKeyframes)", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: a taxa de quadros-chave da linha é a da janela inteira em quadros", MAIN + "stream/StreamGovernor.kt",
+     "w.keyframes * 1000.0 / elapsedMs", "w.keyframes * 1000.0 / elapsedMs / 2", ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: a linha de 5 s perde a taxa e a origem dos quadros-chave", MAIN + "stream/StreamGovernor.kt",
+     '            String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes)', '            ""',
+     ["KeyframeRateTest"]),
+    ("R59 StreamGovernor: a janela não soma os quadros-chave do codificador", MAIN + "stream/StreamGovernor.kt",
+     "            encoderKeyframes += k.encoder\n", "", ["KeyframeRateTest"]),
+]
+
+
 def command_for(classes):
     """The command that runs a mutation's tests: Python test files (`test_*.py`) with unittest, JVM unit test classes with Gradle. A bare name (`test_apk_audit.py`) is found
     in scripts/; one with a folder (`registro/test_chaves.py`, `dev/test_teste_cego.py`) in that folder of scripts/ (the folders are not packages, so discover does not go

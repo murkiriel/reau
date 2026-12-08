@@ -16,13 +16,13 @@
    3250  stats=5.0fps/280kbps
    4250  stats=3.0fps/200kbps
    5250  stats=3.0fps/120kbps
-   5500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=224 set=400k frame=6363B source=15 drawn=15 repeated=7 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s)
+   5500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=224 set=400k frame=6363B source=15 drawn=15 repeated=7 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.60[encoder:3,asked:0]
    6250  stats=3.0fps/200kbps
    7250  stats=3.0fps/120kbps
    8250  stats=3.0fps/200kbps
    9250  stats=3.0fps/120kbps
   10250  stats=3.0fps/200kbps
-  10500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=400k frame=7000B source=0 drawn=0 repeated=15 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s)
+  10500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=400k frame=7000B source=0 drawn=0 repeated=15 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s) idr/s=0.60[encoder:3,asked:0]
   11250  stats=3.0fps/120kbps
 # the map moves again
   12250  stats=4.0fps/240kbps
@@ -43,13 +43,13 @@
    3250  stats=5.0fps/280kbps
    4250  stats=3.0fps/200kbps
    5250  stats=3.0fps/120kbps
-   5500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=224 set=300k frame=6363B source=15 drawn=15 repeated=7 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s)
+   5500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=224 set=300k frame=6363B source=15 drawn=15 repeated=7 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.60[encoder:3,asked:0]
    6250  stats=3.0fps/200kbps
    7250  stats=3.0fps/120kbps
    8250  stats=3.0fps/200kbps
    9250  stats=3.0fps/120kbps
   10250  stats=3.0fps/200kbps
-  10500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=300k frame=7000B source=0 drawn=0 repeated=15 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s)
+  10500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=300k frame=7000B source=0 drawn=0 repeated=15 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=0(0.0/s) idr/s=0.60[encoder:3,asked:0]
   11250  stats=3.0fps/120kbps
 # the map moves again
   12250  stats=4.0fps/240kbps

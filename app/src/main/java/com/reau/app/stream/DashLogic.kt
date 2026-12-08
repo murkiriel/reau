@@ -98,6 +98,28 @@ internal object DashLogic {
     internal fun paceSyncNeeded(fps: Int, encoderFps: Int, gopFps: Int): Boolean = fps < encoderFps || gopFps > encoderFps
 
     /**
+     * How long a keyframe of the encoder's own is awaited past the interval before the loop asks for one (R59): the poll that sees it is up to one poll
+     * (250 ms) later than the keyframe itself, so a codec that keeps the interval is never asked on top of its own. A codec that does not keep it is asked
+     * within this much of the interval after its last keyframe.
+     */
+    internal const val OWN_KEYFRAME_GRACE_MS = 250L
+
+    /** How long a request for a keyframe is waited for: an answer later than this was not the request's, and the next keyframe to come is counted as the encoder's own. */
+    internal const val ASK_ANSWER_MS = 2_000L
+
+    /**
+     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace: the rider's interval ([intervalMs]) after the last one. The last one is
+     * the loop's own last request ([lastAskMs]) or a keyframe the encoder gave out by itself ([lastOwnKeyMs], -1 for none yet), whichever is later: a codec that
+     * does count its interval (at 3 fps it comes to one every 2 s with the count made for 6 fps) gets the request only for the seconds it leaves bare, never a second
+     * keyframe on top of its own (36 to 44 % of the frames at 3 fps were keyframes, 1.1 to 1.3 of them a second, when both were made). After a request the clock runs
+     * from the request, as it always did; after the encoder's own it runs from the keyframe, with the [OWN_KEYFRAME_GRACE_MS] more.
+     */
+    internal fun paceAskDue(nowMs: Long, lastAskMs: Long, lastOwnKeyMs: Long, intervalMs: Long): Boolean {
+        val ownIsLast = lastOwnKeyMs > lastAskMs
+        return nowMs - maxOf(lastAskMs, lastOwnKeyMs) >= intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L
+    }
+
+    /**
      * No frame gets less than this many bits — the share 1024 kbps gives
      * each frame at 30 fps, the top of the range. Real-hardware
      * testing showed a fixed small budget spread over many frames blurs the map.

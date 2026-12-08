@@ -14,7 +14,7 @@
    3250  stats=3.0fps/200kbps
    4250  stats=3.0fps/120kbps
    5250  stats=3.0fps/200kbps
-   5500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=152 set=400k frame=6333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=2(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s)
+   5500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=152 set=400k frame=6333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=2(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.40[encoder:2,asked:0]
    6000  end, 24 polls
 
 == 200 kbps ==
@@ -29,5 +29,5 @@
    3250  stats=3.0fps/200kbps
    4250  stats=3.0fps/120kbps
    5250  stats=3.0fps/200kbps
-   5500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=152 set=300k frame=6333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=2(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s)
+   5500  log: video fps target=6 sent=3.0 (15frames/5.0s) composed=3.0 kbps=152 set=300k frame=6333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed=? wifi=-58dBm/72Mbps(worst) kf=1s idr=2(max 15000B/11pkt) sync=1[stream start:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.40[encoder:2,asked:0]
    6000  end, 24 polls

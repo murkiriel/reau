@@ -94,11 +94,29 @@ internal sealed interface Step {
 }
 
 /**
+ * How the encoder of the bench makes its own keyframes (R59). What every real codec shares: a request gives a keyframe at its next frame; what they do not share is what the
+ * request and the interval do to each other, and the log of the rides of 03/12/2026 showed two of them.
+ */
+internal enum class Codec {
+    /** The encoder's own every `encoderFps x encoderKeyframeSec` frames, and a request starts the count again (the one the golden traces were recorded on). */
+    COUNT_RESTARTS,
+
+    /** The same count, but a request leaves it alone: at 3 fps the count made for 6 gives a keyframe of its own every 2 s, on top of the requested ones. */
+    COUNT_KEPT,
+
+    /** A codec that keeps the interval in TIME, by the pace's frame stamps: one of its own every `encoderKeyframeSec` seconds, at any pace; a request does not move it. */
+    TIMED,
+
+    /** A codec that ignores the interval: no keyframe of its own at all, only the requested ones. */
+    IGNORES_INTERVAL,
+}
+
+/**
  * The governor on the bench: each poll is built the way `VideoLoop.poll` builds it, from a [Scene] and from what a compositor and an
  * encoder would do with the pace the governor itself set (a tick every `activeMs` while pictures come, a repeat every `idleMs` when not;
  * a keyframe after each request, and the encoder's own every `encoderFps × encoderKeyframeSec` frames).
  */
-internal class GovernorBench(val governor: StreamGovernor, private val config: GovernorConfig) {
+internal class GovernorBench(val governor: StreamGovernor, private val config: GovernorConfig, private val codec: Codec = Codec.COUNT_RESTARTS) {
     var nowMs = 0L
         private set
     private var pace = DashCompositor.Pace(POLL_MS, POLL_MS)
@@ -108,6 +126,10 @@ internal class GovernorBench(val governor: StreamGovernor, private val config: G
     private var acks = 0L
     private var keyframeDue = false
     private var framesSinceKey = 0
+    private var lastOwnKeyAtMs = 0L
+
+    /** When each keyframe came out of the encoder (the poll that saw it), for the tests of the rate. */
+    val keyTimesMs = ArrayList<Long>()
 
     fun start(): List<Action> = governor.start(nowMs).also(::obey)
 
@@ -120,8 +142,18 @@ internal class GovernorBench(val governor: StreamGovernor, private val config: G
         val drawn = if (scene.moving) whole(ticks * scene.sourcePermille, sourceCarry).also { sourceCarry = it.second }.first else 0
         val repeated = if (scene.moving) 0 else ticks
         val framesOut = whole((drawn + repeated) * scene.deliveryPermille, deliveryCarry).also { deliveryCarry = it.second }.first
-        val keyframe = framesOut > 0 && (keyframeDue || framesSinceKey + framesOut >= governor.encoderFps * governor.encoderKeyframeSec)
-        framesSinceKey = if (keyframe) 0 else framesSinceKey + framesOut
+        val ownKey = framesOut > 0 && when (codec) {
+            Codec.COUNT_RESTARTS, Codec.COUNT_KEPT -> framesSinceKey + framesOut >= governor.encoderFps * governor.encoderKeyframeSec
+            Codec.TIMED -> nowMs - lastOwnKeyAtMs >= governor.encoderKeyframeSec * 1000L
+            Codec.IGNORES_INTERVAL -> false
+        }
+        val keyframe = framesOut > 0 && (keyframeDue || ownKey)
+        framesSinceKey = when {
+            ownKey || (keyframe && codec == Codec.COUNT_RESTARTS) -> 0
+            else -> framesSinceKey + framesOut
+        }
+        if (ownKey) lastOwnKeyAtMs = nowMs
+        if (keyframe) keyTimesMs += nowMs
         if (keyframe) keyframeDue = false
         val keyBytes = if (keyframe) scene.bytesPerFrame * KEYFRAME_TIMES else 0
         acks += when (scene.acks) {
