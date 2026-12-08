@@ -19,7 +19,7 @@ package com.reau.app.service
  *
  * The dash's pill ([com.reau.app.dash.BatteryPill]): the owner's decision of 26/11/2026 is that it alternates (a minute on, a minute out) for as long as the battery is low,
  * not once. [pillStep] says what to do with it at each look: [PillStep.START] when the battery is at [lowPct] or under with no charger and the dash is up; [PillStep.KEEP] while
- * that holds (the level in its words changes); a stop, with its reason, when the charger came in, the battery went above the limit or the dash went; nothing otherwise. It does
+ * that holds (the level in its words changes); a stop, with its reason, when the charger came in, the battery rose to [rearmPct] (the same margin that arms the notice again: 16 to 19 % keeps the pill as it is) or the dash went; nothing otherwise. It does
  * not depend on [alreadyTold]: a resumed projection has the notice told already, and the pill has still to be seen on the dash. A battery that falls again after a stop (charger out, under the
  * limit) starts it again, without a second notice. What the last look that knew said is what is kept through the looks that do not know.
  */
@@ -65,7 +65,11 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
     /** True once after the notice was armed again by a rise to [rearmPct] (the caller clears the ride's mark of the notice given); false until it happens again. */
     fun takeRearmed(): Boolean = rearmed.also { rearmed = false }
 
-    /** What the look knows of the pill's condition: a known charger in, or a known level above the limit, ends it; a known level under it with the charger out begins it. */
+    /**
+     * What the look knows of the pill's condition, with the notice's own margin: a known charger in ends it; a known level at [rearmPct] or over ends it; a known level at
+     * [lowPct] or under with the charger out begins it. In between (16 to 19 %) nothing changes, so the pill that came at 15 % does not blink out at 16 % and the one that
+     * was not there does not appear at 18 %: the same two limits that arm and disarm the phone's notice ([offer]), the owner's decision of 08/12/2026.
+     */
     private fun follow(batteryPct: Int?, charging: Boolean?) {
         val level = batteryPct?.takeIf { it >= 0 }
         when {
@@ -73,11 +77,11 @@ class BatteryLowWatch(private val lowPct: Int = LOW_PCT, alreadyTold: Boolean = 
                 low = false
                 chargerIn = true
             }
-            level != null && level > lowPct -> {
+            level != null && level >= rearmPct -> {
                 low = false
                 chargerIn = false
             }
-            level != null && charging == false -> low = true
+            level != null && level <= lowPct && charging == false -> low = true
         }
     }
 

@@ -1063,7 +1063,7 @@ class ProjectionService : Service() {
      * The rider's notice that the battery is nearly out with no charger ([BatteryLowWatch]), once per fall (armed again after a rise to 20 %), and its line in the ride log: the level, and
      * whether the notice was posted or the rider has the app's notifications off (26/11/2026; the ride of 25/11 went from 12 % to 4 % in 2 minutes). The dash's pill is
      * another thing and has its own life: it alternates (a minute on, a minute out) at each look while the battery is low with no charger and the dash is up, and it
-     * stops, said in the log, when the charger came in, the battery went above the limit or the dash went; with the notice told already (a resumed ride) it still starts.
+     * stops, said in the log, when the charger came in, the battery rose to 20 % (the notice's own margin) or the dash went; with the notice told already (a resumed ride) it still starts.
      */
     private fun warnIfBatteryLow(low: BatteryLowWatch, state: com.reau.app.data.DeviceState) {
         val pct = state.batteryPct ?: return

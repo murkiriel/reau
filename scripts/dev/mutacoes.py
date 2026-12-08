@@ -6553,7 +6553,7 @@ MUTATIONS += [
     ("dono/pilula Bateria fraca: o carregador ligado não para a alternância", MAIN + "service/BatteryLowWatch.kt",
      "            charging == true -> {\n                low = false\n", "            charging == true -> {\n", ["BatteryLowWatchTest"]),
     ("dono/pilula Bateria fraca: a bateria acima do limite não para a alternância", MAIN + "service/BatteryLowWatch.kt",
-     "level != null && level > lowPct -> {", "level != null && level > 100 -> {", ["BatteryLowWatchTest"]),
+     "level != null && level >= rearmPct -> {", "level != null && level > 100 -> {", ["BatteryLowWatchTest"]),
     ("dono/pilula Bateria fraca: o painel caído não para a alternância (a conta correria sem ninguém olhando)", MAIN + "service/BatteryLowWatch.kt",
      "        low && dashUp -> if (pillOn)", "        low -> if (pillOn)", ["BatteryLowWatchTest"]),
     ("dono/pilula Bateria fraca: depois de uma retomada (aviso já dado) a pílula não volta a alternar", MAIN + "service/BatteryLowWatch.kt",
@@ -10878,6 +10878,19 @@ MUTATIONS += [
      "(a verificação não baixa nada: o APK só é baixado quando você toca em Baixar)", "(sem baixar nada)", ["ReleaseApkTest"]),
     ("download/texto: a página inicial em espanhol volta a dizer só que no descarga nada", "docs/es/index.html",
      "(la comprobación no descarga nada: el APK solo se descarga cuando tocas Descargar)", "(no descarga nada)", ["ReleaseApkTest"]),
+    # bateria-tela (08/12/2026): the dash's low-battery pill with the notice's own margin (on at 15 %, off at 20 % or over or with the charger), and the screen kept lit let go when a try of a dash never ready fails
+    ("bateria-tela pílula: a bateria some da pílula já aos 16 %, sem a margem do aviso", MAIN + "service/BatteryLowWatch.kt",
+     "level != null && level >= rearmPct -> {", "level != null && level > lowPct -> {", ["BatteryLowWatchTest"]),
+    ("bateria-tela pílula: só some aos 21 %, a margem passa de 20", MAIN + "service/BatteryLowWatch.kt",
+     "level != null && level >= rearmPct -> {", "level != null && level > rearmPct -> {", ["BatteryLowWatchTest"]),
+    ("bateria-tela pílula: a margem de 16 a 19 % liga a pílula que não estava", MAIN + "service/BatteryLowWatch.kt",
+     "level != null && level <= lowPct && charging == false -> low = true", "level != null && level < rearmPct && charging == false -> low = true", ["BatteryLowWatchTest"]),
+    ("bateria-tela pílula: aos 15 % exatos ela não liga", MAIN + "service/BatteryLowWatch.kt",
+     "level != null && level <= lowPct && charging == false -> low = true", "level != null && level < lowPct && charging == false -> low = true", ["BatteryLowWatchTest"]),
+    ("bateria-tela pílula: subir a 20 % não a desliga", MAIN + "service/BatteryLowWatch.kt",
+     "            level != null && level >= rearmPct -> {\n                low = false\n", "            level != null && level >= rearmPct -> {\n", ["BatteryLowWatchTest"]),
+    ("bateria-tela pílula: a pílula usa um limite de rearme só dela", MAIN + "service/BatteryLowWatch.kt",
+     "level != null && level >= rearmPct -> {", "level != null && level >= 18 -> {", ["BatteryLowWatchTest"]),
 ]
 
 

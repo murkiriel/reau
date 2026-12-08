@@ -96,11 +96,50 @@ class BatteryLowWatchTest {
     }
 
     @Test
-    fun `the pill follows the level, above the limit it stops, back under it starts again`() {
+    fun `the pill follows the level, at 20 or over it stops, back under 15 it starts again`() {
         val w = BatteryLowWatch()
         assertEquals(start, w.look(15, false))
-        assertEquals("above 15: it stops", BatteryLowWatch.PillStep.STOP_LEVEL, w.look(16, false))
+        assertEquals("16 is the same margin as the notice: it stays", keep, w.look(16, false))
+        assertEquals(BatteryLowWatch.PillStep.STOP_LEVEL, w.look(20, false))
         assertEquals("under again: it starts again", start, w.look(15, false))
+    }
+
+    @Test
+    fun `the pill margin 14 15 16, 19 20 and the charger, on the borders`() {
+        val w = BatteryLowWatch()
+        assertEquals("16 and not low: nothing", none, w.look(16, false))
+        assertFalse(w.lowNow)
+        assertEquals("15 starts", start, w.look(15, false))
+        assertEquals("14 keeps", keep, w.look(14, false))
+        assertEquals("16 keeps (no blink out)", keep, w.look(16, false))
+        assertEquals("19 keeps", keep, w.look(19, false))
+        assertTrue(w.lowNow)
+        assertEquals("20 stops", BatteryLowWatch.PillStep.STOP_LEVEL, w.look(20, false))
+        assertFalse(w.lowNow)
+        assertEquals("19 after the stop does not bring it back", none, w.look(19, false))
+        assertEquals("16 neither", none, w.look(16, false))
+        assertEquals("15 again does", start, w.look(15, false))
+        assertEquals("charger in at 17 takes it off at once", BatteryLowWatch.PillStep.STOP_CHARGER, w.look(17, true))
+        assertEquals("charger out at 17: not low, nothing", none, w.look(17, false))
+        assertEquals("charger out under the limit: it begins", start, w.look(15, false))
+    }
+
+    @Test
+    fun `the pill and the notice share the same two limits`() {
+        // The pill's low state follows the notice's two limits at every level from 25 down to 10 and up again: low from LOW_PCT, off at REARM_PCT.
+        val w = BatteryLowWatch()
+        val levels = (25 downTo 10) + (10..25)
+        val lowAt = ArrayList<Boolean>()
+        for (pct in levels) {
+            w.offer(pct, false)
+            lowAt += w.lowNow
+        }
+        // Falling: low from 15 down; rising: stays low through 19, off from 20.
+        for ((i, pct) in levels.withIndex()) {
+            val falling = i < 16
+            val expected = if (falling) pct <= BatteryLowWatch.LOW_PCT else pct < BatteryLowWatch.REARM_PCT
+            assertEquals("level $pct (${if (falling) "falling" else "rising"})", expected, lowAt[i])
+        }
     }
 
     @Test
@@ -115,10 +154,12 @@ class BatteryLowWatchTest {
     }
 
     @Test
-    fun `the pill stops when the battery goes above the limit, with the charger out`() {
+    fun `the pill stops when the battery rises to 20, with the charger out, and not before`() {
         val w = BatteryLowWatch()
         w.look(9, false)
-        assertEquals(BatteryLowWatch.PillStep.STOP_LEVEL, w.look(18, false))
+        assertEquals(keep, w.look(18, false))
+        assertEquals(keep, w.look(19, false))
+        assertEquals(BatteryLowWatch.PillStep.STOP_LEVEL, w.look(20, false))
         assertEquals(none, w.look(19, false))
         assertFalse(w.lowNow)
     }
@@ -140,8 +181,10 @@ class BatteryLowWatchTest {
         assertFalse("the charger out at 9 %: no second notice", w.offer(9, false))
         assertEquals("but the pill alternates again", start, w.pillStep(true))
         assertFalse(w.offer(17, false))
+        assertEquals("17 is not 20: the pill stays", keep, w.pillStep(true))
+        assertFalse(w.offer(21, false))
         assertEquals(BatteryLowWatch.PillStep.STOP_LEVEL, w.pillStep(true))
-        assertFalse("17 is not 20: the same fall", w.offer(15, false))
+        assertTrue("21 armed the notice again, so the next fall tells again", w.offer(15, false))
         assertEquals(start, w.pillStep(true))
     }
 
