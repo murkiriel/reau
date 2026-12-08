@@ -71,6 +71,7 @@ sealed class AaCommand {
  * The music mode ([MusicMode], [musicActive]): with Spotify on the screen and playing, the media mode's left, right and centre are previous song,
  * next song and play/pause (a call, as always, comes first). A side goes [HELD_SIDE_MS] after the tap, through [release], and is dropped if the
  * media centre comes meanwhile (the dash's ghost: a side just before the centre); the centre goes at once. The map mode and up and down never change.
+ * The map mode's side that the page gave a song's key is held the same way, music mode or not, and dropped if the map's centre comes meanwhile ([mapMusicPress]).
  */
 @Suppress("TooManyFunctions") // one small function per rule of the page; the call state read per tap is two more
 class JoystickMap(
@@ -103,7 +104,7 @@ class JoystickMap(
      */
     @Volatile var musicActive: (nowMs: Long) -> Boolean = { false }
 
-    // The music mode's side, held for HELD_SIDE_MS before it goes: a centre that comes meanwhile says it was the dash's ghost.
+    // The music mode's side (or a map side with a song's key), held for HELD_SIDE_MS before it goes: a centre that comes meanwhile says it was the dash's ghost.
     private class HeldSide(val control: Control, val command: AaCommand, val pressedMs: Long)
     private var held: HeldSide? = null
 
@@ -202,6 +203,8 @@ class JoystickMap(
         lastCode = event.code
         lastCodeMs = nowMs
         val callScreen = callScreenSide(event)
+        // The map mode's centre while a side is held (a song key on a map side, [mapMusicPress]): that side was the dash's ghost, and goes no further.
+        val ghost = if (place == Mode.MAP to Control.CENTER) dropHeld(nowMs) else null
         val press = byCode(event, bounce) ?: callCardPress(event, place, nowMs) ?: centerUndo.pressFor(place, nowMs) ?: when {
             event is DashButtonEvent.JoystickBack -> backPress()
             callScreen != null -> {
@@ -218,7 +221,7 @@ class JoystickMap(
         }
         // A tap of a volume action locks the joystick for a while, unless the phone is in a call (where only the call card's volume locks).
         if (locksVolume(press)) volumeLock.renew(nowMs)
-        return press.copy(legend = legendDue(modeOf(event, place)))
+        return press.copy(lines = press.lines + listOfNotNull(ghost), legend = legendDue(modeOf(event, place)))
     }
 
     /**
@@ -342,7 +345,7 @@ class JoystickMap(
         // A centre while the music mode holds a side: that side was the dash's ghost, and goes no further.
         val dropped = if (place == Mode.MEDIA to Control.CENTER) dropHeld(nowMs) else null
         val back = centerUndo.stepsBackFor(place, nowMs)
-        val press = callFirst(place.second, nowMs) ?: musicPress(place, nowMs) ?: onPage(place.first, place.second)
+        val press = callFirst(place.second, nowMs) ?: musicPress(place, nowMs) ?: mapMusicPress(place, nowMs) ?: onPage(place.first, place.second)
         if (side) centerUndo.remember(place.first, press.sent, nowMs)
         val result = if (back.isEmpty()) press else {
             Press(back + press.sent, listOf("media center right after a side: its step of the focus is taken back") + press.lines, press.echo)
@@ -367,9 +370,28 @@ class JoystickMap(
         val command = action.command(assistant) ?: return null
         val shown = "${name(mode, control)} once -> music mode, ${action.name.lowercase()}"
         if (control == Control.CENTER) return Press(listOf(command), listOf(shown), spoken(action))
+        return holdSide(control, command, shown, spoken(action), nowMs)
+    }
+
+    /**
+     * The map mode's side that the page gave a song's key (previous song, next song, play/pause), whatever the music mode says: held [HELD_SIDE_MS] like the
+     * music mode's side, because the dash's centre (which in this mode opens its media mode) brings the ghost of a side before it just the same, and a song skipped
+     * cannot be taken back ([dropHeld] when the map's centre comes). Null for any other press. A call has taken its sides before this ([callFirst]).
+     */
+    @Suppress("ReturnCount") // the guards of the one tap this holds, then the hold
+    private fun mapMusicPress(place: Pair<Mode, Control>, nowMs: Long): Press? {
+        val (mode, control) = place
+        if (mode != Mode.MAP || (control != Control.LEFT && control != Control.RIGHT)) return null
+        val action = bindings[Slot(mode, control, Gesture.ONCE)].takeIf { it in SONG_ACTIONS } ?: return null
+        val command = action.command(assistant) ?: return null
+        return holdSide(control, command, "${name(mode, control)} once -> ${action.name.lowercase()}", spoken(action), nowMs)
+    }
+
+    /** [command] of the side [control] kept for [HELD_SIDE_MS] (a side held before it is sent now); the tap itself sends only that earlier one. */
+    private fun holdSide(control: Control, command: AaCommand, shown: String, echo: EchoLabel?, nowMs: Long): Press {
         val earlier = releaseHeld(nowMs, force = true)
         held = HeldSide(control, command, nowMs)
-        return Press(earlier?.sent.orEmpty(), listOf("$shown, after $HELD_SIDE_MS ms unless the centre comes") + earlier?.lines.orEmpty(), spoken(action))
+        return Press(earlier?.sent.orEmpty(), listOf("$shown, after $HELD_SIDE_MS ms unless the centre comes") + earlier?.lines.orEmpty(), echo)
     }
 
     /** The held side's command as a press, when its time has come at [nowMs] (or at once with [force]); the side is no longer held. */
@@ -452,6 +474,9 @@ class JoystickMap(
 
     companion object {
         private val VOLUME_ACTIONS = setOf(Action.VOLUME_UP, Action.VOLUME_DOWN)
+
+        /** The song's own keys: the map mode's side that has one is held, as the music mode's side is ([mapMusicPress]). */
+        private val SONG_ACTIONS = setOf(Action.PREVIOUS_SONG, Action.NEXT_SONG, Action.PLAY_PAUSE)
 
         /**
          * Whether [keycode] is Android Auto's next or previous song: the moment the song is about to change, so the dash can show the new name

@@ -289,6 +289,8 @@ class SettingsStore(
                 val saved = prefs.contains(KEY_JOYSTICK)
                 if (!saved || prefs.getBoolean(KEY_JOYSTICK_ONE_TAP, false)) it else com.reau.app.aa.JoystickBindings.withoutMapChoices(it)
             },
+            // An absent or unknown name is the full profile: today's page.
+            joystickProfile = com.reau.app.aa.JoystickProfile.of(prefs.getString(KEY_JOYSTICK_PROFILE, null)),
             actionEcho = prefs.getBoolean(KEY_ACTION_ECHO, defaults.actionEcho),
             joystickLegend = prefs.getBoolean(KEY_JOYSTICK_LEGEND, defaults.joystickLegend),
             volumeCard = prefs.getBoolean(KEY_VOLUME_CARD, defaults.volumeCard),
@@ -413,6 +415,7 @@ class SettingsStore(
             putBoolean(KEY_AA_NEW_PROTOCOL, s.aaNewProtocol)
             putString(KEY_JOYSTICK, s.joystick)
             putBoolean(KEY_JOYSTICK_ONE_TAP, true)
+            putString(KEY_JOYSTICK_PROFILE, s.joystickProfile.name)
             // The ring-hiding switches went (hiding the ring never worked on the dash); their old keys go with them.
             remove(KEY_HIDE_RING_MEDIA)
             remove(KEY_RING_ALWAYS_OFF)
@@ -593,6 +596,7 @@ class SettingsStore(
         private const val KEY_AA_NEW_PROTOCOL = "aa_new_protocol"
         private const val KEY_JOYSTICK = "joystick"
         private const val KEY_JOYSTICK_ONE_TAP = "joystick_one_tap"
+        private const val KEY_JOYSTICK_PROFILE = "joystickProfile"
         private const val OLD_KEY_CLUSTER = "cluster"
         private const val OLD_KEY_BLURRED_FILL = "blurred_fill"
         private const val KEY_HIDE_RING_MEDIA = "hide_ring_media"

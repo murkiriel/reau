@@ -47,13 +47,16 @@ class SongTapReachesAndroidAutoTest {
     @Test
     fun `the first tap after a change of mode raises the legend and still sends the song key`() {
         val map = JoystickMap(page(slot(Mode.MEDIA, Control.UP) to Action.NEXT_SONG, slot(Mode.MAP, Control.RIGHT) to Action.PREVIOUS_SONG))
+        // R32 (08/12/2026): a map side with a song's key is held a quarter of a second, so its key goes at the release, and the legend is raised by the tap all the same.
         map.press(mapRight, 0)
+        assertEquals(listOf<AaCommand>(previous), map.release(JoystickMap.HELD_SIDE_MS)?.sent)
         val change = map.press(mediaUp, 5_000)
         assertEquals(Mode.MEDIA, change.legend)
         assertEquals(listOf<AaCommand>(next), change.sent)
         val back = map.press(mapRight, 10_000)
         assertEquals(Mode.MAP, back.legend)
-        assertEquals(listOf<AaCommand>(previous), back.sent)
+        assertEquals("held, not lost", emptyList<AaCommand>(), back.sent)
+        assertEquals(listOf<AaCommand>(previous), map.release(10_000 + JoystickMap.HELD_SIDE_MS)?.sent)
     }
 
     @Test

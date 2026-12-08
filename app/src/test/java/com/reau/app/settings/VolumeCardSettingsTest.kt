@@ -55,7 +55,8 @@ class VolumeCardSettingsTest {
         assertEquals("Aviso de volume no painel", string("values-pt", "volume_card_title"))
         assertEquals("Aviso de volumen en el tablero", string("values-es", "volume_card_title"))
         assertEquals(
-            "Mostra no alto do vídeo do painel o volume da música ou da chamada sempre que ele muda, no lugar do aviso no título.",
+            // R32/R82 (08/12/2026): the setting that turns the 5 s lock on says the lock, so that "volume works, play/pause does nothing" is not a surprise.
+            "Mostra no alto do vídeo do painel o volume da música ou da chamada sempre que ele muda, no lugar do aviso no título. Depois de um toque de volume, por 5 s o joystick só aceita volume.",
             string("values-pt", "volume_card"),
         )
     }

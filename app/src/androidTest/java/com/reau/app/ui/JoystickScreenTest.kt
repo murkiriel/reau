@@ -215,6 +215,37 @@ class JoystickScreenTest {
     }
 
     @Test
+    fun theProfileIsOnTopWithItsLineAndSaysChangedWhenThePageIsNotItsPreset() {
+        compose.onNodeWithTag("joystick_profile_name").assertTextContains("Completo")
+        compose.onNodeWithTag("joystick_profile_about").assertTextContains("O padrão", substring = true)
+        compose.onAllNodesWithText("(alterado)", substring = true).assertCountEquals(0)
+        settings = settings.copy(joystick = "media.center.once=HOME")
+        compose.onNodeWithTag("joystick_profile_name").assertTextContains("(alterado)", substring = true)
+    }
+
+    @Test
+    fun pickingAProfileSavesItsPageInPlaceOfTheRidersAndSaysSo() {
+        settings = settings.copy(joystick = "media.center.once=HOME")
+        compose.onNodeWithTag("joystick_profile").performClick()
+        compose.onNodeWithTag("profile_MAP_ONLY_MEDIA").performClick()
+        assertEquals(com.reau.app.aa.JoystickProfile.MAP_ONLY_MEDIA, settings.joystickProfile)
+        assertEquals(com.reau.app.aa.JoystickProfile.MAP_ONLY_MEDIA.preset, settings.joystick)
+        compose.onNodeWithTag("joystick_profile_name").assertTextContains("Só mapa com controle de mídia")
+        compose.onNodeWithTag("snackbar").assertTextContains("aplicado", substring = true)
+        // The map mode has the music's keys, and the media tab says the dash shows the song (the map mode counts).
+        pad("left").assertTextContains("Música anterior")
+        pad("down").assertTextContains("Tocar/pausar")
+    }
+
+    @Test
+    fun backToTheDefaultsSavesThePresetOfTheProfileInUse() {
+        settings = settings.copy(joystickProfile = com.reau.app.aa.JoystickProfile.MAP_AND_MUSIC, joystick = "media.center.once=HOME")
+        compose.onNodeWithTag("reset_joystick").performScrollTo().performClick()
+        assertEquals(com.reau.app.aa.JoystickProfile.MAP_AND_MUSIC.preset, settings.joystick)
+        assertEquals(com.reau.app.aa.JoystickProfile.MAP_AND_MUSIC, settings.joystickProfile)
+    }
+
+    @Test
     fun backLeavesThePage() {
         compose.onNodeWithTag("back").performClick()
         assertEquals(1, back)

@@ -15,10 +15,15 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -30,6 +35,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.reau.app.R
 import com.reau.app.aa.GhostSideWarning
 import com.reau.app.aa.JoystickBindings
@@ -38,6 +44,7 @@ import com.reau.app.aa.JoystickBindings.Control
 import com.reau.app.aa.JoystickBindings.Gesture
 import com.reau.app.aa.JoystickBindings.Mode
 import com.reau.app.aa.JoystickBindings.Slot
+import com.reau.app.aa.JoystickProfile
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.BesideOrBelow
 import com.reau.app.ui.components.BesideOrBelowRule
@@ -52,7 +59,7 @@ import com.reau.app.ui.components.hairline
 import com.reau.app.ui.theme.REauMono
 
 /**
- * The joystick page: the dash's two modes in tabs, the map mode first; the cross with what each control does; a
+ * The joystick page: the profile on top (the preset the page was last set to, from the three of [JoystickProfile]; the page says when it was changed since), then the dash's two modes in tabs, the map mode first; the cross with what each control does; a
  * control picked, its one tap opens the list of actions. One tap only (no hold; held choices saved before stay in the
  * settings, unused as always). In the map mode, up and the centre are the dash's own and locked
  * ([JoystickBindings.LOCKED]); down is the info ring's by default and can be given another action. Every pick is handed over at once ([onSettings]); a running projection takes it at the
@@ -68,45 +75,79 @@ fun JoystickScreen(settings: REauSettings, onSettings: (REauSettings) -> Unit, o
     var picking by rememberSaveable { mutableStateOf(false) }
     var onCallTab by rememberSaveable { mutableStateOf(false) }
     var moment by rememberSaveable { mutableStateOf(CallMoment.RINGING) }
+    var choosingProfile by rememberSaveable { mutableStateOf(false) }
     val slot = Slot(mode, selected, Gesture.ONCE)
     val locked = JoystickBindings.isLocked(slot)
+    val profile = settings.joystickProfile
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val appliedText = stringResource(R.string.joystick_profile_applied)
+    val profileNames = PROFILES.mapValues { stringResource(it.value.name) }
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.joystick_title), onBack, titleTag = "joystick_title") { HelpAction(HelpScreenId.JOYSTICK) }
-            Column(
-                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding()
-                    .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                TabRail(
-                    listOf(
-                        TabOption(stringResource(R.string.joystick_mode_map), null, "joystick_mode_map"),
-                        TabOption(stringResource(R.string.joystick_tab_media), null, "joystick_mode_media"),
-                        TabOption(stringResource(R.string.joystick_mode_call), null, "joystick_mode_call"),
-                    ),
-                    if (onCallTab) 2 else if (mode == Mode.MAP) 0 else 1,
-                    {
-                        onCallTab = it == 2
-                        if (it != 2) mode = if (it == 0) Mode.MAP else Mode.MEDIA
-                    },
-                )
-                if (onCallTab) {
-                    CallTab(moment, settings.callCard, { moment = it }, selected) { selected = it }
-                } else {
-                    Text(
-                        stringResource(R.string.joystick_intro),
-                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Box(Modifier.fillMaxWidth().weight(1f)) {
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
+                        .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ProfileCard(profile, profileNames.getValue(profile), !profile.matches(settings.joystick)) { choosingProfile = true }
+                    TabRail(
+                        listOf(
+                            TabOption(stringResource(R.string.joystick_mode_map), null, "joystick_mode_map"),
+                            TabOption(stringResource(R.string.joystick_tab_media), null, "joystick_mode_media"),
+                            TabOption(stringResource(R.string.joystick_mode_call), null, "joystick_mode_call"),
+                        ),
+                        if (onCallTab) 2 else if (mode == Mode.MAP) 0 else 1,
+                        {
+                            onCallTab = it == 2
+                            if (it != 2) mode = if (it == 0) Mode.MAP else Mode.MEDIA
+                        },
                     )
-                    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        DPadMap(padLabels(page, mode), lockedOf(mode), selected, { selected = it })
+                    if (onCallTab) {
+                        CallTab(moment, settings.callCard, { moment = it }, selected) { selected = it }
+                    } else {
+                        Text(
+                            stringResource(R.string.joystick_intro),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            DPadMap(padLabels(page, mode), lockedOf(mode), selected, { selected = it })
+                        }
+                        SelectedCard(slot, page[slot], locked) { if (!locked) picking = true }
+                        if (mode == Mode.MEDIA) {
+                            Text(
+                                stringResource(R.string.joystick_media_hint), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp).testTag("joystick_media_hint"),
+                            )
+                            MusicCardNotice(settings.dashMusic, page.mediaControls)
+                        }
+                        // "Reset to default" saves the preset of the profile in use again (the full profile's is the app's default page).
+                        GhostButton(R.drawable.ic_ms_restart_alt, stringResource(R.string.joystick_reset), "reset_joystick", {
+                            onSettings(settings.copy(joystick = profile.preset))
+                        })
                     }
-                    SelectedCard(slot, page[slot], locked) { if (!locked) picking = true }
-                    if (mode == Mode.MEDIA) MusicCardNotice(settings.dashMusic, page.mediaControls)
-                    GhostButton(R.drawable.ic_ms_restart_alt, stringResource(R.string.joystick_reset), "reset_joystick", {
-                        onSettings(settings.copy(joystick = REauSettings.DEFAULT_JOYSTICK))
-                    })
+                }
+                SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
+                    Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
                 }
             }
+        }
+        if (choosingProfile) {
+            val all = JoystickProfile.entries
+            PickSheet(
+                stringResource(R.string.joystick_profile_title),
+                all.map { profileNames.getValue(it) to "profile_${it.name}" }, all.indexOf(profile),
+                {
+                    choosingProfile = false
+                    // The profile's preset is saved as the page, whatever the rider had changed: a short notice says so.
+                    onSettings(settings.copy(joystick = all[it].preset, joystickProfile = all[it]))
+                    scope.launch { snackbar.showSnackbar(appliedText.format(profileNames.getValue(all[it]))) }
+                },
+                { choosingProfile = false },
+            )
         }
         if (picking && !locked) {
             val actions = Action.entries.filter { it.allowedAt(slot) }
@@ -117,6 +158,30 @@ fun JoystickScreen(settings: REauSettings, onSettings: (REauSettings) -> Unit, o
                 { picking = false },
             )
         }
+    }
+}
+
+/** The profile as the page shows it: its name (with "(changed)" when the page is no longer its preset), and one line of what it is. Taps open the list of the three. */
+@Composable
+private fun ProfileCard(profile: JoystickProfile, name: String, changed: Boolean, onPick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.large
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(1.dp, hairline(0.18f), shape)
+            .clickable(role = Role.Button, onClick = onPick).padding(horizontal = 16.dp, vertical = 14.dp).testTag("joystick_profile"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(stringResource(R.string.joystick_profile_title), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant)
+            val shown = if (changed) "$name ${stringResource(R.string.joystick_profile_changed)}" else name
+            Text(shown, style = MaterialTheme.typography.titleMedium, color = colors.onSurface, modifier = Modifier.testTag("joystick_profile_name"))
+            Text(
+                stringResource(PROFILES.getValue(profile).about), style = MaterialTheme.typography.bodySmall,
+                color = colors.onSurface.copy(alpha = 0.74f), modifier = Modifier.testTag("joystick_profile_about"),
+            )
+        }
+        MsIcon(R.drawable.ic_ms_expand_more, 22.dp, colors.onSurfaceVariant)
     }
 }
 
@@ -248,6 +313,15 @@ private fun CallTab(moment: CallMoment, callCard: Boolean, onMoment: (CallMoment
         stringResource(R.string.joystick_call_fixed), stringResource(effect.what), stringResource(effect.note), true, {},
     )
 }
+
+/** A profile's name and its line, as the strings hold them. */
+private class ProfileText(val name: Int, val about: Int)
+
+private val PROFILES = mapOf(
+    JoystickProfile.FULL to ProfileText(R.string.joystick_profile_full, R.string.joystick_profile_full_about),
+    JoystickProfile.MAP_AND_MUSIC to ProfileText(R.string.joystick_profile_map_music, R.string.joystick_profile_map_music_about),
+    JoystickProfile.MAP_ONLY_MEDIA to ProfileText(R.string.joystick_profile_map_only, R.string.joystick_profile_map_only_about),
+)
 
 private val CONTROLS = mapOf(
     Control.LEFT to R.string.joystick_control_left,

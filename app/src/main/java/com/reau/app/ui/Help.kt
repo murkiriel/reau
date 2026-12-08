@@ -46,7 +46,7 @@ object Help {
             HelpQuestion("waze_zoom", R.string.help_waze_zoom_title, R.string.help_waze_zoom_text, faq = "s9-q8"),
             HelpQuestion("offline_route", R.string.help_offline_route_title, R.string.help_offline_route_text),
             HelpQuestion("fixed_buttons", R.string.help_fixed_buttons_title, R.string.help_fixed_buttons_text, faq = "s8-q1"),
-            HelpQuestion("music", R.string.help_music_title, R.string.help_music_text, faq = "s8-q8"),
+            HelpQuestion("music", R.string.help_music_title, R.string.help_music_text, faq = "s8-q11"),
         ),
         HelpScreenId.LOCK to listOf(
             HelpQuestion("screen_off", R.string.help_screen_off_title, R.string.help_screen_off_text, faq = "s6-q7"),

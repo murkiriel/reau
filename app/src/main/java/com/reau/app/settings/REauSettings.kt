@@ -163,6 +163,11 @@ data class REauSettings(
     /** The joystick page's choices, as [com.reau.app.aa.JoystickBindings.encode] writes them; a new install starts with [DEFAULT_JOYSTICK]. */
     val joystick: String = DEFAULT_JOYSTICK,
     /**
+     * The profile whose preset the joystick page was last set to ([com.reau.app.aa.JoystickProfile]); absent or unknown is [com.reau.app.aa.JoystickProfile.FULL], so an install
+     * from before the profiles reads as it did. The page itself is [joystick]: the profile only names the preset the page is compared with and "Reset to default" saves again.
+     */
+    val joystickProfile: com.reau.app.aa.JoystickProfile = com.reau.app.aa.JoystickProfile.FULL,
+    /**
      * Each joystick tap that does something shows the action's short name for 1.5 s as the title of the dash's gold band
      * ([com.reau.app.dash.ActionEcho]), so the rider sees what the imprecise joystick really did. On by default; read at each tap, so a change counts at once.
      */

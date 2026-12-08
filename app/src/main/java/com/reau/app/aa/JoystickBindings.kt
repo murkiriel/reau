@@ -8,6 +8,7 @@ package com.reau.app.aa
  * page the app starts with: that one is [com.reau.app.settings.REauSettings.DEFAULT_JOYSTICK] (the app menu and Gemini in the media
  * mode, zoom out and zoom in on the map mode's sides, the info ring below them), which a new install starts with. The calls act above the page
  * ([JoystickMap]): with REau's own call card on, a call going on takes the sides for its volume and leaves up and down doing nothing, whatever the page says.
+ * The three profiles ([JoystickProfile]) are presets of this page, a layer over those two tables, which stay apart.
  *
  * No "twice": a double tap does not work well on the dash's joystick; a "twice" choice saved before
  * is left out when read. "Held" is kept but never fires: as far as is known the dash sends one code per press,
@@ -101,11 +102,12 @@ data class JoystickBindings(private val chosen: Map<Slot, Action> = emptyMap()) 
         get() = ZOOM_ACTIONS.all { wanted -> SLOTS.any { it.mode == Mode.MAP && it.gesture == Gesture.ONCE && this[it] == wanted } }
 
     /**
-     * Whether the media mode has a music control on some control (once): the previous song, play/pause or the next song. Without one the
-     * dash is not sent the music card ([com.reau.app.dash.DashSession.musicCardAllowed]): a card to look at and no button for the song.
+     * Whether either mode has a music control on some control (once): the previous song, play/pause or the next song. Without one the
+     * dash is not sent the music card ([com.reau.app.dash.DashSession.musicCardAllowed]): a card to look at and no button for the song. The map mode counts
+     * since the profiles (a page with the song's keys on the map mode's free buttons: [JoystickProfile.MAP_ONLY_MEDIA]).
      */
     val mediaControls: Boolean
-        get() = SLOTS.any { it.mode == Mode.MEDIA && it.gesture == Gesture.ONCE && this[it] in MEDIA_ACTIONS }
+        get() = SLOTS.any { it.gesture == Gesture.ONCE && this[it] in MEDIA_ACTIONS }
 
     /**
      * Whether the dash's down button in its map mode switches the info ring: its action is the ring's ([Action.INFO_RING], the default). With

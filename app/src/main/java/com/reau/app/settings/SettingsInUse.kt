@@ -19,7 +19,7 @@ object SettingsInUse {
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
         "noDashStopMinutes", "resumeAfterKill", "quietReaction", "strongerVideo", "videoEncoder",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
-        "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
+        "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
         "dashPhoneStatus", "dashAlbumArt", "dashWeather", "infoRing", "infoRingData", "infoRingCarousel", "infoRingSeconds",
         "infoRingInPlace", "infoTitle",
