@@ -1405,7 +1405,7 @@ def _aviso_calor(texto):
 
 _MOTIVO_CARTAO_BATERIA = {
     "charger in": "o carregador foi ligado",
-    "battery above the limit": "a bateria subiu acima de 10 %",
+    "battery above the limit": "a bateria subiu a 20 % ou mais",
     "dash gone, it starts again when the dash is back": "o painel caiu (volta a alternar quando ele reconectar)",
     "projection over": "a projeção acabou",
 }
