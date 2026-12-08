@@ -66,6 +66,14 @@ internal object ScreenKeepPanel {
         fun absence(limitMs: Long): Absence? = absentMs(now() - startedMs)?.let { Absence(it, limitMs) }
 
         /**
+         * The light was held back for the dash's absence ([suspended]) and the absence is no longer over [limitMs]: the rule is back to normal and the screen that went off while it was
+         * held is to be lit now, with nothing else to say so (no screen event comes, and the dash is not ready, so no "dash back" either). It happens when a try of a dash that never
+         * was ready in this projection fails: the machine stamps its drop then ([Projection.dashGoneAtMs]) and the count, which was from the light's beginning, starts from that instant,
+         * and when the dash is tried again after a network that came back (no absence until a failed try stamps it again).
+         */
+        fun released(limitMs: Long): Boolean = suspended && absence(limitMs)?.over != true
+
+        /**
          * The decision [why] was taken with [absence]: remembers whether it is a hold-back, and returns the line for the log the first time of an episode (the following ones
          * say nothing more than their `nothing` line), or null.
          */

@@ -153,7 +153,10 @@ internal class ScreenKeeper(
             seen(displayOff(), ScreenKeepPolicy.Via.TICK)
             if (edge.off) {
                 // The proximity lock's own off goes through ask() too (it decides "not lit" and says it once) and never reaches the dark retry, so none is counted.
-                if (retry || proximityNoted || proximityNow()) {
+                if (panel.released(panelLimitMs())) {
+                    // Held back for the dash's absence and the absence is over (a try of a dash never ready failed and its count began again): the screen is lit, as when the dash is back.
+                    ask(ScreenKeepPolicy.REASON_PANEL)
+                } else if (retry || proximityNoted || proximityNow()) {
                     ask()
                 } else if (ScreenKeepPolicy.darkRetry(true, lightAsked, lastWakeMs?.let { now() - it }, darkTries)) {
                     darkTries++
@@ -220,13 +223,25 @@ internal class ScreenKeeper(
         }
     }
 
+    /**
+     * The dash's state changed without being ready: a screen held back for its absence is lit when the absence is no longer over ([ScreenKeepPanel.Hold.released]), as a failed try of a
+     * dash that never was ready starts the count again. The safety tick looks at the same, a few seconds later at most, when this is not called.
+     */
+    fun panelChanged() {
+        main.post {
+            if (receiver != null && edge.off && panel.released(panelLimitMs())) ask(ScreenKeepPolicy.REASON_PANEL)
+        }
+    }
+
+    private fun panelLimitMs() = ScreenKeepPanel.limitMs(settings().noDashStopMinutes)
+
     /** Whether the display that is off now is off because REau's proximity lock holds it so ([ScreenKeepPolicy.proximityCovers], read from [ProximityLock] and from the phone's interactive state). */
     private fun proximityNow(): Boolean =
         ProximityLock.held.value && ProximityLock.covers(power().isInteractive, offSinceMs, now())
 
     /** The decision, and the light of the screen at once when it is to be lit; [reason] is what asked for it, for the log's `wake` line. */
     private fun ask(reason: String = ScreenKeepPolicy.REASON_SCREENOFF) {
-        val absent = panel.absence(ScreenKeepPanel.limitMs(settings().noDashStopMinutes))
+        val absent = panel.absence(panelLimitMs())
         val why = ScreenKeepPolicy.why(
             receiver != null, lastWakeMs?.let { now() - it }, ScreenKeepFront.paused, proximityNow(), absent,
         )

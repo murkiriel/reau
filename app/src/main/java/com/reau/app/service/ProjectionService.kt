@@ -1135,6 +1135,8 @@ class ProjectionService : Service() {
                 StateAlerts.Alert.AA_REPAIR_CLEAR -> ProjectionNotification.clearAaRepair(this)
             }
         }
+        // The dash's state changed and it is not ready: a failed try of a dash that never was ready starts its absence's count again, and a screen held back for it is lit (ScreenKeeper.panelChanged).
+        if (after.phase == Phase.RUNNING && before.dash != after.dash && after.dash != DashLink.READY) screenKeeper.panelChanged()
         // Another app holding the dash's port: told once for the episode, in the alert channel, and taken away when REau connects ([TakenNotice]).
         val running = after.phase == Phase.RUNNING
         when (taken.link(taken = running && after.dash == DashLink.TAKEN, ready = running && after.dash == DashLink.READY)) {

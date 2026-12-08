@@ -148,6 +148,66 @@ class ScreenKeepPanelTest {
     }
 
     @Test
+    fun `a screen held back for the absence is released when the absence is no longer over, and not before`() {
+        val limit = short
+        var gone: Long? = null
+        val h = ScreenKeepPanel.Hold({ clock }, { gone })
+        h.begin()
+        assertEquals("nothing held back: nothing to release", false, h.released(limit))
+        gone = limit + 1_000L
+        h.decided(ScreenKeepPolicy.WHY_NO_PANEL, h.absence(limit))
+        assertTrue(h.suspended)
+        assertEquals("still over: held", false, h.released(limit))
+        gone = limit - 1L
+        assertTrue("under the limit: the rule is back to normal", h.released(limit))
+        gone = null
+        assertTrue("no absence at all (the dash is tried again): released", h.released(limit))
+        h.decided(null, null)
+        assertEquals("lit: the hold is gone, nothing more to release", false, h.released(limit))
+    }
+
+    @Test
+    fun `a dash that never was ready whose try fails starts its count at the failure, and the held screen is released, then held again if it stays away`() {
+        // Never ready, 7 minutes on with no dash: held back. The first try fails and the machine stamps the drop at 7 min; the count starts there.
+        val start = 1_000_000L
+        val h = ScreenKeepPanel.Hold({ clock }, { since -> ScreenKeepPanel.absentMs(state, start + since, since) })
+        state = running(DashLink.CONNECTING)
+        clock = 5_000_000L
+        h.begin()
+        clock += 7 * 60_000L
+        h.decided(ScreenKeepPolicy.WHY_NO_PANEL, h.absence(short))
+        assertTrue("held: the bike was never switched on", h.suspended)
+        assertEquals(false, h.released(short))
+        // The failed try.
+        state = running(DashLink.DROPPED, goneAtMs = start + 7 * 60_000L)
+        assertTrue("released at the failure", h.released(short))
+        h.decided(null, null)
+        // A new try after the failure, the dash still away: the count goes on from the failure and holds again after the limit.
+        state = running(DashLink.CONNECTING, goneAtMs = start + 7 * 60_000L)
+        clock += short - 1_000L
+        assertEquals("not over yet", null, ScreenKeepPolicy.why(true, null, panel = h.absence(short)))
+        clock += 2_000L
+        assertEquals("over again", ScreenKeepPolicy.WHY_NO_PANEL, ScreenKeepPolicy.why(true, null, panel = h.absence(short)))
+    }
+
+    @Test
+    fun `ready then dropped holds after the limit, never ready then ready lights, the paths of the dash around the hold`() {
+        val twoHours = 2 * 60 * 60_000L
+        // Ready then dropped: counts from the drop.
+        assertEquals(short, ScreenKeepPanel.absentMs(running(DashLink.DROPPED, goneAtMs = 1_000L, wasReady = true), 1_000L + short, twoHours))
+        // Never ready, then ready: no absence, the screen is lit (the hold is released too).
+        assertNull(ScreenKeepPanel.absentMs(running(DashLink.READY, wasReady = true), 1_000L, twoHours))
+        var absence: Long? = twoHours
+        val h = ScreenKeepPanel.Hold({ clock }, { absence })
+        h.begin()
+        h.decided(ScreenKeepPolicy.WHY_NO_PANEL, h.absence(short))
+        absence = null
+        assertTrue(h.released(short))
+    }
+
+    private var state = running(DashLink.CONNECTING)
+
+    @Test
     fun `the absence of the projection is read on the clock that stamps the dash's drop`() {
         // The machine stamps dashGoneAtMs with MonotonicClock; the wall clock or the phone's uptime would give an absence of other size altogether.
         val droppedAt = com.reau.app.util.MonotonicClock.nowMs()
