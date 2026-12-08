@@ -2504,19 +2504,32 @@ def _o_que_as_janelas_dizem_do_buraco(bloco, resumo, gap_s):
             "que acharam quadros, então uma olhada atrasada (o laço preso um instante) também o levanta sem quadro nenhum faltar; o índice do vídeo (`video/*.csv`) tira a dúvida")
 
 
-def _interrupcoes_da_imagem(bloco):
-    """As interrupções da imagem pelo registro: [(parou, voltou)] de cada `video loop stop` ao `→ STREAMING` seguinte; `voltou` é None
-    na última, se a projeção acabou sem a imagem voltar (o painel sumiu da varredura com a moto desligada, e o dono desligou)."""
+def _interrupcoes_da_imagem(bloco, de_proposito=None):
+    """As interrupções da imagem pelo registro: [(parou, voltou)] de cada `video loop stop` ao `→ STREAMING` (ou ao `video loop start`, o laço que volta sem sessão nova) seguinte;
+    `voltou` é None na última, se a projeção acabou sem a imagem voltar (o painel sumiu da varredura com a moto desligada, e o dono desligou). O par que o piloto quis de ponta a ponta
+    (a parada do laço dentro do «Sair da navegação» ou do analógico, e a volta dentro do mesmo período: `proposito.periodos`, calculados aqui sem eles) não é interrupção. Sem o fecho pelo
+    `video loop start`, a parada do «Sair» (o laço volta sem `→ STREAMING`, ao soltar o Sair) pareava com o `→ STREAMING` de uma queda de horas depois (ou com nenhum) e escondia a parada
+    de verdade (05/12/2026, 12:00 e 18:27)."""
+    if de_proposito is None:
+        de_proposito = proposito.periodos(bloco)
     saida, parou = [], None
     for x in bloco:
         if "video loop stop" in x.texto and parou is None:
             parou = x
-        elif "→ STREAMING" in x.texto and parou is not None:
+        elif ("→ STREAMING" in x.texto or x.texto.startswith("video loop start")) and parou is not None:
             saida.append((parou, x))
             parou = None
     if parou is not None:
         saida.append((parou, None))
-    return saida
+    return [(p, v) for p, v in saida if v is None or not _de_proposito_de_ponta_a_ponta(de_proposito, p, v)]
+
+
+def _de_proposito_de_ponta_a_ponta(de_proposito, parou, voltou):
+    """A parada do laço de vídeo e a volta dele caem dentro dos períodos de propósito: do começo ao fim (a menos de `SOBREPOSICAO_MIN_S`, as duas horas) a imagem estava fora porque o
+    piloto quis. O par que só começa no período (o enlace caiu no meio e a imagem voltou depois, só com o `→ STREAMING`) não é: a queda é interrupção."""
+    duracao = tempo.dif(voltou.segundos, parou.segundos)
+    coberto = proposito.sobreposicao(de_proposito, parou.segundos, voltou.segundos)
+    return coberto > 0 and coberto >= duracao - proposito.SOBREPOSICAO_MIN_S
 
 
 def _sem_imagem_do_resumo(escuro, resumo, bloco):
@@ -2526,7 +2539,7 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     n, maior = int(escuro.group(1)), tempo.duracao_s(escuro.group(3))
     total = escuro.group(2)
     # Only up to the resumo: the stop that comes with the rider's Desligar, after it, is not in its `dark=`.
-    interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)])
+    interrupcoes = _interrupcoes_da_imagem(bloco[:bloco.index(resumo)], proposito.periodos(bloco))
     final = next(((p, v) for p, v in interrupcoes if v is None), None)
     duracao = 0.0
     # The last interruption is in the `dark=` only if its size fits the figure: never longer than the longest (plus 5 s); and, when the log closed as many interruptions as the count says (or more),
@@ -2580,7 +2593,8 @@ def _sem_imagem_do_resumo(escuro, resumo, bloco):
     if explicado is not None:
         sem_contar += f"; sem contar {explicado[0]['tipo']} {tempo.duracao_texto(explicado[1])}, que o piloto quis (o resumo do app o somou)"
     # Every interruption that came back was an earlier switch-off of the bike (the dash vanished with a steady Wi-Fi and was back minutes later): said so, not a defect.
-    moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"]]) else ""
+    # Only the dash's own interruptions say whether the bike switched off: the Android Auto's that came back (the cable, a USB change) is not the dash's, and the `dark=` does not count it.
+    moto = f" {MOTO_DESLIGADA}" if _todas_da_moto(bloco, [i for i in quedas.interrupcoes(bloco, _grupos_de_queda(bloco)) if not i["final"] and i["tipo"] == "painel"]) else ""
     return [f"{resumo.hora}: painel sem imagem{moto} — {n} {plural}, {total} no total, a maior de {maior_texto} (resumo{sem_contar})"]
 
 

@@ -62,6 +62,9 @@ JANELA_DO_APP_S = 1.0
 SESSAO_AA_FECHOU = "AaReceiver: session ended"
 # The Android Auto session answered again (the same text as `ler_registro.NEGOCIACAO_OK`, which a test keeps equal): after it the Android Auto was back, so a later end of the image is not its drop.
 NEGOCIACAO_OK = "Handshake successful"
+# The Android Auto asked for the projection again and the dash got its first keyframe (`[stream] focus back (Android Auto asked for the projection): the first keyframe to the dash 41 ms after it`):
+# the picture of the Android Auto is back on a dash that never left (no `→ STREAMING` comes, the session of the dash did not end). Without that line (an older build) the answered handshake is the return.
+FOCO_VOLTOU = "focus back (Android Auto asked for the projection)"
 
 
 def troca_de_usb(bloco, linha):
@@ -88,9 +91,20 @@ def _com_o_painel(fim_s, perda_s, idade_s, depois_da_queda_s):
     return (total - max(liga, 0.0), liga if liga > 0 else None)
 
 
+def _volta_do_android_auto(linhas):
+    """A linha em que o Android Auto, depois de cair, voltou a dar imagem ao painel que seguiu unido: o primeiro `FOCO_VOLTOU` depois do aperto de mão respondido (`NEGOCIACAO_OK`), ou o
+    próprio aperto de mão se o registro não tem a linha do foco; None se o Android Auto não voltou em `linhas`."""
+    conectou = next((k for k, x in enumerate(linhas) if NEGOCIACAO_OK in x.texto), None)
+    if conectou is None:
+        return None
+    return next((x for x in linhas[conectou:] if FOCO_VOLTOU in x.texto), linhas[conectou])
+
+
 def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
     """Uma entrada por interrupção da imagem de uma projeção, pela ordem: a queda (`grupos`) até o próximo `→ STREAMING`, ou até o fim da projeção (a última, com a moto
-    desligada). As quedas que começam antes de a imagem voltar são a mesma interrupção. Cada uma: {queda, voltou (a linha `→ STREAMING` ou None), total, com_painel (s ou
+    desligada). As quedas que começam antes de a imagem voltar são a mesma interrupção. A queda só do Android Auto (o painel transmitindo e unido o tempo todo) não tem `→ STREAMING`:
+    acaba na volta do Android Auto (`_volta_do_android_auto`), antes da queda seguinte (`tipo` `android_auto`; os outros são `painel`). Cada uma: {queda, voltou (a linha `→ STREAMING`, a
+    da volta do Android Auto ou None), tipo, total, com_painel (s ou
     None), religou (s depois da queda em que o painel ligou, ou None se ficou ligado), idade (s no primeiro pacote ou None), origem (`app` ou `calculado`), final, bruto (o total
     com o tempo de propósito dentro), proposito ({tipo: s} do que o analógico e o «Sair» cobrem da interrupção; vazio se nada), fora (s de propósito, no total)}. `periodos_`: os de
     `proposito.periodos(bloco)` (calculados aqui sem eles); `presos_`: os de `proposito.presos(bloco)`, o «Sair» preso através das reconexões (defeito da build antiga: NÃO sai da conta,
@@ -100,6 +114,7 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
     if presos_ is None:
         presos_ = proposito.presos(bloco)
     saida, fim_anterior = [], None
+    transmitia = numeracao.transmitiu(bloco)  # (the Android Auto's own return only counts for a dash that had a picture to lose)
     for g in grupos:
         inicio = g[0]
         if fim_anterior is not None and tempo.assinado(inicio.segundos, fim_anterior) < 0:
@@ -110,26 +125,35 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
         perda = tempo.dif(ancora[0].segundos, ancora[1]) if ancora else inicio.segundos
         depois = bloco[bloco.index(g[-1]) + 1:]
         voltou = next((x for x in depois if "→ STREAMING" in x.texto), None)
+        fechos = [x for x in g if SESSAO_AA_FECHOU in x.texto]
+        # A fall of the Android Auto ALONE (the group is only the end of its session) on a dash that was transmitting: the dash did not leave, so no `→ STREAMING` comes for it, and the
+        # next one of the log (the return of a LATER fall of the dash, hours on, 05/12/2026) is not its end. Its image is back when the Android Auto is (`_volta_do_android_auto`), looked for only
+        # up to the next fall: and a `→ STREAMING` that comes first (the dash did restart) is still the end, as before.
+        tipo = "painel"
+        if fechos and len(fechos) == len(g) and transmitia:
+            corte = min((bloco.index(o[0]) for o in grupos if bloco.index(o[0]) > bloco.index(g[-1])), default=len(bloco))
+            volta_aa = _volta_do_android_auto(bloco[bloco.index(g[-1]) + 1:corte])
+            if volta_aa is not None and (voltou is None or bloco.index(volta_aa) < bloco.index(voltou)):
+                voltou, tipo = volta_aa, "android_auto"
         fim = voltou if voltou is not None else bloco[-1]
         fim_anterior = fim.segundos
         entre = depois[:depois.index(voltou)] if voltou is not None else depois
         idade = next(((int(m.group(1)), x) for x in reversed(entre) for m in [IDADE.search(x.texto)] if m), None)
         unido = next((x for x in entre if x.etiqueta == "wifi" and x.texto.startswith(UNIDO)), None)
         item = {"queda": inicio, "voltou": voltou, "final": voltou is None, "total": tempo.dif(fim.segundos, perda), "com_painel": None, "religou": None,
-                "idade": None, "origem": "calculado", "perda": perda, "unido": unido, "minimo": False}
+                "idade": None, "origem": "calculado", "perda": perda, "unido": unido, "minimo": False, "tipo": tipo}
         # A queda do Android Auto sem painel: a projeção que nunca transmitiu não tinha imagem para perder, e o painel não é o assunto; a sessão do Android Auto que fecha com a troca de
         # USB é dita pelo que é (a mesma, com o painel transmitindo, não é «o painel não voltou»). `transmitia` é a mesma conta do alarme do classificador (`numeracao.transmitiu`: o
         # resumo, ou o `→ STREAMING`/as linhas do vídeo): só pesa na última interrupção, e nela nada transmitiu depois da queda. `so_fim_da_sessao`: o grupo é só o fim da sessão do Android
         # Auto (nenhuma linha de Wi-Fi da moto nem de painel calado junto). `so_android_auto`: além disso nada veio depois dentro da interrupção, nem outra queda (do Wi-Fi da moto ou do painel calado: outro fim de sessão do Android Auto não conta) nem o Android Auto de volta
         # (`Handshake successful`), senão o fim da imagem pode ser de outra coisa (a moto desligada depois) e o texto antigo vale. Sem painel ter transmitido, só a outra queda impede o texto
         # «não há imagem perdida» (o Android Auto de volta não muda que o painel nunca recebeu vídeo).
-        fechos = [x for x in g if SESSAO_AA_FECHOU in x.texto]
         ids_de_outras_quedas = {id(x) for outro in grupos if outro is not g for x in outro if SESSAO_AA_FECHOU not in x.texto}
         outra_queda_depois = any(id(x) in ids_de_outras_quedas for x in entre)
         android_auto_voltou = any(NEGOCIACAO_OK in x.texto for x in entre)
         item["transmitia"] = numeracao.transmitiu(bloco)
         item["so_fim_da_sessao"] = bool(fechos) and len(fechos) == len(g) and not outra_queda_depois
-        item["so_android_auto"] = item["so_fim_da_sessao"] and not android_auto_voltou
+        item["so_android_auto"] = item["so_fim_da_sessao"] and not android_auto_voltou and tipo == "painel"
         # The dash that stays in the scan and refuses every join: only in the last interruption (the image never came back) and only with no join that completed after the drop.
         item["recusas"] = sum(1 for x in depois if JUNCAO_RECUSADA.search(x.texto))
         item["recusada"] = (voltou is None and item["recusas"] >= RECUSAS_MIN and not any(JUNCAO_COMPLETA.search(x.texto) for x in depois)
@@ -139,7 +163,7 @@ def interrupcoes(bloco, grupos, periodos_=None, presos_=None):
             n, linha_idade = idade
             item["idade"] = n
             item["com_painel"], item["religou"] = _com_o_painel(fim.segundos, perda, n, tempo.dif(linha_idade.segundos, perda))
-        if voltou is not None:
+        if voltou is not None and tipo == "painel":
             do_app = next((m for x in depois[depois.index(voltou):depois.index(voltou) + 6] for m in [IMAGEM_VOLTOU.search(x.texto)] if m), None)
             if do_app:
                 item["total"], item["origem"] = float(do_app.group(1)), "app"
@@ -189,6 +213,12 @@ def texto_da_interrupcao(i):
                     f"{i['recusas']} associações terminaram sem chegar a COMPLETED, não é a moto desligada (a última interrupção, que o resumo não conta{fora}{preso})")
         return (f"sem imagem desde a queda das {hora} até o fim da projeção ({tempo.segundos_texto(i['total'])}): o painel não voltou (moto desligada?) "
                 f"(a última interrupção, que o resumo não conta{fora}{preso})")
+    if i["tipo"] == "android_auto":
+        # The Android Auto alone fell and came back; the dash was joined and receiving all the while (nothing else fell between), with the last picture repeated until the new one.
+        usb = " por troca de USB" if i["usb"] is not None else ""
+        propositais = f"; {de_proposito} de propósito, que não entra na conta" if de_proposito else ""
+        return (f"sem imagem {tempo.segundos_texto(i['total'])} desde a queda do Android Auto das {hora}{usb} (o painel seguiu unido, só a sessão do Android Auto caiu e voltou: "
+                f"{i['voltou'].hora[:8]}, a imagem fica repetida até lá{propositais}) [calculado do registro]")
     longa = i["bruto"] >= CONTADOR_VOLTA_S
     if i["com_painel"] is None:
         painel = "tempo com o painel ligado: não sai (sem a idade do painel no primeiro pacote)"
@@ -268,7 +298,7 @@ def ligado_unido(bloco, interrupcoes_):
         n, linha_idade = achada
         liga_antes = n - tempo.assinado(linha_idade.segundos, x.segundos)  # o painel ligou `liga_antes` s antes do `connected`
         streaming = next((y for y in bloco[k + 1:] if "→ STREAMING" in y.texto), None)
-        queda = next((i for i in interrupcoes_ if i["voltou"] is not None and tempo.assinado(x.segundos, i["perda"]) >= 0
+        queda = next((i for i in interrupcoes_ if i["voltou"] is not None and i["tipo"] == "painel" and tempo.assinado(x.segundos, i["perda"]) >= 0
                       and tempo.assinado(i["voltou"].segundos, x.segundos) >= 0), None)
         religou_depois = False
         if queda is None:
