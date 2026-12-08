@@ -239,14 +239,19 @@ internal class LiveSides(
              * provider on the way), else the default grid, else the legibility card ([CardChoice.tries]); each is tried in its turn when the one before cannot be had or drawn.
              */
             fun forCard(context: Context): Setup {
+                val pictures = cardPictures(context)
+                return forPhone(context).copy(card = pictures.first(), cardFallbacks = pictures.drop(1))
+            }
+
+            /** The pictures the card mode tries, in order, for the settings as they are now: read again at each call, so a picture changed while the card mode runs is the one drawn ([redrawCard]). */
+            fun cardPictures(context: Context): List<() -> Bitmap> {
                 val image = SettingsStore.open(context).load().cardImage
                 val store = WallpaperImaging.storeOf(context)
-                val pictures = CardChoice.tries(image, store.hasPicture()).map { cardTry ->
+                return CardChoice.tries(image, store.hasPicture()).map { cardTry ->
                     val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store) } }
                         ?: { throw WallpaperFailure(cardTry.problem ?: WallpaperProblem.MISSING) }
                     make
                 }
-                return forPhone(context).copy(card = pictures.first(), cardFallbacks = pictures.drop(1))
             }
 
             private fun phoneLinkUp(context: Context, scope: CoroutineScope): DashLinkUp {
@@ -1097,19 +1102,39 @@ internal class LiveSides(
             cardFailed(R.string.problem_compositor, "the card has no surface to be drawn on")
             return
         }
-        // Picture after picture until one is drawn, each waited for no longer than CARD_TRY_MS: whatever goes wrong the dash gets a picture, or the rider is told that it cannot.
-        val tries = (listOf(card) + setup.cardFallbacks).map { make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) } }
-        val shown = CardShow.run(tries, CARD_TRY_MS) { index, problem, error ->
-            val why = error?.let { com.reau.app.util.FailureText.of(it) } ?: "too slow"
-            RideDiagnostics.warn("projection", "the card's picture $index could not be drawn: $problem ($why)")
-        }
-        when (shown) {
+        when (val shown = drawCardTries(surface, card, setup.cardFallbacks)) {
             is CardShow.Result.Drawn -> {
                 // A picture that came after others says why they did not; what was told before stays until the rider dismisses it or chooses the picture again.
                 shown.problem?.let(WallpaperNotice::raise)
                 report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
             }
             is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw, "no picture of the card could be drawn: ${shown.problem}")
+        }
+    }
+
+    // Picture after picture until one is drawn, each waited for no longer than CARD_TRY_MS: whatever goes wrong the dash gets a picture, or the rider is told that it cannot.
+    private fun drawCardTries(surface: android.view.Surface, card: () -> Bitmap, fallbacks: List<() -> Bitmap>): CardShow.Result {
+        val tries = (listOf(card) + fallbacks).map { make -> { turn: CardShow.Turn -> drawCard(surface, make(), turn) } }
+        return CardShow.run(tries, CARD_TRY_MS) { index, problem, error ->
+            val why = error?.let { com.reau.app.util.FailureText.of(it) } ?: "too slow"
+            RideDiagnostics.warn("projection", "the card's picture $index could not be drawn: $problem ($why)")
+        }
+    }
+
+    /**
+     * The wallpaper's picture changed with the card mode running: the settings and the kept frame are read again and drawn once more on the compositor's input, which goes on repeating the
+     * last picture, so the session, the dash and the video are not touched. If nothing can be drawn the picture on the dash stays (the projection does not end for it).
+     */
+    override fun redrawCard(): Boolean {
+        if (!wallpaper) return false
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
+        val pictures = Setup.cardPictures(appContext)
+        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+            is CardShow.Result.Drawn -> true.also { shown.problem?.let(WallpaperNotice::raise) }
+            is CardShow.Result.NothingDrawn -> {
+                RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
+                false
+            }
         }
     }
 

@@ -53,6 +53,12 @@ interface ProjectionSides {
     fun remap(mapping: FrameFit.Mapping) = Unit
 
     /**
+     * The wallpaper's picture was changed (the editor's "Salvar", a picture chosen, "Voltar ao padrão") while the card mode runs: the kept frame is drawn again on the compositor's input, which
+     * repeats it; the session is not touched. False: not the card mode, or not started, or the new picture could not be drawn (the one on the dash stays).
+     */
+    fun redrawCard(): Boolean = false
+
+    /**
      * The rider's settings changed while running (every video setting applies at once,
      * [LiveTuning]). Without more to do, the new fit.
      */
@@ -129,6 +135,7 @@ class ProjectionService : Service() {
         const val ACTION_STOP = "com.reau.app.PROJECTION_STOP"
         const val ACTION_START_CARD = "com.reau.app.PROJECTION_START_CARD"
         const val ACTION_REFIT = "com.reau.app.PROJECTION_REFIT"
+        const val ACTION_REDRAW_CARD = "com.reau.app.PROJECTION_REDRAW_CARD"
         const val ACTION_MARK = "com.reau.app.PROJECTION_MARK"
 
         /** The debug build's "Recover the dash's picture" and the two answers to its question ([PanelRecoveryUi]). */
@@ -206,6 +213,9 @@ class ProjectionService : Service() {
         }
 
         internal fun refitApplies(phase: Phase): Boolean = phase == Phase.RUNNING
+
+        /** The wallpaper's new picture goes to the dash at once only in the card mode and while it runs; anywhere else it is read when the card mode next starts. */
+        internal fun redrawCardApplies(phase: Phase, card: Boolean): Boolean = phase == Phase.RUNNING && card
 
         /** The log's line for a report of the sides that comes when the service's worker is gone: dropped, with no word of the executor. */
         internal fun lateReportLine(event: ProjectionEvent): String = "projection: a report after the service went, dropped: $event"
@@ -291,6 +301,21 @@ class ProjectionService : Service() {
                 context.startService(Intent(context, ProjectionService::class.java).setAction(ACTION_REFIT))
             } catch (e: IllegalStateException) {
                 RideDiagnostics.log("projection", "refit not sent: ${e.message}")
+            }
+        }
+
+        /**
+         * The wallpaper's picture changed: a running card mode draws it at once. Sent only then (true), so it never starts the service; with the card mode off, false, and the new picture
+         * is the one the next "Mandar o wallpaper" sends.
+         */
+        fun redrawCard(context: Context): Boolean {
+            if (!redrawCardApplies(current.value.phase, current.value.card)) return false
+            return try {
+                context.startService(Intent(context, ProjectionService::class.java).setAction(ACTION_REDRAW_CARD))
+                true
+            } catch (e: IllegalStateException) {
+                RideDiagnostics.log("projection", "the wallpaper's new picture was not sent: ${e.message}")
+                false
             }
         }
 
@@ -520,6 +545,15 @@ class ProjectionService : Service() {
                     val settings = SettingsStore.open(this).load()
                     log("projection: refit from the settings: ${settings.mapping}")
                     runCatching { sides?.retune(settings) }.onFailure { log("${RideDiagnostics.WARN}projection: refit failed: $it") }
+                } else {
+                    stopSelf(startId)
+                }
+            }
+            ACTION_REDRAW_CARD -> worker.execute {
+                if (redrawCardApplies(controller.state.phase, controller.state.card)) {
+                    val drawn = runCatching { sides?.redrawCard() }
+                        .onFailure { log("${RideDiagnostics.WARN}projection: the wallpaper's new picture failed: $it") }.getOrNull()
+                    log("projection: the wallpaper's new picture " + if (drawn == true) "is on the dash" else "was not drawn, the one on the dash stays")
                 } else {
                     stopSelf(startId)
                 }

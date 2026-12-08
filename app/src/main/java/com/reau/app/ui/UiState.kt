@@ -140,6 +140,10 @@ class SettingsActions(
     val onPickCardImage: () -> Unit = {},
     /** "Voltar ao padrão" of the wallpaper: the copy kept of the rider's picture goes. */
     val onCardReset: () -> Unit = {},
+    /** "Ajustar a imagem": the wallpaper's editor, full screen, on the kept picture. */
+    val onAdjustCard: () -> Unit = {},
+    /** One of the built-in example wallpapers taken as the rider's picture. */
+    val onPickExample: (com.reau.app.card.WallpaperExamples.Example) -> Unit = {},
     /** Share the logs (with the recordings when true). */
     val onShareLogs: (withRecordings: Boolean) -> Unit = {},
     /** The language of the app's texts, chosen on the settings (the screens are redrawn in it). */

@@ -26,6 +26,25 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
             val applied = WallpaperPick.applied(outcome, now.cardImage)
             if (applied.cardImage != now.cardImage) settings.save(now.copy(cardImage = applied.cardImage))
             applied.problem?.let(WallpaperNotice::raise) ?: WallpaperNotice.clear()
+            // With the wallpaper on the dash, the new picture goes there now.
+            if (outcome == WallpaperStore.Outcome.Done) com.reau.app.service.ProjectionService.redrawCard(context)
+            changed()
+        }
+    }
+
+    /** The built-in [example] taken as the rider's picture, whole as it is: like a photo of his own, it is copied, and the editor can adjust it. */
+    fun pickExample(example: WallpaperExamples.Example) {
+        scope.launch {
+            val store = WallpaperImaging.storeOf(context)
+            val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.resources.openRawResource(example.image) }
+            if (outcome == WallpaperStore.Outcome.Superseded) return@launch
+            val settings = SettingsStore.open(context)
+            val now = settings.load()
+            val applied = WallpaperPick.applied(outcome, now.cardImage)
+            if (applied.cardImage != now.cardImage) settings.save(now.copy(cardImage = applied.cardImage))
+            applied.problem?.let(WallpaperNotice::raise) ?: WallpaperNotice.clear()
+            // With the wallpaper on the dash, the example goes there now.
+            if (outcome == WallpaperStore.Outcome.Done) com.reau.app.service.ProjectionService.redrawCard(context)
             changed()
         }
     }
@@ -51,7 +70,10 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
     /** "Voltar ao padrão": the kept copy goes (nothing of the rider's picture stays on the phone) and what was said goes with it. */
     fun reset() {
         WallpaperNotice.clear()
-        scope.launch { WallpaperImaging.storeOf(context).clear() }
+        scope.launch {
+            WallpaperImaging.storeOf(context).clear()
+            com.reau.app.service.ProjectionService.redrawCard(context)
+        }
     }
 
     private companion object {

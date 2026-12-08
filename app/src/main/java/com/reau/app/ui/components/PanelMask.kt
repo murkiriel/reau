@@ -55,6 +55,6 @@ fun PanelMaskOverlay(mask: AaScreenMask, modifier: Modifier = Modifier) {
 /** The ring's width in dash pixels, like the dash's own gold edge. */
 const val RING_WIDTH = 5f
 
-private const val OUTSIDE_SHADE = 0.50f
-private const val OFF_GLASS_SHADE = 0.40f
-private const val GLASS_EDGE_ALPHA = 0.7f
+internal const val OUTSIDE_SHADE = 0.50f
+internal const val OFF_GLASS_SHADE = 0.40f
+internal const val GLASS_EDGE_ALPHA = 0.7f

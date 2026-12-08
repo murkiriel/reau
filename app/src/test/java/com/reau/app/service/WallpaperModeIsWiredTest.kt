@@ -48,10 +48,10 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `the card is drawn picture after picture, each bounded, and a card that cannot be drawn ends the projection with a reason`() {
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
-        assertTrue(show, "(listOf(card) + setup.cardFallbacks)" in show)
-        assertTrue(show, "CardShow.run(tries, CARD_TRY_MS)" in show)
+        assertTrue(show, "drawCardTries(surface, card, setup.cardFallbacks)" in show)
+        assertTrue(show, "(listOf(card) + fallbacks)" in show && "CardShow.run(tries, CARD_TRY_MS)" in show)
         assertTrue(show, "report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))" in show)
-        assertTrue("no surface is told, not a silent return", show.indexOf("cardFailed(R.string.problem_compositor") in 0 until show.indexOf("CardShow.run"))
+        assertTrue("no surface is told, not a silent return", show.indexOf("cardFailed(R.string.problem_compositor") in 0 until show.indexOf("drawCardTries(surface"))
         assertTrue(show, "is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw" in show)
         val failed = live.between("private fun cardFailed(reason: Int, logLine: String) {", "\n    }")
         assertTrue(failed, "RideDiagnostics.error(\"projection\", logLine)" in failed && "report(ProjectionEvent.CardFailed(appContext.getString(reason)))" in failed)
@@ -87,7 +87,7 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `a choice given up as slow is passed by in the store, and the stores of a folder are not made apart`() {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
-        assertEquals("the choice and the carrying over both give up a slow provider's choice", 2, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
+        assertEquals("the choice, the example and the carrying over all give up a slow provider's choice", 3, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
         assertFalse(intake, "store.import" in intake || ".import {" in intake)
         assertTrue(intake, "if (outcome == WallpaperStore.Outcome.Superseded) return@launch" in intake)
     }

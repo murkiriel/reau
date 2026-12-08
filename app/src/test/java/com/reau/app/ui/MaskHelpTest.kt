@@ -13,7 +13,7 @@ import org.junit.Test
 class MaskHelpTest {
     private val mask = File("src/main/java/com/reau/app/ui/components/PanelMask.kt").readText()
 
-    private fun shade(name: String) = Regex("""private const val $name = ([0-9.]+)f""").find(mask)!!.groupValues[1].toFloat()
+    private fun shade(name: String) = Regex("""(?:private|internal) const val $name = ([0-9.]+)f""").find(mask)!!.groupValues[1].toFloat()
 
     @Test
     fun `what is outside the dash is shaded lightly, the part off the glass a little less, and both let Android Auto show through`() {

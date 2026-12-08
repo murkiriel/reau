@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.card.CardPainter
+import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.video.DashGlass
@@ -56,6 +57,7 @@ import com.reau.app.ui.components.InfoSheet
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.components.NavRow
 import com.reau.app.ui.components.NowChip
+import com.reau.app.ui.components.PickSheet
 import com.reau.app.ui.components.REauTopBar
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.SegmentedRow
@@ -102,7 +104,7 @@ fun SettingsScreen(
                     OnDashGroup(settings, change)
                     JoystickGroup(settings, change, onOpenJoystick)
                     VideoProfilesGroup(settings, change)
-                    CardGroup(settings, change, actions.onPickCardImage, actions.onCardReset)
+                    CardGroup(settings, change, actions)
                     AndroidAutoGroup(settings, change)
                     DebugGroup(settings, change, actions, say)
                     UpdateGroup(settings, change)
@@ -315,16 +317,32 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
  * The card mode's picture: the one the dash is sent (the finished frame the app keeps, as it goes), the problem with it if there is one, picking another, back to the test picture.
  */
 @Composable
-private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, onPick: () -> Unit, onReset: () -> Unit) {
+private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsActions: SettingsActions) {
+    var examples by rememberSaveable { mutableStateOf(false) }
     val actions = listOfNotNull(
-        RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = onPick),
+        RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = settingsActions.onPickCardImage),
+        // The editor works on the kept copy of a picture of the rider's (a photo he chose, or an example): the built-in grid has no photo to adjust.
+        RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
+            .takeIf { s.cardImage == REauSettings.OWN_CARD },
+        RowAction(stringResource(R.string.action_wallpaper_examples), "card_examples", R.drawable.ic_ms_image) { examples = true },
         // "Voltar ao padrão": back to our own test picture, which stays until another one is picked. Always there: the
         // wallpaper is for the rider's own picture and for the test picture on the dash.
         RowAction(stringResource(R.string.action_card_legibility), "card_legibility", R.drawable.ic_ms_restart_alt) {
             change(s.copy(cardImage = REauSettings.DEFAULT_CARD))
-            onReset()
+            settingsActions.onCardReset()
         },
     )
+    if (examples) {
+        val all = WallpaperExamples.all
+        PickSheet(
+            stringResource(R.string.wallpaper_examples_title), all.map { stringResource(it.title) to "card_example_${it.id}" }, -1,
+            { index ->
+                examples = false
+                settingsActions.onPickExample(all[index])
+            },
+            { examples = false }, "card_examples_sheet",
+        )
+    }
     val problem = WallpaperNotice.problem.collectAsStateWithLifecycle().value
     val rows = listOfNotNull<@Composable () -> Unit>(
         {

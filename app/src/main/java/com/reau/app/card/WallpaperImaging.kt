@@ -5,10 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorSpace
 import android.graphics.ImageDecoder
-import android.graphics.Paint
-import android.graphics.Rect
 import androidx.core.graphics.createBitmap
-import androidx.core.graphics.scale
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
 import java.io.File
@@ -60,14 +57,31 @@ object WallpaperImaging : WallpaperStore.Imaging {
         return WallpaperStore.Imaging.Info(mime, width, height, size.w, size.h)
     }
 
+    /** The kept photo as pixels, upright; a [WallpaperFailure] says why it cannot be read. */
     @Suppress("TooGenericExceptionCaught") // as in keepOriginal
-    override fun drawFrame(original: File, frame: File) {
-        val picture = try {
+    fun readOriginal(original: File): WallpaperPhoto {
+        val bitmap = try {
             ImageDecoder.decodeBitmap(ImageDecoder.createSource(original)) { decoder, _, _ -> decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE }
         } catch (e: Exception) {
             throw WallpaperFailure(WallpaperProblem.NOT_READABLE, e)
         }
-        val bitmap = compose(picture)
+        return photoOf(bitmap)
+    }
+
+    /** The pixels of [bitmap] as a photo of the editor. */
+    fun photoOf(bitmap: Bitmap): WallpaperPhoto {
+        val pixels = IntArray(bitmap.width * bitmap.height)
+        bitmap.getPixels(pixels, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height)
+        return WallpaperPhoto(bitmap.width, bitmap.height, pixels)
+    }
+
+    /** [pixels] (526×300, ARGB) as a bitmap of the dash's frame. */
+    fun bitmapOf(pixels: IntArray): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply {
+        setPixels(pixels, 0, DashGlass.FRAME_W, 0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
+    }
+
+    override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+        val bitmap = bitmapOf(WallpaperPixels.render(readOriginal(original), params).frame)
         try {
             frame.outputStream().use { check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) { "the frame was not written" } }
         } catch (e: IOException) {
@@ -75,22 +89,8 @@ object WallpaperImaging : WallpaperStore.Imaging {
         }
     }
 
-    /** The dash's frame for [picture]: whole and centred as [PicturePlacement] says, black around it and past the glass's rim ([WallpaperFrame.blackOutsideGlass]). */
-    fun compose(picture: Bitmap): Bitmap {
-        val frame = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply { eraseColor(WallpaperFrame.BLACK) }
-        val at = PicturePlacement.inFrame(picture.width, picture.height)
-        // A large picture is halved on its way down, so that the last step is a reduction of less than 2 and a fine texture is not left in grains.
-        var scaled = picture
-        repeat(WallpaperFrame.halvings(picture.width, picture.height, at.w, at.h)) {
-            scaled = scaled.scale(scaled.width / 2, scaled.height / 2)
-        }
-        Canvas(frame).drawBitmap(scaled, null, Rect(at.x, at.y, at.right, at.bottom), Paint(Paint.FILTER_BITMAP_FLAG))
-        val pixels = IntArray(DashGlass.FRAME_W * DashGlass.FRAME_H)
-        frame.getPixels(pixels, 0, DashGlass.FRAME_W, 0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
-        WallpaperFrame.blackOutsideGlass(pixels)
-        frame.setPixels(pixels, 0, DashGlass.FRAME_W, 0, 0, DashGlass.FRAME_W, DashGlass.FRAME_H)
-        return frame
-    }
+    /** The dash's frame for [picture] as [params] place it ([WallpaperParams.DEFAULT]: whole and centred), black around it and past the glass's rim ([WallpaperFrame.blackOutsideGlass]). */
+    fun compose(picture: Bitmap, params: WallpaperParams = WallpaperParams.DEFAULT): Bitmap = bitmapOf(WallpaperPixels.render(photoOf(picture), params).frame)
 
     private fun over(picture: Bitmap): Bitmap = createBitmap(picture.width, picture.height).apply {
         eraseColor(WallpaperFrame.BLACK)

@@ -35,7 +35,7 @@ class WallpaperStoreTest {
             return WallpaperStore.Imaging.Info("image/jpeg", 4000, 3000, 2048, 1536)
         }
 
-        override fun drawFrame(original: File, frame: File) {
+        override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
             drawn++
             failDraw?.let { throw it }
             frame.writeText(if (emptyFrame) "" else "frame of ${original.readText()}")
@@ -236,7 +236,7 @@ class WallpaperStoreTest {
         val go = java.util.concurrent.CountDownLatch(1)
         val slow = object : WallpaperStore.Imaging {
             override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
-            override fun drawFrame(original: File, frame: File) {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
                 val text = original.readText()
                 drawing.countDown()
                 go.await()
@@ -265,7 +265,7 @@ class WallpaperStoreTest {
         val go = java.util.concurrent.CountDownLatch(1)
         val slow = object : WallpaperStore.Imaging {
             override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
-            override fun drawFrame(original: File, frame: File) {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
                 drawing.countDown()
                 go.await()
                 frame.writeText("late frame")
@@ -289,7 +289,7 @@ class WallpaperStoreTest {
             return WallpaperStore.Imaging.Info("image/jpeg", 10, 10, 10, 10)
         }
 
-        override fun drawFrame(original: File, frame: File) {
+        override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
             seen += frame.name
             frame.writeText("frame of ${original.readText()}")
         }
@@ -409,7 +409,7 @@ class WallpaperStoreTest {
         val go = java.util.concurrent.CountDownLatch(1)
         val slow = object : WallpaperStore.Imaging {
             override fun keepOriginal(source: File, original: File) = imaging.keepOriginal(source, original)
-            override fun drawFrame(original: File, frame: File) {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
                 drawing.countDown()
                 go.await()
                 frame.writeText("late frame")

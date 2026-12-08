@@ -12,12 +12,14 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * The copy of the rider's wallpaper picture kept in the app's own folder, which is all the ride ever reads (no content address, no permission, no provider that may stall):
- * [originalFile], the photo reduced and turned upright ([WallpaperFrame.ORIGINAL_MAX_SIDE]), and [frameFile], the finished 526×300 frame the dash is sent.
+ * [originalFile], the photo reduced and turned upright ([WallpaperFrame.ORIGINAL_MAX_SIDE]), [paramsFile], how the editor put it on the frame ([WallpaperParams]; none is the whole photo),
+ * and [frameFile], the finished 526×300 frame the dash is sent. The ride reads the frame alone.
  *
  * Choosing a picture [import]s it at that moment, off the main thread: the source is copied (no more than [WallpaperFrame.MAX_SOURCE_BYTES]), reduced and drawn into temporary
  * files, and only when all of it worked do they take the place of the old ones. A failure leaves what was kept as it was.
  * [imaging] is the part that needs Android (decoding, drawing), so the rest is tested on the JVM.
  */
+@Suppress("TooManyFunctions") // the kept files' whole life (choose, edit, draw again, clear), each a short function around one lock
 class WallpaperStore(
     private val dir: File,
     private val imaging: Imaging,
@@ -31,8 +33,8 @@ class WallpaperStore(
         /** Reads the picture in [source] (EXIF turn applied, a first frame of an animation, transparency over black) and keeps it in [original], at most [WallpaperFrame.ORIGINAL_MAX_SIDE] long; a [WallpaperFailure] says why not. */
         fun keepOriginal(source: File, original: File): Info
 
-        /** Draws the dash's frame from [original] into [frame] (a PNG of 526×300, the picture whole and centred, black around it and beyond the glass). */
-        fun drawFrame(original: File, frame: File)
+        /** Draws the dash's frame from [original] into [frame] (a PNG of 526×300: the picture placed, toned and softened as [params] say, black around it and beyond the glass). */
+        fun drawFrame(original: File, frame: File, params: WallpaperParams)
     }
 
     sealed interface Outcome {
@@ -57,6 +59,9 @@ class WallpaperStore(
         /** The generation of the files in place: the number of the choice that put them there (or of the going back to default); only under [swap]. */
         var applied = 0L
 
+        /** How many times the editor's [edit] replaced the frame since: a frame drawn again from older parameters is not put over a newer one; only under [swap]. */
+        var revision = 0L
+
         // A temporary file with a name of its own in the folder (the number is shared by every store of it), noted as in use until [drop].
         fun temp(kind: String): File = File(dir, "$kind.${temps.incrementAndGet()}").also { live += it.name }
 
@@ -80,6 +85,10 @@ class WallpaperStore(
 
     val originalFile = File(dir, ORIGINAL)
     val frameFile = File(dir, FRAME)
+    val paramsFile = File(dir, PARAMS)
+
+    /** How the kept photo is placed on the frame now: what the editor saved, or the whole photo for a photo just chosen. */
+    fun params(): WallpaperParams = WallpaperParams.parse(runCatching { paramsFile.takeIf { it.isFile }?.readText() }.getOrNull())
 
     /** Whether a finished frame is kept. */
     fun hasFrame(): Boolean = frameFile.length() > 0L
@@ -102,7 +111,7 @@ class WallpaperStore(
             dir.mkdirs()
             val bytes = copyLimited(open() ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE), incoming)
             val info = imaging.keepOriginal(incoming, original)
-            imaging.drawFrame(original, frame)
+            imaging.drawFrame(original, frame, WallpaperParams.DEFAULT)
             // Both are there before either takes its place: a half of a new picture never stands beside the other half of the old.
             if (original.length() == 0L || frame.length() == 0L) throw IOException("the copy or the frame is empty")
             if (!swapIn(choice, original, frame)) return Outcome.Superseded
@@ -127,7 +136,10 @@ class WallpaperStore(
             if (latest) {
                 replace(original, originalFile)
                 replace(frame, frameFile)
+                // A photo just chosen is placed whole; what the editor saved of the one before is not its.
+                paramsFile.delete()
                 folder.applied = choice
+                folder.revision++
             } else {
                 log("wallpaper: a later choice was made meanwhile, this picture was thrown away")
             }
@@ -139,7 +151,7 @@ class WallpaperStore(
      * The drawing is outside the lock; the swap is under it, and only if the files in place are still the ones drawn from (a choice made meanwhile has its own frame).
      */
     fun rebuildFrame(force: Boolean = false): Boolean {
-        val seen = synchronized(folder.swap) { folder.applied }
+        val seen = synchronized(folder.swap) { folder.applied to folder.revision }
         return when {
             !force && hasFrame() -> true
             originalFile.length() == 0L -> false
@@ -148,12 +160,12 @@ class WallpaperStore(
     }
 
     @Suppress("TooGenericExceptionCaught") // as in import
-    private fun redraw(seen: Long, force: Boolean): Boolean {
+    private fun redraw(seen: Pair<Long, Long>, force: Boolean): Boolean {
         val frame = folder.temp(FRAME + TEMP)
         return try {
-            imaging.drawFrame(originalFile, frame)
+            imaging.drawFrame(originalFile, frame, params())
             val taken = synchronized(folder.swap) {
-                (folder.applied == seen && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
+                (folder.applied == seen.first && folder.revision == seen.second && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
             }
             if (taken) log("wallpaper: the frame was drawn again from the kept picture")
             hasFrame()
@@ -170,9 +182,49 @@ class WallpaperStore(
         synchronized(folder.swap) {
             originalFile.delete()
             frameFile.delete()
+            paramsFile.delete()
             folder.applied = folder.chosen.incrementAndGet()
+            folder.revision++
         }
         folder.sweep()
+    }
+
+    /**
+     * The editor's "Salvar": the kept photo drawn again as [params] say, and both the frame and the parameters take their place together. The drawing is outside the lock; the swap is under it
+     * and only if the photo in place is still the one drawn from (a choice made meanwhile has its own frame). [Outcome.Failed] leaves what was kept as it was.
+     */
+    @Suppress("TooGenericExceptionCaught") // as in import
+    fun edit(params: WallpaperParams): Outcome {
+        if (originalFile.length() == 0L) return Outcome.Failed(WallpaperProblem.MISSING)
+        val saved = params.sanitized()
+        val seen = synchronized(folder.swap) { folder.applied }
+        val frame = folder.temp(FRAME + TEMP)
+        val kept = folder.temp(PARAMS + TEMP)
+        return try {
+            imaging.drawFrame(originalFile, frame, saved)
+            kept.writeText(saved.serialized())
+            val taken = synchronized(folder.swap) {
+                (folder.applied == seen).also {
+                    if (it) {
+                        replace(frame, frameFile)
+                        replace(kept, paramsFile)
+                        folder.revision++
+                    }
+                }
+            }
+            if (taken) {
+                log("wallpaper: the frame was drawn again with the editor's parameters")
+                Outcome.Done
+            } else {
+                Outcome.Superseded
+            }
+        } catch (e: Exception) {
+            log("wallpaper: the editor's frame could not be drawn (${e.javaClass.simpleName})")
+            Outcome.Failed(WallpaperProblems.ofDrawing(e))
+        } finally {
+            folder.drop(frame)
+            folder.drop(kept)
+        }
     }
 
     /** The number of a new choice: the caller that may have to give it up ([supersede]) takes it first and hands it to [import]. */
@@ -196,6 +248,7 @@ class WallpaperStore(
 
         const val ORIGINAL = "original.jpg"
         const val FRAME = "frame.png"
+        const val PARAMS = "params.txt"
         private const val INCOMING = "incoming.tmp"
         private const val TEMP = ".tmp"
         private const val NS_PER_MS = 1_000_000L

@@ -41,7 +41,7 @@ class WallpaperPickTest {
             return WallpaperStore.Imaging.Info("image/jpeg", 10, 10, 10, 10)
         }
 
-        override fun drawFrame(original: java.io.File, frame: java.io.File) = frame.writeText("frame of ${original.readText()}")
+        override fun drawFrame(original: java.io.File, frame: java.io.File, params: WallpaperParams) = frame.writeText("frame of ${original.readText()}")
     }
 
     @get:org.junit.Rule val tmp = org.junit.rules.TemporaryFolder()

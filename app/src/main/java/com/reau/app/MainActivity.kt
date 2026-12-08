@@ -444,6 +444,8 @@ class MainActivity : ComponentActivity() {
         onBack = onBack,
         onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onCardReset = wallpaperIntake::reset,
+        onAdjustCard = { open(SettingsPage.WALLPAPER) },
+        onPickExample = wallpaperIntake::pickExample,
         onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = it) },
         onLanguage = { com.reau.app.settings.AppLanguages.set(this, it) },
         onViewLogs = { open(SettingsPage.LOGS) },
@@ -890,7 +892,7 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
  * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
  * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
  */
-private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE }
+private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER }
 
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
@@ -922,6 +924,16 @@ private fun SettingsPageFromSettings(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
         SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)
+        // The wallpaper's editor, full screen over the settings: leaving it (saved or not) goes back to them.
+        SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(
+            onClose = onBack,
+            onSaved = { live ->
+                onBack()
+                android.widget.Toast.makeText(
+                    activity, if (live) R.string.wallpaper_saved_live else R.string.wallpaper_saved_later, android.widget.Toast.LENGTH_LONG,
+                ).show()
+            },
+        )
         SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)
         SettingsPage.CREDITS -> com.reau.app.ui.CreditsScreen(back) { copyAddress(activity, it) }
         SettingsPage.TERMS -> com.reau.app.ui.TermsScreen(gate = false, onAccept = {}, onDecline = {}, onBack = back)
