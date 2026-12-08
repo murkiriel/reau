@@ -39,20 +39,30 @@ class DashSessionNetworkLostTest {
         }
     }
 
-    private fun streaming(): DashSession {
+    /** A session streaming to a fake dash, its sockets opened on [network] (a number here);. */
+    private fun streaming(network: Any? = 300): DashSession {
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
             scope,
-            socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { sock -> socket = sock } },
+            socketFactory = {
+                DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { sock ->
+                    socket = sock
+                }
+            },
         ).also { session = it }
+        connectAndStream(s, fake)
+        socket!!.openedOn = network // what a real socket has from the network it was opened on (the session's own connect passes none here)
+        return s
+    }
+
+    private fun connectAndStream(s: DashSession, fake: FakeDashPeer) {
         s.connect("DashFake")
         await("the session to be ready") { s.state.value == DashState.READY || s.state.value == DashState.ERROR }
         assertEquals(DashState.READY, s.state.value)
         s.startStreaming()
         fake.ackIdrFrame()
         await("the dash's ack") { s.firstFrameConfirmed }
-        return s
     }
 
     private fun logged(): List<String> {
@@ -61,10 +71,10 @@ class DashSessionNetworkLostTest {
     }
 
     @Test
-    fun `the loss of the network the sockets are bound to silences them (what leaves nothing is proved on the socket, in DashSocketNetworkLostTest)`() {
+    fun `the loss of the network the socket was opened on silences it`() {
         val s = streaming()
         assertFalse(socket!!.testOnlyNetworkGone())
-        assertTrue(s.networkLost(lost = 300, opened = 300))
+        assertTrue(s.networkLost(300))
         assertTrue(socket!!.testOnlyNetworkGone())
         assertFalse("a command is not sent", socket!!.send(ByteArray(17)))
         val lines = logged()
@@ -72,18 +82,100 @@ class DashSessionNetworkLostTest {
     }
 
     @Test
-    fun `the loss of another network, or of none, leaves the sockets as they are`() {
+    fun `the loss of another network, or of none, leaves the socket as it is`() {
         val s = streaming()
-        assertFalse(s.networkLost(lost = 301, opened = 300))
-        assertFalse(s.networkLost(lost = null, opened = 300))
-        assertFalse(s.networkLost(lost = 300, opened = null))
+        assertFalse(s.networkLost(301))
+        assertFalse(s.networkLost(null))
         assertFalse(socket!!.testOnlyNetworkGone())
+        assertTrue(socket!!.send(ByteArray(17)))
+    }
+
+    @Test
+    fun `a socket with no network is never silenced by the loss of a network`() {
+        val s = streaming(network = null)
+        assertFalse(s.networkLost(300))
+        assertFalse(socket!!.boundTo(300))
+        assertFalse(socket!!.boundTo(null))
         assertTrue(socket!!.send(ByteArray(17)))
     }
 
     @Test
     fun `a session with no sockets has nothing to silence`() {
         val s = DashSession(scope).also { session = it }
-        assertFalse(s.networkLost(lost = 300, opened = 300))
+        assertFalse(s.networkLost(300))
+    }
+
+    @Test
+    fun `a loss that came while the sockets were being opened silences them as soon as they are in place`() {
+        val s = DashSession(scope).also { session = it }
+        assertFalse("no socket yet: nothing to tell", s.networkLost(300))
+        val sock = DashSocket(null)
+        try {
+            s.socketOpened(sock, 300)
+            assertTrue("the loss is not forgotten", sock.testOnlyNetworkGone())
+        } finally {
+            sock.close()
+        }
+    }
+
+    @Test
+    fun `an old network lost late does not silence the sockets of the link on the new one`() {
+        val s = DashSession(scope).also { session = it }
+        assertFalse(s.networkLost(300)) // the old network goes
+        val fresh = DashSocket(null)
+        try {
+            s.socketOpened(fresh, 301) // the new link, on the new network
+            assertFalse("the new link's socket is not the old one's", fresh.testOnlyNetworkGone())
+            assertFalse("and the old one's loss, said again late, leaves it alone", s.networkLost(300))
+            assertFalse(fresh.testOnlyNetworkGone())
+            assertTrue(s.networkLost(301))
+            assertTrue(fresh.testOnlyNetworkGone())
+        } finally {
+            fresh.close()
+        }
+    }
+
+    @Test
+    fun `after a loss and a new connection the new socket sends`() {
+        val s = streaming(network = 300)
+        val old = socket!!
+        assertTrue(s.networkLost(300))
+        assertFalse(old.send(ByteArray(17)))
+        s.disconnect()
+        // The next link: another fake dash, its sockets on the new network.
+        fakeDash?.close()
+        val next = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+        val s2 = DashSession(
+            scope,
+            socketFactory = { DashSocket(null, ctrlDest = next.ctrlDest, rtpDest = next.rtpDest).also { sock -> socket = sock } },
+        ).also { session = it }
+        connectAndStream(s2, next)
+        socket!!.openedOn = 301
+        assertFalse("the old loss, said again, is not this socket's", s2.networkLost(300))
+        assertTrue(socket!!.send(ByteArray(17)))
+        assertTrue("the new link talks to its dash", next.packetsReceived.get() > 0)
+    }
+
+    @Test
+    fun `a session with no network fails in a way that can be tried again, and the next try opens`() {
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+        val errors = java.util.concurrent.CopyOnWriteArrayList<String>()
+        var tries = 0
+        val s = DashSession(
+            scope,
+            socketFactory = { network ->
+                tries++
+                if (tries == 1) DashSocket.onNetwork(network) else DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { socket = it }
+            },
+        ).also { session = it }
+        s.onError = { errors += it }
+        s.connect("DashFake", null)
+        await("the failure of the try with no network") { s.state.value == DashState.ERROR }
+        assertEquals("no socket was opened and none is left", 1, tries)
+        assertTrue(errors.toString(), errors.isNotEmpty())
+        s.connect("DashFake", null)
+        await("the next try to be ready") { s.state.value == DashState.READY }
+        assertEquals(2, tries)
     }
 }

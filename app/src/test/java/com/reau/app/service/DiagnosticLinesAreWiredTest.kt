@@ -76,7 +76,7 @@ class DiagnosticLinesAreWiredTest {
 
     @Test
     fun `the image gap opens at the Wi-Fi loss and at the session failure, learns the dash's age, and closes at the stream`() {
-        assertTrue(wifi.between("private fun bikeLost()", "stuck.lost(").contains("ImageGap.clock.lost(now, DashHeard.agoMs(now))"))
+        assertTrue(wifi.between("private fun bikeLost(lost: Network)", "stuck.lost(").contains("ImageGap.clock.lost(now, DashHeard.agoMs(now))"))
         assertTrue(session.substringAfter("internal fun fail(").substringBefore("logTrail(").contains("ImageGap.clock.lost("))
         assertTrue(session.substringAfter("private fun noteHeartbeat(").substringBefore("}").contains("ImageGap.clock.dashAge(firstHeartbeatAtMs, counter)"))
         assertTrue(session.substringAfter("fun startStreaming()").substringBefore("launchProjectionHeartbeat()").contains("ImageGap.clock.streaming("))

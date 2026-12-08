@@ -34,6 +34,52 @@ class ListaTest(unittest.TestCase):
         self.assertEqual([], stale, "update the snippet after a refactor")
 
 
+class IncrementalRetryTest(unittest.TestCase):
+    """08/12/2026: a compile error with no failed test is tried once more from scratch (-Pkotlin.incremental=false), because Kotlin's incremental compile lost the other files of
+    the package after a one-line mutation of DashWifiManager.kt ("Unresolved reference"); a mutation that does not compile at all still says so."""
+
+    class Done:
+        def __init__(self, code, text=""):
+            self.returncode, self.stdout, self.stderr = code, text, ""
+
+    def run_main(self, results):
+        seen = []
+
+        def fake(command, **kw):
+            seen.append(command)
+            return results[len(seen) - 1]
+
+        out = io.StringIO()
+        with mock.patch.object(run_unit.subprocess, "run", fake), contextlib.redirect_stdout(out):
+            code = run_unit.main(["SunPlaceTest"])
+        return code, seen, out.getvalue()
+
+    def test_a_compile_error_the_scratch_build_does_not_have_runs_the_tests(self):
+        code, seen, said = self.run_main([self.Done(1, "e: file:///x.kt:1:1 Unresolved reference 'a'."), self.Done(0)])
+        self.assertEqual(0, code)
+        self.assertEqual(2, len(seen))
+        self.assertNotIn("-Pkotlin.incremental=false", seen[0])
+        self.assertIn("-Pkotlin.incremental=false", seen[1])
+        self.assertIn("VERDE", said)
+
+    def test_a_compile_error_that_stays_is_still_not_compiled(self):
+        code, seen, said = self.run_main([self.Done(1, "e: file:///x.kt:1:1 boom"), self.Done(1, "e: file:///x.kt:1:1 boom")])
+        self.assertEqual(2, code)
+        self.assertEqual(2, len(seen))
+        self.assertIn("NÃO COMPILOU", said)
+
+    def test_a_failed_test_is_not_tried_again(self):
+        code, seen, said = self.run_main([self.Done(1, "FooTest > bar FAILED\n")])
+        self.assertEqual(1, code)
+        self.assertEqual(1, len(seen))
+        self.assertIn("FALHOU: FooTest > bar", said)
+
+    def test_a_failure_with_no_compile_error_is_not_tried_again(self):
+        code, seen, _ = self.run_main([self.Done(1, "no disk")])
+        self.assertEqual(2, code)
+        self.assertEqual(1, len(seen))
+
+
 class WarningsFlagTest(unittest.TestCase):
     """The build fails on a Kotlin warning; the runner of the mutation tests has to turn that off, or a mutation that leaves a variable unused
     would count as "did not compile" instead of being run."""

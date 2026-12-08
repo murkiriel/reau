@@ -43,10 +43,18 @@ def main(classes):
     done = subprocess.run(command, cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8",
                           errors="replace", stdin=subprocess.DEVNULL)
     out = done.stdout + done.stderr
+    failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
+    if done.returncode != 0 and not failed and any(line.startswith("e: ") for line in out.splitlines()):
+        # A compile error with no failed test: either the code does not compile or Kotlin's incremental compile lost sight of the other files of the package after a one-line
+        # change ("Unresolved reference" to top-level declarations of the same package, seen on 08/12/2026 with a mutation of DashWifiManager.kt). Once more, from scratch
+        # (-Pkotlin.incremental=false): a mutation that really does not compile fails the same way, one the incremental compile got wrong runs.
+        done = subprocess.run(command + ["-Pkotlin.incremental=false"], cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", stdin=subprocess.DEVNULL)
+        out = done.stdout + done.stderr
+        failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
     if done.returncode == 0:
         print("VERDE")
         return 0
-    failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
     if not failed:
         print("NÃO COMPILOU")
         errors = [line for line in out.splitlines() if line.startswith("e: ")]

@@ -126,6 +126,15 @@ class DashSocket(
 
     private val seq = AtomicInteger(0)
 
+    /**
+     * The network the sockets were opened on (the one a loss is compared with, [boundTo]); the session sets it again for a socket made through the phone's own address,
+     * which is not bound to the network but is of it. Any object that is a network's name: a test gives a number.
+     */
+    @Volatile internal var openedOn: Any? = network
+
+    /** Whether this link was opened on [lost]: only then does that network's loss silence it. Never for a link with no network, never for another network. */
+    fun boundTo(lost: Any?): Boolean = lost != null && openedOn == lost
+
     /** The network the sockets are bound to is gone ([networkLost]): nothing is sent from then on. */
     @Volatile private var networkGone = false
 
@@ -371,6 +380,11 @@ class DashSocket(
             // The same timeline as the commands' ([wire]): the two sockets leave through one radio, so 2 ms between any two packets (25/11/2026). Before the black box's clock
             // is read, so the wait is not counted as the send call's duration and the time noted is the send's.
             pacer.pace()
+            // Once more, after the wait for the slot: a loss that came while the packet waited for its turn.
+            if (networkGone) {
+                droppedVideo.incrementAndGet()
+                return
+            }
             val box = stats?.blackBox
             val startUs = box?.nowUs() ?: 0L
             rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))

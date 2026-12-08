@@ -1285,15 +1285,35 @@ class DashSession(
     }
 
     /**
-     * The Wi-Fi manager lost [lost], the dash's network. When it is the one this session's sockets are bound to ([opened]; the default is the session's own, a test passes its own)
-     * they are told ([DashSocket.networkLost]) and send nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the next Wi-Fi the
-     * phone joins (ride of 05/12/2026). The session itself is lost by its own watches and by [networkNow], as before. True when the sockets were told.
+     * The Wi-Fi manager lost [lost], the dash's network. The socket opened on it ([DashSocket.boundTo], which the socket itself keeps, not this session's field that is set a
+     * moment after it) is told ([DashSocket.networkLost]) and sends nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the
+     * next Wi-Fi the phone joins (ride of 05/12/2026). A loss of another network, an old one that comes late for instance, leaves the socket alone. A loss that comes while the
+     * sockets are being opened is kept ([lostNetwork]) and told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
+     * [networkNow], as before. True when the socket was told.
      */
-    internal fun networkLost(lost: Any?, opened: Any? = linkNetwork): Boolean {
+    internal fun networkLost(lost: Any?): Boolean {
+        if (lost == null) return false
+        lostNetwork = lost
         val sock = socket
-        if (sock == null || lost == null || lost != opened) return false
+        if (sock == null || !sock.boundTo(lost)) return false
         sock.networkLost()
         return true
+    }
+
+    /** The last network the Wi-Fi manager said was lost, for a loss that came before the sockets of the new link were in place. */
+    @Volatile private var lostNetwork: Any? = null
+
+    /**
+     * The sockets of the new link are [sock], opened on [network]: they are the session's, and told at once when the loss of that network came while they were being opened.
+     * (Written before the lost network is read, and [networkLost] writes it before it reads the socket: one of the two always sees the other.)
+     */
+    internal fun socketOpened(sock: DashSocket, network: Any?) {
+        sock.openedOn = network
+        socket = sock
+        if (network != null && network == lostNetwork) {
+            Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
+            sock.networkLost()
+        }
     }
 
     /** A keyframe went out in [packets] RTP packets: kept for the line written when the dash goes quiet ([SendTail]). */
@@ -1454,7 +1474,7 @@ class DashSession(
                 null
             }
             else -> {
-                socket = sock
+                socketOpened(sock, network)
                 sock.stats = stats
                 stats.pacer = sock.pacer
                 socketsOpenedMs = MonotonicClock.nowMs()

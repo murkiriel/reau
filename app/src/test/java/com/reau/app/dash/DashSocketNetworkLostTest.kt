@@ -120,6 +120,35 @@ class DashSocketNetworkLostTest {
     }
 
     @Test
+    fun `after the loss a video packet does not even take a slot, so it waits for nothing`() {
+        var waits = 0
+        val clock = java.util.concurrent.atomic.AtomicLong(0)
+        val pacer = SendPacer(nanoTime = { clock.get() }, waitUntil = { waits++ })
+        val s = DashSocket(ctrlDest = dest, rtpDest = dest, pacer = pacer).also { socket = it }
+        s.sendRtp(video) // takes the first slot; the clock does not move, so the next would wait
+        assertEquals(40, next().size)
+        s.networkLost()
+        repeat(5) { s.sendRtp(video) }
+        assertEquals("no wait for a slot after the loss", 0, waits)
+    }
+
+    @Test
+    fun `a video packet that waited for its slot while the network was lost is dropped, not sent`() {
+        val clock = java.util.concurrent.atomic.AtomicLong(0)
+        var s: DashSocket? = null
+        val pacer = SendPacer(nanoTime = { clock.get() }, waitUntil = { deadline ->
+            s!!.networkLost() // the loss comes during the wait for the slot
+            clock.set(deadline)
+        })
+        s = DashSocket(ctrlDest = dest, rtpDest = dest, pacer = pacer).also { socket = it }
+        s.sendRtp(video) // the first needs no wait
+        assertEquals(40, next().size)
+        s.sendRtp(video) // the second waits for its slot, and the loss comes in the wait
+        val mark = sentinel()
+        assertEquals(mark.toList(), next().toList())
+    }
+
+    @Test
     fun `telling the loss twice is harmless and the socket still closes`() {
         val s = open()
         s.networkLost()

@@ -38,7 +38,7 @@ class FineTailIsWiredTest {
     @Test
     fun `the loss of the Wi-Fi writes the flight recorder, not the fine tail, after the send tail and before the network is forgotten, inside runCatching`() {
         // 0.4.1: the loss of the Wi-Fi is a silence of the dash, whose detail is the black box's (0.3.100); one detail per event (DashHeard.claimDetail).
-        val lost = wifi.between("private fun bikeLost()", "private fun watchAfterLoss()")
+        val lost = wifi.between("private fun bikeLost(lost: Network)", "private fun watchAfterLoss()")
         assertFalse("the fine tail is not written here any more", lost.contains("DashHeard.fine?.reportOnce("))
         val box = lost.between("val box = DashHeard.box", "notes.lost()")
         assertTrue(box, "if (box != null && DashHeard.claimDetail(now))" in box)

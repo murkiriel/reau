@@ -238,7 +238,8 @@ class DashWifiManager(
      * (the rule is the top-level [reconnectUnderWay]). [WifiDashLinkUp] then waits for that instead of asking anew.
      */
     fun reconnectUnderWay(nowMs: Long = MonotonicClock.nowMs()): Boolean =
-        reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
+        // By its package: the member above has the same name, and an incremental compile that does not see the file of the top-level one took the call for the member's (mutation runs, 08/12/2026).
+        com.reau.app.dash.reconnectUnderWay(wantConnected, everConnected, _state.value.status, nowMs - reconnectActedMs, currentPauseMs(nowMs))
 
     /** The pause between requests now: the short one, or the long one once the dash has been away for 3 minutes ([ReconnectPace]). */
     private fun currentPauseMs(nowMs: Long): Long = maxOf(absence.pauseMs(nowMs), holdOffMs, ladder.pauseMs(), QuietGrace.shared.remainingMs())
@@ -395,7 +396,7 @@ class DashWifiManager(
             delay(JoinedNetwork.CHECK_AFTER_MS)
             if (wantConnected && network == joined && !joinedWifi.usable(joined)) {
                 com.reau.app.data.RideDiagnostics.warn("wifi", JoinedNetwork.deadLine(joined, "${JoinedNetwork.CHECK_AFTER_MS} ms after it was taken"))
-                bikeLost()
+                bikeLost(joined)
             }
         }
     }
@@ -747,7 +748,7 @@ class DashWifiManager(
             if (wantConnected) com.reau.app.data.RideDiagnostics.warn("wifi", LinkLoss.losingLine(maxMsToLive))
         }
 
-        override fun onLost(network: Network) = bikeLost()
+        override fun onLost(network: Network) = bikeLost(network)
     }
 
     /**
@@ -908,9 +909,12 @@ class DashWifiManager(
         "the dash password was refused by Android: ${e.javaClass.simpleName}: ${e.message?.replace(pendingPassword, "…")}"
 
     /** The bike network went: forgotten, and asked for again while the rider still wants the dash. */
-    private fun bikeLost() {
+    private fun bikeLost(lost: Network) {
+        // The loss of a network that is not the one held now (an old one, said late, after the new one came; or one already forgotten) is none of this link's: it tells the
+        // sockets nothing and changes nothing, as the watchers of a joined network already did.
+        if (!NetworkLoss.isCurrent(lost, network)) return
         // First of all, even when nobody wants the dash any more: the sockets bound to the network that went must not send by the one the phone joins next.
-        network?.let { lost -> runCatching { onNetworkLost?.invoke(lost) } }
+        runCatching { onNetworkLost?.invoke(lost) }
         if (!wantConnected) return
         Log.w(TAG, "WiFi link lost — reconnecting in ${RECONNECT_DELAY}ms")
         val now = MonotonicClock.nowMs()
@@ -1144,7 +1148,7 @@ class DashWifiManager(
         }
 
         override fun onLost(network: Network) {
-            if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) bikeLost()
+            if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) bikeLost(joined)
         }
     }
 
@@ -1313,7 +1317,7 @@ class DashWifiManager(
     private fun watchJoined(joined: Network) {
         val watcher = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(lost: Network) {
-                if (lost == joined && network == joined) bikeLost()
+                if (lost == joined && network == joined) bikeLost(lost)
             }
         }
         val anyWifi = NetworkRequest.Builder()
