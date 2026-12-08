@@ -129,12 +129,13 @@ class KeyframeRateTest {
     }
 
     /** A governor at its own, with polls that give a frame each and the keyframes [keyAtPoll] says (1-based), up to the line of the first window. */
-    private fun firstWindowLine(keyAtPoll: Set<Int>): String {
+    private fun firstWindowLine(keyAtPoll: Set<Int>, askedByOthersAtPoll: Map<Int, String> = emptyMap()): String {
         val g = config.governor()
         g.start(0)
         var now = 0L
         for (n in 1..40) {
             now += GovernorBench.POLL_MS
+            askedByOthersAtPoll[n]?.let { g.syncRequested(it, now) }
             val actions = g.onPoll(
                 StreamGovernor.Poll(
                     nowMs = now, compositor = com.reau.app.video.DashCompositor.Stats(sourceFrames = 1, drawn = 1, repeated = 0, composeNs = 2_000_000L), framesOut = 1, bytesOut = 1_000L,
@@ -151,6 +152,13 @@ class KeyframeRateTest {
         // The request of the stream start is waited for: the keyframe of poll 2 answers it, the one of poll 6 is the encoder's own.
         val line = firstWindowLine(setOf(2, 6))
         assertTrue(line, "[encoder:1,asked:1]" in line)
+    }
+
+    @Test
+    fun `a request of someone else (a restart, the focus coming back) is waited for and its keyframe is counted as asked`() {
+        val line = firstWindowLine(keyAtPoll = setOf(2, 9), askedByOthersAtPoll = mapOf(8 to "video focus back"))
+        assertTrue(line, "sync=2[stream start:1,video focus back:1]" in line)
+        assertTrue(line, "[encoder:0,asked:2]" in line)
     }
 
     @Test
