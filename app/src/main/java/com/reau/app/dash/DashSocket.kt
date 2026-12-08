@@ -27,6 +27,10 @@ import java.util.concurrent.atomic.AtomicInteger
  *   RTP – ephemeral, sends H.264 to 192.168.1.1:5000.
  *
  * Every control packet gets the rolling K1G seq byte patched on send.
+ *
+ * With a [network] the three sockets are bound to it, and a socket bound to a network that is gone may not stop sending: the control packets are broadcasts, and
+ * in the ride of 05/12/2026 they went on leaving for 3.4 s, by the phone's other Wi-Fi, after the dash's network was lost (the video, to a unicast address, kept failing). So the
+ * session tells the socket when that network is lost ([networkLost]) and from then on it sends nothing: every packet is dropped, none waits and none takes another way out.
  */
 @Suppress("TooManyFunctions") // the three sockets of the dash: sends, receive, close and the tests' views
 class DashSocket(
@@ -95,6 +99,13 @@ class DashSocket(
         internal const val TOS_CONTROL = 48 shl 2
         internal const val TOS_VIDEO = 34 shl 2
 
+        /**
+         * The socket of a session on [network], the dash's own. With no network there is nothing to bind to and a socket opened anyway would send through the phone's
+         * default network (the phone's cell, or the Wi-Fi of a home), so there is none: the session fails and tries again. What every real caller opens its sockets with.
+         */
+        fun onNetwork(network: android.net.Network?): DashSocket =
+            DashSocket(requireNotNull(network) { "no network of the dash to bind the sockets to" })
+
         /** Marks [socket] with [tos]; false (and the socket as it was) where the system refuses. */
         internal fun mark(socket: DatagramSocket, tos: Int): Boolean =
             runCatching { socket.trafficClass = tos }.isSuccess
@@ -114,6 +125,13 @@ class DashSocket(
     private val rtpSocket: DatagramSocket
 
     private val seq = AtomicInteger(0)
+
+    /** The network the sockets are bound to is gone ([networkLost]): nothing is sent from then on. */
+    @Volatile private var networkGone = false
+
+    /** What was dropped for it, control packets and video packets, for the line at the close. */
+    private val droppedControl = AtomicInteger()
+    private val droppedVideo = AtomicInteger()
 
     /** Taken from the number of a command to the end of its send ([wire]): the numbers leave in the order they were taken. Nothing else is done under it. */
     private val sendLock = Any()
@@ -204,8 +222,10 @@ class DashSocket(
     private fun pacingLine() = "packet pacing on: at least ${SendPacer.GAP_NS / NS_PER_MS} ms between any two packets (video and commands)"
 
     /** The packet on the wire, or null when it was not sent (the link is suppressed, or the send failed: counted and logged here). */
-    @Suppress("TooGenericExceptionCaught") // a failed send is counted and logged; the link may be down
+    // A failed send is counted and logged (the link may be down); each way out of a send that did not go has its own line.
+    @Suppress("TooGenericExceptionCaught", "ReturnCount")
     private fun wire(data: ByteArray): ByteArray? {
+        if (networkGone) return droppedForNetwork()
         if (txSuppressed && heldBack()) {
             stats?.sendFailed()
             return null
@@ -224,6 +244,8 @@ class DashSocket(
         val pkt = synchronized(sendLock) {
             val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())
             testOnlyAfterSeq?.invoke()
+            // Once more, as near the send as it goes: a loss that came while the packet waited for its turn.
+            if (networkGone) return droppedForNetwork()
             try {
                 txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))
             } catch (e: Exception) {
@@ -237,6 +259,27 @@ class DashSocket(
         }
         stats?.blackBox?.command(pkt) // the flight recorder, after the send and outside its try: a note must never be taken for a failed send
         return pkt
+    }
+
+    /**
+     * The network the sockets were bound to is gone (the Wi-Fi manager lost it): this socket sends nothing more, control or video, and a probe of the suppression is no
+     * exception, because a probe that works is exactly the packet that left by another network. The session is lost with it and the next one opens new sockets. Any thread;
+     * said once in the ride log.
+     */
+    fun networkLost() {
+        if (networkGone) return
+        networkGone = true
+        com.reau.app.data.RideDiagnostics.warn(
+            "dash",
+            "the network of the dash's Wi-Fi is gone: this link sends nothing more (neither commands nor video); the next one opens on the new network",
+        )
+    }
+
+    /** A control packet dropped because the network is gone: counted as a send that did not go; always null, the answer of [wire]. */
+    private fun droppedForNetwork(): ByteArray? {
+        droppedControl.incrementAndGet()
+        stats?.sendFailed()
+        return null
     }
 
     /** True when this call of a suppressed link is not the probe and is not sent; the counters move together, under the lock. */
@@ -316,6 +359,10 @@ class DashSocket(
 
     @Suppress("TooGenericExceptionCaught") // a failed send is counted and logged; the link may be down
     fun sendRtp(data: ByteArray) {
+        if (networkGone) {
+            droppedVideo.incrementAndGet()
+            return
+        }
         if (rtpSuppressed) {
             rtpProbeCounter++
             if (rtpProbeCounter % PROBE_EVERY != 0) { rtpSuppressedTotal++; return }
@@ -399,6 +446,9 @@ class DashSocket(
     /** [receiveBlocking] off the caller's thread, for tests; the session's loop, already on IO, calls it directly. */
     suspend fun receive(): ByteArray? = withContext(Dispatchers.IO) { receiveBlocking() }
 
+    /** Test-only: whether [networkLost] was told. */
+    internal fun testOnlyNetworkGone(): Boolean = networkGone
+
     /** Test-only: the buffer receives go into. */
     internal fun testOnlyRxBuffer(): ByteArray = rxPacket.data
 
@@ -432,6 +482,12 @@ class DashSocket(
         if (closed.compareAndSet(false, true)) {
             openNow.decrementAndGet()
             lastClosedMs = MonotonicClock.nowMs()
+            if (networkGone) {
+                com.reau.app.data.RideDiagnostics.log(
+                    "dash",
+                    "after the dash's network was gone: ${droppedControl.get()} commands and ${droppedVideo.get()} video packets dropped, none sent",
+                )
+            }
         }
         strays.summary()?.let { com.reau.app.data.RideDiagnostics.log("dash", it) }
         runCatching { txSocket.close() }

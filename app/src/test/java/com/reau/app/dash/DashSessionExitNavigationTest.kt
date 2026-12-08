@@ -557,10 +557,14 @@ class DashSessionExitNavigationTest {
     fun `a new link starts in the dash's map mode, so its 0x12 is the exit whatever mode the link before ended in`() {
         val (s, fake) = streaming()
         fake.pressButton(0x05) // the link ends with the dash in its media mode
-        await("the press answered") { fake.countOf(0x06, 0x80) >= 1 }
+        // The mode itself, not the answer on the wire: the answer leaves before the session notes the mode, so a disconnect after the answer alone could come first (the
+        // mutation of this test lived through it once, on a loaded machine of the CI, 06/12/2026).
+        await("the session in the dash's media mode") { s.testOnlyPanelInMedia() }
         s.disconnect()
         val back = nextLink(s)
         await("the navigation on the new link") { navOn(back) >= 1 }
+        assertFalse("the new link starts in the map mode", s.testOnlyPanelInMedia())
+        assertEquals(DashState.STREAMING, s.state.value)
         back.pressButton(0x12)
         await("the projection stopped on the new link") { s.projectionPaused }
         assertFalse(logged().any { it.contains("media mode") })

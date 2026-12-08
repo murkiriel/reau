@@ -22,11 +22,20 @@ import com.reau.app.util.MonotonicClock
  * The hold keeps its own view of whether the guidance is active, moved by [active] and [inactive] even with nothing held, and [hold] reads it under
  * the same lock: no other thread's view of the guidance can be stale when the hold starts.
  *
- * Every send of the card or the packet goes through [sendUnlessHeld], and the hold starts through [hold], under one lock, so a card made a moment
+ * Every send of the card or the packet goes through [sendUnlessHeld], and the hold starts through [hold], one at a time ([sendLock]), so a card made a moment
  * before the exit never reaches the wire after the "navigation off".
+ *
+ * Two locks, so that nobody waits for a send but another send (ride of 05/12/2026: a slow send held the only lock for 427 ms and the video thread, which asks
+ * [isHeld] at every packet, stood still behind it): [sendLock] orders the sends and the decisions that go with them (a send is decided and made in it, and the hold
+ * flips in it), and [lock] guards the fields, in short steps with no I/O, no callback and no wait. The readers and the changes of state that send nothing ([isHeld],
+ * [inactive], [active], [release], [reset]...) take only [lock]. The order is always [sendLock] then [lock], never the other way.
  */
 class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
+    // Guards the fields below; held for a few lines only (never while a send runs).
     private val lock = Any()
+
+    // Orders the sends of the card and the packet and the flips that decide them: taken before [lock], held while a send runs, taken by nothing that sends nothing.
+    private val sendLock = Any()
     private var held = false
 
     // When the hold started (monotonic ms), for the dash's own 0x0B that comes by itself a moment after the exit ([releaseAfterQuiet]); meaningful only while held.
@@ -50,17 +59,19 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
      * Starts the hold and runs [send] (the "navigation off" to the dash) in the same step; true when [send] says it went (the hold is on either way). Whether the
      * guidance is active is what the hold itself knows ([active] and [inactive]).
      */
-    fun hold(nowMs: Long = MonotonicClock.nowMs(), send: () -> Boolean): Boolean = synchronized(lock) {
-        held = true
-        heldAtMs = nowMs
-        endsOnActive = !guiding
-        inactiveSinceMs = null
+    fun hold(nowMs: Long = MonotonicClock.nowMs(), send: () -> Boolean): Boolean = synchronized(sendLock) {
+        synchronized(lock) {
+            held = true
+            heldAtMs = nowMs
+            endsOnActive = !guiding
+            inactiveSinceMs = null
+        }
         send()
     }
 
     /** Runs [send] unless the hold is on, or the picture is being recovered; true when it ran. */
-    fun sendUnlessHeld(send: () -> Unit): Boolean = synchronized(lock) {
-        if (held || recovering) return@synchronized false
+    fun sendUnlessHeld(send: () -> Unit): Boolean = synchronized(sendLock) {
+        if (synchronized(lock) { held || recovering }) return@synchronized false
         send()
         true
     }
@@ -70,18 +81,20 @@ class RouteHold(private val newGuidanceAfterMs: Long = NEW_GUIDANCE_AFTER_MS) {
      * moment before never reaches the wire after it. True when [send] says it went (the hold is on either way). Not when the rider's exit holds the projection already: false, and
      * [send] does not run (there is nothing to recover from a projection that is off).
      */
-    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(lock) {
-        if (held) return@synchronized false
-        recovering = true
-        send()
+    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(sendLock) {
+        val begun = synchronized(lock) {
+            if (!held) recovering = true
+            !held
+        }
+        begun && send()
     }
 
     /**
      * Runs [send] unless the rider's exit holds the projection (the recovery's own hold does not count), under the lock, so an exit that comes a moment before is seen; true when
      * [send] ran and says it went. The recovery's sends after its first use it: nothing of it brings the dash back to a projection the rider left.
      */
-    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(lock) {
-        if (held) return@synchronized false
+    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(sendLock) {
+        if (synchronized(lock) { held }) return@synchronized false
         send()
     }
 

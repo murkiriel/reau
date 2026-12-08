@@ -120,7 +120,7 @@ class PacedAndOnChangeAlwaysOnTest {
         assertFalse("sendOnChange" in session)
         assertTrue("change.begin()" in session)
         val live = main("service/LiveSides.kt")
-        assertTrue("dashSocket = { DashSocket(it) }," in live)
+        assertTrue("dashSocket = DashSocket::onNetwork," in live)
         assertTrue("localSocket = { DashSocket(null, localAddress = it) }," in live)
         assertFalse("sendOnChange" in live || "pacePackets" in live)
     }

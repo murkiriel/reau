@@ -32,6 +32,9 @@ interface DashLinkUp {
     /** [listener] is told each time the bike's Wi-Fi comes up (again), on any thread; it replaces the one before. */
     fun onBikeNetwork(listener: () -> Unit) = Unit
 
+    /** [listener] is told, on any thread, with the network that was lost each time the bike's Wi-Fi goes (the sockets bound to it send nothing more); it replaces the one before. */
+    fun onBikeNetworkLost(listener: (Network) -> Unit) = Unit
+
     /**
      * Where the session tells how binding its sockets to the dash's network went (the network, and whether Android refused it with EPERM: a
      * network that is dead, set aside or held by a VPN); null when nothing listens. A refused network is dropped and asked for again; the next
@@ -154,6 +157,17 @@ internal class WifiDashLinkUp(
 
     override fun onBikeNetwork(listener: () -> Unit) {
         bikeNetworkListener = listener
+    }
+
+    @Volatile private var bikeNetworkLostListener: ((Network) -> Unit)? = null
+
+    override fun onBikeNetworkLost(listener: (Network) -> Unit) {
+        bikeNetworkLostListener = listener
+    }
+
+    /** The Wi-Fi manager lost the bike's [network]: whoever listens is told. */
+    fun bikeNetworkLost(network: Network) {
+        bikeNetworkLostListener?.invoke(network)
     }
 
     @Volatile private var radioListener: ((Boolean) -> Unit)? = null

@@ -179,7 +179,8 @@ internal class LiveSides(
                 val voice: (() -> VoiceSource)? = { PhoneVoice(context) { RideDiagnostics.log("aa", it) } }
                     .takeIf { settings.gemini }
                 return Setup(
-                    dashSocket = { DashSocket(it) },
+                    // Always on the dash's network, never on the default one (a null network is no socket: [DashSocket.onNetwork]).
+                    dashSocket = DashSocket::onNetwork,
                     localSocket = { DashSocket(null, localAddress = it) },
                     aaConfig = settings.aaConfig,
                     aaOptions = AaReceiver.Options(
@@ -283,6 +284,8 @@ internal class LiveSides(
                 ).apply {
                     onBindResult = wifi::bindResult
                     wifi.onNetworkAvailable = { bikeNetworkAvailable() }
+                    // The dash's network is gone: the session's sockets, bound to it, send nothing more ([DashSocket.networkLost]).
+                    wifi.onNetworkLost = { lost -> bikeNetworkLost(lost) }
                     // A dash that stays in the scan and refuses every join (its Wi-Fi hung): the rider is told what clears it.
                     // The notice is a sound on the phone, which a helmet and a jacket may muffle: three beeps also go to the phone's output (the headset).
                     wifi.onDashStuck = { stuck ->
@@ -369,6 +372,8 @@ internal class LiveSides(
             session.networkNow(up.bikeNetwork)
             report(ProjectionEvent.BikeNetworkAvailable)
         }
+        // The dash's Wi-Fi gone: the sockets bound to it go quiet at once, before the machine knows (nothing of theirs may leave by the Wi-Fi the phone joins next).
+        up.onBikeNetworkLost { lost -> session.networkLost(lost) }
         com.reau.app.dash.DashSighting.listener = sightingListener
         WifiRadio.listener = radioListener
         up.onWifiRadio(radioListener)

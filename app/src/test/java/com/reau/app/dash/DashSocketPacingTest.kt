@@ -229,7 +229,8 @@ class DashSocketPacingTest {
     @Test
     fun `the live sides open the sockets with the pacer, for both the network's and the local address's`() {
         val live = text("service/LiveSides.kt")
-        assertTrue(live, "dashSocket = { DashSocket(it) }," in live)
+        assertTrue(live, "dashSocket = DashSocket::onNetwork," in live)
+        assertTrue("the network's socket is the one with the pacer of its own", "DashSocket(requireNotNull(network)" in text("dash/DashSocket.kt"))
         assertTrue(live, "localSocket = { DashSocket(null, localAddress = it) }," in live)
         assertTrue(live, "socketFactory = setup.dashSocket, localSocketFactory = setup.localSocket," in live)
     }

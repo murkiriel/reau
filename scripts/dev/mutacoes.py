@@ -6899,7 +6899,7 @@ MUTATIONS += [
      '(if (sent) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)")', '(if (true) "06 05 AA and 05 56 AA sent" else "06 05 AA and 05 56 AA NOT sent (a send failed)")',
      ["DashSessionExitNavigationTest"]),
     ("Sair da navegação 27/11: o envio que falhou não deixa a retenção ligada", MAIN + "dash/RouteHold.kt",
-     "        held = true\n        heldAtMs = nowMs\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()", "        held = false\n        heldAtMs = nowMs\n        endsOnActive = !guiding\n        inactiveSinceMs = null\n        send()",
+     "            held = true\n            heldAtMs = nowMs\n            endsOnActive = !guiding\n            inactiveSinceMs = null\n        }\n        send()", "            held = false\n            heldAtMs = nowMs\n            endsOnActive = !guiding\n            inactiveSinceMs = null\n        }\n        send()",
      ["RouteHoldTest", "DashSessionExitNavigationTest"]),
 ]
 
@@ -6929,8 +6929,8 @@ MUTATIONS += [
     ("plano35/S Espaçador de pacotes: os comandos saem sem passar pelo espaçador", MAIN + "dash/DashSocket.kt",
      "        pacer.pace()\n        // The number and the datagram go together, under [sendLock]", "        // The number and the datagram go together, under [sendLock]", ["DashSocketPacingTest"]),
     ("plano35/S Espaçamento: o comando espera a sua vaga depois de sair", MAIN + "dash/DashSocket.kt",
-     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n",
-     "        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n        pacer.pace()\n", ["DashSocketPacingTest"]),
+     "        pacer.pace()\n        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            // Once more, as near the send as it goes: a loss that came while the packet waited for its turn.\n            if (networkGone) return droppedForNetwork()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n",
+     "        // The number and the datagram go together, under [sendLock] (01/12/2026): measured in the dash's behaviour, a command that comes out of the order of its number is dropped, so two threads must not take\n        // n and n+1 and then leave in the other order (a thread descheduled, or a slow send, between the two lines; with the pacing off nothing else keeps them apart). The lock holds\n        // only these lines: no wait of the pacer, no log, no statistics (those stay outside, as before), and the video is another socket and takes none of it.\n        // UDP fire-and-forget: a dropped/unreachable link (ENETUNREACH, EBADF) must never crash the app — the session will fail and reconnect.\n        var failure: Exception? = null\n        val pkt = synchronized(sendLock) {\n            val numbered = K1GPacket.patchSeq(data, seq.getAndIncrement())\n            testOnlyAfterSeq?.invoke()\n            // Once more, as near the send as it goes: a loss that came while the packet waited for its turn.\n            if (networkGone) return droppedForNetwork()\n            try {\n                txSocket.send(DatagramPacket(numbered, numbered.size, ctrlDest.address, ctrlDest.port))\n            } catch (e: Exception) {\n                failure = e\n            }\n            numbered\n        }\n        pacer.pace()\n", ["DashSocketPacingTest"]),
     ("plano35/S Espaçamento: o vídeo espera a sua vaga depois de sair", MAIN + "dash/DashSocket.kt",
      "            pacer.pace()\n            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n",
      "            val box = stats?.blackBox\n            val startUs = box?.nowUs() ?: 0L\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n            pacer.pace()\n", ["DashSocketPacingTest"]),
@@ -7825,11 +7825,11 @@ MUTATIONS += [
     ("itens042/2C Recuperar imagem: o cartão de rota sai com o modelo e não com a manobra viva", MAIN + "dash/DashSession.kt",
      '        val card = entryRouteCard(projectionOn = true)\n        var wired = false\n        routeHold.sendUnlessExitHeld {\n            change.attempt(SendOnChange.ROUTE_CARD, card)', '        val card = DashCommands.routeCard(destinationName, true)\n        var wired = false\n        routeHold.sendUnlessExitHeld {\n            change.attempt(SendOnChange.ROUTE_CARD, card)', ["DashSessionRecoveryTest"]),
     ("itens042/2D Recuperar imagem: a espera não segura o cartão periódico", MAIN + "dash/RouteHold.kt",
-     'if (held || recovering) return@synchronized false', 'if (held) return@synchronized false', ["RouteHoldTest", "DashSessionRecoveryTest"]),
+     'synchronized(lock) { held || recovering }', 'synchronized(lock) { held }', ["RouteHoldTest", "DashSessionRecoveryTest"]),
     ("itens042/2E Recuperar imagem: a espera não liga o gancho", MAIN + "dash/RouteHold.kt",
-     '        recovering = true\n        send()', '        send()', ["RouteHoldTest", "DashSessionRecoveryTest"]),
+     '            if (!held) recovering = true\n', '', ["RouteHoldTest", "DashSessionRecoveryTest"]),
     ("itens042/2F Recuperar imagem: a recuperação por cima da saída envia o 0556:AA", MAIN + "dash/RouteHold.kt",
-     '    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(lock) {\n        if (held) return@synchronized false\n', '    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(lock) {\n', ["RouteHoldTest", "DashSessionRecoveryTest"]),
+     '            if (!held) recovering = true\n            !held\n', '            recovering = true\n            true\n', ["RouteHoldTest", "DashSessionRecoveryTest"]),
     ("itens042/2G Recuperar imagem: o fim do link deixa a espera ligada", MAIN + "dash/RouteHold.kt",
      '        held = false\n        recovering = false\n', '        held = false\n', ["RouteHoldTest"]),
     ("itens042/2H Recuperar imagem: o estado do vídeo mistura bits e bytes", MAIN + "stream/VideoStateTrail.kt",
@@ -8419,7 +8419,7 @@ MUTATIONS += [
     ("0.4.1/SB21 Modo do painel: o 0x0A não diz o modo música", MAIN + "dash/PanelModeWatch.kt",
      "val MEDIA_CODES = setOf(0x05, 0x06, 0x07, 0x09, 0x0A)", "val MEDIA_CODES = setOf(0x05, 0x06, 0x07, 0x09)", ["PanelModeWatchTest"]),
     ("0.4.1/SB22 Modo do painel: o painel começa a conexão no modo música", MAIN + "dash/PanelModeWatch.kt",
-     "    var current: Mode = Mode.MAP\n", "    var current: Mode = Mode.MEDIA\n", ["PanelModeWatchTest", "DashSessionExitNavigationTest"]),
+     "    @Volatile var current: Mode = Mode.MAP\n", "    @Volatile var current: Mode = Mode.MEDIA\n", ["PanelModeWatchTest", "DashSessionExitNavigationTest"]),
 ]
 
 # 01/12/2026: as fases da tela de bloqueio (os textos esmaecem aos 5 s com o brilho do celular, toque livre de 5 a 10 s, preto aos 30 s e só então o brilho no mínimo).
@@ -9295,7 +9295,7 @@ MUTATIONS += [
     ('Revisão defa6bbc: depois do Sair ainda se espera pelo quadro-chave', MAIN + 'dash/PanelRecovery.kt',
      '            if (!exitTookOver) {\n                wait(KEYFRAME_WAIT_MS)', '            if (true) {\n                wait(KEYFRAME_WAIT_MS)', ['PanelRecoveryTest']),
     ('Revisão defa6bbc: o RouteHold manda o passo da recuperação por cima do Sair', MAIN + 'dash/RouteHold.kt',
-     '    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(lock) {\n        if (held) return@synchronized false\n', '    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(lock) {\n', ['DashSessionRecoveryTest']),
+     '    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(sendLock) {\n        if (synchronized(lock) { held }) return@synchronized false\n', '    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(sendLock) {\n', ['DashSessionRecoveryTest']),
     ('Revisão defa6bbc: a sessão diz que o Sair não segura a projeção', MAIN + 'dash/DashSession.kt',
      'internal fun recoveryExitHeld(): Boolean = routeHold.isHeld', 'internal fun recoveryExitHeld(): Boolean = false', ['DashSessionRecoveryTest']),
     ('Revisão defa6bbc: o 05 56 AA da recuperação sai por cima do Sair', MAIN + 'dash/DashSession.kt',
@@ -11342,6 +11342,60 @@ MUTATIONS += [
      '<string name="wallpaper_example_dusk_road">Road at dusk</string>', '<string name="wallpaper_example_dusk_road">Road at dawn</string>', ["WallpaperExamplesTest"]),
     ("papel2 Revisão: a FAQ em inglês não fala do editor", "docs/en/faq.html",
      "then tap “Adjust the picture”: drag it", "then tap “Adjust”: drag it", ["WallpaperEditorIsWiredTest"]),
+]
+
+
+# 08/12/2026: a robustez pequena do relatório de 05/12 (R23): o soquete preso a uma rede que sumiu não manda mais nada (nem comando, nem vídeo), a trava do RouteHold
+# não segura ninguém durante um envio lento, e o teste do modo música do painel espera pelo modo e não pela resposta.
+SOCK = MAIN + "dash/DashSocket.kt"
+HOLD = MAIN + "dash/RouteHold.kt"
+MUTATIONS += [
+    ("R23/rede: o comando antes da vez não confere a rede perdida", SOCK,
+     "        if (networkGone) return droppedForNetwork()\n        if (txSuppressed && heldBack()) {", "        if (txSuppressed && heldBack()) {", ["DashSocketNetworkLostTest"]),
+    ("R23/rede: o comando que já tinha número e esperava a vez ainda sai depois da perda", SOCK,
+     "            // Once more, as near the send as it goes: a loss that came while the packet waited for its turn.\n            if (networkGone) return droppedForNetwork()\n", "", ["DashSocketNetworkLostTest"]),
+    ("R23/rede: o vídeo ainda sai depois da perda da rede", SOCK,
+     "        if (networkGone) {\n            droppedVideo.incrementAndGet()\n            return\n        }\n", "", ["DashSocketNetworkLostTest"]),
+    ("R23/rede: avisar a perda não cala o soquete", SOCK,
+     "        if (networkGone) return\n        networkGone = true\n", "        if (networkGone) return\n", ["DashSocketNetworkLostTest", "DashSessionNetworkLostTest"]),
+    ("R23/rede: o comando largado por causa da rede não é contado como falha", SOCK,
+     "        droppedControl.incrementAndGet()\n        stats?.sendFailed()\n", "        droppedControl.incrementAndGet()\n", ["DashSocketNetworkLostTest"]),
+    ("R23/rede: o soquete do app sem rede abre solto, pela rede padrão do celular", SOCK,
+     "DashSocket(requireNotNull(network) { \"no network of the dash to bind the sockets to\" })", "DashSocket(network)", ["DashSocketNetworkLostTest"]),
+    ("R23/rede: a sessão cala o soquete na perda de qualquer rede", MAIN + "dash/DashSession.kt",
+     "if (sock == null || lost == null || lost != opened) return false", "if (sock == null || lost == null) return false", ["DashSessionNetworkLostTest"]),
+    ("R23/rede: a sessão não cala o soquete na perda da rede dele", MAIN + "dash/DashSession.kt",
+     "        sock.networkLost()\n        return true\n", "        return true\n", ["DashSessionNetworkLostTest"]),
+    ("R23/rede: o gerente do Wi-Fi conta a perda só depois de ver se o painel é querido", MAIN + "dash/DashWifiManager.kt",
+     "        network?.let { lost -> runCatching { onNetworkLost?.invoke(lost) } }\n        if (!wantConnected) return\n", "        if (!wantConnected) return\n        network?.let { lost -> runCatching { onNetworkLost?.invoke(lost) } }\n", ["NetworkLostIsWiredTest"]),
+    ("R23/rede: o gerente do Wi-Fi não conta a perda da rede", MAIN + "dash/DashWifiManager.kt",
+     "        network?.let { lost -> runCatching { onNetworkLost?.invoke(lost) } }\n", "", ["NetworkLostIsWiredTest"]),
+    ("R23/rede: o serviço não leva a perda da rede à sessão", MAIN + "service/LiveSides.kt",
+     "        up.onBikeNetworkLost { lost -> session.networkLost(lost) }\n", "", ["NetworkLostIsWiredTest"]),
+    ("R23/rede: o serviço abre o soquete do painel sem exigir a rede", MAIN + "service/LiveSides.kt",
+     "                    dashSocket = DashSocket::onNetwork,", "                    dashSocket = { DashSocket(it) },", ["NetworkLostIsWiredTest", "DashSocketPacingTest"]),
+    ("R23/rede: a ligação do Wi-Fi com o serviço não chama quem ouve a perda", MAIN + "service/DashLinkUp.kt",
+     "        bikeNetworkLostListener?.invoke(network)\n", "", ["NetworkLostIsWiredTest"]),
+    ("R23/trava: o cartão é enviado de dentro da trava dos campos", HOLD,
+     "        if (synchronized(lock) { held || recovering }) return@synchronized false\n        send()\n        true\n",
+     "        return@synchronized synchronized(lock) {\n            if (held || recovering) return@synchronized false\n            send()\n            true\n        }\n", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: o navigation off é enviado de dentro da trava dos campos", HOLD,
+     "            inactiveSinceMs = null\n        }\n        send()\n    }\n\n    /** Runs [send] unless the hold is on",
+     "            inactiveSinceMs = null\n            send()\n        }\n        true\n    }\n\n    /** Runs [send] unless the hold is on", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: quem só lê se o cartão está parado espera o envio lento", HOLD,
+     "    val isHeld: Boolean get() = synchronized(lock) { held }", "    val isHeld: Boolean get() = synchronized(sendLock) { held }", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: o fim da guiagem espera o envio lento", HOLD,
+     "    fun inactive(nowMs: Long) = synchronized(lock) {", "    fun inactive(nowMs: Long) = synchronized(sendLock) {", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: o cartão não espera a vez do envio (sem a trava de ordem)", HOLD,
+     "    fun sendUnlessHeld(send: () -> Unit): Boolean = synchronized(sendLock) {", "    fun sendUnlessHeld(send: () -> Unit): Boolean = synchronized(lock) {", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: a saída da navegação não espera o cartão que já estava saindo", HOLD,
+     "    fun hold(nowMs: Long = MonotonicClock.nowMs(), send: () -> Boolean): Boolean = synchronized(sendLock) {", "    fun hold(nowMs: Long = MonotonicClock.nowMs(), send: () -> Boolean): Boolean = synchronized(lock) {", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: o recuperar imagem não espera o cartão que já estava saindo", HOLD,
+     "    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(sendLock) {", "    fun recoveryBegin(send: () -> Boolean): Boolean = synchronized(lock) {", ["RouteHoldSlowSendTest"]),
+    ("R23/trava: o envio do recuperar imagem fora do navigation off não espera a vez", HOLD,
+     "    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(sendLock) {", "    fun sendUnlessExitHeld(send: () -> Boolean): Boolean = synchronized(lock) {", ["RouteHoldSlowSendTest"]),
+    ("R23/SB18: o modo música da sessão aparece sempre ligado ao teste do enlace novo", MAIN + "dash/DashSession.kt",
+     "internal fun testOnlyPanelInMedia(): Boolean = panelMode.current == PanelModeWatch.Mode.MEDIA", "internal fun testOnlyPanelInMedia(): Boolean = true", ["DashSessionExitNavigationTest"]),
 ]
 
 

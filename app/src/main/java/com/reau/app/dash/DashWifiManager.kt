@@ -175,6 +175,9 @@ class DashWifiManager(
     /** Told each time the bike's network is got (after [state] says CONNECTED); the projection tries a waiting dash at once. */
     @Volatile var onNetworkAvailable: (() -> Unit)? = null
 
+    /** Told with the bike's network at the moment it is lost, before anything else is done about it: the sockets bound to it must send nothing from here on. */
+    @Volatile var onNetworkLost: ((Network) -> Unit)? = null
+
     /**
      * Told `true` when the dash is judged hung (it is in the scan with a good signal and refuses every join, [DashStuck]) and `false` when
      * that is over (the dash is back, or the rider switched off): the service shows or takes away the rider's notice.
@@ -906,6 +909,8 @@ class DashWifiManager(
 
     /** The bike network went: forgotten, and asked for again while the rider still wants the dash. */
     private fun bikeLost() {
+        // First of all, even when nobody wants the dash any more: the sockets bound to the network that went must not send by the one the phone joins next.
+        network?.let { lost -> runCatching { onNetworkLost?.invoke(lost) } }
         if (!wantConnected) return
         Log.w(TAG, "WiFi link lost — reconnecting in ${RECONNECT_DELAY}ms")
         val now = MonotonicClock.nowMs()

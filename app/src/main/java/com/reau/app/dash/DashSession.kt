@@ -1223,6 +1223,9 @@ class DashSession(
     /** Whether a session numbered [generation] is the one connect() started last, and not being torn down. */
     private fun isCurrent(generation: Int): Boolean = generation == sessionGeneration && !disconnecting
 
+    /** Test-only: the dash is in its media mode as far as the buttons have said (a test waits for it, so a press still on its way is not taken for one that came). */
+    internal fun testOnlyPanelInMedia(): Boolean = panelMode.current == PanelModeWatch.Mode.MEDIA
+
     /** Test-only: which of the session's coroutines are still active, by name. */
     internal fun testOnlyActiveJobs(): Set<String> = buildSet {
         if (sessionJob?.isActive == true) add("session")
@@ -1278,6 +1281,18 @@ class DashSession(
         Log.w(TAG, NetworkSwitch.line(opened, now))
         com.reau.app.data.RideDiagnostics.warn("session", NetworkSwitch.line(opened, now))
         fail(NetworkSwitch.FAILURE)
+        return true
+    }
+
+    /**
+     * The Wi-Fi manager lost [lost], the dash's network. When it is the one this session's sockets are bound to ([opened]; the default is the session's own, a test passes its own)
+     * they are told ([DashSocket.networkLost]) and send nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the next Wi-Fi the
+     * phone joins (ride of 05/12/2026). The session itself is lost by its own watches and by [networkNow], as before. True when the sockets were told.
+     */
+    internal fun networkLost(lost: Any?, opened: Any? = linkNetwork): Boolean {
+        val sock = socket
+        if (sock == null || lost == null || lost != opened) return false
+        sock.networkLost()
         return true
     }
 
