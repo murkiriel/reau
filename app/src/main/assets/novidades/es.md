@@ -1,7 +1,7 @@
 # 0.5.0
 
 - Nueva página "Ayuda": toca el "?" de una pantalla para ver respuestas cortas, o la bombilla para verlas todas.
-- Tarjeta "Primeros pasos" en la pantalla de inicio de una instalación nueva, con el video.
+- "Buscar ahora" en Ajustes guarda su última respuesta y muestra a qué hora se hizo.
 - Una tarjeta avisa cuando hay una versión nueva y tiene el botón "Descargar".
 - El aviso de batería baja ahora llega al 15% y también se dice en el auricular.
 - El fondo en el tablero muestra solo tu imagen, y la foto queda guardada en el momento en que la eliges.

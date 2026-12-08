@@ -23,7 +23,7 @@ class WhatsNewTest {
     /** What the app opens as: [stored] is the record, [hadBefore] says whether it is an update, and the answer is whether the card is drawn at the first look. */
     private fun shownAtOpen(stored: String?, name: String, hadBefore: Boolean, firstSteps: Boolean = false): Boolean {
         val current = WhatsNew.baseVersion(name)
-        return WhatsNew.shown(WhatsNew.seenAtOpen(stored, current, hadBefore), current, firstSteps)
+        return WhatsNew.shown(WhatsNew.firstLook(stored, current, hadBefore).seen, current, firstSteps)
     }
 
     @Test
@@ -34,6 +34,52 @@ class WhatsNewTest {
         assertNull(WhatsNew.seenAtOpen(null, "0.5.0", hadBefore = true))
         assertTrue("a blank record is no record", shownAtOpen("  ", "0.5.0", hadBefore = true))
         assertFalse("a blank record on a new install", shownAtOpen("", "0.5.0", hadBefore = false))
+    }
+
+    @Test
+    fun `the first look holds the version as seen and says what to write down at once`() {
+        // a new install: held as up to date, and the version is written now
+        assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), WhatsNew.firstLook(null, "0.5.0", hadBefore = false))
+        assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), WhatsNew.firstLook("", "0.5.0", hadBefore = false))
+        assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), WhatsNew.firstLook("  ", "0.5.0", hadBefore = false))
+        // the Dev's build: the base version is what is written
+        val dev = WhatsNew.baseVersion("0.5.0-dev+26.12.08-09.37")
+        assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), WhatsNew.firstLook(null, dev, hadBefore = false))
+        // an update with no record: not seen, and nothing written (it must still see the news)
+        assertEquals(WhatsNew.FirstLook(null, null), WhatsNew.firstLook(null, "0.5.0", hadBefore = true))
+        assertEquals(WhatsNew.FirstLook(null, null), WhatsNew.firstLook(" ", "0.5.0", hadBefore = true))
+        // a record that is there is never written over, whether it is this version or an older one
+        assertEquals(WhatsNew.FirstLook("0.5.0", null), WhatsNew.firstLook("0.5.0", "0.5.0", hadBefore = true))
+        assertEquals(WhatsNew.FirstLook("0.5.0", null), WhatsNew.firstLook("0.5.0", "0.5.0", hadBefore = false))
+        assertEquals(WhatsNew.FirstLook("0.4.1", null), WhatsNew.firstLook("0.4.1", "0.5.0", hadBefore = true))
+        assertEquals(WhatsNew.FirstLook("0.4.1", null), WhatsNew.firstLook("0.4.1", "0.5.0", hadBefore = false))
+    }
+
+    @Test
+    fun `a new install that accepts the terms and opens again still sees nothing, and an update sees the news once`() {
+        // Opens of the app, as the activity does them: the first look, the write it asks for, and whether the card is drawn. Terms accepted between the first and the second.
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        fun open(hadBefore: Boolean): Boolean {
+            val store = HomeCardsStore(prefs)
+            val look = WhatsNew.firstLook(store.lastSeenVersion(), "0.5.0", hadBefore)
+            look.record?.let { store.setLastSeenVersion(it) }
+            return WhatsNew.shown(look.seen, "0.5.0", firstStepsShown = false)
+        }
+        assertFalse("the first open of a new install", open(hadBefore = false))
+        assertFalse("the second one, with the terms accepted by now", open(hadBefore = true))
+        assertFalse(open(hadBefore = true))
+        // an update from a version with no record: shown at every open until it is seen or dismissed, then never
+        val update = KeystoreBackedPrefsTest.FakePrefs()
+        fun openUpdate(): Boolean {
+            val store = HomeCardsStore(update)
+            val look = WhatsNew.firstLook(store.lastSeenVersion(), "0.5.0", hadBefore = true)
+            look.record?.let { store.setLastSeenVersion(it) }
+            return WhatsNew.shown(look.seen, "0.5.0", firstStepsShown = false)
+        }
+        assertTrue(openUpdate())
+        assertTrue("it has not been seen yet", openUpdate())
+        HomeCardsStore(update).setLastSeenVersion("0.5.0")
+        assertFalse(openUpdate())
     }
 
     @Test
@@ -206,6 +252,12 @@ class WhatsNewTest {
         assertTrue("the sheet stays up after the card has gone", main.contains("if (extras.whatsNewSheet) WhatsNewSheet(extras.onCloseWhatsNew)"))
         val activity = source("MainActivity.kt")
         assertTrue(activity.contains("val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)"))
+        // The first look must happen as the app opens, before the terms of use can be accepted (accepting them is what would make a new install look like an update):
+        // the call is a plain statement of the composition, above the gate of the terms.
+        val call = activity.indexOf("rememberWhatsNew(")
+        assertTrue("the call is there", call > 0)
+        assertTrue("the call comes before the gate of the terms of use", call < activity.indexOf("if (!termsAccepted)"))
+        assertTrue("and it is not conditional", activity.lines().any { it.trim() == "val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)" })
         assertTrue(activity.contains("whatsNewShown = whatsNew.cardShown, whatsNewSheet = whatsNew.sheetOpen"))
         assertTrue(activity.contains("onSeeWhatsNew = whatsNew.onSee, onDismissWhatsNew = whatsNew.onDismiss, onCloseWhatsNew = whatsNew.onCloseSheet"))
     }
@@ -216,11 +268,12 @@ class WhatsNewTest {
         assertTrue(card.contains("val keep = { what: String ->") && card.contains("homeCards.setLastSeenVersion(current)") && card.contains("seen = current"))
         assertTrue(card.contains("onSee = { keep(\"saw\"); sheetOpen = true }"))
         assertTrue(card.contains("onDismiss = { keep(\"dismissed\") }"))
-        assertTrue("the first look keeps a new install's version", card.contains("if (homeCards.lastSeenVersion() == null && seen == current) homeCards.setLastSeenVersion(current)"))
+        assertTrue("the first look keeps a new install's version", card.contains("LaunchedEffect(Unit) { look.record?.let { homeCards.setLastSeenVersion(it) } }"))
+        assertTrue(card.contains("val look = remember { initialLook(context, homeCards, current) }") && card.contains("var seen by remember { mutableStateOf(look.seen) }"))
         assertTrue("the version is the number of the build, the Dev's suffix cut", card.contains("val current = remember { WhatsNew.baseVersion(BuildConfig.VERSION_NAME) }"))
         assertEquals("the title says it too, in the card and in the sheet", 2, Regex("""stringResource\(R\.string\.whats_new_title, WhatsNew\.baseVersion\(BuildConfig\.VERSION_NAME\)\)""").findAll(card).count())
         assertTrue(card.contains("WhatsNew.hadBefore(TermsStore.open(context).accepted(), pairing.ssid, pairing.joinedSsid)"))
-        assertTrue(card.contains("WhatsNew.seenAtOpen(homeCards.lastSeenVersion(), current, had)"))
+        assertTrue(card.contains("WhatsNew.firstLook(homeCards.lastSeenVersion(), current, had)"))
         for (name in listOf("ui/WhatsNewCard.kt", "settings/WhatsNew.kt")) {
             assertFalse("$name touches the network", Regex("""HttpURLConnection|URL\(|okhttp|openUri""").containsMatchIn(source(name)))
         }

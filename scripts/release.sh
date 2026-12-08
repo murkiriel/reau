@@ -153,10 +153,11 @@ for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
     pendencia "$changelog não tem a seção \"## [$VERSAO] - AAAA-MM-DD\""
   fi
 done
-# A seção existe e diz alguma coisa: ao menos um item ("- ...") entre o título dela e o da seção seguinte.
+# A seção existe e diz alguma coisa: ao menos um item ("- ...") entre o título dela e o da seção seguinte. O que está entre "<!--" e "-->" (o bloco whats-new das Novidades,
+# cujas linhas também começam com "- ") não conta: é um comentário, não um item da seção.
 for changelog in CHANGELOG.md CHANGELOG.pt-br.md CHANGELOG.es.md; do
   if [ -f "$changelog" ] && grep -Eq "$SECAO" "$changelog" &&
-    ! awk -v sec="## [$VERSAO] - " 'index($0, sec) == 1 { dentro = 1; next } /^## \[/ { dentro = 0 } dentro && /^- / { achou = 1 } END { exit !achou }' "$changelog"; then
+    ! awk -v sec="## [$VERSAO] - " 'comentario { if (/-->/) comentario = 0; next } /^<!--/ { if ($0 !~ /-->/) comentario = 1; next } index($0, sec) == 1 { dentro = 1; next } /^## \[/ { dentro = 0 } dentro && /^- / { achou = 1 } END { exit !achou }' "$changelog"; then
     pendencia "$changelog tem a seção $VERSAO vazia (nenhum item \"- ...\" nela)"
   fi
 done

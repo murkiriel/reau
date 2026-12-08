@@ -1319,4 +1319,10 @@ MUTATIONS_SCRIPTS = [
      "if len(blocks) != 1:", "if len(blocks) < 1:", ["test_novidades.py"]),
     ("R31 script: uma linha de bloco que não é item passa", "scripts/novidades.py",
      'if not ln.startswith("- ") or not ln[2:].strip()]', 'if False]', ["test_novidades.py"]),
+    ("R31 script: o release.sh conta os itens do bloco das novidades como itens da seção", "scripts/release.sh",
+     "comentario { if (/-->/) comentario = 0; next } /^<!--/ { if ($0 !~ /-->/) comentario = 1; next } ", "", ["test_release.py"]),
+    ("R31 script: o release.sh não acha o fim de um comentário de várias linhas", "scripts/release.sh",
+     "comentario { if (/-->/) comentario = 0; next }", "comentario { next }", ["test_release.py"]),
+    ("R31 script: o release.sh trata um comentário de uma linha como o começo de um bloco", "scripts/release.sh",
+     "if ($0 !~ /-->/) comentario = 1; next }", "comentario = 1; next }", ["test_release.py"]),
 ]

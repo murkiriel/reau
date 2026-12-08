@@ -96,9 +96,10 @@ internal class WhatsNewState(
 internal fun rememberWhatsNew(homeCards: HomeCardsStore, firstStepsShown: Boolean): WhatsNewState {
     val context = LocalContext.current
     val current = remember { WhatsNew.baseVersion(BuildConfig.VERSION_NAME) }
-    var seen by remember { mutableStateOf(initialSeen(context, homeCards, current)) }
+    val look = remember { initialLook(context, homeCards, current) }
+    var seen by remember { mutableStateOf(look.seen) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { if (homeCards.lastSeenVersion() == null && seen == current) homeCards.setLastSeenVersion(current) }
+    LaunchedEffect(Unit) { look.record?.let { homeCards.setLastSeenVersion(it) } }
     val keep = { what: String ->
         RideDiagnostics.log("ui", "the rider $what the what's new of $current")
         homeCards.setLastSeenVersion(current)
@@ -112,8 +113,8 @@ internal fun rememberWhatsNew(homeCards: HomeCardsStore, firstStepsShown: Boolea
     )
 }
 
-private fun initialSeen(context: Context, homeCards: HomeCardsStore, current: String): String? {
+private fun initialLook(context: Context, homeCards: HomeCardsStore, current: String): WhatsNew.FirstLook {
     val pairing = DashPairing.open(context)
     val had = WhatsNew.hadBefore(TermsStore.open(context).accepted(), pairing.ssid, pairing.joinedSsid)
-    return WhatsNew.seenAtOpen(homeCards.lastSeenVersion(), current, had)
+    return WhatsNew.firstLook(homeCards.lastSeenVersion(), current, had)
 }

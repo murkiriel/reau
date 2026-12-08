@@ -38,6 +38,18 @@ object WhatsNew {
      */
     fun seenAtOpen(stored: String?, current: String, hadBefore: Boolean): String? = stored?.takeIf { it.isNotBlank() } ?: current.takeIf { !hadBefore }
 
+    /** What the first look at the app decides: the version [seen] to hold, and the [record] to keep at once (null: nothing to write). */
+    data class FirstLook(val seen: String?, val record: String?)
+
+    /**
+     * The first look, as the app opens: [seenAtOpen] for the version held as seen, and the version to write down right away for a new install (nothing stored, nothing used
+     * before), so that the terms of use accepted a moment later cannot make it look like an update. An update keeps its record empty: it must still see the news.
+     */
+    fun firstLook(stored: String?, current: String, hadBefore: Boolean): FirstLook {
+        val seen = seenAtOpen(stored, current, hadBefore)
+        return FirstLook(seen, current.takeIf { stored.isNullOrBlank() && seen == current })
+    }
+
     /** Whether the card is drawn: the version [seen] is not [current], and the "First steps" card is not on the screen. */
     fun shown(seen: String?, current: String, firstStepsShown: Boolean): Boolean = seen != current && !firstStepsShown
 

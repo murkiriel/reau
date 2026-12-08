@@ -196,6 +196,38 @@ class RefusedBeforeBuildingTest(ReleaseCase):
         self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
         self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.pt-br.md tem a seção 0.3.1 vazia")
 
+    def test_the_items_of_the_whats_new_block_do_not_count_as_items_of_the_section(self):
+        # The hidden block of the "What's new" texts has lines that start with "- " too; they are a comment, so a section with only them is empty.
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- whats-new\n- a\n- b\n-->\n### Fixed\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "só o bloco das novidades")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.md tem a seção 0.3.1 vazia")
+
+    def test_a_section_with_the_whats_new_block_and_a_real_item_is_not_empty(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- whats-new\n- a\n-->\n### Fixed\n- x\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "o bloco e um item")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        done = self.r.run("0.3.1")
+        self.assertNotIn("vazia", done.stdout + done.stderr)
+        self.assertIn("seção 0.3.1 nos três CHANGELOGs, com itens", done.stdout + done.stderr)
+
+    def test_a_one_line_comment_is_skipped_too(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- - a -->\n### Fixed\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "comentário de uma linha")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        self.assertStopped(self.r.run("0.3.1"), "CHANGELOG.md tem a seção 0.3.1 vazia")
+
+    def test_a_one_line_comment_does_not_hide_the_items_after_it(self):
+        path = self.r.repo / "CHANGELOG.md"
+        path.write_text(path.read_text(encoding="utf-8").replace("### Fixed\n- x\n", "<!-- - a -->\n### Fixed\n- x\n"), encoding="utf-8")
+        self.r.git("commit", "-q", "-am", "comentário de uma linha e um item")
+        self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
+        done = self.r.run("0.3.1")
+        self.assertNotIn("vazia", done.stdout + done.stderr)
+
     def test_notes_that_do_not_name_the_version_stop(self):
         self.r.notes.write_text("Notas de outra versão, a 0.3.0.\n", encoding="utf-8")
         done = self.r.run("0.3.1", "--publicar", "--notas", str(self.r.notes))
