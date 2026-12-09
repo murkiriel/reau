@@ -1201,26 +1201,35 @@ internal class LiveSides(
     }
 
     private fun slideStep(gallery: WallpaperGallery): Slides {
+        var changed = false
         val now = synchronized(slideLock) {
-            currentSlide().also { if (it.id != null && it.id != drawnSlide) changeSlide(it.id, it.ids) }
+            currentSlide().also { if (it.id != null && it.id != drawnSlide) changed = changeSlide(it.id, it.ids) }
         }
+        // The whole new picture goes out as a keyframe (09/12/2026): left to the encoder it came out as a P frame of a median 28 kB and up to 78 kB (the keyframe of this wallpaper is a median 17.7 kB),
+        // and past the cap that only the keyframes are measured against. Asked after the draw, so the frame that answers is the new picture; the same asking as a restart's or the focus's
+        // ([VideoLoop.requestKeyframe]), so the pace's own count starts from it and never asks on top. Only this change of slide: the rider's own edit ([redrawCard]) asks for none.
+        if (changed) loops.loop?.requestKeyframe(SLIDE_KEYFRAME_REASON)
         // The next one is made ready before its time comes: its frame is read and kept in memory, so the change is the one drawing.
         slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }
         return now
     }
 
-    /** The dash is given the gallery's picture [id], dry (the next frame is the new picture, nothing between); a slide that cannot be drawn is said once and the one on the dash stays. */
-    private fun changeSlide(id: String, ids: List<String>) {
-        val surface = compositor.inputSurface.takeIf { started } ?: return
+    /** The dash is given the gallery's picture [id], dry (the next frame is the new picture, nothing between); a slide that cannot be drawn is said once and the one on the dash stays. True when it was drawn. */
+    private fun changeSlide(id: String, ids: List<String>): Boolean {
+        val surface = compositor.inputSurface.takeIf { started } ?: return false
         drawnSlide = id
         val pictures = Setup.cardPictures(appContext, id)
-        when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
             is CardShow.Result.Drawn -> {
                 RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
                 // Once for as long as that slide keeps failing: the clock meets the same broken picture at every round (a good slide between does not end it), and the rider is not told again until that slide draws well.
                 slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)
+                true
             }
-            is CardShow.Result.NothingDrawn -> RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
+            is CardShow.Result.NothingDrawn -> {
+                RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
+                false
+            }
         }
     }
 
@@ -1721,6 +1730,9 @@ private const val CARD_TRY_MS = 4_000L
 
 /** How often the clock of the wallpaper's slides is looked at while there are two or more of them. */
 private const val SLIDE_TICK_MS = 1_000L
+
+/** The reason a change of slide gives for its keyframe, in the ride log and in the window's list of who asked. */
+private const val SLIDE_KEYFRAME_REASON = "slide change"
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L

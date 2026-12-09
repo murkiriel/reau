@@ -110,7 +110,7 @@ class WallpaperModeIsWiredTest {
     }
 
     @Test
-    fun `the slides' clock walks only with the video going out, starts after the first picture and asks for no keyframe of its own`() {
+    fun `the slides' clock walks only with the video going out, starts after the first picture and asks for one keyframe at each change, after the draw, and for none of the editing's`() {
         val slides = live.between("// The slides of the wallpaper:", "// One picture at a time on the compositor")
         assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
@@ -118,7 +118,16 @@ class WallpaperModeIsWiredTest {
         assertTrue(first, "synchronized(slideLock) { drawnSlide = currentSlide().id }\n                startSlides()\n" in first)
         assertEquals("the clock is started once, by the first picture that was drawn", 1, Regex("startSlides\\(\\)").findAll(first).count())
         assertTrue("the first picture is drawn before the clock begins", first.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < first.indexOf("startSlides()"))
-        assertFalse("a change of slide is a new frame, with no keyframe asked for it", "requestKeyframe" in slides || "Keyframe" in slides)
+        // A change of slide asks for the keyframe (09/12/2026): once, only when the new picture was drawn, after the draw, and the rider's own edit (redrawCard) asks for none.
+        val step = live.between("private fun slideStep(gallery: WallpaperGallery): Slides {", "/** The dash is given the gallery's picture")
+        assertEquals("one request in the step of the clock", 1, Regex("loops.loop\\?.requestKeyframe\\(").findAll(slides).count())
+        assertTrue(step, "if (changed) loops.loop?.requestKeyframe(SLIDE_KEYFRAME_REASON)" in step)
+        assertTrue("the request comes after the draw", step.indexOf("changeSlide(it.id, it.ids)") < step.indexOf("requestKeyframe"))
+        assertTrue("the request is asked outside the lock of the drawing", step.indexOf("requestKeyframe") > step.indexOf("}\n        // The whole new picture"))
+        assertTrue(live, "private const val SLIDE_KEYFRAME_REASON = \"slide change\"" in live)
+        val change = slides.substringAfter("private fun changeSlide(").substringBefore("// One picture at a time")
+        assertTrue("only a picture that was drawn counts as a change", "is CardShow.Result.Drawn -> {" in change && "true\n            }" in change && "false\n            }" in change)
+        assertFalse("the rider's edit asks for no keyframe", "requestKeyframe" in live.between("override fun redrawCard(): Boolean {", "// The slides of the wallpaper:"))
         assertTrue("the change is dry: one picture, drawn once", "drawCardTries(surface, pictures.first(), pictures.drop(1))" in slides.substringAfter("private fun changeSlide("))
     }
 
