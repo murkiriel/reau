@@ -23,11 +23,12 @@ class NetworkLostIsWiredTest {
     }
 
     @Test
-    fun `the manager tells the sockets of the network that went first, then says whose loss it is, then does what it did before`() {
-        val lost = wifi.between("private fun bikeLost(lost: Network) {", "\n    }")
-        assertTrue(lost.contains("if (!NetworkLoss.heard(lost, network) { socketsLost(it) }) return"))
-        assertTrue(lost.contains("linkLost(lost)"))
-        assertTrue("the sockets are told, whatever network it was", lost.indexOf("NetworkLoss.heard(") < lost.indexOf("linkLost(lost)"))
+    fun `the manager asks what a loss means, tells the sockets first, then loses the link, as the reaction says`() {
+        assertEquals("react(lost, NetworkLoss.ofRequest(lost, network))", wifi.between("private fun bikeLost(lost: Network) {", "\n    }").trim())
+        val react = wifi.between("private fun react(lost: Network, reaction: NetworkLoss.Reaction) {", "\n    }")
+        assertTrue(react.contains("if (reaction.tellSockets) socketsLost(lost)"))
+        assertTrue(react.contains("if (reaction.linkLost) linkLost(lost)"))
+        assertTrue("the sockets are told first", react.indexOf("socketsLost(lost)") < react.indexOf("linkLost(lost)"))
         assertTrue(wifi.between("private fun socketsLost(lost: Network) {", "\n    }").contains("runCatching { onNetworkLost?.invoke(lost) }"))
         val link = wifi.between("private fun linkLost(lost: Network) {", "network = null")
         assertTrue("whoever wants the dash, the sockets were told already", link.startsWith("\n        if (!wantConnected) return"))
@@ -37,8 +38,8 @@ class NetworkLostIsWiredTest {
     @Test
     fun `every callback that ends a link says which network it is about`() {
         assertTrue(wifi.contains("override fun onLost(network: Network) = bikeLost(network)"))
-        assertTrue(wifi.contains("{ socketsLost(it) } && networkCallback === this) linkLost(joined)"))
-        assertTrue(wifi.contains("if (lost == joined && NetworkLoss.heard(lost, network) { socketsLost(it) }) linkLost(lost)"))
+        assertTrue(wifi.contains("{\n            react(network, NetworkLoss.ofWatcher(network, joined, this@DashWifiManager.network, inForce = networkCallback === this))\n"))
+        assertTrue(wifi.contains("{\n                react(lost, NetworkLoss.ofWatcher(lost, joined, network, inForce = true))\n"))
         assertTrue(wifi.contains("bikeLost(joined)\n"))
         assertEquals("no loss without its network", 0, Regex("""bikeLost\(\)""").findAll(wifi.replace("[bikeLost]", "")).count())
     }
@@ -53,7 +54,17 @@ class NetworkLostIsWiredTest {
     fun `the session puts its sockets in place through the step that tells them a loss that came meanwhile`() {
         val session = File(dir + "dash/DashSession.kt").readText()
         assertTrue(session.between("private suspend fun openSockets(", "launchStatsLine()").contains("socketOpened(sock, network)"))
-        assertTrue(session.between("internal fun socketOpened(", "\n    }").contains("if (network == lost)"))
+        assertTrue(session.between("internal fun socketOpened(", "\n    }").contains("!lostNetworks.contains(network)"))
+    }
+
+    @Test
+    fun `sockets born silenced lose the session on the spot`() {
+        val session = File(dir + "dash/DashSession.kt").readText()
+        val open = session.between("private suspend fun openSockets(", "private fun openThroughLocalAddress(")
+        assertTrue(open.contains("val bornSilenced = socketOpened(sock, network)"))
+        val tail = open.substringAfter("launchStatusHeartbeat(sock, mine)")
+        assertTrue(tail.contains("if (bornSilenced) {"))
+        assertTrue(tail.contains("fail(NetworkSwitch.SILENCED_FAILURE, mine)"))
     }
 
     @Test

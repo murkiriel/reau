@@ -1293,39 +1293,41 @@ class DashSession(
      * The Wi-Fi manager lost [lost], the dash's network. The socket opened on it ([DashSocket.boundTo], which the socket itself keeps, not this session's field that is set a
      * moment after it) is told ([DashSocket.networkLost]) and sends nothing more: a socket bound to a network that is gone has no network to leave by, and what it sends goes by the
      * next Wi-Fi the phone joins (ride of 05/12/2026). A loss of another network, an old one that comes late for instance, leaves the socket alone. A loss that comes while the
-     * sockets are being opened is kept ([lostNetwork]) until told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
+     * sockets are being opened is kept ([lostNetworks]) until told to them when they are in place ([socketOpened]). The session itself is lost by its own watches and by
      * [networkNow], as before. True when the socket was told.
      */
     internal fun networkLost(lost: Any?): Boolean {
         if (lost == null) return false
-        lostNetwork.set(lost)
+        lostNetworks.add(lost)
         val sock = socket
         if (sock == null || !sock.boundTo(lost)) return false
         sock.networkLost()
         // Told to its socket: nothing is left to tell a later one, so the same network coming back (a number Android gives again) does not silence the next link for ever.
-        lostNetwork.compareAndSet(lost, null)
+        lostNetworks.remove(lost)
         return true
     }
 
-    /** The last network the Wi-Fi manager said was lost and no socket has been told of yet, for a loss that came before the sockets of the new link were in place. */
-    private val lostNetwork = java.util.concurrent.atomic.AtomicReference<Any?>(null)
+    /**
+     * The networks the Wi-Fi manager said were lost and no socket has been told of yet, for a loss that came before the sockets of the new link were in place. More than one
+     * may wait: the loss of an old network said late must not wipe the loss of the new one that came before it.
+     */
+    private val lostNetworks = LostNetworks()
 
     /**
      * The sockets of the new link are [sock], opened on [network]: they are the session's, and told at once when the loss of that network came while they were being opened.
-     * (Written before the lost network is read, and [networkLost] writes it before it reads the socket: one of the two always sees the other.) What was kept is let go
-     * whether it fitted or not, but only what was read here ([AtomicReference.compareAndSet]): a loss that comes meanwhile is not wiped, and a network lost once never
-     * silences a socket that opens on it later.
+     * (Written before the lost networks are read, and [networkLost] writes its one before it reads the socket: one of the two always sees the other.) Only the loss of this
+     * network is let go, and only once told: a network lost once never silences a socket that opens on it later, and another's loss stays for its own sockets. True when the
+     * socket was born silenced: the manager handed back a network it had judged dead (Android never lost it), and the link has to be redone ([openSockets] does it).
      */
-    internal fun socketOpened(sock: DashSocket, network: Any?) {
+    internal fun socketOpened(sock: DashSocket, network: Any?): Boolean {
         sock.openedOn = network
         socket = sock
-        val lost = lostNetwork.get() ?: return
-        // [lost] is never null here, so a socket with no network (null) is never taken for the lost one's.
-        if (network == lost) {
-            Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
-            sock.networkLost()
-        }
-        lostNetwork.compareAndSet(lost, null)
+        // A socket with no network (null) is never taken for a lost one's.
+        if (network == null || !lostNetworks.contains(network)) return false
+        Log.w(TAG, "the dash's network was lost while the sockets were opened: they send nothing")
+        sock.networkLost()
+        lostNetworks.remove(network)
+        return true
     }
 
     /** A keyframe went out in [packets] RTP packets: kept for the line written when the dash goes quiet ([SendTail]). */
@@ -1486,7 +1488,7 @@ class DashSession(
                 null
             }
             else -> {
-                socketOpened(sock, network)
+                val bornSilenced = socketOpened(sock, network)
                 sock.stats = stats
                 stats.pacer = sock.pacer
                 socketsOpenedMs = MonotonicClock.nowMs()
@@ -1524,7 +1526,13 @@ class DashSession(
                 launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
                 launchStatusHeartbeat(sock, mine)
-                sock
+                if (bornSilenced) {
+                    // The sockets came into the world told their network is gone, and nobody asks the session again: lost now, and the next link opens sockets that are not silenced.
+                    fail(NetworkSwitch.SILENCED_FAILURE, mine)
+                    null
+                } else {
+                    sock
+                }
             }
         }
     }

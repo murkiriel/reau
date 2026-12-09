@@ -112,6 +112,17 @@ class DashSessionStaleLinkTest {
     }
 
     @Test
+    fun `another network, and the socket silenced as well, is told as a switch of network`() {
+        val s = streaming()
+        socket!!.networkLost()
+        assertTrue(s.networkNow(now = 300, opened = 299))
+        assertEquals(listOf(NetworkSwitch.FAILURE), errors.toList())
+        val lines = logged()
+        assertTrue(lines.toString(), lines.any { it.endsWith("[session] W: " + NetworkSwitch.line(299, 300)) })
+        assertFalse(lines.toString(), lines.any { it.contains(NetworkSwitch.silencedLine(300)) })
+    }
+
+    @Test
     fun `a silenced socket and no network known is not told apart from a session left alone`() {
         val s = streaming()
         socket!!.networkLost()

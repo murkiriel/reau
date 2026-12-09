@@ -65,6 +65,13 @@ class DashSessionNetworkLostTest {
         await("the dash's ack") { s.firstFrameConfirmed }
     }
 
+    /** What the Wi-Fi manager does with a loss of [lost] while it holds [held]: the session is told as the manager tells it; true when it is the link's loss. */
+    private fun hear(s: DashSession, lost: Any?, held: Any?): Boolean {
+        val reaction = NetworkLoss.ofRequest(lost, held)
+        if (reaction.tellSockets) s.networkLost(lost)
+        return reaction.linkLost
+    }
+
     private fun logged(): List<String> {
         com.reau.app.data.RideDiagnostics.logAndWait("end", "marker", timeoutMs = 10_000)
         return logFile.readLines()
@@ -94,7 +101,7 @@ class DashSessionNetworkLostTest {
     fun `an old network lost after the manager holds the new one still silences the socket opened on it`() {
         val s = streaming(network = 300)
         // The manager holds 301 now (the link N1 to N2), and Android says 300 is lost: told first, then judged not to be the link's.
-        assertFalse(NetworkLoss.heard(300, held = 301) { s.networkLost(it) })
+        assertFalse(hear(s, 300, held = 301))
         assertTrue("the socket of the old network sends nothing", socket!!.testOnlyNetworkGone())
         assertFalse(socket!!.send(ByteArray(17)))
     }
@@ -102,14 +109,14 @@ class DashSessionNetworkLostTest {
     @Test
     fun `a network the manager had already let go of, lost later, still silences the socket opened on it`() {
         val s = streaming(network = 300)
-        assertFalse(NetworkLoss.heard(300, held = null) { s.networkLost(it) })
+        assertFalse(hear(s, 300, held = null))
         assertTrue(socket!!.testOnlyNetworkGone())
     }
 
     @Test
     fun `the loss of an old network does not silence the socket of the new one`() {
         val s = streaming(network = 301)
-        assertFalse(NetworkLoss.heard(300, held = 301) { s.networkLost(it) })
+        assertFalse(hear(s, 300, held = 301))
         assertFalse(socket!!.testOnlyNetworkGone())
         assertTrue(socket!!.send(ByteArray(17)))
     }
@@ -139,6 +146,55 @@ class DashSessionNetworkLostTest {
             assertTrue("the loss is not forgotten", sock.testOnlyNetworkGone())
         } finally {
             sock.close()
+        }
+    }
+
+    @Test
+    fun `an old network lost late does not wipe the loss of the new one that came before it`() {
+        val s = DashSession(scope).also { session = it }
+        assertFalse(s.networkLost(301)) // the sockets of the link on 301 are being opened, and 301 goes
+        assertFalse(s.networkLost(300)) // then 300, the old one, said late
+        val sock = DashSocket(null)
+        try {
+            assertTrue("born silenced", s.socketOpened(sock, 301))
+            assertTrue("301's loss is not forgotten", sock.testOnlyNetworkGone())
+        } finally {
+            sock.close()
+        }
+    }
+
+    @Test
+    fun `the loss kept for the other network stays for its own sockets`() {
+        val s = DashSession(scope).also { session = it }
+        s.networkLost(300)
+        s.networkLost(301)
+        val first = DashSocket(null)
+        val second = DashSocket(null)
+        try {
+            assertTrue(s.socketOpened(first, 301))
+            assertTrue("300's was not let go with 301's", s.socketOpened(second, 300))
+            assertTrue(second.testOnlyNetworkGone())
+        } finally {
+            first.close()
+            second.close()
+        }
+    }
+
+    @Test
+    fun `sockets born silenced are told so, and the next ones on the same network are not`() {
+        val s = DashSession(scope).also { session = it }
+        s.networkLost(300) // the manager judged it dead with no socket yet; Android never lost it and hands it back
+        val first = DashSocket(null)
+        val second = DashSocket(null)
+        try {
+            assertTrue(s.socketOpened(first, 300))
+            assertTrue(first.testOnlyNetworkGone())
+            assertFalse("no loop: the loss was told once", s.socketOpened(second, 300))
+            assertFalse(second.testOnlyNetworkGone())
+            assertFalse("a socket with no network", s.socketOpened(DashSocket(null).also { it.close() }, null))
+        } finally {
+            first.close()
+            second.close()
         }
     }
 

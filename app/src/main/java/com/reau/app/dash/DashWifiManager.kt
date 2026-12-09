@@ -908,12 +908,17 @@ class DashWifiManager(
         "the dash password was refused by Android: ${e.javaClass.simpleName}: ${e.message?.replace(pendingPassword, "…")}"
 
     /**
-     * The bike network went. The sockets opened on it are told first, current network or not ([NetworkLoss.heard]): the loss of an old network said late, or of one this manager
-     * let go by another way (a refusal, a bind Android would not give), is still the loss of what a socket may be bound to. Only the current one is the link's loss.
+     * The bike network went. The sockets opened on it are told first, current network or not ([NetworkLoss.ofRequest]): the loss of an old network said late, or of one this
+     * manager let go by another way (a refusal, a bind Android would not give), is still the loss of what a socket may be bound to. Only the current one is the link's loss.
      */
     private fun bikeLost(lost: Network) {
-        if (!NetworkLoss.heard(lost, network) { socketsLost(it) }) return
-        linkLost(lost)
+        react(lost, NetworkLoss.ofRequest(lost, network))
+    }
+
+    /** Does what [NetworkLoss] decided for the loss of [lost]: the sockets are told first, then the link is lost. */
+    private fun react(lost: Network, reaction: NetworkLoss.Reaction) {
+        if (reaction.tellSockets) socketsLost(lost)
+        if (reaction.linkLost) linkLost(lost)
     }
 
     /** The sockets bound to [lost] must send nothing more, even when nobody wants the dash any more: they must not send by the Wi-Fi the phone joins next. */
@@ -1156,8 +1161,7 @@ class DashWifiManager(
         }
 
         override fun onLost(network: Network) {
-            if (network != joined) return
-            if (NetworkLoss.heard(network, this@DashWifiManager.network) { socketsLost(it) } && networkCallback === this) linkLost(joined)
+            react(network, NetworkLoss.ofWatcher(network, joined, this@DashWifiManager.network, inForce = networkCallback === this))
         }
     }
 
@@ -1326,7 +1330,7 @@ class DashWifiManager(
     private fun watchJoined(joined: Network) {
         val watcher = object : ConnectivityManager.NetworkCallback() {
             override fun onLost(lost: Network) {
-                if (lost == joined && NetworkLoss.heard(lost, network) { socketsLost(it) }) linkLost(lost)
+                react(lost, NetworkLoss.ofWatcher(lost, joined, network, inForce = true))
             }
         }
         val anyWifi = NetworkRequest.Builder()
