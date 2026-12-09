@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Publica uma REau Dev (07/12/2026; um arquivo só, com o commit no rótulo, 08/12/2026) na pré-release FIXA do GitHub, a de tag dev-build e título "REau Dev",
+# Publica uma REau Dev (07/12/2026; um arquivo só, com o commit no rótulo, 08/12/2026; rótulo escrito como o nome do arquivo, 09/12/2026) na pré-release FIXA do GitHub, a de tag dev-build e título "REau Dev",
 # que é criada uma vez, à mão, e muda a cada versão de teste. UM arquivo fica nela:
 #   REau-Dev.apk   nome fixo: o link https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk baixa sempre a mais nova
 #                  (é o que o site, os testadores e o botão "Baixar" da REau Dev abrem); o commit vai no RÓTULO do arquivo (o "label" que o GitHub
-#                  devolve na API), exatamente "REau Dev <hash8>" (os 8 primeiros caracteres do commit): é de onde a REau Dev tira o commit da
+#                  devolve na API), exatamente "REau-Dev.apk (<hash8>)" (os 8 primeiros caracteres do commit): é de onde a REau Dev tira o commit da
 #                  versão (DevRelease.kt). O gh define o rótulo com "arquivo#rótulo" no gh release upload.
 # A tag dev-latest das versões até a d7e74fbe ficou IMUTÁVEL (a opção "immutable releases" estava ligada): não se mexe mais nela e este script não a lê.
+# O rótulo antigo, "REau Dev <hash8>" (das Devs até a 71fff794), não é mais lido pela REau Dev: quem a tem instalada precisa da primeira instalação à mão.
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
 #   1. o hash é de um commit que existe aqui e que já está em algum ramo do remoto (a tag levaria para o GitHub um commit que ninguém publicou);
 #      o remoto (git remote get-url) é o MESMO repositório que o gh usa (Murkiriel/reau, por https ou ssh, com ou sem .git, dono em qualquer caixa):
@@ -14,11 +15,11 @@
 #      release deixaria de poder trocar arquivo e mover tag para sempre, e o script para sem escrever nada (a opção fica ligada só durante
 #      scripts/publicar_release.sh, que a desliga ao sair); e a release dev-build EXISTE, é PRÉ-release, não é rascunho e NÃO é imutável
 #      (gh release view --json isImmutable);
-#   3. sobe REau-Dev.apk com o rótulo "REau Dev <hash8>" (gh release upload --clobber: o arquivo e o rótulo anteriores são trocados);
+#   3. sobe REau-Dev.apk com o rótulo "REau-Dev.apk (<hash8>)" (gh release upload --clobber: o arquivo e o rótulo anteriores são trocados);
 #   4. apaga qualquer outro REau-Dev-<hash>.apk que sobrar (os de antes de 08/12/2026): fica um só arquivo;
 #   5. move a tag dev-build para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-build); nenhum ramo é tocado;
 #   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file);
-#   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau Dev <hash8>", e que continua NÃO imutável.
+#   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau-Dev.apk (<hash8>)", e que continua NÃO imutável.
 # NÃO cria a release (isso é feito uma vez, à mão, com a opção desligada), NÃO mexe em outra tag nem em release de versão, não assina nem compila nada.
 # Se um passo de escrita falhar no meio (3 a 6), rode o script de novo: ele é idempotente (o --clobber troca o que já subiu, o apagar só tira o que
 # sobrou, a tag é movida para o mesmo commit e o texto é o mesmo). Sem segredos: usa o gh e o git já autenticados do mantenedor.
@@ -113,7 +114,7 @@ fi
 echo "ok: a opção está desligada; $TAG existe, é pré-release e não é imutável"
 
 # --- 3. o arquivo ----------------------------------------------------------------------------------------------------------------
-ROTULO="REau Dev $HASH8"
+ROTULO="REau-Dev.apk ($HASH8)"
 passo "3. REau-Dev.apk com o rótulo \"$ROTULO\""
 PASTA="$(mktemp -d)"
 trap 'rm -rf "$PASTA"' EXIT

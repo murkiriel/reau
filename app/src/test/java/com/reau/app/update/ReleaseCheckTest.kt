@@ -76,7 +76,7 @@ class ReleaseCheckTest {
 
     // ── the test build's own pre-release (R87, 06/12/2026) ──
 
-    private fun devAsset(label: String? = "REau Dev 684a19c1", name: String = "REau-Dev.apk", tag: String = "dev-build") =
+    private fun devAsset(label: String? = "REau-Dev.apk (684a19c1)", name: String = "REau-Dev.apk", tag: String = "dev-build") =
         ReleaseApk.Asset(name, "https://github.com/Murkiriel/reau/releases/download/$tag/$name", label)
     private fun release(
         tag: String = "dev-build", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(devAsset()),
@@ -106,10 +106,12 @@ class ReleaseCheckTest {
     }
 
     @Test
-    fun `a dev-build whose file has no label of the form REau Dev hash is a bad answer`() {
+    fun `a dev-build whose file has no label of the form REau-Dev dot apk in parentheses hash is a bad answer`() {
         val badLabels = listOf(
-            null, "", " ", "null", "REau Dev", "REau Dev ", "REau Dev xyz", "REau Dev 684g19c1", "REau Dev 684A19C1", "REau Dev 12345", "REau Dev " + "a".repeat(41), "REau Dev 684a19c1 ", " REau Dev 684a19c1",
-            "REau Dev 684a19c1\n", "REau Dev 684a19c1 x", "REau-Dev-684a19c1", "REau-Dev-684a19c1.apk", "reau dev 684a19c1", "REau  Dev 684a19c1", "xREau Dev 684a19c1", "684a19c1",
+            null, "", " ", "null", "REau-Dev.apk", "REau-Dev.apk ", "REau-Dev.apk ()", "REau-Dev.apk (xyz)", "REau-Dev.apk (684g19c1)", "REau-Dev.apk (684A19C1)", "REau-Dev.apk (12345)",
+            "REau-Dev.apk (" + "a".repeat(41) + ")", "REau-Dev.apk (684a19c1) ", " REau-Dev.apk (684a19c1)", "REau-Dev.apk (684a19c1)\n", "REau-Dev.apk (684a19c1) x", "REau-Dev.apk (684a19c1",
+            "REau-Dev.apk 684a19c1)", "REau-Dev.apk 684a19c1", "REau-Dev.apk  (684a19c1)", "REau-Dev.apk(684a19c1)", "reau-dev.apk (684a19c1)", "REAU-DEV.APK (684a19c1)", "REau-Dev apk (684a19c1)",
+            "xREau-Dev.apk (684a19c1)", "REau-Dev.apk [684a19c1]", "REau-Dev.apk (684a19c1)(684a19c1)", "REau Dev 684a19c1", "REau Dev (684a19c1)", "REau-Dev-684a19c1", "REau-Dev-684a19c1.apk", "684a19c1", "(684a19c1)",
         )
         for (bad in badLabels) assertEquals("[$bad]", ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = listOf(devAsset(label = bad)))))
     }
@@ -123,16 +125,17 @@ class ReleaseCheckTest {
         // the commit is in the label of THE file, not of another: a label on any other file tells nothing
         val other = listOf(devAsset(name = "SHA256SUMS"), devAsset(label = null))
         assertEquals(ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.fromRelease(release(assets = other)))
-        val both = listOf(devAsset(name = "REau-Dev-0b1c2d3e.apk", label = "REau Dev 0b1c2d3e"), devAsset())
+        val both = listOf(devAsset(name = "REau-Dev-0b1c2d3e.apk", label = "REau-Dev.apk (0b1c2d3e)"), devAsset())
         assertEquals("the label of REau-Dev.apk is the one read", "684a19c1", (DevRelease.fromRelease(release(assets = both)) as ReleaseCheck.Result.Latest).commit)
     }
 
     @Test
-    fun `the commit is what the label says, REau Dev and 7 to 40 hexadecimal characters, nothing else`() {
-        assertEquals("684a19c1", DevRelease.commitOf("REau Dev 684a19c1"))
-        assertEquals("684a19c", DevRelease.commitOf("REau Dev 684a19c"))
-        assertEquals("a".repeat(40), DevRelease.commitOf("REau Dev " + "a".repeat(40)))
-        for (no in listOf("REau-Dev.apk", "REau Dev ", "REau Dev 684a1", "REau Dev GGGGGGGG", "REau Dev 684g19c1", "684a19c1", "REau Dev 684a19c1.apk", "REau-Dev-684a19c1.apk", "reau dev 684a19c1", "REau Dev 684a19c1 ", "REau Dev 684a19c1\n", "")) {
+    fun `the commit is what the label says, REau-Dev dot apk and 7 to 40 hexadecimal characters in parentheses, nothing else`() {
+        assertEquals("684a19c1", DevRelease.commitOf("REau-Dev.apk (684a19c1)"))
+        assertEquals("684a19c", DevRelease.commitOf("REau-Dev.apk (684a19c)"))
+        assertEquals("a".repeat(40), DevRelease.commitOf("REau-Dev.apk (" + "a".repeat(40) + ")"))
+        for (no in listOf("REau-Dev.apk", "REau-Dev.apk ()", "REau-Dev.apk (684a1)", "REau-Dev.apk (GGGGGGGG)", "REau-Dev.apk (684g19c1)", "REau-Dev.apk (" + "a".repeat(41) + ")", "684a19c1", "REau-Dev.apk 684a19c1",
+            "REau-Dev.apk (684a19c1", "reau-dev.apk (684a19c1)", "REau-Dev.apk (684a19c1) ", " REau-Dev.apk (684a19c1)", "REau-Dev.apk (684a19c1)\n", "REau-Dev.apk  (684a19c1)", "REau-Dev.apk(684a19c1)", "REau Dev 684a19c1", "")) {
             assertNull(no, DevRelease.commitOf(no))
         }
         assertNull("no label", DevRelease.commitOf(null))

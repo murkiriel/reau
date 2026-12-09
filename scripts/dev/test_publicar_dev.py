@@ -108,7 +108,7 @@ class Case(unittest.TestCase):
         self.assets = self.tmp / "assets.txt"
         self.sent = self.tmp / "sent"
         self.sent.mkdir()
-        self.put_assets(("REau-Dev.apk", "REau Dev 0123abcd"), ("REau-Dev-0123abcd.apk", ""))
+        self.put_assets(("REau-Dev.apk", "REau-Dev.apk (0123abcd)"), ("REau-Dev-0123abcd.apk", ""))
         executable(self.bin / "gh", FAKE_GH)
         executable(self.bin / "git", FAKE_GIT.format(real=shutil.which("git")))
         self.git("init", "-q", "-b", "dev")
@@ -164,10 +164,10 @@ class PublishTest(Case):
         done = self.publish()
         self.assertEqual(0, done.returncode, done.stdout + done.stderr)
         h8 = self.commit[:8]
-        self.assertEqual({"REau-Dev.apk": f"REau Dev {h8}"}, self.release_labels())
+        self.assertEqual({"REau-Dev.apk": f"REau-Dev.apk ({h8})"}, self.release_labels())
         calls = self.written()
         self.assertEqual(4, len(calls), calls)
-        self.assertRegex(calls[0], rf"^gh release upload dev-build .*/REau-Dev\.apk#REau Dev {h8} --clobber --repo Murkiriel/reau$")
+        self.assertRegex(calls[0], rf"^gh release upload dev-build .*/REau-Dev\.apk#REau-Dev\.apk \({h8}\) --clobber --repo Murkiriel/reau$")
         self.assertEqual("gh release delete-asset dev-build REau-Dev-0123abcd.apk --yes --repo Murkiriel/reau", calls[1])
         self.assertEqual(f"git push --force origin {self.commit}:refs/tags/dev-build", calls[2])
         self.assertEqual(f"gh release edit dev-build --notes-file {self.notes} --repo Murkiriel/reau", calls[3])
@@ -176,7 +176,7 @@ class PublishTest(Case):
     def test_it_sends_one_file_only_never_a_second_one_with_the_commit_in_its_name(self):
         self.assertEqual(0, self.publish().returncode)
         upload = next(c for c in self.calls() if c.startswith("gh release upload"))
-        self.assertEqual(1, upload.count(".apk"), upload)
+        self.assertEqual(1, upload.count("/REau-Dev.apk"), upload)
         self.assertNotIn("REau-Dev-", upload)
 
     def test_the_file_is_the_very_apk_that_was_given(self):
@@ -190,19 +190,19 @@ class PublishTest(Case):
                 self.log.unlink(missing_ok=True)
                 self.put_assets()
                 self.assertEqual(0, self.publish(hash_=given).returncode)
-                self.assertEqual({"REau-Dev.apk": f"REau Dev {self.commit[:8]}"}, self.release_labels())
+                self.assertEqual({"REau-Dev.apk": f"REau-Dev.apk ({self.commit[:8]})"}, self.release_labels())
                 self.assertIn(f"git push --force origin {self.commit}:refs/tags/dev-build", self.calls())
 
     def test_the_same_commit_again_replaces_the_file_and_deletes_nothing(self):
-        self.put_assets(("REau-Dev.apk", f"REau Dev {self.commit[:8]}"))
+        self.put_assets(("REau-Dev.apk", f"REau-Dev.apk ({self.commit[:8]})"))
         self.assertEqual(0, self.publish().returncode)
         self.assertFalse(self.called("gh release delete-asset"), self.calls())
-        self.assertEqual({"REau-Dev.apk": f"REau Dev {self.commit[:8]}"}, self.release_labels())
+        self.assertEqual({"REau-Dev.apk": f"REau-Dev.apk ({self.commit[:8]})"}, self.release_labels())
 
     def test_a_new_commit_replaces_the_label_of_the_file_that_was_there(self):
-        self.put_assets(("REau-Dev.apk", "REau Dev 0123abcd"))
+        self.put_assets(("REau-Dev.apk", "REau-Dev.apk (0123abcd)"))
         self.assertEqual(0, self.publish().returncode)
-        self.assertEqual({"REau-Dev.apk": f"REau Dev {self.commit[:8]}"}, self.release_labels())
+        self.assertEqual({"REau-Dev.apk": f"REau-Dev.apk ({self.commit[:8]})"}, self.release_labels())
 
     def test_only_the_files_named_for_a_commit_are_deleted_never_the_checksums_or_anything_else(self):
         self.put_assets(
@@ -261,10 +261,10 @@ class DryRunTest(Case):
         self.assertEqual([], self.written(), self.calls())
         self.assertIn("[ensaio] faria: " + "git push --force origin " + f"{self.commit}:refs/tags/dev-build", done.stdout)
         self.assertIn("[ensaio] faria: gh release upload dev-build", done.stdout)
-        self.assertIn(f"REau-Dev.apk#REau\\ Dev\\ {self.commit[:8]}", done.stdout)
+        self.assertIn(f"REau-Dev.apk#REau-Dev.apk\\ \\({self.commit[:8]}\\)", done.stdout)
         self.assertIn("[ensaio] faria: gh release delete-asset dev-build REau-Dev-0123abcd.apk --yes", done.stdout)
         self.assertEqual(["REau-Dev-0123abcd.apk", "REau-Dev.apk"], self.release_files())
-        self.assertEqual("REau Dev 0123abcd", self.release_labels()["REau-Dev.apk"])
+        self.assertEqual("REau-Dev.apk (0123abcd)", self.release_labels()["REau-Dev.apk"])
 
     def test_the_dry_run_still_stops_at_an_immutable_release_and_at_the_option_turned_on(self):
         self.assertStopped(self.publish("--ensaio", env={"FAKE_STATE": "true false true"}), "IMUTÁVEL")
@@ -343,7 +343,7 @@ class RefusedTest(Case):
         for variable, message in (("FAKE_UPLOAD_FAILS", "o gh não subiu o arquivo"), ("FAKE_DELETE_FAILS", "o gh não apagou REau-Dev-0123abcd.apk"),
                                   ("FAKE_PUSH_FAILS", "o git não moveu a tag dev-build"), ("FAKE_EDIT_FAILS", "o gh não trocou o texto da release")):
             with self.subTest(variable=variable):
-                self.put_assets(("REau-Dev.apk", "REau Dev 0123abcd"), ("REau-Dev-0123abcd.apk", ""))
+                self.put_assets(("REau-Dev.apk", "REau-Dev.apk (0123abcd)"), ("REau-Dev-0123abcd.apk", ""))
                 done = self.publish(env={variable: "1"})
                 self.assertEqual(1, done.returncode, done.stdout)
                 self.assertIn(message, done.stderr)
@@ -353,7 +353,7 @@ class RefusedTest(Case):
         self.assertEqual(1, self.publish(env={"FAKE_PUSH_FAILS": "1"}).returncode)
         again = self.publish()
         self.assertEqual(0, again.returncode, again.stdout + again.stderr)
-        self.assertEqual({"REau-Dev.apk": f"REau Dev {self.commit[:8]}"}, self.release_labels())
+        self.assertEqual({"REau-Dev.apk": f"REau-Dev.apk ({self.commit[:8]})"}, self.release_labels())
 
     def test_a_failed_push_stops_before_the_notes_and_says_so(self):
         done = self.publish(env={"FAKE_PUSH_FAILS": "1"})
@@ -379,10 +379,10 @@ class RefusedTest(Case):
     def test_a_release_whose_file_lost_its_label_or_has_another_is_not_called_published(self):
         done = self.publish(env={"FAKE_LABEL_DROPPED": "1"})
         self.assertEqual(1, done.returncode, done.stdout)
-        self.assertIn(f'com o rótulo "REau Dev {self.commit[:8]}"', done.stderr)
-        self.put_assets(("REau-Dev.apk", "REau Dev 0123abcd"))
+        self.assertIn(f'com o rótulo "REau-Dev.apk ({self.commit[:8]})"', done.stderr)
+        self.put_assets(("REau-Dev.apk", "REau-Dev.apk (0123abcd)"))
         gh = self.bin / "gh"
-        gh.write_text(gh.read_text(encoding="utf-8").replace('printf \'%s\\t%s\\n\' "$name" "$label"', 'printf \'%s\\t%s\\n\' "$name" "REau Dev 0123abcd"'), encoding="utf-8")
+        gh.write_text(gh.read_text(encoding="utf-8").replace('printf \'%s\\t%s\\n\' "$name" "$label"', 'printf \'%s\\t%s\\n\' "$name" "REau-Dev.apk (0123abcd)"'), encoding="utf-8")
         done = self.publish()
         self.assertEqual(1, done.returncode, done.stdout)
         self.assertIn("a REau Dev leria o commit errado", done.stderr)
@@ -459,11 +459,11 @@ class ShapeTest(unittest.TestCase):
         labels = re.search(r"--json assets --jq '(\.assets\[\] \|[^']+)'", text)
         self.assertTrue(state and names and labels)
         answer = json.dumps({"isPrerelease": True, "isDraft": False, "isImmutable": False, "assets": [
-            {"name": "REau-Dev.apk", "label": "REau Dev 0123abcd"}, {"name": "REau-Dev-0123abcd.apk", "label": None}, {"name": "SHA256SUMS"}]})
+            {"name": "REau-Dev.apk", "label": "REau-Dev.apk (0123abcd)"}, {"name": "REau-Dev-0123abcd.apk", "label": None}, {"name": "SHA256SUMS"}]})
         run = lambda expression, text=answer: subprocess.run(["jq", "-r", expression], input=text, capture_output=True, text=True, check=True).stdout  # noqa: E731
         self.assertEqual("true false false\n", run(state.group(1)))
         self.assertEqual("REau-Dev.apk\nREau-Dev-0123abcd.apk\nSHA256SUMS\n", run(names.group(1)))
-        self.assertEqual("REau-Dev.apk\tREau Dev 0123abcd\nREau-Dev-0123abcd.apk\t\nSHA256SUMS\t\n", run(labels.group(1)))
+        self.assertEqual("REau-Dev.apk\tREau-Dev.apk (0123abcd)\nREau-Dev-0123abcd.apk\t\nSHA256SUMS\t\n", run(labels.group(1)))
         self.assertEqual("false\n", run(".enabled", json.dumps({"enabled": False})))
 
     def test_the_script_never_creates_a_release_a_tag_or_touches_a_branch(self):

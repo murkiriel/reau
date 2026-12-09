@@ -5,10 +5,10 @@ import com.reau.app.update.ReleaseCheck.Why
 import org.json.JSONObject
 
 /**
- * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026; one file with the commit in its label, 08/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
+ * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026; one file with the commit in its label, 08/12/2026; the label written like the file's name, 09/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
  * release but for its own newest test version, which lives in ONE fixed pre-release of the project, the tag [TAG] (`dev-build`, title "REau Dev"): the release is the same for ever, and
  * each new test version only replaces its one file and moves the tag. It reads that release ([URL], one request, no account), finds its one file, `REau-Dev.apk` ([ReleaseApk.DEV_FIXED_APK]),
- * and takes the commit from the LABEL of that file, `REau Dev <commit>` ([commitOf]: 7 to 40 hexadecimal characters, which GitHub gives back as the asset's `label`); a release without
+ * and takes the commit from the LABEL of that file, `REau-Dev.apk (<commit>)` ([commitOf]: 7 to 40 hexadecimal characters, which GitHub gives back as the asset's `label`); a release without
  * that file, or whose label is missing or of another form, is a bad answer. The commit is compared with the one the installed app was built from ([verdict]). "Download" opens
  * that same file's address ([ReleaseApk.chooseApk]) in the browser: REau itself downloads and installs nothing. The published app never asks this: [urlFor] gives it the latest release as
  * always. The earlier fixed tag, `dev-latest`, was left frozen (immutable releases) and is not read any more. Pure but for [parse], so the JVM tests cover [fromRelease].
@@ -20,7 +20,7 @@ internal object DevRelease {
     /** The tag of the test build's one pre-release, which never changes. */
     const val TAG = "dev-build"
 
-    private val LABEL = Regex("REau Dev ([0-9a-f]{7,40})")
+    private val LABEL = Regex("REau-Dev\\.apk \\(([0-9a-f]{7,40})\\)")
     private const val MIN_HASH = 7
 
     /** The request's address: the test build's release for a test build, the latest release ([ReleaseCheck.URL]) for the published app. */
@@ -48,7 +48,7 @@ internal object DevRelease {
 
     /**
      * The answer for the [release] GitHub gave: it must have a tag (an answer without one is bad), and be the pre-release of the tag [TAG] (not a draft, not a release), else it is no test release; its commit comes from the
-     * label of its file `REau-Dev.apk` ([commitOf]); a release without that file, or whose label is null or not `REau Dev <commit>`, is a bad answer to try again later. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
+     * label of its file `REau-Dev.apk` ([commitOf]); a release without that file, or whose label is null or not `REau-Dev.apk (<commit>)`, is a bad answer to try again later. The page is opened in the browser, so only the project's own addresses; any other falls back to the tag's page.
      */
     fun fromRelease(release: Entry): ReleaseCheck.Result {
         if (release.tagName.isBlank()) return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
@@ -59,7 +59,7 @@ internal object DevRelease {
         return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
     }
 
-    /** The commit a test build's file is labelled with (`REau Dev 684a19c1` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case, and nothing else in the label; null for any other label, or none. */
+    /** The commit a test build's file is labelled with (`REau-Dev.apk (684a19c1)` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case, and nothing else in the label; null for any other label, or none. */
     fun commitOf(label: String?): String? = label?.let { LABEL.matchEntire(it)?.groupValues?.get(1) }
 
     /**

@@ -116,7 +116,7 @@ class ReleaseApkTest {
     // ── the test build's choice ──
 
     private val devTag = "dev-build"
-    private fun devFile(tag: String = devTag, name: String = "REau-Dev.apk", label: String? = "REau Dev 684a19c1") = ReleaseApk.Asset(name, url(tag, name), label)
+    private fun devFile(tag: String = devTag, name: String = "REau-Dev.apk", label: String? = "REau-Dev.apk (684a19c1)") = ReleaseApk.Asset(name, url(tag, name), label)
     private fun devRelease(assets: List<ReleaseApk.Asset>, prerelease: Boolean = true) = DevRelease.Entry(devTag, page(devTag), prerelease, false, assets)
 
     private fun devLatest(assets: List<ReleaseApk.Asset>) = DevRelease.fromRelease(devRelease(assets)) as ReleaseCheck.Result.Latest

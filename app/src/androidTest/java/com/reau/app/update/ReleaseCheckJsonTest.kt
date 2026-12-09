@@ -41,7 +41,7 @@ class ReleaseCheckJsonTest {
     }
 
     /** The shape of GitHub's answer for the fixed pre-release: other `html_url`s nested in the author and the assets, the commit in the `label` of the one file, a text in the body that looks like a field. */
-    private fun devRelease(label: String = """"label":"REau Dev 684a19c1"""") = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-build","tag_name":"dev-build","draft":false,"prerelease":true,
+    private fun devRelease(label: String = """"label":"REau-Dev.apk (684a19c1)"""") = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-build","tag_name":"dev-build","draft":false,"prerelease":true,
         "author":{"html_url":"https://github.com/x"},
         "assets":[{"name":"REau-Dev.apk",$label,"content_type":"application/vnd.android.package-archive","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk"}],
         "body":"a \"quoted\" note and a tag_name text"}"""
@@ -57,12 +57,12 @@ class ReleaseCheckJsonTest {
 
     @Test
     fun aLabelThatIsNullAbsentOrOfAnotherFormIsABadAnswerAndNeverTheTextNull() {
-        for (label in listOf(""""label":null""", "", """"label":""""", """"label":"null"""", """"label":"REau Dev"""", """"label":"REau Dev xyz"""", """"label":"REau-Dev-684a19c1.apk"""", """"label":12345678""")) {
+        for (label in listOf(""""label":null""", "", """"label":""""", """"label":"null"""", """"label":"REau-Dev.apk"""", """"label":"REau-Dev.apk (xyz)"""", """"label":"REau Dev 684a19c1"""", """"label":"REau-Dev-684a19c1.apk"""", """"label":12345678""")) {
             assertEquals(label, ReleaseCheck.Result.Failed(Why.BAD_ANSWER), DevRelease.parse(devRelease(label)))
         }
         val files = ReleaseApk.assetsOf(org.json.JSONObject(devRelease(""""label":null""")).getJSONArray("assets"))
         assertEquals(null, files.single().label)
-        assertEquals("REau Dev 684a19c1", ReleaseApk.assetsOf(org.json.JSONObject(devRelease()).getJSONArray("assets")).single().label)
+        assertEquals("REau-Dev.apk (684a19c1)", ReleaseApk.assetsOf(org.json.JSONObject(devRelease()).getJSONArray("assets")).single().label)
     }
 
     @Test
