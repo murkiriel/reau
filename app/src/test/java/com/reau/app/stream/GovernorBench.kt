@@ -109,6 +109,9 @@ internal enum class Codec {
 
     /** A codec that ignores the interval: no keyframe of its own at all, only the requested ones. */
     IGNORES_INTERVAL,
+
+    /** A codec that gives no keyframe at all: none of its own and none for a request (a request is never answered). Only the clock of the requests is left to be seen. */
+    NEVER_ANSWERS,
 }
 
 /**
@@ -151,9 +154,9 @@ internal class GovernorBench(
         val ownKey = framesOut > 0 && when (codec) {
             Codec.COUNT_RESTARTS, Codec.COUNT_KEPT -> framesSinceKey + framesOut >= governor.encoderFps * governor.encoderKeyframeSec
             Codec.TIMED -> nowMs - lastOwnKeyAtMs >= governor.encoderKeyframeSec * 1000L
-            Codec.IGNORES_INTERVAL -> false
+            Codec.IGNORES_INTERVAL, Codec.NEVER_ANSWERS -> false
         }
-        val keyframe = framesOut > 0 && ((keyframeDue && !defersRequests) || ownKey)
+        val keyframe = framesOut > 0 && ((keyframeDue && !defersRequests && codec != Codec.NEVER_ANSWERS) || ownKey)
         framesSinceKey = when {
             ownKey || (keyframe && codec == Codec.COUNT_RESTARTS) -> 0
             else -> framesSinceKey + framesOut

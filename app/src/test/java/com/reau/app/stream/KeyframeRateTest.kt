@@ -98,6 +98,17 @@ class KeyframeRateTest {
         assertNoAskUnderAnIntervalAfterAKeyframe(run, from, "ignoring")
     }
 
+    @Test
+    fun `a codec that never gives a keyframe is asked once an interval, counted from each request, no more and no less`() {
+        for (phase in 0 until PHASES) {
+            val (run, from, keys) = profileB(Codec.NEVER_ANSWERS, phasePolls = phase)
+            assertTrue("no keyframe came out", keys.isEmpty())
+            val asks = run.asks.filter { it.first > from && it.second == "pace" }.map { it.first }
+            assertTrue("phase $phase: 40 s at one a second, got ${asks.size}", asks.size in 39..40)
+            assertTrue("phase $phase: each a whole interval after the one before, got ${asks.zipWithNext { a, b -> b - a }.distinct()}", asks.zipWithNext { a, b -> b - a }.all { it == 1_000L })
+        }
+    }
+
     /** B3: no request of the pace comes less than the interval (1 s) after a keyframe that had come out, whoever made it. */
     private fun assertNoAskUnderAnIntervalAfterAKeyframe(run: Run, fromMs: Long, what: String) {
         val keys = run.bench.keyTimesMs.toList()
@@ -140,7 +151,7 @@ class KeyframeRateTest {
 
     @Test
     fun `a request of the loop (a restart, the return of the focus) is made whatever the codec made a moment ago`() {
-        for (codec in Codec.entries) {
+        for (codec in Codec.entries.filter { it != Codec.NEVER_ANSWERS }) {
             val (run, _, _) = profileB(codec, seconds = 10)
             val before = run.bench.keyTimesMs.size
             run.bench.syncRequested("video focus back")

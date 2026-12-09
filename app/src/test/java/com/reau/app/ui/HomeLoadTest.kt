@@ -1,0 +1,97 @@
+package com.reau.app.ui
+
+import android.content.SharedPreferences
+import com.reau.app.dash.DashPairing
+import com.reau.app.data.KeystoreBackedPrefs
+import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.settings.FirstSteps
+import com.reau.app.settings.HomeCardsStore
+import java.io.File
+import java.util.concurrent.Executors
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * B4: the main screen no longer opens the dash pairing (the preferences under a Keystore key) and no longer reads the "First steps" card's state on the main thread: [readHomeLoad] does it
+ * on the dispatcher it is given, and the screen draws nothing until it is in. The wiring in the activity is read from the source, as the other tests of the screens do.
+ */
+class HomeLoadTest {
+    private fun activity() = File("src/main/java/com/reau/app/MainActivity.kt").readText()
+
+    /** A preferences store that notes the thread of every read. */
+    private class Noting(private val inner: SharedPreferences, val readOn: MutableList<Thread>) : SharedPreferences by inner {
+        override fun getString(key: String, defValue: String?): String? = inner.getString(key, defValue).also { readOn += Thread.currentThread() }
+    }
+
+    @Test
+    fun `the stores are opened and the first steps read on the dispatcher it is given, and what is read is what comes back`() {
+        val asking = Thread.currentThread()
+        val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "home-load-test") }
+        try {
+            val readOn = ArrayList<Thread>()
+            val opened = ArrayList<Pair<String, Thread>>()
+            val cardsPrefs = KeystoreBackedPrefsTest.FakePrefs()
+            val pairingPrefs = KeystoreBackedPrefsTest.FakePrefs()
+            val pairing = DashPairing(KeystoreBackedPrefs(pairingPrefs, KeystoreBackedPrefsTest.SoftCipher()))
+            val cards = HomeCardsStore(Noting(cardsPrefs, readOn)).also { it.setFirstSteps(FirstSteps.State.DONE) }
+            val load = runBlocking {
+                readHomeLoad(pool.asCoroutineDispatcher(), { opened += "pairing" to Thread.currentThread(); pairing }, { opened += "cards" to Thread.currentThread(); cards })
+            }
+            assertEquals(listOf("pairing", "cards"), opened.map { it.first })
+            assertTrue("both are opened off the asking thread", opened.all { it.second !== asking && it.second.name == "home-load-test" })
+            assertTrue("the first steps' state is read there too", readOn.isNotEmpty() && readOn.all { it !== asking && it.name == "home-load-test" })
+            assertEquals("and what was kept comes back", FirstSteps.State.DONE, load.firstSteps)
+            assertTrue(load.pairingStore === pairing && load.homeCards === cards)
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `the pairing is warmed where it is opened, so the screen's own reads on the main thread take what is in memory`() {
+        val reads = ArrayList<Thread>()
+        val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "home-load-test") }
+        try {
+            val backing = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("ssid", "x").commit() }
+            val counting = object : SharedPreferences by backing {
+                override fun getAll(): MutableMap<String, *> = backing.all.also { reads += Thread.currentThread() }
+            }
+            val pairing = DashPairing(KeystoreBackedPrefs(counting, KeystoreBackedPrefsTest.SoftCipher()))
+            runBlocking { readHomeLoad(pool.asCoroutineDispatcher(), { pairing }, { HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()) }) }
+            assertTrue("warm() ran, on the dispatcher's thread", reads.isNotEmpty() && reads.all { it.name == "home-load-test" })
+            assertNotSame(Thread.currentThread(), reads.first())
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `the activity draws nothing until the load is in, and takes its stores from it`() {
+        val main = activity()
+        assertTrue(main.contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent"))
+        assertTrue(main.contains("val pairingStore = home.pairingStore") && main.contains("val homeCards = home.homeCards"))
+        assertTrue(main.contains("var firstSteps by remember { mutableStateOf(home.firstSteps) }"))
+        val content = main.substring(main.indexOf("setContent {"))
+        val until = content.indexOf("FollowFirstSteps(")
+        assertTrue("it is before the first use of the stores", content.indexOf("rememberHomeLoad(") in 1 until until)
+        assertFalse("no open of the pairing in the composition", content.contains("remember { DashPairing.open(this) }"))
+        assertFalse("no open of the home cards in the composition", content.contains("HomeCardsStore.open(this)"))
+        assertFalse("no read of the first steps in the composition", content.contains("homeCards.firstSteps()"))
+        val load = File("src/main/java/com/reau/app/ui/HomeLoad.kt").readText()
+        assertTrue(load.contains("): HomeLoad = withContext(dispatcher) {") && load.contains("Dispatchers.IO") && load.contains("it.warm()") && load.contains("HomeLoad(pairing, cards, cards.firstSteps())"))
+    }
+
+    @Test
+    fun `the What's new card is read after the first steps' state is known, so it cannot be drawn and then taken back`() {
+        val main = activity()
+        val firstSteps = main.indexOf("val firstStepsShown =")
+        val whatsNew = main.indexOf("rememberWhatsNew(")
+        assertTrue("the first steps are decided before the card that waits for them", firstSteps in 1 until whatsNew)
+        assertTrue("from a state that was read, not guessed", main.indexOf("mutableStateOf(home.firstSteps)") in 1 until firstSteps)
+    }
+}
