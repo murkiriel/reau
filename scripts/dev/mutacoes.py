@@ -11600,7 +11600,7 @@ MUTATIONS += [
     ("papel3 Editor: o atalho tocado se perde ao virar o celular", E,
      "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }", "var picked by remember { mutableStateOf<WallpaperFit?>(null) }", ["WallpaperEditorIsWiredTest"]),
     ("papel3 Leveza: o limite de ficar nítida passa do alvo ao teto", X,
-     "const val SHARP_BYTES = TARGET_BYTES", "const val SHARP_BYTES = CEILING_BYTES", ["WallpaperPixelsTest"]),
+     "const val SHARP_BYTES = TARGET_BYTES", "const val SHARP_BYTES = TARGET_BYTES * 4", ["WallpaperPixelsTest"]),
 ]
 
 

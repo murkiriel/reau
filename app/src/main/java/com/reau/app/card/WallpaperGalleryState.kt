@@ -31,7 +31,8 @@ data class WallpaperGalleryState(
         if (id in marked) copy(marked = marked - id) else copy(marked = marked + id, focus = id)
 
     /** [id] is a picture just taken: it is the one marked when there were none or one (it takes the place of the fixed picture), and joins the slides when two or more were marked; looked at either way. */
-    fun adopted(id: String): WallpaperGalleryState = withUser(id).let { if (it.marked.size >= 2) it.copy(marked = it.marked + id, focus = id) else it.onlyMarked(id) }
+    fun adopted(id: String): WallpaperGalleryState =
+        withUser(id).let { if (it.marked.size >= 2) it.copy(marked = it.marked + id, focus = id) else it.onlyMarked(id) }
 
     /** Only [id] marked (the rider chose that picture to be the wallpaper), and looked at. */
     fun onlyMarked(id: String): WallpaperGalleryState = copy(marked = setOf(id), focus = id)
