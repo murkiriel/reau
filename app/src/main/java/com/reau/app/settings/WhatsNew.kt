@@ -1,6 +1,8 @@
 package com.reau.app.settings
 
 import android.content.Context
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 
 /**
  * "What's new" (R31, 08/12/2026): after an update, the home screen tells once what changed in the version, from a text that is inside the app (`assets/novidades/<language>.md`, one
@@ -12,6 +14,8 @@ import android.content.Context
  *    update from a version that did not write it; they are told apart by [hadBefore]: a new install has nothing yet (no terms accepted, no dash paired), so it starts "up to date"
  *    and sees nothing; an update has them, so it sees the news.
  *  - [shown]: the card is there when the seen version is not this one, and never together with the "First steps" card (it waits for that one to go away).
+ *  - [cardDrawn]: the same, with the first look still being read off the main thread (B4): until it is in, nothing is drawn, so the card can come a moment after the opening but
+ *    never flashes (drawn and gone).
  */
 object WhatsNew {
     const val ASSET_DIR = "novidades"
@@ -52,6 +56,21 @@ object WhatsNew {
 
     /** Whether the card is drawn: the version [seen] is not [current], and the "First steps" card is not on the screen. */
     fun shown(seen: String?, current: String, firstStepsShown: Boolean): Boolean = seen != current && !firstStepsShown
+
+    /**
+     * Whether the card is drawn while the first look may not be in yet (B4: it is read off the main thread): nothing until [look] is in (null); then [shown] of the version the rider
+     * kept since ([kept], by "See" or "Dismiss") or, with none, the one the look holds as seen.
+     */
+    fun cardDrawn(look: FirstLook?, kept: String?, current: String, firstStepsShown: Boolean): Boolean =
+        look != null && shown(kept ?: look.seen, current, firstStepsShown)
+
+    /**
+     * Reads the first look with [read] on [dispatcher] (the I/O one in the app), not on the thread that asks (B4: [read] opens three stores of the preferences, the terms, the
+     * pairing and the home cards, which is a read of the disk), and keeps the [FirstLook.record] there too, right after it, so that it is kept at once as the app opens.
+     */
+    suspend fun readFirstLook(dispatcher: CoroutineDispatcher, read: () -> FirstLook, keep: (String) -> Unit): FirstLook = withContext(dispatcher) {
+        read().also { look -> look.record?.let(keep) }
+    }
 
     /** What the asset says: the version of its title and its lines. */
     data class Text(val version: String, val lines: List<String>)
