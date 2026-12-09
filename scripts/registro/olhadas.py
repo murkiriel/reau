@@ -27,7 +27,7 @@ painel, 59, 309 e 115 por minuto); o texto da taxa diz isso, e «(pela taxa alar
 
 Projeção sem o Android Auto (modo cartão/papel de parede, 09/12/2026): o celular nem negociou com o carro, a tela é o cartão ou o papel de parede do app e não a do Android Auto, e a
 rede duvida dela por inteiro (63,5 % de «sem certeza» numa projeção de 12 min só de papel de parede, o que não é defeito do classificador). O sinal é a ausência de qualquer linha da
-etiqueta `aa` na projeção (`sem_android_auto`: nem o `Handshake successful`, nem as `aa-stats` de 5 s); o `aa-screen:` não serve, porque o app o escreve também pela imagem. Como no `streaming=0`, o
+etiqueta `aa` na projeção (`sem_android_auto`: nenhuma linha do receptor, do handshake ou das `aa-stats` de 5 s); o `aa-screen:` não serve, porque o app o escreve também pela imagem. Como no `streaming=0`, o
 alarme não vale, o texto da taxa diz isso e «(pela taxa alarmaria)» aparece quando passaria do limite.
 
 Auditoria cortada: o app pára de escrever ao chegar no teto de linhas (`picture look: 300 lines written, no more in this session`, 300 até 14/11/2026, 3 000 depois) e dali em diante a
@@ -101,7 +101,7 @@ def densidade_fora(bloco):
 
 
 def sem_android_auto(bloco):
-    """A projeção não teve o Android Auto (o modo cartão/papel de parede sem o celular ligado ao carro): nenhuma linha da etiqueta `aa` (o handshake, as `aa-stats` de 5 s) em todo o bloco."""
+    """A projeção não teve o Android Auto (o modo cartão/papel de parede sem o celular ligado ao carro): nenhuma linha da etiqueta `aa` (o receptor, o handshake, as `aa-stats` de 5 s) em todo o bloco."""
     return not any(x.etiqueta == "aa" for x in bloco)
 
 
