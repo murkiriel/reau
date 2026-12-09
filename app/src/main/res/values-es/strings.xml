@@ -1170,6 +1170,7 @@
     <string name="update_card_dismiss">Descartar</string>
     <string name="card_own_name">tu imagen</string>
     <string name="card_preview_description">La imagen elegida en la galería, como la recibe el tablero</string>
+    <string name="card_preview_unavailable">No se pudo mostrar la vista previa (el teléfono puede estar corto de memoria). Abre los Ajustes de nuevo en un momento.</string>
     <string name="warn_wallpaper_title">La imagen del fondo</string>
     <string name="problem_card_draw">No se pudo dibujar el fondo en el tablero, ni siquiera la imagen por defecto. Vuelve a encenderlo; si sigue, reinicia el teléfono.</string>
     <string name="wallpaper_problem_no_access">REau no pudo abrir esa imagen: Android negó el acceso. Elígela de nuevo.</string>
@@ -1220,4 +1221,5 @@
     <string name="wallpaper_saving">Guardando…</string>
     <string name="wallpaper_saved_live">Guardado. La imagen nueva se está enviando al tablero.</string>
     <string name="wallpaper_saved_later">Guardado. El tablero la muestra la próxima vez que se active el fondo.</string>
+    <string name="wallpaper_saved_plain">Guardado.</string>
 </resources>

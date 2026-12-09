@@ -54,7 +54,7 @@ class WallpaperEditorIsWiredTest {
         assertTrue("the settings follow the marks", "cardImageFor(after.marked.isNotEmpty(), now.cardImage)" in intake)
         assertTrue("a default picture chosen leaves no picture marked", "if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) gallery.update { it.unmarkedAll() }" in intake)
         val editing = File(main, "card/WallpaperEditing.kt").readText()
-        assertTrue(editing, "store.edit(params)" in editing && "ProjectionService.redrawCard(context)" in editing)
+        assertTrue(editing, "gallery.store(id).edit(params)" in editing && "ProjectionService.redrawCard(context)" in editing)
     }
 
     @Test
@@ -71,11 +71,14 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `the preview is drawn again when anything of the wallpaper changes, by an observed number and not by the file's date read while composing`() {
+    fun `the preview and the gallery look again by the observed number, and say it when the preview could not be made`() {
+        // What makes the number move is tested as behavior (WallpaperChangesTest); what the compose code can only show is that it observes that number, and not a file's date.
         val preview = settings.substringAfter("private fun CardPreview(").substringBefore("\n}\n")
         assertTrue(preview, "WallpaperChanges.version.collectAsStateWithLifecycle().value" in preview)
-        assertTrue(preview, "produceState<ImageBitmap?>(null, image, version)" in preview)
+        assertTrue(preview, "produceState<WallpaperPreview<ImageBitmap>?>(null, image, version)" in preview)
         assertFalse("the date of the frame is not what makes the preview look again", "lastModified" in preview)
+        assertTrue("a preview that could not be made is said, not left as the one before", "WallpaperPreview.of(" in preview && "card_preview_unavailable" in preview)
+        assertTrue(preview, "if (preview == WallpaperPreview.Unavailable) {" in preview)
         val gallery = File(main, "ui/WallpaperGalleryRow.kt").readText()
         assertTrue(gallery, "LaunchedEffect(version)" in gallery && "LaunchedEffect(entry, version)" in gallery)
     }
@@ -94,7 +97,7 @@ class WallpaperEditorIsWiredTest {
         assertTrue(editor, "WallpaperTransform.snapped(now, size.first, size.second)" in editor)
         assertTrue(editor, "WallpaperTransform.doubleTapped(now, size.first, size.second)" in editor)
         assertTrue("the touch slop of the system", "LocalViewConfiguration.current.touchSlop" in editor)
-        assertTrue("the shortcuts only set the parameters", "WallpaperTransform.fitted(params, fit, pw, ph)" in editor)
+        assertTrue("the shortcuts only set the parameters", "WallpaperTransform.touched(params, fit, pw, ph)" in editor)
     }
 
     @Test
@@ -163,11 +166,12 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `only one shortcut is marked, the one the rider touched while the picture is still it`() {
+    fun `the shortcuts row and the touch of one are the transform's, which is tested as behavior`() {
+        // What is marked and what a touch leaves is in WallpaperTransformTest (fitMarks, touched); here only that the screen takes both from it and keeps the touch across a turn of the phone.
         val row = editor.substringAfter("private fun FitRow(").substringBefore("@Composable")
-        assertTrue(row, "WallpaperTransform.highlighted(params, pw, ph, picked)" in row && "val chosen = fit == highlighted" in row)
-        assertTrue(row, "onFit(fit)" in row)
-        assertTrue("the touch is kept by the screen", "picked = fit" in editor && "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }" in editor)
+        assertTrue(row, "WallpaperTransform.fitMarks(params, pw, ph, picked)" in row && "onFit(fit)" in row)
+        assertTrue("the touch is the transform's, kept by the screen", "WallpaperTransform.touched(params, fit, pw, ph)" in editor && "picked = touch.picked" in editor)
+        assertTrue("the touch is kept by the screen", "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }" in editor)
     }
 
     @Test
@@ -178,6 +182,14 @@ class WallpaperEditorIsWiredTest {
             assertTrue("$folder: $text", word in text)
             for (claim in listOf("showing", "mostrando", "muestra", "दिखा रहा")) assertFalse("$folder: $text", claim in text)
         }
+    }
+
+    @Test
+    fun `the editor tells the main screen where the picture saved is, and the note is only for a picture the dash shows`() {
+        assertTrue(editor, "is WallpaperEditing.Result.Saved -> onSaved(outcome.reach)" in editor)
+        assertTrue(activity, "WallpaperSavedText.of(reach)" in activity)
+        val editing = File(main, "card/WallpaperEditing.kt").readText()
+        assertTrue("only a marked picture is sent to the dash", "reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) }" in editing)
     }
 
     @Test

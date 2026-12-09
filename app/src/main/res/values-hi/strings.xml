@@ -1127,6 +1127,7 @@
     <!-- 0.5.0: a cópia da imagem do wallpaper, os avisos de problema e a tela sem anéis (tradução sem revisão de falante nativo, 07/12/2026). -->
     <string name="card_own_name">आपकी तस्वीर</string>
     <string name="card_preview_description">गैलरी में चुनी गई तस्वीर, जैसी डैश को मिलती है</string>
+    <string name="card_preview_unavailable">पूर्वावलोकन नहीं दिखाया जा सका (हो सकता है फ़ोन की मेमोरी कम हो)। थोड़ी देर में सेटिंग्स फिर से खोलें।</string>
     <string name="warn_wallpaper_title">वॉलपेपर की तस्वीर</string>
     <string name="problem_card_draw">वॉलपेपर डैश पर नहीं बन सका, डिफ़ॉल्ट तस्वीर भी नहीं। फिर से चालू करें; फिर भी न हो तो फ़ोन रीस्टार्ट करें।</string>
     <string name="wallpaper_problem_no_access">REau वह तस्वीर नहीं खोल सका: Android ने पहुँच नहीं दी। उसे फिर से चुनें।</string>
@@ -1177,4 +1178,5 @@
     <string name="wallpaper_saving">सहेजा जा रहा है…</string>
     <string name="wallpaper_saved_live">सहेज लिया। नई तस्वीर डैश को भेजी जा रही है।</string>
     <string name="wallpaper_saved_later">सहेज लिया। अगली बार वॉलपेपर चालू होने पर डैश इसे दिखाएगा।</string>
+    <string name="wallpaper_saved_plain">सहेज लिया।</string>
 </resources>

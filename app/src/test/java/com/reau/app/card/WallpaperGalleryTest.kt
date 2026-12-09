@@ -222,4 +222,44 @@ class WallpaperGalleryTest {
         take(gallery, "one")
         assertTrue(WallpaperChanges.version.value > middle)
     }
+
+    @Test
+    fun `a picture removed does not renumber the others, and the one taken after it has a new number`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        val three = take(gallery, "three")
+        gallery.delete(two)
+        val after = gallery.state()
+        assertEquals(listOf(three to 3, one to 1), after.users.map { it to after.numberOf(it) })
+        val four = take(gallery, "four")
+        val last = gallery().state()
+        assertEquals(listOf(four to 4, three to 3, one to 1), last.users.map { it to last.numberOf(it) })
+    }
+
+    @Test
+    fun `a gallery file with no numbers is numbered by its order and the numbers stay after the next change`() {
+        val gallery = gallery()
+        take(gallery, "one")
+        take(gallery, "two")
+        // The file as an earlier build wrote it: the same pictures, no numbers.
+        File(root, "gallery.txt").writeText(gallery.state().serialized().lines().filterNot { it.startsWith("numbers=") || it.startsWith("top=") }.joinToString("\n"))
+        val read = gallery().state()
+        assertEquals(listOf(2, 1), read.users.map(read::numberOf))
+        gallery().delete("u1")
+        val kept = gallery().state()
+        assertEquals("the one that is left keeps its number", listOf("u2" to 2), kept.users.map { it to kept.numberOf(it) })
+    }
+
+    @Test
+    fun `the number of the newest picture removed is not given to the next one, after the file is read again`() {
+        val gallery = gallery()
+        take(gallery, "one")
+        take(gallery, "two")
+        val three = take(gallery, "three")
+        gallery.delete(three)
+        val four = take(gallery(), "four")
+        val state = gallery().state()
+        assertEquals(listOf(four to 4, "u2" to 2, "u1" to 1), state.users.map { it to state.numberOf(it) })
+    }
 }

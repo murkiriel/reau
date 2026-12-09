@@ -162,7 +162,9 @@ class WallpaperStoreTest {
         assertFalse(store.rebuildFrame())
         store.import(photo("photo"))
         imaging.failDraw = IOException("would fail")
+        val drawnBefore = imaging.drawn
         assertTrue("the frame is there: not drawn again", store.rebuildFrame())
+        assertEquals("the frame that is there is not drawn again, not even to fail", drawnBefore, imaging.drawn)
         store.frameFile.delete()
         assertFalse("a frame that cannot be drawn is no frame", store.rebuildFrame())
         assertFalse(store.hasFrame())

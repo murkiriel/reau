@@ -20,7 +20,10 @@ import kotlinx.coroutines.launch
 class WallpaperIntake(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit) {
     private val gallery get() = WallpaperImaging.galleryOf(context)
 
-    /** The picture at [uri], a picker's answer, taken now as a new picture of the gallery: the only one marked. */
+    /**
+     * The picture at [uri], a picker's answer, taken now as a new picture of the gallery and the one looked at ([WallpaperGalleryState.adopted]): with none or one picture marked it is the only
+     * one marked (it takes the place of the fixed picture); with two or more marked it joins the slides and the others stay marked. A picture that could not be taken changes no mark.
+     */
     fun pick(uri: Uri) {
         scope.launch {
             val outcome = take { context.contentResolver.openInputStream(uri) }
@@ -62,6 +65,7 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
         return example != null && when (val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.resources.openRawResource(example.image) }) {
             WallpaperStore.Outcome.Done -> true
             WallpaperStore.Outcome.Superseded -> false
+            WallpaperStore.Outcome.Replaced -> false
             is WallpaperStore.Outcome.Failed -> false.also { WallpaperNotice.raise(outcome.problem) }
         }
     }
