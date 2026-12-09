@@ -120,10 +120,15 @@ private fun GalleryThumb(
         marked -> stringResource(R.string.wallpaper_gallery_marked)
         else -> stringResource(R.string.wallpaper_gallery_unmarked)
     }
+    val markName = stringResource(R.string.wallpaper_gallery_mark, title)
     Column(Modifier.width(ThumbWidth)) {
         Box(
             Modifier.size(ThumbWidth, ThumbHeight).clip(MaterialTheme.shapes.small).background(Color.Black)
-                .border(if (looked) 2.dp else 1.dp, if (looked) Color.White else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+                .border(
+                    if (looked) 2.dp else 1.dp,
+                    if (looked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant,
+                    MaterialTheme.shapes.small,
+                )
                 .clickable(role = Role.Button, onClick = { onLook(entry) })
                 .semantics {
                     contentDescription = title
@@ -134,10 +139,14 @@ private fun GalleryThumb(
             // The mark has the whole of a 48 dp touch target, at the corner.
             Box(
                 Modifier.align(Alignment.TopEnd).size(48.dp).clickable(role = Role.Checkbox, onClick = onMark)
-                    .semantics { stateDescription = state }.testTag("wallpaper_mark_$entry"),
+                    // The name is the target's own (09/12/2026): the seal's number had none, and the rider's screen reader would not say which picture it was.
+                    .semantics {
+                        contentDescription = markName
+                        stateDescription = state
+                    }.testTag("wallpaper_mark_$entry"),
                 contentAlignment = Alignment.Center,
             ) {
-                GallerySeal(marked, slide, stringResource(R.string.wallpaper_gallery_mark, title))
+                GallerySeal(marked, slide)
             }
         }
         Text(title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -146,25 +155,28 @@ private fun GalleryThumb(
 
 /**
  * The seal of the mark: marked, a full disc in the primary colour with a bold check, or [slide] (its place among two or more slides) in bold when it has one; not marked, a dark translucent disc
- * with a white ring. Both read over any picture.
+ * with a white ring. Both read over any picture; the name and the state are the touch target's, not the seal's.
  */
 @Composable
-private fun GallerySeal(marked: Boolean, slide: Int?, description: String) {
+private fun GallerySeal(marked: Boolean, slide: Int?) {
     if (marked) {
-        Box(Modifier.size(MarkedSize).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+        Box(
+            Modifier.size(MarkedSize).clip(CircleShape).background(MaterialTheme.colorScheme.primary)
+                .border(1.dp, Color.Black.copy(alpha = SCRIM_ALPHA), CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
             if (slide != null) {
                 Text(
                     slide.toString(), Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
                 )
             } else {
-                MsIcon(R.drawable.ic_ms_check, CheckSize, MaterialTheme.colorScheme.onPrimary, description = description)
+                MsIcon(R.drawable.ic_ms_check, CheckSize, MaterialTheme.colorScheme.onPrimary)
             }
         }
     } else {
         Box(
-            Modifier.size(UnmarkedSize).clip(CircleShape).background(Color.Black.copy(alpha = SCRIM_ALPHA)).border(RingWidth, Color.White, CircleShape)
-                .semantics { contentDescription = description },
+            Modifier.size(UnmarkedSize).clip(CircleShape).background(Color.Black.copy(alpha = SCRIM_ALPHA)).border(RingWidth, Color.White, CircleShape),
         )
     }
 }
