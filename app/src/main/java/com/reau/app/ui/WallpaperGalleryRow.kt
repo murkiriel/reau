@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,9 +34,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,6 +57,11 @@ import kotlinx.coroutines.withContext
 
 private val ThumbWidth = 128.dp
 private val ThumbHeight = 73.dp
+private val MarkedSize = 28.dp
+private val CheckSize = 22.dp
+private val UnmarkedSize = 26.dp
+private val RingWidth = 2.dp
+private const val SCRIM_ALPHA = 0.5f
 
 /** The gallery as it is now, read off the main thread each time something of the wallpaper changes ([WallpaperChanges]); null until the first reading. */
 @Composable
@@ -66,7 +74,9 @@ internal fun rememberGalleryState(gallery: WallpaperGallery): State<WallpaperGal
 
 /**
  * The wallpaper's gallery: a row of small pictures, the rider's own first and the ten examples after them. Touching a picture looks at it (the preview and "Ajustar a imagem" are for it);
- * the circle in its corner marks it to be shown: one marked is the fixed wallpaper, two or more are the slides. The picture looked at has a frame, a marked one a filled circle.
+ * the circle in its corner marks it to be shown: one marked is the fixed wallpaper, two or more are the slides. The picture looked at has a white frame; a marked one has a seal, a full disc in
+ * the primary colour with a check on it (with two or more marked, the number of its place in the slides instead of the check), and one not marked has a dark translucent disc with a white ring,
+ * which reads on any picture, light or dark (09/12/2026: the thin check and ring drawn straight on the picture could not be told apart).
  */
 @Composable
 internal fun WallpaperGalleryRow(state: WallpaperGalleryState, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: (String) -> Unit) {
@@ -80,14 +90,15 @@ internal fun WallpaperGalleryRow(state: WallpaperGalleryState, gallery: Wallpape
             val example = WallpaperExamples.ofEntry(entry)
             val title = example?.let { stringResource(it.title) }
                 ?: stringResource(R.string.wallpaper_gallery_yours, state.numberOf(entry))
-            GalleryThumb(entry, title, entry in state.marked, entry == state.focus, gallery, onLook) { onMark(entry) }
+            val slide = state.slideNumberOf(entry, WallpaperExamples.entryIds)
+            GalleryThumb(entry, title, entry in state.marked, slide, entry == state.focus, gallery, onLook) { onMark(entry) }
         }
     }
 }
 
 @Composable
 private fun GalleryThumb(
-    entry: String, title: String, marked: Boolean, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit,
+    entry: String, title: String, marked: Boolean, slide: Int?, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit,
 ) {
     val context = LocalContext.current
     val version by WallpaperChanges.version.collectAsStateWithLifecycle()
@@ -104,12 +115,15 @@ private fun GalleryThumb(
             picture = it.second?.asImageBitmap()
         }
     }
-    val state = stringResource(if (marked) R.string.wallpaper_gallery_marked else R.string.wallpaper_gallery_unmarked)
-    val ring = MaterialTheme.colorScheme.primary
+    val state = when {
+        slide != null -> stringResource(R.string.wallpaper_gallery_slide, slide)
+        marked -> stringResource(R.string.wallpaper_gallery_marked)
+        else -> stringResource(R.string.wallpaper_gallery_unmarked)
+    }
     Column(Modifier.width(ThumbWidth)) {
         Box(
             Modifier.size(ThumbWidth, ThumbHeight).clip(MaterialTheme.shapes.small).background(Color.Black)
-                .border(if (looked) 2.dp else 1.dp, if (looked) ring else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
+                .border(if (looked) 2.dp else 1.dp, if (looked) Color.White else MaterialTheme.colorScheme.outlineVariant, MaterialTheme.shapes.small)
                 .clickable(role = Role.Button, onClick = { onLook(entry) })
                 .semantics {
                     contentDescription = title
@@ -123,13 +137,35 @@ private fun GalleryThumb(
                     .semantics { stateDescription = state }.testTag("wallpaper_mark_$entry"),
                 contentAlignment = Alignment.Center,
             ) {
-                MsIcon(
-                    if (marked) R.drawable.ic_ms_check_circle else R.drawable.ic_ms_radio_button_unchecked, 24.dp, if (marked) ring else Color.White,
-                    description = stringResource(R.string.wallpaper_gallery_mark, title),
-                )
+                GallerySeal(marked, slide, stringResource(R.string.wallpaper_gallery_mark, title))
             }
         }
         Text(title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/**
+ * The seal of the mark: marked, a full disc in the primary colour with a bold check, or [slide] (its place among two or more slides) in bold when it has one; not marked, a dark translucent disc
+ * with a white ring. Both read over any picture.
+ */
+@Composable
+private fun GallerySeal(marked: Boolean, slide: Int?, description: String) {
+    if (marked) {
+        Box(Modifier.size(MarkedSize).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+            if (slide != null) {
+                Text(
+                    slide.toString(), Modifier.clearAndSetSemantics {}, color = MaterialTheme.colorScheme.onPrimary,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                )
+            } else {
+                MsIcon(R.drawable.ic_ms_check, CheckSize, MaterialTheme.colorScheme.onPrimary, description = description)
+            }
+        }
+    } else {
+        Box(
+            Modifier.size(UnmarkedSize).clip(CircleShape).background(Color.Black.copy(alpha = SCRIM_ALPHA)).border(RingWidth, Color.White, CircleShape)
+                .semantics { contentDescription = description },
+        )
     }
 }
 

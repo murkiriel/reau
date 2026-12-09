@@ -11517,6 +11517,12 @@ FC = MAIN + "card/FrameCache.kt"
 IN = MAIN + "card/WallpaperIntake.kt"
 LS = MAIN + "service/LiveSides.kt"
 MUTATIONS += [
+    ("selo Galeria: o número do slide aparece com uma marcada só", GS,
+     "return if (slides.size >= 2) slides.indexOf(id)", "return if (slides.size >= 1) slides.indexOf(id)", ["WallpaperGalleryStateTest"]),
+    ("selo Galeria: o número do slide sai na ordem em que se marcou e não na da galeria", GS,
+     "val slides = playlist(examples)\n", "val slides = marked.toList()\n", ["WallpaperGalleryStateTest"]),
+    ("selo Galeria: o número do slide começa em 0", GS,
+     "takeIf { it >= 0 }?.plus(1)", "takeIf { it >= 0 }?.plus(0)", ["WallpaperGalleryStateTest"]),
     ("papel3 Parâmetros: a linha escrita volta a guardar o brilho", P,
      '"$VERSION;zoom=${p.zoom};cx=${p.cx};cy=${p.cy};turns=${p.turns}"', '"$VERSION;zoom=${p.zoom};cx=${p.cx};cy=${p.cy};turns=${p.turns};brightness=0.0"', ["WallpaperParamsTest"]),
     ("papel3 Leveza: o quadro do editor tem um desfoque fixo e não o automático", X,

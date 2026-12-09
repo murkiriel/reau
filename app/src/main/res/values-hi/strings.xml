@@ -1164,6 +1164,7 @@
     <string name="wallpaper_center">बीच में</string>
     <string name="wallpaper_gallery_yours">आपकी तस्वीर %1$d</string>
     <string name="wallpaper_gallery_marked">चिह्नित</string>
+    <string name="wallpaper_gallery_slide">चिह्नित, स्लाइड %1$d</string>
     <string name="wallpaper_gallery_unmarked">चिह्नित नहीं</string>
     <string name="wallpaper_gallery_mark">डैश के लिए %1$s को चिह्नित करें या हटाएँ</string>
     <string name="wallpaper_interval_title">तस्वीर हर इतने पर बदलें</string>

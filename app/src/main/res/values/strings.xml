@@ -1219,6 +1219,7 @@
     <string name="wallpaper_center">Center</string>
     <string name="wallpaper_gallery_yours">Your picture %1$d</string>
     <string name="wallpaper_gallery_marked">Marked</string>
+    <string name="wallpaper_gallery_slide">Marked, slide %1$d</string>
     <string name="wallpaper_gallery_unmarked">Not marked</string>
     <string name="wallpaper_gallery_mark">Mark or unmark %1$s for the dash</string>
     <string name="wallpaper_interval_title">Change the picture every</string>

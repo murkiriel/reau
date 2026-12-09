@@ -32,6 +32,21 @@ class WallpaperGalleryStateTest {
     }
 
     @Test
+    fun `the mark of a slide has its place in the gallery's order, and only with two or more marked`() {
+        val state = WallpaperGalleryState(users = listOf("u2", "u1"), marked = setOf("x_b", "u1", "u2"))
+        assertEquals(1, state.slideNumberOf("u2", examples))
+        assertEquals(2, state.slideNumberOf("u1", examples))
+        assertEquals("the order is the gallery's, not the order of marking", 3, state.slideNumberOf("x_b", examples))
+        assertNull("a picture not marked has no number", state.slideNumberOf("x_a", examples))
+        assertNull("one marked is the fixed wallpaper, with no number", WallpaperGalleryState(marked = setOf("x_a")).slideNumberOf("x_a", examples))
+        assertNull("none marked", WallpaperGalleryState().slideNumberOf("x_a", examples))
+        val withGhost = WallpaperGalleryState(marked = setOf("x_c", "ghost", "x_a"))
+        assertEquals("a mark of a picture the gallery has not is no slide, and takes no place", 2, withGhost.slideNumberOf("x_c", examples))
+        assertNull(withGhost.slideNumberOf("ghost", examples))
+        assertNull("a ghost does not make a second slide", WallpaperGalleryState(marked = setOf("x_a", "ghost")).slideNumberOf("x_a", examples))
+    }
+
+    @Test
     fun `a mark is put on and taken off, and a picture just marked is the one looked at`() {
         val state = WallpaperGalleryState(users = listOf("u1"))
         val on = state.toggled("u1")

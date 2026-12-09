@@ -1206,6 +1206,7 @@
     <string name="wallpaper_center">Centralizar</string>
     <string name="wallpaper_gallery_yours">Sua imagem %1$d</string>
     <string name="wallpaper_gallery_marked">Marcada</string>
+    <string name="wallpaper_gallery_slide">Marcada, slide %1$d</string>
     <string name="wallpaper_gallery_unmarked">Não marcada</string>
     <string name="wallpaper_gallery_mark">Marcar ou desmarcar %1$s para o painel</string>
     <string name="wallpaper_interval_title">Trocar a imagem a cada</string>

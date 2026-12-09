@@ -23,6 +23,14 @@ data class WallpaperGalleryState(
     /** The marked pictures in the gallery's order, those the gallery no longer has left out: the slides, in the order they come. */
     fun playlist(examples: List<String>): List<String> = order(examples).filter { it in marked }
 
+    /**
+     * The place of [id] among the slides, from 1, to be shown on its mark; null when it is not one of them, and for anything but slides (with one marked picture or none there is no order to show).
+     */
+    fun slideNumberOf(id: String, examples: List<String>): Int? {
+        val slides = playlist(examples)
+        return if (slides.size >= 2) slides.indexOf(id).takeIf { it >= 0 }?.plus(1) else null
+    }
+
     /** The name for the next picture of the rider's own, and the state that has counted it (it is in the gallery only when [withUser] says so). */
     fun reserved(): Pair<WallpaperGalleryState, String> = copy(nextUser = nextUser + 1) to "$USER_PREFIX$nextUser"
 
