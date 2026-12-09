@@ -273,6 +273,8 @@
     <string name="about_data_what">Uma ponte local entre o Android Auto do celular e o painel da moto: adapta a imagem, com música, quem liga e estado do celular, e manda pelo Wi-Fi do painel.</string>
     <string name="about_data_leaves_title">O que sai do celular</string>
     <string name="about_data_leaves">Para o painel, pelo Wi-Fi: a imagem e, com chaves ligadas, música, quem liga e estado do celular; na internet, só o clima opcional e a verificação de atualização, ao tocar ou diariamente.</string>
+    <string name="about_data_abroad_title">Serviços fora do Brasil</string>
+    <string name="about_data_abroad">A posição arredondada e o endereço IP vão ao Open-Meteo, na Europa; a versão do REau e o endereço IP vão ao GitHub, nos Estados Unidos: os dois ficam fora do Brasil.</string>
     <string name="about_data_web_title">O navegador (só se você ligar)</string>
     <string name="about_data_web">Só com \"Ligar o servidor de rede\" (desligado de fábrica), quem estiver na mesma rede e digitar o PIN vê a imagem do Android Auto sem criptografia; evite redes de estranhos.</string>
     <string name="about_data_stays_title">O que fica no celular</string>

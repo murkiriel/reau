@@ -17,7 +17,7 @@ class AboutDataTextTest {
 
     @Test
     fun `no part is longer than a short paragraph`() {
-        for (part in listOf("what", "leaves", "stays", "sensors", "kept", "control", "reach", "web")) {
+        for (part in listOf("what", "leaves", "abroad", "stays", "sensors", "kept", "control", "reach", "web")) {
             val body = text("about_data_$part")
             assertTrue("$part tem ${body.length} caracteres: $body", body.length <= 340)
         }

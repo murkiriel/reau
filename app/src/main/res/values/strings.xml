@@ -275,6 +275,8 @@
     <string name="about_data_what">A local bridge between the phone’s Android Auto and the motorcycle’s dash: it adapts the picture, with music, caller and phone status, and sends it over the dash’s Wi-Fi.</string>
     <string name="about_data_leaves_title">What leaves the phone</string>
     <string name="about_data_leaves">To the dash, over its Wi-Fi: the picture and, with switches on, music, caller and phone status; to the internet, only the optional weather and the update check, on a tap or daily.</string>
+    <string name="about_data_abroad_title">Services abroad</string>
+    <string name="about_data_abroad">The rounded position and the IP address go to Open-Meteo, in Europe; the REau version and the IP address go to GitHub, in the United States: both are outside your country.</string>
     <string name="about_data_web_title">The browser (only if you turn it on)</string>
     <string name="about_data_web">With \"Turn on the network server\" on (off by default), anyone on your network who enters the PIN sees the Android Auto picture, unencrypted, so don’t use it on strangers’ networks.</string>
     <string name="about_data_stays_title">What stays on the phone</string>
