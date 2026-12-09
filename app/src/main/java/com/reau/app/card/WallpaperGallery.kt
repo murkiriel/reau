@@ -85,7 +85,7 @@ class WallpaperGallery(
     }
 
     /**
-     * A single picture of an earlier version (its files right in the folder) becomes the gallery's first, marked and looked at. The frame is left to be drawn again, as the new lightness says.
+     * A single picture of an earlier version (its files right in the folder) becomes the gallery's first, marked and looked at. The frame is left to be drawn again, as the automatic lightness says.
      * The files are copied first, then `gallery.txt` is written (that is what makes it done), and only then are the old ones removed, as far as that can be: a failure before the file
      * is written leaves the old files whole and the next read starts again; one after it leaves old files that nothing reads.
      */

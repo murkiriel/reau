@@ -46,6 +46,8 @@ import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperGalleryState
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.card.WallpaperNotice
+import com.reau.app.card.WallpaperPreview
+import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -373,10 +375,21 @@ private fun CardPreview(image: String?) {
     val context = LocalContext.current
     val gallery = remember { WallpaperImaging.galleryOf(context) }
     val version = WallpaperChanges.version.collectAsStateWithLifecycle().value
-    val preview by produceState<ImageBitmap?>(null, image, version) {
-        value = withContext(Dispatchers.IO) { runCatching { CardPainter.preview(context, gallery, image) }.getOrNull()?.asImageBitmap() }
+    val preview by produceState<WallpaperPreview<ImageBitmap>?>(null, image, version) {
+        value = withContext(Dispatchers.IO) {
+            WallpaperPreview.of({ RideDiagnostics.log("wallpaper", "the preview could not be made (${it.javaClass.simpleName})") }) {
+                CardPainter.preview(context, gallery, image)?.asImageBitmap()
+            }
+        }
     }
-    preview?.let {
+    // The old picture stays only while the new one is being made; once it was not made, it is the words that are there, not the picture before it.
+    if (preview == WallpaperPreview.Unavailable) {
+        Text(
+            stringResource(R.string.card_preview_unavailable), Modifier.fillMaxWidth().padding(16.dp).testTag("card_preview_unavailable"),
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+    (preview as? WallpaperPreview.Ready)?.picture?.let {
         Image(
             it, stringResource(R.string.card_preview_description),
             Modifier.fillMaxWidth().padding(16.dp).aspectRatio(DashGlass.FRAME_W.toFloat() / DashGlass.FRAME_H)

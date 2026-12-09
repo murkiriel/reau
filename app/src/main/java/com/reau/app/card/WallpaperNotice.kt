@@ -21,3 +21,23 @@ object WallpaperNotice {
         now.value = null
     }
 }
+
+/**
+ * The notices of a loop that draws again and again (the slides' clock): a problem is told once for as long as it lasts, however many times the loop meets it, and told again only after a drawing
+ * that went well ended it (another problem, meanwhile, is told too). Without it a rider who dismissed the notice would be given the same one at every change of slide. Safe from several threads.
+ */
+class WallpaperNoticeEpisode {
+    private var told: WallpaperProblem? = null
+
+    /** The problem to tell now for a drawing that came with [problem] (null: it went well), or null when there is nothing to tell: none, or the one that was told already in this episode. */
+    @Synchronized
+    fun after(problem: WallpaperProblem?): WallpaperProblem? {
+        if (problem == null) {
+            told = null
+            return null
+        }
+        if (told == problem) return null
+        told = problem
+        return problem
+    }
+}

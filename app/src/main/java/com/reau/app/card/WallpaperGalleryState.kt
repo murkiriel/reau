@@ -3,7 +3,8 @@ package com.reau.app.card
 /**
  * The gallery of the wallpaper's pictures, as the rider left it, with no Android and no file in it: the pictures of his own ([users], the newest first, each named `u1`, `u2`…), the
  * ones he marked to be shown ([marked]: one is a fixed picture, two or more are the slides), the one the preview and "Ajustar a imagem" look at ([focus]) and the [interval] of the
- * slides. The built-in examples are always in the gallery, after the rider's own, each named `x_` and its own name ([exampleId]); they take a place in the folder only when the rider
+ * slides. Each picture of his own has a number kept with it ([numbers], the one in "Sua imagem N"): it never changes, whichever other picture is removed, and a new one takes the highest number
+ * ever used plus one ([topNumber]). The built-in examples are always in the gallery, after the rider's own, each named `x_` and its own name ([exampleId]); they take a place in the folder only when the rider
  * first marks or looks at one. Every name is a plain word (`[a-z0-9_]`), since it is also the name of the picture's folder.
  */
 @Suppress("TooManyFunctions") // one small pure step per thing the rider does to the marks, and the reading and the writing of the file
@@ -13,6 +14,8 @@ data class WallpaperGalleryState(
     val focus: String? = null,
     val interval: SlideInterval = SlideInterval.DEFAULT,
     val nextUser: Int = 1,
+    val numbers: Map<String, Int> = emptyMap(),
+    val topNumber: Int = 0,
 ) {
     /** Every picture of the gallery in the order it is shown and played: the rider's own, then the examples ([examples], their names as [exampleId] makes them). */
     fun order(examples: List<String>): List<String> = users + examples
@@ -23,8 +26,15 @@ data class WallpaperGalleryState(
     /** The name for the next picture of the rider's own, and the state that has counted it (it is in the gallery only when [withUser] says so). */
     fun reserved(): Pair<WallpaperGalleryState, String> = copy(nextUser = nextUser + 1) to "$USER_PREFIX$nextUser"
 
-    /** With [id] among the rider's own, the newest. */
-    fun withUser(id: String): WallpaperGalleryState = if (id in users) this else copy(users = listOf(id) + users)
+    /** With [id] among the rider's own, the newest, and numbered with the highest number ever used plus one. */
+    fun withUser(id: String): WallpaperGalleryState {
+        if (id in users) return this
+        val number = maxOf(topNumber, numbers.values.maxOrNull() ?: 0) + 1
+        return copy(users = listOf(id) + users, numbers = numbers + (id to number), topNumber = number)
+    }
+
+    /** The number shown with the rider's own picture [id] ("Sua imagem N"); the same for as long as the picture is in the gallery. */
+    fun numberOf(id: String): Int = numbers[id] ?: (users.size - users.indexOf(id)).coerceAtLeast(1)
 
     /** [id] marked if it was not, not marked if it was; looking at it when it is now marked. */
     fun toggled(id: String): WallpaperGalleryState =
@@ -46,7 +56,7 @@ data class WallpaperGalleryState(
 
     /** Without [id]: not among the rider's own, not marked, not looked at (the first marked picture, if any, is looked at instead). */
     fun without(id: String): WallpaperGalleryState {
-        val left = copy(users = users - id, marked = marked - id)
+        val left = copy(users = users - id, marked = marked - id, numbers = numbers - id)
         return if (focus == id) left.copy(focus = left.marked.firstOrNull()) else left
     }
 
@@ -55,9 +65,20 @@ data class WallpaperGalleryState(
         val goodUsers = users.filter(::isUserId).distinct()
         val known = goodUsers + examples
         val highest = goodUsers.maxOfOrNull { it.removePrefix(USER_PREFIX).toIntOrNull() ?: 0 } ?: 0
+        val (kept, top) = numbered(goodUsers)
         return copy(
             users = goodUsers, marked = marked.filter { it in known }.toSet(), focus = focus?.takeIf { it in known }, nextUser = maxOf(nextUser, highest + 1),
+            numbers = kept, topNumber = top,
         )
+    }
+
+    // The numbers of [goodUsers] (the newest first): the ones kept stay, and a picture that has none (from before the numbers were kept) takes the next, the oldest first, so that those
+    // already there are numbered in the order they were shown in.
+    private fun numbered(goodUsers: List<String>): Pair<Map<String, Int>, Int> {
+        val own = numbers.filterKeys { it in goodUsers }.filterValues { it > 0 }
+        var top = maxOf(topNumber, own.values.maxOrNull() ?: 0)
+        val given = goodUsers.reversed().filter { it !in own }.associateWith { ++top }
+        return (own + given) to top
     }
 
     /** The text kept in the gallery's file: a version tag and one line for each field, always in the same order. */
@@ -68,6 +89,8 @@ data class WallpaperGalleryState(
         "focus=${focus.orEmpty()}",
         "interval=${interval.seconds}",
         "next=$nextUser",
+        "numbers=${users.mapNotNull { id -> numbers[id]?.let { "$id:$it" } }.joinToString(",")}",
+        "top=$topNumber",
     ).joinToString("\n")
 
     companion object {
@@ -100,6 +123,10 @@ data class WallpaperGalleryState(
                 focus = fields["focus"]?.takeIf { isId(it) },
                 interval = SlideInterval.ofSeconds(fields["interval"]?.toIntOrNull()),
                 nextUser = fields["next"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                numbers = fields["numbers"].orEmpty().split(',').mapNotNull { pair ->
+                    pair.split(':').takeIf { it.size == 2 && isUserId(it[0]) }?.let { part -> part[1].toIntOrNull()?.takeIf { it > 0 }?.let { part[0] to it } }
+                }.toMap(),
+                topNumber = fields["top"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
             )
         }
     }

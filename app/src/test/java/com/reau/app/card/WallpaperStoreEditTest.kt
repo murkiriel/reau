@@ -2,6 +2,7 @@ package com.reau.app.card
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -9,6 +10,10 @@ import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
 
 /** The editor's side of the store: the parameters kept beside the photo, "Salvar" drawing the frame again, and what a new choice does to them. */
 class WallpaperStoreEditTest {
@@ -248,5 +253,97 @@ class WallpaperStoreEditTest {
         assertTrue("a frame drawn again", drawn > edited)
         store.clear()
         assertTrue("the going back to the default", WallpaperChanges.version.value > drawn)
+    }
+
+    // A death in the middle of an edit: an Error that nothing in the store catches, as a process that ends would not be caught either.
+    private class Died : Error("the process ended")
+
+    @Test
+    fun `of two saves that overlap the later one stays, even when it ends first`() {
+        val store = store()
+        store.import(photo("a"))
+        val older = WallpaperParams(zoom = 2.0)
+        val newer = WallpaperParams(zoom = 3.0)
+        var inner: WallpaperStore.Outcome? = null
+        val overlapping = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                // The older save is still being drawn when the later one begins and ends.
+                if (params == older && inner == null) inner = store().edit(newer)
+                imaging.drawFrame(original, frame, params)
+            }
+        }
+        val outcome = WallpaperStore(dir, overlapping).edit(older)
+        assertEquals(WallpaperStore.Outcome.Done, inner)
+        assertEquals("the older one that ends last does not take the later one's place", WallpaperStore.Outcome.Superseded, outcome)
+        assertEquals(newer, store.params())
+        assertEquals("frame of original of a with ${newer.serialized()}", store.frameFile.readText())
+    }
+
+    @Test
+    fun `of two saves that overlap the later one stays when the older one ends first`() {
+        val store = store()
+        store.import(photo("a"))
+        val older = WallpaperParams(zoom = 2.0)
+        val newer = WallpaperParams(zoom = 3.0)
+        val olderDrawing = CountDownLatch(1)
+        val olderMayEnd = CountDownLatch(1)
+        val newerDrawing = CountDownLatch(1)
+        val newerMayEnd = CountDownLatch(1)
+        val held = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                val (here, go) = if (params == older) olderDrawing to olderMayEnd else newerDrawing to newerMayEnd
+                here.countDown()
+                assertTrue(go.await(10, TimeUnit.SECONDS))
+                imaging.drawFrame(original, frame, params)
+            }
+        }
+        val outcomes = ConcurrentHashMap<String, WallpaperStore.Outcome>()
+        val first = thread { outcomes["older"] = WallpaperStore(dir, held).edit(older) }
+        assertTrue(olderDrawing.await(10, TimeUnit.SECONDS))
+        val second = thread { outcomes["newer"] = WallpaperStore(dir, held).edit(newer) }
+        assertTrue(newerDrawing.await(10, TimeUnit.SECONDS))
+        // The older one ends first, then the later one, which is the one the rider saved last.
+        olderMayEnd.countDown()
+        first.join(10_000)
+        newerMayEnd.countDown()
+        second.join(10_000)
+        assertEquals(WallpaperStore.Outcome.Done, outcomes["older"])
+        assertEquals(WallpaperStore.Outcome.Done, outcomes["newer"])
+        assertEquals(newer, store.params())
+        assertEquals("frame of original of a with ${newer.serialized()}", store.frameFile.readText())
+    }
+
+    @Test
+    fun `a process that dies between the two files of a save leaves a frame that is drawn again from the saved parameters`() {
+        val store = store()
+        store.import(photo("a"))
+        val saved = WallpaperParams(zoom = 2.5, cx = 0.25)
+        val dying = WallpaperStore(dir, imaging, midEdit = { throw Died() })
+        assertThrows(Died::class.java) { dying.edit(saved) }
+        // What is left: the new parameters, the frame of the photo whole, and the marker that says the two do not go together.
+        assertEquals(saved, store.params())
+        assertEquals("frame of original of a with ${WallpaperParams.DEFAULT.serialized()}", store.frameFile.readText())
+        assertTrue(File(dir, "edit.pending").isFile)
+        // Whoever reads next (the ride, the thumbnails) has the frame drawn again from the parameters in place.
+        val next = store()
+        assertTrue(next.rebuildFrame())
+        assertEquals("frame of original of a with ${saved.serialized()}", next.frameFile.readText())
+        assertFalse("the marker is gone with the repair", File(dir, "edit.pending").exists())
+        assertEquals(saved, next.params())
+        val drawnBefore = drawnWith.size
+        assertTrue(next.rebuildFrame())
+        assertEquals("a frame that goes with its parameters is not drawn again", drawnBefore, drawnWith.size)
+    }
+
+    @Test
+    fun `a new photo or the going back to the default takes the marker of an edit that did not end`() {
+        val store = store()
+        store.import(photo("a"))
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 2.0)) }
+        store.import(photo("b"))
+        assertFalse(File(dir, "edit.pending").exists())
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 2.0)) }
+        store.clear()
+        assertFalse(File(dir, "edit.pending").exists())
     }
 }

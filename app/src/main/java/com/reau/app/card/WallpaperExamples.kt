@@ -23,7 +23,7 @@ object WallpaperExamples {
         Example("dunes", R.string.wallpaper_example_dunes, R.raw.wallpaper_example_dunes),
         Example("speed_lines", R.string.wallpaper_example_speed_lines, R.raw.wallpaper_example_speed_lines),
         Example("light_rivers", R.string.wallpaper_example_light_rivers, R.raw.wallpaper_example_light_rivers),
-        // The five lightest first, then the heavier ones: the lightness of the editor decides what is sent to the dash.
+        // The five lightest first, then the heavier ones: a frame over the cap is softened by itself when it is drawn.
         Example("amber_waves", R.string.wallpaper_example_amber_waves, R.raw.wallpaper_example_amber_waves),
         Example("relief", R.string.wallpaper_example_relief, R.raw.wallpaper_example_relief),
         Example("sepia_plain", R.string.wallpaper_example_sepia_plain, R.raw.wallpaper_example_sepia_plain),

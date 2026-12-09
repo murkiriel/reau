@@ -930,11 +930,9 @@ private fun SettingsPageFromSettings(
         // The wallpaper's editor, full screen over the settings: leaving it (saved or not) goes back to them.
         SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(
             onClose = onBack,
-            onSaved = { live ->
+            onSaved = { reach ->
                 onBack()
-                android.widget.Toast.makeText(
-                    activity, if (live) R.string.wallpaper_saved_live else R.string.wallpaper_saved_later, android.widget.Toast.LENGTH_LONG,
-                ).show()
+                com.reau.app.ui.WallpaperSavedText.of(reach)?.let { android.widget.Toast.makeText(activity, it, android.widget.Toast.LENGTH_LONG).show() }
             },
         )
         SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)

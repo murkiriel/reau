@@ -27,6 +27,7 @@ import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperFailure
 import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperNotice
+import com.reau.app.card.WallpaperNoticeEpisode
 import com.reau.app.card.WallpaperOverlays
 import com.reau.app.card.WallpaperProblem
 import com.reau.app.card.WallpaperSlideshow
@@ -1168,6 +1169,7 @@ internal class LiveSides(
     private val slideLock = Any()
     private var drawnSlide: String? = null
     private var slideJob: Job? = null
+    private val slideNotice = WallpaperNoticeEpisode()
 
     /** The gallery's picture that is on the dash now, with the marked ones in their order and the interval, as the gallery says now; the clock walks only while the video goes out. */
     private fun currentSlide(): Slides {
@@ -1215,7 +1217,8 @@ internal class LiveSides(
         when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
             is CardShow.Result.Drawn -> {
                 RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
-                shown.problem?.let(WallpaperNotice::raise)
+                // Once for as long as a slide keeps failing: the clock meets the same broken picture at every round, and the rider is not told again until a change went well.
+                slideNotice.after(shown.problem)?.let(WallpaperNotice::raise)
             }
             is CardShow.Result.NothingDrawn -> RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
         }

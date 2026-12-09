@@ -79,7 +79,7 @@ internal fun WallpaperGalleryRow(state: WallpaperGalleryState, gallery: Wallpape
         items(entries, key = { it }) { entry ->
             val example = WallpaperExamples.ofEntry(entry)
             val title = example?.let { stringResource(it.title) }
-                ?: stringResource(R.string.wallpaper_gallery_yours, state.users.size - state.users.indexOf(entry))
+                ?: stringResource(R.string.wallpaper_gallery_yours, state.numberOf(entry))
             GalleryThumb(entry, title, entry in state.marked, entry == state.focus, gallery, onLook) { onMark(entry) }
         }
     }

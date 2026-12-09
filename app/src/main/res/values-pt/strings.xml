@@ -1167,6 +1167,7 @@
     <string name="update_card_dismiss">Dispensar</string>
     <string name="card_own_name">sua imagem</string>
     <string name="card_preview_description">A imagem escolhida na galeria, como o painel a recebe</string>
+    <string name="card_preview_unavailable">Não deu para mostrar a prévia (o celular pode estar com pouca memória). Abra os Ajustes de novo daqui a pouco.</string>
     <string name="warn_wallpaper_title">A imagem do wallpaper</string>
     <string name="problem_card_draw">Não foi possível desenhar o wallpaper no painel, nem a imagem padrão. Ligue de novo; se continuar, reinicie o celular.</string>
     <string name="wallpaper_problem_no_access">O REau não conseguiu abrir essa imagem: o Android negou o acesso. Escolha-a de novo.</string>

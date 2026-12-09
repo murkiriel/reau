@@ -140,6 +140,18 @@ object WallpaperTransform {
         return listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER).firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE
     }
 
+    /** What the touch of a shortcut leaves on the editor: the parameters it gives and the shortcut that is kept as the one touched ([highlighted]). */
+    class FitTouch(val params: WallpaperParams, val picked: WallpaperFit)
+
+    /** The rider touched the one-touch [fit]: the photo takes its zoom, centred, and [fit] is the one marked for as long as the picture is still exactly it. */
+    fun touched(params: WallpaperParams, fit: WallpaperFit, pw: Int, ph: Int): FitTouch = FitTouch(fitted(params, fit, pw, ph), fit)
+
+    /** The row of shortcuts for [params]: Whole, Height and Cover, each with whether it is the one marked ([highlighted]); at most one is. */
+    fun fitMarks(params: WallpaperParams, pw: Int, ph: Int, picked: WallpaperFit?): List<Pair<WallpaperFit, Boolean>> {
+        val marked = highlighted(params, pw, ph, picked)
+        return listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER).map { it to (it == marked) }
+    }
+
     /** Which of the whole photo and the cover [params] is exactly (the "height" is always one of them), else [WallpaperFit.FREE]. [pw]×[ph] is the photo after its turns. */
     fun fitOf(params: WallpaperParams, pw: Int, ph: Int): WallpaperFit =
         DISTINCT_FITS.firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE

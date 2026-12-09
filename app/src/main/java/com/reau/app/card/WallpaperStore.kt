@@ -25,6 +25,8 @@ class WallpaperStore(
     private val imaging: Imaging,
     private val log: (String) -> Unit = {},
     private val clockNs: () -> Long = System::nanoTime,
+    /** Only for a test: called inside the swap of an edit, after the parameters took their place and before the frame does (where a process may die). */
+    private val midEdit: () -> Unit = {},
 ) {
     interface Imaging {
         /** What was read of the source and kept: its [mime] type, its size and the size kept. */
@@ -62,6 +64,12 @@ class WallpaperStore(
         /** How many times the files in place were replaced (a choice, the going back to default, an edit) since: a frame drawn again from older ones is not put over a newer; only under [swap]. */
         var revision = 0L
 
+        /** The number of the last edit begun (the editor's "Salvar"); the later one begun is the one that stays, whichever ends first. */
+        val edits = AtomicLong()
+
+        /** The number of the latest edit whose files took their place; an edit begun before it is passed by when it ends; only under [swap]. */
+        var editTaken = 0L
+
         // A temporary file with a name of its own in the folder (the number is shared by every store of it), noted as in use until [drop].
         fun temp(kind: String): File = File(dir, "$kind.${temps.incrementAndGet()}").also { live += it.name }
 
@@ -86,6 +94,9 @@ class WallpaperStore(
     val originalFile = File(dir, ORIGINAL)
     val frameFile = File(dir, FRAME)
     val paramsFile = File(dir, PARAMS)
+
+    /** Exists only while an edit is swapping its two files in (and after a process died in the middle of it): the frame in place may not be the one of the parameters in place. */
+    private val pendingFile = File(dir, PENDING)
 
     /** How the kept photo is placed on the frame now: what the editor saved, or the whole photo for a photo just chosen. */
     fun params(): WallpaperParams = WallpaperParams.parse(runCatching { paramsFile.takeIf { it.isFile }?.readText() }.getOrNull())
@@ -138,6 +149,7 @@ class WallpaperStore(
                 replace(frame, frameFile)
                 // A photo just chosen is placed whole; what the editor saved of the one before is not its.
                 paramsFile.delete()
+                pendingFile.delete()
                 folder.applied = choice
                 folder.revision++
                 WallpaperChanges.bump()
@@ -152,11 +164,12 @@ class WallpaperStore(
      * The drawing is outside the lock; the swap is under it, and only if the files in place are still the ones drawn from (a choice made meanwhile has its own frame).
      */
     fun rebuildFrame(force: Boolean = false): Boolean {
-        val seen = synchronized(folder.swap) { folder.revision }
+        // An edit that did not end (the process died between its two files) leaves the marker: the frame in place may not be the one of the parameters in place, so it is drawn again from them.
+        val (seen, unsure) = synchronized(folder.swap) { folder.revision to pendingFile.exists() }
         return when {
-            !force && hasFrame() -> true
+            !force && !unsure && hasFrame() -> true
             originalFile.length() == 0L -> false
-            else -> redraw(seen, force)
+            else -> redraw(seen, force || unsure)
         }
     }
 
@@ -169,6 +182,7 @@ class WallpaperStore(
                 (folder.revision == seen && (force || !hasFrame())).also {
                     if (it) {
                         replace(frame, frameFile)
+                        pendingFile.delete()
                         WallpaperChanges.bump()
                     }
                 }
@@ -192,6 +206,7 @@ class WallpaperStore(
             originalFile.delete()
             frameFile.delete()
             paramsFile.delete()
+            pendingFile.delete()
             folder.applied = folder.chosen.incrementAndGet()
             folder.revision++
             WallpaperChanges.bump()
@@ -200,24 +215,29 @@ class WallpaperStore(
     }
 
     /**
-     * The editor's "Salvar": the kept photo drawn again as [params] say, and both the frame and the parameters take their place together. The drawing is outside the lock; the swap is under it
-     * and only if the photo in place is still the one drawn from (a choice made meanwhile has its own frame). [Outcome.Failed] leaves what was kept as it was.
+     * The editor's "Salvar": the kept photo drawn again as [params] say, and both the frame and the parameters take their place. The drawing is outside the lock; the swap is under it
+     * and only if the photo in place is still the one drawn from (a choice made meanwhile has its own frame) and no edit begun after this one has taken its place already: of two saves
+     * that overlap the later one stays, whichever ends first ([Outcome.Superseded] for the other). [Outcome.Failed] leaves what was kept as it was.
+     *
+     * The two files cannot be replaced as one: the parameters go first, under a marker ([PENDING]) that is removed only when the frame is in place too. A process that died in between
+     * leaves the marker, and the next [rebuildFrame] draws the frame again from the parameters that are in place, so the two never stay apart.
      */
     @Suppress("TooGenericExceptionCaught") // as in import
     fun edit(params: WallpaperParams): Outcome {
         if (originalFile.length() == 0L) return Outcome.Failed(WallpaperProblem.MISSING)
         val saved = params.sanitized()
         val seen = synchronized(folder.swap) { folder.applied }
+        val ticket = folder.edits.incrementAndGet()
         val frame = folder.temp(FRAME + TEMP)
         val kept = folder.temp(PARAMS + TEMP)
         return try {
             imaging.drawFrame(originalFile, frame, saved)
             kept.writeText(saved.serialized())
             val taken = synchronized(folder.swap) {
-                (folder.applied == seen).also {
+                (folder.applied == seen && ticket > folder.editTaken).also {
                     if (it) {
-                        replace(frame, frameFile)
-                        replace(kept, paramsFile)
+                        swapEdit(frame, kept)
+                        folder.editTaken = ticket
                         folder.revision++
                         WallpaperChanges.bump()
                     }
@@ -239,6 +259,16 @@ class WallpaperStore(
             folder.drop(frame)
             folder.drop(kept)
         }
+    }
+
+    // Under [swap]: the marker, the parameters, the frame, and the marker gone. A failure of a move leaves the marker, so the frame is drawn again from what is in place.
+    private fun swapEdit(frame: File, kept: File) {
+        if (frame.length() == 0L || kept.length() == 0L) throw IOException("an empty frame or parameters")
+        pendingFile.writeText(PENDING)
+        replace(kept, paramsFile)
+        midEdit()
+        replace(frame, frameFile)
+        pendingFile.delete()
     }
 
     /** The number of a new choice: the caller that may have to give it up ([supersede]) takes it first and hands it to [import]. */
@@ -263,6 +293,7 @@ class WallpaperStore(
         const val ORIGINAL = "original.jpg"
         const val FRAME = "frame.png"
         const val PARAMS = "params.txt"
+        private const val PENDING = "edit.pending"
         private const val INCOMING = "incoming.tmp"
         private const val TEMP = ".tmp"
         private const val NS_PER_MS = 1_000_000L

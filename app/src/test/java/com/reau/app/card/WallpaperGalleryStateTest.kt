@@ -145,4 +145,57 @@ class WallpaperGalleryStateTest {
         assertEquals(REauSettings.DEFAULT_CARD, cardImageFor(marked = false, current = REauSettings.DEFAULT_CARD))
         assertNull("the legibility card is not the gallery's to change", cardImageFor(marked = false, current = null))
     }
+
+    private fun withPictures(count: Int): WallpaperGalleryState =
+        (1..count).fold(WallpaperGalleryState()) { state, _ -> state.reserved().let { (counted, id) -> counted.withUser(id) } }
+
+    @Test
+    fun `each picture of the rider's own keeps the number it was given when another one is removed`() {
+        val three = withPictures(3).checked(examples)
+        assertEquals(listOf(3, 2, 1), three.users.map(three::numberOf))
+        val without = three.without("u2")
+        assertEquals("the ones that stay keep their numbers", listOf("u3" to 3, "u1" to 1), without.users.map { it to without.numberOf(it) })
+        val (counted, id) = without.reserved()
+        assertEquals("a new one is the highest used plus one, not the first free", 4, counted.withUser(id).numberOf(id))
+    }
+
+    @Test
+    fun `the number of a picture removed is not given again, not even when it was the highest`() {
+        val three = withPictures(3)
+        val fewer = three.without("u3")
+        val (counted, id) = fewer.reserved()
+        assertEquals(4, counted.withUser(id).numberOf(id))
+        assertEquals(setOf("u1", "u2"), fewer.numbers.keys)
+    }
+
+    @Test
+    fun `the numbers are kept in the file and read again`() {
+        val state = withPictures(3).without("u2").checked(examples)
+        val again = WallpaperGalleryState.parse(state.serialized()).checked(examples)
+        assertEquals(state, again)
+        assertEquals(mapOf("u3" to 3, "u1" to 1), again.numbers)
+        assertEquals(3, again.topNumber)
+    }
+
+    @Test
+    fun `a gallery file from before the numbers gives them in the order the pictures were shown, the oldest the first`() {
+        val old = "gallery-v1\nusers=u7,u4,u1\nmarked=u4\nfocus=u4\ninterval=30\nnext=8"
+        val state = WallpaperGalleryState.parse(old).checked(examples)
+        assertEquals("what was shown as Your picture 3, 2, 1", listOf(3, 2, 1), state.users.map(state::numberOf))
+        val (counted, id) = state.reserved()
+        assertEquals(4, counted.withUser(id).numberOf(id))
+        // Taken once more after a removal: the numbers do not move.
+        val removed = state.without("u4")
+        assertEquals(listOf(3, 1), removed.users.map(removed::numberOf))
+    }
+
+    @Test
+    fun `a number that does not read is given again, and the other pictures keep theirs`() {
+        val text = "gallery-v1\nusers=u3,u2,u1\nmarked=\nfocus=\ninterval=30\nnext=4\nnumbers=u3:9,u2:x,ghost:5,u1:2\ntop=0"
+        val state = WallpaperGalleryState.parse(text).checked(examples)
+        assertEquals(9, state.numberOf("u3"))
+        assertEquals(2, state.numberOf("u1"))
+        assertEquals("the one with no readable number takes the next after the highest", 10, state.numberOf("u2"))
+        assertFalse("ghost" in state.numbers)
+    }
 }

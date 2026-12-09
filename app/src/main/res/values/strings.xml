@@ -1180,6 +1180,7 @@
     <string name="update_card_dismiss">Dismiss</string>
     <string name="card_own_name">your picture</string>
     <string name="card_preview_description">The picture selected in the gallery, as the dash receives it</string>
+    <string name="card_preview_unavailable">The preview could not be shown (the phone may be short of memory). Open the Settings again in a moment.</string>
     <string name="warn_wallpaper_title">The wallpaper’s picture</string>
     <string name="problem_card_draw">The wallpaper could not be drawn on the dash, not even the default picture. Turn it on again; if it keeps happening, restart the phone.</string>
     <string name="wallpaper_problem_no_access">REau could not open that picture: Android refused access to it. Choose it again.</string>

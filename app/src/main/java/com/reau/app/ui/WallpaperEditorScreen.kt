@@ -112,7 +112,7 @@ private const val ZOOM_STEP = 1.15
  * it ([WallpaperEditing]).
  */
 @Composable
-fun WallpaperEditorScreen(onClose: () -> Unit, onSaved: (live: Boolean) -> Unit) {
+fun WallpaperEditorScreen(onClose: () -> Unit, onSaved: (WallpaperEditing.Reach) -> Unit) {
     val context = LocalContext.current
     val gallery = remember { WallpaperImaging.galleryOf(context) }
     val loaded by produceState<Loaded?>(null, gallery) { value = withContext(Dispatchers.IO) { loadKept(gallery) } }
@@ -155,7 +155,7 @@ private fun Unreadable(onClose: () -> Unit) {
 
 @Composable
 private fun EditorBody(
-    entry: String, bitmap: Bitmap, initial: WallpaperParams, onClose: () -> Unit, onSaved: (live: Boolean) -> Unit, registerTurn: (() -> Unit) -> Unit,
+    entry: String, bitmap: Bitmap, initial: WallpaperParams, onClose: () -> Unit, onSaved: (WallpaperEditing.Reach) -> Unit, registerTurn: (() -> Unit) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -179,8 +179,9 @@ private fun EditorBody(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             FitRow(params, picked, pw, ph) { fit ->
-                picked = fit
-                params = WallpaperTransform.fitted(params, fit, pw, ph)
+                val touch = WallpaperTransform.touched(params, fit, pw, ph)
+                picked = touch.picked
+                params = touch.params
             }
             ZoomRow(params, pw, ph) { params = it }
             ResetButton {
@@ -202,7 +203,7 @@ private fun EditorBody(
                             val outcome = withContext(Dispatchers.IO) { WallpaperEditing.save(context, entry, params) }
                             saving = false
                             when (outcome) {
-                                is WallpaperEditing.Result.Saved -> onSaved(outcome.live)
+                                is WallpaperEditing.Result.Saved -> onSaved(outcome.reach)
                                 is WallpaperEditing.Result.Failed -> problem = outcome.problem
                             }
                         }
@@ -370,16 +371,15 @@ private fun Guides(window: Rect, params: WallpaperParams, pw: Int, ph: Int) {
 
 @Composable
 private fun FitRow(params: WallpaperParams, picked: WallpaperFit?, pw: Int, ph: Int, onFit: (WallpaperFit) -> Unit) {
-    // One segment only: the one the rider touched while the picture is still exactly it, even where the height is the whole photo or the cover.
-    val highlighted = WallpaperTransform.highlighted(params, pw, ph, picked)
+    // One segment only: the one the rider touched while the picture is still exactly it, even where the height is the whole photo or the cover ([WallpaperTransform.fitMarks]).
+    val marks = WallpaperTransform.fitMarks(params, pw, ph, picked).toMap()
     SegmentRow {
         for ((fit, label, tag) in listOf(
             Triple(WallpaperFit.WHOLE, R.string.wallpaper_fit_whole, "wallpaper_fit_whole"),
             Triple(WallpaperFit.HEIGHT, R.string.wallpaper_fit_height, "wallpaper_fit_height"),
             Triple(WallpaperFit.COVER, R.string.wallpaper_fit_cover, "wallpaper_fit_cover"),
         )) {
-            val chosen = fit == highlighted
-            Segment(stringResource(label), chosen, tag, Modifier) { onFit(fit) }
+            Segment(stringResource(label), marks[fit] == true, tag, Modifier) { onFit(fit) }
         }
     }
 }

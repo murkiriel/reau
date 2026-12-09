@@ -301,4 +301,41 @@ class WallpaperTransformTest {
         assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(tall, 1000, 2000, WallpaperFit.COVER))
         assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(tall, 1000, 2000, WallpaperFit.FREE))
     }
+
+    private fun marked(params: WallpaperParams, pw: Int, ph: Int, picked: WallpaperFit?): List<WallpaperFit> =
+        WallpaperTransform.fitMarks(params, pw, ph, picked).filter { it.second }.map { it.first }
+
+    @Test
+    fun `the row of shortcuts has the three, in order, and none marked once the picture is free`() {
+        val row = WallpaperTransform.fitMarks(WallpaperParams.DEFAULT, 1000, 2000, null)
+        assertEquals(listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER), row.map { it.first })
+        val free = WallpaperTransform.zoomedAround(WallpaperParams.DEFAULT, 1000, 2000, 1.5, 100.0, 40.0)
+        assertEquals(emptyList<WallpaperFit>(), marked(free, 1000, 2000, WallpaperFit.HEIGHT))
+    }
+
+    @Test
+    fun `touching a shortcut marks that one and only that one, whatever the photo and the one touched before`() {
+        val fits = listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER)
+        for ((pw, ph) in listOf(1000 to 2000, 1600 to 900, 1000 to 1000, 1052 to 600, 3000 to 300, 300 to 3000)) {
+            for (before in fits) {
+                for (fit in fits) {
+                    // The rider touched [before], then [fit]: the row shows [fit].
+                    val first = WallpaperTransform.touched(WallpaperParams.DEFAULT, before, pw, ph)
+                    val touch = WallpaperTransform.touched(first.params, fit, pw, ph)
+                    assertEquals(fit, touch.picked)
+                    assertEquals("$pw x $ph, $before then $fit", listOf(fit), marked(touch.params, pw, ph, touch.picked))
+                }
+            }
+        }
+    }
+
+    @Test
+    fun `touching Height on a tall photo keeps Height marked and does not jump to Whole, and a free move takes the mark off`() {
+        val touch = WallpaperTransform.touched(WallpaperParams.DEFAULT, WallpaperFit.HEIGHT, 1000, 2000)
+        assertEquals(listOf(WallpaperFit.HEIGHT), marked(touch.params, 1000, 2000, touch.picked))
+        // The same parameters with nothing touched are the first of the shortcuts they are: Whole.
+        assertEquals(listOf(WallpaperFit.WHOLE), marked(touch.params, 1000, 2000, null))
+        val moved = WallpaperTransform.pannedBy(WallpaperTransform.zoomedAround(touch.params, 1000, 2000, 1.4, 263.0, 150.0), 1000, 2000, 5.0, 0.0)
+        assertEquals(emptyList<WallpaperFit>(), marked(moved, 1000, 2000, touch.picked))
+    }
 }

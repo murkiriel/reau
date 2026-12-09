@@ -18,7 +18,7 @@ class WallpaperProblemTextTest {
         val names = WallpaperProblem.entries.map { "wallpaper_problem_" + it.name.lowercase() }
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
-            for (name in names + listOf("warn_wallpaper_title", "problem_card_draw", "card_own_name", "card_preview_description")) {
+            for (name in names + listOf("warn_wallpaper_title", "problem_card_draw", "card_own_name", "card_preview_description", "card_preview_unavailable")) {
                 val text = Regex("""<string name="$name">(.*?)</string>""").find(xml)?.groupValues?.get(1)
                 assertTrue("$folder: $name", !text.isNullOrBlank())
                 assertTrue("$folder: $name is said in words, with no %s", "%" !in text!!)

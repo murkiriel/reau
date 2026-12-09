@@ -13,12 +13,12 @@ import androidx.compose.ui.test.pinch
 import androidx.compose.ui.test.swipe
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.card.WallpaperEditing
 import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.card.WallpaperParams
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -37,7 +37,7 @@ class WallpaperEditorScreenTest {
     private val gallery = WallpaperImaging.galleryOf(context)
     private val store get() = gallery.store(gallery.state().focus!!)
     private var closed = 0
-    private var saved: Boolean? = null
+    private var saved: WallpaperEditing.Reach? = null
 
     @Before
     fun setUp() {
@@ -90,7 +90,7 @@ class WallpaperEditorScreenTest {
         tap("wallpaper_zoom_in")
         tap("wallpaper_editor_save")
         compose.waitUntil(10_000) { saved != null }
-        assertFalse("no wallpaper on the dash in the test", saved == true)
+        assertEquals("the picture is marked and no wallpaper is on the dash in the test", WallpaperEditing.Reach.DASH_LATER, saved)
         assertTrue(store.paramsFile.isFile)
         assertTrue(store.params().zoom >= 1.0)
         val before = store.params()
