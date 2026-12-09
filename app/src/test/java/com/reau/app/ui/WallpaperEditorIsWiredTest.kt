@@ -51,6 +51,8 @@ class WallpaperEditorIsWiredTest {
     fun `a photo chosen, a mark, a removal, the editor and the going back to the default all send the new picture`() {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
         assertEquals("a picture taken, a gallery change, the going back to the default", 3, Regex("ProjectionService.redrawCard\\(context\\)").findAll(intake).count())
+        assertTrue("the settings follow the marks", "cardImageFor(after.marked.isNotEmpty(), now.cardImage)" in intake)
+        assertTrue("a default picture chosen leaves no picture marked", "if (before == REauSettings.DEFAULT_CARD && gallery.state().marked.isNotEmpty()) gallery.update { it.unmarkedAll() }" in intake)
         val editing = File(main, "card/WallpaperEditing.kt").readText()
         assertTrue(editing, "store.edit(params)" in editing && "ProjectionService.redrawCard(context)" in editing)
     }
@@ -70,9 +72,7 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the preview is drawn again when anything of the wallpaper changes, by an observed number and not by the file's date read while composing`() {
-        val preview = settings.substringAfter("private fun CardPreview(").substringBefore("
-}
-")
+        val preview = settings.substringAfter("private fun CardPreview(").substringBefore("\n}\n")
         assertTrue(preview, "WallpaperChanges.version.collectAsStateWithLifecycle().value" in preview)
         assertTrue(preview, "produceState<ImageBitmap?>(null, image, version)" in preview)
         assertFalse("the date of the frame is not what makes the preview look again", "lastModified" in preview)

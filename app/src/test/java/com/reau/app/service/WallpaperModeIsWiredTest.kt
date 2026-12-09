@@ -108,4 +108,31 @@ class WallpaperModeIsWiredTest {
         assertTrue(painter, "BitmapFactory.decodeFile(store.frameFile.path)" in painter)
         assertEquals("the old reading of an address is gone", false, "fun load(" in painter)
     }
+
+    @Test
+    fun `the slides' clock walks only with the video going out, starts after the first picture and asks for no keyframe of its own`() {
+        val slides = live.between("// The slides of the wallpaper:", "// One picture at a time on the compositor")
+        assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
+        val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
+        assertTrue(show, "synchronized(slideLock) { drawnSlide = currentSlide().id }" in show && "startSlides()" in show)
+        assertTrue("the first picture is drawn before the clock begins", show.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < show.indexOf("startSlides()"))
+        assertFalse("a change of slide is a new frame, with no keyframe asked for it", "requestKeyframe" in slides || "Keyframe" in slides)
+        assertTrue("the change is dry: one picture, drawn once", "drawCardTries(surface, pictures.first(), pictures.drop(1))" in slides.substringAfter("private fun changeSlide("))
+    }
+
+    @Test
+    fun `the next slide is made ready before its time, and a drawing of the rider's change and the clock's never run together`() {
+        val loop = live.between("private suspend fun runSlides() {", "/** The dash is given the gallery's picture")
+        assertTrue(loop, "slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }" in loop)
+        assertTrue(loop, "synchronized(slideLock) {" in loop)
+        assertTrue("with fewer than two marked the loop sleeps until the gallery changes", "if (now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)" in loop)
+        val redraw = live.between("override fun redrawCard(): Boolean {", "// The slides of the wallpaper:")
+        assertTrue(redraw, "return synchronized(slideLock) {" in redraw)
+    }
+
+    @Test
+    fun `a frame kept in memory is the one of the file as it is now, and the preview is the picture looked at`() {
+        assertTrue(painter, "frames.get(file.path, \"${'$'}{file.lastModified()}:${'$'}{file.length()}\") {" in painter)
+        assertTrue(painter, "if (looked != null) return own(looked)" in painter)
+    }
 }

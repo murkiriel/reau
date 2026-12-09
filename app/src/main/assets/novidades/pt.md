@@ -7,3 +7,4 @@
 - O wallpaper mostra só a sua imagem, e a foto fica guardada na hora em que você a escolhe.
 - A máscara da tela do Android Auto escurece menos, e dá para ver onde tocar.
 - O celular não acende mais a tela com a moto desligada, o que poupa a bateria dele.
+- O wallpaper tem uma galeria: marque várias imagens e elas se revezam no painel.

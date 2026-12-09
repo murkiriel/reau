@@ -7,3 +7,4 @@
 - The wallpaper shows only your picture, and your photo is saved when you pick it.
 - The mask on the Android Auto screen is lighter, so you can see where to touch.
 - The phone no longer lights its screen again while the bike is off, which saves its battery.
+- The wallpaper has a gallery: mark several pictures and they take turns on the dash.

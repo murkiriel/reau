@@ -7,3 +7,4 @@
 - El fondo en el tablero muestra solo tu imagen, y la foto queda guardada en el momento en que la eliges.
 - La máscara de la pantalla de Android Auto oscurece menos, y se ve dónde tocar.
 - El celular ya no enciende la pantalla con la moto apagada, lo que cuida su batería.
+- El fondo tiene una galería: marca varias imágenes y se turnan en el tablero.

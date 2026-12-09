@@ -2,6 +2,7 @@ package com.reau.app.card
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * A number that goes up every time something the wallpaper shows changes in the app's folder (a picture kept, edited or gone, a mark, the focus, the interval). The screens that draw the
@@ -13,6 +14,6 @@ object WallpaperChanges {
     val version: StateFlow<Long> get() = now
 
     fun bump() {
-        now.value = now.value + 1
+        now.update { it + 1 }
     }
 }

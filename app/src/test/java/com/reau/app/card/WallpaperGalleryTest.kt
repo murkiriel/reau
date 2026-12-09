@@ -88,7 +88,7 @@ class WallpaperGalleryTest {
     fun `a picture that was not taken is not in the gallery and its folder goes`() {
         val gallery = gallery()
         val id = gallery.reserve()
-        val failed = gallery.store(id).import { null }
+        val failed = gallery.store(id).import(open = { null })
         assertTrue(failed is WallpaperStore.Outcome.Failed)
         gallery.discard(id)
         assertFalse(gallery.dirOf(id).exists())

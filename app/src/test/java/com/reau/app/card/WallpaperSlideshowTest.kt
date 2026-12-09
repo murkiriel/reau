@@ -52,10 +52,10 @@ class WallpaperSlideshowTest {
         // A long time with the dash out of reach: none of it counts.
         assertEquals("u2", show.tick(ids, interval, 100_000, showing = false))
         assertEquals("u2", show.tick(ids, interval, 200_000, showing = false))
-        // It comes back: the clock begins again from the last time it was counted (20 s of the 30), the gap is not counted at all.
-        assertEquals("u2", show.tick(ids, interval, 200_000, showing = true))
-        assertEquals("u2", show.tick(ids, interval, 209_000, showing = true))
-        assertEquals("u1", show.tick(ids, interval, 210_000, showing = true))
+        // It comes back a minute later: the 20 s already counted stay, the minute out of reach is not counted at all.
+        assertEquals("u2", show.tick(ids, interval, 260_000, showing = true))
+        assertEquals("u2", show.tick(ids, interval, 269_000, showing = true))
+        assertEquals("u1", show.tick(ids, interval, 270_000, showing = true))
     }
 
     @Test

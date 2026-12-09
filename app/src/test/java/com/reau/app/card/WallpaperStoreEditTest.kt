@@ -231,4 +231,22 @@ class WallpaperStoreEditTest {
         WallpaperStore(dir, late).rebuildFrame()
         assertEquals("the new photo's own frame stands", "frame of original of b with ${WallpaperParams.DEFAULT.serialized()}", store.frameFile.readText())
     }
+
+    @Test
+    fun `a picture kept, an edit and the going back to the default are each told to whoever watches the wallpaper`() {
+        val store = store()
+        val first = WallpaperChanges.version.value
+        store.import(photo("a"))
+        val kept = WallpaperChanges.version.value
+        assertTrue("a picture kept", kept > first)
+        store.edit(WallpaperParams(zoom = 2.0))
+        val edited = WallpaperChanges.version.value
+        assertTrue("an edit", edited > kept)
+        store.frameFile.delete()
+        store.rebuildFrame()
+        val drawn = WallpaperChanges.version.value
+        assertTrue("a frame drawn again", drawn > edited)
+        store.clear()
+        assertTrue("the going back to the default", WallpaperChanges.version.value > drawn)
+    }
 }
