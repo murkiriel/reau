@@ -138,12 +138,18 @@ class SettingsActions(
     val onForgetDash: () -> Unit,
     val onBack: () -> Unit,
     val onPickCardImage: () -> Unit = {},
-    /** "Voltar ao padrão" of the wallpaper: the copy kept of the rider's picture goes. */
+    /** "Voltar ao padrão" of the wallpaper: no picture of the gallery is marked (they stay in it). */
     val onCardReset: () -> Unit = {},
-    /** "Ajustar a imagem": the wallpaper's editor, full screen, on the kept picture. */
+    /** "Ajustar a imagem": the wallpaper's editor, full screen, on the picture of the gallery being looked at. */
     val onAdjustCard: () -> Unit = {},
-    /** One of the built-in example wallpapers taken as the rider's picture. */
-    val onPickExample: (com.reau.app.card.WallpaperExamples.Example) -> Unit = {},
+    /** The rider touched a picture of the gallery (the rider's own or an example): the preview and the editor are for it from now on. */
+    val onGalleryLook: (entry: String) -> Unit = {},
+    /** The rider marked a picture of the gallery to be shown, or took its mark off: one marked is the wallpaper, two or more are the slides. */
+    val onGalleryMark: (entry: String) -> Unit = {},
+    /** The rider removed a picture of his own from the gallery. */
+    val onGalleryDelete: (entry: String) -> Unit = {},
+    /** The interval of the slides, chosen. */
+    val onSlideInterval: (com.reau.app.card.SlideInterval) -> Unit = {},
     /** Share the logs (with the recordings when true). */
     val onShareLogs: (withRecordings: Boolean) -> Unit = {},
     /** The language of the app's texts, chosen on the settings (the screens are redrawn in it). */

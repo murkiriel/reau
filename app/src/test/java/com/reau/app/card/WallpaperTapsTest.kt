@@ -47,21 +47,4 @@ class WallpaperTapsTest {
         assertFalse(WallpaperTaps.isTap(301, 3f, 8f))
         assertFalse(WallpaperTaps.isTap(100, 8.5f, 8f))
     }
-
-    @Test
-    fun `the weight is light up to the target, medium up to twice it, heavy past that`() {
-        val target = WallpaperPixels.TARGET_BYTES
-        assertEquals(WallpaperWeight.LIGHT, WallpaperWeight.of(target))
-        assertEquals(WallpaperWeight.MEDIUM, WallpaperWeight.of(target + 1))
-        assertEquals(WallpaperWeight.MEDIUM, WallpaperWeight.of(2 * target))
-        assertEquals(WallpaperWeight.HEAVY, WallpaperWeight.of(2 * target + 1))
-        assertEquals(WallpaperWeight.LIGHT, WallpaperWeight.of(0))
-    }
-
-    @Test
-    fun `a frame is over the cap only past 50 kB, the exact cap is not`() {
-        assertFalse(WallpaperWeight.overCap(WallpaperPixels.CEILING_BYTES))
-        assertTrue(WallpaperWeight.overCap(WallpaperPixels.CEILING_BYTES + 1))
-        assertFalse(WallpaperWeight.overCap(0))
-    }
 }

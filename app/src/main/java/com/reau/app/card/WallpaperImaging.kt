@@ -19,9 +19,13 @@ import java.io.IOException
 object WallpaperImaging : WallpaperStore.Imaging {
     private const val JPEG_QUALITY = 90
 
-    /** The store of this app: its folder `wallpaper` under the files the app alone can read, with the ride log for its lines (a format, sizes and times, never an address or a name). */
-    fun storeOf(context: Context): WallpaperStore =
-        WallpaperStore(File(context.filesDir, "wallpaper"), this, { RideDiagnostics.log("wallpaper", it) })
+    /**
+     * The gallery of this app: its folder `wallpaper` under the files the app alone can read, a store for each picture, with the ride log for their lines (a format, sizes and times,
+     * never an address or a name).
+     */
+    fun galleryOf(context: Context): WallpaperGallery = WallpaperGallery(
+        File(context.filesDir, "wallpaper"), WallpaperExamples.entryIds, { RideDiagnostics.log("wallpaper", it) },
+    ) { dir -> WallpaperStore(dir, this, { RideDiagnostics.log("wallpaper", it) }) }
 
     @Suppress("TooGenericExceptionCaught") // a decoder fails by many kinds of exception: all of them are a picture that does not open
     override fun keepOriginal(source: File, original: File): WallpaperStore.Imaging.Info {

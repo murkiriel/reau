@@ -49,7 +49,7 @@ class WallpaperStoreEditTest {
     fun `the editor's save draws the frame again with its parameters and keeps both`() {
         val store = store()
         store.import(photo("a"))
-        val edited = WallpaperParams(zoom = 2.0, cx = 0.3, cy = 0.6, turns = 1, brightness = 0.2, contrast = -0.1, softness = WallpaperSoftness.LIGHT)
+        val edited = WallpaperParams(zoom = 2.0, cx = 0.3, cy = 0.6, turns = 1)
         assertEquals(WallpaperStore.Outcome.Done, store.edit(edited))
         assertEquals(edited, drawnWith.last())
         assertEquals(edited, store.params())
@@ -111,7 +111,7 @@ class WallpaperStoreEditTest {
     fun `a frame drawn again from the original follows the parameters the editor kept`() {
         val store = store()
         store.import(photo("a"))
-        val kept = WallpaperParams(zoom = 2.5, softness = WallpaperSoftness.STRONG)
+        val kept = WallpaperParams(zoom = 2.5, cx = 0.25)
         store.edit(kept)
         store.frameFile.delete()
         assertTrue(store.rebuildFrame())

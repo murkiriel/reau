@@ -3,7 +3,6 @@ package com.reau.app.card
 import com.reau.app.video.DashGlass
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -30,6 +29,12 @@ class WallpaperPixelsTest {
             val v = (128 + wave + random.nextInt(-grain, grain + 1)).toInt().coerceIn(0, 255)
             rgb(v, (v * 0.8).toInt(), (v * 0.6).toInt())
         })
+    }
+
+    /** The frame for [photo] as [params] place it, with the blur [softness] says (the editor's own is always auto, which [WallpaperPixels.render] is). */
+    private fun fixed(photo: WallpaperPhoto, softness: WallpaperSoftness, params: WallpaperParams = WallpaperParams.DEFAULT): WallpaperPixels.Rendered {
+        val turned = WallpaperPixels.turned(photo, params.turns)
+        return WallpaperPixels.softened(WallpaperPixels.place(turned, WallpaperTransform.placement(params, turned.w, turned.h)), softness)
     }
 
     @Test
@@ -72,55 +77,9 @@ class WallpaperPixelsTest {
     }
 
     @Test
-    fun `without brightness or contrast there is no table, and the tones are left alone`() {
-        assertNull(WallpaperPixels.toneTable(0.0, 0.0))
-    }
-
-    @Test
-    fun `brightness lifts the middle tones and leaves black and white where they are`() {
-        val up = WallpaperPixels.toneTable(0.5, 0.0)!!
-        assertEquals(0, up[0])
-        assertEquals(255, up[255])
-        assertTrue("a middle grey is lighter", up[128] > 128 + 20)
-        val down = WallpaperPixels.toneTable(-0.5, 0.0)!!
-        assertEquals(0, down[0])
-        assertEquals(255, down[255])
-        assertTrue("a middle grey is darker", down[128] < 128 - 20)
-    }
-
-    @Test
-    fun `contrast spreads the tones around the middle grey and is the identity at the middle grey`() {
-        val more = WallpaperPixels.toneTable(0.0, 0.6)!!
-        assertTrue(more[60] < 60)
-        assertTrue(more[200] > 200)
-        assertEquals(128, more[128])
-        val less = WallpaperPixels.toneTable(0.0, -0.6)!!
-        assertTrue(less[60] > 60)
-        assertTrue(less[200] < 200)
-        assertTrue("the least contrast keeps an order", less[0] < less[255])
-    }
-
-    @Test
-    fun `every table is in range and never reverses the order of the tones`() {
-        var b = -1.0
-        while (b <= 1.0) {
-            var c = -1.0
-            while (c <= 1.0) {
-                val table = WallpaperPixels.toneTable(b, c)
-                if (table != null) {
-                    for (v in 0..255) assertTrue("b=$b c=$c v=$v", table[v] in 0..255)
-                    for (v in 1..255) assertTrue("b=$b c=$c v=$v", table[v] >= table[v - 1])
-                }
-                c += 0.25
-            }
-            b += 0.25
-        }
-    }
-
-    @Test
     fun `a photo of the frame's size is the frame as it is, pixel for pixel`() {
         val photo = detailed(w, h, 20)
-        val placed = WallpaperPixels.place(photo, WallpaperTransform.placement(WallpaperParams.DEFAULT, w, h), null)
+        val placed = WallpaperPixels.place(photo, WallpaperTransform.placement(WallpaperParams.DEFAULT, w, h))
         assertArrayEquals(photo.argb, placed)
     }
 
@@ -128,7 +87,7 @@ class WallpaperPixelsTest {
     fun `the whole of a wide photo is centred with black above and below`() {
         val photo = solid(1000, 200, rgb(200, 100, 50))
         val at = WallpaperTransform.placement(WallpaperParams.DEFAULT, 1000, 200)
-        val placed = WallpaperPixels.place(photo, at, null)
+        val placed = WallpaperPixels.place(photo, at)
         assertEquals("the middle", rgb(200, 100, 50), placed[150 * w + 263])
         assertEquals("above the photo", black, placed[10 * w + 263])
         assertEquals("below the photo", black, placed[290 * w + 263])
@@ -137,7 +96,7 @@ class WallpaperPixelsTest {
     @Test
     fun `the whole of a tall photo is centred with black at both sides, and nothing of the photo goes past its edge`() {
         val photo = solid(200, 1000, rgb(10, 200, 30))
-        val placed = WallpaperPixels.place(photo, WallpaperTransform.placement(WallpaperParams.DEFAULT, 200, 1000), null)
+        val placed = WallpaperPixels.place(photo, WallpaperTransform.placement(WallpaperParams.DEFAULT, 200, 1000))
         assertEquals("the middle", rgb(10, 200, 30), placed[150 * w + 263])
         assertEquals("left of the photo", black, placed[150 * w + 100])
         assertEquals("right of the photo", black, placed[150 * w + 430])
@@ -151,24 +110,14 @@ class WallpaperPixelsTest {
     }
 
     @Test
-    fun `contrast and brightness tone the photo and never the black around it`() {
-        val photo = solid(1000, 200, rgb(200, 100, 50))
-        val at = WallpaperTransform.placement(WallpaperParams.DEFAULT, 1000, 200)
-        val table = WallpaperPixels.toneTable(0.4, -1.0)!!
-        val placed = WallpaperPixels.place(photo, at, table)
-        assertEquals("the photo is toned", rgb(table[200], table[100], table[50]), placed[150 * w + 263])
-        assertEquals("the black around it stays black", black, placed[10 * w + 263])
-    }
-
-    @Test
     fun `a zoomed photo shows its middle, and a large one is brought down without grains`() {
         val half = WallpaperPhoto(2000, 1000, IntArray(2000 * 1000) { if (it % 2000 < 1000) rgb(255, 0, 0) else rgb(0, 0, 255) })
-        val placed = WallpaperPixels.place(half, WallpaperTransform.placement(WallpaperParams.DEFAULT, 2000, 1000), null)
+        val placed = WallpaperPixels.place(half, WallpaperTransform.placement(WallpaperParams.DEFAULT, 2000, 1000))
         assertEquals(rgb(255, 0, 0), placed[150 * w + 100])
         assertEquals(rgb(0, 0, 255), placed[150 * w + 400])
         // The two halves of the frame are the two halves of the photo.
         val zoomed = WallpaperParams(zoom = 3.0, cx = 0.25)
-        val onLeft = WallpaperPixels.place(half, WallpaperTransform.placement(zoomed, 2000, 1000), null)
+        val onLeft = WallpaperPixels.place(half, WallpaperTransform.placement(zoomed, 2000, 1000))
         assertEquals(rgb(255, 0, 0), onLeft[150 * w + 300])
     }
 
@@ -191,7 +140,7 @@ class WallpaperPixelsTest {
 
     @Test
     fun `more blur means a smoother frame`() {
-        val frame = WallpaperPixels.place(detailed(w, h, 20), WallpaperTransform.placement(WallpaperParams.DEFAULT, w, h), null)
+        val frame = WallpaperPixels.place(detailed(w, h, 20), WallpaperTransform.placement(WallpaperParams.DEFAULT, w, h))
         val light = WallpaperPixels.estimateBytes(WallpaperPixels.blur(frame, 0.8))
         val strong = WallpaperPixels.estimateBytes(WallpaperPixels.blur(frame, 1.8))
         assertTrue(WallpaperPixels.estimateBytes(frame) > light)
@@ -227,7 +176,7 @@ class WallpaperPixelsTest {
 
     @Test
     fun `the frame is black where the glass hides it and where the photo does not reach`() {
-        val rendered = WallpaperPixels.render(solid(w, h, rgb(255, 255, 255)), WallpaperParams(softness = WallpaperSoftness.OFF))
+        val rendered = fixed(solid(w, h, rgb(255, 255, 255)), WallpaperSoftness.OFF)
         assertEquals("the top left corner is hidden by the glass", black, rendered.frame[0])
         assertEquals("the top right corner is hidden by the glass", black, rendered.frame[w - 1])
         assertEquals("the middle is the photo", rgb(255, 255, 255), rendered.frame[150 * w + 263])
@@ -242,7 +191,7 @@ class WallpaperPixelsTest {
         assertEquals(0.0, kept.sigma, 0.0)
         assertTrue(kept.bytes <= WallpaperPixels.TARGET_BYTES)
         val heavy = detailed(1600, 900, 14)
-        val off = WallpaperPixels.render(heavy, WallpaperParams(softness = WallpaperSoftness.OFF))
+        val off = fixed(heavy, WallpaperSoftness.OFF)
         val auto = WallpaperPixels.render(heavy, WallpaperParams())
         assertTrue("the photo is heavy as it is: ${off.bytes}", off.bytes > WallpaperPixels.TARGET_BYTES)
         assertTrue("auto softens it: sigma ${auto.sigma}", auto.sigma in WallpaperPixels.AUTO_SIGMAS.first()..WallpaperPixels.AUTO_SIGMAS.last())
@@ -252,7 +201,7 @@ class WallpaperPixelsTest {
     @Test
     fun `the keyframe of a detailed photo on auto is far under the video's cap`() {
         val textured = detailed(2048, 1152, 8)
-        val off = WallpaperPixels.render(textured, WallpaperParams(softness = WallpaperSoftness.OFF))
+        val off = fixed(textured, WallpaperSoftness.OFF)
         val auto = WallpaperPixels.render(textured, WallpaperParams())
         assertTrue("without the blur it is over the target: ${off.bytes}", off.bytes > WallpaperPixels.TARGET_BYTES * 3 / 2)
         assertTrue("auto is far under the cap: ${auto.bytes} (off ${off.bytes}, sigma ${auto.sigma})", auto.bytes < WallpaperPixels.CEILING_BYTES / 2)
@@ -273,7 +222,7 @@ class WallpaperPixelsTest {
         val noise = Random(5).let { r -> WallpaperPhoto(w, h, IntArray(w * h) { val v = if (r.nextBoolean()) 255 else 0; rgb(v, v, v) }) }
         val auto = WallpaperPixels.render(noise, WallpaperParams())
         assertEquals(1.8, auto.sigma, 0.0)
-        val medium = WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.MEDIUM))
+        val medium = fixed(noise, WallpaperSoftness.MEDIUM)
         assertTrue("the medium blur leaves it over the cap: ${medium.bytes}", medium.bytes > WallpaperPixels.CEILING_BYTES)
         assertTrue("and the strong one is lighter: ${auto.bytes} < ${medium.bytes}", auto.bytes < medium.bytes)
     }
@@ -281,49 +230,25 @@ class WallpaperPixelsTest {
     @Test
     fun `a fixed softness never goes on to another, however heavy the frame stays`() {
         val noise = Random(5).let { r -> WallpaperPhoto(w, h, IntArray(w * h) { val v = r.nextInt(256); rgb(v, v, v) }) }
-        assertEquals(1.2, WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.MEDIUM)).sigma, 0.0)
-        assertEquals(0.0, WallpaperPixels.render(noise, WallpaperParams(softness = WallpaperSoftness.OFF)).sigma, 0.0)
+        assertEquals(1.2, fixed(noise, WallpaperSoftness.MEDIUM).sigma, 0.0)
+        assertEquals(0.0, fixed(noise, WallpaperSoftness.OFF).sigma, 0.0)
     }
 
     @Test
     fun `a fixed softness is the blur it says, whatever the weight`() {
         val smooth = WallpaperPhoto(w, h, IntArray(w * h) { rgb(it % w / 3, 40, 90) })
-        assertEquals(0.8, WallpaperPixels.render(smooth, WallpaperParams(softness = WallpaperSoftness.LIGHT)).sigma, 0.0)
-        assertEquals(1.2, WallpaperPixels.render(smooth, WallpaperParams(softness = WallpaperSoftness.MEDIUM)).sigma, 0.0)
-        assertEquals(1.8, WallpaperPixels.render(smooth, WallpaperParams(softness = WallpaperSoftness.STRONG)).sigma, 0.0)
-        assertEquals(0.0, WallpaperPixels.render(detailed(w, h, 30), WallpaperParams(softness = WallpaperSoftness.OFF)).sigma, 0.0)
+        assertEquals(0.8, fixed(smooth, WallpaperSoftness.LIGHT).sigma, 0.0)
+        assertEquals(1.2, fixed(smooth, WallpaperSoftness.MEDIUM).sigma, 0.0)
+        assertEquals(1.8, fixed(smooth, WallpaperSoftness.STRONG).sigma, 0.0)
+        assertEquals(0.0, fixed(detailed(w, h, 30), WallpaperSoftness.OFF).sigma, 0.0)
     }
 
     @Test
     fun `a turned photo is turned on the frame`() {
         // Red on the top half, blue on the bottom: turned a quarter clockwise, red is on the right.
         val photo = WallpaperPhoto(300, 300, IntArray(300 * 300) { if (it / 300 < 150) rgb(255, 0, 0) else rgb(0, 0, 255) })
-        val rendered = WallpaperPixels.render(photo, WallpaperParams(turns = 1, softness = WallpaperSoftness.OFF))
+        val rendered = fixed(photo, WallpaperSoftness.OFF, WallpaperParams(turns = 1))
         assertEquals(rgb(0, 0, 255), rendered.frame[150 * w + 200])
         assertEquals(rgb(255, 0, 0), rendered.frame[150 * w + 330])
-    }
-
-    @Test
-    fun `brightness shows on the frame`() {
-        val photo = solid(w, h, rgb(100, 100, 100))
-        val lighter = WallpaperPixels.render(photo, WallpaperParams(brightness = 0.6, softness = WallpaperSoftness.OFF))
-        val same = WallpaperPixels.render(photo, WallpaperParams(softness = WallpaperSoftness.OFF))
-        assertTrue(grey(lighter.frame[150 * w + 263]) > grey(same.frame[150 * w + 263]) + 20)
-        assertEquals(rgb(100, 100, 100), same.frame[150 * w + 263])
-    }
-
-    @Test
-    fun `the live tone is none for none, and spreads around the middle grey with the contrast`() {
-        assertNull(WallpaperPixels.liveTone(0.0, 0.0))
-        val more = WallpaperPixels.liveTone(0.0, 0.6)!!
-        assertEquals(20, more.size)
-        assertEquals(1.3f, more[0], 1e-6f)
-        assertEquals(1.3f, more[6], 1e-6f)
-        assertEquals(1.3f, more[12], 1e-6f)
-        assertEquals("the middle grey stays where it is", 127.5f, 127.5f * more[0] + more[4], 1e-3f)
-        assertEquals("alpha is left alone", 1f, more[18], 0f)
-        val lift = WallpaperPixels.liveTone(0.5, 0.0)!!
-        assertEquals(1f, lift[0], 0f)
-        assertEquals(30f, lift[4], 1e-4f)
     }
 }

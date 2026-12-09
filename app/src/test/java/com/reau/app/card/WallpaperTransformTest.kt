@@ -190,12 +190,10 @@ class WallpaperTransformTest {
     }
 
     @Test
-    fun `fitting keeps the brightness, the contrast, the softness and the turns`() {
-        val before = WallpaperParams(brightness = 0.3, contrast = -0.2, softness = WallpaperSoftness.STRONG, turns = 0)
+    fun `fitting keeps the turns`() {
+        val before = WallpaperParams(turns = 2)
         val after = WallpaperTransform.fitted(before, WallpaperFit.COVER, 1600, 900)
-        assertEquals(0.3, after.brightness, 0.0)
-        assertEquals(-0.2, after.contrast, 0.0)
-        assertEquals(WallpaperSoftness.STRONG, after.softness)
+        assertEquals(2, after.turns)
     }
 
     @Test
@@ -280,5 +278,27 @@ class WallpaperTransformTest {
         assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(WallpaperParams.DEFAULT, 1600, 900))
         assertEquals(WallpaperFit.COVER, WallpaperTransform.highlighted(WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.COVER, 1635, 962), 1635, 962))
         assertEquals(WallpaperFit.FREE, WallpaperTransform.highlighted(WallpaperTransform.pannedBy(wide, 1600, 900, 0.0, 3.0).copy(zoom = 1.5), 1600, 900))
+    }
+
+    @Test
+    fun `the shortcut the rider touched is the one marked, for a tall, a wide, a square and a frame-shaped photo`() {
+        // Tall: the height is the whole photo; wide: the height is the cover; the frame's own shape: the three are the same picture; square: the height is the whole photo again.
+        for ((pw, ph) in listOf(1000 to 2000, 1600 to 900, 1000 to 1000, 1052 to 600, 3000 to 300, 300 to 3000)) {
+            for (fit in listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER)) {
+                val fitted = WallpaperTransform.fitted(WallpaperParams.DEFAULT, fit, pw, ph)
+                assertEquals("$pw x $ph, touched $fit", fit, WallpaperTransform.highlighted(fitted, pw, ph, picked = fit))
+            }
+        }
+    }
+
+    @Test
+    fun `the touched shortcut is not kept once the picture is no longer exactly it`() {
+        val tall = WallpaperTransform.fitted(WallpaperParams.DEFAULT, WallpaperFit.HEIGHT, 1000, 2000)
+        assertEquals(WallpaperFit.HEIGHT, WallpaperTransform.highlighted(tall, 1000, 2000, WallpaperFit.HEIGHT))
+        val moved = WallpaperTransform.zoomedAround(tall, 1000, 2000, 1.5, 263.0, 150.0)
+        assertEquals(WallpaperFit.FREE, WallpaperTransform.highlighted(moved, 1000, 2000, WallpaperFit.HEIGHT))
+        // A shortcut that was touched but the picture is another one: the first that it is, as without a touch.
+        assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(tall, 1000, 2000, WallpaperFit.COVER))
+        assertEquals(WallpaperFit.WHOLE, WallpaperTransform.highlighted(tall, 1000, 2000, WallpaperFit.FREE))
     }
 }

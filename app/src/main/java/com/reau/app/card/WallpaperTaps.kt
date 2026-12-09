@@ -40,19 +40,3 @@ class WallpaperTaps(private val maxGapMs: Long = GAP_MS, private val maxDistance
         const val TAP_MS = 300L
     }
 }
-
-/** How heavy the frame's keyframe is estimated to be, for the editor's line: under the target, up to twice it, or more. */
-enum class WallpaperWeight {
-    LIGHT, MEDIUM, HEAVY;
-
-    companion object {
-        /** Whether the estimate is over the video's own cap on a keyframe ([WallpaperPixels.CEILING_BYTES]): the exact 50 kB is not over it. */
-        fun overCap(bytes: Int): Boolean = bytes > WallpaperPixels.CEILING_BYTES
-
-        fun of(bytes: Int): WallpaperWeight = when {
-            bytes <= WallpaperPixels.TARGET_BYTES -> LIGHT
-            bytes <= 2 * WallpaperPixels.TARGET_BYTES -> MEDIUM
-            else -> HEAVY
-        }
-    }
-}

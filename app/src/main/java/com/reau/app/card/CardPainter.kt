@@ -79,26 +79,41 @@ object CardPainter {
         return bitmap
     }
 
+    // The finished pictures read last (the one on the dash, the next of the slides): a change of slide does not read and decode a file at that moment.
+    private val frames = FrameCache<Bitmap>(KEPT_FRAMES)
+    private const val KEPT_FRAMES = 3
+
     /**
      * The rider's wallpaper: the finished frame [store] keeps (526×300, the photo placed and the glass's corners black), read from the app's own folder, so no address, permission or provider is
-     * in the way. Drawn again from the kept original when only that is left; a [WallpaperFailure] says why it cannot be had.
+     * in the way. Drawn again from the kept original when only that is left; a [WallpaperFailure] says why it cannot be had. A frame read once is kept in memory ([FrameCache]) for as long as
+     * the file is the same.
      */
     fun own(store: WallpaperStore): Bitmap {
         if (!store.rebuildFrame()) throw WallpaperFailure(WallpaperProblem.MISSING)
-        // A file that is no frame of the dash's size is no picture to send (damaged or cut short): it is drawn again from the kept original, once.
-        return frameOf(store) ?: (if (store.rebuildFrame(force = true)) frameOf(store) else null) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
+        val file = store.frameFile
+        return frames.get(file.path, "${file.lastModified()}:${file.length()}") {
+            // A file that is no frame of the dash's size is no picture to send (damaged or cut short): it is drawn again from the kept original, once.
+            frameOf(store) ?: (if (store.rebuildFrame(force = true)) frameOf(store) else null) ?: throw WallpaperFailure(WallpaperProblem.NOT_READABLE)
+        }
     }
 
-    /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. */
-    fun of(kind: CardKind, context: Context, store: WallpaperStore): Bitmap = when (kind) {
-        CardKind.OWN -> own(store)
+    /** The picture of [kind] for the card mode: the same one the wallpaper sends and the settings preview. [store] is the gallery's picture the rider's own is taken from (null: none). */
+    fun of(kind: CardKind, context: Context, store: WallpaperStore?): Bitmap = when (kind) {
+        CardKind.OWN -> own(store ?: throw WallpaperFailure(WallpaperProblem.MISSING))
         CardKind.DEFAULT -> defaultPicture(context)
         CardKind.LEGIBILITY -> legibility(context.getString(R.string.card_legibility_sample))
     }
 
-    /** What the dash would be sent for [image] now: the first picture of [CardChoice.tries] that can exist, so the settings show the same as the ride (null if nothing could be drawn). */
-    fun preview(context: Context, store: WallpaperStore, image: String?): Bitmap? {
-        val kind = CardChoice.tries(image, store.hasPicture()).firstNotNullOfOrNull { it.kind } ?: return null
+    /**
+     * What the settings show: the picture of the gallery the rider is looking at ([WallpaperGalleryState.focus]) as the dash will have it, when it has one; else what the dash would be sent
+     * for [image] now (the first picture of [CardChoice.tries] that can exist, the first of the slides for the rider's own); null if nothing could be drawn.
+     */
+    fun preview(context: Context, gallery: WallpaperGallery, image: String?): Bitmap? {
+        val state = gallery.state()
+        val looked = state.focus?.let(gallery::store)?.takeIf { it.hasPicture() }
+        if (looked != null) return own(looked)
+        val store = state.playlist(WallpaperExamples.entryIds).firstOrNull()?.let(gallery::store)
+        val kind = CardChoice.tries(image, store?.hasPicture() == true).firstNotNullOfOrNull { it.kind } ?: return null
         return of(kind, context, store)
     }
 

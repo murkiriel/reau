@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -25,7 +26,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The wallpaper's editor on the phone, with the gestures simulated: the canvas takes a pinch, a drag and a double tap; the shortcuts, the turn and the "more adjustments" fold work; "Salvar"
+ * The wallpaper's editor on the phone, with the gestures simulated: the canvas takes a pinch, a drag and a double tap; the shortcuts, the turn and the reset work; "Salvar"
  * keeps a frame and the parameters, "Cancelar" changes nothing. Compiled with the suite; run on a phone or the emulator (it works on the app's own wallpaper folder).
  */
 @RunWith(AndroidJUnit4::class)
@@ -33,21 +34,24 @@ class WallpaperEditorScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
-    private val store = WallpaperImaging.storeOf(context)
+    private val gallery = WallpaperImaging.galleryOf(context)
+    private val store get() = gallery.store(gallery.state().focus!!)
     private var closed = 0
     private var saved: Boolean? = null
 
     @Before
     fun setUp() {
-        store.clear()
-        store.import({ context.resources.openRawResource(WallpaperExamples.all.first().image) })
+        java.io.File(context.filesDir, "wallpaper").deleteRecursively()
+        val id = gallery.reserve()
+        gallery.store(id).import({ context.resources.openRawResource(WallpaperExamples.all.first().image) })
+        gallery.adopt(id)
         compose.setContent { WallpaperEditorScreen(onClose = { closed++ }, onSaved = { saved = it }) }
         compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("wallpaper_editor_canvas").assertIsDisplayed() }.isSuccess }
     }
 
     @After
     fun tearDown() {
-        store.clear()
+        java.io.File(context.filesDir, "wallpaper").deleteRecursively()
     }
 
     private fun tap(tag: String) {
@@ -65,23 +69,29 @@ class WallpaperEditorScreenTest {
     }
 
     @Test
-    fun theShortcutsTheTurnAndTheFoldWork() {
-        for (tag in listOf("wallpaper_fit_cover", "wallpaper_fit_whole", "wallpaper_fit_height", "wallpaper_zoom_in", "wallpaper_zoom_out", "wallpaper_center", "wallpaper_sun")) tap(tag)
+    fun theShortcutsTheTurnAndTheResetWork() {
+        for (tag in listOf("wallpaper_fit_cover", "wallpaper_fit_whole", "wallpaper_fit_height", "wallpaper_zoom_in", "wallpaper_zoom_out", "wallpaper_center", "wallpaper_reset")) tap(tag)
         compose.onNodeWithTag("wallpaper_turn").performClick()
-        tap("wallpaper_more")
-        compose.onNodeWithTag("wallpaper_soft_light").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("wallpaper_move_left").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("wallpaper_reset").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theShortcutTouchedIsTheOneMarkedEvenWhereTwoAreTheSamePicture() {
+        // The example is a frame-shaped picture, where the whole, the height and the cover are all one picture: the one touched is the one marked.
+        for (tag in listOf("wallpaper_fit_height", "wallpaper_fit_cover", "wallpaper_fit_whole")) {
+            tap(tag)
+            compose.onNodeWithTag(tag).assertIsSelected()
+        }
     }
 
     @Test
     fun saveKeepsTheFrameAndTheParametersAndCancelChangesNothing() {
         tap("wallpaper_fit_cover")
-        tap("wallpaper_sun")
+        tap("wallpaper_zoom_in")
         tap("wallpaper_editor_save")
         compose.waitUntil(10_000) { saved != null }
         assertFalse("no wallpaper on the dash in the test", saved == true)
         assertTrue(store.paramsFile.isFile)
-        assertTrue(store.params().sunOn)
         assertTrue(store.params().zoom >= 1.0)
         val before = store.params()
         tap("wallpaper_fit_whole")

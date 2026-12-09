@@ -97,12 +97,25 @@ class WallpaperExamplesTest {
     }
 
     @Test
-    fun `an example is taken as a picture of the rider's, through the store, and goes to the dash that is on`() {
+    fun `an example takes its place in the gallery's folder the first time it is marked or looked at, through the store`() {
         val intake = File("src/main/java/com/reau/app/card/WallpaperIntake.kt").readText()
-        val example = intake.substringAfter("fun pickExample(").substringBefore("/** A picture chosen before")
-        assertTrue(example, "context.resources.openRawResource(example.image)" in example)
-        assertTrue(example, "WallpaperPick.importBounded(store, IMPORT_MS)" in example)
-        assertTrue(example, "ProjectionService.redrawCard(context)" in example)
-        assertTrue(example, "if (outcome == WallpaperStore.Outcome.Superseded) return@launch" in example)
+        val kept = intake.substringAfter("private fun kept(").substringBefore("/** The rider marked")
+        assertTrue(kept, "context.resources.openRawResource(example.image)" in kept)
+        assertTrue(kept, "WallpaperPick.importBounded(store, IMPORT_MS)" in kept)
+        assertTrue(kept, "if (store.hasPicture()) return true" in kept)
+        assertTrue("a failure is said to the rider", "WallpaperNotice.raise(outcome.problem)" in kept)
+        val toggle = intake.substringAfter("fun toggle(").substringBefore("/** The rider looked at")
+        assertTrue(toggle, "!kept(entry)" in toggle && "ProjectionService" !in toggle)
+        assertTrue("the dash is told by the one place that settles a change", "ProjectionService.redrawCard(context)" in intake.substringAfter("private fun settle("))
+    }
+
+    @Test
+    fun `every example is in the gallery under a name of its own that is safe as a folder`() {
+        val ids = WallpaperExamples.entryIds
+        assertEquals(WallpaperExamples.all.size, ids.size)
+        assertEquals(ids.size, ids.toSet().size)
+        for (id in ids) assertTrue(id, WallpaperGalleryState.isId(id) && WallpaperGalleryState.isExample(id))
+        assertEquals(WallpaperExamples.all[2], WallpaperExamples.ofEntry(ids[2]))
+        assertEquals(null, WallpaperExamples.ofEntry("u1"))
     }
 }

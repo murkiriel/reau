@@ -131,11 +131,14 @@ object WallpaperTransform {
     }
 
     /**
-     * The one shortcut to mark for [params]: the first of Whole, Height and Cover it is exactly (the height is the whole photo or the cover, so two of them can be the same photo: only the
-     * first is marked), else [WallpaperFit.FREE].
+     * The one shortcut to mark for [params]. The height is the whole photo or the cover (by the photo's shape), so two of the shortcuts can be the very same picture: the one the rider
+     * [picked] stays marked while the picture is still exactly it (whatever the shape of the photo), and without a pick (or after the picture moved) it is the first of Whole, Height and
+     * Cover it is exactly, else [WallpaperFit.FREE].
      */
-    fun highlighted(params: WallpaperParams, pw: Int, ph: Int): WallpaperFit =
-        listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER).firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE
+    fun highlighted(params: WallpaperParams, pw: Int, ph: Int, picked: WallpaperFit? = null): WallpaperFit {
+        if (picked != null && picked != WallpaperFit.FREE && matches(params, picked, pw, ph)) return picked
+        return listOf(WallpaperFit.WHOLE, WallpaperFit.HEIGHT, WallpaperFit.COVER).firstOrNull { matches(params, it, pw, ph) } ?: WallpaperFit.FREE
+    }
 
     /** Which of the whole photo and the cover [params] is exactly (the "height" is always one of them), else [WallpaperFit.FREE]. [pw]×[ph] is the photo after its turns. */
     fun fitOf(params: WallpaperParams, pw: Int, ph: Int): WallpaperFit =

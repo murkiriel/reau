@@ -52,14 +52,14 @@ class WallpaperEditingTest {
         val example = WallpaperExamples.all.first()
         store.import({ context.resources.openRawResource(example.image) })
         val plain = frame().getPixel(263, 150)
-        val edited = WallpaperParams(zoom = 1.0, brightness = 0.6, softness = WallpaperSoftness.OFF)
+        val edited = WallpaperParams(zoom = 2.0, cx = 0.3, cy = 0.4)
         assertEquals(WallpaperStore.Outcome.Done, store.edit(edited))
         assertEquals(edited, store.params())
-        val lighter = frame().getPixel(263, 150)
-        assertTrue("brightness shows in the frame", (lighter and 0xFF) >= (plain and 0xFF))
+        val zoomed = frame().getPixel(263, 150)
+        assertTrue("the frame is drawn, as the dash gets it", plain != 0 && zoomed != 0)
         store.frameFile.delete()
         assertTrue(store.rebuildFrame())
-        assertEquals("the frame drawn again follows the kept parameters", lighter, frame().getPixel(263, 150))
+        assertEquals("the frame drawn again follows the kept parameters", zoomed, frame().getPixel(263, 150))
     }
 
     @Test

@@ -3,7 +3,6 @@ package com.reau.app.card
 import com.reau.app.video.DashGlass
 import kotlin.math.ceil
 import kotlin.math.exp
-import kotlin.math.pow
 import kotlin.math.roundToInt
 
 /** A photo as pixels, row after row, ARGB: the copy REau keeps of the rider's photo once decoded. */
@@ -15,10 +14,10 @@ class WallpaperPhoto(val w: Int, val h: Int, val argb: IntArray) {
 
 /**
  * The pixels of the wallpaper's frame, with no Android in them (so the editor's result, the frame the dash is sent and the tests are one and the same function): the photo placed on
- * the 526×300 frame by [WallpaperTransform] (a large photo halved on the way down, then bilinear), brightness and contrast, the light blur that keeps the keyframe small, and the
+ * the 526×300 frame by [WallpaperTransform] (a large photo halved on the way down, then bilinear), the light blur that keeps the keyframe small, and the
  * black the glass hides ([WallpaperFrame.blackOutsideGlass]).
  */
-@Suppress("TooManyFunctions") // one small pure function for each step of the frame (turn, halve, tone, place, blur, weigh), each tested alone
+@Suppress("TooManyFunctions") // one small pure function for each step of the frame (turn, halve, place, blur, weigh), each tested alone
 object WallpaperPixels {
     /** The keyframe the dash is meant to be sent for the wallpaper: with a picture that is only repeated, every keyframe of every second weighs the same (the cap of the video is [CEILING_BYTES]). */
     const val TARGET_BYTES = 16_000
@@ -35,8 +34,6 @@ object WallpaperPixels {
     private const val W = DashGlass.FRAME_W
     private const val H = DashGlass.FRAME_H
     private const val OPAQUE = 0xFF000000.toInt()
-    private const val BRIGHTNESS_STOPS = 1.0
-    private const val CONTRAST_SPAN = 0.5
 
     // The estimate of a keyframe's bytes: the sum of the luma's steps (to the right and below) over the glass the rider sees, times a slope, plus what an empty frame costs. Fitted to
     // a baseline intra frame of 528×304 at a quantiser of 26 over the ten pictures made for the dash (with 0, 0.8, 1.2 and 1.8 of blur): it is within a fifth either way, and
@@ -100,50 +97,10 @@ object WallpaperPixels {
     }
 
     /**
-     * The tone table for [brightness] and [contrast] (each from -1 to 1): brightness lifts or lowers the middle tones and leaves black and white where they are (a lift that is no grey
-     * veil, and no more detail to carry), contrast then spreads around the middle grey. null when both are 0 (the photo as it is).
+     * The 526×300 frame with [photo] (already turned) on it as [at] says, black where it is not. A photo much larger than its place on the frame is halved first, so that the last step
+     * is a reduction of less than two.
      */
-    fun toneTable(brightness: Double, contrast: Double): IntArray? {
-        if (brightness == 0.0 && contrast == 0.0) return null
-        val exponent = 2.0.pow(-brightness * BRIGHTNESS_STOPS)
-        val factor = 1.0 + contrast * CONTRAST_SPAN
-        return IntArray(256) { v ->
-            val lifted = 255.0 * (v / 255.0).pow(exponent)
-            ((lifted - 127.5) * factor + 127.5).roundToInt().coerceIn(0, 255)
-        }
-    }
-
-    /**
-     * A colour matrix (4×5, the rows red, green, blue, alpha; the translation in 0..255) that looks like [toneTable] for the editor's picture while it is moved: the contrast is the same
-     * spread around the middle grey, and the brightness's lift is a plain offset (the table's own is a curve; the result under the picture is the exact one). null when both are 0.
-     */
-    fun liveTone(brightness: Double, contrast: Double): FloatArray? {
-        if (brightness == 0.0 && contrast == 0.0) return null
-        val factor = (1.0 + contrast * CONTRAST_SPAN).toFloat()
-        val shift = (127.5 * (1.0 - factor) + brightness * LIVE_LIFT).toFloat()
-        return floatArrayOf(
-            factor, 0f, 0f, 0f, shift,
-            0f, factor, 0f, 0f, shift,
-            0f, 0f, factor, 0f, shift,
-            0f, 0f, 0f, 1f, 0f,
-        )
-    }
-
-    private const val LIVE_LIFT = 60.0
-
-    private fun toned(argb: Int, table: IntArray?): Int {
-        if (table == null) return argb
-        val r = table[(argb shr 16) and 0xFF]
-        val g = table[(argb shr 8) and 0xFF]
-        val b = table[argb and 0xFF]
-        return OPAQUE or (r shl 16) or (g shl 8) or b
-    }
-
-    /**
-     * The 526×300 frame with [photo] (already turned) on it as [at] says, black where it is not; [tone] (a [toneTable]) is applied to the photo's own pixels only, so that the black around
-     * it stays black. A photo much larger than its place on the frame is halved first, so that the last step is a reduction of less than two.
-     */
-    fun place(photo: WallpaperPhoto, at: WallpaperTransform.Placement, tone: IntArray?): IntArray {
+    fun place(photo: WallpaperPhoto, at: WallpaperTransform.Placement): IntArray {
         val out = IntArray(W * H) { OPAQUE }
         var small = photo
         repeat(WallpaperFrame.halvings(photo.w, photo.h, ceil(at.width).toInt(), ceil(at.height).toInt())) { small = halved(small) }
@@ -157,7 +114,7 @@ object WallpaperPixels {
             for (x in 0 until W) {
                 val fx = x + 0.5
                 if (fx < at.left || fx > at.right) continue
-                out[y * W + x] = toned(bilinear(small, across[x], down), tone)
+                out[y * W + x] = bilinear(small, across[x], down)
             }
         }
         return out
@@ -239,12 +196,12 @@ object WallpaperPixels {
         return (steps * BYTES_PER_STEP).toLong().coerceAtMost(Int.MAX_VALUE.toLong() - BYTES_EMPTY).toInt() + BYTES_EMPTY
     }
 
-    /** The frame for [photo] (as kept, upright) and [params]: the finished 526×300 frame the dash is sent, with the blur it needed and what it is estimated to weigh. */
+    /** The frame for [photo] (as kept, upright) and [params], with the automatic lightness ([WallpaperSoftness.AUTO]): the finished 526×300 frame the dash is sent, with the blur it needed and what it is estimated to weigh. */
     fun render(photo: WallpaperPhoto, params: WallpaperParams): Rendered {
         val p = params.sanitized()
         val turned = turned(photo, p.turns)
         val at = WallpaperTransform.placement(p, turned.w, turned.h)
-        return softened(place(turned, at, toneTable(p.brightness, p.contrast)), p.softness)
+        return softened(place(turned, at), WallpaperSoftness.AUTO)
     }
 
     /**

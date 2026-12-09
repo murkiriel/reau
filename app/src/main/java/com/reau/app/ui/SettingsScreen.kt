@@ -42,7 +42,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.card.CardPainter
-import com.reau.app.card.WallpaperExamples
+import com.reau.app.card.WallpaperChanges
+import com.reau.app.card.WallpaperGalleryState
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.video.DashGlass
@@ -314,35 +315,30 @@ private fun VideoProfilesGroup(s: REauSettings, change: (REauSettings) -> Unit) 
 }
 
 /**
- * The card mode's picture: the one the dash is sent (the finished frame the app keeps, as it goes), the problem with it if there is one, picking another, back to the test picture.
+ * The card mode's picture: the picture of the gallery the rider is looking at, as the dash is sent it (the finished frame the app keeps), the gallery of small pictures (the rider's own and
+ * the examples: one marked is the fixed wallpaper, two or more are the slides, with their interval), the problem with it if there is one, picking another, back to the test picture.
  */
 @Composable
 private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsActions: SettingsActions) {
-    var examples by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    val gallery = remember { WallpaperImaging.galleryOf(context) }
+    val state = rememberGalleryState(gallery).value
+    val looked = state?.focus
     val actions = listOfNotNull(
         RowAction(stringResource(R.string.action_card_pick), "card_pick", R.drawable.ic_ms_add_photo_alternate, onClick = settingsActions.onPickCardImage),
-        // The editor works on the kept copy of a picture of the rider's (a photo he chose, or an example): the built-in grid has no photo to adjust.
+        // The editor works on the kept copy of the picture the rider is looking at (a photo he chose, or an example): the built-in grid has no photo to adjust.
         RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
-            .takeIf { s.cardImage == REauSettings.OWN_CARD },
-        RowAction(stringResource(R.string.action_wallpaper_examples), "card_examples", R.drawable.ic_ms_image) { examples = true },
-        // "Voltar ao padrão": back to our own test picture, which stays until another one is picked. Always there: the
-        // wallpaper is for the rider's own picture and for the test picture on the dash.
+            .takeIf { looked != null },
+        // Only a picture of the rider's own is removed; the examples are the app's.
+        RowAction(stringResource(R.string.action_wallpaper_remove), "card_remove", R.drawable.ic_ms_delete, danger = true) { settingsActions.onGalleryDelete(looked!!) }
+            .takeIf { looked != null && WallpaperGalleryState.isUserId(looked) },
+        // "Voltar ao padrão": back to our own test picture, which stays until a picture is marked. Always there: the
+        // wallpaper is for the rider's own pictures and for the test picture on the dash.
         RowAction(stringResource(R.string.action_card_legibility), "card_legibility", R.drawable.ic_ms_restart_alt) {
             change(s.copy(cardImage = REauSettings.DEFAULT_CARD))
             settingsActions.onCardReset()
         },
     )
-    if (examples) {
-        val all = WallpaperExamples.all
-        PickSheet(
-            stringResource(R.string.wallpaper_examples_title), all.map { stringResource(it.title) to "card_example_${it.id}" }, -1,
-            { index ->
-                examples = false
-                settingsActions.onPickExample(all[index])
-            },
-            { examples = false }, "card_examples_sheet",
-        )
-    }
     val problem = WallpaperNotice.problem.collectAsStateWithLifecycle().value
     val rows = listOfNotNull<@Composable () -> Unit>(
         {
@@ -352,6 +348,8 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
             )
         },
         { CardPreview(s.cardImage) },
+        state?.let { shown -> { WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark) } },
+        state?.takeIf { it.marked.size >= 2 }?.let { shown -> { SlideIntervalRow(shown.interval, settingsActions.onSlideInterval) } },
         problem?.let { found ->
             {
                 ActionsRow(
@@ -366,17 +364,16 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
 }
 
 /**
- * The picture as the dash will be sent it: the real frame the app keeps (what [CardChoice.tries] says the wallpaper tries first), read off the main thread; it is read again when
- * the frame file is new.
+ * The picture as the dash will be sent it: the real frame the app keeps of the gallery's picture being looked at ([CardPainter.preview]), read off the main thread; it is read again as soon as
+ * anything of the wallpaper changes ([WallpaperChanges]: the observed number, not the file's date read while composing, which nothing made the screen look at again).
  */
 @Composable
 private fun CardPreview(image: String?) {
     val context = LocalContext.current
-    val store = remember { WallpaperImaging.storeOf(context) }
-    // The frame's own time is part of the key: choosing another picture keeps the setting as it was (the rider's own) and changes only the file.
-    val stamp = store.frameFile.lastModified()
-    val preview by produceState<ImageBitmap?>(null, image, stamp) {
-        value = withContext(Dispatchers.IO) { runCatching { CardPainter.preview(context, store, image) }.getOrNull()?.asImageBitmap() }
+    val gallery = remember { WallpaperImaging.galleryOf(context) }
+    val version = WallpaperChanges.version.collectAsStateWithLifecycle().value
+    val preview by produceState<ImageBitmap?>(null, image, version) {
+        value = withContext(Dispatchers.IO) { runCatching { CardPainter.preview(context, gallery, image) }.getOrNull()?.asImageBitmap() }
     }
     preview?.let {
         Image(

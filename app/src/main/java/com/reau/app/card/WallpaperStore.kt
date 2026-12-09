@@ -140,6 +140,7 @@ class WallpaperStore(
                 paramsFile.delete()
                 folder.applied = choice
                 folder.revision++
+                WallpaperChanges.bump()
             } else {
                 log("wallpaper: a later choice was made meanwhile, this picture was thrown away")
             }
@@ -165,7 +166,12 @@ class WallpaperStore(
         return try {
             imaging.drawFrame(originalFile, frame, params())
             val taken = synchronized(folder.swap) {
-                (folder.revision == seen && (force || !hasFrame())).also { if (it) replace(frame, frameFile) }
+                (folder.revision == seen && (force || !hasFrame())).also {
+                    if (it) {
+                        replace(frame, frameFile)
+                        WallpaperChanges.bump()
+                    }
+                }
             }
             if (taken) log("wallpaper: the frame was drawn again from the kept picture")
             hasFrame()
@@ -188,6 +194,7 @@ class WallpaperStore(
             paramsFile.delete()
             folder.applied = folder.chosen.incrementAndGet()
             folder.revision++
+            WallpaperChanges.bump()
         }
         folder.sweep()
     }
@@ -212,6 +219,7 @@ class WallpaperStore(
                         replace(frame, frameFile)
                         replace(kept, paramsFile)
                         folder.revision++
+                        WallpaperChanges.bump()
                     }
                 }
             }

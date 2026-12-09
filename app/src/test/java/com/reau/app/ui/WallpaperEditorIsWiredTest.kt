@@ -39,36 +39,51 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the live sides draw it on the same surface, picture after picture, and never end the projection for it`() {
-        val redraw = live.substringAfter("override fun redrawCard(): Boolean {").substringBefore("// One picture at a time on the compositor")
+        val redraw = live.substringAfter("override fun redrawCard(): Boolean {").substringBefore("// The slides of the wallpaper")
         assertTrue(redraw, "if (!wallpaper) return false" in redraw)
         assertTrue(redraw, "compositor.inputSurface.takeIf { started } ?: return false" in redraw)
-        assertTrue(redraw, "Setup.cardPictures(appContext)" in redraw)
+        assertTrue(redraw, "Setup.cardPictures(appContext, slide)" in redraw)
         assertTrue(redraw, "drawCardTries(surface, pictures.first(), pictures.drop(1))" in redraw)
         assertFalse("a picture that cannot be drawn is not a failure of the projection", "cardFailed" in redraw || "report(" in redraw)
     }
 
     @Test
-    fun `a photo chosen, an example, the editor and the going back to the default all send the new picture`() {
+    fun `a photo chosen, a mark, a removal, the editor and the going back to the default all send the new picture`() {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
-        assertEquals(3, Regex("ProjectionService.redrawCard\\(context\\)").findAll(intake).count())
+        assertEquals("a picture taken, a gallery change, the going back to the default", 3, Regex("ProjectionService.redrawCard\\(context\\)").findAll(intake).count())
         val editing = File(main, "card/WallpaperEditing.kt").readText()
         assertTrue(editing, "store.edit(params)" in editing && "ProjectionService.redrawCard(context)" in editing)
     }
 
     @Test
-    fun `the settings open the editor for the rider's own picture only, and offer the examples`() {
-        assertTrue(settings, "settingsActions.onAdjustCard" in settings && ".takeIf { s.cardImage == REauSettings.OWN_CARD }" in settings)
-        assertTrue(settings, "\"card_examples\"" in settings && "settingsActions.onPickExample(all[index])" in settings)
-        assertTrue(activity, "onAdjustCard = { open(SettingsPage.WALLPAPER) }" in activity && "onPickExample = wallpaperIntake::pickExample" in activity)
+    fun `the settings open the editor for the picture looked at, and show the gallery with the marks and the interval`() {
+        assertTrue(settings, "settingsActions.onAdjustCard" in settings && ".takeIf { looked != null }" in settings)
+        assertTrue("only the rider's own picture is removed", ".takeIf { looked != null && WallpaperGalleryState.isUserId(looked) }" in settings)
+        assertTrue(settings, "WallpaperGalleryRow(shown, gallery, settingsActions.onGalleryLook, settingsActions.onGalleryMark)" in settings)
+        assertTrue("the interval is asked only with two or more marked", "takeIf { it.marked.size >= 2 }" in settings && "SlideIntervalRow(" in settings)
+        assertTrue(activity, "onAdjustCard = { open(SettingsPage.WALLPAPER) }" in activity && "onGalleryMark = wallpaperIntake::toggle" in activity)
+        assertTrue(activity, "onGalleryLook = wallpaperIntake::focus" in activity && "onSlideInterval = wallpaperIntake::interval" in activity && "onGalleryDelete = wallpaperIntake::delete" in activity)
         val page = activity.substringAfter("SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(").substringBefore("SettingsPage.CREDITS")
         assertTrue(page, "onClose = onBack" in page && "onBack()" in page)
         assertTrue("the page's own back handler takes the editor back to the settings", "BackHandler(onBack = back)" in activity)
     }
 
     @Test
+    fun `the preview is drawn again when anything of the wallpaper changes, by an observed number and not by the file's date read while composing`() {
+        val preview = settings.substringAfter("private fun CardPreview(").substringBefore("
+}
+")
+        assertTrue(preview, "WallpaperChanges.version.collectAsStateWithLifecycle().value" in preview)
+        assertTrue(preview, "produceState<ImageBitmap?>(null, image, version)" in preview)
+        assertFalse("the date of the frame is not what makes the preview look again", "lastModified" in preview)
+        val gallery = File(main, "ui/WallpaperGalleryRow.kt").readText()
+        assertTrue(gallery, "LaunchedEffect(version)" in gallery && "LaunchedEffect(entry, version)" in gallery)
+    }
+
+    @Test
     fun `the editor draws the exact glass with no ring, and saves off the main thread through the editing`() {
         assertTrue(editor, "WallpaperMask(window, Modifier.fillMaxSize())" in editor)
-        assertTrue(editor, "withContext(Dispatchers.IO) { WallpaperEditing.save(context, params) }" in editor)
+        assertTrue(editor, "withContext(Dispatchers.IO) { WallpaperEditing.save(context, entry, params) }" in editor)
         val code = editor.lines().filterNot { it.trim().startsWith("*") || it.trim().startsWith("//") || it.trim().startsWith("/**") }.joinToString("\n")
         for (word in listOf("DashMask", "bubble", "BUBBLE", "PanelMaskOverlay")) assertFalse("the editor uses $word", word in code)
     }
@@ -85,7 +100,7 @@ class WallpaperEditorIsWiredTest {
     @Test
     fun `every icon button of the editor has its words and a touch target of 48 dp`() {
         val buttons = Regex("IconButton\\(").findAll(editor).count()
-        assertEquals("the turn, the two zooms and the four moves", 7, buttons)
+        assertEquals("the turn and the two zooms: the picture is moved by the gestures alone", 3, buttons)
         // Each icon button, up to the next one: its icon says what it does, and its target is 48 dp.
         val each = editor.split("IconButton(").drop(1)
         assertEquals(buttons, each.size)
@@ -99,13 +114,14 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `the main controls are in sight and the rest is folded under more adjustments`() {
+    fun `the main controls are in sight, the reset is one of them, and there is no tone, no lightness, no mover and no second view of the result`() {
         val body = editor.substringAfter("private fun EditorBody(").substringBefore("@Composable\nprivate fun androidx.compose.foundation.layout.RowScope.RowCancel")
-        val order = listOf("FitRow(", "ZoomRow(", "ToneRows(", "WeightLine(", "MoreAdjustments(")
+        val order = listOf("FitRow(", "ZoomRow(", "testTag(\"wallpaper_reset\")")
         assertEquals(order, order.sortedBy { body.indexOf(it) })
-        val more = editor.substringAfter("private fun MoreAdjustments(")
-        assertTrue(more, "if (!open) return" in more)
-        assertTrue("the softness is under it", more.indexOf("wallpaper_softness") > more.indexOf("if (!open) return"))
+        assertTrue("the reset is in sight, not behind a fold", "if (open)" !in editor && "wallpaper_more" !in editor)
+        for (gone in listOf("Slider", "ToneRows", "MoveRow", "MoreAdjustments", "wallpaper_result", "wallpaper_sun", "wallpaper_soft", "WeightLine", "liveTone", "MOVE_STEP_PX", "brightness", "contrast")) {
+            assertFalse("the editor still has $gone", gone in editor)
+        }
     }
 
     @Test
@@ -125,17 +141,14 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `nothing heavy is done on the main thread, the photo's pixels, the turned picture and the result's picture`() {
-        val load = editor.substringAfter("private fun loadKept(store: WallpaperStore): Loaded {").substringBefore("@Composable")
-        assertTrue(load, "WallpaperImaging.photoOf(it)" in load && "BitmapFactory.decodeFile" in load)
-        assertTrue("loaded in the IO dispatcher", "withContext(Dispatchers.IO) { loadKept(store) }" in editor)
+    fun `nothing heavy is done on the main thread, the kept photo is decoded off it and the turn is the canvas's`() {
+        val load = editor.substringAfter("private fun loadKept(gallery: WallpaperGallery): Loaded {").substringBefore("@Composable")
+        assertTrue(load, "BitmapFactory.decodeFile" in load)
+        assertTrue("loaded in the IO dispatcher", "withContext(Dispatchers.IO) { loadKept(gallery) }" in editor)
         val body = editor.substringAfter("private fun EditorBody(").substringBefore("private fun androidx.compose.foundation.layout.RowScope.RowCancel")
-        assertFalse(body, "photoOf" in body || "turnedBitmap" in body || "createBitmap" in body)
+        assertFalse(body, "photoOf" in body || "turnedBitmap" in body || "createBitmap" in body || "WallpaperPixels.render" in body)
         assertFalse("no second bitmap is made for a turn", "turnedBitmap" in editor || "Matrix()" in editor)
         assertTrue("the photo is turned by the canvas", "withTransform({ rotate(90f * Math.floorMod(params.turns, WallpaperParams.TURNS), middle) })" in editor)
-        val result = editor.substringAfter("private fun rememberResult(").substringBefore("/**\n * The picture under its window")
-        assertTrue(result, "withContext(Dispatchers.Default) {" in result && "WallpaperImaging.bitmapOf(rendered.frame).asImageBitmap()" in result && "runCatching" in result)
-        assertFalse("the result's bitmap is not made while composing", "bitmapOf(" in editor.substringAfter("private fun MoreAdjustments("))
     }
 
     @Test
@@ -150,15 +163,15 @@ class WallpaperEditorIsWiredTest {
     }
 
     @Test
-    fun `only one shortcut is marked`() {
+    fun `only one shortcut is marked, the one the rider touched while the picture is still it`() {
         val row = editor.substringAfter("private fun FitRow(").substringBefore("@Composable")
-        assertTrue(row, "WallpaperTransform.highlighted(params, pw, ph)" in row && "val chosen = fit == highlighted" in row)
+        assertTrue(row, "WallpaperTransform.highlighted(params, pw, ph, picked)" in row && "val chosen = fit == highlighted" in row)
+        assertTrue(row, "onFit(fit)" in row)
+        assertTrue("the touch is kept by the screen", "picked = fit" in editor && "var picked by remember { mutableStateOf<WallpaperFit?>(null) }" in editor)
     }
 
     @Test
-    fun `the weight line warns over the video's cap, and the saved note does not say the dash shows it already`() {
-        val line = editor.substringAfter("private fun WeightLine(").substringBefore("@Composable")
-        assertTrue(line, "if (WallpaperWeight.overCap(bytes))" in line && "R.string.wallpaper_weight_over_cap" in line)
+    fun `the saved note does not say the dash shows it already`() {
         val sent = mapOf("values" to "sent", "values-pt" to "enviada", "values-es" to "enviando", "values-hi" to "भेजी")
         for ((folder, word) in sent) {
             val text = Regex("""<string name="wallpaper_saved_live">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]

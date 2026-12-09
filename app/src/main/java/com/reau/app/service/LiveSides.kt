@@ -22,10 +22,13 @@ import com.reau.app.aa.NavGuidance
 import com.reau.app.card.CardChoice
 import com.reau.app.card.CardPainter
 import com.reau.app.card.CardShow
+import com.reau.app.card.WallpaperChanges
+import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperFailure
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperOverlays
 import com.reau.app.card.WallpaperProblem
+import com.reau.app.card.WallpaperSlideshow
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.ActionEchoText
 import com.reau.app.dash.DashPairing
@@ -54,11 +57,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.channels.consumeEach
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.io.File
 
@@ -244,11 +249,15 @@ internal class LiveSides(
                 return forPhone(context).copy(card = pictures.first(), cardFallbacks = pictures.drop(1))
             }
 
-            /** The pictures the card mode tries, in order, for the settings as they are now: read again at each call, so a picture changed while the card mode runs is the one drawn ([redrawCard]). */
-            fun cardPictures(context: Context): List<() -> Bitmap> {
+            /**
+             * The pictures the card mode tries, in order, for the settings as they are now: read again at each call, so a picture changed while the card mode runs is the one drawn
+             * ([redrawCard]). The rider's own is the gallery's picture [slide] (the first of the marked ones when none is said: where the slides begin).
+             */
+            fun cardPictures(context: Context, slide: String? = null): List<() -> Bitmap> {
                 val image = SettingsStore.open(context).load().cardImage
-                val store = WallpaperImaging.storeOf(context)
-                return CardChoice.tries(image, store.hasPicture()).map { cardTry ->
+                val gallery = WallpaperImaging.galleryOf(context)
+                val store = (slide ?: gallery.playlist().firstOrNull())?.let(gallery::store)
+                return CardChoice.tries(image, store?.hasPicture() == true).map { cardTry ->
                     val make: () -> Bitmap = cardTry.kind?.let { kind -> { CardPainter.of(kind, context, store) } }
                         ?: { throw WallpaperFailure(cardTry.problem ?: WallpaperProblem.MISSING) }
                     make
@@ -1112,6 +1121,9 @@ internal class LiveSides(
                 // A picture that came after others says why they did not; what was told before stays until the rider dismisses it or chooses the picture again.
                 shown.problem?.let(WallpaperNotice::raise)
                 report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
+                // The first picture is on: with two or more marked, the slides go on from it.
+                synchronized(slideLock) { drawnSlide = currentSlide().id }
+                startSlides()
             }
             is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw, "no picture of the card could be drawn: ${shown.problem}")
         }
@@ -1133,13 +1145,67 @@ internal class LiveSides(
     override fun redrawCard(): Boolean {
         if (!wallpaper) return false
         val surface = compositor.inputSurface.takeIf { started } ?: return false
-        val pictures = Setup.cardPictures(appContext)
-        return when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
-            is CardShow.Result.Drawn -> true.also { shown.problem?.let(WallpaperNotice::raise) }
-            is CardShow.Result.NothingDrawn -> {
-                RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
-                false
+        return synchronized(slideLock) {
+            val slide = currentSlide().id
+            val pictures = Setup.cardPictures(appContext, slide)
+            when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+                is CardShow.Result.Drawn -> true.also {
+                    drawnSlide = slide
+                    shown.problem?.let(WallpaperNotice::raise)
+                }
+                is CardShow.Result.NothingDrawn -> {
+                    RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
+                    false
+                }
             }
+        }.also { startSlides() }
+    }
+
+    // The slides of the wallpaper: which picture of the gallery is on the dash ([WallpaperSlideshow]), and the one drawn last, both under one lock (a change of the rider's and the clock's own
+    // never draw at the same time, and the last to draw is the one the clock knows).
+    private val slideshow = WallpaperSlideshow()
+    private val slideLock = Any()
+    private var drawnSlide: String? = null
+    private var slideJob: Job? = null
+
+    /** The gallery's picture that is on the dash now, with the marked ones in their order and the interval, as the gallery says now; the clock walks only while the video goes out. */
+    private fun currentSlide(): Slides {
+        val state = WallpaperImaging.galleryOf(appContext).state()
+        val ids = state.playlist(WallpaperExamples.entryIds)
+        val now = android.os.SystemClock.elapsedRealtime()
+        return Slides(slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null), ids)
+    }
+
+    /** The picture on the dash (null: none marked) among the marked ones, in the order they come. */
+    private class Slides(val id: String?, val ids: List<String>)
+
+    /** The clock of the slides begins, once for this projection: it looks at the clock every second while two or more pictures are marked, and sleeps until the gallery changes while not. */
+    private fun startSlides() {
+        if (slideJob?.isActive == true) return
+        slideJob = scope.launch { runSlides() }
+    }
+
+    private suspend fun runSlides() {
+        val gallery = WallpaperImaging.galleryOf(appContext)
+        while (currentCoroutineContext().isActive) {
+            val seen = WallpaperChanges.version.value
+            val now = synchronized(slideLock) {
+                currentSlide().also { if (it.id != null && it.id != drawnSlide) changeSlide(it.id, it.ids) }
+            }
+            // The next one is made ready before its time comes: its frame is read and kept in memory, so the change is the one drawing.
+            slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }
+            if (now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)
+        }
+    }
+
+    /** The dash is given the gallery's picture [id], dry (the next frame is the new picture, nothing between); a slide that cannot be drawn is said once and the one on the dash stays. */
+    private fun changeSlide(id: String, ids: List<String>) {
+        val surface = compositor.inputSurface.takeIf { started } ?: return
+        drawnSlide = id
+        val pictures = Setup.cardPictures(appContext, id)
+        when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
+            is CardShow.Result.Drawn -> RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
+            is CardShow.Result.NothingDrawn -> RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
         }
     }
 
@@ -1637,6 +1703,9 @@ private const val RING_TICKS_PER_LOOK = 20
 
 /** The longest the card mode waits for one picture to be made and drawn before it goes on to the next ([CardShow]): the frame is a file of the app's own, so it is a fraction of this. */
 private const val CARD_TRY_MS = 4_000L
+
+/** How often the clock of the wallpaper's slides is looked at while there are two or more of them. */
+private const val SLIDE_TICK_MS = 1_000L
 private const val FOCUS_CHECKS = 4
 private const val FOCUS_TICK_MIN_MS = 50L
 private const val FOCUS_TICK_MAX_MS = 1_000L

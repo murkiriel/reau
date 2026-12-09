@@ -31,8 +31,12 @@ class CardSetupTest {
     @After
     fun tearDown() {
         SettingsStore.open(context).save(REauSettings())
-        WallpaperImaging.storeOf(context).clear()
+        clearGallery()
         file.delete()
+    }
+
+    private fun clearGallery() {
+        File(context.filesDir, "wallpaper").deleteRecursively()
     }
 
     private fun sent(): Bitmap = LiveSides.Setup.forCard(context).card!!.invoke()
@@ -72,8 +76,11 @@ class CardSetupTest {
     private fun keepPicture(color: Int) {
         val bitmap = Bitmap.createBitmap(400, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
         file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        val outcome = WallpaperImaging.storeOf(context).import({ file.inputStream() })
+        val gallery = WallpaperImaging.galleryOf(context)
+        val id = gallery.reserve()
+        val outcome = gallery.store(id).import({ file.inputStream() })
         assertEquals(WallpaperStore.Outcome.Done, outcome)
+        gallery.adopt(id)
     }
 
     @Test
@@ -92,7 +99,7 @@ class CardSetupTest {
 
     @Test
     fun aCopyThatIsGoneIsSaidAndTheGridIsSentInItsPlace() {
-        WallpaperImaging.storeOf(context).clear()
+        clearGallery()
         SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
 
         val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()

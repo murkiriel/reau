@@ -87,15 +87,13 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `a choice given up as slow is passed by in the store, and the stores of a folder are not made apart`() {
         val intake = File(main, "card/WallpaperIntake.kt").readText()
-        assertEquals("the choice, the example and the carrying over all give up a slow provider's choice", 3, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
+        assertEquals("a photo taken and an example kept both give up a slow provider's choice", 2, Regex("WallpaperPick.importBounded\\(").findAll(intake).count())
         assertFalse(intake, "store.import" in intake || ".import {" in intake)
-        val guard = "if (outcome == WallpaperStore.Outcome.Superseded) return@launch"
-        // The guard is in each of the two choices, one by one (the same line in the other would hide its loss).
-        val pick = intake.substringAfter("fun pick(uri: Uri) {").substringBefore("fun pickExample(")
-        val example = intake.substringAfter("fun pickExample(").substringBefore("fun migrate(")
-        assertTrue(pick, guard in pick && "settings.save" in pick && pick.indexOf(guard) < pick.indexOf("settings.save"))
-        assertTrue(example, guard in example && "settings.save" in example && example.indexOf(guard) < example.indexOf("settings.save"))
-        assertEquals("the guard is in those two and nowhere else", 2, Regex(Regex.escape(guard)).findAll(intake).count())
+        assertTrue("the carrying over of an old address goes through the same taking", "WallpaperMigration.run(before) { address -> take {" in intake)
+        val guard = "if (outcome == WallpaperStore.Outcome.Superseded) return"
+        val after = intake.substringAfter("private fun afterTaking(").substringBefore("/**")
+        assertTrue(after, guard in after && "settings.save" in after && after.indexOf(guard) < after.indexOf("settings.save"))
+        assertEquals("the guard is in the one place the settings are written after a taking", 1, Regex(Regex.escape(guard)).findAll(intake).count())
     }
 
     @Test

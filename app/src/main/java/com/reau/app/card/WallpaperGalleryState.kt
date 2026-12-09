@@ -1,0 +1,106 @@
+package com.reau.app.card
+
+/**
+ * The gallery of the wallpaper's pictures, as the rider left it, with no Android and no file in it: the pictures of his own ([users], the newest first, each named `u1`, `u2`…), the
+ * ones he marked to be shown ([marked]: one is a fixed picture, two or more are the slides), the one the preview and "Ajustar a imagem" look at ([focus]) and the [interval] of the
+ * slides. The built-in examples are always in the gallery, after the rider's own, each named `x_` and its own name ([exampleId]); they take a place in the folder only when the rider
+ * first marks or looks at one. Every name is a plain word (`[a-z0-9_]`), since it is also the name of the picture's folder.
+ */
+data class WallpaperGalleryState(
+    val users: List<String> = emptyList(),
+    val marked: Set<String> = emptySet(),
+    val focus: String? = null,
+    val interval: SlideInterval = SlideInterval.DEFAULT,
+    val nextUser: Int = 1,
+) {
+    /** Every picture of the gallery in the order it is shown and played: the rider's own, then the examples ([examples], their names as [exampleId] makes them). */
+    fun order(examples: List<String>): List<String> = users + examples
+
+    /** The marked pictures in the gallery's order, those the gallery no longer has left out: the slides, in the order they come. */
+    fun playlist(examples: List<String>): List<String> = order(examples).filter { it in marked }
+
+    /** The name for the next picture of the rider's own, and the state that has counted it (it is in the gallery only when [withUser] says so). */
+    fun reserved(): Pair<WallpaperGalleryState, String> = copy(nextUser = nextUser + 1) to "$USER_PREFIX$nextUser"
+
+    /** With [id] among the rider's own, the newest. */
+    fun withUser(id: String): WallpaperGalleryState = if (id in users) this else copy(users = listOf(id) + users)
+
+    /** [id] marked if it was not, not marked if it was; looking at it when it is now marked. */
+    fun toggled(id: String): WallpaperGalleryState =
+        if (id in marked) copy(marked = marked - id) else copy(marked = marked + id, focus = id)
+
+    /** Only [id] marked (the rider chose that picture to be the wallpaper), and looked at. */
+    fun onlyMarked(id: String): WallpaperGalleryState = copy(marked = setOf(id), focus = id)
+
+    /** No picture marked: the wallpaper goes back to the default one. The pictures stay in the gallery. */
+    fun unmarkedAll(): WallpaperGalleryState = copy(marked = emptySet())
+
+    fun focused(id: String): WallpaperGalleryState = copy(focus = id)
+
+    fun withInterval(value: SlideInterval): WallpaperGalleryState = copy(interval = value)
+
+    /** Without [id]: not among the rider's own, not marked, not looked at (the first marked picture, if any, is looked at instead). */
+    fun without(id: String): WallpaperGalleryState {
+        val left = copy(users = users - id, marked = marked - id)
+        return if (focus == id) left.copy(focus = left.marked.firstOrNull()) else left
+    }
+
+    /** The state with only what the gallery knows ([examples] and the rider's own): a name that is not a plain word, or of a picture it does not have, is dropped. */
+    fun checked(examples: List<String>): WallpaperGalleryState {
+        val goodUsers = users.filter(::isUserId).distinct()
+        val known = goodUsers + examples
+        val highest = goodUsers.maxOfOrNull { it.removePrefix(USER_PREFIX).toIntOrNull() ?: 0 } ?: 0
+        return copy(users = goodUsers, marked = marked.filter { it in known }.toSet(), focus = focus?.takeIf { it in known }, nextUser = maxOf(nextUser, highest + 1))
+    }
+
+    /** The text kept in the gallery's file: a version tag and one line for each field, always in the same order. */
+    fun serialized(): String = listOf(
+        VERSION,
+        "users=${users.joinToString(",")}",
+        "marked=${marked.joinToString(",")}",
+        "focus=${focus.orEmpty()}",
+        "interval=${interval.seconds}",
+        "next=$nextUser",
+    ).joinToString("\n")
+
+    companion object {
+        private const val VERSION = "gallery-v1"
+        const val USER_PREFIX = "u"
+        const val EXAMPLE_PREFIX = "x_"
+
+        private val USER_ID = Regex("u[0-9]{1,6}")
+        private val ANY_ID = Regex("[a-z0-9_]{1,40}")
+
+        fun isUserId(id: String): Boolean = USER_ID.matches(id)
+
+        /** Whether [id] is a name this gallery could have given (so it is safe as a folder's name). */
+        fun isId(id: String): Boolean = ANY_ID.matches(id)
+
+        /** The gallery's name for the built-in example [name]. */
+        fun exampleId(name: String): String = EXAMPLE_PREFIX + name
+
+        fun isExample(id: String): Boolean = id.startsWith(EXAMPLE_PREFIX)
+
+        /** The state in [text] (what [serialized] wrote); the empty gallery for a text of another version, empty, or that does not read. A field that does not read is its default. */
+        fun parse(text: String?): WallpaperGalleryState {
+            val lines = text?.lines()?.map { it.trim() }.orEmpty()
+            if (lines.firstOrNull() != VERSION) return WallpaperGalleryState()
+            val fields = lines.drop(1).mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap()
+            fun names(key: String) = fields[key].orEmpty().split(',').filter { it.isNotEmpty() && isId(it) }
+            return WallpaperGalleryState(
+                users = names("users"),
+                marked = names("marked").toSet(),
+                focus = fields["focus"]?.takeIf { isId(it) },
+                interval = SlideInterval.ofSeconds(fields["interval"]?.toIntOrNull()),
+                nextUser = fields["next"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+            )
+        }
+    }
+}
+
+/** What the settings' picture is when the gallery has [marked] pictures marked: the rider's own ([com.reau.app.settings.REauSettings.OWN_CARD]) while any is, the default one when none is any more (the rider took the last mark off). */
+fun cardImageFor(marked: Boolean, current: String?): String? = when {
+    marked -> com.reau.app.settings.REauSettings.OWN_CARD
+    current == com.reau.app.settings.REauSettings.OWN_CARD -> com.reau.app.settings.REauSettings.DEFAULT_CARD
+    else -> current
+}
