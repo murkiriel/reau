@@ -204,6 +204,7 @@ class WallpaperGalleryStateTest {
         val built = WallpaperGalleryState(topNumber = Int.MAX_VALUE).withUser("u1")
         assertEquals(WallpaperGalleryState.MAX_NUMBER, built.numberOf("u1"))
         val text = "gallery-v1\nusers=u2,u1\nmarked=\nfocus=\ninterval=30\nnext=3\nnumbers=u2:2147483647,u1:1\ntop=2147483647"
+        assertEquals("as the file is read", WallpaperGalleryState.MAX_NUMBER, WallpaperGalleryState.parse(text).topNumber)
         val read = WallpaperGalleryState.parse(text).checked(examples)
         assertEquals(WallpaperGalleryState.MAX_NUMBER, read.numberOf("u2"))
         assertEquals(WallpaperGalleryState.MAX_NUMBER, read.topNumber)
