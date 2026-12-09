@@ -460,8 +460,11 @@ class DashSocket(
     /** [receiveBlocking] off the caller's thread, for tests; the session's loop, already on IO, calls it directly. */
     suspend fun receive(): ByteArray? = withContext(Dispatchers.IO) { receiveBlocking() }
 
+    /** Whether [networkLost] was told: this socket sends nothing and never will again. Any thread. */
+    fun isSilenced(): Boolean = networkGone
+
     /** Test-only: whether [networkLost] was told. */
-    internal fun testOnlyNetworkGone(): Boolean = networkGone
+    internal fun testOnlyNetworkGone(): Boolean = isSilenced()
 
     /** Test-only: the buffer receives go into. */
     internal fun testOnlyRxBuffer(): ByteArray = rxPacket.data

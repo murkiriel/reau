@@ -1274,13 +1274,18 @@ class DashSession(
     /**
      * The Wi-Fi manager has the dash's network up, and it is [now]. When this session's sockets were opened on another one ([opened]; the
      * default is the session's own, a test passes its own) they are bound to a network that is gone ([NetworkSwitch]): the session is lost, as
-     * by a loss of the link, and the next one opens on [now]. True then. The same network, or a session with no sockets open, is left alone.
+     * by a loss of the link, and the next one opens on [now]. True then. So it is when the socket was silenced by the loss of its network ([DashSocket.isSilenced]) and the
+     * manager hands the same one back. The same network with the socket as it was, or a session with no sockets open, is left alone.
      */
     internal fun networkNow(now: Any?, opened: Any? = linkNetwork): Boolean {
-        if (socket == null || !NetworkSwitch.changed(opened, now)) return false
-        Log.w(TAG, NetworkSwitch.line(opened, now))
-        com.reau.app.data.RideDiagnostics.warn("session", NetworkSwitch.line(opened, now))
-        fail(NetworkSwitch.FAILURE)
+        val sock = socket ?: return false
+        val switched = NetworkSwitch.changed(opened, now)
+        // The socket told its network is gone sends nothing: if the manager hands the same network again (Android never lost it) the switch is not seen, and the session would sit mute until a watchdog.
+        if (!switched && !NetworkSwitch.silencedAndBack(sock.isSilenced(), now)) return false
+        val line = if (switched) NetworkSwitch.line(opened, now) else NetworkSwitch.silencedLine(now)
+        Log.w(TAG, line)
+        com.reau.app.data.RideDiagnostics.warn("session", line)
+        fail(if (switched) NetworkSwitch.FAILURE else NetworkSwitch.SILENCED_FAILURE)
         return true
     }
 

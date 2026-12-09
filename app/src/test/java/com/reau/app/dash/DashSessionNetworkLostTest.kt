@@ -91,6 +91,30 @@ class DashSessionNetworkLostTest {
     }
 
     @Test
+    fun `an old network lost after the manager holds the new one still silences the socket opened on it`() {
+        val s = streaming(network = 300)
+        // The manager holds 301 now (the link N1 to N2), and Android says 300 is lost: told first, then judged not to be the link's.
+        assertFalse(NetworkLoss.heard(300, held = 301) { s.networkLost(it) })
+        assertTrue("the socket of the old network sends nothing", socket!!.testOnlyNetworkGone())
+        assertFalse(socket!!.send(ByteArray(17)))
+    }
+
+    @Test
+    fun `a network the manager had already let go of, lost later, still silences the socket opened on it`() {
+        val s = streaming(network = 300)
+        assertFalse(NetworkLoss.heard(300, held = null) { s.networkLost(it) })
+        assertTrue(socket!!.testOnlyNetworkGone())
+    }
+
+    @Test
+    fun `the loss of an old network does not silence the socket of the new one`() {
+        val s = streaming(network = 301)
+        assertFalse(NetworkLoss.heard(300, held = 301) { s.networkLost(it) })
+        assertFalse(socket!!.testOnlyNetworkGone())
+        assertTrue(socket!!.send(ByteArray(17)))
+    }
+
+    @Test
     fun `a socket with no network is never silenced by the loss of a network`() {
         val s = streaming(network = null)
         assertFalse(s.networkLost(300))

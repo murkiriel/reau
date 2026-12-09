@@ -67,7 +67,7 @@ class SystemRejoinIsWiredTest {
     fun `the watcher's loss is the manager's loss, and every way the manager lets go of its callbacks lets the watcher go`() {
         val keeper = wifi.between("private inner class Keeper", "// ── A hung dash")
         assertTrue(keeper.contains("override fun onLost(network: Network)"))
-        assertTrue(keeper.contains("networkCallback === this) bikeLost(joined)"))
+        assertTrue(keeper.contains("networkCallback === this) linkLost(joined)"))
         val release = wifi.between("private fun release() {", "// ── Android <12")
         assertTrue(release.contains("pendingKeeper?.let { runCatching { cm.unregisterNetworkCallback(it) } }"))
     }

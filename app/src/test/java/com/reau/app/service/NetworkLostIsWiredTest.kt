@@ -23,19 +23,22 @@ class NetworkLostIsWiredTest {
     }
 
     @Test
-    fun `the manager says whose loss it is first, then tells the sockets, with the network that went, before it forgets it`() {
-        val lost = wifi.between("private fun bikeLost(lost: Network) {", "network = null")
-        assertTrue(lost.contains("if (!NetworkLoss.isCurrent(lost, network)) return"))
-        assertTrue(lost.contains("runCatching { onNetworkLost?.invoke(lost) }"))
-        assertTrue("whose loss is asked before the sockets are told", lost.indexOf("NetworkLoss.isCurrent(") < lost.indexOf("onNetworkLost?.invoke(lost)"))
-        assertTrue("before the rider is asked anything and before the wish is read", lost.indexOf("onNetworkLost?.invoke(lost)") < lost.indexOf("if (!wantConnected) return"))
+    fun `the manager tells the sockets of the network that went first, then says whose loss it is, then does what it did before`() {
+        val lost = wifi.between("private fun bikeLost(lost: Network) {", "\n    }")
+        assertTrue(lost.contains("if (!NetworkLoss.heard(lost, network) { socketsLost(it) }) return"))
+        assertTrue(lost.contains("linkLost(lost)"))
+        assertTrue("the sockets are told, whatever network it was", lost.indexOf("NetworkLoss.heard(") < lost.indexOf("linkLost(lost)"))
+        assertTrue(wifi.between("private fun socketsLost(lost: Network) {", "\n    }").contains("runCatching { onNetworkLost?.invoke(lost) }"))
+        val link = wifi.between("private fun linkLost(lost: Network) {", "network = null")
+        assertTrue("whoever wants the dash, the sockets were told already", link.startsWith("\n        if (!wantConnected) return"))
+        assertTrue("the manager's own state is the current network's only", !link.contains("isCurrent("))
     }
 
     @Test
     fun `every callback that ends a link says which network it is about`() {
         assertTrue(wifi.contains("override fun onLost(network: Network) = bikeLost(network)"))
-        assertTrue(wifi.contains("networkCallback === this) bikeLost(joined)"))
-        assertTrue(wifi.contains("if (lost == joined && network == joined) bikeLost(lost)"))
+        assertTrue(wifi.contains("{ socketsLost(it) } && networkCallback === this) linkLost(joined)"))
+        assertTrue(wifi.contains("if (lost == joined && NetworkLoss.heard(lost, network) { socketsLost(it) }) linkLost(lost)"))
         assertTrue(wifi.contains("bikeLost(joined)\n"))
         assertEquals("no loss without its network", 0, Regex("""bikeLost\(\)""").findAll(wifi.replace("[bikeLost]", "")).count())
     }

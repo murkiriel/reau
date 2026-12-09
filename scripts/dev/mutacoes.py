@@ -7532,7 +7532,7 @@ MUTATIONS += [
     ('0.4.1/R16 Religar do sistema: o vigia de uma entrega recusada fica registrado', MAIN + "dash/DashWifiManager.kt",
      '                runCatching { cm.unregisterNetworkCallback(keeper) }\n                if (pendingKeeper === keeper) pendingKeeper = null\n', '                if (pendingKeeper === keeper) pendingKeeper = null\n', ['SystemRejoinIsWiredTest']),
     ('0.4.1/R17 Religar do sistema: a perda do vigia não é a perda da rede', MAIN + "dash/DashWifiManager.kt",
-     'if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) bikeLost(joined)', 'if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) Unit', ['SystemRejoinIsWiredTest']),
+     'networkCallback === this) linkLost(joined)', 'networkCallback === this) Unit', ['SystemRejoinIsWiredTest']),
     ('0.4.1/R18 Religar do sistema: soltar os pedidos deixa o vigia pendente', MAIN + "dash/DashWifiManager.kt",
      '        pendingKeeper?.let { runCatching { cm.unregisterNetworkCallback(it) } }\n        pendingKeeper = null\n', '', ['SystemRejoinIsWiredTest']),
     ('0.4.1/R19 Religar do sistema: a perda não anota o pedido que estava de pé', MAIN + "dash/DashWifiManager.kt",
@@ -11323,7 +11323,7 @@ MUTATIONS += [
     ("R23/rede: a sessão não cala o soquete na perda da rede dele", MAIN + "dash/DashSession.kt",
      "        if (sock == null || !sock.boundTo(lost)) return false\n        sock.networkLost()\n", "        if (sock == null || !sock.boundTo(lost)) return false\n", ["DashSessionNetworkLostTest"]),
     ("R23/rede: o gerente do Wi-Fi conta a perda só depois de ver se o painel é querido", MAIN + "dash/DashWifiManager.kt",
-     "        runCatching { onNetworkLost?.invoke(lost) }\n        if (!wantConnected) return\n", "        if (!wantConnected) return\n        runCatching { onNetworkLost?.invoke(lost) }\n", ["NetworkLostIsWiredTest"]),
+     "        if (!NetworkLoss.heard(lost, network) { socketsLost(it) }) return\n        linkLost(lost)\n", "        if (!NetworkLoss.heard(lost, network) {}) return\n        if (!wantConnected) return\n        socketsLost(lost)\n        linkLost(lost)\n", ["NetworkLostIsWiredTest"]),
     ("R23/rede: o gerente do Wi-Fi não conta a perda da rede", MAIN + "dash/DashWifiManager.kt",
      "        runCatching { onNetworkLost?.invoke(lost) }\n", "", ["NetworkLostIsWiredTest"]),
     ("R23/rede: o serviço não leva a perda da rede à sessão", MAIN + "service/LiveSides.kt",
@@ -11332,8 +11332,8 @@ MUTATIONS += [
      "                    dashSocket = DashSocket::onNetwork,", "                    dashSocket = { DashSocket(it) },", ["NetworkLostIsWiredTest", "DashSocketPacingTest"]),
     ("R23/rede: a ligação do Wi-Fi com o serviço não chama quem ouve a perda", MAIN + "service/DashLinkUp.kt",
      "        bikeNetworkLostListener?.invoke(network)\n", "", ["NetworkLostIsWiredTest"]),
-    ("R23/rede2: o gerente do Wi-Fi toma a perda de uma rede velha pela da rede de agora", MAIN + "dash/DashWifiManager.kt",
-     "        if (!NetworkLoss.isCurrent(lost, network)) return\n", "", ["NetworkLostIsWiredTest"]),
+    ("R23/rede2: o gerente do Wi-Fi toma a perda de uma rede velha pela da rede de agora", MAIN + "dash/NetworkLoss.kt",
+     "        tell(lost)\n        return isCurrent(lost, held)\n", "        tell(lost)\n        return true\n", ["NetworkLossTest"]),
     ("R23/rede2: a perda de uma rede velha vale como a da rede de agora", MAIN + "dash/NetworkLoss.kt",
      "fun isCurrent(lost: Any?, held: Any?): Boolean = lost != null && held != null && lost == held", "fun isCurrent(lost: Any?, held: Any?): Boolean = lost != null && held != null", ["NetworkLossTest"]),
     ("R23/rede2: a perda sem rede guardada vale como perda", MAIN + "dash/NetworkLoss.kt",
@@ -11603,6 +11603,45 @@ MUTATIONS += [
      "const val SHARP_BYTES = CEILING_BYTES", "const val SHARP_BYTES = 16_000", ["WallpaperPixelsTest"]),
     ("papel3 Leveza: o limite de ficar original passa do teto", X,
      "const val SHARP_BYTES = CEILING_BYTES", "const val SHARP_BYTES = CEILING_BYTES * 2", ["WallpaperPixelsTest"]),
+]
+
+
+# 09/12/2026: os três achados de rede da mesma família (soquete preso a uma rede que caiu ou deixou de prestar): o soquete silenciado com a mesma rede de volta derruba a
+# sessão (M2), e todo onLost de uma rede silencia os soquetes abertos nela, seja ela a rede de agora do gerente ou não (R23 achado 2, B1).
+DW = MAIN + "dash/DashWifiManager.kt"
+NL = MAIN + "dash/NetworkLoss.kt"
+SESS = MAIN + "dash/DashSession.kt"
+MUTATIONS += [
+    ("nits-rede/M2: o soquete silenciado com a mesma rede de volta não derruba a sessão", MAIN + "dash/StaleLink.kt",
+     "fun silencedAndBack(silenced: Boolean, now: Any?): Boolean = silenced && now != null", "fun silencedAndBack(silenced: Boolean, now: Any?): Boolean = false",
+     ["StaleLinkTest", "DashSessionStaleLinkTest"]),
+    ("nits-rede/M2: o soquete silenciado derruba a sessão mesmo sem rede conhecida", MAIN + "dash/StaleLink.kt",
+     "fun silencedAndBack(silenced: Boolean, now: Any?): Boolean = silenced && now != null", "fun silencedAndBack(silenced: Boolean, now: Any?): Boolean = silenced",
+     ["StaleLinkTest", "DashSessionStaleLinkTest"]),
+    ("nits-rede/M2: a sessão não pergunta ao soquete se foi silenciado", SESS,
+     "NetworkSwitch.silencedAndBack(sock.isSilenced(), now)", "NetworkSwitch.silencedAndBack(false, now)", ["DashSessionStaleLinkTest"]),
+    ("nits-rede/M2: a sessão derruba o soquete silenciado com a causa da troca de rede", SESS,
+     "fail(if (switched) NetworkSwitch.FAILURE else NetworkSwitch.SILENCED_FAILURE)", "fail(NetworkSwitch.FAILURE)", ["DashSessionStaleLinkTest"]),
+    ("nits-rede/M2: a sessão derruba o soquete silenciado sem a linha no registro", SESS,
+     "        com.reau.app.data.RideDiagnostics.warn(\"session\", line)\n        fail(if (switched)", "        fail(if (switched)", ["DashSessionStaleLinkTest"]),
+    ("nits-rede/M2: o soquete nunca diz que foi silenciado", SOCK,
+     "fun isSilenced(): Boolean = networkGone", "fun isSilenced(): Boolean = false", ["DashSessionStaleLinkTest"]),
+    ("nits-rede/R23-2: a perda de uma rede que não é a de agora não é contada aos soquetes", NL,
+     "        tell(lost)\n        return isCurrent(lost, held)\n", "        if (isCurrent(lost, held)) tell(lost)\n        return isCurrent(lost, held)\n", ["NetworkLossTest", "DashSessionNetworkLostTest"]),
+    ("nits-rede/R23-2: a perda é contada aos soquetes depois de ver de quem é", NL,
+     "        tell(lost)\n        return isCurrent(lost, held)\n", "        val current = isCurrent(lost, held)\n        tell(lost)\n        return current\n", ["NetworkLossTest"]),
+    ("nits-rede/R23-2: o gerente do Wi-Fi volta a ver de quem é a perda antes de contá-la aos soquetes", DW,
+     "        if (!NetworkLoss.heard(lost, network) { socketsLost(it) }) return\n        linkLost(lost)\n",
+     "        if (!NetworkLoss.isCurrent(lost, network)) return\n        socketsLost(lost)\n        linkLost(lost)\n", ["NetworkLostIsWiredTest"]),
+    ("nits-rede/B1: o vigia da rede de que o gerente já largou não cala os soquetes", DW,
+     "if (lost == joined && NetworkLoss.heard(lost, network) { socketsLost(it) }) linkLost(lost)", "if (lost == joined && network == joined) {\n                    socketsLost(lost)\n                    linkLost(lost)\n                }",
+     ["NetworkLostIsWiredTest"]),
+    ("nits-rede/B1: o ouvinte da rede pedida de que o gerente já largou não cala os soquetes", DW,
+     "            if (network != joined) return\n            if (NetworkLoss.heard(network, this@DashWifiManager.network) { socketsLost(it) } && networkCallback === this) linkLost(joined)\n",
+     "            if (network == joined && this@DashWifiManager.network == joined && networkCallback === this) {\n                socketsLost(joined)\n                linkLost(joined)\n            }\n", ["NetworkLostIsWiredTest"]),
+    ("nits-rede/B1: o ouvinte da rede pedida cala os soquetes e perde a rede de agora mesmo sem ser o ouvinte vigente", DW,
+     "NetworkLoss.heard(network, this@DashWifiManager.network) { socketsLost(it) } && networkCallback === this) linkLost(joined)",
+     "NetworkLoss.heard(network, this@DashWifiManager.network) { socketsLost(it) }) linkLost(joined)", ["NetworkLostIsWiredTest"]),
 ]
 
 

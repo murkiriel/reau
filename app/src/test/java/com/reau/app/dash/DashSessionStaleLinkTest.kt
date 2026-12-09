@@ -99,6 +99,40 @@ class DashSessionStaleLinkTest {
     }
 
     @Test
+    fun `the same network handed back after its loss silenced the socket loses the session`() {
+        val s = streaming()
+        socket!!.openedOn = 299
+        assertTrue(s.networkLost(299)) // the manager judged the network dead: the socket sends nothing more, though Android never lost it
+        assertFalse("the manager asks for it again and Android hands the very same one", NetworkSwitch.changed(opened = 299, now = 299))
+        assertTrue(s.networkNow(now = 299, opened = 299))
+        assertEquals(DashState.ERROR, s.state.value)
+        assertEquals(listOf(NetworkSwitch.SILENCED_FAILURE), errors.toList())
+        val lines = logged()
+        assertTrue(lines.toString(), lines.any { it.endsWith("[session] W: " + NetworkSwitch.silencedLine(299)) })
+    }
+
+    @Test
+    fun `a silenced socket and no network known is not told apart from a session left alone`() {
+        val s = streaming()
+        socket!!.networkLost()
+        assertFalse(s.networkNow(now = null, opened = 299))
+        Thread.sleep(200)
+        assertEquals(DashState.STREAMING, s.state.value)
+        assertTrue(errors.toString(), errors.isEmpty())
+    }
+
+    @Test
+    fun `the same network with the socket not silenced is still left alone`() {
+        val s = streaming()
+        socket!!.openedOn = 299
+        assertFalse(s.networkLost(298)) // another network's loss
+        assertFalse(s.networkNow(now = 299, opened = 299))
+        Thread.sleep(200)
+        assertEquals(DashState.STREAMING, s.state.value)
+        assertTrue(errors.toString(), errors.isEmpty())
+    }
+
+    @Test
     fun `with no session open another network is nothing to lose`() {
         val s = DashSession(scope).also { session = it }
         assertFalse(s.networkNow(now = 300, opened = 299))
