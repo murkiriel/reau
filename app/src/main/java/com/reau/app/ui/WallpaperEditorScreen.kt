@@ -180,14 +180,9 @@ private fun EditorBody(
                 params = WallpaperTransform.fitted(params, fit, pw, ph)
             }
             ZoomRow(params, pw, ph) { params = it }
-            androidx.compose.material3.TextButton(
-                {
-                    picked = null
-                    params = WallpaperParams.DEFAULT.copy(turns = params.turns)
-                },
-                Modifier.heightIn(min = 48.dp).testTag("wallpaper_reset"),
-            ) {
-                Text(stringResource(R.string.wallpaper_reset))
+            ResetButton {
+                picked = null
+                params = WallpaperParams.DEFAULT.copy(turns = params.turns)
             }
             problem?.let {
                 Text(
@@ -214,6 +209,14 @@ private fun EditorBody(
                 ) { Text(stringResource(if (saving) R.string.wallpaper_saving else R.string.wallpaper_save)) }
             }
         }
+    }
+}
+
+/** The reset: always in sight; it keeps the turn, which is the picture's own and not an adjustment. */
+@Composable
+private fun ResetButton(onReset: () -> Unit) {
+    androidx.compose.material3.TextButton(onReset, Modifier.heightIn(min = 48.dp).testTag("wallpaper_reset")) {
+        Text(stringResource(R.string.wallpaper_reset))
     }
 }
 

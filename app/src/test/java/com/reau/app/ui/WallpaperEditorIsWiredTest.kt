@@ -115,8 +115,8 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the main controls are in sight, the reset is one of them, and there is no tone, no lightness, no mover and no second view of the result`() {
-        val body = editor.substringAfter("private fun EditorBody(").substringBefore("@Composable\nprivate fun androidx.compose.foundation.layout.RowScope.RowCancel")
-        val order = listOf("FitRow(", "ZoomRow(", "testTag(\"wallpaper_reset\")")
+        val body = editor.substringAfter("private fun EditorBody(").substringBefore("private fun ResetButton")
+        val order = listOf("FitRow(", "ZoomRow(", "ResetButton {")
         assertEquals(order, order.sortedBy { body.indexOf(it) })
         assertTrue("the reset is in sight, not behind a fold", "if (open)" !in editor && "wallpaper_more" !in editor)
         for (gone in listOf("Slider", "ToneRows", "MoveRow", "MoreAdjustments", "wallpaper_result", "wallpaper_sun", "wallpaper_soft", "WeightLine", "liveTone", "MOVE_STEP_PX", "brightness", "contrast")) {

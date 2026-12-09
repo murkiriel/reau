@@ -329,7 +329,9 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
         RowAction(stringResource(R.string.action_wallpaper_adjust), "card_adjust", R.drawable.ic_ms_crop, onClick = settingsActions.onAdjustCard)
             .takeIf { looked != null },
         // Only a picture of the rider's own is removed; the examples are the app's.
-        RowAction(stringResource(R.string.action_wallpaper_remove), "card_remove", R.drawable.ic_ms_delete, danger = true) { settingsActions.onGalleryDelete(looked!!) }
+        RowAction(stringResource(R.string.action_wallpaper_remove), "card_remove", R.drawable.ic_ms_delete, danger = true) {
+            settingsActions.onGalleryDelete(looked!!)
+        }
             .takeIf { looked != null && WallpaperGalleryState.isUserId(looked) },
         // "Voltar ao padrão": back to our own test picture, which stays until a picture is marked. Always there: the
         // wallpaper is for the rider's own pictures and for the test picture on the dash.

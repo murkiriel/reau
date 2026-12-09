@@ -483,7 +483,7 @@
     <string name="speed_fps_title">Perfil por velocidad</string>
     <string name="speed_profile_info">Elige el perfil de video según la velocidad de la ruta: hasta unos 55 km/h, A; desde unos 65 km/h, B; en medio se queda como estaba. Solo decide mientras hay una ruta activa. Si el perfil por maniobra pide el B, gana el B.</string>
     <string name="card_title">Imagen del tablero</string>
-    <string name="card_info">El fondo es una imagen fija que el tablero muestra en lugar de Android Auto, iniciada con el botón \"Enviar fondo\" de la pantalla de inicio. Añada una foto suya o mire un ejemplo en la galería y use \"Ajustar la imagen\" para mover, hacer zoom y girar. Marque una imagen y se queda fija en el tablero; marque dos o más y se turnan, en el intervalo que elija. REau guarda en el teléfono una copia reducida de cada imagen y el cuadro listo, y nada sale de él. \"Restablecer al valor por defecto\" las desmarca todas y vuelve a la imagen de prueba, y con el fondo activado un cambio llega al tablero al instante.</string>
+    <string name="card_info">El fondo es una imagen fija que el tablero muestra en lugar de Android Auto. Añada una foto suya o elija una de la galería y use \"Ajustar la imagen\" para mover, hacer zoom y girar; marque una imagen para dejarla fija en el tablero, o dos o más para que se turnen en el intervalo elegido. Todo queda en el teléfono, \"Restablecer al valor por defecto\" las desmarca todas, y con el fondo activado un cambio llega al tablero al instante.</string>
     <string name="debug_title">Depuración</string>
     <string name="debug_sub">Registros y grabaciones</string>
     <string name="stats_title">FPS y bitrate sobre el video</string>

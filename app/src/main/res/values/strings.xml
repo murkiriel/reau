@@ -496,7 +496,7 @@
     <string name="speed_fps_title">Profile by speed</string>
     <string name="speed_profile_info">Picks the video profile by the route’s speed: up to about 55 km/h, A; from about 65 km/h, B; in between it stays as it was. It only decides while a route is active. If the maneuver profile asks for B, B wins.</string>
     <string name="card_title">Dash image</string>
-    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto, started by the \"Send wallpaper\" button on the home screen. Add a photo of yours or look at an example in the gallery, then \"Adjust the picture\" to move, zoom and turn it. Mark one picture and it stays on the dash; mark two or more and they take turns, at the interval you choose. REau keeps a reduced copy of each picture and its finished frame on the phone, and nothing leaves it. \"Reset to default\" unmarks them all and goes back to the test picture, and with the wallpaper on, a change reaches the dash at once.</string>
+    <string name="card_info">The wallpaper is a still picture the dash shows in place of Android Auto. Add a photo of yours or pick one from the gallery, then \"Adjust the picture\" to move, zoom and turn it; mark one picture to keep it on the dash, or two or more to make them take turns. Everything stays on the phone, \"Reset to default\" unmarks them all, and with the wallpaper on a change reaches the dash at once.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Logs and recordings</string>
     <string name="stats_title">FPS and bitrate on the video</string>

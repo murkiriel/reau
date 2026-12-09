@@ -78,14 +78,17 @@ internal fun WallpaperGalleryRow(state: WallpaperGalleryState, gallery: Wallpape
     ) {
         items(entries, key = { it }) { entry ->
             val example = WallpaperExamples.ofEntry(entry)
-            val title = example?.let { stringResource(it.title) } ?: stringResource(R.string.wallpaper_gallery_yours, state.users.size - state.users.indexOf(entry))
+            val title = example?.let { stringResource(it.title) }
+                ?: stringResource(R.string.wallpaper_gallery_yours, state.users.size - state.users.indexOf(entry))
             GalleryThumb(entry, title, entry in state.marked, entry == state.focus, gallery, onLook) { onMark(entry) }
         }
     }
 }
 
 @Composable
-private fun GalleryThumb(entry: String, title: String, marked: Boolean, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit) {
+private fun GalleryThumb(
+    entry: String, title: String, marked: Boolean, looked: Boolean, gallery: WallpaperGallery, onLook: (String) -> Unit, onMark: () -> Unit,
+) {
     val context = LocalContext.current
     val version by WallpaperChanges.version.collectAsStateWithLifecycle()
     var picture by remember(entry) { mutableStateOf<ImageBitmap?>(null) }

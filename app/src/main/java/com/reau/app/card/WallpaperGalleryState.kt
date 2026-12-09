@@ -6,6 +6,7 @@ package com.reau.app.card
  * slides. The built-in examples are always in the gallery, after the rider's own, each named `x_` and its own name ([exampleId]); they take a place in the folder only when the rider
  * first marks or looks at one. Every name is a plain word (`[a-z0-9_]`), since it is also the name of the picture's folder.
  */
+@Suppress("TooManyFunctions") // one small pure step per thing the rider does to the marks, and the reading and the writing of the file
 data class WallpaperGalleryState(
     val users: List<String> = emptyList(),
     val marked: Set<String> = emptySet(),
@@ -50,7 +51,9 @@ data class WallpaperGalleryState(
         val goodUsers = users.filter(::isUserId).distinct()
         val known = goodUsers + examples
         val highest = goodUsers.maxOfOrNull { it.removePrefix(USER_PREFIX).toIntOrNull() ?: 0 } ?: 0
-        return copy(users = goodUsers, marked = marked.filter { it in known }.toSet(), focus = focus?.takeIf { it in known }, nextUser = maxOf(nextUser, highest + 1))
+        return copy(
+            users = goodUsers, marked = marked.filter { it in known }.toSet(), focus = focus?.takeIf { it in known }, nextUser = maxOf(nextUser, highest + 1),
+        )
     }
 
     /** The text kept in the gallery's file: a version tag and one line for each field, always in the same order. */

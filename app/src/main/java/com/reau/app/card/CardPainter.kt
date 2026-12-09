@@ -113,8 +113,8 @@ object CardPainter {
         val looked = state.focus?.let(gallery::store)?.takeIf { it.hasPicture() }
         if (looked != null) return own(looked)
         val store = state.playlist(WallpaperExamples.entryIds).firstOrNull()?.let(gallery::store)
-        val kind = CardChoice.tries(image, store?.hasPicture() == true).firstNotNullOfOrNull { it.kind } ?: return null
-        return of(kind, context, store)
+        val kind = CardChoice.tries(image, store?.hasPicture() == true).firstNotNullOfOrNull { it.kind }
+        return kind?.let { of(it, context, store) }
     }
 
     /** The measuring grid built in, placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). */

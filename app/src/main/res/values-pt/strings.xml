@@ -482,7 +482,7 @@
     <string name="speed_fps_title">Perfil por velocidade</string>
     <string name="speed_profile_info">Escolhe o perfil de vídeo pela velocidade da rota: até uns 55 km/h vale o A; a partir de uns 65 km/h, o B; entre os dois fica o que já estava. Só decide com uma rota ativa. Se o perfil por manobra pedir o B, o B vale.</string>
     <string name="card_title">Imagem para o painel</string>
-    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto, começada pelo botão \"Mandar o wallpaper\" da tela inicial. Adicione uma foto sua ou veja um exemplo na galeria e use \"Ajustar a imagem\" para mover, dar zoom e girar. Marque uma imagem e ela fica fixa no painel; marque duas ou mais e elas se revezam, no intervalo que você escolher. O REau guarda no celular uma cópia reduzida de cada imagem e o quadro pronto, e nada sai dele. \"Voltar ao padrão\" desmarca todas e volta à imagem de teste, e com o wallpaper ligado uma mudança chega ao painel na hora.</string>
+    <string name="card_info">O wallpaper é uma imagem parada que o painel mostra no lugar do Android Auto. Adicione uma foto sua ou escolha uma da galeria e use \"Ajustar a imagem\" para mover, dar zoom e girar; marque uma imagem para fixá-la no painel, ou duas ou mais para que se revezem no intervalo escolhido. Tudo fica no celular, \"Voltar ao padrão\" desmarca todas, e com o wallpaper ligado uma mudança chega ao painel na hora.</string>
     <string name="debug_title">Depuração</string>
     <string name="debug_sub">Registros e gravações</string>
     <string name="stats_title">FPS e bitrate no vídeo</string>

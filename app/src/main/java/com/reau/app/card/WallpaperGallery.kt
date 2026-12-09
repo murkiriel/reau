@@ -13,6 +13,7 @@ import java.nio.file.StandardCopyOption
  * The first time it is read after an update that had one picture only (the files `original.jpg`, `params.txt` and `frame.png` right in the folder), that picture is moved into the gallery as
  * its first, marked and looked at ([migrate]): whoever had a wallpaper keeps it, now as the one picture marked.
  */
+@Suppress("TooManyFunctions") // one small entry per thing the folder is asked, all over the one lock
 class WallpaperGallery(
     private val root: File,
     private val examples: List<String>,

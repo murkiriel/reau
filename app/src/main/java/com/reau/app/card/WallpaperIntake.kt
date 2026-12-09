@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
  * is marked or not, looked at, removed; the slides' interval is chosen. Whatever changes, the wallpaper on the dash is drawn again at once ([ProjectionService.redrawCard]) and [changed] says the screen
  * is to read the settings again (what the gallery shows is read again by itself, [WallpaperChanges]).
  */
+@Suppress("TooManyFunctions") // one small entry per thing the rider does with the gallery (pick, mark, look, remove, interval, reset) and one per step of each
 class WallpaperIntake(private val context: Context, private val scope: CoroutineScope, private val changed: () -> Unit) {
     private val gallery get() = WallpaperImaging.galleryOf(context)
 
@@ -57,8 +58,8 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
         val gallery = gallery
         val store = gallery.store(entry)
         if (store.hasPicture()) return true
-        val example = WallpaperExamples.ofEntry(entry) ?: return false
-        return when (val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.resources.openRawResource(example.image) }) {
+        val example = WallpaperExamples.ofEntry(entry)
+        return example != null && when (val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.resources.openRawResource(example.image) }) {
             WallpaperStore.Outcome.Done -> true
             WallpaperStore.Outcome.Superseded -> false
             is WallpaperStore.Outcome.Failed -> false.also { WallpaperNotice.raise(outcome.problem) }
