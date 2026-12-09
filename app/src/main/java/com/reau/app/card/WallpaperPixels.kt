@@ -19,19 +19,16 @@ class WallpaperPhoto(val w: Int, val h: Int, val argb: IntArray) {
  */
 @Suppress("TooManyFunctions") // one small pure function for each step of the frame (turn, halve, place, blur, weigh), each tested alone
 object WallpaperPixels {
-    /** The keyframe the dash is meant to be sent for the wallpaper: with a picture that is only repeated, every keyframe of every second weighs the same (the cap of the video is [CEILING_BYTES]). */
-    const val TARGET_BYTES = 16_000
-
-    /**
-     * The weight up to which auto leaves the photo as it is, with no blur at all, and under which it stops blurring more. One number, apart from [TARGET_BYTES], so that the limit of "original
-     * until the ceiling" can be moved on this line alone.
-     */
-    const val SHARP_BYTES = TARGET_BYTES
-
-    /** The video's own cap on a keyframe; the picture is never to come near it. */
+    /** The video's own cap on a keyframe (50 kB): the wallpaper's frame is never to be over it. */
     const val CEILING_BYTES = 50_000
 
-    /** The blurs "Auto" tries, one after another, until the frame is under [SHARP_BYTES] (a picture that is under it with none is left sharp). */
+    /**
+     * The weight up to which auto leaves the photo as it is, with no blur at all (the rider's choice: original up to the cap), and under which it stops blurring more. One number, so that this
+     * limit can be moved on this line alone.
+     */
+    const val SHARP_BYTES = CEILING_BYTES
+
+    /** The blurs "Auto" tries, one after another, until the frame is under [SHARP_BYTES], the video's cap (a picture that is under it with none is left as it is). */
     val AUTO_SIGMAS = doubleArrayOf(0.8, 1.0, 1.2)
 
     /** The frame, the blur it got (0.0 for none) and its estimated keyframe in bytes ([estimateBytes]). */
@@ -212,7 +209,7 @@ object WallpaperPixels {
 
     /**
      * [placed] (the photo on the frame, not yet blurred nor blackened) with the blur [softness] says and the glass's corners black. "Auto" is the least blur of [AUTO_SIGMAS] that brings the
-     * estimate under [TARGET_BYTES], none if it is already under it, and the last one if none does it; if that one leaves it over [CEILING_BYTES], the strong blur.
+     * estimate under [SHARP_BYTES] (the video's cap), none if it is already under it, and the last one if none does it; if that one leaves it over [CEILING_BYTES], the strong blur.
      */
     fun softened(placed: IntArray, softness: WallpaperSoftness): Rendered {
         val tries = softness.sigma?.let { doubleArrayOf(it) } ?: (doubleArrayOf(0.0) + AUTO_SIGMAS)

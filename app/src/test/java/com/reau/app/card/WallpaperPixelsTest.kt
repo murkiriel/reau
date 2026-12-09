@@ -184,36 +184,46 @@ class WallpaperPixelsTest {
         assertEquals(w * h, rendered.frame.size)
     }
 
+    /** Grain of the given amplitude round the middle grey: the heavier the bigger it is. */
+    private fun grain(amplitude: Int): WallpaperPhoto {
+        val random = Random(5)
+        return WallpaperPhoto(w, h, IntArray(w * h) { val v = 128 + random.nextInt(-amplitude, amplitude + 1); rgb(v, v, v) })
+    }
+
     @Test
-    fun `a photo that is already light is left sharp by auto, and one that is heavy is softened under the target`() {
+    fun `a photo that is light is left as it is by auto`() {
         val smooth = WallpaperPhoto(w, h, IntArray(w * h) { rgb(it % w / 3, 40, 90) })
         val kept = WallpaperPixels.render(smooth, WallpaperParams())
         assertEquals(0.0, kept.sigma, 0.0)
-        assertTrue(kept.bytes <= WallpaperPixels.TARGET_BYTES)
-        val heavy = detailed(1600, 900, 14)
+        assertTrue(kept.bytes <= WallpaperPixels.SHARP_BYTES)
+    }
+
+    @Test
+    fun `a photo that weighs up to the video's cap goes original, and not softened`() {
+        // About 28 kB: well over what the wallpaper used to be held to (16 kB) and under the 50 kB cap.
+        val photo = detailed(1600, 900, 14)
+        val off = fixed(photo, WallpaperSoftness.OFF)
+        val auto = WallpaperPixels.render(photo, WallpaperParams())
+        assertTrue("it is heavier than the old target and lighter than the cap: ${off.bytes}", off.bytes in 20_000..WallpaperPixels.CEILING_BYTES)
+        assertEquals(0.0, auto.sigma, 0.0)
+        assertEquals(off.bytes, auto.bytes)
+        assertEquals(WallpaperPixels.CEILING_BYTES, WallpaperPixels.SHARP_BYTES)
+    }
+
+    @Test
+    fun `a photo over the cap is softened with the least blur that brings it under`() {
+        val heavy = detailed(w, h, 30)
         val off = fixed(heavy, WallpaperSoftness.OFF)
         val auto = WallpaperPixels.render(heavy, WallpaperParams())
-        assertTrue("the photo is heavy as it is: ${off.bytes}", off.bytes > WallpaperPixels.TARGET_BYTES)
-        assertTrue("auto softens it: sigma ${auto.sigma}", auto.sigma in WallpaperPixels.AUTO_SIGMAS.first()..WallpaperPixels.AUTO_SIGMAS.last())
-        assertTrue(auto.bytes < off.bytes)
-    }
-
-    @Test
-    fun `the keyframe of a detailed photo on auto is far under the video's cap`() {
-        val textured = detailed(2048, 1152, 8)
-        val off = fixed(textured, WallpaperSoftness.OFF)
-        val auto = WallpaperPixels.render(textured, WallpaperParams())
-        assertTrue("without the blur it is over the target: ${off.bytes}", off.bytes > WallpaperPixels.TARGET_BYTES * 3 / 2)
-        assertTrue("auto is far under the cap: ${auto.bytes} (off ${off.bytes}, sigma ${auto.sigma})", auto.bytes < WallpaperPixels.CEILING_BYTES / 2)
-        assertTrue("and well under what it was: ${auto.bytes} of ${off.bytes}", auto.bytes < off.bytes * 3 / 4)
-    }
-
-    @Test
-    fun `auto blurs no more than 1_2 px while that brings the frame under the cap, even if it stays over the target`() {
-        val textured = detailed(2048, 1152, 8)
-        val auto = WallpaperPixels.render(textured, WallpaperParams())
-        assertEquals(1.2, auto.sigma, 0.0)
-        assertTrue("over the target but under the cap: ${auto.bytes}", auto.bytes > WallpaperPixels.TARGET_BYTES && auto.bytes <= WallpaperPixels.CEILING_BYTES)
+        assertTrue("the photo is over the cap as it is: ${off.bytes}", off.bytes > WallpaperPixels.CEILING_BYTES)
+        assertEquals("the first blur is enough", WallpaperPixels.AUTO_SIGMAS.first(), auto.sigma, 0.0)
+        assertTrue("and it fits: ${auto.bytes}", auto.bytes <= WallpaperPixels.CEILING_BYTES)
+        // Grain that 0.8 px leaves over the cap: the next blur is tried, and it is the least that fits.
+        val grainy = grain(128)
+        val more = WallpaperPixels.render(grainy, WallpaperParams())
+        assertTrue("0.8 px leaves it over the cap", fixed(grainy, WallpaperSoftness.LIGHT).bytes > WallpaperPixels.CEILING_BYTES)
+        assertTrue("a heavier blur was needed: ${more.sigma}", more.sigma > WallpaperPixels.AUTO_SIGMAS.first())
+        assertTrue("and it fits: ${more.bytes}", more.bytes <= WallpaperPixels.CEILING_BYTES)
     }
 
     @Test

@@ -11214,8 +11214,8 @@ MUTATIONS += [
      "if (softness != WallpaperSoftness.AUTO || done.bytes <= SHARP_BYTES) break", "if (softness != WallpaperSoftness.AUTO) break", ["WallpaperPixelsTest"]),
     ("papel2 Leveza: o Auto borra mais que 1,2 px", X,
      "val AUTO_SIGMAS = doubleArrayOf(0.8, 1.0, 1.2)", "val AUTO_SIGMAS = doubleArrayOf(0.8, 1.0, 2.4)", ["WallpaperPixelsTest"]),
-    ("papel2 Leveza: o alvo do quadro-chave é o dobro", X,
-     "const val TARGET_BYTES = 16_000", "const val TARGET_BYTES = 60_000", ["WallpaperPixelsTest", "WallpaperTapsTest"]),
+    ("papel2 Leveza: o teto do quadro-chave é o dobro", X,
+     "const val CEILING_BYTES = 50_000", "const val CEILING_BYTES = 100_000", ["WallpaperPixelsTest", "WallpaperTapsTest"]),
     ("papel2 Leveza: o quadro não é girado antes de ser posto", X,
      "val turned = turned(photo, p.turns)", "val turned = photo", ["WallpaperPixelsTest"]),
     ("papel2 Toque: o segundo toque exatamente no limite do tempo não vale", MAIN + "card/WallpaperTaps.kt",
@@ -11283,7 +11283,7 @@ MUTATIONS += [
     ("papel2 Revisão: o Auto desiste no 1,2 px mesmo acima do teto do vídeo", X,
      "if (softness == WallpaperSoftness.AUTO && best.bytes > CEILING_BYTES) finished(placed, WallpaperSoftness.STRONG.sigma!!) else best", "best", ["WallpaperPixelsTest"]),
     ("papel2 Revisão: o Auto vai ao forte já acima do alvo", X,
-     "best.bytes > CEILING_BYTES) finished(", "best.bytes > TARGET_BYTES) finished(", ["WallpaperPixelsTest"]),
+     "best.bytes > CEILING_BYTES) finished(", "best.bytes > CEILING_BYTES / 2) finished(", ["WallpaperPixelsTest"]),
     ("papel2 Revisão: o desfoque fixo também vai ao forte", X,
      "if (softness == WallpaperSoftness.AUTO && best.bytes > CEILING_BYTES)", "if (best.bytes > CEILING_BYTES)", ["WallpaperPixelsTest"]),
     ("papel2 Revisão: o atalho marcado é o último que casa e não o primeiro", T,
@@ -11599,8 +11599,10 @@ MUTATIONS += [
      "of ${ids.size})\")\n                shown.problem?.let(WallpaperNotice::raise)\n", "of ${ids.size})\")\n", ["WallpaperModeIsWiredTest"]),
     ("papel3 Editor: o atalho tocado se perde ao virar o celular", E,
      "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }", "var picked by remember { mutableStateOf<WallpaperFit?>(null) }", ["WallpaperEditorIsWiredTest"]),
-    ("papel3 Leveza: o limite de ficar nítida passa do alvo ao teto", X,
-     "const val SHARP_BYTES = TARGET_BYTES", "const val SHARP_BYTES = TARGET_BYTES * 4", ["WallpaperPixelsTest"]),
+    ("papel3 Leveza: o limite de ficar original é o antigo alvo de 16 kB", X,
+     "const val SHARP_BYTES = CEILING_BYTES", "const val SHARP_BYTES = 16_000", ["WallpaperPixelsTest"]),
+    ("papel3 Leveza: o limite de ficar original passa do teto", X,
+     "const val SHARP_BYTES = CEILING_BYTES", "const val SHARP_BYTES = CEILING_BYTES * 2", ["WallpaperPixelsTest"]),
 ]
 
 

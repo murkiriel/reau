@@ -3,8 +3,8 @@ package com.reau.app.card
 import kotlin.math.roundToLong
 
 /**
- * What is done about the weight of the picture's keyframe: how much it is softened, or [AUTO], the least that brings it under [WallpaperPixels.TARGET_BYTES]. The rider is not asked:
- * the frame is always drawn with [AUTO] (the picture goes as it is when it is light enough, and only a heavy one is softened); the fixed blurs are what [AUTO] tries, one after another.
+ * What is done about the weight of the picture's keyframe: how much it is softened, or [AUTO], the least that brings it under [WallpaperPixels.SHARP_BYTES], the video's cap. The rider is not asked:
+ * the frame is always drawn with [AUTO] (the picture goes as it is when it weighs up to the video's cap, and only a heavier one is softened); the fixed blurs are what [AUTO] tries, one after another.
  */
 enum class WallpaperSoftness(
     /** The blur's sigma in frame pixels; null for [AUTO], which picks one of [WallpaperPixels.AUTO_SIGMAS] (or none) by the picture's weight. */
