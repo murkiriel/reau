@@ -114,8 +114,10 @@ class WallpaperModeIsWiredTest {
         val slides = live.between("// The slides of the wallpaper:", "// One picture at a time on the compositor")
         assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
-        assertTrue(show, "synchronized(slideLock) { drawnSlide = currentSlide().id }" in show && "startSlides()" in show)
-        assertTrue("the first picture is drawn before the clock begins", show.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < show.indexOf("startSlides()"))
+        val first = show.substringBefore("override fun redrawCard")
+        assertTrue(first, "synchronized(slideLock) { drawnSlide = currentSlide().id }\n                startSlides()\n" in first)
+        assertEquals("the clock is started once, by the first picture that was drawn", 1, Regex("startSlides\\(\\)").findAll(first).count())
+        assertTrue("the first picture is drawn before the clock begins", first.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < first.indexOf("startSlides()"))
         assertFalse("a change of slide is a new frame, with no keyframe asked for it", "requestKeyframe" in slides || "Keyframe" in slides)
         assertTrue("the change is dry: one picture, drawn once", "drawCardTries(surface, pictures.first(), pictures.drop(1))" in slides.substringAfter("private fun changeSlide("))
     }

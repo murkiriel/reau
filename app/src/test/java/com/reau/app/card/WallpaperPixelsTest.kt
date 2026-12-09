@@ -247,7 +247,8 @@ class WallpaperPixelsTest {
     fun `a turned photo is turned on the frame`() {
         // Red on the top half, blue on the bottom: turned a quarter clockwise, red is on the right.
         val photo = WallpaperPhoto(300, 300, IntArray(300 * 300) { if (it / 300 < 150) rgb(255, 0, 0) else rgb(0, 0, 255) })
-        val rendered = fixed(photo, WallpaperSoftness.OFF, WallpaperParams(turns = 1))
+        val rendered = WallpaperPixels.render(photo, WallpaperParams(turns = 1))
+        assertEquals("two flat colours weigh little: auto leaves them sharp", 0.0, rendered.sigma, 0.0)
         assertEquals(rgb(0, 0, 255), rendered.frame[150 * w + 200])
         assertEquals(rgb(255, 0, 0), rendered.frame[150 * w + 330])
     }
