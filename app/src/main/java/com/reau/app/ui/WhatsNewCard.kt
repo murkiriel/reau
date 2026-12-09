@@ -9,9 +9,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -33,6 +33,7 @@ import com.reau.app.ui.components.REauSheet
 import com.reau.app.ui.components.SheetButton
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
+import kotlinx.coroutines.Dispatchers
 
 /**
  * The "What's new" card of the home screen ([WhatsNew.shown] says when it is there): "What's new in 0.5.0", "See" (the sheet with the lines) and "Dismiss". Seeing and dismissing both
@@ -89,24 +90,26 @@ internal class WhatsNewState(
 )
 
 /**
- * The state of the "What's new" ([WhatsNew]): the version seen is read once as the app opens (a new install is held as up to date, and that is kept at once, before the terms of use
- * are accepted, which are what would make it look like an update); "See" and "Dismiss" keep this version; "See" opens the sheet, which stays up after the card has gone.
+ * The state of the "What's new" ([WhatsNew]): the version seen is read once as the app opens, off the main thread (B4, [WhatsNew.readFirstLook]), so the card may come a moment
+ * after the opening and never before the read is in (a new install is held as up to date, and that is kept at once, before the terms of use are accepted, which are what would make
+ * it look like an update); "See" and "Dismiss" keep this version; "See" opens the sheet, which stays up after the card has gone.
  */
 @Composable
 internal fun rememberWhatsNew(homeCards: HomeCardsStore, firstStepsShown: Boolean): WhatsNewState {
     val context = LocalContext.current
     val current = remember { WhatsNew.baseVersion(BuildConfig.VERSION_NAME) }
-    val look = remember { initialLook(context, homeCards, current) }
-    var seen by remember { mutableStateOf(look.seen) }
+    val look by produceState<WhatsNew.FirstLook?>(null) {
+        value = WhatsNew.readFirstLook(Dispatchers.IO, { initialLook(context, homeCards, current) }, { homeCards.setLastSeenVersion(it) })
+    }
+    var kept by remember { mutableStateOf<String?>(null) }
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(Unit) { look.record?.let { homeCards.setLastSeenVersion(it) } }
     val keep = { what: String ->
         RideDiagnostics.log("ui", "the rider $what the what's new of $current")
         homeCards.setLastSeenVersion(current)
-        seen = current
+        kept = current
     }
     return WhatsNewState(
-        cardShown = WhatsNew.shown(seen, current, firstStepsShown), sheetOpen = sheetOpen,
+        cardShown = WhatsNew.cardDrawn(look, kept, current, firstStepsShown), sheetOpen = sheetOpen,
         onSee = { keep("saw"); sheetOpen = true },
         onDismiss = { keep("dismissed") },
         onCloseSheet = { sheetOpen = false },

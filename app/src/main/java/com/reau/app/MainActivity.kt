@@ -236,7 +236,7 @@ class MainActivity : ComponentActivity() {
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
-    @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
+    @Suppress("LongMethod", "CyclomaticComplexMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
@@ -281,12 +281,14 @@ class MainActivity : ComponentActivity() {
             // A screen under another keeps its place (its scroll) until it is left.
             val kept = rememberSaveableStateHolder()
             val store = remember { SettingsStore.open(this) }
-            val pairingStore = remember { DashPairing.open(this) }
+            // The pairing (the Keystore's preferences) and the home cards' store are opened, and the first steps' state read, off the main thread (B4, HomeLoad): nothing is drawn until they are in.
+            val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent
+            val pairingStore = home.pairingStore
             var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
             var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
             // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
-            val homeCards = remember { com.reau.app.settings.HomeCardsStore.open(this) }
-            var firstSteps by remember { mutableStateOf(homeCards.firstSteps()) }
+            val homeCards = home.homeCards
+            var firstSteps by remember { mutableStateOf(home.firstSteps) }
             com.reau.app.ui.FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
             val firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty())
             val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)

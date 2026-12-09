@@ -2,6 +2,7 @@ package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
 import java.io.File
+import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -241,6 +242,48 @@ class WhatsNewTest {
         }
     }
 
+    // ── B4: the first look is read off the main thread ──
+
+    @Test
+    fun `B4 the card is not drawn until the first look is in, then it is what the look and the rider's choice say`() {
+        val update = WhatsNew.FirstLook(seen = null, record = null)
+        val fresh = WhatsNew.FirstLook(seen = "0.5.0", record = "0.5.0")
+        assertFalse("the read is not in: nothing is drawn, so nothing flashes", WhatsNew.cardDrawn(null, null, "0.5.0", firstStepsShown = false))
+        assertFalse(WhatsNew.cardDrawn(null, "0.5.0", "0.5.0", firstStepsShown = false))
+        assertTrue("an update, once the read is in", WhatsNew.cardDrawn(update, null, "0.5.0", firstStepsShown = false))
+        assertFalse("a new install never sees it", WhatsNew.cardDrawn(fresh, null, "0.5.0", firstStepsShown = false))
+        assertFalse("the card waits for the first steps to go away", WhatsNew.cardDrawn(update, null, "0.5.0", firstStepsShown = true))
+        assertTrue("and comes when they are gone", WhatsNew.cardDrawn(update, null, "0.5.0", firstStepsShown = false))
+        assertFalse("seen or dismissed: kept, and gone", WhatsNew.cardDrawn(update, "0.5.0", "0.5.0", firstStepsShown = false))
+        assertTrue("an older version kept is still an update", WhatsNew.cardDrawn(WhatsNew.FirstLook("0.4.1", null), null, "0.5.0", firstStepsShown = false))
+        assertEquals("once per version: the same ones, as it was before the read moved", shownAtOpen(null, "0.5.0", hadBefore = true), WhatsNew.cardDrawn(update, null, "0.5.0", false))
+    }
+
+    @Test
+    fun `B4 the first look is read and its record kept on the dispatcher it is given, not on the thread that asks`() {
+        val asking = Thread.currentThread()
+        val pool = java.util.concurrent.Executors.newSingleThreadExecutor { r -> Thread(r, "first-look-test") }
+        try {
+            val readOn = ArrayList<Thread>()
+            val keptOn = ArrayList<Pair<Thread, String>>()
+            val look = kotlinx.coroutines.runBlocking {
+                WhatsNew.readFirstLook(pool.asCoroutineDispatcher(), { readOn += Thread.currentThread(); WhatsNew.firstLook(null, "0.5.0", hadBefore = false) }, { keptOn += Thread.currentThread() to it })
+            }
+            assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), look)
+            assertEquals(1, readOn.size)
+            assertTrue("the read is not on the asking thread", readOn.single() !== asking && readOn.single().name == "first-look-test")
+            assertEquals("a new install's record is kept, on the same thread, right after the read", listOf("0.5.0"), keptOn.map { it.second })
+            assertTrue(keptOn.single().first === readOn.single())
+            // An update keeps nothing at the first look.
+            val none = ArrayList<String>()
+            val update = kotlinx.coroutines.runBlocking { WhatsNew.readFirstLook(pool.asCoroutineDispatcher(), { WhatsNew.firstLook(null, "0.5.0", hadBefore = true) }, { none += it }) }
+            assertNull(update.seen)
+            assertTrue(none.isEmpty())
+        } finally {
+            pool.shutdownNow()
+        }
+    }
+
     // ── the wiring, read from the source ──
 
     @Test
@@ -265,11 +308,16 @@ class WhatsNewTest {
     @Test
     fun `seeing and dismissing both keep the version, the new install keeps it at the first look, and nothing reads the network`() {
         val card = source("ui/WhatsNewCard.kt")
-        assertTrue(card.contains("val keep = { what: String ->") && card.contains("homeCards.setLastSeenVersion(current)") && card.contains("seen = current"))
+        assertTrue(card.contains("val keep = { what: String ->") && card.contains("homeCards.setLastSeenVersion(current)") && card.contains("kept = current"))
         assertTrue(card.contains("onSee = { keep(\"saw\"); sheetOpen = true }"))
         assertTrue(card.contains("onDismiss = { keep(\"dismissed\") }"))
-        assertTrue("the first look keeps a new install's version", card.contains("LaunchedEffect(Unit) { look.record?.let { homeCards.setLastSeenVersion(it) } }"))
-        assertTrue(card.contains("val look = remember { initialLook(context, homeCards, current) }") && card.contains("var seen by remember { mutableStateOf(look.seen) }"))
+        assertTrue("the first look keeps a new install's version, there where it is read", card.contains("{ homeCards.setLastSeenVersion(it) }") && source("settings/WhatsNew.kt").contains("read().also { look -> look.record?.let(keep) }"))
+        assertTrue(
+            "B4: the first look is read off the main thread, and the card waits for it",
+            card.contains("val look by produceState<WhatsNew.FirstLook?>(null)") && card.contains("WhatsNew.readFirstLook(Dispatchers.IO, { initialLook(context, homeCards, current) }") &&
+                card.contains("var kept by remember { mutableStateOf<String?>(null) }") && card.contains("cardShown = WhatsNew.cardDrawn(look, kept, current, firstStepsShown)"),
+        )
+        assertFalse("B4: no read of the stores in the composition", card.contains("remember { initialLook("))
         assertTrue("the version is the number of the build, the Dev's suffix cut", card.contains("val current = remember { WhatsNew.baseVersion(BuildConfig.VERSION_NAME) }"))
         assertEquals("the title says it too, in the card and in the sheet", 2, Regex("""stringResource\(R\.string\.whats_new_title, WhatsNew\.baseVersion\(BuildConfig\.VERSION_NAME\)\)""").findAll(card).count())
         assertTrue(card.contains("WhatsNew.hadBefore(TermsStore.open(context).accepted(), pairing.ssid, pairing.joinedSsid)"))

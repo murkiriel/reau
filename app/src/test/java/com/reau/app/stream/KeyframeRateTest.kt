@@ -11,6 +11,10 @@ import org.junit.Test
  * made by itself, and the stream had 1.1 to 1.3 keyframes a second (36 to 44 % of the frames at 3 fps, 67 to 76 % of the bytes) where the rider's interval is 1 s.
  * Now the request counts from the last keyframe of either kind ([DashLogic.paceAskDue]), whatever the codec does with its interval. The four codecs of the bench
  * ([Codec]) are the four ways a real one behaves; the rate is read from the keyframes that came out ([GovernorBench.keyTimesMs]) and from the window's own line.
+ *
+ * B3: the clock counts from the keyframe that really came out, never from a request that a keyframe came after: a keyframe of the encoder's own that comes while a request
+ * is waited for is told as its answer, and the next request used to come a second after the REQUEST, that is less than a second after that keyframe. The price is that
+ * the time an answer takes (a poll or two) is part of the interval: a codec that answers each request gets one keyframe every 1.25 to 1.5 s, not every second.
  */
 class KeyframeRateTest {
     private val config = GovernorConfig.REAL_400
@@ -64,6 +68,14 @@ class KeyframeRateTest {
             assertTrue("phase $phase: no gap above the interval, the grace and the frame that the request takes, got ${longestGapMs(keys)} ms", longestGapMs(keys) <= 1_750)
             // Known and left as it is (the owner's decision of the review): the request comes the interval and the grace after the encoder's own keyframe, and the keyframe it makes
             // comes a frame of the pace later, so that with this codec the gaps are 1.25 to 1.75 s and 0.25 to 0.75 s by turns, 1 s on average. `keygap_max=` shows it on the ride.
+            // After a keyframe the encoder made by itself (no request of the pace in the 500 ms before it) the pace waits the interval and the grace, 1250 ms, to ask.
+            val from = run.bench.nowMs - 40_000L
+            val allKeys = run.bench.keyTimesMs.toList()
+            for ((at, _) in run.asks.filter { it.first > from && it.second == "pace" }) {
+                val last = allKeys.lastOrNull { it <= at } ?: continue
+                val own = run.asks.none { it.second == "pace" && it.first >= last - 500 && it.first < last }
+                if (own) assertTrue("phase $phase: asked at $at, ${at - last} ms after the encoder's own keyframe of $last", at - last >= 1_000 + DashLogic.OWN_KEYFRAME_GRACE_MS)
+            }
             encoderKeys += run.lines.takeLast(6).sumOf { Regex("""encoder:(\d+)""").find(it)!!.groupValues[1].toInt() }
         }
         assertTrue("the encoder's own keyframes were seen as its own in some of the phases", encoderKeys > 0)
@@ -77,17 +89,39 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `a codec that ignores the interval is asked once a second, no more, no less`() {
+    fun `a codec that ignores the interval is asked for each keyframe, a second after the last one that came out`() {
         val (run, from, keys) = profileB(Codec.IGNORES_INTERVAL)
-        assertTrue("one a second, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.95..1.05)
-        assertTrue("every keyframe was asked for", run.asksAfter(from, "pace") in 38..41)
-        assertTrue("no gap past the interval and a poll", longestGapMs(keys) <= 1_250)
+        // B3: the interval is counted from the keyframe that came out, so the time the codec takes to answer (a poll or two) is part of it: a keyframe every 1.25 to 1.5 s.
+        assertTrue("one in 1.25 to 1.5 s, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.65..0.85)
+        assertTrue("every keyframe was asked for", run.asksAfter(from, "pace") in 28..33)
+        assertTrue("no gap past the interval and the answer's time", longestGapMs(keys) <= 1_500)
+        assertNoAskUnderAnIntervalAfterAKeyframe(run, from, "ignoring")
     }
 
     @Test
-    fun `the lines of a codec that is asked once a second say a longest gap of one second, those of one that keeps a count not more than 1750 ms`() {
+    fun `a codec that never gives a keyframe is asked once an interval, counted from each request, no more and no less`() {
+        for (phase in 0 until PHASES) {
+            val (run, from, keys) = profileB(Codec.NEVER_ANSWERS, phasePolls = phase)
+            assertTrue("no keyframe came out", keys.isEmpty())
+            val asks = run.asks.filter { it.first > from && it.second == "pace" }.map { it.first }
+            assertTrue("phase $phase: 40 s at one a second, got ${asks.size}", asks.size in 39..40)
+            assertTrue("phase $phase: each a whole interval after the one before, got ${asks.zipWithNext { a, b -> b - a }.distinct()}", asks.zipWithNext { a, b -> b - a }.all { it == 1_000L })
+        }
+    }
+
+    /** B3: no request of the pace comes less than the interval (1 s) after a keyframe that had come out, whoever made it. */
+    private fun assertNoAskUnderAnIntervalAfterAKeyframe(run: Run, fromMs: Long, what: String) {
+        val keys = run.bench.keyTimesMs.toList()
+        for ((at, _) in run.asks.filter { it.first > fromMs && it.second == "pace" }) {
+            val last = keys.lastOrNull { it <= at } ?: continue
+            assertTrue("$what: asked at $at, only ${at - last} ms after the keyframe of $last", at - last >= 1_000)
+        }
+    }
+
+    @Test
+    fun `the lines of a codec that ignores the interval say a longest gap of 1250 to 1500 ms, those of one that keeps a count not more than 1750 ms`() {
         val (ignoring, _, _) = profileB(Codec.IGNORES_INTERVAL, seconds = 30)
-        assertTrue(ignoring.lines.takeLast(5).toString(), ignoring.lines.takeLast(5).all { keyGapMaxOf(it) in 1_000..1_250 })
+        assertTrue(ignoring.lines.takeLast(5).toString(), ignoring.lines.takeLast(5).all { keyGapMaxOf(it) in 1_250..1_500 })
         for (phase in 0 until PHASES) {
             val (kept, _, _) = profileB(Codec.COUNT_KEPT, seconds = 30, phasePolls = phase)
             assertTrue("phase $phase: ${kept.lines.takeLast(5)}", kept.lines.takeLast(5).all { keyGapMaxOf(it) in 1_000..1_750 })
@@ -95,10 +129,11 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `a codec that restarts its count with each request is asked once a second as before`() {
+    fun `a codec that restarts its count with each request is asked for each keyframe, a second after the last one that came out`() {
         val (run, from, keys) = profileB(Codec.COUNT_RESTARTS)
-        assertTrue("one a second, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.95..1.05)
-        assertTrue(run.asksAfter(from, "pace") in 38..41)
+        assertTrue("one in 1.25 to 1.5 s, got ${perSecond(keys, 40)}", perSecond(keys, 40) in 0.65..0.85)
+        assertTrue(run.asksAfter(from, "pace") in 28..33)
+        assertNoAskUnderAnIntervalAfterAKeyframe(run, from, "restarting")
     }
 
     @Test
@@ -116,7 +151,7 @@ class KeyframeRateTest {
 
     @Test
     fun `a request of the loop (a restart, the return of the focus) is made whatever the codec made a moment ago`() {
-        for (codec in Codec.entries) {
+        for (codec in Codec.entries.filter { it != Codec.NEVER_ANSWERS }) {
             val (run, _, _) = profileB(codec, seconds = 10)
             val before = run.bench.keyTimesMs.size
             run.bench.syncRequested("video focus back")
@@ -262,18 +297,47 @@ class KeyframeRateTest {
     }
 
     @Test
-    fun `paceAskDue counts from the last request, or from the encoder's own keyframe and the grace past the interval`() {
-        // The last was a request (the own is older or none): the interval, no more, whatever the time the requests take to be answered.
-        assertFalse(DashLogic.paceAskDue(1_999, 1_000, -1, 1_000))
-        assertTrue(DashLogic.paceAskDue(2_000, 1_000, -1, 1_000))
-        assertTrue(DashLogic.paceAskDue(2_000, 1_000, 500, 1_000))
+    fun `paceAskDue counts from the last request or from the last keyframe that came out, and the grace past the interval after the encoder's own only`() {
+        // The last was a request (the keyframe is older or none): the interval, no more.
+        assertFalse(DashLogic.paceAskDue(1_999, 1_000, -1, false, 1_000))
+        assertTrue(DashLogic.paceAskDue(2_000, 1_000, -1, false, 1_000))
+        assertTrue(DashLogic.paceAskDue(2_000, 1_000, 500, true, 1_000))
         // The last was the encoder's own: the interval and the grace.
-        assertFalse(DashLogic.paceAskDue(3_000, 1_000, 2_000, 1_000))
-        assertFalse(DashLogic.paceAskDue(3_249, 1_000, 2_000, 1_000))
-        assertTrue(DashLogic.paceAskDue(3_250, 1_000, 2_000, 1_000))
+        assertFalse(DashLogic.paceAskDue(3_000, 1_000, 2_000, true, 1_000))
+        assertFalse(DashLogic.paceAskDue(3_249, 1_000, 2_000, true, 1_000))
+        assertTrue(DashLogic.paceAskDue(3_250, 1_000, 2_000, true, 1_000))
         // A longer interval of the rider's.
-        assertFalse(DashLogic.paceAskDue(3_249, 1_000, 2_000, 2_000))
-        assertTrue(DashLogic.paceAskDue(4_250, 1_000, 2_000, 2_000))
+        assertFalse(DashLogic.paceAskDue(3_249, 1_000, 2_000, true, 2_000))
+        assertTrue(DashLogic.paceAskDue(4_250, 1_000, 2_000, true, 2_000))
+        // B3: the keyframe that came out after the request, answer or not, is what the interval is counted from; the grace is for the encoder's own only.
+        assertFalse(DashLogic.paceAskDue(2_599, 1_000, 1_600, false, 1_000))
+        assertTrue(DashLogic.paceAskDue(2_600, 1_000, 1_600, false, 1_000))
+        assertFalse(DashLogic.paceAskDue(2_849, 1_000, 1_600, true, 1_000))
+        assertTrue(DashLogic.paceAskDue(2_850, 1_000, 1_600, true, 1_000))
+    }
+
+    @Test
+    fun `B3 a keyframe of the encoder's own that comes while a request is waited for moves the pace's clock to itself, whoever it is told as`() {
+        // The codec puts the request off to its next keyframe of its own, 0.25 to 1.75 s after it (the count of 6 frames at 3 fps): that keyframe is told as the request's answer,
+        // and the clock counted from the request, so another request came a second after it, half a second (or less) after the keyframe that had just come out.
+        for (phase in 0 until PHASES) {
+            val run = Run(GovernorBench(config.governor(), config, Codec.COUNT_KEPT, defersRequests = true)).also { it.bench.start() }
+            run.hold(3, full.copy(confirmed = false))
+            repeat(phase) { run.poll(full.copy(confirmed = false)) }
+            run.hold(15, reduced)
+            assertEquals("the stream is at profile B", 3, run.bench.governor.fps)
+            val from = run.bench.nowMs
+            run.hold(40, reduced)
+            assertTrue("phase $phase: the pace asked, and the encoder made keyframes", run.asksAfter(from, "pace") > 5 && run.keysAfter(from).size > 10)
+            assertNoAskUnderAnIntervalAfterAKeyframe(run, from, "phase $phase")
+        }
+    }
+
+    @Test
+    fun `B3 told as the answer, the keyframe of the encoder's own is in the line as asked and not as the encoder's`() {
+        // The window's line is untouched by the clock: with a request waited for, the first keyframe is its answer, the next one is the encoder's own.
+        val line = firstWindowLine(setOf(2, 6))
+        assertTrue(line, "[encoder:1,asked:1]" in line)
     }
 
     @Test

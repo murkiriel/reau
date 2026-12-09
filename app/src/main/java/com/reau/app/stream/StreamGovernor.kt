@@ -306,10 +306,10 @@ internal class StreamGovernor(
     private var lastSyncAtMs = 0L
 
     // R59: the keyframes the encoder gives out by itself, told from the ones that answer a request: a request is waited for ([askOutstanding], asked at [askedAtMs]) and the next keyframe
-    // answers it; a keyframe that comes with none waited for is the encoder's own, and the pace's request counts from it ([DashLogic.paceAskDue]).
-    private var lastOwnKeyMs = -1L
-
-    // R59: when the last keyframe of either kind came out (the poll that saw it), for the longest gap between two of them in the window's line (`keygap_max=`).
+    // answers it (for the window's line); a keyframe that comes with none waited for is the encoder's own ([lastKeyOwn]). The pace's request counts from the last keyframe that came
+    // out, of either kind and whoever it answers ([lastKeyMs], the poll that saw it; [DashLogic.paceAskDue], B3); it is also what the longest gap between two of them in the window's
+    // line is read from (`keygap_max=`).
+    private var lastKeyOwn = false
     private var lastKeyMs = -1L
     private var askOutstanding = false
     private var askedAtMs = 0L
@@ -529,7 +529,7 @@ internal class StreamGovernor(
             lastSyncAtMs = nowMs
             return emptyList()
         }
-        return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastOwnKeyMs, keyframeSec * 1000L)) sync("pace", nowMs) else emptyList()
+        return if (DashLogic.paceAskDue(nowMs, lastSyncAtMs, lastKeyMs, lastKeyOwn, keyframeSec * 1000L)) sync("pace", nowMs) else emptyList()
     }
 
     /** The keyframes of a poll by who made them: [encoder] by itself, [asked] because a request was waited for. */
@@ -537,7 +537,8 @@ internal class StreamGovernor(
 
     /**
      * Tells the keyframes that came out in this poll (R59): the first one answers the request that is waited for, if there is one (and it is not older than
-     * [DashLogic.ASK_ANSWER_MS]); every other one, or one with no request waited for, is the encoder's own, and [lastOwnKeyMs] is this poll.
+     * [DashLogic.ASK_ANSWER_MS]); every other one, or one with no request waited for, is the encoder's own. Whichever it is, [lastKeyMs] is this poll: the pace's clock counts from the
+     * keyframe that came out, so one of the encoder's own that comes before the answer (and is told as its answer) does not leave the clock at the request (B3).
      */
     private fun tellKeyframes(p: Poll): PollKeyframes {
         if (askOutstanding && p.nowMs - askedAtMs > DashLogic.ASK_ANSWER_MS) askOutstanding = false
@@ -545,7 +546,7 @@ internal class StreamGovernor(
         val asked = if (askOutstanding) 1 else 0
         askOutstanding = false
         val own = p.keyframes - asked
-        if (own > 0) lastOwnKeyMs = p.nowMs
+        lastKeyOwn = own > 0
         val gap = if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L
         lastKeyMs = p.nowMs
         return PollKeyframes(own, asked, gap)

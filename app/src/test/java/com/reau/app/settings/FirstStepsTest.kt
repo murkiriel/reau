@@ -117,7 +117,7 @@ class FirstStepsTest {
     @Test
     fun `the activity keeps the state, follows the projection and dismisses for good`() {
         val activity = source("MainActivity.kt") + source("ui/HomeCardsFollow.kt")
-        assertTrue(activity.contains("HomeCardsStore.open(this)"))
+        assertTrue("the store is opened off the main thread (B4, HomeLoad) and the activity takes it from there", source("ui/HomeLoad.kt").contains("HomeCardsStore.open(context)") && activity.contains("val homeCards = home.homeCards"))
         assertTrue(activity.contains("val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE"))
         assertTrue(activity.contains("val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY"))
         assertTrue(activity.contains("FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }"))

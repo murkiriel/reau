@@ -108,15 +108,17 @@ internal object DashLogic {
     internal const val ASK_ANSWER_MS = 2_000L
 
     /**
-     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace: the rider's interval ([intervalMs]) after the last one. The last one is
-     * the loop's own last request ([lastAskMs]) or a keyframe the encoder gave out by itself ([lastOwnKeyMs], -1 for none yet), whichever is later: a codec that
-     * does count its interval (at 3 fps it comes to one every 2 s with the count made for 6 fps) gets the request only for the seconds it leaves bare, never a second
-     * keyframe on top of its own (36 to 44 % of the frames at 3 fps were keyframes, 1.1 to 1.3 of them a second, when both were made). After a request the clock runs
-     * from the request, as it always did; after the encoder's own it runs from the keyframe, with the [OWN_KEYFRAME_GRACE_MS] more.
+     * Whether the loop asks for a keyframe by the clock now (R59), below the encoder's own pace: the rider's interval ([intervalMs]) after the last keyframe that came out, of
+     * either kind and whoever it answers ([lastKeyMs], the poll that saw it, -1 for none yet), or after the loop's own last request ([lastAskMs]) when that is later, so that a
+     * codec that ignores the request is asked once an interval. A codec that does count its interval (at 3 fps it comes to one every 2 s with the count made for 6 fps) gets the
+     * request only for the seconds it leaves bare, never a second keyframe on top of its own (36 to 44 % of the frames at 3 fps were keyframes, 1.1 to 1.3 of them a second,
+     * when both were made). The clock never counts from a request that a keyframe came after (B3): the encoder's own keyframe that came before the answer is told as the answer,
+     * and counted from the request it left another one due half an interval after itself. After the encoder's own ([lastKeyOwn]) the clock waits the [OWN_KEYFRAME_GRACE_MS] more;
+     * after the answer to a request it does not, so the answer's own time (a poll or two) is part of the interval.
      */
-    internal fun paceAskDue(nowMs: Long, lastAskMs: Long, lastOwnKeyMs: Long, intervalMs: Long): Boolean {
-        val ownIsLast = lastOwnKeyMs > lastAskMs
-        return nowMs - maxOf(lastAskMs, lastOwnKeyMs) >= intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L
+    internal fun paceAskDue(nowMs: Long, lastAskMs: Long, lastKeyMs: Long, lastKeyOwn: Boolean, intervalMs: Long): Boolean {
+        val ownIsLast = lastKeyOwn && lastKeyMs > lastAskMs
+        return nowMs - maxOf(lastAskMs, lastKeyMs) >= intervalMs + if (ownIsLast) OWN_KEYFRAME_GRACE_MS else 0L
     }
 
     /**

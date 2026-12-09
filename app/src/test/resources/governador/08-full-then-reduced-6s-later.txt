@@ -30,9 +30,8 @@
   11250  stats=3.0fps/200kbps
   12000  sync=pace
   12250  stats=3.0fps/200kbps
-  13000  sync=pace
-  13250  stats=3.0fps/200kbps
-  14000  sync=pace
+  13250  sync=pace
+         stats=3.0fps/120kbps
   14000  end, 56 polls
 
 == 200 kbps ==
@@ -63,7 +62,6 @@
   11250  stats=3.0fps/200kbps
   12000  sync=pace
   12250  stats=3.0fps/200kbps
-  13000  sync=pace
-  13250  stats=3.0fps/200kbps
-  14000  sync=pace
+  13250  sync=pace
+         stats=3.0fps/120kbps
   14000  end, 56 polls
