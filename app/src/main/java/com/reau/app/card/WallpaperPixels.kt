@@ -22,10 +22,16 @@ object WallpaperPixels {
     /** The keyframe the dash is meant to be sent for the wallpaper: with a picture that is only repeated, every keyframe of every second weighs the same (the cap of the video is [CEILING_BYTES]). */
     const val TARGET_BYTES = 16_000
 
+    /**
+     * The weight up to which auto leaves the photo as it is, with no blur at all, and under which it stops blurring more. One number, apart from [TARGET_BYTES], so that the limit of "original
+     * until the ceiling" can be moved on this line alone.
+     */
+    const val SHARP_BYTES = TARGET_BYTES
+
     /** The video's own cap on a keyframe; the picture is never to come near it. */
     const val CEILING_BYTES = 50_000
 
-    /** The blurs "Auto" tries, one after another, until the frame is under [TARGET_BYTES] (a picture that is under it with none is left sharp). */
+    /** The blurs "Auto" tries, one after another, until the frame is under [SHARP_BYTES] (a picture that is under it with none is left sharp). */
     val AUTO_SIGMAS = doubleArrayOf(0.8, 1.0, 1.2)
 
     /** The frame, the blur it got (0.0 for none) and its estimated keyframe in bytes ([estimateBytes]). */
@@ -214,7 +220,7 @@ object WallpaperPixels {
         for (sigma in tries) {
             val done = finished(placed, sigma)
             last = done
-            if (softness != WallpaperSoftness.AUTO || done.bytes <= TARGET_BYTES) break
+            if (softness != WallpaperSoftness.AUTO || done.bytes <= SHARP_BYTES) break
         }
         val best = last!!
         // Auto: if even the last of its blurs leaves the frame over the video's cap, the strong one is tried before giving up.

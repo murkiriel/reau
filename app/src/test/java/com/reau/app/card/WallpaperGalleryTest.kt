@@ -60,10 +60,9 @@ class WallpaperGalleryTest {
     }
 
     @Test
-    fun `a picture just taken is the only one marked and the one looked at, and what was marked is not any more`() {
+    fun `a picture just taken is the only one marked and the one looked at when one or none was marked`() {
         val gallery = gallery()
         val one = take(gallery, "one")
-        gallery.update { it.toggled("x_a") }
         val two = take(gallery, "two")
         val state = gallery.state()
         assertEquals(setOf(two), state.marked)
@@ -143,6 +142,28 @@ class WallpaperGalleryTest {
     }
 
     @Test
+    fun `the old files are removed only after the gallery is written, so a failure in the middle starts again from the whole`() {
+        root.mkdirs()
+        File(root, WallpaperStore.ORIGINAL).writeText("original of old")
+        File(root, WallpaperStore.FRAME).writeText("old frame")
+        File(root, WallpaperStore.PARAMS).writeText("v1;zoom=2.5;cx=0.4;cy=0.5;turns=1")
+        // The file the gallery is written through cannot be made: the copies are in the picture's folder, but nothing says so yet.
+        File(root, "gallery.txt.tmp").mkdirs()
+        val gallery = gallery()
+        assertTrue(gallery.state().users.isEmpty() && gallery.state().marked.isEmpty())
+        assertEquals("original of old", File(root, WallpaperStore.ORIGINAL).readText())
+        assertEquals("old frame", File(root, WallpaperStore.FRAME).readText())
+        assertTrue(File(root, WallpaperStore.PARAMS).isFile)
+        assertFalse(File(root, "gallery.txt").exists())
+        File(root, "gallery.txt.tmp").deleteRecursively()
+        val state = gallery.state()
+        assertEquals(setOf("u1"), state.marked)
+        assertEquals("original of old", gallery.store("u1").originalFile.readText())
+        assertEquals(2.5, gallery.store("u1").params().zoom, 0.0)
+        for (old in listOf(WallpaperStore.ORIGINAL, WallpaperStore.PARAMS, WallpaperStore.FRAME)) assertFalse(old, File(root, old).exists())
+    }
+
+    @Test
     fun `a folder with a gallery file is not migrated again, and one with no picture is not either`() {
         val gallery = gallery()
         gallery.update { it.toggled("x_a") }
@@ -155,10 +176,40 @@ class WallpaperGalleryTest {
     }
 
     @Test
-    fun `a gallery file that does not read is the empty gallery`() {
-        root.mkdirs()
+    fun `a gallery file that does not read is the empty gallery, and no folder that is there is given again`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        val two = take(gallery, "two")
+        assertEquals(listOf("u1", "u2"), listOf(one, two))
         File(root, "gallery.txt").writeText("\u0000garbage")
-        assertEquals(WallpaperGalleryState(), gallery().state())
+        assertEquals(emptyList<String>(), gallery().state().users)
+        assertEquals("u3", gallery().reserve())
+        File(root, "gallery.txt").delete()
+        assertEquals("a name that was only counted has no folder, so it may be given", "u3", gallery().reserve())
+        assertEquals("original of two", gallery().store(two).originalFile.readText())
+    }
+
+    @Test
+    fun `a picture taken while the slides play joins them, and one taken with a single picture marked replaces it`() {
+        val gallery = gallery()
+        val one = take(gallery, "one")
+        assertEquals(setOf(one), gallery.state().marked)
+        val two = take(gallery, "two")
+        assertEquals(setOf(two), gallery.state().marked)
+        gallery.update { it.toggled(one).toggled("x_a") }
+        assertEquals(3, gallery.state().marked.size)
+        val three = take(gallery, "three")
+        assertEquals(setOf(one, two, "x_a", three), gallery.state().marked)
+        assertEquals(three, gallery.state().focus)
+    }
+
+    @Test
+    fun `a gallery file with a low count does not hand out a folder that exists`() {
+        val gallery = gallery()
+        take(gallery, "one")
+        take(gallery, "two")
+        File(root, "gallery.txt").writeText("gallery-v1\nusers=u2,u1\nmarked=u2\nfocus=u2\ninterval=30\nnext=1")
+        assertEquals("u3", gallery.reserve())
     }
 
     @Test

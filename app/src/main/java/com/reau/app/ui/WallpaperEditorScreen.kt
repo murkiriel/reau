@@ -96,6 +96,9 @@ import kotlin.math.roundToInt
 /** What the editor opens: the gallery's picture [entry] it is for, its kept photo as a bitmap (null when it cannot be read) and the parameters saved with it. */
 private class Loaded(val entry: String?, val bitmap: Bitmap?, val params: WallpaperParams)
 
+/** The shortcut touched last survives a turn of the phone, like the parameters (nothing touched is the empty text). */
+private val FitSaver = Saver<WallpaperFit?, String>(save = { it?.name.orEmpty() }, restore = { name -> WallpaperFit.entries.firstOrNull { it.name == name } })
+
 private val ParamsSaver = Saver<WallpaperParams, String>(save = { it.serialized() }, restore = { WallpaperParams.parse(it) })
 
 private const val WINDOW_PAD_DP = 12
@@ -162,7 +165,7 @@ private fun EditorBody(
     val ph = turnedSize.h
     val shown = remember(bitmap) { bitmap.asImageBitmap() }
     // The shortcut the rider touched last: where the height and the whole photo (or the cover) are the same picture, it is the one he chose that is marked.
-    var picked by remember { mutableStateOf<WallpaperFit?>(null) }
+    var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }
     var saving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf<WallpaperProblem?>(null) }
     // The top bar's turn button acts on the parameters kept here; the state it is handed through is written after the composition, not in it.

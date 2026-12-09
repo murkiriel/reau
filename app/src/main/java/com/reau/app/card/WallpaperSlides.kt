@@ -36,7 +36,8 @@ class WallpaperSlideshow {
     fun tick(ids: List<String>, intervalMs: Long, nowMs: Long, showing: Boolean): String? {
         val last = lastTickMs
         val elapsed = if (showing && last != null) (nowMs - last).coerceAtLeast(0L) else 0L
-        lastTickMs = if (showing) nowMs else null
+        // With less than two pictures there is no clock: the one that is marked next starts from now, not from the last time anything was looked at.
+        lastTickMs = if (showing && ids.size >= 2) nowMs else null
         if (ids.isEmpty()) {
             current = null
             shownMs = 0L

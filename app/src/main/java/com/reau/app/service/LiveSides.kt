@@ -25,6 +25,7 @@ import com.reau.app.card.CardShow
 import com.reau.app.card.WallpaperChanges
 import com.reau.app.card.WallpaperExamples
 import com.reau.app.card.WallpaperFailure
+import com.reau.app.card.WallpaperGallery
 import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperOverlays
 import com.reau.app.card.WallpaperProblem
@@ -1189,13 +1190,21 @@ internal class LiveSides(
         val gallery = WallpaperImaging.galleryOf(appContext)
         while (currentCoroutineContext().isActive) {
             val seen = WallpaperChanges.version.value
-            val now = synchronized(slideLock) {
-                currentSlide().also { if (it.id != null && it.id != drawnSlide) changeSlide(it.id, it.ids) }
-            }
-            // The next one is made ready before its time comes: its frame is read and kept in memory, so the change is the one drawing.
-            slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }
-            if (now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)
+            // Whatever goes wrong in a step is said in the ride log and the clock goes on: the slides must never end the app.
+            val now = runCatching { slideStep(gallery) }.onFailure {
+                RideDiagnostics.warn("projection", "a step of the wallpaper's slides failed: ${com.reau.app.util.FailureText.of(it)}")
+            }.getOrNull()
+            if (now != null && now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)
         }
+    }
+
+    private fun slideStep(gallery: WallpaperGallery): Slides {
+        val now = synchronized(slideLock) {
+            currentSlide().also { if (it.id != null && it.id != drawnSlide) changeSlide(it.id, it.ids) }
+        }
+        // The next one is made ready before its time comes: its frame is read and kept in memory, so the change is the one drawing.
+        slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }
+        return now
     }
 
     /** The dash is given the gallery's picture [id], dry (the next frame is the new picture, nothing between); a slide that cannot be drawn is said once and the one on the dash stays. */
@@ -1204,7 +1213,10 @@ internal class LiveSides(
         drawnSlide = id
         val pictures = Setup.cardPictures(appContext, id)
         when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
-            is CardShow.Result.Drawn -> RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
+            is CardShow.Result.Drawn -> {
+                RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
+                shown.problem?.let(WallpaperNotice::raise)
+            }
             is CardShow.Result.NothingDrawn -> RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
         }
     }

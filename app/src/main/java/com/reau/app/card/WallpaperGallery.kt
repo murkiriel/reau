@@ -48,8 +48,8 @@ class WallpaperGallery(
         id
     }
 
-    /** The picture [id], taken into its folder, is now in the gallery as the only one marked and the one looked at. */
-    fun adopt(id: String): WallpaperGalleryState = update { it.withUser(id).onlyMarked(id) }
+    /** The picture [id], taken into its folder, is now in the gallery and the one looked at: the only one marked, or one more of the slides if two or more were marked ([WallpaperGalleryState.adopted]). */
+    fun adopt(id: String): WallpaperGalleryState = update { it.adopted(id) }
 
     /** What came of a picture that was not taken: its folder goes (nothing of a failed choice stays on the phone). */
     fun discard(id: String) {
@@ -69,7 +69,11 @@ class WallpaperGallery(
     private fun read(): WallpaperGalleryState {
         migrate()
         val text = runCatching { stateFile.takeIf { it.isFile }?.readText() }.getOrNull()
-        return WallpaperGalleryState.parse(text).checked(examples)
+        val state = WallpaperGalleryState.parse(text).checked(examples)
+        // A name is never given twice: the folders that are there count, even when the file that counted them is gone or did not read.
+        val highest = runCatching { File(root, IMAGES).list().orEmpty() }.getOrDefault(emptyArray()).filter(WallpaperGalleryState::isUserId)
+            .maxOfOrNull { it.removePrefix(WallpaperGalleryState.USER_PREFIX).toInt() } ?: 0
+        return if (state.nextUser > highest) state else state.copy(nextUser = highest + 1)
     }
 
     private fun write(state: WallpaperGalleryState) {
@@ -80,7 +84,11 @@ class WallpaperGallery(
         WallpaperChanges.bump()
     }
 
-    /** A single picture of an earlier version (its files right in the folder) becomes the gallery's first, marked and looked at. The frame is left to be drawn again, as the new lightness says. */
+    /**
+     * A single picture of an earlier version (its files right in the folder) becomes the gallery's first, marked and looked at. The frame is left to be drawn again, as the new lightness says.
+     * The files are copied first, then `gallery.txt` is written (that is what makes it done), and only then are the old ones removed, as far as that can be: a failure before the file
+     * is written leaves the old files whole and the next read starts again; one after it leaves old files that nothing reads.
+     */
     @Suppress("TooGenericExceptionCaught") // a move that fails leaves the old files where they are, and the next read tries again
     private fun migrate() {
         if (stateFile.isFile) return
@@ -90,13 +98,13 @@ class WallpaperGallery(
             val (counted, id) = WallpaperGalleryState().reserved()
             val dir = dirOf(id)
             dir.mkdirs()
-            Files.move(original.toPath(), File(dir, WallpaperStore.ORIGINAL).toPath(), StandardCopyOption.REPLACE_EXISTING)
+            Files.copy(original.toPath(), File(dir, WallpaperStore.ORIGINAL).toPath(), StandardCopyOption.REPLACE_EXISTING)
             val params = File(root, WallpaperStore.PARAMS)
-            if (params.isFile) Files.move(params.toPath(), File(dir, WallpaperStore.PARAMS).toPath(), StandardCopyOption.REPLACE_EXISTING)
-            File(root, WallpaperStore.FRAME).delete()
+            if (params.isFile) Files.copy(params.toPath(), File(dir, WallpaperStore.PARAMS).toPath(), StandardCopyOption.REPLACE_EXISTING)
             write(counted.withUser(id).onlyMarked(id))
+            listOf(original, params, File(root, WallpaperStore.FRAME)).forEach { it.delete() }
         } catch (e: IOException) {
-            // The files stay where they were; the gallery is empty until the next read tries again.
+            // The old files are whole until gallery.txt is written; the gallery is empty until the next read tries again.
             log("wallpaper: the picture of an earlier version could not be moved into the gallery (${e.javaClass.simpleName})")
         }
     }

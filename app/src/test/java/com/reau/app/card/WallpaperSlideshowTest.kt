@@ -34,6 +34,22 @@ class WallpaperSlideshowTest {
     }
 
     @Test
+    fun `a second picture marked long after the first starts its own clock, and does not change at once`() {
+        val show = WallpaperSlideshow()
+        assertEquals("u1", show.tick(listOf("u1"), interval, 0, showing = true))
+        assertEquals("u1", show.tick(listOf("u1"), interval, 1_800_000, showing = true))
+        // An hour after the last time anything was looked at, a second picture is marked: the first tick with two is the start of the clock.
+        assertEquals("u1", show.tick(listOf("u1", "u2"), interval, 3_600_000, showing = true))
+        assertEquals("u1", show.tick(listOf("u1", "u2"), interval, 3_629_999, showing = true))
+        assertEquals("u2", show.tick(listOf("u1", "u2"), interval, 3_630_000, showing = true))
+        // The same with none marked in between.
+        val other = WallpaperSlideshow()
+        assertNull(other.tick(emptyList(), interval, 0, showing = true))
+        assertEquals("u1", other.tick(listOf("u1", "u2"), interval, 3_600_000, showing = true))
+        assertEquals("u1", other.tick(listOf("u1", "u2"), interval, 3_629_999, showing = true))
+    }
+
+    @Test
     fun `two or more begin at the first and go to the next after the interval, then round to the first`() {
         val show = WallpaperSlideshow()
         assertEquals("u2", show.tick(ids, interval, 0, showing = true))

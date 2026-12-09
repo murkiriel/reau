@@ -54,6 +54,20 @@ class WallpaperGalleryStateTest {
     }
 
     @Test
+    fun `a picture taken with none or one marked is the only one marked, and with two or more it joins the slides`() {
+        val none = WallpaperGalleryState(users = listOf("u1")).adopted("u2")
+        assertEquals(setOf("u2"), none.marked)
+        assertEquals("u2", none.focus)
+        assertEquals(listOf("u2", "u1"), none.users)
+        val one = WallpaperGalleryState(users = listOf("u1"), marked = setOf("u1")).adopted("u2")
+        assertEquals("the new one takes the place of the fixed one", setOf("u2"), one.marked)
+        val slides = WallpaperGalleryState(users = listOf("u1"), marked = setOf("u1", "x_a"), focus = "x_a").adopted("u2")
+        assertEquals("the new one joins the slides", setOf("u1", "x_a", "u2"), slides.marked)
+        assertEquals("u2", slides.focus)
+        assertEquals(listOf("u2", "u1"), slides.users)
+    }
+
+    @Test
     fun `no mark is the default picture, and the pictures stay`() {
         val state = WallpaperGalleryState(users = listOf("u1"), marked = setOf("u1"), focus = "u1").unmarkedAll()
         assertTrue(state.marked.isEmpty())

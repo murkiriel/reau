@@ -167,7 +167,7 @@ class WallpaperEditorIsWiredTest {
         val row = editor.substringAfter("private fun FitRow(").substringBefore("@Composable")
         assertTrue(row, "WallpaperTransform.highlighted(params, pw, ph, picked)" in row && "val chosen = fit == highlighted" in row)
         assertTrue(row, "onFit(fit)" in row)
-        assertTrue("the touch is kept by the screen", "picked = fit" in editor && "var picked by remember { mutableStateOf<WallpaperFit?>(null) }" in editor)
+        assertTrue("the touch is kept by the screen", "picked = fit" in editor && "var picked by rememberSaveable(stateSaver = FitSaver) { mutableStateOf<WallpaperFit?>(null) }" in editor)
     }
 
     @Test
