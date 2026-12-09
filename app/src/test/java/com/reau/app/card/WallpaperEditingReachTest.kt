@@ -30,10 +30,11 @@ class WallpaperEditingReachTest {
     }
 
     @Test
-    fun `a save passed by a later one is saved, with no error, and only a failure is said`() {
+    fun `a save replaced by a later save of the same picture is saved, one for a picture gone is the picture missing, and a failure is said`() {
         val shown = WallpaperEditing.Reach.DASH_LATER
         assertEquals(WallpaperEditing.Result.Saved(shown), WallpaperEditing.resultOf(WallpaperStore.Outcome.Done) { shown })
-        assertEquals(WallpaperEditing.Result.Saved(shown), WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { shown })
+        assertEquals(WallpaperEditing.Result.Saved(shown), WallpaperEditing.resultOf(WallpaperStore.Outcome.Replaced) { shown })
+        assertEquals(WallpaperEditing.Result.Failed(WallpaperProblem.MISSING), WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { shown })
         assertEquals(
             WallpaperEditing.Result.Failed(WallpaperProblem.DRAW_FAILED),
             WallpaperEditing.resultOf(WallpaperStore.Outcome.Failed(WallpaperProblem.DRAW_FAILED)) { shown },
@@ -45,6 +46,8 @@ class WallpaperEditingReachTest {
         var asked = false
         WallpaperEditing.resultOf(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_BIG)) { WallpaperEditing.Reach.DASH_NOW.also { asked = true } }
         assertFalse(asked)
-        assertTrue(WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { WallpaperEditing.Reach.NOT_SHOWN } is WallpaperEditing.Result.Saved)
+        WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { WallpaperEditing.Reach.DASH_NOW.also { asked = true } }
+        assertFalse("nothing is said of the dash for a save that kept nothing", asked)
+        assertTrue(WallpaperEditing.resultOf(WallpaperStore.Outcome.Replaced) { WallpaperEditing.Reach.NOT_SHOWN } is WallpaperEditing.Result.Saved)
     }
 }

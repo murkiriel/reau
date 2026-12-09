@@ -65,6 +65,7 @@ class WallpaperIntake(private val context: Context, private val scope: Coroutine
         return example != null && when (val outcome = WallpaperPick.importBounded(store, IMPORT_MS) { context.resources.openRawResource(example.image) }) {
             WallpaperStore.Outcome.Done -> true
             WallpaperStore.Outcome.Superseded -> false
+            WallpaperStore.Outcome.Replaced -> false
             is WallpaperStore.Outcome.Failed -> false.also { WallpaperNotice.raise(outcome.problem) }
         }
     }

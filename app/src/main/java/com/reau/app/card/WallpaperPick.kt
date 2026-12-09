@@ -16,6 +16,7 @@ object WallpaperPick {
         WallpaperStore.Outcome.Done -> Applied(REauSettings.OWN_CARD, null)
         is WallpaperStore.Outcome.Failed -> Applied(current, outcome.problem)
         WallpaperStore.Outcome.Superseded -> Applied(current, null)
+        WallpaperStore.Outcome.Replaced -> Applied(current, null)
     }
 
     /**

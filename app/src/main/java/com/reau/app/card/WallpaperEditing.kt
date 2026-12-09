@@ -35,7 +35,7 @@ object WallpaperEditing {
         val result = resultOf(outcome) { reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) } }
         if (result is Result.Saved) {
             val where = when {
-                outcome == WallpaperStore.Outcome.Superseded -> "a later save of the same picture stands"
+                outcome == WallpaperStore.Outcome.Replaced -> "a later save of the same picture stands"
                 result.reach == Reach.DASH_NOW -> "sent to the dash at once"
                 result.reach == Reach.DASH_LATER -> "for the next wallpaper"
                 else -> "the picture is not marked"
@@ -46,11 +46,13 @@ object WallpaperEditing {
     }
 
     /**
-     * What the editor is told of [outcome]: saved when it is [WallpaperStore.Outcome.Done], and also when it was passed by ([WallpaperStore.Outcome.Superseded]: a later save of the picture, which is
-     * the one that stands, or a new photo chosen meanwhile) since the rider did nothing wrong and no error is true; [reach] is asked only then. A failure is said.
+     * What the editor is told of [outcome]: saved when it is [WallpaperStore.Outcome.Done], and also when a later save of the same picture took its place ([WallpaperStore.Outcome.Replaced]: that
+     * one stands and is what the rider wants). A picture chosen again, removed or cleared meanwhile ([WallpaperStore.Outcome.Superseded]) kept nothing of this save, so it is not "saved": it is
+     * the picture missing. [reach] is asked only for a save. A failure is said.
      */
     fun resultOf(outcome: WallpaperStore.Outcome, reach: () -> Reach): Result = when (outcome) {
-        WallpaperStore.Outcome.Done, WallpaperStore.Outcome.Superseded -> Result.Saved(reach())
+        WallpaperStore.Outcome.Done, WallpaperStore.Outcome.Replaced -> Result.Saved(reach())
+        WallpaperStore.Outcome.Superseded -> Result.Failed(WallpaperProblem.MISSING)
         is WallpaperStore.Outcome.Failed -> Result.Failed(outcome.problem)
     }
 

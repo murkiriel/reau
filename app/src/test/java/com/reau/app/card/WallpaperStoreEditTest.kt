@@ -274,7 +274,7 @@ class WallpaperStoreEditTest {
         }
         val outcome = WallpaperStore(dir, overlapping).edit(older)
         assertEquals(WallpaperStore.Outcome.Done, inner)
-        assertEquals("the older one that ends last does not take the later one's place", WallpaperStore.Outcome.Superseded, outcome)
+        assertEquals("the older one that ends last does not take the later one's place, and is not a loss", WallpaperStore.Outcome.Replaced, outcome)
         assertEquals(newer, store.params())
         assertEquals("frame of original of a with ${newer.serialized()}", store.frameFile.readText())
     }
@@ -428,5 +428,84 @@ class WallpaperStoreEditTest {
         val saved = WallpaperParams(zoom = 3.0)
         assertTrue(WallpaperStore(dir, imaging).rebuildFrame())
         assertEquals("frame of original of a with ${saved.serialized()}", store.frameFile.readText())
+    }
+
+    @Test
+    fun `a save while the picture is cleared meanwhile keeps nothing and is not a replaced save`() {
+        val store = store()
+        store.import(photo("a"))
+        val clearing = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                // The picture is removed (the gallery's removal clears its store) while the editor's frame is being drawn.
+                imaging.drawFrame(original, frame, params)
+                store().clear()
+            }
+        }
+        val outcome = WallpaperStore(dir, clearing).edit(WallpaperParams(zoom = 2.0))
+        assertEquals(WallpaperStore.Outcome.Superseded, outcome)
+        assertFalse(store.paramsFile.exists())
+        assertFalse(store.frameFile.exists())
+        assertEquals(WallpaperEditing.Result.Failed(WallpaperProblem.MISSING), WallpaperEditing.resultOf(outcome) { WallpaperEditing.Reach.DASH_NOW })
+    }
+
+    private fun sabotageFrame(store: WallpaperStore) {
+        store.frameFile.delete()
+        store.frameFile.mkdir()
+        File(store.frameFile, "x").writeText("x")
+    }
+
+    @Test
+    fun `when the earlier parameters cannot be put back either, the new ones and the marker stay and the frame is drawn again from them`() {
+        val store = store()
+        store.import(photo("a"))
+        store.edit(WallpaperParams(zoom = 1.5))
+        val saved = WallpaperParams(zoom = 3.0)
+        val failing = WallpaperStore(dir, imaging, midEdit = {
+            // The copy the earlier parameters would come back from is gone, and the frame cannot take its place.
+            dir.listFiles { file -> file.name.startsWith("params.txt.tmp.") }!!.forEach { it.delete() }
+            sabotageFrame(store)
+        })
+        assertTrue(failing.edit(saved) is WallpaperStore.Outcome.Failed)
+        assertEquals("the parameters in place are whole, the new ones", saved, store.params())
+        assertTrue("the marker says the frame may not go with them", File(dir, "edit.pending").isFile)
+        File(store.frameFile, "x").delete()
+        store.frameFile.delete()
+        assertTrue(store().rebuildFrame())
+        assertEquals("frame of original of a with ${saved.serialized()}", store.frameFile.readText())
+        assertFalse(File(dir, "edit.pending").exists())
+    }
+
+    @Test
+    fun `no copy of the earlier parameters is left behind, whether the save worked or not`() {
+        val store = store()
+        store.import(photo("a"))
+        store.edit(WallpaperParams(zoom = 1.5))
+        store.edit(WallpaperParams(zoom = 2.0))
+        assertEquals(listOf("frame.png", "original.jpg", "params.txt"), dir.list()!!.sorted())
+        WallpaperStore(dir, imaging, midEdit = { sabotageFrame(store) }).edit(WallpaperParams(zoom = 3.0))
+        File(store.frameFile, "x").delete()
+        store.frameFile.delete()
+        assertEquals(listOf("original.jpg", "params.txt"), dir.list()!!.sorted())
+    }
+
+    @Test
+    fun `a repair that ran out of memory is tried again at the next read, one try for each read, and another failure only once`() {
+        val store = store()
+        store.import(photo("a"))
+        val saved = WallpaperParams(zoom = 2.0)
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(saved) }
+        var tries = 0
+        val short = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                tries++
+                throw OutOfMemoryError("test")
+            }
+        }
+        val reader = WallpaperStore(dir, short)
+        repeat(3) { assertTrue("the frame in place is read", reader.rebuildFrame()) }
+        assertEquals("one try for each read, not a loop inside one", 3, tries)
+        assertTrue("the memory is back", WallpaperStore(dir, imaging).rebuildFrame())
+        assertEquals("frame of original of a with ${saved.serialized()}", store.frameFile.readText())
+        assertFalse(File(dir, "edit.pending").exists())
     }
 }
