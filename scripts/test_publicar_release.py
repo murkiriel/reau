@@ -221,6 +221,23 @@ class PublishTest(Case):
         self.assertEqual(1, done.returncode, done.stdout + done.stderr)
         self.assertIn("gh api -X DELETE repos/Murkiriel/reau/immutable-releases", done.stderr)
         self.assertIn("ERRO GRAVE", done.stderr)  # the trap tries again and says it loudly
+        self.assertIn("continua LIGADA", done.stderr)
+        self.assertEqual("true", self.option_is())
+
+    def test_a_failed_delete_of_an_option_that_is_already_off_is_not_a_grave_error(self):
+        # the PUT failed before turning it on, so the trap's DELETE fails too, but the option is off: nothing to shout about
+        done = self.run_script("0.5.0", env={"FAKE_PUT_FAILS": "1", "FAKE_DELETE_FAILS": "1"})
+        self.assertStopped(done, "o gh não ligou a opção", written=True)
+        self.assertNotIn("ERRO GRAVE", done.stderr)
+        self.assertIn("a opção já está desligada", done.stdout)
+        self.assertEqual("false", self.option_is())
+
+    def test_a_failed_delete_that_cannot_be_checked_is_a_grave_error_that_says_it_could_not_check(self):
+        done = self.run_script("0.5.0", env={"FAKE_READ_FAILS": "1", "FAKE_DELETE_FAILS": "1"})
+        self.assertEqual(1, done.returncode, done.stdout + done.stderr)
+        self.assertIn("ERRO GRAVE", done.stderr)
+        self.assertIn("não deu para conferir", done.stderr)
+        self.assertNotIn("continua LIGADA", done.stderr)
         self.assertEqual("true", self.option_is())
 
     def test_an_option_that_stays_on_after_the_delete_is_a_loud_error(self):

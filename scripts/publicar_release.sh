@@ -86,9 +86,20 @@ desligar_ao_sair() {
       LIGADA=0
       echo "ok: a opção está desligada"
     else
-      echo "ERRO GRAVE: não consegui DESLIGAR a opção \"immutable releases\" do repositório. Desligue agora, na mão: gh api -X DELETE $OPCAO_API" >&2
-      echo "  (ligada, ela travaria a REau Dev para sempre; não publique uma REau Dev antes)" >&2
-      [ "$codigo" -ne 0 ] || codigo=1
+      # O DELETE falhou: a opção pode já estar desligada (o PUT nem chegou a ligá-la). Só é erro grave se ela continua ligada, ou se não deu para conferir.
+      AGORA="$("$GH" api "$OPCAO_API" --jq .enabled 2>/dev/null)" || AGORA="?"
+      if [ "$AGORA" = "false" ]; then
+        LIGADA=0
+        echo "ok: o DELETE falhou, mas a opção já está desligada"
+      else
+        if [ "$AGORA" = "true" ]; then
+          echo "ERRO GRAVE: não consegui DESLIGAR a opção \"immutable releases\" do repositório, e ela continua LIGADA. Desligue agora, na mão: gh api -X DELETE $OPCAO_API" >&2
+        else
+          echo "ERRO GRAVE: não consegui DESLIGAR a opção \"immutable releases\" do repositório, e não deu para conferir se ela está ligada. Confira e desligue na mão: gh api -X DELETE $OPCAO_API" >&2
+        fi
+        echo "  (ligada, ela travaria a REau Dev para sempre; não publique uma REau Dev antes)" >&2
+        [ "$codigo" -ne 0 ] || codigo=1
+      fi
     fi
   fi
   exit "$codigo"

@@ -147,7 +147,9 @@ fi
 TAB=$'\t'
 DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json assets --jq '.assets[] | "\(.name)\t\(.label // "")"')" || falha "o gh não listou os arquivos da release depois"
 APKS="$(grep -E "^[^$TAB]*\.apk$TAB" <<< "$DEPOIS" || true)"
-[ -n "$APKS" ] && [ "$(wc -l <<< "$APKS")" = "1" ] || falha "a release deveria ter UM arquivo .apk e tem: ${APKS:-nenhum}"
+if [ -z "$APKS" ] || [ "$(wc -l <<< "$APKS")" != "1" ]; then
+  falha "a release deveria ter UM arquivo .apk e tem: ${APKS:-nenhum}"
+fi
 [ "$APKS" = "REau-Dev.apk$TAB$ROTULO" ] || falha "o arquivo .apk da release deveria ser REau-Dev.apk com o rótulo \"$ROTULO\" e é: $APKS (a REau Dev leria o commit errado)"
 IMUTAVEL_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json isImmutable --jq .isImmutable)" || falha "o gh não disse se a release ficou imutável"
 [ "$IMUTAVEL_DEPOIS" = "false" ] || falha "a release $TAG ficou IMUTÁVEL (isImmutable: $IMUTAVEL_DEPOIS): a próxima Dev não poderia trocar o arquivo nem mover a tag. Veja se a opção \"immutable releases\" do repositório está ligada, desligue-a e recrie a release"
