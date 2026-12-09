@@ -30,18 +30,16 @@
   11250  stats=3.0fps/200kbps
   12000  sync=pace
   12250  stats=3.0fps/200kbps
-  13000  sync=pace
-  13250  stats=3.0fps/200kbps
-  14000  sync=pace
+  13250  sync=pace
+         stats=3.0fps/120kbps
   14250  stats=3.0fps/200kbps
-  15000  sync=pace
+  14750  sync=pace
   15250  stats=3.0fps/200kbps
-  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=200 set=400k frame=8333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~40km/h(max 40) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=1.00[encoder:1,asked:4] keygap_max=1500
+  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=400k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~40km/h(max 40) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
   16000  sync=pace
   16250  stats=3.0fps/200kbps
-  17000  sync=pace
-  17250  stats=3.0fps/200kbps
-  18000  sync=pace
+  17250  sync=pace
+         stats=3.0fps/120kbps
   18000  end, 72 polls
 
 == 200 kbps ==
@@ -72,16 +70,14 @@
   11250  stats=3.0fps/200kbps
   12000  sync=pace
   12250  stats=3.0fps/200kbps
-  13000  sync=pace
-  13250  stats=3.0fps/200kbps
-  14000  sync=pace
+  13250  sync=pace
+         stats=3.0fps/120kbps
   14250  stats=3.0fps/200kbps
-  15000  sync=pace
+  14750  sync=pace
   15250  stats=3.0fps/200kbps
-  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=200 set=300k frame=8333B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~40km/h(max 40) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=1.00[encoder:1,asked:4] keygap_max=1500
+  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=300k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~40km/h(max 40) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
   16000  sync=pace
   16250  stats=3.0fps/200kbps
-  17000  sync=pace
-  17250  stats=3.0fps/200kbps
-  18000  sync=pace
+  17250  sync=pace
+         stats=3.0fps/120kbps
   18000  end, 72 polls

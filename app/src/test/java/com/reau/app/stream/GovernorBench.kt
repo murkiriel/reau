@@ -116,7 +116,13 @@ internal enum class Codec {
  * encoder would do with the pace the governor itself set (a tick every `activeMs` while pictures come, a repeat every `idleMs` when not;
  * a keyframe after each request, and the encoder's own every `encoderFps × encoderKeyframeSec` frames).
  */
-internal class GovernorBench(val governor: StreamGovernor, private val config: GovernorConfig, private val codec: Codec = Codec.COUNT_RESTARTS) {
+internal class GovernorBench(
+    val governor: StreamGovernor,
+    private val config: GovernorConfig,
+    private val codec: Codec = Codec.COUNT_RESTARTS,
+    /** A codec that does not answer a request at its next frame but with its next keyframe of its own (the two are one keyframe): the request stays waited for until then. */
+    private val defersRequests: Boolean = false,
+) {
     var nowMs = 0L
         private set
     private var pace = DashCompositor.Pace(POLL_MS, POLL_MS)
@@ -147,7 +153,7 @@ internal class GovernorBench(val governor: StreamGovernor, private val config: G
             Codec.TIMED -> nowMs - lastOwnKeyAtMs >= governor.encoderKeyframeSec * 1000L
             Codec.IGNORES_INTERVAL -> false
         }
-        val keyframe = framesOut > 0 && (keyframeDue || ownKey)
+        val keyframe = framesOut > 0 && ((keyframeDue && !defersRequests) || ownKey)
         framesSinceKey = when {
             ownKey || (keyframe && codec == Codec.COUNT_RESTARTS) -> 0
             else -> framesSinceKey + framesOut
