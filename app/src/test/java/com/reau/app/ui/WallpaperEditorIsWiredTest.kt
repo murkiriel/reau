@@ -187,7 +187,7 @@ class WallpaperEditorIsWiredTest {
     @Test
     fun `the editor tells the main screen where the picture saved is, and the note is only for a picture the dash shows`() {
         assertTrue(editor, "is WallpaperEditing.Result.Saved -> onSaved(outcome.reach)" in editor)
-        assertTrue(activity, "WallpaperSavedText.of(reach)?.let {" in activity)
+        assertTrue(activity, "WallpaperSavedText.of(reach)" in activity)
         val editing = File(main, "card/WallpaperEditing.kt").readText()
         assertTrue("only a marked picture is sent to the dash", "reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) }" in editing)
     }

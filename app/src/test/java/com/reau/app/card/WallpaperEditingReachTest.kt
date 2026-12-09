@@ -4,7 +4,7 @@ import com.reau.app.R
 import com.reau.app.ui.WallpaperSavedText
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** What the rider is told after the editor's "Salvar": nothing of the dash for a picture the dash does not show. */
@@ -23,9 +23,28 @@ class WallpaperEditingReachTest {
     }
 
     @Test
-    fun `the words follow the reach, and a picture the dash does not show has none about the dash`() {
+    fun `the words follow the reach, and a picture the dash does not show has a plain Saved with nothing about the dash`() {
         assertEquals(R.string.wallpaper_saved_live, WallpaperSavedText.of(WallpaperEditing.Reach.DASH_NOW))
         assertEquals(R.string.wallpaper_saved_later, WallpaperSavedText.of(WallpaperEditing.Reach.DASH_LATER))
-        assertNull(WallpaperSavedText.of(WallpaperEditing.Reach.NOT_SHOWN))
+        assertEquals(R.string.wallpaper_saved_plain, WallpaperSavedText.of(WallpaperEditing.Reach.NOT_SHOWN))
+    }
+
+    @Test
+    fun `a save passed by a later one is saved, with no error, and only a failure is said`() {
+        val shown = WallpaperEditing.Reach.DASH_LATER
+        assertEquals(WallpaperEditing.Result.Saved(shown), WallpaperEditing.resultOf(WallpaperStore.Outcome.Done) { shown })
+        assertEquals(WallpaperEditing.Result.Saved(shown), WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { shown })
+        assertEquals(
+            WallpaperEditing.Result.Failed(WallpaperProblem.DRAW_FAILED),
+            WallpaperEditing.resultOf(WallpaperStore.Outcome.Failed(WallpaperProblem.DRAW_FAILED)) { shown },
+        )
+    }
+
+    @Test
+    fun `the reach is not asked for a save that failed`() {
+        var asked = false
+        WallpaperEditing.resultOf(WallpaperStore.Outcome.Failed(WallpaperProblem.TOO_BIG)) { WallpaperEditing.Reach.DASH_NOW.also { asked = true } }
+        assertFalse(asked)
+        assertTrue(WallpaperEditing.resultOf(WallpaperStore.Outcome.Superseded) { WallpaperEditing.Reach.NOT_SHOWN } is WallpaperEditing.Result.Saved)
     }
 }

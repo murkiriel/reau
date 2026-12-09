@@ -29,7 +29,8 @@ data class WallpaperGalleryState(
     /** With [id] among the rider's own, the newest, and numbered with the highest number ever used plus one. */
     fun withUser(id: String): WallpaperGalleryState {
         if (id in users) return this
-        val number = maxOf(topNumber, numbers.values.maxOrNull() ?: 0) + 1
+        // Never past the largest a file may carry: a file with a number at the limit does not make the count overflow.
+        val number = minOf(maxOf(topNumber, numbers.values.maxOrNull() ?: 0), MAX_NUMBER - 1) + 1
         return copy(users = listOf(id) + users, numbers = numbers + (id to number), topNumber = number)
     }
 
@@ -76,8 +77,8 @@ data class WallpaperGalleryState(
     // already there are numbered in the order they were shown in.
     private fun numbered(goodUsers: List<String>): Pair<Map<String, Int>, Int> {
         val own = numbers.filterKeys { it in goodUsers }.filterValues { it > 0 }
-        var top = maxOf(topNumber, own.values.maxOrNull() ?: 0)
-        val given = goodUsers.reversed().filter { it !in own }.associateWith { ++top }
+        var top = maxOf(topNumber, own.values.maxOrNull() ?: 0).coerceAtMost(MAX_NUMBER)
+        val given = goodUsers.reversed().filter { it !in own }.associateWith { (++top).coerceAtMost(MAX_NUMBER) }
         return (own + given) to top
     }
 
@@ -97,6 +98,9 @@ data class WallpaperGalleryState(
         private const val VERSION = "gallery-v1"
         const val USER_PREFIX = "u"
         const val EXAMPLE_PREFIX = "x_"
+
+        /** The largest number a picture is given (a number kept in a file past it is brought down to it). */
+        const val MAX_NUMBER = 999_999
 
         private val USER_ID = Regex("u[0-9]{1,6}")
         private val ANY_ID = Regex("[a-z0-9_]{1,40}")
@@ -124,9 +128,10 @@ data class WallpaperGalleryState(
                 interval = SlideInterval.ofSeconds(fields["interval"]?.toIntOrNull()),
                 nextUser = fields["next"]?.toIntOrNull()?.coerceAtLeast(1) ?: 1,
                 numbers = fields["numbers"].orEmpty().split(',').mapNotNull { pair ->
-                    pair.split(':').takeIf { it.size == 2 && isUserId(it[0]) }?.let { part -> part[1].toIntOrNull()?.takeIf { it > 0 }?.let { part[0] to it } }
+                    val part = pair.split(':').takeIf { it.size == 2 && isUserId(it[0]) }
+                    part?.get(1)?.toIntOrNull()?.takeIf { it > 0 }?.let { part[0] to it.coerceAtMost(MAX_NUMBER) }
                 }.toMap(),
-                topNumber = fields["top"]?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                topNumber = fields["top"]?.toIntOrNull()?.coerceIn(0, MAX_NUMBER) ?: 0,
             )
         }
     }

@@ -1217,8 +1217,8 @@ internal class LiveSides(
         when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
             is CardShow.Result.Drawn -> {
                 RideDiagnostics.log("projection", "the wallpaper's slide changed (${ids.indexOf(id) + 1} of ${ids.size})")
-                // Once for as long as a slide keeps failing: the clock meets the same broken picture at every round, and the rider is not told again until a change went well.
-                slideNotice.after(shown.problem)?.let(WallpaperNotice::raise)
+                // Once for as long as that slide keeps failing: the clock meets the same broken picture at every round (a good slide between does not end it), and the rider is not told again until that slide draws well.
+                slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)
             }
             is CardShow.Result.NothingDrawn -> RideDiagnostics.warn("projection", "the wallpaper's next slide could not be drawn: ${shown.problem}")
         }

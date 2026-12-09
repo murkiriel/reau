@@ -932,7 +932,7 @@ private fun SettingsPageFromSettings(
             onClose = onBack,
             onSaved = { reach ->
                 onBack()
-                com.reau.app.ui.WallpaperSavedText.of(reach)?.let { android.widget.Toast.makeText(activity, it, android.widget.Toast.LENGTH_LONG).show() }
+                android.widget.Toast.makeText(activity, com.reau.app.ui.WallpaperSavedText.of(reach), android.widget.Toast.LENGTH_LONG).show()
             },
         )
         SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)

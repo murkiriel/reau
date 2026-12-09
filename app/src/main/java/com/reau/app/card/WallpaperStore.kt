@@ -67,6 +67,9 @@ class WallpaperStore(
         /** The number of the last edit begun (the editor's "Salvar"); the later one begun is the one that stays, whichever ends first. */
         val edits = AtomicLong()
 
+        /** Whether the frame was already drawn again, in this process, for the marker of an edit that did not end: one try for each marker, not one for each reader; only under [swap]. */
+        var repairTried = false
+
         /** The number of the latest edit whose files took their place; an edit begun before it is passed by when it ends; only under [swap]. */
         var editTaken = 0L
 
@@ -165,16 +168,21 @@ class WallpaperStore(
      */
     fun rebuildFrame(force: Boolean = false): Boolean {
         // An edit that did not end (the process died between its two files) leaves the marker: the frame in place may not be the one of the parameters in place, so it is drawn again from them.
-        val (seen, unsure) = synchronized(folder.swap) { folder.revision to pendingFile.exists() }
+        // One try for each marker in this process: a drawing that fails is not repeated for every thumbnail and every slide, and the frame in place goes on being the one read.
+        val (seen, unsure) = synchronized(folder.swap) {
+            val unsure = pendingFile.exists() && !folder.repairTried
+            if (unsure) folder.repairTried = true
+            folder.revision to unsure
+        }
         return when {
             !force && !unsure && hasFrame() -> true
             originalFile.length() == 0L -> false
-            else -> redraw(seen, force || unsure)
+            else -> redraw(seen, force || unsure, damaged = force)
         }
     }
 
     @Suppress("TooGenericExceptionCaught") // as in import
-    private fun redraw(seen: Long, force: Boolean): Boolean {
+    private fun redraw(seen: Long, force: Boolean, damaged: Boolean): Boolean {
         val frame = folder.temp(FRAME + TEMP)
         return try {
             imaging.drawFrame(originalFile, frame, params())
@@ -191,14 +199,17 @@ class WallpaperStore(
             hasFrame()
         } catch (e: Exception) {
             log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
-            false
+            kept(damaged)
         } catch (e: OutOfMemoryError) {
             log("wallpaper: the frame could not be drawn again (${e.javaClass.simpleName})")
-            false
+            kept(damaged)
         } finally {
             folder.drop(frame)
         }
     }
+
+    // After a drawing that failed: the frame in place is still what the ride reads, unless it was found damaged (that is why it was being drawn again).
+    private fun kept(damaged: Boolean): Boolean = !damaged && hasFrame()
 
     /** The kept picture goes (the rider went back to the default one); a choice still being read is passed by, and leftovers of dead processes go. */
     fun clear() {
@@ -220,7 +231,8 @@ class WallpaperStore(
      * that overlap the later one stays, whichever ends first ([Outcome.Superseded] for the other). [Outcome.Failed] leaves what was kept as it was.
      *
      * The two files cannot be replaced as one: the parameters go first, under a marker ([PENDING]) that is removed only when the frame is in place too. A process that died in between
-     * leaves the marker, and the next [rebuildFrame] draws the frame again from the parameters that are in place, so the two never stay apart.
+     * leaves the marker, and the next [rebuildFrame] draws the frame again from the parameters that are in place, so the two never stay apart. A move that fails while the process lives
+     * puts the earlier parameters back and removes the marker: [Outcome.Failed] leaves everything as it was.
      */
     @Suppress("TooGenericExceptionCaught") // as in import
     fun edit(params: WallpaperParams): Outcome {
@@ -261,13 +273,22 @@ class WallpaperStore(
         }
     }
 
-    // Under [swap]: the marker, the parameters, the frame, and the marker gone. A failure of a move leaves the marker, so the frame is drawn again from what is in place.
+    // Under [swap]: the marker, the parameters, the frame, and the marker gone. A process that dies in between leaves the marker, so the frame is drawn again from what is in place. A move that
+    // fails (the process lives) puts the parameters that were there back and takes the marker away: the save is Failed and everything is as it was.
     private fun swapEdit(frame: File, kept: File) {
         if (frame.length() == 0L || kept.length() == 0L) throw IOException("an empty frame or parameters")
+        val before = paramsFile.takeIf { it.isFile }?.readBytes()
         pendingFile.writeText(PENDING)
-        replace(kept, paramsFile)
-        midEdit()
-        replace(frame, frameFile)
+        folder.repairTried = false
+        try {
+            replace(kept, paramsFile)
+            midEdit()
+            replace(frame, frameFile)
+        } catch (e: IOException) {
+            if (before != null) paramsFile.writeBytes(before) else paramsFile.delete()
+            pendingFile.delete()
+            throw e
+        }
         pendingFile.delete()
     }
 

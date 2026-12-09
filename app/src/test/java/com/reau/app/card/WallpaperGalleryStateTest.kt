@@ -198,4 +198,16 @@ class WallpaperGalleryStateTest {
         assertEquals("the one with no readable number takes the next after the highest", 10, state.numberOf("u2"))
         assertFalse("ghost" in state.numbers)
     }
+
+    @Test
+    fun `a count at the limit does not overflow, whether it was built or read from a file that was tampered with`() {
+        val built = WallpaperGalleryState(topNumber = Int.MAX_VALUE).withUser("u1")
+        assertEquals(WallpaperGalleryState.MAX_NUMBER, built.numberOf("u1"))
+        val text = "gallery-v1\nusers=u2,u1\nmarked=\nfocus=\ninterval=30\nnext=3\nnumbers=u2:2147483647,u1:1\ntop=2147483647"
+        val read = WallpaperGalleryState.parse(text).checked(examples)
+        assertEquals(WallpaperGalleryState.MAX_NUMBER, read.numberOf("u2"))
+        assertEquals(WallpaperGalleryState.MAX_NUMBER, read.topNumber)
+        val (counted, id) = read.reserved()
+        assertTrue("a new picture still has a number that is positive", counted.withUser(id).numberOf(id) > 0)
+    }
 }

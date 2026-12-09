@@ -346,4 +346,87 @@ class WallpaperStoreEditTest {
         store.clear()
         assertFalse(File(dir, "edit.pending").exists())
     }
+
+    @Test
+    fun `a move that fails while the process lives puts the earlier parameters back, takes the marker away, and the save is Failed`() {
+        val store = store()
+        store.import(photo("a"))
+        val kept = WallpaperParams(zoom = 1.5)
+        store.edit(kept)
+        val frame = store.frameFile.readText()
+        // The frame's place cannot take the new frame (a folder that is not empty is there), after the parameters were put in.
+        val failing = WallpaperStore(dir, imaging, midEdit = {
+            store.frameFile.delete()
+            store.frameFile.mkdir()
+            File(store.frameFile, "x").writeText("x")
+        })
+        assertTrue(failing.edit(WallpaperParams(zoom = 3.0)) is WallpaperStore.Outcome.Failed)
+        assertEquals("the parameters that were there are back", kept, store.params())
+        assertFalse(File(dir, "edit.pending").exists())
+        File(store.frameFile, "x").delete()
+        store.frameFile.delete()
+        store.frameFile.writeText(frame)
+        assertEquals("nothing of the refused save is applied later", kept, store.params())
+        val drawnBefore = drawnWith.size
+        assertTrue(store.rebuildFrame())
+        assertEquals(drawnBefore, drawnWith.size)
+    }
+
+    @Test
+    fun `a move that fails with no parameters before leaves none`() {
+        val store = store()
+        store.import(photo("a"))
+        val failing = WallpaperStore(dir, imaging, midEdit = {
+            store.frameFile.delete()
+            store.frameFile.mkdir()
+            File(store.frameFile, "x").writeText("x")
+        })
+        assertTrue(failing.edit(WallpaperParams(zoom = 3.0)) is WallpaperStore.Outcome.Failed)
+        assertFalse(store.paramsFile.exists())
+        assertFalse(File(dir, "edit.pending").exists())
+    }
+
+    private fun failsToDraw(): WallpaperStore.Imaging = object : WallpaperStore.Imaging by imaging {
+        override fun drawFrame(original: File, frame: File, params: WallpaperParams) = throw IllegalStateException("test")
+    }
+
+    @Test
+    fun `a repair that fails leaves the frame in place to be read, and is tried once for the marker, not for every reader`() {
+        val store = store()
+        store.import(photo("a"))
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 2.0)) }
+        var tries = 0
+        val counting = object : WallpaperStore.Imaging by imaging {
+            override fun drawFrame(original: File, frame: File, params: WallpaperParams) {
+                tries++
+                throw IllegalStateException("test")
+            }
+        }
+        val reader = WallpaperStore(dir, counting, { lines += it })
+        assertTrue("the frame in place is there for the ride", reader.rebuildFrame())
+        assertTrue(reader.rebuildFrame())
+        assertTrue(WallpaperStore(dir, counting).rebuildFrame())
+        assertEquals("one try for the marker", 1, tries)
+        assertTrue(store.hasFrame())
+    }
+
+    @Test
+    fun `a repair that runs out of memory leaves the frame in place to be read`() {
+        val store = store()
+        store.import(photo("a"))
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 2.0)) }
+        assertTrue(WallpaperStore(dir, memoryShort()).rebuildFrame())
+    }
+
+    @Test
+    fun `a new edit that dies again is repaired again`() {
+        val store = store()
+        store.import(photo("a"))
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 2.0)) }
+        assertTrue(WallpaperStore(dir, failsToDraw()).rebuildFrame())
+        assertThrows(Died::class.java) { WallpaperStore(dir, imaging, midEdit = { throw Died() }).edit(WallpaperParams(zoom = 3.0)) }
+        val saved = WallpaperParams(zoom = 3.0)
+        assertTrue(WallpaperStore(dir, imaging).rebuildFrame())
+        assertEquals("frame of original of a with ${saved.serialized()}", store.frameFile.readText())
+    }
 }

@@ -130,7 +130,7 @@ class WallpaperModeIsWiredTest {
         assertTrue("with fewer than two marked the loop sleeps until the gallery changes", "if (now != null && now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)" in loop)
         assertTrue("a step that fails is said in the log and the clock goes on", "val now = runCatching { slideStep(gallery) }.onFailure {" in loop && "a step of the wallpaper's slides failed" in loop)
         val change = live.between("private fun changeSlide(", "// One picture at a time on the compositor")
-        assertTrue("the notice of a fallback is told once for as long as it lasts (WallpaperNoticeEpisodeTest)", "slideNotice.after(shown.problem)?.let(WallpaperNotice::raise)" in change)
+        assertTrue("the notice of a fallback is told once for as long as it lasts (WallpaperNoticeEpisodeTest)", "slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)" in change)
         assertFalse("the slides' loop does not raise the notice straight", "shown.problem?.let(WallpaperNotice::raise)" in change)
         val redraw = live.between("override fun redrawCard(): Boolean {", "// The slides of the wallpaper:")
         assertTrue(redraw, "return synchronized(slideLock) {" in redraw)

@@ -1231,4 +1231,5 @@
     <string name="wallpaper_saving">Saving…</string>
     <string name="wallpaper_saved_live">Saved. The new picture is being sent to the dash.</string>
     <string name="wallpaper_saved_later">Saved. The dash shows it the next time the wallpaper is turned on.</string>
+    <string name="wallpaper_saved_plain">Saved.</string>
 </resources>

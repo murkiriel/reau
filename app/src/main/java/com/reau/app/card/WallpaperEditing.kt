@@ -31,21 +31,27 @@ object WallpaperEditing {
     /** Saves [params] as the framing of the gallery's picture [id] (each picture has its own). */
     fun save(context: Context, id: String, params: WallpaperParams): Result {
         val gallery = WallpaperImaging.galleryOf(context)
-        return when (val outcome = gallery.store(id).edit(params)) {
-            WallpaperStore.Outcome.Done -> {
-                val reach = reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) }
-                val where = when (reach) {
-                    Reach.DASH_NOW -> "sent to the dash at once"
-                    Reach.DASH_LATER -> "for the next wallpaper"
-                    Reach.NOT_SHOWN -> "the picture is not marked"
-                }
-                RideDiagnostics.log("wallpaper", "the editor saved the frame, $where")
-                Result.Saved(reach)
+        val outcome = gallery.store(id).edit(params)
+        val result = resultOf(outcome) { reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) } }
+        if (result is Result.Saved) {
+            val where = when {
+                outcome == WallpaperStore.Outcome.Superseded -> "a later save of the same picture stands"
+                result.reach == Reach.DASH_NOW -> "sent to the dash at once"
+                result.reach == Reach.DASH_LATER -> "for the next wallpaper"
+                else -> "the picture is not marked"
             }
-            // A picture chosen meanwhile has its own frame: this edit is not for it.
-            WallpaperStore.Outcome.Superseded -> Result.Failed(WallpaperProblem.MISSING)
-            is WallpaperStore.Outcome.Failed -> Result.Failed(outcome.problem)
+            RideDiagnostics.log("wallpaper", "the editor saved the frame, $where")
         }
+        return result
+    }
+
+    /**
+     * What the editor is told of [outcome]: saved when it is [WallpaperStore.Outcome.Done], and also when it was passed by ([WallpaperStore.Outcome.Superseded]: a later save of the picture, which is
+     * the one that stands, or a new photo chosen meanwhile) since the rider did nothing wrong and no error is true; [reach] is asked only then. A failure is said.
+     */
+    fun resultOf(outcome: WallpaperStore.Outcome, reach: () -> Reach): Result = when (outcome) {
+        WallpaperStore.Outcome.Done, WallpaperStore.Outcome.Superseded -> Result.Saved(reach())
+        is WallpaperStore.Outcome.Failed -> Result.Failed(outcome.problem)
     }
 
     /**

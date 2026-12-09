@@ -23,21 +23,24 @@ object WallpaperNotice {
 }
 
 /**
- * The notices of a loop that draws again and again (the slides' clock): a problem is told once for as long as it lasts, however many times the loop meets it, and told again only after a drawing
- * that went well ended it (another problem, meanwhile, is told too). Without it a rider who dismissed the notice would be given the same one at every change of slide. Safe from several threads.
+ * The notices of a loop that draws again and again (the slides' clock): a problem of a slide is told once for as long as that slide keeps failing with it, however many rounds the loop meets it
+ * in, and told again only after that same slide drew well or left the list. Another slide drawing well does not end it (with a broken slide and a good one, the broken one is told once, not at
+ * every round). Without it a rider who dismissed the notice would be given the same one at every change of slide. Safe from several threads.
  */
 class WallpaperNoticeEpisode {
-    private var told: WallpaperProblem? = null
+    private val told = HashMap<String, WallpaperProblem>()
 
-    /** The problem to tell now for a drawing that came with [problem] (null: it went well), or null when there is nothing to tell: none, or the one that was told already in this episode. */
+    /**
+     * The problem to tell now for [slide] drawn with [problem] (null: it went well) while [playlist] are the slides in play, or null when there is nothing to tell: no problem, or the same one
+     * already told for this slide.
+     */
     @Synchronized
-    fun after(problem: WallpaperProblem?): WallpaperProblem? {
-        if (problem == null) {
-            told = null
-            return null
+    fun after(slide: String, problem: WallpaperProblem?, playlist: List<String>): WallpaperProblem? {
+        told.keys.retainAll(playlist.toSet())
+        return when {
+            problem == null -> null.also { told.remove(slide) }
+            told[slide] == problem -> null
+            else -> problem.also { told[slide] = it }
         }
-        if (told == problem) return null
-        told = problem
-        return problem
     }
 }
