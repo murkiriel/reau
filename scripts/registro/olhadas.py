@@ -25,6 +25,11 @@ Projeção que não transmitiu ao painel (`streaming=0s frames=0` no resumo, ou 
 parede, a leitura não vai a lugar nenhum e as «sem certeza» são justamente o material que o dono separa para treinar o classificador. O alarme não vale (03/12/2026: disparou em 3 projeções sem
 painel, 59, 309 e 115 por minuto); o texto da taxa diz isso, e «(pela taxa alarmaria)» quando passaria do limite.
 
+Projeção sem o Android Auto (modo cartão/papel de parede, 09/12/2026): o celular nem negociou com o carro, a tela é o cartão ou o papel de parede do app e não a do Android Auto, e a
+rede duvida dela por inteiro (63,5 % de «sem certeza» numa projeção de 12 min só de papel de parede, o que não é defeito do classificador). O sinal é a ausência de qualquer linha da
+etiqueta `aa` na projeção (`sem_android_auto`: nem o `Handshake successful`, nem as `aa-stats` de 5 s); o `aa-screen:` não serve, porque o app o escreve também pela imagem. Como no `streaming=0`, o
+alarme não vale, o texto da taxa diz isso e «(pela taxa alarmaria)» aparece quando passaria do limite.
+
 Auditoria cortada: o app pára de escrever ao chegar no teto de linhas (`picture look: 300 lines written, no more in this session`, 300 até 14/11/2026, 3 000 depois) e dali em diante a
 conta está incompleta (uma corrida de 52 min foi cortada aos 14); `avisos` diz isso.
 """
@@ -95,6 +100,11 @@ def densidade_fora(bloco):
     return None
 
 
+def sem_android_auto(bloco):
+    """A projeção não teve o Android Auto (o modo cartão/papel de parede sem o celular ligado ao carro): nenhuma linha da etiqueta `aa` (o handshake, as `aa-stats` de 5 s) em todo o bloco."""
+    return not any(x.etiqueta == "aa" for x in bloco)
+
+
 def baixas(lidas):
     """As leituras com p entre 0 (exclusive: a imagem preta não é leitura) e `P_BAIXO` (exclusive): as listadas, de qualquer classe."""
     return [r for r in lidas if 0 < r["p"] < P_BAIXO]
@@ -143,11 +153,14 @@ def taxa(bloco, lidas=None):
     transmitiu = numeracao.transmitiu(bloco)
     if not transmitiu:
         alarme = False  # a projection that never sent video to the dash: the looks go nowhere, and the doubtful ones are the training material
+    sem_aa = sem_android_auto(bloco)
+    if sem_aa:
+        alarme = False  # a projection with no Android Auto (card or wallpaper mode): the screen is the app's own, and the net's doubt about it is not a classifier defect
     return {"sem_certeza": incerto, "sem_certeza_escritas": len(incertas_escritas), "sem_certeza_puladas": incertas_puladas, "faixa": total - incerto, "baixas": total,
             "escritas": len(escritas), "puladas": puladas, "pretas": sum(1 for r in lidas if r["p"] == 0), "incertas": sum(1 for r in lidas if r["classe"] == "UNSURE"),
             "feitas": feitas, "pct": pct, "minutos": minutos, "por_minuto": por_minuto, "alarme": alarme,
             "minimo_p": min((r["p"] for r in incertas_escritas), default=None), "cortada": cortada(bloco),
-            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa, "transmitiu": transmitiu}
+            "densidade_fora": densidade, "alarme_pela_taxa": alarme_pela_taxa, "transmitiu": transmitiu, "sem_android_auto": sem_aa}
 
 
 def _v(n, casas=3):
@@ -172,6 +185,9 @@ def texto_da_taxa(t):
     if not t["transmitiu"] and t["sem_certeza"] > 0:
         base += ("; a projeção não transmitiu ao painel: a leitura não vai a lugar nenhum e as sem certeza são o material para treinar o classificador, não alarma"
                  + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None else ""))
+    if t["sem_android_auto"] and t["sem_certeza"] > 0:
+        base += ("; a projeção não teve o Android Auto (modo cartão/papel de parede): a tela é a do app e a dúvida da rede sobre ela não é defeito do classificador, não alarma"
+                 + (" (pela taxa alarmaria)" if t["alarme_pela_taxa"] and t["densidade_fora"] is None and t["transmitiu"] else ""))
     if t["cortada"] is not None:
         base += f"; {_texto_do_corte(t['cortada'])}"
     return base

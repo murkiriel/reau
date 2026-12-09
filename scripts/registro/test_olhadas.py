@@ -24,10 +24,14 @@ def janela(hora, looks):
 STREAMING = linha("10:00:02.000", "session", "AUTHENTICATING → STREAMING")
 
 
-def bloco_de(*meio, transmitiu=True):
-    """A projeção com as `meio` linhas; com o `→ STREAMING` no começo (o painel recebeu vídeo) a menos que `transmitiu=False` (a projeção sem painel: o alarme não vale)."""
+ANDROID_AUTO = linha("10:00:01.500", "aa", "[AA] Handshake: Status OK sent (8). Handshake successful.")
+
+
+def bloco_de(*meio, transmitiu=True, android_auto=True):
+    """A projeção com as `meio` linhas; com o `→ STREAMING` no começo (o painel recebeu vídeo) a menos que `transmitiu=False` (a projeção sem painel: o alarme não vale) e com o handshake
+    do Android Auto a menos que `android_auto=False` (o modo cartão/papel de parede, sem o carro: o alarme também não vale)."""
     d = tempfile.mkdtemp()
-    escreve(d, "ride-20261108-100000.log", projecao(*(((STREAMING,) if transmitiu else ()) + meio)))
+    escreve(d, "ride-20261108-100000.log", projecao(*(((ANDROID_AUTO,) if android_auto else ()) + ((STREAMING,) if transmitiu else ()) + meio)))
     return ler_registro.projecoes(ler_registro.ler([d]))[0]
 
 
@@ -198,7 +202,7 @@ class SecaoEProblemasTest(unittest.TestCase):
 
     def test_the_reader_puts_the_alarm_in_the_problems_and_the_table_in_its_own_section(self):
         d = tempfile.mkdtemp()
-        escreve(d, "ride-20261108-100000.log", projecao(STREAMING, *[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
+        escreve(d, "ride-20261108-100000.log", projecao(ANDROID_AUTO, STREAMING, *[look(f"10:01:{k:02d}.000", "UNSURE", 0.85) for k in range(12)], janela("10:02:00.000", 100)))
         achados = ler_registro.problemas(ler_registro.ler([d]))
         self.assertTrue([a for a in achados if "sem certeza demais" in a], achados)
         import subprocess
@@ -385,6 +389,67 @@ class ProjecaoSemPainelTest(unittest.TestCase):
         s = olhadas.secao([bloco_de(*self.incertas(12), transmitiu=False)])
         self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não transmitiu ao painel" in s[0], s)
         self.assertEqual(13, len(s))
+
+
+class ProjecaoSemAndroidAutoTest(unittest.TestCase):
+    """09/12/2026: uma projeção em modo cartão/papel de parede, sem o Android Auto, deu 63,5 % de «sem certeza» (a rede duvida do papel de parede inteiro) e o alarme disparou em falso; sem
+    nenhuma linha da etiqueta `aa` o alarme não vale. O `aa-screen:` não conta: o app o escreve também pela imagem, sem o Android Auto."""
+
+    def incertas(self, n=100):
+        return [look(f"10:01:{k % 60:02d}.{k:03d}", "UNSURE", 0.61, "best: MAP 0.610, p under 0.98") for k in range(n)]
+
+    TELA_PELA_IMAGEM = linha("10:01:03.000", "aa-screen", "aa-screen: nav (by the picture: a map, from unknown)")
+
+    def test_a_projecao_so_de_papel_de_parede_nao_alarma(self):
+        b = bloco_de(self.TELA_PELA_IMAGEM, *self.incertas(), android_auto=False)
+        t = olhadas.taxa(b)
+        self.assertTrue(olhadas.sem_android_auto(b))
+        self.assertEqual((True, False, True), (t["sem_android_auto"], t["alarme"], t["alarme_pela_taxa"]))
+        self.assertTrue(t["transmitiu"])  # transmitiu ao painel: só a falta do Android Auto cala o alarme
+        self.assertEqual([], olhadas.problemas([b]))
+
+    def test_a_projecao_com_android_auto_e_as_mesmas_leituras_continua_alarmando(self):
+        b = bloco_de(self.TELA_PELA_IMAGEM, *self.incertas())
+        t = olhadas.taxa(b)
+        self.assertFalse(olhadas.sem_android_auto(b))
+        self.assertEqual((False, True), (t["sem_android_auto"], t["alarme"]))
+        self.assertEqual(1, len(olhadas.problemas([b])))
+        self.assertIn("sem certeza demais", olhadas.problemas([b])[0])
+
+    def test_so_as_aa_stats_ja_contam_como_android_auto(self):
+        stats = linha("10:00:30.000", "aa", "[AA] aa-stats 5.0s: msgs=80 (ch2=75) nav=0 units=75 bytes=50KB key=1 pieces=0")
+        b = bloco_de(stats, *self.incertas(), android_auto=False)
+        self.assertFalse(olhadas.sem_android_auto(b))
+        self.assertTrue(olhadas.taxa(b)["alarme"])
+
+    def test_o_texto_diz_por_que_nao_alarma_e_que_pela_taxa_alarmaria(self):
+        sem = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(), android_auto=False)))
+        self.assertIn("a projeção não teve o Android Auto", sem)
+        self.assertIn("(pela taxa alarmaria)", sem)
+        self.assertNotIn("não transmitiu", sem)
+        self.assertNotIn("Android Auto", olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas()))))
+
+    def test_sem_nenhuma_leitura_sem_certeza_o_texto_nao_fala_do_android_auto(self):
+        b = bloco_de(look("10:01:00.000", "MAP", 0.95), android_auto=False)
+        self.assertNotIn("Android Auto", olhadas.texto_da_taxa(olhadas.taxa(b)))
+
+    def test_sem_painel_e_sem_android_auto_o_texto_nao_repete_o_pela_taxa(self):
+        texto = olhadas.texto_da_taxa(olhadas.taxa(bloco_de(*self.incertas(), transmitiu=False, android_auto=False)))
+        self.assertIn("não transmitiu ao painel", texto)
+        self.assertIn("não teve o Android Auto", texto)
+        self.assertEqual(1, texto.count("(pela taxa alarmaria)"))
+
+    def test_a_secao_continua_listando_as_leituras_sem_android_auto(self):
+        s = olhadas.secao([bloco_de(*self.incertas(12), android_auto=False)])
+        self.assertTrue(s and "12 leituras sem certeza" in s[0] and "a projeção não teve o Android Auto" in s[0], s)
+
+    def test_o_leitor_inteiro_nao_poe_o_alarme_nos_problemas_sem_android_auto(self):
+        import subprocess
+        for android_auto, alarma in ((False, False), (True, True)):
+            d = tempfile.mkdtemp()
+            escreve(d, "ride-20261108-100000.log", projecao(*(((ANDROID_AUTO,) if android_auto else ()) + (STREAMING,) + tuple(self.incertas()))))
+            feito = subprocess.run([sys.executable, "-I", str(AQUI / "ler_registro.py"), d, "--tudo"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(alarma, "sem certeza demais" in feito.stdout, (android_auto, feito.stdout[-1500:]))
 
 
 if __name__ == "__main__":

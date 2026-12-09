@@ -1029,6 +1029,13 @@ MUTATIONS_SCRIPTS = [
      '    if not n:\n        return None', '    if n < 0:\n        return None', ['registro/test_olhadas.py']),
     ('0.4.1/LEITOR-OLHADAS leitor: a conta dos sem painel não chega aos avisos', REG + 'ler_registro.py',
      '    if sem_painel:\n        saida.append(sem_painel)\n', '', ['registro/test_olhadas.py']),
+    # ── 09/12/2026: o alarme do classificador não vale na projeção sem o Android Auto (modo cartão/papel de parede) ────────────────────────────────────────────
+    ('leitor-papel/olhadas: o alarme do classificador volta em projeção sem o Android Auto', REG + 'olhadas.py',
+     '    if sem_aa:\n        alarme = False', '    if sem_aa:\n        pass', ['registro/test_olhadas.py']),
+    ('leitor-papel/olhadas: o aa-screen vale como sinal do Android Auto', REG + 'olhadas.py',
+     'return not any(x.etiqueta == "aa" for x in bloco)', 'return not any(x.etiqueta.startswith("aa") for x in bloco)', ['registro/test_olhadas.py']),
+    ('leitor-papel/olhadas: a projeção só com as aa-stats vale como sem o Android Auto', REG + 'olhadas.py',
+     'return not any(x.etiqueta == "aa" for x in bloco)', 'return not any(x.etiqueta == "aa" and "Handshake" in x.texto for x in bloco)', ['registro/test_olhadas.py']),
     # ── R24 (06/12/2026): o release.sh confere o commit gravado no APK e os documentos que a release cita ──────────────────────────────────
     ("R24/release: o commit do BuildConfig do APK não é conferido", "scripts/release.sh",
      'if [ "$APK_GIT_COMMIT" != "${ESPERADO:0:12}" ]; then', "if false; then", ["test_release.py"]),
