@@ -182,7 +182,7 @@ class DashSessionFakeDashTest {
         assertTrue("${count - before} of 3 heartbeats came in 15 s (the loop stalled), state ${s.state.value}", count >= before + 3)
         // The gap of the last two, not of the first two: the first packet may be the loop's own, sent a lap before the stream began (the stream says everything again, so the next lap sends again, 1 s later and not 1.5).
         val (_, second, third) = fake.arrivalsMs(0x06, 0x08).drop(before).take(3)
-        assertTrue("two heartbeats came ${third - second} ms apart: the loop sends them faster than the 1.5 s of the reinforcement", third - second >= 1_200)
+        assertTrue("two heartbeats came ${third - second} ms apart: the loop sends them faster than the 1.5 s of the reinforcement", third - second >= 1_350)
     }
 
     // ── sendRealPhoneStatus: the fake dash sees the right bytes on the wire in both cases ──
