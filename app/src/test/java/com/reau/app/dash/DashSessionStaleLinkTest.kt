@@ -88,8 +88,11 @@ class DashSessionStaleLinkTest {
         assertTrue(lines.toString(), lines.any { it.contains("session fail: " + NetworkSwitch.FAILURE) })
     }
 
-    @Test
-    fun `a failure between the sockets being in place and the jobs being launched leaves no job of the failed session running`() {
+    /**
+     * A session whose [DashSession.testOnlyAfterSocketOpened] runs [inTheWindow] on the session's own thread, the moment the race can happen (the sockets are in place, the jobs
+     * not launched yet), and which [openSockets] ends with [DashSession.testOnlyAfterJobs]: the jobs are looked at there, once the opening is over, not by waiting.
+     */
+    private fun endedInTheWindow(inTheWindow: (DashSession) -> Unit): DashSession {
         com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
         val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
         val s = DashSession(
@@ -98,18 +101,35 @@ class DashSessionStaleLinkTest {
             timing = DashSession.Timing(watchdogTickMs = 50, rtpStallMs = 400),
         ).also { session = it }
         s.onError = { errors += it }
-        // The order of the race, on the session's own thread: the sockets are in place, [networkNow] (another thread in the app) fails the session, and only then are the jobs launched.
-        s.testOnlyAfterSocketOpened = { assertTrue(s.networkNow(now = 300, opened = 299)) }
+        val opened = java.util.concurrent.CountDownLatch(1)
+        s.testOnlyAfterSocketOpened = { inTheWindow(s) }
+        s.testOnlyAfterJobs = { opened.countDown() }
         s.connect("DashFake")
-        await("the failure") { s.state.value == DashState.ERROR }
-        // The jobs of the failed session are launched, if at all, within microseconds of the failure: a wait far longer than that and none is running.
-        val end = System.nanoTime() + 400 * 1_000_000L
-        while (System.nanoTime() < end) {
-            assertEquals("a job of the failed session was launched", emptySet<String>(), s.testOnlyActiveJobs())
-            Thread.sleep(10)
-        }
+        assertTrue("the sockets' opening ended", opened.await(8, java.util.concurrent.TimeUnit.SECONDS))
+        return s
+    }
+
+    /**
+     * The jobs the opening of the sockets launches (the receive loop, the heartbeat, the stats line), not the session coroutine: it is the one running the hook, and connect() may not
+     * have stored its job yet when the hook ends the session, so it can still be listed here, and it is not what the test is about.
+     */
+    private fun launchedJobs(s: DashSession): Set<String> = s.testOnlyActiveJobs() - "session"
+
+    @Test
+    fun `a failure between the sockets being in place and the jobs being launched leaves no job of the failed session running`() {
+        // The order of the race: the sockets are in place, [networkNow] (another thread in the app) fails the session, and only then are the jobs launched.
+        val s = endedInTheWindow { assertTrue(it.networkNow(now = 300, opened = 299)) }
+        assertEquals("a job of the failed session was launched", emptySet<String>(), launchedJobs(s))
         assertEquals(listOf(NetworkSwitch.FAILURE), errors.toList())
         assertEquals(DashState.ERROR, s.state.value)
+    }
+
+    @Test
+    fun `a switch-off between the sockets being in place and the jobs being launched leaves no job of the ended session running`() {
+        val s = endedInTheWindow { it.disconnect() }
+        assertEquals("a job of the ended session was launched", emptySet<String>(), launchedJobs(s))
+        assertEquals(DashState.IDLE, s.state.value)
+        assertTrue(errors.toString(), errors.isEmpty())
     }
 
     @Test

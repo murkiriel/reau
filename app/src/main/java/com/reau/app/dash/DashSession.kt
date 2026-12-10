@@ -1509,7 +1509,7 @@ class DashSession(
                 linkSsid = ssid
                 channelLogged = false
                 channelTeller = ChannelCrowd.Teller()
-                launchStatsLine()
+                val statsLine = launchStatsLine()
                 // A new link: the dash has been told nothing yet, so every command is the first again.
                 change.begin()
                 com.reau.app.data.RideDiagnostics.log("dash", "send-on-change on")
@@ -1531,10 +1531,10 @@ class DashSession(
                 notices0906 = 0
                 panelNotices.reset()
                 // RX loop MUST be running before the burst (early pubkey + no ICMP).
-                launchReceiveLoop(sock, mine)
+                val receiver = launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
-                launchStatusHeartbeat(sock, mine)
-                if (endedBeforeJobs(sock, mine)) return null
+                val heartbeat = launchStatusHeartbeat(sock, mine)
+                if (endedBeforeJobs(sock, mine, statsLine, receiver, heartbeat)) return null
                 if (bornSilenced) {
                     // The sockets came into the world told their network is gone, and nobody asks the session again: lost now, and the next link opens sockets that are not silenced.
                     fail(NetworkSwitch.SILENCED_FAILURE, mine)
@@ -1550,13 +1550,17 @@ class DashSession(
      * Whether the session ended after [socketOpened] and before the jobs of [openSockets] were launched: from there on [networkNow] (another thread) can fail it, and so can a
      * switch-off, and [fail] and [disconnect] cancel the jobs that exist when they run, not the ones launched after (10/12/2026: a heartbeat and a stats line left running on a closed
      * socket until the next link). The failure is claimed before the jobs are cancelled and the jobs are written before this look, so one of the two always sees the other.
-     * True after ending the jobs and the socket.
+     * True after ending the jobs this [openSockets] launched ([launched]: not the session's fields, which a later session may already hold) and the socket.
      */
-    private fun endedBeforeJobs(sock: DashSocket, mine: Int): Boolean {
-        if (isCurrent(mine) && failedGeneration.get() != mine) return false
-        rxJob?.cancel(); heartbeatJob?.cancel(); statsJob?.cancel()
-        sock.close()
-        return true
+    private fun endedBeforeJobs(sock: DashSocket, mine: Int, vararg launched: Job): Boolean {
+        val ended = !isCurrent(mine) || failedGeneration.get() == mine
+        if (ended) {
+            launched.forEach { it.cancel() }
+            sock.close()
+            if (socket === sock) socket = null
+        }
+        testOnlyAfterJobs?.invoke()
+        return ended
     }
 
     /** Not a single packet in the whole wait, from a dash that did speak earlier in this projection: told with the RX watchdog's silences. */
@@ -1805,8 +1809,8 @@ class DashSession(
     }
 
     @Suppress("TooGenericExceptionCaught") // a bad packet read ends or skips one turn of the loop, logged
-    private fun launchReceiveLoop(sock: DashSocket, mine: Int) {
-        rxJob = scope.launch(Dispatchers.IO) {
+    private fun launchReceiveLoop(sock: DashSocket, mine: Int): Job {
+        return scope.launch(Dispatchers.IO) {
             while (isActive) {
                 val pkt = try {
                     sock.receiveBlocking() // already on IO: no context switch per packet
@@ -1828,7 +1832,7 @@ class DashSession(
                 } ?: continue
                 receivePacket(pkt, sock, mine)
             }
-        }
+        }.also { rxJob = it }
     }
 
     /** A packet that reached the receive loop during our own disconnect: the dash answering the exit commands (only its TLV keys are written). */
@@ -2067,9 +2071,9 @@ class DashSession(
         }
     }
 
-    private fun launchStatusHeartbeat(sock: DashSocket, mine: Int) {
+    private fun launchStatusHeartbeat(sock: DashSocket, mine: Int): Job {
         heartbeatJob?.cancel()
-        heartbeatJob = scope.launch(Dispatchers.IO) {
+        return scope.launch(Dispatchers.IO) {
             var n = 0
             while (isActive) {
                 val slid = quietBeforeRoutine()
@@ -2140,7 +2144,7 @@ class DashSession(
                 }
                 delay((timing.watchdogTickMs - slid).coerceAtLeast(1L))
             }
-        }
+        }.also { heartbeatJob = it }
     }
 
     /** The line of a silence past the RX watchdog's limit: the watchdog's own, or, with the Wi-Fi lost before it, the Wi-Fi's loss ([silenceIsTheWatchdogs]). */
@@ -2373,15 +2377,15 @@ class DashSession(
     }
 
     /** One dash-stats line every [statsEveryMs] while the session lives. */
-    private fun launchStatsLine() {
+    private fun launchStatsLine(): Job {
         statsJob?.cancel()
         statsWindowStartMs = MonotonicClock.nowMs()
-        statsJob = scope.launch(Dispatchers.IO) {
+        return scope.launch(Dispatchers.IO) {
             while (isActive) {
                 delay(statsEveryMs)
                 logStats(end = false)
             }
-        }
+        }.also { statsJob = it }
     }
 
     private fun logStats(end: Boolean) {
@@ -2558,6 +2562,9 @@ class DashSession(
 
     /** Test-only: runs in [openSockets] right after [socketOpened], the moment [networkNow] on another thread can fail the session before its jobs are launched. */
     @Volatile internal var testOnlyAfterSocketOpened: (() -> Unit)? = null
+
+    /** Test-only: runs at the end of [endedBeforeJobs], when the jobs of [openSockets] are launched and, if the session had ended, cancelled: the exact moment a test can look at them. */
+    @Volatile internal var testOnlyAfterJobs: (() -> Unit)? = null
 
     /** Test-only: runs in [writeError] between the look at [disconnecting] and the write, the gap the atomic step closes. */
     @Volatile internal var testOnlyBeforeErrorWrite: (() -> Unit)? = null

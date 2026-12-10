@@ -108,7 +108,7 @@ class ChannelCrowdTest {
         assertTrue("every EVERY_TICKS s after the first", "tick % ChannelCrowd.EVERY_TICKS != 0" in fn)
         assertTrue("the cached list", "channelScan()" in fn && "channelTeller.look(" in fn)
         assertTrue("called with the heartbeat", "logChannel(n)" in session)
-        assertTrue("the teller is a new one for each session", session.contains("channelTeller = ChannelCrowd.Teller()\n                launchStatsLine()"))
+        assertTrue("the teller is a new one for each session", session.contains("channelTeller = ChannelCrowd.Teller()\n                val statsLine = launchStatsLine()"))
         assertTrue(File("src/main/java/com/reau/app/service/LiveSides.kt").readText().contains("channelScan = com.reau.app.dash.PhoneLinkProbe(context)::readScan"))
     }
 }

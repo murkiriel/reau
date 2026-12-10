@@ -6527,7 +6527,7 @@ MUTATIONS += [
     ("plano35/S Espaçador de pacotes: o espaçador espera o intervalo inteiro mesmo depois de uma pausa", MAIN + "dash/SendPacer.kt",
      "val slot = if (last == NONE) nowNs else maxOf(nowNs, last + gapNs)", "val slot = if (last == NONE) nowNs else last + gapNs", ["SendPacerTest"]),
     ("plano35/S Espaçador de pacotes: a estatística não recebe o espaçador (a linha não diz pace)", MAIN + "dash/DashSession.kt",
-     "                stats.pacer = sock.pacer\n", "", ["DashSocketPacingTest"]),
+     "; stats.pacer = sock.pacer\n", "\n", ["DashSocketPacingTest"]),
 ]
 
 MUTATIONS += [
@@ -12003,9 +12003,13 @@ MUTATIONS += [
 # Rede (10/12/2026): a falha que chega entre os soquetes no lugar e o lançamento dos jobs (networkNow em outra thread, ou o desligar) não deixa o heartbeat e a linha de estatísticas rodando num soquete fechado.
 MUTATIONS += [
     ("rede/janela: os jobs lançados depois de uma falha ou do desligar não são conferidos", SESS,
-     "if (isCurrent(mine) && failedGeneration.get() != mine) return false", "return false", ["DashSessionStaleLinkTest"]),
+     "val ended = !isCurrent(mine) || failedGeneration.get() == mine", "val ended = false", ["DashSessionStaleLinkTest"]),
+    ("rede/janela: a falha já dita não é vista depois dos jobs lançados", SESS,
+     "val ended = !isCurrent(mine) || failedGeneration.get() == mine", "val ended = !isCurrent(mine)", ["DashSessionStaleLinkTest"]),
+    ("rede/janela: o desligar entre os soquetes e os jobs não é visto depois dos jobs lançados", SESS,
+     "val ended = !isCurrent(mine) || failedGeneration.get() == mine", "val ended = failedGeneration.get() == mine", ["DashSessionStaleLinkTest"]),
     ("rede/janela: a falha já dita não cancela os jobs lançados depois dela", SESS,
-     "rxJob?.cancel(); heartbeatJob?.cancel(); statsJob?.cancel()\n        sock.close()", "rxJob?.cancel(); sock.close()", ["DashSessionStaleLinkTest"]),
+     "launched.forEach { it.cancel() }", "launched.firstOrNull()?.cancel()", ["DashSessionStaleLinkTest"]),
 ]
 
 
