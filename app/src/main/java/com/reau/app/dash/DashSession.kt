@@ -1222,18 +1222,24 @@ class DashSession(
         // find it (and the store would then keep a job the switch-off had already ended). Created not started, stored, then started unless the switch-off came meanwhile.
         val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { runSession(mine, ssid, network) }
         testOnlyBeforeSessionJobStored?.invoke()
-        sessionJob.take(mine, job)
+        val stored = sessionJob.take(mine, job)
         testOnlyBeforeSessionStart?.invoke()
-        if (disconnecting) sessionJob.release(job) else job.start()
+        // Not started when the slot turned it away, the switch-off came, or this session already failed (a fail() between the claim and the store found no job of this session to
+        // end): fail() claims the failure before it cancels the stored job and this look comes after the store, so one of the two always sees the other.
+        if (!stored || disconnecting || failedGeneration.get() == mine) sessionJob.release(job) else job.start()
     }
 
     /**
      * Launches [block] on the IO threads as the job of session [mine] in [slot]: the slot's earlier job is ended, and when a later session already holds the slot the job
-     * is turned away, never started ([SessionJobSlot.take]). Stored before it runs, so a disconnect() or a fail() right after finds it.
+     * is turned away, never started ([SessionJobSlot.take]). Stored before it runs, so a disconnect() or a fail() right after finds it. [onStored] runs when the job was
+     * taken, before it starts: what a turned-away job must not do (touch what the session that came after it holds) goes there.
      */
-    private fun launchFor(mine: Int, slot: SessionJobSlot, block: suspend CoroutineScope.() -> Unit): Job {
+    private fun launchFor(mine: Int, slot: SessionJobSlot, onStored: () -> Unit = {}, block: suspend CoroutineScope.() -> Unit): Job {
         val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY, block = block)
-        if (slot.take(mine, job)) job.start()
+        if (slot.take(mine, job)) {
+            onStored()
+            job.start()
+        }
         return job
     }
 
@@ -1260,6 +1266,15 @@ class DashSession(
         if (rxJob.isActive) add("rx")
         if (heartbeatJob.isActive) add("heartbeat")
     }
+
+    /** Test-only: the number of the session each loop slot belongs to now, by name, and the session [connect] started last under the name "current". */
+    internal fun testOnlySlotOwners(): Map<String, Int> = mapOf(
+        "current" to sessionGeneration, "rx" to rxJob.session, "heartbeat" to heartbeatJob.session, "stats" to statsJob.session,
+        "projHb" to projHbJob.session, "routeCard" to routeCardJob.session, "navInfo" to navInfoJob.session, "cards" to cardsJob.session,
+    )
+
+    /** Test-only: when the dash-stats window started (see [launchStatsLine]). */
+    internal fun testOnlyStatsWindowStartMs(): Long = statsWindowStartMs
 
     /** Test-only: whether the session coroutine's job is still stored (ended or not): what a disconnect() finds to end. */
     internal fun testOnlySessionJobHeld(): Boolean = sessionJob.isHeld
@@ -2398,8 +2413,8 @@ class DashSession(
 
     /** One dash-stats line every [statsEveryMs] while the session lives. */
     private fun launchStatsLine(mine: Int): Job {
-        statsWindowStartMs = MonotonicClock.nowMs()
-        return launchFor(mine, statsJob) {
+        // The window starts only when this job is taken: one turned away (a late launcher of a replaced session) must not start over the window of the session that came after it.
+        return launchFor(mine, statsJob, onStored = { statsWindowStartMs = MonotonicClock.nowMs() }) {
             while (isActive) {
                 delay(statsEveryMs)
                 logStats(end = false)

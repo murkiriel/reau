@@ -145,6 +145,8 @@ class DashSessionStaleLinkTest {
         val firstLink = java.util.concurrent.atomic.AtomicBoolean(true)
         val firstThread = java.util.concurrent.atomic.AtomicReference<Thread>()
         val nextLinkJobs = java.util.concurrent.atomic.AtomicReference<Set<String>>()
+        val nextWindow = java.util.concurrent.atomic.AtomicLong()
+        val windowAtEnd = java.util.concurrent.atomic.AtomicLong()
         val older = java.util.concurrent.CountDownLatch(1)
         // The first link is lost in the window and the next begins and launches its jobs, and only then does the first one launch its own (it was between two steps).
         s.testOnlyAfterSocketOpened = {
@@ -153,16 +155,30 @@ class DashSessionStaleLinkTest {
                 s.fail("the first link was lost")
                 s.connect("DashFake")
                 await("the next link's jobs") { s.testOnlyActiveJobs().containsAll(setOf("rx", "heartbeat", "stats")) }
+                nextWindow.set(s.testOnlyStatsWindowStartMs())
+                Thread.sleep(30) // the clock moves on, so a window started over by the late launcher would read later
             }
         }
         // Both sessions end their opening here: the one that counts is the first's (the thread that ran the hook above), when its own jobs were launched and, as the session is over, cancelled.
-        s.testOnlyAfterJobs = { if (Thread.currentThread() === firstThread.get()) { nextLinkJobs.set(s.testOnlyActiveJobs()); older.countDown() } }
+        s.testOnlyAfterJobs = { if (Thread.currentThread() === firstThread.get()) { nextLinkJobs.set(s.testOnlyActiveJobs()); windowAtEnd.set(s.testOnlyStatsWindowStartMs()); older.countDown() } }
         s.connect("DashFake")
         assertTrue("the first session's opening ended", older.await(8, java.util.concurrent.TimeUnit.SECONDS))
         assertTrue(
             "a late job of the replaced session cancelled or took the place of the next link's: ${nextLinkJobs.get()}",
             nextLinkJobs.get().containsAll(setOf("rx", "heartbeat", "stats")),
         )
+        assertEquals("a stats line turned away started the next link's window over", nextWindow.get(), windowAtEnd.get())
+    }
+
+    @Test
+    fun `every loop of a stream belongs to the session that started it`() {
+        val s = streaming()
+        val owners = s.testOnlySlotOwners()
+        val current = owners.getValue("current")
+        assertTrue(owners.toString(), current > 0)
+        listOf("rx", "heartbeat", "stats", "projHb", "routeCard", "navInfo", "cards").forEach { name ->
+            assertEquals("the $name loop does not carry its session's number: $owners", current, owners.getValue(name))
+        }
     }
 
     @Test

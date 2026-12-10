@@ -70,4 +70,19 @@ class DashSessionJobStoreTest {
         assertFalse("a job stored after the switch-off stays for the next disconnect to find", s.testOnlySessionJobHeld())
         assertEquals(DashState.IDLE, s.state.value)
     }
+
+    @Test
+    fun `a failure of the session between the claim and the store leaves the session from running`() {
+        val s = session()
+        val told = java.util.concurrent.CopyOnWriteArrayList<String>()
+        s.onError = { told += it }
+        // fail() in the gap finds no job of this session to end (the earlier one's is all the slot holds), so the store must not start the session after it.
+        s.testOnlyBeforeSessionJobStored = { s.fail("the link was lost in the gap") }
+        s.connect("DashFake")
+        Thread.sleep(300)
+        assertEquals("the session ran after its failure", 0, opened.get())
+        assertFalse("the failed session's job is still stored", s.testOnlySessionJobHeld())
+        assertEquals(DashState.ERROR, s.state.value)
+        assertEquals(listOf("the link was lost in the gap"), told.toList())
+    }
 }

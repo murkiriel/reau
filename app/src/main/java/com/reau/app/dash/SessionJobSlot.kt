@@ -16,6 +16,9 @@ internal class SessionJobSlot {
     /** Whether a job is stored (cancelled or not): the session coroutine that nothing has ended yet. */
     val isHeld: Boolean get() = synchronized(lock) { held != null }
 
+    /** The number of the session that holds the slot now, or last held it (0: none yet). */
+    val session: Int get() = synchronized(lock) { owner }
+
     /** Whether the stored job is still running. */
     val isActive: Boolean get() = synchronized(lock) { held?.isActive == true }
 
