@@ -89,6 +89,30 @@ class DashSessionStaleLinkTest {
     }
 
     @Test
+    fun `a failure between the sockets being in place and the jobs being launched leaves no job of the failed session running`() {
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+        val s = DashSession(
+            scope,
+            socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { sock -> socket = sock } },
+            timing = DashSession.Timing(watchdogTickMs = 50, rtpStallMs = 400),
+        ).also { session = it }
+        s.onError = { errors += it }
+        // The order of the race, on the session's own thread: the sockets are in place, [networkNow] (another thread in the app) fails the session, and only then are the jobs launched.
+        s.testOnlyAfterSocketOpened = { assertTrue(s.networkNow(now = 300, opened = 299)) }
+        s.connect("DashFake")
+        await("the failure") { s.state.value == DashState.ERROR }
+        // The jobs of the failed session are launched, if at all, within microseconds of the failure: a wait far longer than that and none is running.
+        val end = System.nanoTime() + 400 * 1_000_000L
+        while (System.nanoTime() < end) {
+            assertEquals("a job of the failed session was launched", emptySet<String>(), s.testOnlyActiveJobs())
+            Thread.sleep(10)
+        }
+        assertEquals(listOf(NetworkSwitch.FAILURE), errors.toList())
+        assertEquals(DashState.ERROR, s.state.value)
+    }
+
+    @Test
     fun `the same network again leaves the session as it is`() {
         val s = streaming()
         assertFalse(s.networkNow(now = 299, opened = 299))

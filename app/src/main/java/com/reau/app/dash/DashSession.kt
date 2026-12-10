@@ -119,7 +119,7 @@ class DashSession(
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
-    private var statsJob: Job? = null
+    @Volatile private var statsJob: Job? = null
     @Volatile private var trailLoggedMs = Long.MIN_VALUE / 2
     @Volatile private var statsWindowStartMs = 0L
 
@@ -1497,9 +1497,8 @@ class DashSession(
                 null
             }
             else -> {
-                val bornSilenced = socketOpened(sock, network)
-                sock.stats = stats
-                stats.pacer = sock.pacer
+                val bornSilenced = socketOpened(sock, network).also { testOnlyAfterSocketOpened?.invoke() }
+                sock.stats = stats; stats.pacer = sock.pacer
                 socketsOpenedMs = MonotonicClock.nowMs()
                 freshRecorders()
                 // The refusal that the local address went around is not a bind that worked: the count of refusals is not started over.
@@ -1535,6 +1534,7 @@ class DashSession(
                 launchReceiveLoop(sock, mine)
                 // 1 Hz status heartbeat throughout the session.
                 launchStatusHeartbeat(sock, mine)
+                if (endedBeforeJobs(sock, mine)) return null
                 if (bornSilenced) {
                     // The sockets came into the world told their network is gone, and nobody asks the session again: lost now, and the next link opens sockets that are not silenced.
                     fail(NetworkSwitch.SILENCED_FAILURE, mine)
@@ -1544,6 +1544,19 @@ class DashSession(
                 }
             }
         }
+    }
+
+    /**
+     * Whether the session ended after [socketOpened] and before the jobs of [openSockets] were launched: from there on [networkNow] (another thread) can fail it, and so can a
+     * switch-off, and [fail] and [disconnect] cancel the jobs that exist when they run, not the ones launched after (10/12/2026: a heartbeat and a stats line left running on a closed
+     * socket until the next link). The failure is claimed before the jobs are cancelled and the jobs are written before this look, so one of the two always sees the other.
+     * True after ending the jobs and the socket.
+     */
+    private fun endedBeforeJobs(sock: DashSocket, mine: Int): Boolean {
+        if (isCurrent(mine) && failedGeneration.get() != mine) return false
+        rxJob?.cancel(); heartbeatJob?.cancel(); statsJob?.cancel()
+        sock.close()
+        return true
     }
 
     /** Not a single packet in the whole wait, from a dash that did speak earlier in this projection: told with the RX watchdog's silences. */
@@ -2542,6 +2555,9 @@ class DashSession(
      * A new session has a new number, so nothing has to be put back.
      */
     private fun claimFailure(generation: Int): Boolean = failedGeneration.getAndSet(generation) != generation
+
+    /** Test-only: runs in [openSockets] right after [socketOpened], the moment [networkNow] on another thread can fail the session before its jobs are launched. */
+    @Volatile internal var testOnlyAfterSocketOpened: (() -> Unit)? = null
 
     /** Test-only: runs in [writeError] between the look at [disconnecting] and the write, the gap the atomic step closes. */
     @Volatile internal var testOnlyBeforeErrorWrite: (() -> Unit)? = null

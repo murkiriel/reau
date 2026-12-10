@@ -12000,6 +12000,14 @@ MUTATIONS += [
      "com.reau.app.ui.HomePreload.preload(this)", "com.reau.app.dash.DashPairing.open(this).warm()", ["HomeLoadTest"]),
 ]
 
+# Rede (10/12/2026): a falha que chega entre os soquetes no lugar e o lançamento dos jobs (networkNow em outra thread, ou o desligar) não deixa o heartbeat e a linha de estatísticas rodando num soquete fechado.
+MUTATIONS += [
+    ("rede/janela: os jobs lançados depois de uma falha ou do desligar não são conferidos", SESS,
+     "if (isCurrent(mine) && failedGeneration.get() != mine) return false", "return false", ["DashSessionStaleLinkTest"]),
+    ("rede/janela: a falha já dita não cancela os jobs lançados depois dela", SESS,
+     "rxJob?.cancel(); heartbeatJob?.cancel(); statsJob?.cancel()\n        sock.close()", "rxJob?.cancel(); sock.close()", ["DashSessionStaleLinkTest"]),
+]
+
 
 # Testes instáveis da CI (10/12/2026): o teste do ritmo do status espera os pacotes e mede o intervalo pelo relógio do painel falso (não por uma janela fixa de 3,2 s).
 MUTATIONS += [
