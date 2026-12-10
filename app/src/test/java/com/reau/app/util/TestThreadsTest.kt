@@ -20,5 +20,8 @@ class TestThreadsTest {
         }
         assertEquals("a thread", Thread(null, null, "a thread @coroutine#12", 0).plainName())
         assertEquals("a thread", Thread(null, null, "a thread", 0).plainName())
+        assertEquals("pool-2", Thread(null, null, "pool-2 @coroutine#3", 0).plainName())
+        // A name that only begins like another one stays as it is: the mark is cut, not any " @" nor any prefix.
+        assertEquals("home-load-test-2", Thread(null, null, "home-load-test-2 @coroutine#1", 0).plainName())
     }
 }

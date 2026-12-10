@@ -45,8 +45,8 @@ class HomeLoadTest {
                 readHomeLoad(pool.asCoroutineDispatcher(), { opened += "pairing" to Thread.currentThread(); pairing }, { opened += "cards" to Thread.currentThread(); cards })
             }
             assertEquals(listOf("pairing", "cards"), opened.map { it.first })
-            assertTrue("both are opened off the asking thread: ${opened.map { it.second.name }}", opened.all { it.second !== asking && it.second.plainName() == "home-load-test" })
-            assertTrue("the first steps' state is read there too: ${readOn.map { it.name }}", readOn.isNotEmpty() && readOn.all { it !== asking && it.plainName() == "home-load-test" })
+            assertTrue("both are opened off the asking thread: ${opened.map { it.second.plainName() }}", opened.all { it.second !== asking && it.second.plainName() == "home-load-test" })
+            assertTrue("the first steps' state is read there too: ${readOn.map { it.plainName() }}", readOn.isNotEmpty() && readOn.all { it !== asking && it.plainName() == "home-load-test" })
             assertEquals("and what was kept comes back", FirstSteps.State.DONE, load.firstSteps)
             assertTrue(load.pairingStore === pairing && load.homeCards === cards)
         } finally {
@@ -65,7 +65,7 @@ class HomeLoadTest {
             }
             val pairing = DashPairing(KeystoreBackedPrefs(counting, KeystoreBackedPrefsTest.SoftCipher()))
             runBlocking { readHomeLoad(pool.asCoroutineDispatcher(), { pairing }, { HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()) }) }
-            assertTrue("warm() ran, on the dispatcher's thread: ${reads.map { it.name }}", reads.isNotEmpty() && reads.all { it.plainName() == "home-load-test" })
+            assertTrue("warm() ran, on the dispatcher's thread: ${reads.map { it.plainName() }}", reads.isNotEmpty() && reads.all { it.plainName() == "home-load-test" })
             assertNotSame(Thread.currentThread(), reads.first())
         } finally {
             pool.shutdownNow()
