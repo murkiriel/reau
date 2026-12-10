@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.reau.app.dash.DashFinder
+import com.reau.app.util.plainName
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -175,9 +176,9 @@ class DashSearchTest {
             search.onResume(owner)
             assertTrue("the decision was taken", decided.await(5, TimeUnit.SECONDS))
             main.submit {}.get(5, TimeUnit.SECONDS) // the step that follows the decision runs on the same thread, queued before this
-            assertEquals(listOf("search-test-io"), readOn.map { it.name })
+            assertEquals(listOf("search-test-io"), readOn.map { it.plainName() })
             assertNotSame(Thread.currentThread(), readOn.first())
-            assertEquals("the decision comes back to the thread of the scope", listOf("search-test-main"), decidedOn.map { it.name })
+            assertEquals("the decision comes back to the thread of the scope", listOf("search-test-main"), decidedOn.map { it.plainName() })
             assertEquals("and the search it chose went on", 1, scans.registered.size)
         } finally {
             main.shutdownNow()

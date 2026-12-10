@@ -1,6 +1,7 @@
 package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
+import com.reau.app.util.plainName
 import java.io.File
 import kotlinx.coroutines.asCoroutineDispatcher
 import org.junit.Assert.assertEquals
@@ -271,7 +272,7 @@ class WhatsNewTest {
             }
             assertEquals(WhatsNew.FirstLook("0.5.0", "0.5.0"), look)
             assertEquals(1, readOn.size)
-            assertTrue("the read is not on the asking thread", readOn.single() !== asking && readOn.single().name == "first-look-test")
+            assertTrue("the read is not on the asking thread", readOn.single() !== asking && readOn.single().plainName() == "first-look-test")
             assertEquals("a new install's record is kept, on the same thread, right after the read", listOf("0.5.0"), keptOn.map { it.second })
             assertTrue(keptOn.single().first === readOn.single())
             // An update keeps nothing at the first look.
