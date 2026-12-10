@@ -30,6 +30,7 @@ import com.reau.app.card.WallpaperNotice
 import com.reau.app.card.WallpaperNoticeEpisode
 import com.reau.app.card.WallpaperOverlays
 import com.reau.app.card.WallpaperProblem
+import com.reau.app.card.WallpaperSlideLoop
 import com.reau.app.card.WallpaperSlideshow
 import com.reau.app.card.WallpaperImaging
 import com.reau.app.dash.ActionEchoText
@@ -1176,6 +1177,7 @@ internal class LiveSides(
     private var drawnSlide: String? = null
     private var slideJob: Job? = null
     private val slideNotice = WallpaperNoticeEpisode()
+    private val slideFailures = WallpaperSlideLoop.Failures()
 
     /** The gallery's picture that is on the dash now, with the marked ones in their order and the interval, as the gallery says now; the clock walks only while the video goes out. */
     private fun currentSlide(): Slides {
@@ -1208,17 +1210,22 @@ internal class LiveSides(
         while (currentCoroutineContext().isActive) {
             val seen = WallpaperChanges.version.value
             // Whatever goes wrong in a step is said in the ride log and the clock goes on: the slides must never end the app.
+            // A round that keeps failing fails every second: the same failure is said once, until a round goes well ([WallpaperSlideLoop.Failures]).
             val now = runCatching { slideStep(gallery) }.onFailure {
-                RideDiagnostics.warn("projection", "a step of the wallpaper's slides failed: ${com.reau.app.util.FailureText.of(it)}")
-            }.getOrNull()
-            if (now != null && now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)
+                val told = slideFailures.told(com.reau.app.util.FailureText.of(it))
+                if (told != null) RideDiagnostics.warn("projection", "a step of the wallpaper's slides failed: $told")
+            }.onSuccess { slideFailures.recovered() }.getOrNull()
+            when (WallpaperSlideLoop.pauseAfter(now?.ids?.size)) {
+                WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }
+                WallpaperSlideLoop.Pause.ONE_TICK -> delay(SLIDE_TICK_MS)
+            }
         }
     }
 
     private fun slideStep(gallery: WallpaperGallery): Slides {
         var changed = false
         val now = synchronized(slideLock) {
-            currentSlide().also { if (it.id != null && it.id != drawnSlide) changed = changeSlide(it.id, it.ids) }
+            currentSlide().also { if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed = changeSlide(it.id, it.ids) }
         }
         // The whole new picture goes out as a keyframe (09/12/2026): left to the encoder it came out as a P frame of a median 28 kB and up to 78 kB (the keyframe of this wallpaper is a median 17.7 kB),
         // and past the cap that only the keyframes are measured against. Asked after the draw, so the frame that answers is the new picture; the same asking as a restart's or the focus's

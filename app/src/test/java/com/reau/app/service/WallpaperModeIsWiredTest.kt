@@ -137,8 +137,11 @@ class WallpaperModeIsWiredTest {
         val loop = live.between("private suspend fun runSlides() {", "/** The dash is given the gallery's picture")
         assertTrue(loop, "slideshow.upcoming(now.ids)?.let { next -> runCatching { CardPainter.own(gallery.store(next)) } }" in loop)
         assertTrue(loop, "synchronized(slideLock) {" in loop)
-        assertTrue("with fewer than two marked the loop sleeps until the gallery changes", "if (now != null && now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)" in loop)
-        assertTrue("a step that fails is said in the log and the clock goes on", "val now = runCatching { slideStep(gallery) }.onFailure {" in loop && "a step of the wallpaper's slides failed" in loop)
+        // What the pause is and which failure is said is behavior (WallpaperSlideLoopTest); here only that the loop asks it.
+        assertTrue("the loop sleeps until the gallery changes or ticks, as the pause says", "when (WallpaperSlideLoop.pauseAfter(now?.ids?.size)) {" in loop && "UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }" in loop && "ONE_TICK -> delay(SLIDE_TICK_MS)" in loop)
+        assertTrue("a step that fails is said in the log, once while it lasts, and the clock goes on", "val now = runCatching { slideStep(gallery) }.onFailure {" in loop && "a step of the wallpaper's slides failed" in loop)
+        assertTrue("the failure goes through the dedupe, and a step that went well ends it", "val told = slideFailures.told(" in loop && "if (told != null) RideDiagnostics.warn(" in loop && ".onSuccess { slideFailures.recovered() }" in loop)
+        assertTrue("a slide is drawn only when the loop's rule says so", "WallpaperSlideLoop.needsDraw(it.id, drawnSlide)" in live)
         val change = live.between("private fun changeSlide(", "// One picture at a time on the compositor")
         assertTrue("the notice of a fallback is told once for as long as it lasts (WallpaperNoticeEpisodeTest)", "slideNotice.after(id, shown.problem, ids)?.let(WallpaperNotice::raise)" in change)
         assertFalse("the slides' loop does not raise the notice straight", "shown.problem?.let(WallpaperNotice::raise)" in change)

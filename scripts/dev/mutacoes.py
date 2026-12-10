@@ -11716,7 +11716,7 @@ MUTATIONS += [
     ("papel3 Slides: o desenho do relógio e o da mudança do dono correm juntos", LS,
      "        return synchronized(slideLock) {\n            val now = currentSlide()", "        return run {\n            val now = currentSlide()", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: com uma imagem só o relógio fica acordado", LS,
-     "if (now != null && now.ids.size < 2) WallpaperChanges.version.first { it != seen } else delay(SLIDE_TICK_MS)", "delay(SLIDE_TICK_MS)", ["WallpaperModeIsWiredTest"]),
+     "                WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> WallpaperChanges.version.first { it != seen }", "                WallpaperSlideLoop.Pause.UNTIL_GALLERY_CHANGES -> delay(SLIDE_TICK_MS)", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: um passo que falha derruba o app", LS,
      "val now = runCatching { slideStep(gallery) }.onFailure {", "val now = Result.success(slideStep(gallery)).onFailure {", ["WallpaperModeIsWiredTest"]),
     ("papel3 Slides: a imagem da troca que traz um aviso não o diz", LS,
@@ -12085,6 +12085,29 @@ MUTATIONS += [
      "takeIf { ReleaseApk.isOwn(it) }", "takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) }", ["ReleaseApkTest"]),
     ("dono/caixa: a página guardada em letras pequenas cai na reserva", MAIN + "update/UpdateAnswer.kt",
      "if (ReleaseApk.isOwn(url)) url", "if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url", ["ReleaseApkTest"]),
+]
+
+
+# 10/12/2026 (wallpaper, small leftovers): the loop of the slides says a failing round once, waits and draws by a rule that is tested as behavior.
+MUTATIONS += [
+    ("papel5 Laço: a mesma falha de um passo é dita a cada rodada", SL,
+     "fun told(failure: String): String? = if (failure == last) null else failure.also { last = it }", "fun told(failure: String): String? = failure", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: um passo que deu certo não encerra o episódio da falha", SL,
+     "        fun recovered() {\n            last = null\n        }", "        fun recovered() {\n        }", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: uma falha diferente da anterior não é dita", SL,
+     "if (failure == last) null else", "if (last != null) null else", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: um passo que falhou, sem saber nada, dorme até a galeria mudar", SL,
+     "if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES", "if (marked == null || marked < 2) Pause.UNTIL_GALLERY_CHANGES", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: com duas imagens marcadas o laço dorme até a galeria mudar", SL,
+     "if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES", "if (marked != null && marked < 3) Pause.UNTIL_GALLERY_CHANGES", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: a imagem que já está no ar é desenhada de novo", SL,
+     "current != null && current != drawn", "current != null", ["WallpaperSlideLoopTest"]),
+    ("papel5 Laço: o serviço diz a falha do passo sem passar pelo dedupe", LS,
+     "if (told != null) RideDiagnostics.warn(", "if (true) RideDiagnostics.warn(", ["WallpaperModeIsWiredTest"]),
+    ("papel5 Laço: o serviço não avisa o dedupe de que um passo deu certo", LS,
+     ".onSuccess { slideFailures.recovered() }", "", ["WallpaperModeIsWiredTest"]),
+    ("papel5 Laço: o serviço desenha a troca sem a regra do laço", LS,
+     "if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed", "if (it.id != null) changed", ["WallpaperModeIsWiredTest"]),
 ]
 
 

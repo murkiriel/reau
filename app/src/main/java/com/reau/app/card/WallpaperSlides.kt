@@ -72,3 +72,42 @@ class WallpaperSlideshow {
     @Synchronized
     fun leftMs(ids: List<String>, intervalMs: Long): Long? = if (ids.size < 2 || current == null) null else (intervalMs - shownMs).coerceAtLeast(0L)
 }
+
+/**
+ * What the loop that runs the slides decides at the end of each round, with no Android in it so that it is tested as behavior (WallpaperSlideLoopTest): when it looks again, whether the picture
+ * that is up needs drawing, and which failure of a round is said in the log (a round that fails fails again every second, so the same failure is said once, not at every round).
+ */
+object WallpaperSlideLoop {
+    /** When the loop looks again. */
+    enum class Pause {
+        /** One tick of the clock: two or more pictures are marked, so the time to the next one is being counted. */
+        ONE_TICK,
+
+        /** Until the gallery changes: with fewer than two marked there is no clock to look at (a round that failed, with nothing known, is looked at again at the next tick). */
+        UNTIL_GALLERY_CHANGES,
+    }
+
+    /** The pause after a round that left [marked] pictures in play (null: the round failed and nothing is known). */
+    fun pauseAfter(marked: Int?): Pause = if (marked != null && marked < 2) Pause.UNTIL_GALLERY_CHANGES else Pause.ONE_TICK
+
+    /** Whether the picture [current] has to be drawn now: there is one, and it is not the one drawn last ([drawn]). */
+    fun needsDraw(current: String?, drawn: String?): Boolean = current != null && current != drawn
+
+    /**
+     * The failures of the rounds, told in the log once for as long as they last: the same failure at every round is said the first time only, another failure is said, and a round that goes well
+     * ends the episode (the same failure after it is said again). Safe from several threads.
+     */
+    class Failures {
+        private var last: String? = null
+
+        /** [failure] is what a round failed with: the line to say now, or null when the previous round failed with the same thing. */
+        @Synchronized
+        fun told(failure: String): String? = if (failure == last) null else failure.also { last = it }
+
+        /** A round went well. */
+        @Synchronized
+        fun recovered() {
+            last = null
+        }
+    }
+}
