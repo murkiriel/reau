@@ -24,7 +24,9 @@ import kotlinx.coroutines.withContext
  *
  * Whether the name is known is read from the pairing (preferences under a Keystore key, a decrypt at the first read after the process starts): [known] runs on [io],
  * never on the thread that asks (the main one), and what to do is decided by [decide], back on [scope]'s thread, from what was read. A decision that is still
- * waiting for the read when the screen goes off is dropped ([onPause]): nothing is listened to after the screen left.
+ * waiting for the read when the screen goes off is dropped ([onPause]): nothing is listened to after the screen left. So is a decision a newer one overtakes (two
+ * lists of networks close together, or a list and the screen coming back): only the last asked is acted on, so an old read ("not known") that ends after a newer one
+ * ("known", which stopped the listening) does not start a learning or a search again.
  */
 internal class DashSearch(
     private val scans: Scans,
@@ -77,10 +79,17 @@ internal class DashSearch(
     /** The parent of the decisions waiting for a read; it exists while the screen is on, and [onPause] ends it with whatever still waits. Main thread only. */
     private var onScreen: Job? = null
 
-    /** Reads whether the name is known off the main thread, then [act]s on the decision, on [scope]'s thread, unless the screen went off meanwhile. */
+    /** The decision waiting for its read, if any; a newer one cancels it. Main thread only. */
+    private var deciding: Job? = null
+
+    /**
+     * Reads whether the name is known off the main thread, then [act]s on the decision, on [scope]'s thread, unless the screen went off meanwhile or a newer
+     * decision was asked (the older one is cancelled here, so it never acts after the newer one: the wait for the read ends in a cancellation, with no [act]).
+     */
     private fun decideThen(act: (DashFinder.Step) -> Unit) {
         val parent = onScreen ?: Job(offload.scope.coroutineContext[Job]).also { onScreen = it }
-        offload.scope.launch(parent) { act(decide(withContext(offload.io) { known() })) }
+        deciding?.cancel()
+        deciding = offload.scope.launch(parent) { act(decide(withContext(offload.io) { known() })) }
     }
 
     private val results = object : BroadcastReceiver() {
@@ -102,6 +111,7 @@ internal class DashSearch(
     override fun onPause(owner: LifecycleOwner) {
         onScreen?.cancel()
         onScreen = null
+        deciding = null
         stop()
     }
 

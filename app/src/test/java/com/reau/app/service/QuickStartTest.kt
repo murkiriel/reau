@@ -53,6 +53,30 @@ class QuickStartTest {
     }
 
     @Test
+    fun `a recreation asks for the shortcut again only when the request had not been carried out`() {
+        assertTrue("the first creation", QuickStart.runsAtCreate(firstCreate = true, savedPending = false))
+        assertTrue("a rotation that cut the start short", QuickStart.runsAtCreate(firstCreate = false, savedPending = true))
+        assertEquals("a rotation after the start, or a restore after the process died", false, QuickStart.runsAtCreate(firstCreate = false, savedPending = false))
+    }
+
+    @Test
+    fun `the request is kept until the start has run, saved with the activity, and the action leaves the intent only then`() {
+        val main = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
+        assertTrue("onCreate asks again for a recreation that left it pending",
+            main.contains("QuickStart.runsAtCreate(savedInstanceState == null, savedInstanceState?.getBoolean(QuickStart.PENDING_KEY) == true)) quickStart(intent)"))
+        assertTrue("the pending mark is saved", main.contains("outState.putBoolean(QuickStart.PENDING_KEY, quickStartPending)"))
+        val body = main.substringAfter("    private fun quickStart(intent: Intent?) {").substringBefore("// When the rider left for Android Auto's settings")
+        val taken = body.substringAfter("if (!com.reau.app.service.QuickStart.switchesOn(")
+        assertTrue("a second intent does not start it twice", "if (quickStartPending) return" in body)
+        assertTrue("the request is marked pending when taken", "quickStartPending = true\n        start(card = false) {" in taken)
+        val ran = taken.substringAfter("start(card = false) {").substringBefore("}")
+        assertTrue("the action is taken off the intent when the start has run", "intent?.action = null" in ran && "quickStartPending = false" in ran)
+        assertTrue("and not before it", "intent?.action = null" !in taken.substringBefore("start(card = false) {"))
+        val start = main.substringAfter("private fun start(card: Boolean, ran: () -> Unit = {}) {").substringBefore("private fun start(card: Boolean, nameKnown: Boolean)")
+        assertTrue("the start tells it ran after the read, before the rest", start.indexOf("ran()") in 0 until start.indexOf("start(card, nameKnown)"))
+    }
+
+    @Test
     fun `the tile and the shortcut are still there for a locked phone to open the app`() {
         val manifest = File(src, "main/AndroidManifest.xml").readText()
         assertTrue(manifest.contains("android:name=\".service.QuickStartTile\""))

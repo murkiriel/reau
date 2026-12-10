@@ -17,6 +17,16 @@ import com.reau.app.R
 object QuickStart {
     const val ACTION = "com.reau.app.QUICK_START"
 
+    /** The key in the saved state of the activity for a request taken and not yet carried out. */
+    const val PENDING_KEY = "quick_start_pending"
+
+    /**
+     * Whether the activity looks at its intent's quick start action as it is created: the first time ever ([firstCreate]), and a recreation whose saved state
+     * ([savedPending]) says the request had not been carried out (the start is cut short when the activity is destroyed). A recreation that came after the
+     * start does not ask again: it would switch the projection on twice, and so would a restore after the process died.
+     */
+    fun runsAtCreate(firstCreate: Boolean, savedPending: Boolean): Boolean = firstCreate || savedPending
+
     /**
      * Whether an intent with [action] switches the projection on: only a quick start, only a projection that is stopped and not still
      * being stopped, only once the terms of use are accepted (nothing of the app is reachable before that, and a shortcut must not be

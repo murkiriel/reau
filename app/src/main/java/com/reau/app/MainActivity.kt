@@ -36,6 +36,7 @@ import com.reau.app.service.LiveTuning
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
+import com.reau.app.service.QuickStart
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -249,7 +250,8 @@ class MainActivity : ComponentActivity() {
         }
         // A picture chosen for the wallpaper in an earlier version is carried over to the copy the app keeps now, once (or the default one is back, and the rider told).
         wallpaperIntake.migrate()
-        if (savedInstanceState == null) quickStart(intent)
+        // The shortcut's request lives until its start has run: a recreation that cut that start short (a rotation while the pairing was being read) asks again here.
+        if (QuickStart.runsAtCreate(savedInstanceState == null, savedInstanceState?.getBoolean(QuickStart.PENDING_KEY) == true)) quickStart(intent)
         openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
@@ -687,6 +689,8 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun quickStart(intent: Intent?) {
+        // A request is already waiting for its start: a second intent of the same kind does not start it twice.
+        if (quickStartPending) return
         val projection = ProjectionService.projection.value
         val unlocked = phoneUnlocked()
         if (intent?.action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
@@ -696,10 +700,22 @@ class MainActivity : ComponentActivity() {
             return
         }
         if (!com.reau.app.service.QuickStart.switchesOn(intent?.action, projection, termsAcceptedNow(), unlocked)) return
-        // Handled once: a rotation or a recreation of the activity must not switch it on again.
-        intent?.action = null
         RideDiagnostics.log("ui", "the rider switched the projection on from the shortcut or the tile")
-        start(card = false)
+        // Handled once, but only when the start has run (the pairing is read off the main thread first, and a rotation in that moment cancels the start with the activity's scope):
+        // the action is taken off the intent then, so a recreation that came before it asks again and one that came after does not switch it on twice.
+        quickStartPending = true
+        start(card = false) {
+            intent?.action = null
+            quickStartPending = false
+        }
+    }
+
+    // The shortcut's or the tile's request taken (the start is being prepared off the main thread) and not yet carried out; saved, so a recreation asks again.
+    private var quickStartPending = false
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(QuickStart.PENDING_KEY, quickStartPending)
     }
 
     // When the rider left for Android Auto's settings (elapsed realtime), 0 if not: only for the log.
@@ -822,30 +838,41 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
-    private fun start(card: Boolean) {
+    private fun start(card: Boolean, ran: () -> Unit = {}) {
         lifecycleScope.launch {
             val nameKnown = withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }
+            ran()
             start(card, nameKnown)
         }
     }
 
     private fun start(card: Boolean, nameKnown: Boolean) {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
-        val asks = StartAsks.permissions(
+        val needed = StartAsks.permissions(
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
         )
+        // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
+        val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        val asks = StartAsks.askable(needed, onScreen)
         startingCard = card
         if (card) RideDiagnostics.log("ui", "the rider switched the card mode on")
         // Nothing to ask (all allowed or not needed): a later refusal opens the app's page once again.
-        if (asks.isEmpty()) SettingsStore.open(this).startAppPageForget()
-        when {
-            asks.isNotEmpty() -> {
-                askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()
-                askBeforeStart.launch(asks.toTypedArray())
-            }
-            card -> ProjectionService.startCard(this)
-            else -> ProjectionService.start(this)
+        if (needed.isEmpty()) SettingsStore.open(this).startAppPageForget()
+        if (needed.isNotEmpty() && asks.isEmpty()) {
+            RideDiagnostics.log("ui", "Ligar ran with REau off screen: Android's ${needed.size} question(s) were left out, the projection starts without them")
         }
+        if (asks.isNotEmpty()) {
+            askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()
+            askBeforeStart.launch(asks.toTypedArray())
+        } else {
+            begin(card)
+        }
+    }
+
+    /** Starts the service. Android 12+ may refuse a foreground service started by an app that has just left the screen: it is told in the log, never thrown at the rider. */
+    private fun begin(card: Boolean) {
+        runCatching { if (card) ProjectionService.startCard(this) else ProjectionService.start(this) }
+            .onFailure { RideDiagnostics.warn("ui", "the projection could not be started: ${com.reau.app.util.FailureText.of(it)}") }
     }
 
 }

@@ -18,6 +18,12 @@ object StartAsks {
             (if (!card && !dashNameKnown && !locationGranted) LOCATION else emptyList())
 
     /**
+     * What of [asks] can be asked now: Android's window needs REau on screen ([onScreen]); started from an activity that has just left (Home during the read that
+     * comes before the start), the questions are left out and the projection starts without them, as it does after a refusal.
+     */
+    fun askable(asks: List<String>, onScreen: Boolean): List<String> = if (onScreen) asks else emptyList()
+
+    /**
      * After Ligar's window for [answers]: the app's page in Android opens when [AppPermissions.openAppPageAfter] says Android refused with no
      * window, and Ligar has not opened it before ([openedBefore]): a rider who refused on purpose (the location is optional) is not sent there at
      * every Ligar.

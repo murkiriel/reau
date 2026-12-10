@@ -211,13 +211,66 @@ class DashSearchTest {
     }
 
     @Test
+    fun `an old read that ends after a newer one does not act, a learning is not started after the listening stopped`() {
+        val main = Executors.newSingleThreadExecutor { r -> Thread(r, "search-test-main") }
+        val pool = Executors.newFixedThreadPool(3) { r -> Thread(r, "search-test-io") }
+        try {
+            val reads = java.util.concurrent.atomic.AtomicInteger()
+            val slowReading = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val slowEnded = CountDownLatch(1)
+            val scans = RecordingScans()
+            val learned = java.util.concurrent.atomic.AtomicInteger()
+            val scope = CoroutineScope(main.asCoroutineDispatcher() + Job())
+            val search = DashSearch(
+                scans, DashSearch.Offload(scope, pool.asCoroutineDispatcher()),
+                // The 1st read (the screen comes on) says "not known"; the 2nd (a list of networks) is slow and says "not known" late; the 3rd (the next list) says "known".
+                known = {
+                    when (reads.incrementAndGet()) {
+                        1 -> false
+                        2 -> { slowReading.countDown(); release.await(5, TimeUnit.SECONDS); slowEnded.countDown(); false }
+                        else -> true
+                    }
+                },
+                decide = { known -> if (known) DashFinder.Step.KNOWN else DashFinder.Step.SEARCH },
+                ask = {}, learn = { learned.incrementAndGet() },
+            )
+            search.onResume(owner)
+            awaitUntil { scans.registered.size == 1 }
+            val list = { scans.registered.single().onReceive(android.content.ContextWrapper(null), Intent()) }
+            list()
+            assertTrue("the slow read started", slowReading.await(5, TimeUnit.SECONDS))
+            list()
+            awaitUntil { scans.unregistered == 1 }
+            release.countDown()
+            assertTrue("the slow read ended", slowEnded.await(5, TimeUnit.SECONDS))
+            Thread.sleep(100) // what the old read would do runs on the main thread a moment after it ends
+            main.submit {}.get(5, TimeUnit.SECONDS)
+            assertEquals("the old read ended after the newer one and learned nothing", 0, learned.get())
+            assertEquals("and the listening did not start again", 1, scans.registered.size)
+            assertEquals(1, scans.unregistered)
+        } finally {
+            main.shutdownNow()
+            pool.shutdownNow()
+        }
+    }
+
+    private fun awaitUntil(condition: () -> Boolean) {
+        val end = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
+        while (!condition()) {
+            assertTrue("waited too long", System.nanoTime() < end)
+            Thread.sleep(5)
+        }
+    }
+
+    @Test
     fun `the activity reads the pairing for the search and for the start off the main thread`() {
         val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val search = main.substring(main.indexOf("private val dashSearch = DashSearch("), main.indexOf("learn = { learnDashName() }"))
         assertTrue("the search is given the I/O dispatcher", search.contains("kotlinx.coroutines.Dispatchers.IO"))
         assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashPairing.open(this).ssid.isNotBlank() }"))
         assertTrue("the decision does not open the pairing", !search.substringAfter("decide =").contains("DashPairing"))
-        val start = main.substring(main.indexOf("private fun start(card: Boolean) {"), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
+        val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) {"), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
         assertTrue("the start reads the pairing on the I/O dispatcher", start.contains("withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }"))
         assertTrue("and the rest takes what was read", main.contains("granted(StartAsks.FINE_LOCATION), nameKnown,"))
         assertTrue("no other open of the pairing on the activity's thread but the stores' own", !main.contains("DashPairing.open(this).ssid.isNotBlank(),"))
