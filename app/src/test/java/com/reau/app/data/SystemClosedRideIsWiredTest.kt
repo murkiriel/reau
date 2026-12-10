@@ -75,7 +75,9 @@ class SystemClosedRideIsWiredTest {
         assertEquals("the refresh is not outside the coroutine", 1, Regex("KeepAliveNotice\\.refresh\\(").findAll(create).count())
         assertTrue(activity.contains("val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value"))
         // The flag of the one-time notice (KeepAliveNotice) follows it in the same chain (KeepAliveNoticeIsWiredTest).
-        assertTrue(activity.contains("mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)\n"))
+        assertTrue(activity.contains("state = mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn),"))
+        assertTrue(activity.contains("live.state.withSystemClosed(home.systemClosedAt)\n"))
+        assertTrue("the time reaches the main screen's cards", activity.contains("rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)"))
     }
 
     @Test
@@ -93,7 +95,7 @@ class SystemClosedRideIsWiredTest {
         val activity = source("MainActivity.kt")
         val open = activity.between("onOpenKeepAlive = {", "onDismissSystemClosed")
         assertTrue(open, "com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in open && "open()" in open)
-        assertTrue(activity.contains(").withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },"))
+        assertTrue(activity.contains(").withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },"))
         // "Entendi" also answers the one-time notice for the phones of the two makers (KeepAliveNotice), so it does not come on top of the closing just told.
         val understood = activity.between("onDismissSystemClosed = {", "onDismissKeepAliveAdvice")
         assertTrue(understood, "com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in understood)
@@ -104,7 +106,7 @@ class SystemClosedRideIsWiredTest {
     @Test
     fun `the guide's page is routed, with the back button, and its button opens the app's details page`() {
         val activity = source("MainActivity.kt")
-        assertTrue(activity.contains("HELP, KEEP_ALIVE, WALLPAPER }"))
+        assertTrue(source("MainScreens.kt").contains("HELP, KEEP_ALIVE, WALLPAPER }"))
         assertTrue(activity.contains("SettingsPage.KEEP_ALIVE -> com.reau.app.ui.KeepAliveRoute(activity, back)"))
         // The route owns the page's buttons now (the app's details by the chain that logs and tells when it fails: KeepAliveOpen).
         val route = source("ui/KeepAliveRoute.kt")

@@ -167,7 +167,7 @@ class HelpTest {
         assertTrue(bar, bar.contains("R.drawable.ic_ms_lightbulb"))
         assertTrue(bar, bar.contains("description = stringResource(R.string.help_title)"))
         val activity = source("MainActivity.kt")
-        assertTrue(activity.contains("onOpenHelp = { page = SettingsPage.HELP }"))
+        assertTrue(activity.contains("onOpenHelp = { nav.page = SettingsPage.HELP }"))
         assertTrue(activity.contains("SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)"))
         assertTrue("the icons are there", File(src, "res/drawable/ic_ms_lightbulb.xml").isFile && File(src, "res/drawable/ic_ms_help.xml").isFile)
     }

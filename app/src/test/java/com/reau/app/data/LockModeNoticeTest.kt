@@ -448,10 +448,11 @@ class LockModeNoticeTest {
     fun `the screen follows the switch turned on behind it, the notice is one dialog over any screen, and the settings tell the switch`() {
         val activity = File(main + "MainActivity.kt").readText()
         val follow = activity.between("FollowLockAutoOn {", "}")
-        assertTrue(follow, "settings = store.load()" in follow && "idleWatch.setSwitch(settings.lockMode)" in follow)
+        assertTrue(follow, "idleWatch.setSwitch(settingsReloaded().lockMode)" in follow)
+        assertTrue("what is reloaded is the store's settings, kept as the screen's", "{ store.load().also { settings = it } }" in activity)
         assertTrue("LaunchedEffect(touched) { if (touched > 0) reload() }" in activity.between("private fun FollowLockAutoOn(", "\n    }\n"))
         assertEquals("one dialog, in one place", 1, activity.split("com.reau.app.ui.LockModeNoticeDialog(").size - 1)
-        assertTrue("never before the terms", "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in activity)
+        assertTrue("never before the terms", "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }" in activity)
         assertTrue("if (shown && kind != null) {" in activity.between("private fun LockNoticeHost(", "\n    }\n"))
         val answered = activity.between("private fun lockNoticeAnswered(", "\n    }\n")
         assertTrue("kept before the switch goes on", answered.indexOf("LockModeNotice.answered(this, kind, turnOn = on)") in 0 until answered.indexOf("if (on) turnOn()"))

@@ -120,11 +120,11 @@ class FirstStepsTest {
         assertTrue("the store is opened off the main thread (B4, HomeLoad) and the activity takes it from there", source("ui/HomeLoad.kt").contains("HomeCardsStore.open(context)") && activity.contains("val homeCards = home.homeCards"))
         assertTrue(activity.contains("val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE"))
         assertTrue(activity.contains("val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY"))
-        assertTrue(activity.contains("FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }"))
+        assertTrue(activity.contains("FollowFirstSteps(projection, home.pairingStore, homeCards, firstSteps) { firstSteps = it }"))
         assertTrue(activity.contains("pairingStore.joinedSsid.isNotEmpty()"))
         assertTrue(activity.contains("homeCards.setFirstSteps(next)") && activity.contains("onChange(next)"))
         assertTrue(activity.contains("homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)"))
-        assertTrue(activity.contains("com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty())"))
+        assertTrue(activity.contains("com.reau.app.settings.FirstSteps.shown(firstSteps, home.pairingStore.joinedSsid.isNotEmpty())"))
     }
 
     @Test

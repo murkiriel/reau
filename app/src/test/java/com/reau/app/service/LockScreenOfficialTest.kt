@@ -349,7 +349,7 @@ class LockScreenOfficialTest {
         assertTrue("if (KeepAliveGuide.hasSteps(brand)) {" in source("ui/KeepAliveScreen.kt"))
         assertTrue(
             "the notice's button opens that same page",
-            "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
+            "LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }" in source("MainActivity.kt"),
         )
     }
 

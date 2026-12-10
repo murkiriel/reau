@@ -92,7 +92,8 @@ class WifiOffAndVoiceAreWiredTest {
             "com.reau.app.service.WifiRadio.radioOn.collect { wifiRadioOff = it == false }" in main)
         assertTrue("into the main screen's state", "wifiRadioOff = wifiRadioOff,\n            alertLevel" in main)
         assertTrue("and the dash's Wi-Fi screen, with the way to the panel",
-            "wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) }" in main)
+            "wifiRadioOff = live.wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) }" in source("MainScreens.kt"))
+        assertTrue("the screens are given the radio's state", "wifiRadioOff = wifiRadioOff,\n            permissionRows" in main)
         assertTrue("the card's rule reads the state", "MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff)" in source("ui/MainScreen.kt"))
         val screen = source("ui/WifiScreen.kt")
         assertTrue("in place of the search", "wifiRadioOff && scanAllowed -> ({ RadioOff(onOpenWifiPanel) })" in screen)

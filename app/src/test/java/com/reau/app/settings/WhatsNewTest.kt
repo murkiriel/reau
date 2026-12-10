@@ -297,12 +297,14 @@ class WhatsNewTest {
         assertTrue(activity.contains("val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)"))
         // The first look must happen as the app opens, before the terms of use can be accepted (accepting them is what would make a new install look like an update):
         // the call is a plain statement of the composition, above the gate of the terms.
+        // (Since 10/12/2026 the call is in the function the content asks for the main screen's cards, itself a plain statement above the gate.)
         val call = activity.indexOf("rememberWhatsNew(")
         assertTrue("the call is there", call > 0)
-        assertTrue("the call comes before the gate of the terms of use", call < activity.indexOf("if (!termsAccepted)"))
+        assertTrue("the call comes before the gate of the terms of use", activity.indexOf("val homeUi = rememberHomeUi(") < activity.indexOf("if (!termsAccepted)"))
         assertTrue("and it is not conditional", activity.lines().any { it.trim() == "val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)" })
-        assertTrue(activity.contains("whatsNewShown = whatsNew.cardShown, whatsNewSheet = whatsNew.sheetOpen"))
-        assertTrue(activity.contains("onSeeWhatsNew = whatsNew.onSee, onDismissWhatsNew = whatsNew.onDismiss, onCloseWhatsNew = whatsNew.onCloseSheet"))
+        assertTrue("nor is the call of the function that holds it", activity.lines().any { it.trim().startsWith("val homeUi = rememberHomeUi(") })
+        assertTrue(activity.contains("whatsNewShown = home.whatsNew.cardShown, whatsNewSheet = home.whatsNew.sheetOpen"))
+        assertTrue(activity.contains("onSeeWhatsNew = home.whatsNew.onSee, onDismissWhatsNew = home.whatsNew.onDismiss, onCloseWhatsNew = home.whatsNew.onCloseSheet"))
     }
 
     @Test

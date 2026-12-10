@@ -87,7 +87,7 @@ class HomeLoadTest {
     @Test
     fun `the activity draws nothing until the load is in, and takes its stores from it`() {
         val main = activity()
-        assertTrue(main.contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent"))
+        assertTrue(main.contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return"))
         assertTrue(main.contains("val pairingStore = home.pairingStore") && main.contains("val homeCards = home.homeCards"))
         assertTrue(main.contains("var firstSteps by remember { mutableStateOf(home.firstSteps) }"))
         val content = main.substring(main.indexOf("setContent {"))
@@ -147,6 +147,6 @@ class HomeLoadTest {
         assertTrue("the read ahead never waits for anything on the main thread", load.substringAfter("fun take()").substringBefore("}").contains("ahead.also"))
         assertTrue("the read ahead uses the shared pairing and warms it", load.contains("readHomeLoad(Dispatchers.Unconfined, { DashPairing.open(app) }, { HomeCardsStore.open(app) })"))
         // The screen still draws nothing before a load is in: the empty hand is the null of the old rule.
-        assertTrue(activity().contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent"))
+        assertTrue(activity().contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return"))
     }
 }

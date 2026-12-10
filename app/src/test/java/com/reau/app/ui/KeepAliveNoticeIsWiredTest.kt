@@ -69,7 +69,7 @@ class KeepAliveNoticeIsWiredTest {
         assertTrue(activity.between("override fun onCreate(", "setContent {").contains("com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible)"))
         assertTrue(activity.between("private fun resume() {", "private fun forgetRemovalFromRecents").contains("com.reau.app.data.KeepAliveNotice.refresh(context, keepAliveEligible)"))
         assertTrue(activity.contains("val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value"))
-        assertTrue(activity.contains(".withKeepAliveDue(keepAliveDue),"))
+        assertTrue(activity.contains(".withKeepAliveDue(home.keepAliveDue),"))
         assertTrue(
             "the phone's family decides",
             activity.contains("com.reau.app.ui.KeepAliveGuide.hasNotice(com.reau.app.ui.KeepAliveGuide.current())"),
@@ -94,7 +94,7 @@ class KeepAliveNoticeIsWiredTest {
         val open = activity.between("onOpenKeepAlive = {", "onDismissSystemClosed")
         assertTrue(open, "if (systemClosedAt != null) com.reau.app.data.SystemClosedRide.dismiss(this@MainActivity)" in open && "open()" in open)
         // The taps are one function of the activity (so onCreate stays simple); the call site gives it the page to go to.
-        assertTrue(activity.contains(").withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },"))
+        assertTrue(activity.contains(").withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },"))
         val closed = activity.between("onDismissSystemClosed = {", "onDismissKeepAliveAdvice")
         assertTrue(closed, "SystemClosedRide.dismiss(this@MainActivity)" in closed && "KeepAliveNotice.answered(this@MainActivity, keepAliveEligible," in closed)
         val advice = activity.between("onDismissKeepAliveAdvice = {", "},")

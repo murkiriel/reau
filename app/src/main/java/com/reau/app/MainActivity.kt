@@ -13,8 +13,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -52,7 +50,6 @@ import com.reau.app.ui.withNetwork
 import com.reau.app.ui.withSystemClosed
 import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
-import com.reau.app.ui.SettingsScreen
 import com.reau.app.util.DiagnosticsExport
 import kotlin.concurrent.thread
 
@@ -238,7 +235,6 @@ class MainActivity : ComponentActivity() {
     // The idle count of the 0.3.97 test build: REau in front, the dash ready and the switch on, the screen does not go off by itself, it goes into the lock (IdleLockWatch).
     private val idleWatch = com.reau.app.ui.IdleLockWatch(this, lockMode, keepOn)
 
-    @Suppress("LongMethod", "CyclomaticComplexMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         com.reau.app.util.FrameJank.watch(this, com.reau.app.util.MonotonicClock.nowMs()) { resumedAtMs }
@@ -266,81 +262,57 @@ class MainActivity : ComponentActivity() {
             }
             runCatching { com.reau.app.data.KeepAliveNotice.refresh(applicationContext, keepAliveEligible) }
         }
-        setContent {
-            val projection by ProjectionService.projection.collectAsStateWithLifecycle()
-            val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
-            // The network server is up when it has published its address and PIN (the icon of the main screen blinks for it).
-            val networkOn = com.reau.app.web.WebAccess.state.collectAsStateWithLifecycle().value != null
-            // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
-            val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
-            val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
-            // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
-            val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
-            var inSettings by rememberSaveable { mutableStateOf(false) }
-            var inAndroidAuto by rememberSaveable { mutableStateOf(false) }
-            var inJoystick by rememberSaveable { mutableStateOf(false) }
-            var page by rememberSaveable { mutableStateOf(SettingsPage.NONE) }
-            androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = inSettings || page != SettingsPage.NONE }
-            // A screen under another keeps its place (its scroll) until it is left.
-            val kept = rememberSaveableStateHolder()
-            val store = remember { SettingsStore.open(this) }
-            // The pairing (the Keystore's preferences) and the home cards' store are opened, and the first steps' state read, off the main thread (B4, HomeLoad): nothing is drawn until they are in.
-            val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent
-            val pairingStore = home.pairingStore
-            var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
-            var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
-            // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
-            val homeCards = home.homeCards
-            var firstSteps by remember { mutableStateOf(home.firstSteps) }
-            com.reau.app.ui.FollowFirstSteps(projection, pairingStore, homeCards, firstSteps) { firstSteps = it }
-            val firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, pairingStore.joinedSsid.isNotEmpty())
-            val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)
-            val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, inSettings, page))
-            // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
-            // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
-            androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
-                val watch = pairingStore.watch { runOnUiThread { pairing = pairingStore.toUi() } }
-                onDispose { watch.close() }
-            }
-            com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
-            // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
-            var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
-            androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
-                if (AndroidAuto.opensSettingsByItself(
-                        projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null,
-                    )) {
-                    aaSettingsOpened = true
-                    RideDiagnostics.log("aa-server", "the head unit server is off: Android Auto's settings open by themselves")
-                    openAndroidAutoSettings()
-                }
-            }
+        setContent { AppContent() }
+    }
 
-            androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
-
-            val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
-            // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
-            // so the screen shows the switch on and a later save does not write it off again.
-            FollowLockAutoOn {
-                settings = store.load()
-                idleWatch.setSwitch(settings.lockMode)
-            }
-            val reload = { settings = store.load(); pairing = pairingStore.toUi() }
-            // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
-            androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settings = store.load() }
-            val leaveSettings = { inSettings = false; kept.removeState(SETTINGS_SCREEN) }
-            val actions = settingsActions(saveSettings, pairingStore, { pairing = it }, leaveSettings) { page = it }
-            // Nothing of the app is reachable until the rider has accepted the current terms of use.
-            val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
-            var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
-            // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
-            androidx.compose.runtime.CompositionLocalProvider(
-                com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
-                com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
-            ) {
+    /**
+     * The whole screen (out of [onCreate], 10/12/2026): what is read from the projection and the stores, what follows them behind the screen, the terms of use that
+     * come first, and then the screen that is open ([Screens]). The state is kept here; the screens under it get what they draw and what they do as parameters.
+     */
+    @androidx.compose.runtime.Composable
+    private fun AppContent() {
+        val projection by ProjectionService.projection.collectAsStateWithLifecycle()
+        val startedAt by ProjectionService.startedAt.collectAsStateWithLifecycle()
+        // The network server is up when it has published its address and PIN (the icon of the main screen blinks for it).
+        val networkOn = com.reau.app.web.WebAccess.state.collectAsStateWithLifecycle().value != null
+        // The system closed REau during the last ride, until the rider dismisses the notice (SystemClosedRide, told at the opening).
+        val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value
+        val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
+        // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
+        val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
+        val nav = rememberNav()
+        androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = nav.inSettings || nav.page != SettingsPage.NONE }
+        val store = remember { SettingsStore.open(this) }
+        // The pairing (the Keystore's preferences) and the home cards' store are opened, and the first steps' state read, off the main thread (B4, HomeLoad): nothing is drawn until they are in.
+        val home = com.reau.app.ui.rememberHomeLoad(this) ?: return
+        val pairingStore = home.pairingStore
+        var settings by remember(settingsVersion) { mutableStateOf(store.load()) }
+        var pairing by remember(pairingVersion) { mutableStateOf(pairingStore.toUi()) }
+        val homeUi = rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)
+        FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() }) { store.load().also { settings = it } }
+        val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+        val live = Live(
+            projection, startedAt, networkOn, settings, pairing, store, saveSettings,
+            actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
+            reload = { settings = store.load(); pairing = pairingStore.toUi() },
+            state = mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn),
+            scanAllowed = scanAllowed,
+            wifiRadioOff = wifiRadioOff,
+            permissionRows = permissionRows,
+            activity = this,
+        )
+        // Nothing of the app is reachable until the rider has accepted the current terms of use.
+        val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
+        var termsAccepted by remember { mutableStateOf(!com.reau.app.settings.Terms.needsAcceptance(termsStore.accepted())) }
+        // A touch inside a dialog or a sheet (a window of its own, it never reaches onUserInteraction) restarts the idle count too (countsAsTouch).
+        androidx.compose.runtime.CompositionLocalProvider(
+            com.reau.app.ui.theme.LocalREauNight provides rememberNight(this, settings),
+            com.reau.app.ui.LocalUserTouch provides idleWatch::touched,
+        ) {
             // "How it works" of the lock mode on a phone of the makers' list: only with the state that shows the "Bloquear a tela" button (ScreenLock.buttonShown).
             FollowLockHow(com.reau.app.service.ScreenLock.buttonShown(settings.lockMode, projection.phase, projection.dash), termsAccepted, settings.lockMode)
             // The one notice of REau's lock mode, over whatever screen is open (never before the terms are accepted).
-            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { page = SettingsPage.KEEP_ALIVE }
+            LockNoticeHost(termsAccepted, { saveSettings(settings.copy(lockMode = true)) }) { nav.page = SettingsPage.KEEP_ALIVE }
             if (!termsAccepted) {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
@@ -356,68 +328,104 @@ class MainActivity : ComponentActivity() {
                     },
                     onBack = {},
                 )
-            } else if (inAndroidAuto) {
-                AndroidAutoFromSettings(settings, saveSettings, store) { inAndroidAuto = false }
-            } else if (page == SettingsPage.WIFI) {
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.WifiScreen(
-                    settings, pairing, actions, scanAllowed,
-                    projectionRunning = projection.phase != com.reau.app.service.Phase.STOPPED,
-                    wifiRadioOff = wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
-                ) { page = SettingsPage.NONE }
-            } else if (page == SettingsPage.WEATHER) {
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.WeatherScreen(settings.dashWeather, { saveSettings(settings.copy(dashWeather = it)) }) { page = SettingsPage.NONE }
-            } else if (page == SettingsPage.SERVER) {
-                // The server's screen, from its icon on the main screen.
-                BackHandler { page = SettingsPage.NONE }
-                com.reau.app.ui.ServerScreen(
-                    mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn), settings,
-                    { saveSettings(it.sanitized()) },
-                ) { page = SettingsPage.NONE }
-            } else if (page != SettingsPage.NONE) {
-                SettingsPageFromSettings(
-                    this, page, permissionRows, settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { page = it },
-                ) { page = SettingsPage.NONE }
-            } else if (inJoystick) {
-                // The joystick page, over the settings.
-                BackHandler { inJoystick = false }
-                com.reau.app.ui.JoystickScreen(settings, saveSettings) { inJoystick = false }
-            } else if (inSettings) {
-                BackHandler(onBack = leaveSettings)
-                kept.SaveableStateProvider(SETTINGS_SCREEN) {
-                    SettingsScreen(settings, actions, { inJoystick = true })
-                }
             } else {
-                kept.SaveableStateProvider(MAIN_SCREEN) {
-                    MainScreen(
-                        mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withSystemClosed(systemClosedAt)
-                            .withWallpaperProblem(wallpaperProblem)
-                            .withKeepAliveDue(keepAliveDue),
-                        onToggle = { toggle(projection) },
-                        onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
-                        onOpenSettings = { reload(); inSettings = true },
-                        mainExtras { inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") } }.copy(
-                            onOpenPermissions = { page = SettingsPage.PERMISSIONS }, onOpenAboutData = { page = SettingsPage.ABOUT_DATA },
-                            onOpenWifi = { reload(); page = SettingsPage.WIFI },
-                            onOpenWeather = { page = SettingsPage.WEATHER },
-                            onOpenServer = { page = SettingsPage.SERVER },
-                            onOpenHelp = { page = SettingsPage.HELP },
-                            firstStepsShown = firstStepsShown,
-                            whatsNewShown = whatsNew.cardShown, whatsNewSheet = whatsNew.sheetOpen,
-                            onSeeWhatsNew = whatsNew.onSee, onDismissWhatsNew = whatsNew.onDismiss, onCloseWhatsNew = whatsNew.onCloseSheet,
-                            updateCard = updateCard, onDismissUpdate = dismissUpdate,
-                            onDismissFirstSteps = {
-                                RideDiagnostics.log("ui", "the rider dismissed the first steps card")
-                                homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)
-                                firstSteps = com.reau.app.settings.FirstSteps.State.DONE
-                            },
-                        ).withKeepAliveTaps(systemClosedAt) { page = SettingsPage.KEEP_ALIVE },
-                    )
-                }
-            }
+                Screens(nav, live) { MainRoute(nav, live, homeUi) }
             }
         }
+    }
+
+    /** The main screen's cards: the first steps, what is new and the update, each with its own state kept (HomeCardsStore) and followed. */
+    @androidx.compose.runtime.Composable
+    private fun rememberHomeUi(
+        home: com.reau.app.ui.HomeLoad,
+        projection: Projection,
+        nav: Nav,
+        systemClosedAt: Long?,
+        keepAliveDue: Boolean,
+        wallpaperProblem: com.reau.app.card.WallpaperProblem?,
+    ): HomeUi {
+        // The "First steps" card of the main screen: its state is kept (HomeCardsStore) and follows the projection (FirstSteps.next: done at the first Android Auto active with the dash ready).
+        val homeCards = home.homeCards
+        var firstSteps by remember { mutableStateOf(home.firstSteps) }
+        com.reau.app.ui.FollowFirstSteps(projection, home.pairingStore, homeCards, firstSteps) { firstSteps = it }
+        val firstStepsShown = com.reau.app.settings.FirstSteps.shown(firstSteps, home.pairingStore.joinedSsid.isNotEmpty())
+        val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)
+        val (updateCard, dismissUpdate) = com.reau.app.ui.rememberUpdateCard(homeCards, listOf(onScreen, nav.inSettings, nav.page))
+        return HomeUi(
+            systemClosedAt, keepAliveDue, wallpaperProblem, firstStepsShown, whatsNew, updateCard, dismissUpdate,
+            onDismissFirstSteps = {
+                RideDiagnostics.log("ui", "the rider dismissed the first steps card")
+                homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)
+                firstSteps = com.reau.app.settings.FirstSteps.State.DONE
+            },
+        )
+    }
+
+    /**
+     * What follows what changes behind the screen's back: the pairing written by the service, the battery, Android Auto's settings opened by themselves, the server
+     * switched off by an update of Android Auto, the lock mode turned on by itself, the projection that ended. [pairingChanged] and [settingsReloaded] (which gives what it read) read them again.
+     */
+    @androidx.compose.runtime.Composable
+    private fun FollowBehindTheScreen(
+        projection: Projection,
+        startedAt: Long?,
+        pairingStore: DashPairing,
+        pairingChanged: () -> Unit,
+        settingsReloaded: () -> REauSettings,
+    ) {
+        // The pairing is also written behind the screen's back: the projection's service remembers the dash's name and the join when it connects (DashLinkUp.report), with this
+        // screen open. The card "Dados da moto" followed only the search of the activity itself and the settings' reload, and read "Nenhum painel conhecido" with the dash ready.
+        androidx.compose.runtime.DisposableEffect(pairingStore, pairingVersion) {
+            val watch = pairingStore.watch { runOnUiThread { pairingChanged() } }
+            onDispose { watch.close() }
+        }
+        com.reau.app.ui.BatteryWatch.Follow(this) { battery = it }
+        // The server is switched on by hand, so Android Auto's settings open by themselves, once for each projection.
+        var aaSettingsOpened by remember(startedAt) { mutableStateOf(false) }
+        androidx.compose.runtime.LaunchedEffect(projection.androidAuto, startedAt, onScreen, androidAutoVersion) {
+            if (AndroidAuto.opensSettingsByItself(
+                    projection.androidAuto, aaSettingsOpened, onScreen, androidAutoVersion != null,
+                )) {
+                aaSettingsOpened = true
+                RideDiagnostics.log("aa-server", "the head unit server is off: Android Auto's settings open by themselves")
+                openAndroidAutoSettings()
+            }
+        }
+
+        androidx.compose.runtime.LaunchedEffect(projection.androidAuto, androidAutoVersion) { aaUpdatedServerOff = readAaUpdated(projection.androidAuto) }
+
+        // The lock mode turned on by itself after the system closed REau (LockModeNotice.autoOn writes the store behind the screen): the settings are read again,
+        // so the screen shows the switch on and a later save does not write it off again.
+        FollowLockAutoOn {
+            idleWatch.setSwitch(settingsReloaded().lockMode)
+        }
+        // The browser switch goes off with the projection (the service writes it): the screen follows when it ends.
+        androidx.compose.runtime.LaunchedEffect(startedAt == null) { if (startedAt == null) settingsReloaded() }
+    }
+
+    /** The main screen with its cards and the way to every other screen. */
+    @androidx.compose.runtime.Composable
+    private fun MainRoute(nav: Nav, live: Live, home: HomeUi) {
+        MainScreen(
+            live.state.withSystemClosed(home.systemClosedAt)
+                .withWallpaperProblem(home.wallpaperProblem)
+                .withKeepAliveDue(home.keepAliveDue),
+            onToggle = { toggle(live.projection) },
+            onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
+            onOpenSettings = { live.reload(); nav.inSettings = true },
+            mainExtras { nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") } }.copy(
+                onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
+                onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
+                onOpenWeather = { nav.page = SettingsPage.WEATHER },
+                onOpenServer = { nav.page = SettingsPage.SERVER },
+                onOpenHelp = { nav.page = SettingsPage.HELP },
+                firstStepsShown = home.firstStepsShown,
+                whatsNewShown = home.whatsNew.cardShown, whatsNewSheet = home.whatsNew.sheetOpen,
+                onSeeWhatsNew = home.whatsNew.onSee, onDismissWhatsNew = home.whatsNew.onDismiss, onCloseWhatsNew = home.whatsNew.onCloseSheet,
+                updateCard = home.updateCard, onDismissUpdate = home.dismissUpdate,
+                onDismissFirstSteps = home.onDismissFirstSteps,
+            ).withKeepAliveTaps(home.systemClosedAt) { nav.page = SettingsPage.KEEP_ALIVE },
+        )
     }
 
     /** What the settings and the Wi-Fi screen do; [onBack] leaves the settings, [open] a page over them (the Wi-Fi's too). */
@@ -929,12 +937,6 @@ private fun forgetDash(context: android.content.Context, pairingStore: DashPairi
     return pairingStore
 }
 
-/**
- * The pages over the settings that hold no setting, and the bike's Wi-Fi (from the settings or the main screen). The
- * permissions page shows the rows read at the last onResume, read again whenever REau comes back to the front.
- */
-private enum class SettingsPage { NONE, PERMISSIONS, ABOUT_DATA, CREDITS, TERMS, LOGS, WIFI, WEATHER, SERVER, HELP, KEEP_ALIVE, WALLPAPER }
-
 private val forgetScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
 
 /** The wallpaper picture's copy and its decoding: the app's own scope, for a screen turned (the activity made again) in the middle of it must not cancel the copy of the photo. */
@@ -943,12 +945,20 @@ private val wallpaperScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutine
 /** How long "Esquecer o painel" waits for the projection it switched off to stop before it clears the pairing anyway. */
 private const val FORGET_WAIT_STOP_MS = 5_000L
 
-/** The keys under which the main screen and the settings keep their place while another screen is over them. */
-private const val MAIN_SCREEN = "main"
-private const val SETTINGS_SCREEN = "settings"
+/** What only the main screen's cards need: the notices, the "What's new" and update cards and the first steps. */
+private data class HomeUi(
+    val systemClosedAt: Long?,
+    val keepAliveDue: Boolean,
+    val wallpaperProblem: com.reau.app.card.WallpaperProblem?,
+    val firstStepsShown: Boolean,
+    val whatsNew: com.reau.app.ui.WhatsNewState,
+    val updateCard: com.reau.app.update.UpdateCardInfo?,
+    val dismissUpdate: () -> Unit,
+    val onDismissFirstSteps: () -> Unit,
+)
 
 @androidx.compose.runtime.Composable
-private fun SettingsPageFromSettings(
+internal fun SettingsPageFromSettings(
     activity: MainActivity,
     page: SettingsPage,
     rows: List<com.reau.app.settings.AppPermissions.Row>,
@@ -1035,7 +1045,7 @@ private object PermissionRows {
 
 /** The Android Auto screen with the touch, the mask and the fit (which lives there now) of the settings. */
 @androidx.compose.runtime.Composable
-private fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, onBack: () -> Unit) {
+internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, onBack: () -> Unit) {
     // The screen Android Auto shows; the mask shows the fit in force on it, the fit opens on its tab
     val screen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
