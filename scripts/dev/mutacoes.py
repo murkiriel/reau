@@ -11945,6 +11945,15 @@ MUTATIONS += [
 ]
 
 
+# Testes instáveis da CI (10/12/2026): o teste do ritmo do status espera os pacotes e mede o intervalo pelo relógio do painel falso (não por uma janela fixa de 3,2 s).
+MUTATIONS += [
+    ("Instáveis: o status do laço volta a ser dito a cada volta, não a cada duas", MAIN + "dash/DashSession.kt",
+     "val reaffirmMs: Long = SendOnChange.REFRESH_MS,", "val reaffirmMs: Long = 100L,", ["DashSessionFakeDashTest"]),
+    ("Instáveis: o laço do status pára depois da primeira volta", MAIN + "dash/DashSession.kt",
+     "delay((timing.watchdogTickMs - slid).coerceAtLeast(1L))", "delay(600_000L)", ["DashSessionFakeDashTest"]),
+]
+
+
 def preflight(wanted, run=subprocess.run):
     """Before the first Gradle mutation: the tests of its classes, with nothing mutated, have to end VERDE. A Gradle that cannot run (a CI slice
     on 20/11/2026: 84 mutations in a row "NÃO COMPILOU", seven seconds each, no cause) would otherwise burn the slice and call

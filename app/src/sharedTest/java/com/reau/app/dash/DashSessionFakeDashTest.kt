@@ -166,13 +166,23 @@ class DashSessionFakeDashTest {
         s.startStreaming()
         fake.ackIdrFrame() // keep the RX watchdog happy while we measure cadence
 
-        val before = fake.countOf(0x06, 0x08)  // heartbeat's own TLV, HB_0049's "06 08 0001 05" marker
-        runBlocking { delay(3_200) }
-        val after = fake.countOf(0x06, 0x08)
-
-        // ~1 Hz over ~3.2s -- generous bounds for real scheduler jitter on a shared CI/emulator, but
-        // proves it neither stalls nor free-runs.
-        assertTrue("expected ~3 heartbeats in 3.2s, got ${after - before}", (after - before) in 2..5)
+        // The heartbeat's own TLV, HB_0049's "06 08 0001 05" marker. The status is said again unchanged on every second lap of the 1 Hz loop (SendOnChange.REFRESH_MS, 1.5 s), so its
+        // packets come about 2 s apart. A window of a fixed length with a count in it (2 to 5 in 3.2 s, as this test was) has its second packet 0.2 s from the window's end, and a slow
+        // runner (the coverage job) turned that into one packet. So it waits for the packets themselves and bounds only what a slow machine cannot change: they always come (the wait ends in
+        // a failure otherwise, so the loop neither stalls nor dies), and two are never closer than the reinforcement (the loop neither free-runs nor says it at every lap), the gap read from
+        // the moments the fake dash received them, not from the moment this thread looked.
+        val before = fake.countOf(0x06, 0x08)
+        // The dash speaks now and then, as the real one does: the RX watchdog (4 s of silence) would end the session before the third packet otherwise.
+        var lastAckAtMs = MonotonicClock.nowMs()
+        val heartbeats = {
+            if (MonotonicClock.nowMs() - lastAckAtMs >= 500) { fake.ackPFrame(); lastAckAtMs = MonotonicClock.nowMs() }
+            fake.countOf(0x06, 0x08)
+        }
+        val count = waitUntil(timeoutMs = 15_000, intervalMs = 20, state = heartbeats, predicate = { it >= before + 3 })
+        assertTrue("${count - before} of 3 heartbeats came in 15 s (the loop stalled), state ${s.state.value}", count >= before + 3)
+        // The gap of the last two, not of the first two: the first packet may be the loop's own, sent a lap before the stream began (the stream says everything again, so the next lap sends again, 1 s later and not 1.5).
+        val (_, second, third) = fake.arrivalsMs(0x06, 0x08).drop(before).take(3)
+        assertTrue("two heartbeats came ${third - second} ms apart: the loop sends them faster than the 1.5 s of the reinforcement", third - second >= 1_200)
     }
 
     // ── sendRealPhoneStatus: the fake dash sees the right bytes on the wire in both cases ──

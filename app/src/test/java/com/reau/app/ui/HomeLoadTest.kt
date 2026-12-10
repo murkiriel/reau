@@ -7,6 +7,7 @@ import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.settings.FirstSteps
 import com.reau.app.settings.HomeCardsStore
 import java.io.File
+import java.util.Collections
 import java.util.concurrent.Executors
 import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.runBlocking
@@ -33,8 +34,8 @@ class HomeLoadTest {
         val asking = Thread.currentThread()
         val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "home-load-test") }
         try {
-            val readOn = ArrayList<Thread>()
-            val opened = ArrayList<Pair<String, Thread>>()
+            val readOn = Collections.synchronizedList(ArrayList<Thread>())
+            val opened = Collections.synchronizedList(ArrayList<Pair<String, Thread>>())
             val cardsPrefs = KeystoreBackedPrefsTest.FakePrefs()
             val pairingPrefs = KeystoreBackedPrefsTest.FakePrefs()
             val pairing = DashPairing(KeystoreBackedPrefs(pairingPrefs, KeystoreBackedPrefsTest.SoftCipher()))
@@ -43,8 +44,8 @@ class HomeLoadTest {
                 readHomeLoad(pool.asCoroutineDispatcher(), { opened += "pairing" to Thread.currentThread(); pairing }, { opened += "cards" to Thread.currentThread(); cards })
             }
             assertEquals(listOf("pairing", "cards"), opened.map { it.first })
-            assertTrue("both are opened off the asking thread", opened.all { it.second !== asking && it.second.name == "home-load-test" })
-            assertTrue("the first steps' state is read there too", readOn.isNotEmpty() && readOn.all { it !== asking && it.name == "home-load-test" })
+            assertTrue("both are opened off the asking thread: ${opened.map { it.second.name }}", opened.all { it.second !== asking && it.second.name == "home-load-test" })
+            assertTrue("the first steps' state is read there too: ${readOn.map { it.name }}", readOn.isNotEmpty() && readOn.all { it !== asking && it.name == "home-load-test" })
             assertEquals("and what was kept comes back", FirstSteps.State.DONE, load.firstSteps)
             assertTrue(load.pairingStore === pairing && load.homeCards === cards)
         } finally {
@@ -54,7 +55,7 @@ class HomeLoadTest {
 
     @Test
     fun `the pairing is warmed where it is opened, so the screen's own reads on the main thread take what is in memory`() {
-        val reads = ArrayList<Thread>()
+        val reads = Collections.synchronizedList(ArrayList<Thread>())
         val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "home-load-test") }
         try {
             val backing = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("ssid", "x").commit() }
@@ -63,7 +64,7 @@ class HomeLoadTest {
             }
             val pairing = DashPairing(KeystoreBackedPrefs(counting, KeystoreBackedPrefsTest.SoftCipher()))
             runBlocking { readHomeLoad(pool.asCoroutineDispatcher(), { pairing }, { HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()) }) }
-            assertTrue("warm() ran, on the dispatcher's thread", reads.isNotEmpty() && reads.all { it.name == "home-load-test" })
+            assertTrue("warm() ran, on the dispatcher's thread: ${reads.map { it.name }}", reads.isNotEmpty() && reads.all { it.name == "home-load-test" })
             assertNotSame(Thread.currentThread(), reads.first())
         } finally {
             pool.shutdownNow()

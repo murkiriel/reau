@@ -51,6 +51,9 @@ class FakeDashPeer(
     /** Every TLV received, in arrival order — assertions read this instead of re-parsing raw bytes. */
     val received = CopyOnWriteArrayList<Tlv>()
 
+    /** When each TLV of [received] came, by its type and sub (`type shl 8 or sub`), in the order of arrival, as [System.nanoTime] milliseconds: a test that measures the gap between two packets reads it here, not from the moment it looked. */
+    private val arrivals = java.util.concurrent.ConcurrentHashMap<Int, CopyOnWriteArrayList<Long>>()
+
     /** Control packets received from the phone, and TLVs sent to it. */
     val packetsReceived = AtomicInteger(0)
     val tlvsSent = AtomicInteger(0)
@@ -94,6 +97,8 @@ class FakeDashPeer(
             try { ctrlSocket.receive(p) } catch (e: Exception) { break }
             val tlvs = parseFromApp(p.data.copyOf(p.length))
             packetsReceived.incrementAndGet()
+            val at = System.nanoTime() / 1_000_000L
+            for (tlv in tlvs) arrivals.getOrPut(tlv.type shl 8 or tlv.sub) { CopyOnWriteArrayList() } += at
             received.addAll(tlvs)
             if (!silent) for (tlv in tlvs) handle(tlv)
         }
@@ -242,6 +247,9 @@ class FakeDashPeer(
      *  phone's RX watchdog treats their absence as a dead link). */
     fun ackIdrFrame() = send(K1GPacket.tlv(0x09, 0x06, 0x55))
     fun ackPFrame() = send(K1GPacket.tlv(0x09, 0x04, 0x55))
+
+    /** The arrival times (milliseconds on [System.nanoTime]'s clock) of the TLVs of this [type] and [sub], in order. */
+    fun arrivalsMs(type: Int, sub: Int): List<Long> = arrivals[type shl 8 or sub]?.toList().orEmpty()
 
     fun countOf(type: Int, sub: Int? = null): Int = received.count { it.type == type && (sub == null || it.sub == sub) }
 

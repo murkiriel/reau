@@ -17,7 +17,8 @@ import java.io.InputStream
 class WallpaperStoreTest {
     @get:Rule val tmp = TemporaryFolder()
 
-    private val lines = mutableListOf<String>()
+    // Written by the importing threads of the tests that run two choices at once: a plain list lost a race there (an IndexOutOfBounds in the log call, which the store takes as a failed choice).
+    private val lines: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
     private val dir get() = File(tmp.root, "wallpaper")
 
     /** An imaging that writes what it is told to, and fails when asked to. */
