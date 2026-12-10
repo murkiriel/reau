@@ -11870,7 +11870,7 @@ MUTATIONS += [
     ('Entrada rápida: com a chave desligada a sequência deixa de ser 100/500/500/500', SESS,
      'else listOf(100L, 500L, 500L, 500L)', 'else listOf(100L, 100L, 500L, 500L)', ['FastNavEntrySettingTest', 'DashSessionFastNavEntryTest']),
     ('Entrada rápida: a entrada espera sempre 500 ms e não as pausas da sequência', SESS,
-     '            delay(pause)\n', '            delay(500)\n', ['DashSessionFastNavEntryTest']),
+     '            navEntryDelay(pause)\n', '            navEntryDelay(500)\n', ['DashSessionFastNavEntryTest']),
     ('Entrada rápida: a entrada nem lê a chave da sessão', SESS,
      'val fast = runCatching { fastNavEntry() }.getOrDefault(false)', 'val fast = false', ['FastNavEntrySettingTest', 'DashSessionFastNavEntryTest']),
     ('Entrada rápida: o registro não diz a sequência da conexão', SESS,

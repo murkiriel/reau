@@ -588,6 +588,9 @@ class DashSession(
      */
     @Volatile var fastNavEntry: () -> Boolean = { false }
 
+    /** How the nav mode's entry waits after each of its four route cards ([navEntryPausesMs]); a test replaces it to read the pauses asked for, with no clock. */
+    @Volatile internal var navEntryDelay: suspend (Long) -> Unit = { delay(it) }
+
     /**
      * Whether the dash is told its zoom state (06 0C), which is what makes its own "ZOOM" with the "-" and "+" show in the map mode.
      * Off, it is never sent: the rider has no zoom on the joystick page, so the dash has no zoom to name. Turned on while streaming
@@ -1778,7 +1781,7 @@ class DashSession(
         com.reau.app.data.RideDiagnostics.log("session", navEntryLine(fast))
         for (pause in pauses) {
             sock.send(entryRouteCard(projectionOn = false))
-            delay(pause)
+            navEntryDelay(pause)
         }
         sock.send(DashCommands.projectionFrame()); delay(60)
         sock.send(DashCommands.navPlaceholder()); delay(10)

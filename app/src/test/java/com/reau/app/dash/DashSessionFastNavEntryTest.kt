@@ -11,9 +11,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Entrada rápida no modo mapa" on the wire (09/12/2026): a real [DashSession] against [FakeDashPeer] over the loopback, the switch set before the connection. The four route cards of the
- * entry come 100 ms apart with it on (about 300 ms from the first to the fourth) and 100, 500 and 500 ms apart with it off (about 1.1 s), and the order of everything the dash receives is
- * the same either way: only the pauses change.
+ * "Entrada rápida no modo mapa" in a real [DashSession] against [FakeDashPeer] over the loopback, the switch set before the connection. The pauses the entry asks for, read through
+ * [DashSession.navEntryDelay] (so with no clock), are 100/100/100/100 ms with it on and 100/500/500/500 with it off; the packets of the entry itself come in the same order either way
+ * (the periodic traffic of the session is left out: where it falls depends on how long the entry took); and one test with the real clock sees that the usual pauses do wait.
  */
 class DashSessionFastNavEntryTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -31,11 +31,18 @@ class DashSessionFastNavEntryTest {
 
     private fun cards(t: List<Tlv>) = t.count { it.type == 0x05 && it.sub == 0x02 }
 
-    /** The dash's view of one connection: the TLVs after the handshake, and when each of the first four route cards came (polled every 2 ms). */
-    private fun connection(fast: Boolean): Pair<List<Tlv>, List<Long>> {
+    private fun waitReady(s: DashSession) {
+        val end = nowMs() + 15_000
+        while (s.state.value != DashState.READY && s.state.value != DashState.ERROR && nowMs() < end) Thread.sleep(10)
+        assertEquals(DashState.READY, s.state.value)
+    }
+
+    /** One connection with the switch [fast]; the entry's pauses are recorded and not waited ([record]) or really waited, and the entry's packets come back with when each route card was seen. */
+    private fun connection(fast: Boolean, record: MutableList<Long>? = null): Pair<List<Tlv>, List<Long>> {
         val fake = FakeDashPeer(clock = ::nowMs).also { fakeDash = it }
         val s = DashSession(scope, socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest) }).also { session = it }
         s.fastNavEntry = { fast }
+        if (record != null) s.navEntryDelay = { record += it }
         s.connect("DashFake")
         val arrivals = mutableListOf<Long>()
         val end = nowMs() + 15_000
@@ -45,34 +52,50 @@ class DashSessionFastNavEntryTest {
             Thread.sleep(2)
         }
         while (arrivals.size < 4) arrivals += nowMs()
-        val ready = nowMs() + 8_000
-        while (s.state.value != DashState.READY && s.state.value != DashState.ERROR && nowMs() < ready) Thread.sleep(10)
-        assertEquals(DashState.READY, s.state.value)
+        waitReady(s)
         return fake.receivedSinceHandshake() to arrivals
     }
 
-    /** What the dash hears, in order, whatever the pauses: each TLV's type and sub, as the handshake and the entry send them. */
-    private fun order(t: List<Tlv>) = t.map { it.type to it.sub }
-
-    @Test
-    fun `with it on the four route cards come about 100 ms apart, and with it off 100, 500 and 500 ms apart`() {
-        val (_, fast) = connection(fast = true)
-        val fastSpan = fast[3] - fast[0]
-        assertTrue("fast: first to fourth card in $fastSpan ms", fastSpan in 150..700)
-        session?.disconnect(); fakeDash?.close()
-        val (_, normal) = connection(fast = false)
-        val normalSpan = normal[3] - normal[0]
-        assertTrue("normal: first to fourth card in $normalSpan ms", normalSpan >= 1_000)
-        assertTrue("the short entry saves at least 600 ms: $normalSpan against $fastSpan", normalSpan - fastSpan >= 600)
+    /** The entry's own packets in the order the dash heard them: the flags, the cards' titles and the start; the periodic traffic (heartbeat, status) is not part of it. */
+    private fun entryOrder(t: List<Tlv>): List<String> = t.mapNotNull {
+        when {
+            it.type == 0x05 && it.sub == 0x01 -> "title:" + String(it.value, Charsets.ISO_8859_1).trimEnd('\u0000')
+            it.type == 0x06 && it.sub == 0x05 -> "nav:%02X".format(it.value.single().toInt() and 0xFF)
+            it.type == 0x05 && it.sub == 0x56 -> "projection:%02X".format(it.value.single().toInt() and 0xFF)
+            it.type == 0x06 && it.sub == 0x80 -> "start"
+            it.type == 0x05 && it.sub == 0x02 -> "card"
+            else -> null
+        }
     }
 
     @Test
-    fun `the order and the number of the packets are the same with it on and off`() {
-        val (on, _) = connection(fast = true)
+    fun `with it on the entry asks for four pauses of 100 ms, and with it off for 100, 500, 500 and 500`() {
+        val on = mutableListOf<Long>()
+        connection(fast = true, record = on)
+        assertEquals(listOf(100L, 100L, 100L, 100L), on)
         session?.disconnect(); fakeDash?.close()
-        val (off, _) = connection(fast = false)
-        assertEquals(order(off), order(on))
+        val off = mutableListOf<Long>()
+        connection(fast = false, record = off)
+        assertEquals(listOf(100L, 500L, 500L, 500L), off)
+    }
+
+    @Test
+    fun `the order of the entry's packets is the same with it on and off`() {
+        val (on, _) = connection(fast = true, record = mutableListOf())
+        session?.disconnect(); fakeDash?.close()
+        val (off, _) = connection(fast = false, record = mutableListOf())
+        // the entry: four cards (each a title and a flag), the projection flag, the start, the card that confirms; before them the handshake's own burst (05 56 AA, 06 05 AA)
+        val expected = listOf("projection:AA", "nav:AA") + List(4) { listOf("title:REau", "card", "nav:AA") }.flatten() + listOf("projection:55", "start", "title:REau", "card", "nav:55")
+        assertEquals(expected, entryOrder(off))
+        assertEquals(expected, entryOrder(on))
         assertEquals(CARDS, cards(on))
+    }
+
+    @Test
+    fun `smoke, with the real clock - the usual pauses do wait, about 1100 ms from the first card to the fourth`() {
+        val (_, arrivals) = connection(fast = false)
+        val span = arrivals[3] - arrivals[0]
+        assertTrue("first to fourth card in $span ms", span >= 900)
     }
 
     private companion object {
