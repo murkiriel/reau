@@ -126,14 +126,16 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Sempre restaura, mesmo se o "aquecer" falhou: sem a chave dele (a saída vazia) tenta o prefixo, e o restore-keys traz o cache mais novo que houver (o da execução anterior),
+      # em vez de partir sem nada com as 54 tarefas baixando ao mesmo tempo.
       - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
-        if: needs.aquecer.result == 'success'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ needs.aquecer.outputs.chave }}
+          key: ${{ needs.aquecer.outputs.chave || format('gradle-v1-{0}-', runner.os) }}
+          restore-keys: gradle-v1-${{ runner.os }}-
 
       - name: Rede do Gradle (esperas e tentativas)
         run: bash scripts/dev/gradle_rede_ci.sh
@@ -234,14 +236,16 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Sempre restaura, mesmo se o "aquecer" falhou: sem a chave dele (a saída vazia) tenta o prefixo, e o restore-keys traz o cache mais novo que houver (o da execução anterior),
+      # em vez de partir sem nada com as 54 tarefas baixando ao mesmo tempo.
       - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
-        if: needs.aquecer.result == 'success'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ needs.aquecer.outputs.chave }}
+          key: ${{ needs.aquecer.outputs.chave || format('gradle-v1-{0}-', runner.os) }}
+          restore-keys: gradle-v1-${{ runner.os }}-
 
       - name: Rede do Gradle (esperas e tentativas)
         run: bash scripts/dev/gradle_rede_ci.sh
@@ -318,14 +322,16 @@ jobs:
           distribution: temurin
           java-version: "21"
 
+      # Sempre restaura, mesmo se o "aquecer" falhou: sem a chave dele (a saída vazia) tenta o prefixo, e o restore-keys traz o cache mais novo que houver (o da execução anterior),
+      # em vez de partir sem nada com as 54 tarefas baixando ao mesmo tempo.
       - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
-        if: needs.aquecer.result == 'success'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
             ~/.gradle/caches
             ~/.gradle/wrapper
-          key: ${{ needs.aquecer.outputs.chave }}
+          key: ${{ needs.aquecer.outputs.chave || format('gradle-v1-{0}-', runner.os) }}
+          restore-keys: gradle-v1-${{ runner.os }}-
 
       - name: Rede do Gradle (esperas e tentativas)
         run: bash scripts/dev/gradle_rede_ci.sh

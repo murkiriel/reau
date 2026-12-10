@@ -72,7 +72,10 @@ class CacheTest(unittest.TestCase):
             # If the warm-up failed the job still runs (the network may be what failed), downloading by itself.
             self.assertIn("    if: ${{ !cancelled() }}\n", block, name)
             self.assertIn("uses: actions/cache/restore@", block, name)
-            self.assertIn("key: ${{ needs.aquecer.outputs.chave }}", block, name)
+            # Always restored, even when the warm-up failed (no key in its output): the prefix finds the newest cache there is.
+            self.assertIn("key: ${{ needs.aquecer.outputs.chave || format('gradle-v1-{0}-', runner.os) }}", block, name)
+            self.assertIn("restore-keys: gradle-v1-${{ runner.os }}-", block, name)
+            self.assertNotIn("needs.aquecer.result", block, name)
 
     def test_only_the_warm_up_saves_the_cache(self):
         saving = [name for name, block in self.jobs.items() if re.search(r"uses: actions/cache@", block)]

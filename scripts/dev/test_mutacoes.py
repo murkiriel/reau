@@ -238,6 +238,17 @@ class PreflightTest(unittest.TestCase):
         self.assertIn("nenhuma mutação foi rodada", said)
         self.assertIn("No space left on device", said)
 
+    def test_a_baseline_that_does_not_end_in_time_stops_the_run_and_says_so(self):
+        def run(command, **kwargs):
+            raise mutacoes.subprocess.TimeoutExpired(command, kwargs["timeout"])
+
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            ok = mutacoes.preflight([("b", "x.kt", "1", "2", ["BTest"])], run=run)
+        self.assertFalse(ok)
+        self.assertIn("não terminou", said.getvalue())
+        self.assertIn("nenhuma mutação foi rodada", said.getvalue())
+
     def test_only_python_tests_need_no_gradle(self):
         ok, _, asked = self.go([("a", "x.py", "1", "2", ["test_a.py"])], 1, "")
         self.assertTrue(ok)

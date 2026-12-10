@@ -21,6 +21,8 @@ WAITS_S = (30, 90)
 # nor is "Could not resolve ..." or "Could not download ..." alone (they also say a dependency is missing or a file is corrupt): only the words of the transport.
 TRANSPORT = re.compile(
     r"Received status code (?:408|429|5\d\d)\b"
+    # A 403 only when the same line says the server is limiting the rate (a plain 403 is a forbidden file, which a second try does not change).
+    r"|Received status code 403[^\n]*(?:rate[ -]?limit|too many requests)"
     r"|Too Many Requests|Bad Gateway|Service Unavailable|Gateway Time-?out"
     r"|(?:Read|Connect|Connection) timed out|Connection (?:reset|refused)|Remote host terminated|Premature end of (?:Content-Length|chunk)"
     r"|Unexpected end of file from server|Software caused connection abort|Network is unreachable"
@@ -34,23 +36,31 @@ TRANSPORT = re.compile(
 FAILED_TEST = re.compile(r"^(\w+ > .+) FAILED$", re.MULTILINE)
 
 
-def went_wrong(out):
-    """The "What went wrong" block of Gradle (where it says why the build failed), or, with none, the last lines of its output."""
+def went_wrong_blocks(out):
+    """Every "What went wrong" block of Gradle (with --continue it prints one per failure, each up to its "* Try:"), or, with none, the last lines of its output as one block."""
     lines = out.splitlines()
-    if "* What went wrong:" in lines:
-        block = lines[lines.index("* What went wrong:") + 1:]
-        return "\n".join(block[:block.index("* Try:")] if "* Try:" in block else block)
-    return "\n".join(lines[-40:])
+    blocks = []
+    for i, line in enumerate(lines):
+        if line == "* What went wrong:":
+            rest = lines[i + 1:]
+            blocks.append("\n".join(rest[:rest.index("* Try:")] if "* Try:" in rest else rest))
+    return blocks or ["\n".join(lines[-40:])]
+
+
+def went_wrong(out):
+    """The first "What went wrong" block of Gradle (where it says why the build failed), or, with none, the last lines of its output."""
+    return went_wrong_blocks(out)[0]
 
 
 def network_failure(out):
     """Whether a Gradle run that failed (the caller has seen a non-zero exit code) failed only for the network: the reason Gradle gives has the words of a failed
-    download or a dropped connection, and no test failed and no file had a compile error."""
+    download or a dropped connection, and no test failed and no file had a compile error. With several failures (--continue) EVERY one has to be the network: one that is not
+    (a lint finding next to a download that failed) is a real answer, and repeating would only hide it behind the wait."""
     if FAILED_TEST.search(out) or "There were failing tests" in out:
         return False
     if any(line.startswith("e: ") for line in out.splitlines()):
         return False
-    return TRANSPORT.search(went_wrong(out)) is not None
+    return all(TRANSPORT.search(block) is not None for block in went_wrong_blocks(out))
 
 
 def note(message):

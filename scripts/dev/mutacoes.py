@@ -12029,8 +12029,13 @@ def preflight(wanted, run=subprocess.run):
     first = next((m for m in wanted if not all(c.endswith(".py") for c in m[4])), None)
     if first is None:
         return True
-    done = run(command_for(first[4]), cwd=mutate.ROOT, env=mutate.ENV, capture_output=True, text=True, encoding="utf-8", errors="replace",
-               stdin=subprocess.DEVNULL, timeout=mutate.TIMEOUT_S)
+    try:
+        done = run(command_for(first[4]), cwd=mutate.ROOT, env=mutate.ENV, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                   stdin=subprocess.DEVNULL, timeout=mutate.TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        # A baseline that hangs (the repeats of run_unit.py after a network failure take their time too) proves nothing: no mutation is run on it.
+        print(f"O Gradle não fecha VERDE nem sem mutação (testes de {', '.join(first[4])}): não terminou em {mutate.TIMEOUT_S} s; nenhuma mutação foi rodada.", flush=True)
+        return False
     out = (done.stdout + done.stderr).strip()
     if done.returncode == 0:
         print(f"Sem mutação, os testes de {', '.join(first[4])}: {out.splitlines()[-1] if out else 'sem saída'}", flush=True)
@@ -12172,7 +12177,7 @@ MUTATIONS += [
     ("rede/repetir: um erro de compilação também é repetido", "scripts/dev/gradle_retry.py",
      '    if any(line.startswith("e: ") for line in out.splitlines()):\n        return False\n', "", ["dev/test_gradle_retry.py"]),
     ("rede/repetir: as palavras da rede em qualquer lugar da saída contam, não só no motivo do Gradle", "scripts/dev/gradle_retry.py",
-     "return TRANSPORT.search(went_wrong(out)) is not None", "return TRANSPORT.search(out) is not None", ["dev/test_gradle_retry.py"]),
+     "return all(TRANSPORT.search(block) is not None for block in went_wrong_blocks(out))", "return TRANSPORT.search(out) is not None", ["dev/test_gradle_retry.py"]),
     ("rede/repetir: a falha que não é de rede também é repetida até o fim das tentativas", "scripts/dev/gradle_retry.py",
      "if attempt + 1 >= ATTEMPTS or not network_failure(out):", "if attempt + 1 >= ATTEMPTS:", ["dev/test_gradle_retry.py"]),
     ("rede/repetir: são seis tentativas e não três", "scripts/dev/gradle_retry.py",
@@ -12185,6 +12190,13 @@ MUTATIONS += [
     ("rede/cache: as fatias de mutação não esperam o trabalho que enche o cache", ".github/workflows/qualidade.yml",
      "    runs-on: ubuntu-24.04\n    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.\n    needs: aquecer\n    if: ${{ !cancelled() }}\n    # 4 918",
      "    runs-on: ubuntu-24.04\n    if: ${{ !cancelled() }}\n    # 4 918", ["dev/test_workflows_gradle.py"]),
+    ("rede/cache: as tarefas só restauram o cache se o aquecer deu certo", ".github/workflows/qualidade.yml",
+     "          restore-keys: gradle-v1-${{ runner.os }}-\n\n      - name: Rede do Gradle (esperas e tentativas)\n        run: bash scripts/dev/gradle_rede_ci.sh\n\n      # O mesmo SDK do runner",
+     "\n\n      - name: Rede do Gradle (esperas e tentativas)\n        run: bash scripts/dev/gradle_rede_ci.sh\n\n      # O mesmo SDK do runner", ["dev/test_workflows_gradle.py"]),
+    ("rede/repetir: um 403 de limite de taxa não é falha de rede", "scripts/dev/gradle_retry.py",
+     '    r"|Received status code 403[^\\n]*(?:rate[ -]?limit|too many requests)"\n', "", ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: só o primeiro bloco de falha do Gradle conta", "scripts/dev/gradle_retry.py",
+     "return all(TRANSPORT.search(block) is not None for block in went_wrong_blocks(out))", "return TRANSPORT.search(went_wrong(out)) is not None", ["dev/test_gradle_retry.py"]),
     ("rede/cache: a mutação mensal passa a guardar o cache do Gradle", ".github/workflows/mutacao-mensal.yml",
      "      - name: Restaurar o cache do Gradle (o do qualidade.yml)\n        uses: actions/cache/restore@", "      - name: Restaurar o cache do Gradle (o do qualidade.yml)\n        uses: actions/cache@",
      ["dev/test_workflows_gradle.py"]),

@@ -62,6 +62,22 @@ class NetworkFailureTest(unittest.TestCase):
                   "- Plugin Repositories (could not resolve plugin artifact 'org.gradle.toolchains.foojay-resolver-convention:x:1.0.0')\n  Searched in the following repositories:\n    Google")
         self.assertTrue(gradle_retry.network_failure("FAILURE: Build failed with an exception.\n\n* What went wrong:\n" + reason + "\n\n* Try:\n> Run with --stacktrace\n"))
 
+    def test_a_403_is_the_network_only_when_the_line_says_the_rate_is_limited(self):
+        self.assertTrue(gradle_retry.network_failure(failure("> Could not GET 'https://x/a.jar'. Received status code 403 from server: rate limit exceeded")))
+        self.assertTrue(gradle_retry.network_failure(failure("> Could not GET 'https://x/a.jar'. Received status code 403 from server: Too Many Requests")))
+        self.assertFalse(gradle_retry.network_failure(failure("> Could not GET 'https://x/a.jar'. Received status code 403 from server: Forbidden")))
+
+    def test_with_several_failures_every_one_has_to_be_the_network(self):
+        two = ("FAILURE: Build completed with 2 failures.\n\n1: Task failed with an exception.\n-----------\n* What went wrong:\n{a}\n\n* Try:\n> Run with --stacktrace\n"
+               "==============================================================================\n2: Task failed with an exception.\n-----------\n* What went wrong:\n{b}\n\n* Try:\n> Run with --info\n")
+        down = "> Could not HEAD 'https://x/a.jar'. Received status code 429 from server: Too Many Requests"
+        self.assertTrue(gradle_retry.network_failure(two.format(a=down, b=down)))
+        # The network one comes first (what the first block alone said): a lint finding in the second still means no repeat.
+        self.assertFalse(gradle_retry.network_failure(two.format(a=down, b="Execution failed for task ':app:lintDebug'.\n> Lint found 2 errors")))
+        self.assertFalse(gradle_retry.network_failure(two.format(a="Execution failed for task ':app:lintDebug'.\n> Lint found 2 errors", b=down)))
+        # And a failed test anywhere in the output, with every block the network, is still no repeat.
+        self.assertFalse(gradle_retry.network_failure("ReleaseApkTest > the check FAILED\n" + two.format(a=down, b=down)))
+
     def test_a_missing_file_a_corrupt_one_or_the_offline_mode_is_not_the_network(self):
         for reason in (
             "> Could not GET 'https://x/a.jar'. Received status code 404 from server: Not Found",
