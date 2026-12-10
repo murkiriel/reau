@@ -10,19 +10,33 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import com.reau.app.dash.DashFinder
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Finds and fills in the dash's Wi-Fi by itself. While REau is on screen and the dash's whole Wi-Fi name is not known
  * ([DashFinder]): with the Wi-Fi list allowed, a scan is asked of Android and every new list is read ([learn]) until
  * the dash's name is in it; without it, Android is asked once ([ask]). Nothing runs with REau off screen (Android gives
  * the list only to an app in use).
+ *
+ * Whether the name is known is read from the pairing (preferences under a Keystore key, a decrypt at the first read after the process starts): [known] runs on [io],
+ * never on the thread that asks (the main one), and what to do is decided by [decide], back on [scope]'s thread, from what was read. A decision that is still
+ * waiting for the read when the screen goes off is dropped ([onPause]): nothing is listened to after the screen left.
  */
 internal class DashSearch(
     private val scans: Scans,
-    private val step: () -> DashFinder.Step,
+    private val offload: Offload,
+    private val known: () -> Boolean,
+    private val decide: (nameKnown: Boolean) -> DashFinder.Step,
     private val ask: () -> Unit,
     private val learn: () -> Unit,
 ) : DefaultLifecycleObserver {
+    /** Where the reads go: [io] is the dispatcher they run on, [scope] the one (the screen's thread) the decision that follows is taken on. */
+    class Offload(val scope: CoroutineScope, val io: CoroutineDispatcher)
+
     /** What the search needs of Android's Wi-Fi: the broadcast of a new list of networks, and a scan asked for. A test puts its own here. */
     interface Scans {
         fun listen(receiver: BroadcastReceiver)
@@ -49,26 +63,47 @@ internal class DashSearch(
         }
     }
 
-    constructor(activity: ComponentActivity, step: () -> DashFinder.Step, ask: () -> Unit, learn: () -> Unit) :
-        this(OfActivity(activity), step, ask, learn)
+    constructor(
+        activity: ComponentActivity,
+        offload: Offload,
+        known: () -> Boolean,
+        decide: (nameKnown: Boolean) -> DashFinder.Step,
+        ask: () -> Unit,
+        learn: () -> Unit,
+    ) : this(OfActivity(activity), offload, known, decide, ask, learn)
 
     private var listening = false
 
+    /** The parent of the decisions waiting for a read; it exists while the screen is on, and [onPause] ends it with whatever still waits. Main thread only. */
+    private var onScreen: Job? = null
+
+    /** Reads whether the name is known off the main thread, then [act]s on the decision, on [scope]'s thread, unless the screen went off meanwhile. */
+    private fun decideThen(act: (DashFinder.Step) -> Unit) {
+        val parent = onScreen ?: Job(offload.scope.coroutineContext[Job]).also { onScreen = it }
+        offload.scope.launch(parent) { act(decide(withContext(offload.io) { known() })) }
+    }
+
     private val results = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (step() == DashFinder.Step.SEARCH) learn() else stop()
+            decideThen { if (it == DashFinder.Step.SEARCH) learn() else stop() }
         }
     }
 
     override fun onResume(owner: LifecycleOwner) {
-        when (step()) {
-            DashFinder.Step.SEARCH -> search()
-            DashFinder.Step.ASK -> ask()
-            DashFinder.Step.KNOWN, DashFinder.Step.CANNOT -> stop()
+        decideThen {
+            when (it) {
+                DashFinder.Step.SEARCH -> search()
+                DashFinder.Step.ASK -> ask()
+                DashFinder.Step.KNOWN, DashFinder.Step.CANNOT -> stop()
+            }
         }
     }
 
-    override fun onPause(owner: LifecycleOwner) = stop()
+    override fun onPause(owner: LifecycleOwner) {
+        onScreen?.cancel()
+        onScreen = null
+        stop()
+    }
 
     private fun search() {
         if (!listening) {

@@ -5,7 +5,16 @@ import android.content.Intent
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import com.reau.app.dash.DashFinder
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -38,11 +47,17 @@ class DashSearchTest {
         override val lifecycle: Lifecycle get() = error("DashSearch does not read the owner")
     }
 
-    private class Rig(var step: DashFinder.Step) {
+    /** The step is the decision itself here ([DashFinder.step] has its own tests); the read of "known" is the part that moves off the main thread. */
+    private class Rig(
+        var step: DashFinder.Step,
+        scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined),
+        io: kotlinx.coroutines.CoroutineDispatcher = Dispatchers.Unconfined,
+        known: () -> Boolean = { true },
+    ) {
         val scans = RecordingScans()
         var asked = 0
         var learned = 0
-        val search = DashSearch(scans, step = { step }, ask = { asked++ }, learn = { learned++ })
+        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ })
 
         /** A new list of networks arrives, to every receiver that is listening. */
         fun listArrives() = scans.registered.forEach { it.onReceive(android.content.ContextWrapper(null), Intent()) }
@@ -139,5 +154,72 @@ class DashSearchTest {
         rig.step = DashFinder.Step.KNOWN
         rig.search.onResume(owner)
         assertEquals(1, rig.scans.unregistered)
+    }
+
+    @Test
+    fun `whether the name is known is read on the dispatcher it is given, never on the asking thread, and the decision is taken back on the scope's thread`() {
+        val main = Executors.newSingleThreadExecutor { r -> Thread(r, "search-test-main") }
+        val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "search-test-io") }
+        try {
+            val readOn = ArrayList<Thread>()
+            val decidedOn = ArrayList<Thread>()
+            val decided = CountDownLatch(1)
+            val scans = RecordingScans()
+            val scope = CoroutineScope(main.asCoroutineDispatcher() + Job())
+            val search = DashSearch(
+                scans, DashSearch.Offload(scope, pool.asCoroutineDispatcher()),
+                known = { readOn += Thread.currentThread(); false },
+                decide = { decidedOn += Thread.currentThread(); decided.countDown(); DashFinder.Step.SEARCH },
+                ask = {}, learn = {},
+            )
+            search.onResume(owner)
+            assertTrue("the decision was taken", decided.await(5, TimeUnit.SECONDS))
+            main.submit {}.get(5, TimeUnit.SECONDS) // the step that follows the decision runs on the same thread, queued before this
+            assertEquals(listOf("search-test-io"), readOn.map { it.name })
+            assertNotSame(Thread.currentThread(), readOn.first())
+            assertEquals("the decision comes back to the thread of the scope", listOf("search-test-main"), decidedOn.map { it.name })
+            assertEquals("and the search it chose went on", 1, scans.registered.size)
+        } finally {
+            main.shutdownNow()
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `a read still going when the screen goes off ends in nothing, nothing is listened to, scanned or asked`() {
+        val main = Executors.newSingleThreadExecutor { r -> Thread(r, "search-test-main") }
+        val pool = Executors.newSingleThreadExecutor { r -> Thread(r, "search-test-io") }
+        try {
+            val reading = CountDownLatch(1)
+            val release = CountDownLatch(1)
+            val scope = CoroutineScope(main.asCoroutineDispatcher() + Job())
+            val rig = Rig(DashFinder.Step.SEARCH, scope, pool.asCoroutineDispatcher()) { reading.countDown(); release.await(5, TimeUnit.SECONDS); true }
+            rig.search.onResume(owner)
+            assertTrue("the read started", reading.await(5, TimeUnit.SECONDS))
+            assertEquals("the screen was not held for the read", 0, rig.scans.registered.size)
+            rig.search.onPause(owner)
+            release.countDown()
+            pool.submit {}.get(5, TimeUnit.SECONDS)
+            main.submit {}.get(5, TimeUnit.SECONDS)
+            assertTrue("not listened to after the screen went off", rig.scans.registered.isEmpty())
+            assertEquals(0, rig.scans.scans)
+            assertEquals(0, rig.asked)
+        } finally {
+            main.shutdownNow()
+            pool.shutdownNow()
+        }
+    }
+
+    @Test
+    fun `the activity reads the pairing for the search and for the start off the main thread`() {
+        val main = java.io.File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        val search = main.substring(main.indexOf("private val dashSearch = DashSearch("), main.indexOf("learn = { learnDashName() }"))
+        assertTrue("the search is given the I/O dispatcher", search.contains("kotlinx.coroutines.Dispatchers.IO"))
+        assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashPairing.open(this).ssid.isNotBlank() }"))
+        assertTrue("the decision does not open the pairing", !search.substringAfter("decide =").contains("DashPairing"))
+        val start = main.substring(main.indexOf("private fun start(card: Boolean) {"), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
+        assertTrue("the start reads the pairing on the I/O dispatcher", start.contains("withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }"))
+        assertTrue("and the rest takes what was read", main.contains("granted(StartAsks.FINE_LOCATION), nameKnown,"))
+        assertTrue("no other open of the pairing on the activity's thread but the stores' own", !main.contains("DashPairing.open(this).ssid.isNotBlank(),"))
     }
 }

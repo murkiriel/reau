@@ -71,6 +71,19 @@ class HomeLoadTest {
     }
 
     @Test
+    fun `a read that fails does not stop the screen, the warming is lost and the first steps' state is the unknown one`() {
+        val failing = object : SharedPreferences by KeystoreBackedPrefsTest.FakePrefs() {
+            override fun getString(key: String, defValue: String?): String? = error("the file cannot be read")
+            override fun getAll(): MutableMap<String, *> = error("the keystore cannot be read")
+        }
+        val pairing = DashPairing(KeystoreBackedPrefs(failing, KeystoreBackedPrefsTest.SoftCipher()))
+        val cards = HomeCardsStore(failing)
+        val load = runBlocking { readHomeLoad(kotlinx.coroutines.Dispatchers.Unconfined, { pairing }, { cards }) }
+        assertEquals(FirstSteps.State.UNKNOWN, load.firstSteps)
+        assertTrue(load.pairingStore === pairing && load.homeCards === cards)
+    }
+
+    @Test
     fun `the activity draws nothing until the load is in, and takes its stores from it`() {
         val main = activity()
         assertTrue(main.contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent"))
@@ -83,7 +96,7 @@ class HomeLoadTest {
         assertFalse("no open of the home cards in the composition", content.contains("HomeCardsStore.open(this)"))
         assertFalse("no read of the first steps in the composition", content.contains("homeCards.firstSteps()"))
         val load = File("src/main/java/com/reau/app/ui/HomeLoad.kt").readText()
-        assertTrue(load.contains("): HomeLoad = withContext(dispatcher) {") && load.contains("Dispatchers.IO") && load.contains("it.warm()") && load.contains("HomeLoad(pairing, cards, cards.firstSteps())"))
+        assertTrue(load.contains("): HomeLoad = withContext(dispatcher) {") && load.contains("Dispatchers.IO") && load.contains("it.warm()") && load.contains("runCatching { cards.firstSteps() }.getOrDefault(FirstSteps.State.UNKNOWN)") && load.contains("runCatching { it.warm() }"))
     }
 
     @Test

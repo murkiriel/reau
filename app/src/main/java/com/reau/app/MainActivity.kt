@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import com.reau.app.phone.PhoneCalls
 import com.reau.app.aa.AndroidAuto
@@ -171,12 +172,12 @@ class MainActivity : ComponentActivity() {
     private var wifiListAsked = false
 
     // The dash's Wi-Fi found and filled in by itself: searched for while REau is on screen.
+    // Whether the name is known is read off the main thread (the pairing is under a Keystore key: its first read decrypts), the decision is taken on it.
     private val dashSearch = DashSearch(
         this,
-        step = {
-            val known = DashPairing.open(this).ssid.isNotBlank()
-            com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow())
-        },
+        DashSearch.Offload(lifecycleScope, kotlinx.coroutines.Dispatchers.IO),
+        known = { DashPairing.open(this).ssid.isNotBlank() },
+        decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
         ask = {
             wifiListAsked = true
             askWifiList.launch(StartAsks.LOCATION.toTypedArray())
@@ -820,10 +821,18 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
     private fun start(card: Boolean) {
+        lifecycleScope.launch {
+            val nameKnown = withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }
+            start(card, nameKnown)
+        }
+    }
+
+    private fun start(card: Boolean, nameKnown: Boolean) {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val asks = StartAsks.permissions(
-            Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), DashPairing.open(this).ssid.isNotBlank(),
+            Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
         )
         startingCard = card
         if (card) RideDiagnostics.log("ui", "the rider switched the card mode on")
