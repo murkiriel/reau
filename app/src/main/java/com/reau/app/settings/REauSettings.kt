@@ -138,6 +138,13 @@ data class REauSettings(
      */
     val fastNavEntry: Boolean = true,
     /**
+     * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): the head unit tells Android Auto its maker is "Google" and its model "Desktop Head Unit" (the head unit emulator Google ships)
+     * instead of "REau", under a vehicle id of its own ([com.reau.app.aa.ServiceDiscoveryResponse.vehicleIdOf]), in the car and in the motorcycle announcement, to see whether Android Auto then shows the apps installed
+     * from outside the Play Store (it may also need "unknown sources" in the developer settings of Android Auto). Off by default. An experiment of the debug build only: what a release uses is
+     * [dhuIdentityInUse], off whatever is stored here, so a release never announces it. Told when a session begins ([aaConfig]), so a change counts from the next connection (no "now" chip).
+     */
+    val dhuIdentity: Boolean = false,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -349,6 +356,9 @@ data class REauSettings(
     /** Whether "Entrada rápida no modo mapa" is in force: the rider's choice ([fastNavEntry]) in a debug build, where the row is; never in a release (the owner's request of 09/12/2026). */
     fun fastNavEntryInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && fastNavEntry
 
+    /** Whether "Aparecer como o emulador do Google" is in force: the rider's choice ([dhuIdentity]) in a debug build, where the row is; never in a release (the owner's request of 10/12/2026). */
+    fun dhuIdentityInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && dhuIdentity
+
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
 
@@ -406,11 +416,15 @@ data class REauSettings(
      */
     val soundOnPhoneViaReau: Boolean get() = audioSinks && (webAudio == WebAudioMode.BOTH || !webView)
 
-    val aaConfig: AaConfig get() = AaConfig(
+    val aaConfig: AaConfig get() = aaConfigOf()
+
+    /** [aaConfig] for a build: the emulator identity ([dhuIdentityInUse]) is the debug build's only, so a release's configuration never carries it. */
+    fun aaConfigOf(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): AaConfig = AaConfig(
         density, AaMargins(marginW, marginH), navigation = maneuverData, touch = phoneTouch, audio = audioSinks,
         media = dashMusic, phone = dashCaller,
         protocolMinor = if (aaNewProtocol) com.reau.app.aa.Messages.MINOR_NEWER else com.reau.app.aa.Messages.MINOR_DEFAULT,
         motorcycle = announceMotorcycle,
+        dhuIdentity = dhuIdentityInUse(debugBuild),
     )
 
     /**
@@ -504,6 +518,8 @@ data class REauSettings(
             strongerVideo = strongerVideoInUse(debugBuild),
             // "Entrada rápida no modo mapa" is a debug build's too: a release reads, logs and stores it off.
             fastNavEntry = fastNavEntryInUse(debugBuild),
+            // "Aparecer como o emulador do Google" is a debug build's too: a release reads, logs and stores it off.
+            dhuIdentity = dhuIdentityInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

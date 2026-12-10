@@ -87,26 +87,45 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         /** Android Auto's vehicle type for a motorcycle: 0 not said, 1 car, 2 truck, 3 motorcycle (field 9 of the head unit info as Android Auto numbers it). */
         const val VEHICLE_TYPE_MOTORCYCLE = 3L
 
+        /** The maker and the model of the head unit emulator that Google ships, which "Aparecer como o emulador do Google" ([AaConfig.dhuIdentity]) announces in place of this app's own. */
+        const val DHU_MAKE = "Google"
+        const val DHU_MODEL = "Desktop Head Unit"
+
+        /**
+         * The vehicle ids of the emulator identity, one for the car announcement and one for the motorcycle. Both are new on purpose: Android Auto remembers what it learns about a head unit
+         * (the vehicle type, and whatever it decides about the head unit's trust) under the unit's identity, so the new identity has to be an id it has never seen, not "reau" or
+         * "reau-moto-1", whose remembered answers a test of this identity must not inherit (nor leave behind: turning the test off goes back to the old ids and their old memory).
+         * They are not the ids the real emulator sends, so Android Auto's memory of that one is not touched either.
+         */
+        const val VEHICLE_ID_DHU = "reau-dhu-1"
+        const val VEHICLE_ID_DHU_MOTORCYCLE = "reau-dhu-moto-1"
+
         /** The vehicle id this configuration announces (the top level's and, in the head unit info, Android Auto's own field 4). */
-        fun vehicleIdOf(config: AaConfig): String = if (config.motorcycle) VEHICLE_ID_MOTORCYCLE else VEHICLE_ID
+        fun vehicleIdOf(config: AaConfig): String = when {
+            config.dhuIdentity -> if (config.motorcycle) VEHICLE_ID_DHU_MOTORCYCLE else VEHICLE_ID_DHU
+            config.motorcycle -> VEHICLE_ID_MOTORCYCLE
+            else -> VEHICLE_ID
+        }
 
         /** The app's own version (28/10/2026: it was a fixed "0.1.0"), so what Android Auto logs about this head unit says which REau it was. */
         private val SOFTWARE_VERSION = com.reau.app.BuildConfig.VERSION_NAME
 
         private fun makeProto(config: AaConfig): Control.ServiceDiscoveryResponse = Control.ServiceDiscoveryResponse.newBuilder().apply {
-            make = MAKE
-            model = MODEL
+            val maker = if (config.dhuIdentity) DHU_MAKE else MAKE
+            val modelName = if (config.dhuIdentity) DHU_MODEL else MODEL
+            make = maker
+            model = modelName
             year = YEAR
             vehicleId = vehicleIdOf(config)
-            headUnitMake = MAKE
-            headUnitModel = MODEL
+            headUnitMake = maker
+            headUnitModel = modelName
             headUnitSoftwareBuild = SOFTWARE_BUILD
             headUnitSoftwareVersion = SOFTWARE_VERSION
             driverPosition = Control.DriverPosition.DRIVER_POSITION_LEFT
             canPlayNativeMediaDuringVr = false
             hideProjectedClock = false
-            displayName = MAKE
-            headunitInfo = if (config.motorcycle) motorcycleHeadUnitInfo() else carHeadUnitInfo()
+            displayName = maker
+            headunitInfo = if (config.dhuIdentity) dhuHeadUnitInfo(config) else if (config.motorcycle) motorcycleHeadUnitInfo() else carHeadUnitInfo()
             addServices(sensors())
             addServices(video(config))
             addServices(input(config))
@@ -170,6 +189,27 @@ class ServiceDiscoveryResponse(config: AaConfig) :
         }.build()
 
         private const val VEHICLE_TYPE_FIELD = 9
+
+        /**
+         * The head unit info of the emulator identity ([AaConfig.dhuIdentity]), in both modes, always in the numbering of Android Auto's own copy of the message (the table of
+         * [motorcycleHeadUnitInfo]; the car announcement's [carHeadUnitInfo] uses this app's numbering instead, which Android Auto reads as other fields, so it is not used here): 1 make = Google,
+         * 2 model = Desktop Head Unit, 3 year, 4 vehicle_id ([vehicleIdOf]), 5 head_unit_make = Google, 6 head_unit_model = Desktop Head Unit, 7 and 8 the software build and version. In the motorcycle mode
+         * field 9, vehicle_type, is 3 as in [motorcycleHeadUnitInfo]; in the car mode it is not written, as the car announcement never wrote it.
+         */
+        private fun dhuHeadUnitInfo(config: AaConfig): Common.HeadUnitInfo = Common.HeadUnitInfo.newBuilder().apply {
+            headUnitMake = DHU_MAKE // wire 1: make
+            headUnitModel = DHU_MODEL // wire 2: model
+            make = YEAR // wire 3: year
+            model = vehicleIdOf(config) // wire 4: vehicle_id
+            year = DHU_MAKE // wire 5: head_unit_make
+            headUnitSoftwareBuild = DHU_MODEL // wire 6: head_unit_model
+            vehicleId = SOFTWARE_BUILD // wire 7: head_unit_software_build
+            headUnitSoftwareVersion = SOFTWARE_VERSION // wire 8: head_unit_software_version
+            if (config.motorcycle) {
+                val type = UnknownFieldSet.Field.newBuilder().addVarint(VEHICLE_TYPE_MOTORCYCLE).build()
+                setUnknownFields(UnknownFieldSet.newBuilder().addField(VEHICLE_TYPE_FIELD, type).build()) // wire 9: vehicle_type
+            }
+        }.build()
 
         /**
          * Behind a switch: the music status channel, as open-headunit announces it (protocol/messages/

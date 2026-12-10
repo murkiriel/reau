@@ -324,6 +324,9 @@
     <string name="fast_nav_entry_title">Entrada rápida no modo mapa (experimental)</string>
     <string name="fast_nav_entry_sub">Encurta as pausas da entrada no modo mapa a cada conexão (cerca de 1,2 s mais rápido). Se o painel não entrar no mapa, desligue</string>
     <string name="fast_nav_entry">A cada conexão o REau abre o modo mapa no painel com quatro cartões de rota, com pausas de 100, 500, 500 e 500 ms entre eles; ligado, cada pausa é de 100 ms, cerca de 1,2 s mais rápido, e nada mais da entrada muda. O painel pode não processar os cartões a tempo e ficar sem o mapa ou sem a rota: se isso acontecer, desligue. Vale a partir da próxima conexão; ligado é o padrão e desligado é como sempre, e isto é um teste e pode sair numa próxima versão.</string>
+    <string name="dhu_identity_title">Aparecer como o emulador do Google (experimental)</string>
+    <string name="dhu_identity_sub">O Android Auto pode passar a mostrar apps instalados de fora da Play Store</string>
+    <string name="dhu_identity">Um teste para ver se o Android Auto mostra os apps instalados de fora da Play Store: ligado, o REau diz a ele que a central é o “Desktop Head Unit” do Google (o emulador de central) em vez de “REau”. Vale a partir da próxima conexão, e pode ser preciso ligar também as “fontes desconhecidas” nas configurações de desenvolvedor do Android Auto. Desligado é como sempre, e isto é um teste e pode sair numa próxima versão.</string>
     <string name="video_encoder_title">Codificador de vídeo</string>
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>

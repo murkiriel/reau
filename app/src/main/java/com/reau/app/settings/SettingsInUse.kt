@@ -17,7 +17,7 @@ object SettingsInUse {
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
-        "noDashStopMinutes", "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder",
+        "noDashStopMinutes", "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "dhuIdentity", "videoEncoder",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",

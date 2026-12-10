@@ -79,6 +79,20 @@ internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): the head unit announces itself to Android Auto as Google's "Desktop Head Unit" instead of "REau", to see whether Android Auto
+ * then shows the apps installed from outside the Play Store; off by default. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the
+ * row nor the identity ([REauSettings.dhuIdentityInUse]). It is read when an Android Auto session begins, so a change counts from the next connection: the row has no "now" chip.
+ */
+@Composable
+internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.dhu_identity_title, R.string.dhu_identity_sub, R.string.dhu_identity, s.dhuIdentity, "dhu_identity",
+    ) {
+        change(s.copy(dhuIdentity = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

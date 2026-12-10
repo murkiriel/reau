@@ -275,6 +275,7 @@ class SettingsStore(
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
             fastNavEntry = prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry),
+            dhuIdentity = prefs.getBoolean(KEY_DHU_IDENTITY, defaults.dhuIdentity),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -408,6 +409,7 @@ class SettingsStore(
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
+            putBoolean(KEY_DHU_IDENTITY, s.dhuIdentity)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -594,6 +596,8 @@ class SettingsStore(
         private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry_on"
         /** The key before 10/12/2026: every save wrote it, off included, so it says nothing about a choice; it is never read, and the next save removes it. */
         private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
+        /** "Aparecer como o emulador do Google" (10/12/2026), an experiment of the debug build only. */
+        private const val KEY_DHU_IDENTITY = "dhu_identity"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

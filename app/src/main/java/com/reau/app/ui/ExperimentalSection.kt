@@ -8,13 +8,14 @@ import com.reau.app.ui.components.SettingsGroup
 
 /**
  * The rows of the section "Experimental" ([ExperimentalGroup]): every setting whose title says "(experimental)" and that is not yet the app's standard, in red
- * ([ExperimentalMark]). Only a debug build has any (the owner's decision of 03/12/2026); a release has none, so no section. Today: "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]), "Vídeo mais forte" ([StrongerVideo]) and "Entrada rápida no modo mapa" ([FastNavEntry]).
+ * ([ExperimentalMark]). Only a debug build has any (the owner's decision of 03/12/2026); a release has none, so no section. Today: "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]), "Vídeo mais forte" ([StrongerVideo]), "Entrada rápida no modo mapa" ([FastNavEntry]) and "Aparecer como o emulador do Google" ([DhuIdentity]).
  */
 internal fun experimentalRows(
     s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ): List<@Composable () -> Unit> =
     if (debugBuild) {
-        listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })
+        listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) },
+            { DhuIdentity(s, change) })
     } else emptyList()
 
 /**

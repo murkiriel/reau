@@ -338,6 +338,9 @@
     <string name="fast_nav_entry_title">Faster map-mode entry (experimental)</string>
     <string name="fast_nav_entry_sub">Shortens the pauses of the map-mode entry on every connection (about 1.2 s faster). If the dash does not enter the map, turn it off</string>
     <string name="fast_nav_entry">On every connection REau opens the map mode on the dash with four route cards, pausing 100, 500, 500 and 500 ms between them; with this on, each pause is 100 ms, about 1.2 s faster, and nothing else of the entry changes. The dash may not process the cards in time and stay with no map or no route: if that happens, turn it off. It counts from the next connection; on is the default and off is as always, and this is a test and may be removed in a later version.</string>
+    <string name="dhu_identity_title">Appear as Google’s emulator (experimental)</string>
+    <string name="dhu_identity_sub">A test: Android Auto may then show apps installed from outside the Play Store</string>
+    <string name="dhu_identity">A test to see whether Android Auto shows the apps installed from outside the Play Store: with this on, REau tells it that the head unit is Google’s “Desktop Head Unit” (the head unit emulator) instead of “REau”. It counts from the next connection, and “unknown sources” may also need to be on in the developer settings of Android Auto. Off is as always, and this is a test and may be removed in a later version.</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>
