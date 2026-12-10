@@ -61,10 +61,10 @@ internal object ReleaseApk {
         val whole = url.trim()
         val wanted = tag.trim()
         // The project's own downloads, the owner and repository in any case ([isOwn]); the tag and the file's name exactly.
-        if (!isOwn(whole, DOWNLOAD_PREFIX)) return null
-        val name = whole.substring(DOWNLOAD_PREFIX.length).removePrefix("$wanted/")
+        // Under the very tag: an address without it (`.../download/REau.apk`) or under another one is not this release's.
+        val rest = whole.takeIf { isOwn(it, DOWNLOAD_PREFIX) }?.substring(DOWNLOAD_PREFIX.length)?.takeIf { it.startsWith("$wanted/") } ?: return null
+        val name = rest.substring(wanted.length + 1)
         val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted
-        // A tag that is not there leaves the tag in `name`, which no plain file name matches (it has a slash).
         return whole.takeIf { tagOk && APK_NAME.matches(name) && ".." !in name }
     }
 

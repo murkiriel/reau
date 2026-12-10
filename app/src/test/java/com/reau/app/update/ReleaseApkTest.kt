@@ -51,6 +51,11 @@ class ReleaseApkTest {
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel2/reau/releases/download/v0.5.0/REau.apk"))
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau2/releases/download/v0.5.0/REau.apk"))
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/v0.4.1/REau.apk"))
+        // no tag at all between the downloads and the file's name: not this release's, of the published app or of the test build
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/Murkiriel/reau/releases/download/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("dev-build", "https://github.com/murkiriel/reau/releases/download/REau-Dev.apk"))
+        assertNull(ReleaseApk.chooseApk("dev-build", listOf(ReleaseApk.Asset("REau-Dev.apk", "https://github.com/murkiriel/reau/releases/download/REau-Dev.apk")), dev = true))
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/V0.5.0/REau.apk"))
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "http://github.com/murkiriel/reau/releases/download/v0.5.0/REau.apk"))
         assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/v0.5.0/../REau.apk"))
