@@ -1122,11 +1122,14 @@ internal class LiveSides(
         }
         when (val shown = drawCardTries(surface, card, setup.cardFallbacks)) {
             is CardShow.Result.Drawn -> {
-                // A picture that came after others says why they did not; what was told before stays until the rider dismisses it or chooses the picture again.
-                shown.problem?.let(WallpaperNotice::raise)
+                // The first picture is on: with two or more marked, the slides go on from it. A picture that came after others says why they did not (and the clock does not say it again
+                // when it comes round to this slide); what was told before stays until the rider dismisses it or chooses the picture again.
+                synchronized(slideLock) {
+                    val slide = currentSlide()
+                    drawnSlide = slide.id
+                    raiseNoted(slide, shown.problem)
+                }
                 report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))
-                // The first picture is on: with two or more marked, the slides go on from it.
-                synchronized(slideLock) { drawnSlide = currentSlide().id }
                 startSlides()
             }
             is CardShow.Result.NothingDrawn -> cardFailed(R.string.problem_card_draw, "no picture of the card could be drawn: ${shown.problem}")
@@ -1150,12 +1153,13 @@ internal class LiveSides(
         if (!wallpaper) return false
         val surface = compositor.inputSurface.takeIf { started } ?: return false
         return synchronized(slideLock) {
-            val slide = currentSlide().id
+            val now = currentSlide()
+            val slide = now.id
             val pictures = Setup.cardPictures(appContext, slide)
             when (val shown = drawCardTries(surface, pictures.first(), pictures.drop(1))) {
                 is CardShow.Result.Drawn -> true.also {
                     drawnSlide = slide
-                    shown.problem?.let(WallpaperNotice::raise)
+                    raiseNoted(now, shown.problem)
                 }
                 is CardShow.Result.NothingDrawn -> {
                     RideDiagnostics.warn("projection", "the wallpaper's new picture could not be drawn: ${shown.problem}")
@@ -1179,6 +1183,15 @@ internal class LiveSides(
         val ids = state.playlist(WallpaperExamples.entryIds)
         val now = android.os.SystemClock.elapsedRealtime()
         return Slides(slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null), ids)
+    }
+
+    /**
+     * The problem of a picture drawn for the rider's own act (the first picture, or the redraw after a change of theirs) is told at once, as it was, and noted for its slide: when the clock comes round to that
+     * slide with the same problem it is not told a second time ([WallpaperNoticeEpisode.noted]).
+     */
+    private fun raiseNoted(slide: Slides, problem: WallpaperProblem?) {
+        slide.id?.let { slideNotice.noted(it, problem, slide.ids) }
+        problem?.let(WallpaperNotice::raise)
     }
 
     /** The picture on the dash (null: none marked) among the marked ones, in the order they come. */

@@ -489,6 +489,23 @@ class WallpaperStoreEditTest {
     }
 
     @Test
+    fun `a copy of the earlier parameters that fails is gone at once, the save is Failed and everything is as it was`() {
+        val store = store()
+        store.import(photo("a"))
+        val kept = WallpaperParams(zoom = 1.5)
+        store.edit(kept)
+        // A copy that breaks in the middle (a disk that fills up) leaves part of itself behind.
+        val breaking = WallpaperStore(dir, imaging, { lines += it }, copyFile = { _, to ->
+            to.writeText("part")
+            throw java.io.IOException("the disk is full")
+        })
+        assertTrue(breaking.edit(WallpaperParams(zoom = 3.0)) is WallpaperStore.Outcome.Failed)
+        assertEquals("no temporary file is left for the next process", listOf("frame.png", "original.jpg", "params.txt"), dir.list()!!.sorted())
+        assertFalse(File(dir, "edit.pending").exists())
+        assertEquals(kept, store.params())
+    }
+
+    @Test
     fun `a repair that ran out of memory is tried again at the next read, one try for each read, and another failure only once`() {
         val store = store()
         store.import(photo("a"))

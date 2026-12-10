@@ -1224,5 +1224,6 @@
     <string name="wallpaper_saving">Salvando…</string>
     <string name="wallpaper_saved_live">Salvo. A imagem nova está sendo enviada ao painel.</string>
     <string name="wallpaper_saved_later">Salvo. O painel a mostra na próxima vez que o wallpaper for ligado.</string>
+    <string name="wallpaper_saved_slides">Salvo. O painel mostra a imagem nova sempre que o slide dela estiver no ar.</string>
     <string name="wallpaper_saved_plain">Salvo.</string>
 </resources>

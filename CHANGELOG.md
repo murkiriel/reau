@@ -64,8 +64,8 @@ Português (pt-BR): [CHANGELOG.pt-br.md](CHANGELOG.pt-br.md) · Español: [CHANG
 ### Fixed
 - **Wallpaper editor saves.** Of two saves that overlap, the later one stays, whichever ends first; a save cut short by the app being killed is repaired on the next read, and a save that fails puts the previous framing back. A save the gallery made void (the picture removed meanwhile) says it was not saved instead of "Saved".
 - **"Your picture N" keeps its number.** Removing a picture no longer renumbers the others; a new picture takes the highest number ever used plus one.
-- **The editor only says the picture is going to the dash when it is.** Saving a picture that is not marked shows just "Saved.".
-- **A slide that cannot be drawn is told once,** not at every round of the slides, until that picture is drawn again or leaves the slides.
+- **The editor only says the picture is going to the dash when it is.** Saving a picture that is not marked shows just "Saved."; with two or more slides, saving a marked one no longer says it is being sent now (the dash may be showing another slide) but that the dash shows it whenever its slide is on.
+- **A slide that cannot be drawn is told once,** not at every round of the slides, until that picture is drawn again or leaves the slides (also when the first picture or your own change already told it).
 - **When the wallpaper preview in the Settings cannot be made (for example, short of memory), it says so** instead of disappearing, and the dash keeps the last good picture.
 - **The picture chosen in the Settings now shows at once in the preview.** It changed only after opening and leaving "Adjust the picture": the preview was read again by the date of the frame file, which nothing made the screen look at when the setting stayed the same. It now follows a number that goes up with every change of the wallpaper.
 - **"Height" stays selected in the editor.** For a tall or a square picture the height is the same picture as the whole one, and the marked shortcut was worked out from the picture, so "Whole" was marked instead; the one you touch is now the one marked, as long as the picture is still exactly it.

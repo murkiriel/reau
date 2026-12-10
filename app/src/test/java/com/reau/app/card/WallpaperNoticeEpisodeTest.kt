@@ -56,4 +56,24 @@ class WallpaperNoticeEpisodeTest {
         val episode = WallpaperNoticeEpisode()
         repeat(3) { assertNull(episode.after("a", null, both)) }
     }
+
+    @Test
+    fun `a problem told for the rider's own act is not told again when the clock comes round to the same slide`() {
+        val episode = WallpaperNoticeEpisode()
+        episode.noted("a", WallpaperProblem.MISSING, both)
+        assertNull(episode.after("b", null, both))
+        assertNull("told already, at the first picture or the redraw", episode.after("a", WallpaperProblem.MISSING, both))
+        assertEquals("another problem of the slide is told", WallpaperProblem.DRAW_FAILED, episode.after("a", WallpaperProblem.DRAW_FAILED, both))
+    }
+
+    @Test
+    fun `a redraw of the rider's that went well ends the episode of its slide, and one for a slide that left the list is forgotten`() {
+        val episode = WallpaperNoticeEpisode()
+        episode.after("a", WallpaperProblem.MISSING, both)
+        episode.noted("a", null, both)
+        assertEquals(WallpaperProblem.MISSING, episode.after("a", WallpaperProblem.MISSING, both))
+        episode.noted("b", WallpaperProblem.TOO_SLOW, both)
+        episode.noted("a", null, listOf("a"))
+        assertEquals(WallpaperProblem.TOO_SLOW, episode.after("b", WallpaperProblem.TOO_SLOW, both))
+    }
 }

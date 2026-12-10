@@ -189,7 +189,7 @@ class WallpaperEditorIsWiredTest {
         assertTrue(editor, "is WallpaperEditing.Result.Saved -> onSaved(outcome.reach)" in editor)
         assertTrue(activity, "WallpaperSavedText.of(reach)" in activity)
         val editing = File(main, "card/WallpaperEditing.kt").readText()
-        assertTrue("only a marked picture is sent to the dash", "reachOf(id in gallery.state().marked) { ProjectionService.redrawCard(context) }" in editing)
+        assertTrue("only a marked picture is sent to the dash, and the slides are counted", "reachOf(id in state.marked, state.playlist(WallpaperExamples.entryIds).size) { ProjectionService.redrawCard(context) }" in editing)
     }
 
     @Test

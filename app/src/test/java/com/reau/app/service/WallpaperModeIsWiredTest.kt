@@ -60,7 +60,7 @@ class WallpaperModeIsWiredTest {
     @Test
     fun `a picture that came after others says why they did not, and one on the first try leaves what the rider was told alone`() {
         val drawn = live.between("is CardShow.Result.Drawn -> {", "is CardShow.Result.NothingDrawn")
-        assertTrue(drawn, "shown.problem?.let(WallpaperNotice::raise)" in drawn)
+        assertTrue(drawn, "raiseNoted(slide, shown.problem)" in drawn)
         assertFalse(drawn, "WallpaperNotice.clear()" in drawn)
     }
 
@@ -115,7 +115,8 @@ class WallpaperModeIsWiredTest {
         assertTrue(slides, "slideshow.tick(ids, state.interval.ms, now, showing = loops.loop != null)" in slides)
         val show = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input")
         val first = show.substringBefore("override fun redrawCard")
-        assertTrue(first, "synchronized(slideLock) { drawnSlide = currentSlide().id }\n                startSlides()\n" in first)
+        assertTrue(first, "synchronized(slideLock) {\n                    val slide = currentSlide()\n                    drawnSlide = slide.id\n                    raiseNoted(slide, shown.problem)\n                }" in first)
+        assertTrue(first, "                startSlides()\n" in first)
         assertEquals("the clock is started once, by the first picture that was drawn", 1, Regex("startSlides\\(\\)").findAll(first).count())
         assertTrue("the first picture is drawn before the clock begins", first.indexOf("report(ProjectionEvent.AndroidAutoChanged(AaLinkState.ACTIVE))") < first.indexOf("startSlides()"))
         // A change of slide asks for the keyframe (09/12/2026): once, only when the new picture was drawn, after the draw, and the rider's own edit (redrawCard) asks for none.
@@ -143,6 +144,13 @@ class WallpaperModeIsWiredTest {
         assertFalse("the slides' loop does not raise the notice straight", "shown.problem?.let(WallpaperNotice::raise)" in change)
         val redraw = live.between("override fun redrawCard(): Boolean {", "// The slides of the wallpaper:")
         assertTrue(redraw, "return synchronized(slideLock) {" in redraw)
+        // The first picture and the rider's redraw tell their problem and note it for the slide, so the clock coming round to it does not tell it again (WallpaperNoticeEpisodeTest).
+        assertTrue(redraw, "raiseNoted(now, shown.problem)" in redraw)
+        assertFalse(redraw, "shown.problem?.let(WallpaperNotice::raise)" in redraw)
+        val shownFirst = live.between("private fun showCard(card: () -> Bitmap) {", "/** One picture of the card on the compositor's input").substringBefore("override fun redrawCard")
+        assertFalse(shownFirst, "shown.problem?.let(WallpaperNotice::raise)" in shownFirst)
+        val noted = live.between("private fun raiseNoted(", "/** The picture on the dash (null: none marked)")
+        assertTrue(noted, "slide.id?.let { slideNotice.noted(it, problem, slide.ids) }" in noted && "problem?.let(WallpaperNotice::raise)" in noted)
     }
 
     @Test

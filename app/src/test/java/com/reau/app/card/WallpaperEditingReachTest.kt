@@ -12,20 +12,29 @@ class WallpaperEditingReachTest {
     @Test
     fun `a picture that is not marked is not shown, and the dash is not asked to draw anything`() {
         var asked = false
-        assertEquals(WallpaperEditing.Reach.NOT_SHOWN, WallpaperEditing.reachOf(marked = false) { true.also { asked = true } })
+        assertEquals(WallpaperEditing.Reach.NOT_SHOWN, WallpaperEditing.reachOf(marked = false, slides = 3) { true.also { asked = true } })
         assertFalse("nothing of an unmarked picture goes to the dash", asked)
     }
 
     @Test
     fun `a marked picture is sent at once when the wallpaper is on the dash, and later when it is not`() {
-        assertEquals(WallpaperEditing.Reach.DASH_NOW, WallpaperEditing.reachOf(marked = true) { true })
-        assertEquals(WallpaperEditing.Reach.DASH_LATER, WallpaperEditing.reachOf(marked = true) { false })
+        assertEquals(WallpaperEditing.Reach.DASH_NOW, WallpaperEditing.reachOf(marked = true, slides = 1) { true })
+        assertEquals(WallpaperEditing.Reach.DASH_LATER, WallpaperEditing.reachOf(marked = true, slides = 1) { false })
+    }
+
+    @Test
+    fun `with two or more slides the dash shows the one that is on, so a marked picture is not said to be sent now`() {
+        assertEquals(WallpaperEditing.Reach.DASH_IN_SLIDES, WallpaperEditing.reachOf(marked = true, slides = 2) { true })
+        assertEquals(WallpaperEditing.Reach.DASH_IN_SLIDES, WallpaperEditing.reachOf(marked = true, slides = 5) { true })
+        assertEquals("a wallpaper that is not on the dash is for the next time, slides or not", WallpaperEditing.Reach.DASH_LATER, WallpaperEditing.reachOf(marked = true, slides = 3) { false })
+        assertEquals("one that is not marked is plain, however many slides there are", WallpaperEditing.Reach.NOT_SHOWN, WallpaperEditing.reachOf(marked = false, slides = 4) { true })
     }
 
     @Test
     fun `the words follow the reach, and a picture the dash does not show has a plain Saved with nothing about the dash`() {
         assertEquals(R.string.wallpaper_saved_live, WallpaperSavedText.of(WallpaperEditing.Reach.DASH_NOW))
         assertEquals(R.string.wallpaper_saved_later, WallpaperSavedText.of(WallpaperEditing.Reach.DASH_LATER))
+        assertEquals(R.string.wallpaper_saved_slides, WallpaperSavedText.of(WallpaperEditing.Reach.DASH_IN_SLIDES))
         assertEquals(R.string.wallpaper_saved_plain, WallpaperSavedText.of(WallpaperEditing.Reach.NOT_SHOWN))
     }
 

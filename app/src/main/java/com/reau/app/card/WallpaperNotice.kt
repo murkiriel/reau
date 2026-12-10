@@ -43,4 +43,14 @@ class WallpaperNoticeEpisode {
             else -> problem.also { told[slide] = it }
         }
     }
+
+    /**
+     * [slide] was drawn with [problem] for the rider's own act (the first picture, or the redraw after a change of theirs), which tells the problem itself whatever came before: this only notes it, as
+     * [after] does when it tells, so the clock coming round to the same slide with the same problem does not tell it a second time. The same end of the episode as in [after]: a drawing that went well.
+     */
+    @Synchronized
+    fun noted(slide: String, problem: WallpaperProblem?, playlist: List<String>) {
+        told.keys.retainAll(playlist.toSet())
+        if (problem == null) told.remove(slide) else told[slide] = problem
+    }
 }

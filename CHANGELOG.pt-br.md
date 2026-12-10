@@ -65,8 +65,8 @@ aparecem).
 ### Corrigido
 - **Salvar no editor do wallpaper.** De dois salvar que se cruzam, fica o que começou depois, qualquer que termine primeiro; um salvar interrompido pelo app morto se conserta na leitura seguinte, e um salvar que falha devolve o enquadramento anterior. Um salvar que a galeria anulou (a imagem apagada no meio) diz que não foi salvo, em vez de "Salvo".
 - **"Sua imagem N" mantém o número.** Apagar uma imagem não renumera as outras; a nova pega o maior número já usado mais 1.
-- **O editor só diz que a imagem vai ao painel quando vai.** Salvar uma imagem que não está marcada mostra só "Salvo.".
-- **Uma imagem dos slides que não dá para desenhar é avisada uma vez,** não a cada volta dos slides, até essa imagem ser desenhada de novo ou sair dos slides.
+- **O editor só diz que a imagem vai ao painel quando vai.** Salvar uma imagem que não está marcada mostra só "Salvo."; com dois ou mais slides, salvar uma marcada deixa de dizer que está sendo enviada agora (o painel pode estar mostrando outro slide) e diz que o painel a mostra sempre que o slide dela estiver no ar.
+- **Uma imagem dos slides que não dá para desenhar é avisada uma vez,** não a cada volta dos slides, até essa imagem ser desenhada de novo ou sair dos slides (também quando a primeira imagem ou uma mudança sua já a avisou).
 - **Quando a prévia do wallpaper nos Ajustes não pode ser feita (por exemplo, falta de memória), ela diz isso** em vez de sumir, e o painel continua com a última imagem boa.
 - **A imagem escolhida nos Ajustes agora aparece na hora na prévia.** Ela só mudava depois de abrir e sair de "Ajustar a imagem": a prévia era lida de novo pela data do arquivo do quadro, que nada fazia a tela olhar quando a configuração continuava a mesma. Agora ela segue um número que sobe a cada mudança do wallpaper.
 - **"Altura" fica marcada no editor.** Numa imagem em pé ou quadrada a altura é a mesma imagem que a inteira, e o atalho marcado era deduzido da imagem, então "Inteira" ficava marcada no lugar; agora fica marcado o que você tocou, enquanto a imagem ainda for exatamente ele.

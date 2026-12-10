@@ -1182,5 +1182,6 @@
     <string name="wallpaper_saving">सहेजा जा रहा है…</string>
     <string name="wallpaper_saved_live">सहेज लिया। नई तस्वीर डैश को भेजी जा रही है।</string>
     <string name="wallpaper_saved_later">सहेज लिया। अगली बार वॉलपेपर चालू होने पर डैश इसे दिखाएगा।</string>
+    <string name="wallpaper_saved_slides">सहेज लिया। जब भी इस तस्वीर की स्लाइड डैश पर होगी, डैश नई तस्वीर दिखाएगा।</string>
     <string name="wallpaper_saved_plain">सहेज लिया।</string>
 </resources>

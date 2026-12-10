@@ -27,6 +27,8 @@ class WallpaperStore(
     private val clockNs: () -> Long = System::nanoTime,
     /** Only for a test: called inside the swap of an edit, after the parameters took their place and before the frame does (where a process may die). */
     private val midEdit: () -> Unit = {},
+    /** Only for a test: how the copy of the earlier parameters is made (one that fails in the middle leaves part of the copy behind). */
+    private val copyFile: (from: File, to: File) -> Unit = { from, to -> from.copyTo(to, overwrite = true) },
 ) {
     interface Imaging {
         /** What was read of the source and kept: its [mime] type, its size and the size kept. */
@@ -286,7 +288,7 @@ class WallpaperStore(
     // away: the save is Failed and everything is as it was. If putting them back fails too, the new parameters and the marker stay, and the frame is drawn again from them at the next read.
     private fun swapEdit(frame: File, kept: File) {
         if (frame.length() == 0L || kept.length() == 0L) throw IOException("an empty frame or parameters")
-        val backup = paramsFile.takeIf { it.isFile }?.let { folder.temp(PARAMS + TEMP).also { copy -> it.copyTo(copy, overwrite = true) } }
+        val backup = backupOfParams()
         try {
             pendingFile.writeText(PENDING)
             folder.repairTried = false
@@ -304,6 +306,19 @@ class WallpaperStore(
         } finally {
             backup?.let(folder::drop)
         }
+    }
+
+    // A copy of the parameters in place (null: there are none). A copy that fails is dropped here, at once: the caller never sees it, so nobody else would.
+    private fun backupOfParams(): File? {
+        if (!paramsFile.isFile) return null
+        val copy = folder.temp(PARAMS + TEMP)
+        try {
+            copyFile(paramsFile, copy)
+        } catch (e: IOException) {
+            folder.drop(copy)
+            throw e
+        }
+        return copy
     }
 
     // The parameters that were in place come back (none: there were none); false when that failed too.

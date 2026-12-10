@@ -1225,5 +1225,6 @@
     <string name="wallpaper_saving">Guardando…</string>
     <string name="wallpaper_saved_live">Guardado. La imagen nueva se está enviando al tablero.</string>
     <string name="wallpaper_saved_later">Guardado. El tablero la muestra la próxima vez que se active el fondo.</string>
+    <string name="wallpaper_saved_slides">Guardado. El tablero muestra la imagen nueva cada vez que su diapositiva está en pantalla.</string>
     <string name="wallpaper_saved_plain">Guardado.</string>
 </resources>
