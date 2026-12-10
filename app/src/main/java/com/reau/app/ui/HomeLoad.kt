@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import com.reau.app.dash.DashPairing
 import com.reau.app.settings.FirstSteps
 import com.reau.app.settings.HomeCardsStore
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
 /**
@@ -34,11 +36,37 @@ internal suspend fun readHomeLoad(
     HomeLoad(pairing, cards, runCatching { cards.firstSteps() }.getOrDefault(FirstSteps.State.UNKNOWN))
 }
 
-/** The [HomeLoad] of this install, or null until it is read (the screen draws nothing meanwhile). */
+/**
+ * The [HomeLoad] read ahead by the application, off the main thread, while the activity is still being made (profile of the cold start of 10/12/2026: the first composition came out
+ * empty, because the read began only after it, and the screen's content waited for a second frame, 85 to 110 ms later). [REauApp] starts it ([preload]) on its own thread;
+ * the first composition of the screen takes it ([take]) when it is in, and when it is not (the read is still going, or the activity is made again later in the process) the screen reads as before ([rememberHomeLoad]).
+ *
+ * It is taken once: what [HomeLoad.firstSteps] holds is the state at the time of the read, and an activity made again, later in the same process, must read the state as it is then.
+ */
+internal object HomePreload {
+    @Volatile private var ahead: HomeLoad? = null
+
+    /** Reads the [HomeLoad] on the calling thread (a thread that is not the main one) and keeps it for [take]. */
+    fun preload(context: Context) {
+        val app = context.applicationContext
+        ahead = runBlocking { readHomeLoad(Dispatchers.Unconfined, { DashPairing.open(app) }, { HomeCardsStore.open(app) }) }
+    }
+
+    /** The load read ahead, once: null when it is not in yet, or was taken already. Never waits. */
+    fun take(): HomeLoad? = ahead.also { if (it != null) ahead = null }
+
+    /** Test-only: puts a load as [preload] would. */
+    internal fun testOnlyKeep(load: HomeLoad?) {
+        ahead = load
+    }
+}
+
+/** The [HomeLoad] of this install, or null until it is read (the screen draws nothing meanwhile); already there at the first composition when [HomePreload] had it in time. */
 @Composable
 internal fun rememberHomeLoad(context: Context): HomeLoad? {
-    val load: State<HomeLoad?> = produceState<HomeLoad?>(null) {
-        value = readHomeLoad(Dispatchers.IO, { DashPairing.open(context) }, { HomeCardsStore.open(context) })
+    val first = remember { HomePreload.take() }
+    val load: State<HomeLoad?> = produceState<HomeLoad?>(initialValue = first) {
+        if (value == null) value = readHomeLoad(Dispatchers.IO, { DashPairing.open(context) }, { HomeCardsStore.open(context) })
     }
     return load.value
 }

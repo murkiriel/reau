@@ -1,8 +1,11 @@
 package com.reau.app.settings
 
+import android.content.Context
+import android.content.SharedPreferences
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import android.os.Build
+import androidx.core.content.edit
 import com.reau.app.dash.video.VideoEncoder
 
 /**
@@ -53,11 +56,23 @@ object MediaTekPhone {
         listOfNotNull(note, DEFAULT_NOTE.takeIf { fromDefault }).joinToString("; ").ifEmpty { null }
 
     /** Asked once per process: the processor does not change, and the system's list is not read at every load of the settings. */
-    val current: Boolean by lazy {
-        runCatching {
-            val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else null
-            socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())
-        }.getOrDefault(false)
+    val current: Boolean by lazy { runCatching { ask() }.getOrDefault(false) }
+
+    /** The two signs of the class's KDoc, asked of the system: the second one builds the codec list, which costs 70 ms in a debug build (profile of 10/12/2026). */
+    internal fun ask(): Boolean {
+        val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else null
+        return socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())
+    }
+
+    @Volatile private var kept: Boolean? = null
+
+    /**
+     * [current] for the app: the same answer, read from the preferences file of the verdict when it was asked on this build of the system (the settings' load asks it at every start of the
+     * process, and the codec list cost 70 ms of the main thread's opening). Once per process.
+     */
+    fun currentKept(context: Context): Boolean = kept ?: synchronized(this) {
+        val file = context.applicationContext.getSharedPreferences(MediaTekVerdict.FILE, Context.MODE_PRIVATE)
+        kept ?: MediaTekVerdict.inPrefs(file, Build.FINGERPRINT.orEmpty(), ::ask).also { kept = it }
     }
 
     /** One codec of the system's list as [avcEncoderNames] reads it: its name, whether it encodes, and the types it supports. */
@@ -74,4 +89,37 @@ object MediaTekPhone {
                 CodecEntry(info.name, info.isEncoder, info.supportedTypes.toList())
             },
         )
+}
+
+/**
+ * The answer of [MediaTekPhone.ask] kept in a preferences file of its own, so the system's codec list (70 ms of the main thread in a debug build: profile of the cold start of 10/12/2026) is built once
+ * per build of the system and not at every start of the process. Its own file because the settings' file being empty is how the migrations know a new install ([SettingsStore]).
+ */
+internal object MediaTekVerdict {
+    const val FILE = "mediatek_phone"
+    private const val KEY = "verdict"
+
+    /** Bump it when [MediaTekPhone.ask] changes what it answers, so a verdict kept by an older build is not trusted. */
+    private const val RULE = 1
+
+    /** What the kept verdict is stored as: the rule, the system's build and the answer; read back only when the first two are the ones of now ([kept]). */
+    fun line(fingerprint: String, verdict: Boolean): String = "$RULE|$fingerprint|$verdict"
+
+    /** The verdict kept as [line] wrote it, or null when nothing is kept, it is of another system build (an update of Android may change the codec list) or it is not readable. */
+    fun kept(stored: String?, fingerprint: String): Boolean? {
+        val parts = stored?.split('|') ?: return null
+        if (parts.size != 3 || parts[0] != RULE.toString() || parts[1] != fingerprint) return null
+        return parts[2].toBooleanStrictOrNull()
+    }
+
+    /**
+     * The answer of [ask] kept in [prefs] under the system's build ([fingerprint]): the first start after an install or an update of Android asks (and writes it), every other start reads it.
+     * An answer that failed is not kept (it is false, as in [MediaTekPhone.current], and the next start asks again).
+     */
+    fun inPrefs(prefs: SharedPreferences, fingerprint: String, ask: () -> Boolean): Boolean {
+        kept(prefs.getString(KEY, null), fingerprint)?.let { return it }
+        val answer = runCatching(ask)
+        answer.getOrNull()?.let { prefs.edit { putString(KEY, line(fingerprint, it)) } }
+        return answer.getOrDefault(false)
+    }
 }

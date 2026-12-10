@@ -203,8 +203,42 @@ class MainLookTest {
         assertTrue("the column's own width", parts.contains("BoxWithConstraints {") && parts.contains("MainLook.twoColumnTextDp(maxWidth.value) * density.density"))
         assertTrue("the words measured, not estimated", parts.contains("MainLook.tilesInOneColumn(\n            ShortcutWords.longestPx(titles, subtitles),"))
         assertTrue("with the tiles' text styles", words.contains("MaterialTheme.typography.titleMedium") && words.contains("MaterialTheme.typography.bodySmall"))
-        assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, style, softWrap = false, maxLines = 1).size.width"))
+        assertTrue("unwrapped, the real width of the word", words.contains("measurer.measure(it, titleStyle, softWrap = false, maxLines = 1).size.width"))
+        assertTrue("the subtitles too", words.contains("measurer.measure(it, subtitleStyle, softWrap = false, maxLines = 1).size.width"))
         assertEquals("every row asks it", 4, Regex("""TileRow\(single, \{""").findAll(rows).count())
         assertTrue("one to a line, each at the full width", rows.contains("left(Modifier.fillMaxWidth())") && rows.contains("right?.invoke(Modifier.fillMaxWidth())"))
+    }
+
+    @Test
+    fun `a word is measured once for as long as its widths object lives, and the widest word wins whatever the list`() {
+        val asked = ArrayList<String>()
+        val widths = ShortcutWords.WordWidths { asked += it; it.length * 10 }
+        assertEquals(0, widths.widest(emptyList()))
+        assertEquals(0, widths.widest(listOf("", "  ")))
+        assertEquals(asked, emptyList<String>())
+        assertEquals(130, widths.widest(listOf("Tela do Android Auto", "Configurações")))
+        assertEquals("every distinct word once", listOf("Tela", "do", "Android", "Auto", "Configurações"), asked.toList())
+        // The same texts again (a recomposition): nothing is measured.
+        assertEquals(130, widths.widest(listOf("Tela do Android Auto", "Configurações")))
+        assertEquals(5, asked.size)
+        // A new word costs only itself, and can become the widest.
+        assertEquals(150, widths.widest(listOf("Configurações", "Autorizações-ok ok 23")))
+        assertEquals(listOf("Tela", "do", "Android", "Auto", "Configurações", "Autorizações-ok", "ok", "23"), asked.toList())
+        assertEquals("a word shorter than the widest one does not lower it", 130, widths.widest(listOf("Auto", "Configurações")))
+    }
+
+    @Test
+    fun `the widths are kept per style, density and locale by a remember keyed on all of them, and the memory of words is bounded`() {
+        val words = java.io.File("src/main/java/com/reau/app/ui/ShortcutWords.kt").readText()
+        assertTrue(words.contains("remember(measurer, titleStyle, density, locales)") && words.contains("remember(measurer, subtitleStyle, density, locales)"))
+        assertTrue("the density with the font scale, and the locale, are read", words.contains("LocalDensity.current") && words.contains("LocalConfiguration.current.locales.toLanguageTags()"))
+        val measured = ArrayList<String>()
+        val widths = ShortcutWords.WordWidths { measured += it; 1 }
+        for (n in 0 until 300) widths.widest(listOf("word$n"))
+        measured.clear()
+        widths.widest(listOf("word299"))
+        assertTrue("a word still in memory is not measured again", measured.isEmpty())
+        widths.widest(listOf("word0"))
+        assertEquals("a word the bounded memory let go is measured again, and the answer is the same", listOf("word0"), measured.toList())
     }
 }

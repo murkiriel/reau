@@ -8627,7 +8627,9 @@ MUTATIONS += [
     ("Atalhos: os títulos são medidos com o estilo do subtítulo", MAIN + "ui/ShortcutWords.kt",
      "val titleStyle = base.merge(MaterialTheme.typography.titleMedium)", "val titleStyle = base.merge(MaterialTheme.typography.bodySmall)", ["MainLookTest"]),
     ("Atalhos: a palavra é medida quebrada em linhas, não inteira", MAIN + "ui/ShortcutWords.kt",
-     "measurer.measure(it, style, softWrap = false, maxLines = 1)", "measurer.measure(it, style)", ["MainLookTest"]),
+     "measurer.measure(it, titleStyle, softWrap = false, maxLines = 1)", "measurer.measure(it, titleStyle)", ["MainLookTest"]),
+    ("Atalhos: a palavra do subtítulo é medida quebrada em linhas, não inteira", MAIN + "ui/ShortcutWords.kt",
+     "measurer.measure(it, subtitleStyle, softWrap = false, maxLines = 1)", "measurer.measure(it, subtitleStyle)", ["MainLookTest"]),
     ("Atalhos: a sobra do cartão é contada em dp contra a palavra em px", MAIN + "ui/MainParts.kt",
      "MainLook.twoColumnTextDp(maxWidth.value) * density.density", "MainLook.twoColumnTextDp(maxWidth.value)", ["MainLookTest"]),
     ("Atalhos: os subtítulos não entram na medida da palavra mais longa", MAIN + "ui/MainParts.kt",
@@ -11908,6 +11910,31 @@ def parse(argv):
         else:
             filters.append(a)
     return part, only_list, filters
+
+
+# Abertura a frio (10/12/2026): as palavras dos atalhos medidas uma vez, o veredito MediaTek guardado por versão do sistema e o HomeLoad lido antes da primeira composição.
+MUTATIONS += [
+    ("Abertura: a palavra dos atalhos é medida de novo a cada passada", MAIN + "ui/ShortcutWords.kt",
+     "widest = maxOf(widest, widths.getOrPut(word) { measure(word) })", "widest = maxOf(widest, measure(word))", ["MainLookTest"]),
+    ("Abertura: a memória das palavras dos atalhos cresce sem teto", MAIN + "ui/ShortcutWords.kt",
+     "if (widths.size > MAX_WORDS) widths.clear()", "", ["MainLookTest"]),
+    ("Abertura: as larguras dos atalhos não mudam com o estilo, a densidade e o idioma", MAIN + "ui/ShortcutWords.kt",
+     "remember(measurer, titleStyle, density, locales)", "remember(measurer)", ["MainLookTest"]),
+    ("Abertura: o veredito MediaTek guardado vale em outra versão do sistema", MAIN + "settings/MediaTekPhone.kt",
+     "parts[0] != RULE.toString() || parts[1] != fingerprint", "parts[0] != RULE.toString()", ["MediaTekEncoderDefaultTest"]),
+    ("Abertura: a resposta que falhou é guardada como veredito", MAIN + "settings/MediaTekPhone.kt",
+     "answer.getOrNull()?.let { prefs.edit", "answer.getOrDefault(false).let { prefs.edit", ["MediaTekEncoderDefaultTest"]),
+    ("Abertura: o veredito «não é MediaTek» não vale quando guardado (a lista de codecs volta a ser lida)", MAIN + "settings/MediaTekPhone.kt",
+     "kept(prefs.getString(KEY, null), fingerprint)?.let { return it }", "kept(prefs.getString(KEY, null), fingerprint)?.takeIf { it }?.let { return it }", ["MediaTekEncoderDefaultTest"]),
+    ("Abertura: a loja dos ajustes pede o veredito sem o guardado", MAIN + "settings/SettingsStore.kt",
+     "mediaTek = { MediaTekPhone.currentKept(app) }", "mediaTek = { MediaTekPhone.current }", ["MediaTekEncoderDefaultTest"]),
+    ("Abertura: a leitura adiantada do HomeLoad pode ser tomada mais de uma vez", MAIN + "ui/HomeLoad.kt",
+     "fun take(): HomeLoad? = ahead.also { if (it != null) ahead = null }", "fun take(): HomeLoad? = ahead", ["HomeLoadTest"]),
+    ("Abertura: a primeira composição não parte da leitura adiantada", MAIN + "ui/HomeLoad.kt",
+     "produceState<HomeLoad?>(initialValue = first)", "produceState<HomeLoad?>(initialValue = null)", ["HomeLoadTest"]),
+    ("Abertura: a aplicação não adianta a leitura do HomeLoad", MAIN + "REauApp.kt",
+     "com.reau.app.ui.HomePreload.preload(this)", "com.reau.app.dash.DashPairing.open(this).warm()", ["HomeLoadTest"]),
+]
 
 
 def preflight(wanted, run=subprocess.run):

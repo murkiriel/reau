@@ -96,6 +96,7 @@ class HomeLoadTest {
         assertFalse("no open of the home cards in the composition", content.contains("HomeCardsStore.open(this)"))
         assertFalse("no read of the first steps in the composition", content.contains("homeCards.firstSteps()"))
         val load = File("src/main/java/com/reau/app/ui/HomeLoad.kt").readText()
+        assertTrue("with nothing ahead, the read is on the I/O dispatcher, after the first composition, as before", load.contains("if (value == null) value = readHomeLoad(Dispatchers.IO,"))
         assertTrue(load.contains("): HomeLoad = withContext(dispatcher) {") && load.contains("Dispatchers.IO") && load.contains("it.warm()") && load.contains("runCatching { cards.firstSteps() }.getOrDefault(FirstSteps.State.UNKNOWN)") && load.contains("runCatching { it.warm() }"))
     }
 
@@ -106,5 +107,28 @@ class HomeLoadTest {
         val whatsNew = main.indexOf("rememberWhatsNew(")
         assertTrue("the first steps are decided before the card that waits for them", firstSteps in 1 until whatsNew)
         assertTrue("from a state that was read, not guessed", main.indexOf("mutableStateOf(home.firstSteps)") in 1 until firstSteps)
+    }
+
+    @Test
+    fun `what the application read ahead is taken once, by the first composition, and an empty hand means the screen reads as before`() {
+        HomePreload.testOnlyKeep(null)
+        assertEquals("nothing ahead, nothing to take", null, HomePreload.take())
+        val load = HomeLoad(DashPairing(KeystoreBackedPrefs(KeystoreBackedPrefsTest.FakePrefs(), KeystoreBackedPrefsTest.SoftCipher())), HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()), FirstSteps.State.DONE)
+        HomePreload.testOnlyKeep(load)
+        assertTrue("the first look has it", HomePreload.take() === load)
+        assertEquals("and a later activity of the same process reads the state as it is then", null, HomePreload.take())
+    }
+
+    @Test
+    fun `the application reads the load ahead on a thread that is not the main one, and the first composition starts from it`() {
+        val app = File("src/main/java/com/reau/app/REauApp.kt").readText()
+        val thread = app.substring(app.indexOf("kotlin.concurrent.thread(name = \"dash-pairing\")"))
+        assertTrue("on its own thread", thread.substringBefore("\n").contains("com.reau.app.ui.HomePreload.preload(this)"))
+        val load = File("src/main/java/com/reau/app/ui/HomeLoad.kt").readText()
+        assertTrue("the first composition's value is what was read ahead", load.contains("val first = remember { HomePreload.take() }") && load.contains("produceState<HomeLoad?>(initialValue = first)"))
+        assertTrue("the read ahead never waits for anything on the main thread", load.substringAfter("fun take()").substringBefore("}").contains("ahead.also"))
+        assertTrue("the read ahead uses the shared pairing and warms it", load.contains("readHomeLoad(Dispatchers.Unconfined, { DashPairing.open(app) }, { HomeCardsStore.open(app) })"))
+        // The screen still draws nothing before a load is in: the empty hand is the null of the old rule.
+        assertTrue(activity().contains("val home = com.reau.app.ui.rememberHomeLoad(this) ?: return@setContent"))
     }
 }

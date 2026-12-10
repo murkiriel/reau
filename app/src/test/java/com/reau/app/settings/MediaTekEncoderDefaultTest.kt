@@ -256,4 +256,51 @@ class MediaTekEncoderDefaultTest {
         assertTrue("nos celulares com processador MediaTek ele já vem no de software" in File("../docs/pt/faq.html").readText())
         assertTrue("en los teléfonos con procesador MediaTek ya viene en el de software" in File("../docs/es/faq.html").readText())
     }
+
+    @Test
+    fun `the verdict is asked once per build of the system and kept, an update of the system or of the rule asks again, and a failed answer is not kept`() {
+        val prefs = FakePrefs()
+        var asks = 0
+        fun ask(answer: Boolean): () -> Boolean = { asks++; answer }
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1", ask(true)))
+        assertEquals(1, asks)
+        // The same build, whatever the new answer would be: the kept one is read.
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1", ask(false)))
+        assertEquals(1, asks)
+        // Another build of the system asks again and keeps the new answer.
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/2", ask(false)))
+        assertEquals(2, asks)
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/2", ask(true)))
+        assertEquals(2, asks)
+        // A false answer is kept too (a Qualcomm phone must not list its codecs at every start).
+        assertEquals("1|build/2|false", prefs.map["verdict"])
+        // An answer that failed is false and not kept, so the next start asks again.
+        val fresh = FakePrefs()
+        assertFalse(MediaTekVerdict.inPrefs(fresh, "build/1") { error("the media service is not there") })
+        assertTrue("verdict" !in fresh.map)
+        assertTrue(MediaTekVerdict.inPrefs(fresh, "build/1", ask(true)))
+        assertEquals(3, asks)
+    }
+
+    @Test
+    fun `a kept verdict is trusted only when it is of this rule, this build and readable`() {
+        assertEquals(true, MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", true), "a/b:c"))
+        assertEquals(false, MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", false), "a/b:c"))
+        assertNull("another build", MediaTekVerdict.kept(MediaTekVerdict.line("a/b:c", true), "a/b:d"))
+        assertNull("nothing kept", MediaTekVerdict.kept(null, "a/b:c"))
+        assertNull("another rule", MediaTekVerdict.kept("0|a/b:c|true", "a/b:c"))
+        assertNull("not a verdict", MediaTekVerdict.kept("1|a/b:c|maybe", "a/b:c"))
+        assertNull("cut short", MediaTekVerdict.kept("1|a/b:c", "a/b:c"))
+        assertNull("too long", MediaTekVerdict.kept("1|a|b|true", "a"))
+    }
+
+    @Test
+    fun `the app's store takes the verdict from the kept one and the opening does not read the codec list on its own`() {
+        val store = File("src/main/java/com/reau/app/settings/SettingsStore.kt").readText()
+        assertTrue("the app's store asks the kept verdict", "mediaTek = { MediaTekPhone.currentKept(app) }" in store)
+        val phone = File("src/main/java/com/reau/app/settings/MediaTekPhone.kt").readText()
+        assertTrue("under the system's build", "Build.FINGERPRINT" in phone && "kept(prefs.getString(KEY, null), fingerprint)" in phone)
+        assertEquals("the codec list is read in one place only, the question that the kept verdict answers", 1, Regex("""MediaCodecList\(""").findAll(phone.substringAfter("private fun avcEncoders()")).count())
+        assertTrue("the kept verdict is a file of its own: the settings' file is empty on a new install, and that is how the migrations know it", "const val FILE = \"mediatek_phone\"" in phone)
+    }
 }

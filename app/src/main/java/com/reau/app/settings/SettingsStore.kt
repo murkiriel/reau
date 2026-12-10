@@ -20,7 +20,7 @@ class SettingsStore(
     private val prefs: SharedPreferences,
     /** Whether the phone is of the list of makers where REau's lock mode comes on from the factory ([com.reau.app.ui.KeepAliveGuide.lockListed]); a test passes its own. */
     private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
-    /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]); a test passes its own. */
+    /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
 ) {
 
@@ -610,6 +610,9 @@ class SettingsStore(
         private const val KEY_CALL_CARD = "callCard"
         private const val KEY_CLEAR_AA_FOCUS = "clear_aa_focus"
 
-        fun open(context: Context): SettingsStore = SettingsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))
+        fun open(context: Context): SettingsStore {
+            val app = context.applicationContext
+            return SettingsStore(app.getSharedPreferences(FILE, Context.MODE_PRIVATE), mediaTek = { MediaTekPhone.currentKept(app) })
+        }
     }
 }

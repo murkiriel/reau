@@ -20,7 +20,7 @@ class ThreadCensusTest {
         Entry("REauApp.kt", "folders", "creates the app's folders at start"),
         Entry("card/BoundedCall.kt", "name", "a call of the wallpaper's picture that is waited for only so long (the card's tries, the choice of a picture): a thread each, a daemon, left behind when its time is up; the callers name it"),
         Entry("REauApp.kt", "dash-readings", "loads the saved dash readings at start"),
-        Entry("REauApp.kt", "dash-pairing", "warms the pairing key at start"),
+        Entry("REauApp.kt", "dash-pairing", "warms the pairing key at start, and reads ahead what the main screen reads of the disk (HomePreload)"),
         Entry("REauApp.kt", "update-job", "puts the daily update-check job back at start (a binder call to the job scheduler)"),
         Entry("update/UpdateNoticeAndroid.kt", "update-check", "the daily update check's own request, off the job service's main thread"),
         Entry("MainActivity.kt", "log-age", "trims the log by age after a setting change"),

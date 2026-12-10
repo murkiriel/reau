@@ -39,7 +39,7 @@ class BaselineProfileTest {
         // The first composition is made of lambdas (`MainActivity$onCreate$1`, `ComposableSingletons$MainScreenKt`): a rule for the class alone leaves them out (02/12/2026).
         val opening = listOf(
             "com/reau/app/REauApp**", "com/reau/app/MainActivity**", "com/reau/app/ScreenTheme**", "com/reau/app/settings/**", "com/reau/app/ui/Main**",
-            "com/reau/app/ui/components/**", "com/reau/app/data/Keystore**", "com/reau/app/data/RideDiagnostics**", "com/reau/app/dash/DashPairing**",
+            "com/reau/app/ui/ShortcutWords**", "com/reau/app/ui/HomeLoad**", "com/reau/app/ui/components/**", "com/reau/app/data/Keystore**", "com/reau/app/data/RideDiagnostics**", "com/reau/app/dash/DashPairing**",
             "com/reau/app/service/ProjectionService**",
         )
         for (cls in opening) {
