@@ -11740,7 +11740,7 @@ MUTATIONS += [
     ("papel5 Editor: com slides o texto é o de enviada agora", MAIN + "ui/WallpaperSavedText.kt",
      "WallpaperEditing.Reach.DASH_IN_SLIDES -> R.string.wallpaper_saved_slides", "WallpaperEditing.Reach.DASH_IN_SLIDES -> R.string.wallpaper_saved_live", ["WallpaperEditingReachTest"]),
     ("papel5 Cópia: a cópia dos parâmetros que falha fica na pasta", MAIN + "card/WallpaperStore.kt",
-     "            folder.drop(copy)\n            throw e\n", "            throw e\n", ["WallpaperStoreEditTest"]),
+     "            if (!copied) folder.drop(copy)\n", "", ["WallpaperStoreEditTest"]),
     ("papel5 Aviso: o aviso da primeira imagem ou da mudança do cavaleiro não vale para os slides", MAIN + "card/WallpaperNotice.kt",
      "if (problem == null) told.remove(slide) else told[slide] = problem", "if (problem == null) told.remove(slide)", ["WallpaperNoticeEpisodeTest"]),
     ("papel5 Aviso: a redesenhada do cavaleiro diz o aviso sem anotar", LS,

@@ -312,11 +312,12 @@ class WallpaperStore(
     private fun backupOfParams(): File? {
         if (!paramsFile.isFile) return null
         val copy = folder.temp(PARAMS + TEMP)
+        var copied = false
         try {
             copyFile(paramsFile, copy)
-        } catch (e: IOException) {
-            folder.drop(copy)
-            throw e
+            copied = true
+        } finally {
+            if (!copied) folder.drop(copy)
         }
         return copy
     }
