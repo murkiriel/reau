@@ -39,12 +39,14 @@ internal data class Live(
     val actions: SettingsActions,
     /** The settings and the pairing read again from their stores. */
     val reload: () -> Unit,
+    // What follows is given as readers, called by the screen that needs it: read in the activity's composition, every change of the battery, the Wi-Fi radio or the
+    // permissions would compose again whatever screen is open over the main one.
     /** What the main screen shows, with the network server's state: the server's own screen shows it too. */
-    val state: MainUiState,
+    val state: () -> MainUiState,
     /** Whether REau may read the Wi-Fi list now, and whether the phone's Wi-Fi radio is off: the Wi-Fi screen's. */
-    val scanAllowed: Boolean,
-    val wifiRadioOff: Boolean,
-    val permissionRows: List<com.reau.app.settings.AppPermissions.Row>,
+    val scanAllowed: () -> Boolean,
+    val wifiRadioOff: () -> Boolean,
+    val permissionRows: () -> List<com.reau.app.settings.AppPermissions.Row>,
     val activity: MainActivity,
 )
 
@@ -107,9 +109,9 @@ private fun PageScreen(nav: Nav, live: Live) {
     if (page == SettingsPage.WIFI) {
         BackHandler { nav.page = SettingsPage.NONE }
         com.reau.app.ui.WifiScreen(
-            settings, live.pairing, live.actions, live.scanAllowed,
+            settings, live.pairing, live.actions, live.scanAllowed(),
             projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
-            wifiRadioOff = live.wifiRadioOff, onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
+            wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }
@@ -117,10 +119,10 @@ private fun PageScreen(nav: Nav, live: Live) {
     } else if (page == SettingsPage.SERVER) {
         // The server's screen, from its icon on the main screen.
         BackHandler { nav.page = SettingsPage.NONE }
-        com.reau.app.ui.ServerScreen(live.state, settings, { live.saveSettings(it.sanitized()) }) { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.ServerScreen(live.state(), settings, { live.saveSettings(it.sanitized()) }) { nav.page = SettingsPage.NONE }
     } else {
         SettingsPageFromSettings(
-            live.activity, page, live.permissionRows, settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { nav.page = it },
+            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { nav.page = it },
         ) { nav.page = SettingsPage.NONE }
     }
 }

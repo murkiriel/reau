@@ -247,7 +247,8 @@ class MainActivity : ComponentActivity() {
         // A picture chosen for the wallpaper in an earlier version is carried over to the copy the app keeps now, once (or the default one is back, and the rider told).
         wallpaperIntake.migrate()
         // The shortcut's request lives until its start has run: a recreation that cut that start short (a rotation while the pairing was being read) asks again here.
-        if (QuickStart.runsAtCreate(savedInstanceState == null, savedInstanceState?.getBoolean(QuickStart.PENDING_KEY) == true)) quickStart(intent)
+        val action = QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY))
+        quickStart(intent, action)
         openSettingsFromNotice(intent)
         // What the last opening found about the system closing REau during a ride, still not dismissed (the opening's thread may add to it: SystemClosedRide.note).
         // Off the main thread: the first read of the kept preference is the disk (review of the plan 34, B3, 26/11/2026; the notice shows a moment later, as the Android Auto one does).
@@ -295,10 +296,10 @@ class MainActivity : ComponentActivity() {
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
             reload = { settings = store.load(); pairing = pairingStore.toUi() },
-            state = mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn),
-            scanAllowed = scanAllowed,
-            wifiRadioOff = wifiRadioOff,
-            permissionRows = permissionRows,
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn) },
+            scanAllowed = { scanAllowed },
+            wifiRadioOff = { wifiRadioOff },
+            permissionRows = { permissionRows },
             activity = this,
         )
         // Nothing of the app is reachable until the rider has accepted the current terms of use.
@@ -407,7 +408,7 @@ class MainActivity : ComponentActivity() {
     @androidx.compose.runtime.Composable
     private fun MainRoute(nav: Nav, live: Live, home: HomeUi) {
         MainScreen(
-            live.state.withSystemClosed(home.systemClosedAt)
+            live.state().withSystemClosed(home.systemClosedAt)
                 .withWallpaperProblem(home.wallpaperProblem)
                 .withKeepAliveDue(home.keepAliveDue),
             onToggle = { toggle(live.projection) },
@@ -696,18 +697,18 @@ class MainActivity : ComponentActivity() {
         openAndroidAutoSettings()
     }
 
-    private fun quickStart(intent: Intent?) {
+    private fun quickStart(intent: Intent?, action: String? = intent?.action) {
         // A request is already waiting for its start: a second intent of the same kind does not start it twice.
         if (quickStartPending) return
         val projection = ProjectionService.projection.value
         val unlocked = phoneUnlocked()
-        if (intent?.action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
+        if (action == com.reau.app.service.QuickStart.ACTION && !unlocked) {
             // Opened over a lock screen: the app opens, nothing is switched on, and the action is not kept for when the phone is unlocked later.
-            intent.action = null
+            intent?.action = null
             RideDiagnostics.log("ui", "the shortcut or the tile was used with the phone locked: the app opened, the projection was not switched on")
             return
         }
-        if (!com.reau.app.service.QuickStart.switchesOn(intent?.action, projection, termsAcceptedNow(), unlocked)) return
+        if (!com.reau.app.service.QuickStart.switchesOn(action, projection, termsAcceptedNow(), unlocked)) return
         RideDiagnostics.log("ui", "the rider switched the projection on from the shortcut or the tile")
         // Handled once, but only when the start has run (the pairing is read off the main thread first, and a rotation in that moment cancels the start with the activity's scope):
         // the action is taken off the intent then, so a recreation that came before it asks again and one that came after does not switch it on twice.
@@ -718,12 +719,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    // The shortcut's or the tile's request taken (the start is being prepared off the main thread) and not yet carried out; saved, so a recreation asks again.
+    // The shortcut's or the tile's request taken (the start is being prepared off the main thread) and not yet carried out; saved with this process's token, so a recreation of the same process asks again (QuickStart.actionAtCreate).
     private var quickStartPending = false
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putBoolean(QuickStart.PENDING_KEY, quickStartPending)
+        outState.putString(QuickStart.PENDING_KEY, QuickStart.savedPending(quickStartPending))
     }
 
     // When the rider left for Android Auto's settings (elapsed realtime), 0 if not: only for the log.

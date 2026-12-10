@@ -47,24 +47,40 @@ class QuickStartTest {
     fun `the activity asks the keyguard, takes a missing keyguard as locked and does not keep the action for later`() {
         val main = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
         assertTrue(main.contains("(getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false"))
-        assertTrue(main.contains("QuickStart.switchesOn(intent?.action, projection, termsAcceptedNow(), unlocked)"))
-        val locked = main.substringAfter("if (intent?.action == com.reau.app.service.QuickStart.ACTION && !unlocked) {").substringBefore("return")
-        assertTrue("the action is cleared when locked", "intent.action = null" in locked)
+        assertTrue(main.contains("QuickStart.switchesOn(action, projection, termsAcceptedNow(), unlocked)"))
+        val locked = main.substringAfter("if (action == com.reau.app.service.QuickStart.ACTION && !unlocked) {").substringBefore("return")
+        assertTrue("the action is cleared when locked", "intent?.action = null" in locked)
     }
 
     @Test
-    fun `a recreation asks for the shortcut again only when the request had not been carried out`() {
-        assertTrue("the first creation", QuickStart.runsAtCreate(firstCreate = true, savedPending = false))
-        assertTrue("a rotation that cut the start short", QuickStart.runsAtCreate(firstCreate = false, savedPending = true))
-        assertEquals("a rotation after the start, or a restore after the process died", false, QuickStart.runsAtCreate(firstCreate = false, savedPending = false))
+    fun `a recreation takes the request up again only when this process left it pending, and takes up the request itself, not the intent`() {
+        val token = "this-process"
+        assertEquals("the first creation takes the intent's action", QuickStart.ACTION, QuickStart.actionAtCreate(true, QuickStart.ACTION, null, token))
+        assertEquals("and any other, or none", "android.intent.action.MAIN", QuickStart.actionAtCreate(true, "android.intent.action.MAIN", null, token))
+        assertEquals(null, QuickStart.actionAtCreate(true, null, null, token))
+        assertEquals("a rotation that cut the start short asks again", QuickStart.ACTION, QuickStart.actionAtCreate(false, null, token, token))
+        assertEquals("even when the intent given back is the launch one, which is no shortcut (a tile that came by onNewIntent)",
+            QuickStart.ACTION, QuickStart.actionAtCreate(false, "android.intent.action.MAIN", token, token))
+        assertEquals("a rotation after the start has nothing pending", null, QuickStart.actionAtCreate(false, QuickStart.ACTION, null, token))
+        assertEquals("a mark of a process that died is not this one's: nothing is switched on by it", null,
+            QuickStart.actionAtCreate(false, QuickStart.ACTION, "the-dead-process", token))
+    }
+
+    @Test
+    fun `what is saved for a pending request is the process's token, and nothing when none waits`() {
+        assertEquals("tok", QuickStart.savedPending(true, "tok"))
+        assertEquals(null, QuickStart.savedPending(false, "tok"))
+        assertEquals("the saved mark is read back as this process's own", QuickStart.ACTION,
+            QuickStart.actionAtCreate(false, null, QuickStart.savedPending(true), QuickStart.processToken))
+        assertTrue("two processes do not share a token", QuickStart.processToken.isNotEmpty())
     }
 
     @Test
     fun `the request is kept until the start has run, saved with the activity, and the action leaves the intent only then`() {
         val main = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
-        assertTrue("onCreate asks again for a recreation that left it pending",
-            main.contains("QuickStart.runsAtCreate(savedInstanceState == null, savedInstanceState?.getBoolean(QuickStart.PENDING_KEY) == true)) quickStart(intent)"))
-        assertTrue("the pending mark is saved", main.contains("outState.putBoolean(QuickStart.PENDING_KEY, quickStartPending)"))
+        assertTrue("onCreate takes the request up again for a recreation that left it pending",
+            main.contains("QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY))\n        quickStart(intent, action)"))
+        assertTrue("the pending mark is saved with the process's token", main.contains("outState.putString(QuickStart.PENDING_KEY, QuickStart.savedPending(quickStartPending))"))
         val body = main.substringAfter("    private fun quickStart(intent: Intent?) {").substringBefore("// When the rider left for Android Auto's settings")
         val taken = body.substringAfter("if (!com.reau.app.service.QuickStart.switchesOn(")
         assertTrue("a second intent does not start it twice", "if (quickStartPending) return" in body)

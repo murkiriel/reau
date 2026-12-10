@@ -20,12 +20,23 @@ object QuickStart {
     /** The key in the saved state of the activity for a request taken and not yet carried out. */
     const val PENDING_KEY = "quick_start_pending"
 
+    /** Tells this process from an earlier one: a mark saved by a process that is gone says nothing about a request of this one. */
+    val processToken: String = java.util.UUID.randomUUID().toString()
+
+    /** What the activity saves for a request taken ([pending]) and not yet carried out: this process's token, nothing when none is waiting. */
+    fun savedPending(pending: Boolean, token: String = processToken): String? = if (pending) token else null
+
     /**
-     * Whether the activity looks at its intent's quick start action as it is created: the first time ever ([firstCreate]), and a recreation whose saved state
-     * ([savedPending]) says the request had not been carried out (the start is cut short when the activity is destroyed). A recreation that came after the
-     * start does not ask again: it would switch the projection on twice, and so would a restore after the process died.
+     * The action the activity takes up as it is created. The first time ever ([firstCreate]) it is the intent's own ([intentAction]). A recreation in the same process
+     * whose saved state ([saved]) carries that process's [token] cut a request short (the start dies with the activity's scope): the request itself is taken up again,
+     * whatever the intent says (a tile that came by onNewIntent is not what getIntent gives after a recreation). Any other recreation takes nothing up: after the
+     * start it would switch the projection on twice, and after the process died (another token) the rider asked for nothing now.
      */
-    fun runsAtCreate(firstCreate: Boolean, savedPending: Boolean): Boolean = firstCreate || savedPending
+    fun actionAtCreate(firstCreate: Boolean, intentAction: String?, saved: String?, token: String = processToken): String? = when {
+        firstCreate -> intentAction
+        saved != null && saved == token -> ACTION
+        else -> null
+    }
 
     /**
      * Whether an intent with [action] switches the projection on: only a quick start, only a projection that is stopped and not still

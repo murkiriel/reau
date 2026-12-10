@@ -75,8 +75,8 @@ class SystemClosedRideIsWiredTest {
         assertEquals("the refresh is not outside the coroutine", 1, Regex("KeepAliveNotice\\.refresh\\(").findAll(create).count())
         assertTrue(activity.contains("val systemClosedAt = com.reau.app.data.SystemClosedRide.pendingAt.collectAsStateWithLifecycle().value"))
         // The flag of the one-time notice (KeepAliveNotice) follows it in the same chain (KeepAliveNoticeIsWiredTest).
-        assertTrue(activity.contains("state = mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn),"))
-        assertTrue(activity.contains("live.state.withSystemClosed(home.systemClosedAt)\n"))
+        assertTrue(activity.contains("state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn) },"))
+        assertTrue(activity.contains("live.state().withSystemClosed(home.systemClosedAt)\n"))
         assertTrue("the time reaches the main screen's cards", activity.contains("rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)"))
     }
 

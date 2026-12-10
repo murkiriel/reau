@@ -297,12 +297,21 @@ class WhatsNewTest {
         assertTrue(activity.contains("val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)"))
         // The first look must happen as the app opens, before the terms of use can be accepted (accepting them is what would make a new install look like an update):
         // the call is a plain statement of the composition, above the gate of the terms.
-        // (Since 10/12/2026 the call is in the function the content asks for the main screen's cards, itself a plain statement above the gate.)
-        val call = activity.indexOf("rememberWhatsNew(")
+        // Since 10/12/2026 the call is in rememberHomeUi, which AppContent calls as a plain statement of its body, above the gate of the terms of use.
+        val body = activity.substringAfter("private fun rememberHomeUi(").substringBefore("\n    }\n")
+        val call = body.indexOf("rememberWhatsNew(")
         assertTrue("the call is there", call > 0)
-        assertTrue("the call comes before the gate of the terms of use", activity.indexOf("val homeUi = rememberHomeUi(") < activity.indexOf("if (!termsAccepted)"))
-        assertTrue("and it is not conditional", activity.lines().any { it.trim() == "val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)" })
-        assertTrue("nor is the call of the function that holds it", activity.lines().any { it.trim().startsWith("val homeUi = rememberHomeUi(") })
+        assertTrue("it is a statement of the function's own body (8 spaces), not inside a branch or a block",
+            body.lines().any { it == "        val whatsNew = com.reau.app.ui.rememberWhatsNew(homeCards, firstStepsShown)" })
+        assertFalse("nothing leaves the function before the call", body.substring(0, call).contains("return"))
+        assertFalse("nor is it under a condition", body.substring(0, call).lines().any { Regex("""^\s*(if|when|else)\b""").containsMatchIn(it) })
+        val content = activity.substringAfter("private fun AppContent() {")
+        val gate = content.indexOf("if (!termsAccepted)")
+        assertTrue("the gate is there", gate > 0)
+        val home = content.indexOf("rememberHomeUi(")
+        assertTrue("the function is called before the gate of the terms of use", home in 1 until gate)
+        assertTrue("as a statement of AppContent's own body, not inside a branch",
+            content.lines().any { it.startsWith("        val homeUi = rememberHomeUi(") })
         assertTrue(activity.contains("whatsNewShown = home.whatsNew.cardShown, whatsNewSheet = home.whatsNew.sheetOpen"))
         assertTrue(activity.contains("onSeeWhatsNew = home.whatsNew.onSee, onDismissWhatsNew = home.whatsNew.onDismiss, onCloseWhatsNew = home.whatsNew.onCloseSheet"))
     }
