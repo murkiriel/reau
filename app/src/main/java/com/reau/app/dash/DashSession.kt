@@ -583,6 +583,12 @@ class DashSession(
         }
 
     /**
+     * Whether the nav mode's entry uses the short pauses between its four route cards ("Entrada rápida no modo mapa", an experiment of the debug build only): read when the entry
+     * starts, at each connection, so a change counts from the next one. Off (the default), the pauses are the usual ones ([navEntryPausesMs]).
+     */
+    @Volatile var fastNavEntry: () -> Boolean = { false }
+
+    /**
      * Whether the dash is told its zoom state (06 0C), which is what makes its own "ZOOM" with the "-" and "+" show in the map mode.
      * Off, it is never sent: the rider has no zoom on the joystick page, so the dash has no zoom to name. Turned on while streaming
      * it goes out at once.
@@ -1767,9 +1773,12 @@ class DashSession(
         sock.send(DashCommands.navContext()); delay(40)
         sock.send(DashCommands.emptyLists()); delay(40)
 
-        repeat(4) {
+        val fast = runCatching { fastNavEntry() }.getOrDefault(false)
+        val pauses = navEntryPausesMs(fast)
+        com.reau.app.data.RideDiagnostics.log("session", navEntryLine(fast))
+        for (pause in pauses) {
             sock.send(entryRouteCard(projectionOn = false))
-            delay(if (it < 1) 100 else 500)
+            delay(pause)
         }
         sock.send(DashCommands.projectionFrame()); delay(60)
         sock.send(DashCommands.navPlaceholder()); delay(10)
@@ -2705,6 +2714,15 @@ class DashSession(
                     "Check SSID matches '${DashSsid.maskSsid(ssid)}'. $DIGITAL_HINT"
             else -> "Auth timed out — not a single packet from the dash (bike off, or its Wi-Fi gone?)."
         }
+
+        /** The pauses, in ms, after each of the four route cards of the nav mode's entry: 100/500/500/500, or 100 each with the experiment "Entrada rápida no modo mapa" on. */
+        internal fun navEntryPausesMs(fast: Boolean): List<Long> = if (fast) List(NAV_ENTRY_CARDS) { 100L } else listOf(100L, 500L, 500L, 500L)
+
+        /** The ride log's line for the entry sequence in use, so a log says afterwards which one a connection had (`nav entry: fast (4×100 ms)` or `normal (100/500/500/500 ms)`). */
+        internal fun navEntryLine(fast: Boolean): String =
+            "nav entry: " + if (fast) "fast (${NAV_ENTRY_CARDS}×100 ms)" else "normal (${navEntryPausesMs(false).joinToString("/")} ms)"
+
+        private const val NAV_ENTRY_CARDS = 4
 
         /** Glyph for the dash's maneuver circle: the real one, or the code that hides it. */
         internal fun bubbleManeuver(circleEnabled: Boolean, maneuver: Int): Int =

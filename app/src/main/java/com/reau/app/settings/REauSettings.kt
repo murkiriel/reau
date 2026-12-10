@@ -130,6 +130,13 @@ data class REauSettings(
      */
     val strongerVideo: Boolean = false,
     /**
+     * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): on every connection the nav mode opens with four route cards, and the pauses between them are 100, 500, 500 and 500 ms;
+     * on, they are 100 ms each, about 1.2 s less per connection ([com.reau.app.dash.DashSession.navEntryPausesMs]). Everything else of the entry is as it was, and the risk is the dash not
+     * processing the cards in time and showing no map or no route. Off by default. An experiment of the debug build only: what a release uses is [fastNavEntryInUse], off whatever is stored
+     * here. Read when the nav mode opens, so a change counts from the next connection (no "now" chip).
+     */
+    val fastNavEntry: Boolean = false,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -338,6 +345,9 @@ data class REauSettings(
     /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]) in a debug build, where the row is; never in a release (the owner's request of 06/12/2026). */
     fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo
 
+    /** Whether "Entrada rápida no modo mapa" is in force: the rider's choice ([fastNavEntry]) in a debug build, where the row is; never in a release (the owner's request of 09/12/2026). */
+    fun fastNavEntryInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && fastNavEntry
+
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
 
@@ -491,6 +501,8 @@ data class REauSettings(
             quietReaction = quietReactionInUse(debugBuild),
             // "Vídeo mais forte" is a debug build's too: a release reads, logs and stores it off.
             strongerVideo = strongerVideoInUse(debugBuild),
+            // "Entrada rápida no modo mapa" is a debug build's too: a release reads, logs and stores it off.
+            fastNavEntry = fastNavEntryInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

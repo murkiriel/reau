@@ -757,6 +757,8 @@ internal class LiveSides(
             loops.loop?.resumeAfterSilence("the dash spoke again")?.let { RideDiagnostics.log("stream", "video held: $it frames dropped, whole ones") }
         }
         session.quietReaction = { tuned?.quietReactionInUse() == true }
+        // "Entrada rápida no modo mapa": read when the nav mode opens, at each connection (a release never has it).
+        session.fastNavEntry = { tuned?.fastNavEntryInUse() == true }
         // The wait for a quiet dash to restart itself is part of the same reaction: off, there is none.
         com.reau.app.dash.QuietGrace.shared.reactionOn = { tuned?.quietReactionInUse() == true }
         com.reau.app.dash.QuietGrace.shared.onBegan = { remaining -> quietWaitBegan(remaining) }

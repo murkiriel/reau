@@ -2281,11 +2281,11 @@ MUTATIONS = [
     ('SettingsStore 04/12: a reação nova não é guardada', MAIN + 'settings/SettingsStore.kt',
      '            putBoolean(KEY_QUIET_REACTION, s.quietReaction)\n', '', ['QuietReactionSettingTest']),
     ('SettingsInUse 04/12: a linha de ajustes do registro não diz a reação nova', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "strongerVideo", "videoEncoder",', '"resumeAfterKill", "strongerVideo", "videoEncoder",', ['QuietReactionSettingTest', 'SettingsInUseTest']),
+     '"resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder",', '"resumeAfterKill", "strongerVideo", "fastNavEntry", "videoEncoder",', ['QuietReactionSettingTest', 'SettingsInUseTest']),
     ('ExperimentalSection 04/12: a seção de teste não tem a linha da reação nova', MAIN + 'ui/ExperimentalSection.kt',
-     'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) })', 'listOf({ ResumeAfterKill(s, change) }, { StrongerVideo(s, change) })', ['ExperimentalSectionTest', 'QuietReactionSettingTest']),
+     'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })', 'listOf({ ResumeAfterKill(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })', ['ExperimentalSectionTest', 'QuietReactionSettingTest']),
     ('ExperimentalSection 04/12: a release tem a linha da reação nova', MAIN + 'ui/ExperimentalSection.kt',
-     'if (debugBuild) listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }) else emptyList()', 'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) })', ['ExperimentalSectionTest', 'QuietReactionSettingTest']),
+     'if (debugBuild) {\n        listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })\n    } else emptyList()', 'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })', ['ExperimentalSectionTest', 'QuietReactionSettingTest']),
     ('VideoLoop 04/12: o laço novo nasce com a saída segurada', MAIN + 'stream/VideoLoop.kt',
      '        out.switchTo(fresh)\n        outputFailing = false\n', '        out.switchTo(fresh)\n        out.suspend()\n        outputFailing = false\n', ['SilenceHoldTest']),
     ('RtpOutput 04/12: a saída nasce segurada', MAIN + 'stream/RtpOutput.kt',
@@ -9361,7 +9361,7 @@ MUTATIONS += [
     ('Sempre ligados: o soquete do endereço local sai sem o espaçador', MAIN + 'service/LiveSides.kt',
      'localSocket = { DashSocket(null, localAddress = it) },', 'localSocket = { DashSocket(null, localAddress = it, pacer = com.reau.app.dash.SendPacer(gapNs = 0L)) },', ['DashSocketPacingTest']),
     ('Sempre ligados: a linha de ajustes do registro volta a dizer o espaçamento', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "strongerVideo", "videoEncoder",', '"resumeAfterKill", "quietReaction", "strongerVideo", "pacePackets", "videoEncoder",', ['SettingsInUseTest']),
+     '"resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder",', '"resumeAfterKill", "quietReaction", "strongerVideo", "pacePackets", "videoEncoder",', ['SettingsInUseTest']),
     ('Sempre ligados: a linha do espaçador deixa de dizer que está ligado', MAIN + 'dash/SendPacer.kt',
      '"pace=on waited=', '"pace=off waited=', ['SendPacerTest', 'DashStatsPaceTest']),
     ('Sempre ligados: o registro diz que o espaçamento está desligado', MAIN + 'dash/DashSocket.kt',
@@ -9385,7 +9385,7 @@ MUTATIONS += [
     ('Vídeo leve removido: a chave velha não é limpa no próximo save', MAIN + 'settings/SettingsStore.kt',
      '            remove(OLD_KEY_LIGHT_VIDEO)\n', '', ['ValidatedBehaviourTest']),
     ('Vídeo leve removido: a linha do registro volta a dizer o vídeo leve', MAIN + 'settings/SettingsInUse.kt',
-     '"resumeAfterKill", "quietReaction", "strongerVideo", "videoEncoder",', '"resumeAfterKill", "quietReaction", "strongerVideo", "videoEncoder", "lightVideo",', ['SettingsInUseTest', 'ValidatedBehaviourTest']),
+     '"resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder",', '"resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder", "lightVideo",', ['SettingsInUseTest', 'ValidatedBehaviourTest']),
     ('Vídeo leve removido: a taxa é pedida de novo ao codec depois do start', MAIN + 'dash/video/DashEncoder.kt',
      '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n', '            EncoderKeys.report(c, reportCodecs = reportCodecs)\n            c.setParameters(android.os.Bundle().apply { putInt(MediaCodec.PARAMETER_KEY_VIDEO_BITRATE, baseBps) })\n', ['KeyframeCapIsWiredTest']),
     ('Revisão ff982eee: o regulador da chave deixa de multiplicar o que o perfil pede (applyBitrate pede a base)', MAIN + 'dash/video/DashEncoder.kt',
@@ -9601,7 +9601,7 @@ MUTATIONS += [
     ('Seções: o serviço decide o retomo pelo campo gravado e não pelo da build', MAIN + 'service/ProjectionService.kt',
      'val enabled = SettingsStore.open(this).load().resumeAfterKillInUse()', 'val enabled = SettingsStore.open(this).load().resumeAfterKill', ['ResumeAfterKillSettingTest', 'ProjectionResumeIsWiredTest']),
     ('Seções: a release tem a linha experimental', MAIN + 'ui/ExperimentalSection.kt',
-     'if (debugBuild) listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }) else emptyList()', 'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) })', ['ExperimentalSectionTest']),
+     'if (debugBuild) {\n        listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })\n    } else emptyList()', 'listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })', ['ExperimentalSectionTest']),
     ('Seções: a seção sem linha desenha o título vazio', MAIN + 'ui/ExperimentalSection.kt',
      '    if (rows.isEmpty()) return\n', '', ['ExperimentalSectionTest']),
     ('Seções: a seção Experimental sai da tela de Ajustes', MAIN + 'ui/SettingsScreen.kt',
@@ -10700,9 +10700,9 @@ MUTATIONS += [
     ('R86 LiveTuning: a chave sozinha não é um fluxo novo', MAIN + 'service/LiveTuning.kt',
      'bitrateMode, keyframeSec, strongerVideoInUse(),', 'bitrateMode, keyframeSec,', ['StrongerVideoSettingTest']),
     ('R86 ExperimentalSection: a linha do vídeo mais forte some da seção', MAIN + 'ui/ExperimentalSection.kt',
-     ', { StrongerVideo(s, change) })', ')', ['StrongerVideoSettingTest', 'ExperimentalSectionTest']),
+     ', { StrongerVideo(s, change) }, { FastNavEntry(s, change) })', ', { FastNavEntry(s, change) })', ['StrongerVideoSettingTest', 'ExperimentalSectionTest']),
     ('R86 SettingsInUse: o registro não diz a chave', MAIN + 'settings/SettingsInUse.kt',
-     '"quietReaction", "strongerVideo", "videoEncoder",', '"quietReaction", "videoEncoder",', ['StrongerVideoSettingTest', 'SettingsInUseTest']),
+     '"quietReaction", "strongerVideo", "fastNavEntry", "videoEncoder",', '"quietReaction", "fastNavEntry", "videoEncoder",', ['StrongerVideoSettingTest', 'SettingsInUseTest']),
 ]
 
 
@@ -11860,6 +11860,33 @@ MUTATIONS += [
      "                if (bornSilenced) {\n", "                if (false) {\n", ["NetworkLostIsWiredTest"]),
     ("nits-rede/nasce: o soquete que nasce silenciado derruba a sessão com outra causa", SESS,
      "fail(NetworkSwitch.SILENCED_FAILURE, mine)", "fail(NetworkSwitch.FAILURE, mine)", ["NetworkLostIsWiredTest"]),
+]
+
+
+# 09/12/2026: "Entrada rápida no modo mapa" (the pauses between the four route cards of the nav mode's entry: 100/500/500/500 ms, or 4x100 with the experiment on, of the test build only).
+MUTATIONS += [
+    ('Entrada rápida: com a chave ligada as pausas dos quatro cartões não são de 100 ms', SESS,
+     'if (fast) List(NAV_ENTRY_CARDS) { 100L } else', 'if (fast) List(NAV_ENTRY_CARDS) { 500L } else', ['FastNavEntrySettingTest', 'DashSessionFastNavEntryTest']),
+    ('Entrada rápida: com a chave desligada a sequência deixa de ser 100/500/500/500', SESS,
+     'else listOf(100L, 500L, 500L, 500L)', 'else listOf(100L, 100L, 500L, 500L)', ['FastNavEntrySettingTest', 'DashSessionFastNavEntryTest']),
+    ('Entrada rápida: a entrada espera sempre 500 ms e não as pausas da sequência', SESS,
+     '            delay(pause)\n', '            delay(500)\n', ['DashSessionFastNavEntryTest']),
+    ('Entrada rápida: a entrada nem lê a chave da sessão', SESS,
+     'val fast = runCatching { fastNavEntry() }.getOrDefault(false)', 'val fast = false', ['FastNavEntrySettingTest', 'DashSessionFastNavEntryTest']),
+    ('Entrada rápida: o registro não diz a sequência da conexão', SESS,
+     '        com.reau.app.data.RideDiagnostics.log("session", navEntryLine(fast))\n', '', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a release usa a chave guardada', MAIN + 'settings/REauSettings.kt',
+     'Boolean = debugBuild && fastNavEntry', 'Boolean = fastNavEntry', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a chave não é guardada', MAIN + 'settings/SettingsStore.kt',
+     '            putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)\n', '', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: o serviço não liga a chave à sessão', MAIN + 'service/LiveSides.kt',
+     '        session.fastNavEntry = { tuned?.fastNavEntryInUse() == true }\n', '', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a linha ganha a etiqueta "na hora" sem valer na hora', MAIN + 'ui/SettingsNoDashStop.kt',
+     'R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, "fast_nav_entry",', 'R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, "fast_nav_entry", now = true,', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: o leitor lê a entrada rápida como normal', 'scripts/registro/entrada_mapa.py',
+     'NOME = {"fast": "rápida", "normal": "normal"}', 'NOME = {"fast": "normal", "normal": "normal"}', ['registro/test_entrada_mapa.py']),
+    ('Entrada rápida: o leitor não conta cada conexão', 'scripts/registro/entrada_mapa.py',
+     'entradas[nome] = entradas.get(nome, 0) + 1', 'entradas[nome] = 1', ['registro/test_entrada_mapa.py']),
 ]
 
 

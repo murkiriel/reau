@@ -274,6 +274,7 @@ class SettingsStore(
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
+            fastNavEntry = prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -404,6 +405,7 @@ class SettingsStore(
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
+            putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -586,6 +588,7 @@ class SettingsStore(
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
         private const val KEY_STRONGER_VIDEO = "stronger_video"
+        private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

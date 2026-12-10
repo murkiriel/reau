@@ -1,0 +1,77 @@
+"""A sequência da entrada no modo mapa que cada conexão usou (`nav entry: fast|normal (...)` e a chave `fastNavEntry=`), lida do registro. Linhas sintéticas, no texto que o app escreve
+(`DashSession.navEntryLine`)."""
+import sys
+import unittest
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI))
+import entrada_mapa  # noqa: E402
+import ler_registro  # noqa: E402
+from test_ler_registro import linha, projecao  # noqa: E402
+from test_ler_registro_17a import lido  # noqa: E402
+
+STREAMING = linha("10:00:00.000", "session", "AUTHENTICATING → STREAMING")
+RAPIDA = "nav entry: fast (4×100 ms)"
+NORMAL = "nav entry: normal (100/500/500/500 ms)"
+CHAVE = "Entrada rápida no modo mapa"
+
+
+def entrada(hora, texto):
+    return linha(hora, "session", texto)
+
+
+def chave(hora, valor):
+    return linha(hora, "settings", f"settings in use: density=200 strongerVideo=false fastNavEntry={valor} videoEncoder=SOFTWARE")
+
+
+def bloco(*meio):
+    return ler_registro.projecoes(lido(projecao(STREAMING, *meio)))[0]
+
+
+class EntradaMapa(unittest.TestCase):
+    def test_a_linha_do_app_diz_a_sequencia_de_cada_conexao(self):
+        a = entrada_mapa.analise(bloco(entrada("10:00:01.000", RAPIDA)))
+        self.assertEqual({"rápida (4×100 ms)": 1}, a["entradas"])
+        a = entrada_mapa.analise(bloco(entrada("10:00:01.000", NORMAL)))
+        self.assertEqual({"normal (100/500/500/500 ms)": 1}, a["entradas"])
+
+    def test_varias_conexoes_da_mesma_projecao_sao_contadas_por_sequencia(self):
+        b = bloco(entrada("10:00:01.000", RAPIDA), entrada("10:05:01.000", RAPIDA), entrada("10:10:01.000", NORMAL))
+        self.assertEqual({"rápida (4×100 ms)": 2, "normal (100/500/500/500 ms)": 1}, entrada_mapa.analise(b)["entradas"])
+        self.assertEqual([f"entrada no modo mapa: rápida (4×100 ms) ×2, normal (100/500/500/500 ms) ×1 (chave experimental «{CHAVE}» sem a linha da chave)"], entrada_mapa.texto(b))
+
+    def test_o_texto_diz_a_sequencia_e_a_chave(self):
+        t = entrada_mapa.texto(bloco(chave("10:00:00.500", "true"), entrada("10:00:01.000", RAPIDA)))
+        self.assertEqual([f"entrada no modo mapa: rápida (4×100 ms) ×1 (chave experimental «{CHAVE}» ligada)"], t)
+        t = entrada_mapa.texto(bloco(chave("10:00:00.500", "false"), entrada("10:00:01.000", NORMAL)))
+        self.assertEqual([f"entrada no modo mapa: normal (100/500/500/500 ms) ×1 (chave experimental «{CHAVE}» desligada)"], t)
+
+    def test_sem_a_linha_da_entrada_so_a_chave_fala(self):
+        self.assertEqual([f"entrada no modo mapa: o registro não diz a sequência; chave experimental «{CHAVE}» ligada"], entrada_mapa.texto(bloco(chave("10:00:00.500", "true"))))
+        self.assertEqual([f"entrada no modo mapa: o registro não diz a sequência; chave experimental «{CHAVE}» desligada"], entrada_mapa.texto(bloco(chave("10:00:00.500", "false"))))
+
+    def test_registro_de_antes_da_chave_nao_tem_texto(self):
+        self.assertIsNone(entrada_mapa.analise(bloco()))
+        self.assertEqual([], entrada_mapa.texto(bloco(linha("10:00:00.500", "settings", "settings in use: density=200 videoEncoder=SOFTWARE"))))
+
+    def test_outras_linhas_nav_nao_sao_a_entrada(self):
+        self.assertIsNone(entrada_mapa.analise(bloco(linha("10:00:01.000", "dash", "Nav mode kick sent"), entrada("10:00:02.000", "nav entry fast"))))
+
+    def test_a_linha_do_tempo_traz_o_texto_antes_de_projecao_desligada(self):
+        d = linha("10:20:00.000", "projection", "---- projeção desligada")
+        texto = "\n".join(ler_registro.linha_do_tempo(lido(projecao(STREAMING, chave("10:00:00.500", "true"), entrada("10:00:01.000", RAPIDA), d))))
+        self.assertIn("entrada no modo mapa: rápida (4×100 ms) ×1", texto)
+
+    def test_registro_sem_as_linhas_nao_muda_a_linha_do_tempo(self):
+        texto = "\n".join(ler_registro.linha_do_tempo(lido(projecao(STREAMING))))
+        self.assertNotIn("entrada no modo mapa", texto)
+
+    def test_o_texto_do_app_e_o_que_o_leitor_espera(self):
+        # The two lines the app writes (`DashSession.navEntryLine`) are the ones read here: a change of one without the other fails the Kotlin and this test.
+        kt = (AQUI.parent.parent / "app/src/main/java/com/reau/app/dash/DashSession.kt").read_text(encoding="utf-8")
+        self.assertIn('"nav entry: " + if (fast) "fast (${NAV_ENTRY_CARDS}×100 ms)" else "normal (${navEntryPausesMs(false).joinToString("/")} ms)"', kt)
+
+
+if __name__ == "__main__":
+    unittest.main()

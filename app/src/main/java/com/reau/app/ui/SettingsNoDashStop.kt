@@ -65,6 +65,20 @@ internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): the pauses between the four route cards of the nav mode's entry are 100 ms each instead of 100, 500, 500 and 500, off by
+ * default. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the short pauses
+ * ([REauSettings.fastNavEntryInUse]). It is read when the nav mode opens, so a change counts from the next connection: the row has no "now" chip.
+ */
+@Composable
+internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, "fast_nav_entry",
+    ) {
+        change(s.copy(fastNavEntry = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

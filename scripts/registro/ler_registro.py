@@ -170,7 +170,7 @@ contar a última» do resumo; (2) as paradas `[FORCE STOP] … due to finished i
 do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `from pid N` (um `am force-stop` de quem opera, que corta a rodada) continua problema; (3) o «buraco de X s sem quadro (resumo)»
 vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
 nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era. (5) o painel mudo com o Wi-Fi unido (`painel_mudo.py`): por projeção, as retenções do vídeo (`dash silent N s with the Wi-Fi joined: video paused`), as retomadas, o tempo segurado e a
-parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens.
+parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens. (6) a entrada no modo mapa (`entrada_mapa.py`, 09/12/2026): por projeção, a sequência que cada conexão usou (`nav entry: fast (4×100 ms)` com a chave experimental «Entrada rápida no modo mapa» ligada, `nav entry: normal (100/500/500/500 ms)` desligada; sem a linha, a chave `fastNavEntry=` da `settings in use:`); registro de antes dela, sem nenhuma das duas, segue como era.
 """
 import re
 import sys
@@ -187,6 +187,7 @@ import chaves  # noqa: E402
 import codificador  # noqa: E402
 import corrente  # noqa: E402
 import detalhes  # noqa: E402
+import entrada_mapa  # noqa: E402
 import gps_chave  # noqa: E402
 import gravacoes  # noqa: E402
 import logcat_sistema  # noqa: E402
@@ -1556,6 +1557,7 @@ def linha_do_tempo(linhas):
                 saida += [f"{x.hora}  {linha}" for linha in corrente.texto(bloco)]  # the current, the charge and the CPU of the REau (the device line's new fields; nothing in an old log)
                 saida += [f"{x.hora}  {linha}" for linha in gps_chave.texto(bloco)]  # the time the GPS was on because of the speed key (nothing without it)
                 saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
+                saida += [f"{x.hora}  {linha}" for linha in entrada_mapa.texto(bloco)]  # the sequence of the nav mode's entry each connection used: fast or normal (nothing in an older log)
                 presa = _leitura_presa(bloco)
                 if presa:
                     saida.append(f"{x.hora}  {presa}")

@@ -96,7 +96,7 @@ class ResumeAfterKillSettingTest {
         assertTrue(screen, "{ NoDashStop(s, change) }," in screen)
         assertFalse("it left the group on the dash", "ResumeAfterKill(" in screen)
         val experimental = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(experimental, "if (debugBuild) listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }) else emptyList()" in experimental)
+        assertTrue(experimental, "if (debugBuild) {\n        listOf({ ResumeAfterKill(s, change) }, { QuietReaction(s, change) }, { StrongerVideo(s, change) }, { FastNavEntry(s, change) })\n    } else emptyList()" in experimental)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText()
         assertTrue(row, "R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, \"resume_after_kill\", now = true," in row)
         assertTrue(row, "change(s.copy(resumeAfterKill = it))" in row)
