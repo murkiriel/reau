@@ -359,6 +359,8 @@ class SettingsStore(
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
+            // "Entrada rápida no modo mapa" came on by default on 10/12/2026 under a new key, so the off every save of an older test build wrote under the old one is not read as a choice; what it saved goes.
+            remove(OLD_KEY_FAST_NAV_ENTRY)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
@@ -588,7 +590,10 @@ class SettingsStore(
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
         private const val KEY_STRONGER_VIDEO = "stronger_video"
-        private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry"
+        /** The switch of "Entrada rápida no modo mapa" since it came on by default (10/12/2026): the key is new on purpose, see [OLD_KEY_FAST_NAV_ENTRY]. */
+        private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry_on"
+        /** The key before 10/12/2026: every save wrote it, off included, so it says nothing about a choice; it is never read, and the next save removes it. */
+        private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

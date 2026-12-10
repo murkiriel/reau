@@ -12110,6 +12110,20 @@ MUTATIONS += [
      "if (it.id != null && WallpaperSlideLoop.needsDraw(it.id, drawnSlide)) changed", "if (it.id != null) changed", ["WallpaperModeIsWiredTest"]),
 ]
 
+# 10/12/2026: "Entrada rápida no modo mapa" comes on by default (the test build only); the store keeps it under a new key so an old off is not read as a choice.
+MUTATIONS += [
+    ('Entrada rápida: o padrão volta a ser desligada', MAIN + 'settings/REauSettings.kt',
+     'val fastNavEntry: Boolean = true,', 'val fastNavEntry: Boolean = false,', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a leitura sem nada guardado dá desligada', MAIN + 'settings/SettingsStore.kt',
+     'prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry)', 'prefs.getBoolean(KEY_FAST_NAV_ENTRY, false)', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a chave volta ao nome antigo e o desligado de antes vale como escolha', MAIN + 'settings/SettingsStore.kt',
+     'private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry_on"', 'private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry"', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: o salvamento deixa a chave antiga no arquivo', MAIN + 'settings/SettingsStore.kt',
+     '            remove(OLD_KEY_FAST_NAV_ENTRY)\n', '', ['FastNavEntrySettingTest']),
+    ('Entrada rápida: a release passa a usar a chave ligada por padrão', MAIN + 'settings/REauSettings.kt',
+     'Boolean = debugBuild && fastNavEntry', 'Boolean = debugBuild || fastNavEntry', ['FastNavEntrySettingTest']),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -132,10 +132,11 @@ data class REauSettings(
     /**
      * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): on every connection the nav mode opens with four route cards, and the pauses between them are 100, 500, 500 and 500 ms;
      * on, they are 100 ms each, about 1.2 s less per connection ([com.reau.app.dash.DashSession.navEntryPausesMs]). Everything else of the entry is as it was, and the risk is the dash not
-     * processing the cards in time and showing no map or no route. Off by default. An experiment of the debug build only: what a release uses is [fastNavEntryInUse], off whatever is stored
-     * here. Read when the nav mode opens, so a change counts from the next connection (no "now" chip).
+     * processing the cards in time and showing no map or no route. On by default since 10/12/2026 (the owner's request); the store keeps it under a new key, so the off that every save of an
+     * older test build wrote under the old one is not read as a choice (see [SettingsStore]). An experiment of the debug build only: what a release uses is [fastNavEntryInUse], off whatever is
+     * stored here. Read when the nav mode opens, so a change counts from the next connection (no "now" chip).
      */
-    val fastNavEntry: Boolean = false,
+    val fastNavEntry: Boolean = true,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
