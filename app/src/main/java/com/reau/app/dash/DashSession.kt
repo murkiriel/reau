@@ -14,6 +14,7 @@ import com.reau.app.util.FailureStreak
 import com.reau.app.util.MonotonicClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -119,7 +120,7 @@ class DashSession(
 
     /** What this session and the dash exchanged. */
     val stats = DashStats(onFirst = { com.reau.app.data.RideDiagnostics.log("dash", it) })
-    @Volatile private var statsJob: Job? = null
+    private val statsJob = SessionJobSlot()
     @Volatile private var trailLoggedMs = Long.MIN_VALUE / 2
     @Volatile private var statsWindowStartMs = 0L
 
@@ -259,16 +260,16 @@ class DashSession(
     // The title of the card with no route: always REau (a card per app was written and never wired; taken out 27/10/2026).
     private val destinationName: String = DEFAULT_DESTINATION
 
-    // Launched on the IO threads and cancelled by disconnect(), which runs on the service's worker or the IO scope: volatile, so
-    // disconnect() sees a job that was just launched.
-    @Volatile private var sessionJob: Job? = null
-    @Volatile private var rxJob: Job? = null
-    @Volatile private var projHbJob: Job? = null
-    @Volatile private var routeCardJob: Job? = null
-    @Volatile private var heartbeatJob: Job? = null
-    @Volatile private var navInfoJob: Job? = null
+    // Launched on the IO threads and cancelled by disconnect(), which runs on the service's worker or the IO scope. Each slot knows which session its job
+    // belongs to ([SessionJobSlot]): one launched late by a session that was replaced neither cancels nor takes the place of the next session's.
+    private val sessionJob = SessionJobSlot()
+    private val rxJob = SessionJobSlot()
+    private val projHbJob = SessionJobSlot()
+    private val routeCardJob = SessionJobSlot()
+    private val heartbeatJob = SessionJobSlot()
+    private val navInfoJob = SessionJobSlot()
     private val keyframeQuiet = KeyframeQuiet()
-    @Volatile private var cardsJob: Job? = null
+    private val cardsJob = SessionJobSlot()
 
     /**
      * The live turn-by-turn figures pushed to the dash at ~1 Hz, as one value: the writer replaces it whole and a reader
@@ -1213,11 +1214,27 @@ class DashSession(
         disconnecting = false
         // Whatever an earlier session still runs (its session coroutine waiting for the dash's answer, its
         // stats line, its cards) is ended before this one starts, and this one gets a number of its own.
-        sessionJob?.cancel(); statsJob?.cancel(); cardsJob?.cancel()
+        sessionJob.cancel(); statsJob.cancel(); cardsJob.cancel()
         val mine = ++sessionGeneration
         Log.i(TAG, connectLine(ssid, network))
         com.reau.app.data.RideDiagnostics.log("session", connectLine(ssid, network))
-        sessionJob = scope.launch(Dispatchers.IO) { runSession(mine, ssid, network) }
+        // The session coroutine is stored before it runs (10/12/2026): launched at once, it could fail or end before the store, and a disconnect() in that gap would not
+        // find it (and the store would then keep a job the switch-off had already ended). Created not started, stored, then started unless the switch-off came meanwhile.
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { runSession(mine, ssid, network) }
+        testOnlyBeforeSessionJobStored?.invoke()
+        sessionJob.take(mine, job)
+        testOnlyBeforeSessionStart?.invoke()
+        if (disconnecting) sessionJob.release(job) else job.start()
+    }
+
+    /**
+     * Launches [block] on the IO threads as the job of session [mine] in [slot]: the slot's earlier job is ended, and when a later session already holds the slot the job
+     * is turned away, never started ([SessionJobSlot.take]). Stored before it runs, so a disconnect() or a fail() right after finds it.
+     */
+    private fun launchFor(mine: Int, slot: SessionJobSlot, block: suspend CoroutineScope.() -> Unit): Job {
+        val job = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY, block = block)
+        if (slot.take(mine, job)) job.start()
+        return job
     }
 
     /** IDLE or ERROR to CONNECTING in one atomic step; false when the session is anything else (or another caller got there first). */
@@ -1237,12 +1254,15 @@ class DashSession(
 
     /** Test-only: which of the session's coroutines are still active, by name. */
     internal fun testOnlyActiveJobs(): Set<String> = buildSet {
-        if (sessionJob?.isActive == true) add("session")
-        if (statsJob?.isActive == true) add("stats")
-        if (cardsJob?.isActive == true) add("cards")
-        if (rxJob?.isActive == true) add("rx")
-        if (heartbeatJob?.isActive == true) add("heartbeat")
+        if (sessionJob.isActive) add("session")
+        if (statsJob.isActive) add("stats")
+        if (cardsJob.isActive) add("cards")
+        if (rxJob.isActive) add("rx")
+        if (heartbeatJob.isActive) add("heartbeat")
     }
+
+    /** Test-only: whether the session coroutine's job is still stored (ended or not): what a disconnect() finds to end. */
+    internal fun testOnlySessionJobHeld(): Boolean = sessionJob.isHeld
 
     fun startStreaming() {
         if (_state.value != DashState.READY) return
@@ -1264,11 +1284,12 @@ class DashSession(
         ImageGap.clock.streaming(MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         // Everything is said again to the dash that starts to show (what went while it was authenticating was not for its picture), then the loops go on.
         change.reset()
-        // Projection-on route card + faster keep-alive begin now
-        launchProjectionHeartbeat()
-        launchRouteCardKeepAlive()
-        launchNavInfo()
-        launchCards()
+        // Projection-on route card + faster keep-alive begin now; the loops belong to the session that is current now (see [SessionJobSlot])
+        val mine = sessionGeneration
+        launchProjectionHeartbeat(mine)
+        launchRouteCardKeepAlive(mine)
+        launchNavInfo(mine)
+        launchCards(mine)
     }
 
     /**
@@ -1365,13 +1386,13 @@ class DashSession(
         // link failure, so it doesn't call fail() and stomp the IDLE state this function sets below.
         disconnecting = true
         // Only the first of stop and release has anything to end.
-        tellDisconnect(socket != null, sessionJob != null, _state.value)
+        tellDisconnect(socket != null, sessionJob.isHeld, _state.value)
         // Cancel the session coroutine FIRST so it can't race past auth and flip state to
         // READY after we tear down (which would re-trigger streaming on a dead socket).
-        sessionJob?.cancel(); sessionJob = null
-        rxJob?.cancel(); projHbJob?.cancel(); routeCardJob?.cancel(); heartbeatJob?.cancel(); navInfoJob?.cancel()
-        cardsJob?.cancel()
-        statsJob?.cancel()
+        sessionJob.end()
+        rxJob.cancel(); projHbJob.cancel(); routeCardJob.cancel(); heartbeatJob.cancel(); navInfoJob.cancel()
+        cardsJob.cancel()
+        statsJob.cancel()
         // A name of a tap still showing is not carried to the next session, and its wait ends here.
         echo.drop(); songEcho.cancel()
         cardTitleOverride = null
@@ -1509,7 +1530,7 @@ class DashSession(
                 linkSsid = ssid
                 channelLogged = false
                 channelTeller = ChannelCrowd.Teller()
-                val statsLine = launchStatsLine()
+                val statsLine = launchStatsLine(mine)
                 // A new link: the dash has been told nothing yet, so every command is the first again.
                 change.begin()
                 com.reau.app.data.RideDiagnostics.log("dash", "send-on-change on")
@@ -1810,7 +1831,7 @@ class DashSession(
 
     @Suppress("TooGenericExceptionCaught") // a bad packet read ends or skips one turn of the loop, logged
     private fun launchReceiveLoop(sock: DashSocket, mine: Int): Job {
-        return scope.launch(Dispatchers.IO) {
+        return launchFor(mine, rxJob) {
             while (isActive) {
                 val pkt = try {
                     sock.receiveBlocking() // already on IO: no context switch per packet
@@ -1832,7 +1853,7 @@ class DashSession(
                 } ?: continue
                 receivePacket(pkt, sock, mine)
             }
-        }.also { rxJob = it }
+        }
     }
 
     /** A packet that reached the receive loop during our own disconnect: the dash answering the exit commands (only its TLV keys are written). */
@@ -2072,8 +2093,7 @@ class DashSession(
     }
 
     private fun launchStatusHeartbeat(sock: DashSocket, mine: Int): Job {
-        heartbeatJob?.cancel()
-        return scope.launch(Dispatchers.IO) {
+        return launchFor(mine, heartbeatJob) {
             var n = 0
             while (isActive) {
                 val slid = quietBeforeRoutine()
@@ -2144,7 +2164,7 @@ class DashSession(
                 }
                 delay((timing.watchdogTickMs - slid).coerceAtLeast(1L))
             }
-        }.also { heartbeatJob = it }
+        }
     }
 
     /** The line of a silence past the RX watchdog's limit: the watchdog's own, or, with the Wi-Fi lost before it, the Wi-Fi's loss ([silenceIsTheWatchdogs]). */
@@ -2377,15 +2397,14 @@ class DashSession(
     }
 
     /** One dash-stats line every [statsEveryMs] while the session lives. */
-    private fun launchStatsLine(): Job {
-        statsJob?.cancel()
+    private fun launchStatsLine(mine: Int): Job {
         statsWindowStartMs = MonotonicClock.nowMs()
-        return scope.launch(Dispatchers.IO) {
+        return launchFor(mine, statsJob) {
             while (isActive) {
                 delay(statsEveryMs)
                 logStats(end = false)
             }
-        }.also { statsJob = it }
+        }
     }
 
     private fun logStats(end: Boolean) {
@@ -2395,9 +2414,8 @@ class DashSession(
         com.reau.app.data.RideDiagnostics.log("dash", if (end) "$line (session end)" else line)
     }
 
-    private fun launchProjectionHeartbeat() {
-        projHbJob?.cancel()
-        projHbJob = scope.launch(Dispatchers.IO) {
+    private fun launchProjectionHeartbeat(mine: Int) {
+        launchFor(mine, projHbJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 // The projection flag (05 56 = 0x55): when it changes, after each new link and every 2 s as every shown field.
@@ -2409,9 +2427,8 @@ class DashSession(
         }
     }
 
-    private fun launchRouteCardKeepAlive() {
-        routeCardJob?.cancel()
-        routeCardJob = scope.launch(Dispatchers.IO) {
+    private fun launchRouteCardKeepAlive(mine: Int) {
+        launchFor(mine, routeCardJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendLiveCard(sock) } }
@@ -2420,9 +2437,8 @@ class DashSession(
         }
     }
 
-    private fun launchNavInfo() {
-        navInfoJob?.cancel()
-        navInfoJob = scope.launch(Dispatchers.IO) {
+    private fun launchNavInfo(mine: Int) {
+        launchFor(mine, navInfoJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 val slid = quietBeforeRoutine()
                 socket?.let { sock -> routeHold.sendUnlessHeld { sendNavPacket(sock) } }
@@ -2462,9 +2478,8 @@ class DashSession(
     }
 
     /** The music and call cards, every second while streaming (as the route card). */
-    private fun launchCards() {
-        cardsJob?.cancel()
-        cardsJob = scope.launch(Dispatchers.IO) {
+    private fun launchCards(mine: Int) {
+        launchFor(mine, cardsJob) {
             while (isActive && _state.value == DashState.STREAMING) {
                 // The 1 Hz resend is routine and keeps away from the keyframe; a card sent for the rider's own action (sendCards) goes at once.
                 val slid = quietBeforeRoutine()
@@ -2534,13 +2549,13 @@ class DashSession(
         com.reau.app.data.RideDiagnostics.error("error", "session fail: $msg")
         // Any end that is not a silent one (noted just before it) is the end of a run of silent sessions.
         if (silentEndOf != generation) silentDash.reset()
-        rxJob?.cancel(); heartbeatJob?.cancel(); projHbJob?.cancel(); routeCardJob?.cancel(); navInfoJob?.cancel()
+        rxJob.cancel(); heartbeatJob.cancel(); projHbJob.cancel(); routeCardJob.cancel(); navInfoJob.cancel()
         // The 5 s stats line and the cards loop have nothing to report once the session is down; left running they
         // wrote a `dash-stats ... tx=0` line every 5 s for as long as the dash stayed away.
-        statsJob?.cancel(); cardsJob?.cancel(); echo.drop(); songEcho.cancel()
+        statsJob.cancel(); cardsJob.cancel(); echo.drop(); songEcho.cancel()
         // The session coroutine too (it may be the caller: then it returns right after this, and the
         // cancellation only ends it at its next suspension, which never comes).
-        sessionJob?.cancel()
+        sessionJob.cancel()
         socket?.close(); socket = null
         readings?.flush()
         // The switch-off wins over a failure that gets here after it began, even one that passed the look at [disconnecting] above.
@@ -2559,6 +2574,12 @@ class DashSession(
      * A new session has a new number, so nothing has to be put back.
      */
     private fun claimFailure(generation: Int): Boolean = failedGeneration.getAndSet(generation) != generation
+
+    /** Test-only: runs in [connect] with the session coroutine created and not stored (a disconnect() here finds the earlier session's job, not this one's). */
+    @Volatile internal var testOnlyBeforeSessionJobStored: (() -> Unit)? = null
+
+    /** Test-only: runs in [connect] with the session coroutine stored and not started: nothing of the session may have run yet. */
+    @Volatile internal var testOnlyBeforeSessionStart: (() -> Unit)? = null
 
     /** Test-only: runs in [openSockets] right after [socketOpened], the moment [networkNow] on another thread can fail the session before its jobs are launched. */
     @Volatile internal var testOnlyAfterSocketOpened: (() -> Unit)? = null

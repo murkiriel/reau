@@ -67,7 +67,7 @@ class EchoAndLegendAreWiredTest {
         val card = session.between("private fun sendRouteCard(sock: DashSocket) {", "/**")
         assertTrue(card, "routeHold.sendUnlessHeld { sendLiveCard(sock) }" in card)
         assertTrue("disconnect", session.between("fun disconnect", "socket?.let { sock ->").contains("echo.drop()"))
-        assertTrue("fail", session.between("statsJob?.cancel(); cardsJob?.cancel(); echo.drop()", "sessionJob?.cancel()").isNotEmpty())
+        assertTrue("fail", session.between("statsJob.cancel(); cardsJob.cancel(); echo.drop()", "sessionJob.cancel()").isNotEmpty())
     }
 
     @Test

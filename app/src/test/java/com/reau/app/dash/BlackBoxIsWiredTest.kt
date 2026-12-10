@@ -97,7 +97,7 @@ class BlackBoxIsWiredTest {
 
     @Test
     fun `the probe goes through the dash's network on a background thread, only when that network is up, and does not hold the failure`() {
-        val probe = session.between("private fun probePanel(silentS: Long) {", "private fun launchStatsLine()")
+        val probe = session.between("private fun probePanel(silentS: Long) {", "private fun launchStatsLine(mine: Int)")
         assertTrue(probe, "val network = linkNetwork" in probe)
         assertTrue(probe, "!networkUp(network)" in probe && "PanelProbe.skippedLine(silentS)" in probe)
         val launched = probe.substringAfter("scope.launch(Dispatchers.IO) {")

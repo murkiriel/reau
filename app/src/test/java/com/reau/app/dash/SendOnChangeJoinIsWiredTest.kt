@@ -64,7 +64,7 @@ class SendOnChangeJoinIsWiredTest {
         assertTrue("one filter per session object", "internal val change = SendOnChange(refreshMs = timing.reaffirmMs)" in session)
         val open = session.between("sock.stats = stats", "auth = DashAuth(ssid)")
         assertTrue("each link says everything again: $open", "change.begin()" in open)
-        val streaming = session.between("→ STREAMING", "launchProjectionHeartbeat()")
+        val streaming = session.between("→ STREAMING", "launchProjectionHeartbeat(mine)")
         assertTrue("and the dash that starts to show is told everything again", "change.reset()" in streaming)
     }
 

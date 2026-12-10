@@ -25,11 +25,11 @@ class DashSessionKeyframeQuietIsWiredTest {
     fun `the five routine loops wait for the keyframe before they build and send, and take the wait from their delay`() {
         val loops = listOf(
             session.between("private fun launchStatusHeartbeat(", "private fun rtpStallFails("),
-            session.between("private fun launchProjectionHeartbeat()", "private fun launchRouteCardKeepAlive()"),
-            session.between("private fun launchRouteCardKeepAlive()", "private fun launchNavInfo()"),
-            session.between("private fun launchNavInfo()", "internal fun navPacketNow()"),
+            session.between("private fun launchProjectionHeartbeat(mine: Int)", "private fun launchRouteCardKeepAlive(mine: Int)"),
+            session.between("private fun launchRouteCardKeepAlive(mine: Int)", "private fun launchNavInfo(mine: Int)"),
+            session.between("private fun launchNavInfo(mine: Int)", "internal fun navPacketNow()"),
             // The 1 Hz resend of the music and call cards (the 05 0D / 05 17 / 05 58 / 05 19 every second in the log of 21/11/2026).
-            session.between("private fun launchCards()", "Internal (not private)"),
+            session.between("private fun launchCards(mine: Int)", "Internal (not private)"),
         )
         loops.forEach { loop ->
             assertEquals(loop, 1, Regex("""quietBeforeRoutine\(\)""").findAll(loop).count())

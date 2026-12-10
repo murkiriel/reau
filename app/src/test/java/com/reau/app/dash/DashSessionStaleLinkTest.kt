@@ -110,8 +110,8 @@ class DashSessionStaleLinkTest {
     }
 
     /**
-     * The jobs the opening of the sockets launches (the receive loop, the heartbeat, the stats line), not the session coroutine: it is the one running the hook, and connect() may not
-     * have stored its job yet when the hook ends the session, so it can still be listed here, and it is not what the test is about.
+     * The jobs the opening of the sockets launches (the receive loop, the heartbeat, the stats line), not the session coroutine: it is the one running the hook and, ended by it, is
+     * not what the test is about.
      */
     private fun launchedJobs(s: DashSession): Set<String> = s.testOnlyActiveJobs() - "session"
 
@@ -130,6 +130,37 @@ class DashSessionStaleLinkTest {
         assertEquals("a job of the ended session was launched", emptySet<String>(), launchedJobs(s))
         assertEquals(DashState.IDLE, s.state.value)
         assertTrue(errors.toString(), errors.isEmpty())
+    }
+
+    @Test
+    fun `a job launched late by a session that was replaced leaves the jobs of the session that came after it running`() {
+        com.reau.app.data.RideDiagnostics.testOnlySetFile(logFile)
+        val fake = FakeDashPeer(clock = { System.nanoTime() / 1_000_000L }).also { fakeDash = it }
+        val s = DashSession(
+            scope,
+            socketFactory = { DashSocket(null, ctrlDest = fake.ctrlDest, rtpDest = fake.rtpDest).also { sock -> socket = sock } },
+            timing = DashSession.Timing(watchdogTickMs = 50, rtpStallMs = 400),
+        ).also { session = it }
+        s.onError = { errors += it }
+        val firstLink = java.util.concurrent.atomic.AtomicBoolean(true)
+        val nextLinkJobs = java.util.concurrent.atomic.AtomicReference<Set<String>>()
+        val ends = java.util.concurrent.atomic.AtomicInteger()
+        val older = java.util.concurrent.CountDownLatch(1)
+        // The first link is lost in the window and the next begins and launches its jobs, and only then does the first one launch its own (it was between two steps).
+        s.testOnlyAfterSocketOpened = {
+            if (firstLink.getAndSet(false)) {
+                s.fail("the first link was lost")
+                s.connect("DashFake")
+                await("the next link's jobs") { s.testOnlyActiveJobs().containsAll(setOf("rx", "heartbeat", "stats")) }
+            }
+        }
+        s.testOnlyAfterJobs = { if (ends.incrementAndGet() == 1) { nextLinkJobs.set(s.testOnlyActiveJobs()); older.countDown() } }
+        s.connect("DashFake")
+        assertTrue("the first session's opening ended", older.await(8, java.util.concurrent.TimeUnit.SECONDS))
+        assertTrue(
+            "a late job of the replaced session cancelled or took the place of the next link's: ${nextLinkJobs.get()}",
+            nextLinkJobs.get().containsAll(setOf("rx", "heartbeat", "stats")),
+        )
     }
 
     @Test

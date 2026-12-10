@@ -4571,7 +4571,7 @@ MUTATIONS = [
     ("P30 Eco: a chave do eco não chega à sessão", MAIN + "dash/DashSession.kt",
      "        set(value) {\n            echo.enabled = value\n        }", "        set(value) {\n        }", ["DashSessionEchoTest"]),
     ("P30 Eco: a sessão que falha leva o eco para a próxima", MAIN + "dash/DashSession.kt",
-     "statsJob?.cancel(); cardsJob?.cancel(); echo.drop()", "statsJob?.cancel(); cardsJob?.cancel()", ["EchoAndLegendAreWiredTest"]),
+     "statsJob.cancel(); cardsJob.cancel(); echo.drop()", "statsJob.cancel(); cardsJob.cancel()", ["EchoAndLegendAreWiredTest"]),
     ("P30 Eco: o título não volta na hora, só no próximo segundo do cartão", MAIN + "dash/DashSession.kt",
      "        changed = ::sendTitleNow,\n", "        changed = {},\n", ["EchoAndLegendAreWiredTest"]),
     ("P30 Eco: o serviço não diz o eco nem a legenda depois do toque", MAIN + "service/LiveSides.kt",
@@ -12122,6 +12122,30 @@ MUTATIONS += [
      '            remove(OLD_KEY_FAST_NAV_ENTRY)\n', '', ['FastNavEntrySettingTest']),
     ('Entrada rápida: a release passa a usar a chave ligada por padrão', MAIN + 'settings/REauSettings.kt',
      'Boolean = debugBuild && fastNavEntry', 'Boolean = debugBuild || fastNavEntry', ['FastNavEntrySettingTest']),
+]
+
+# Rede (10/12/2026, achados baixos): o job da sessão é guardado antes de rodar, e o job de uma sessão velha que chega tarde não cancela nem toma o lugar do da sessão seguinte (SessionJobSlot).
+MUTATIONS += [
+    ("rede/job: a sessão roda antes de ser guardada", SESS,
+     "scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) { runSession(mine, ssid, network) }", "scope.launch(Dispatchers.IO) { runSession(mine, ssid, network) }", ["DashSessionJobStoreTest"]),
+    ("rede/job: a sessão não é guardada", SESS,
+     "        sessionJob.take(mine, job)\n", "", ["DashSessionJobStoreTest"]),
+    ("rede/job: o desligar antes do guardar deixa o job da sessão guardado", SESS,
+     "if (disconnecting) sessionJob.release(job) else job.start()", "job.start()", ["DashSessionJobStoreTest"]),
+    ("rede/job: o job de uma sessão velha que chega tarde toma o lugar", MAIN + "dash/SessionJobSlot.kt",
+     "if (session < owner) {", "if (session < 0) {", ["SessionJobSlotTest", "DashSessionStaleLinkTest"]),
+    ("rede/job: o job de uma sessão velha, rejeitado, não é cancelado", MAIN + "dash/SessionJobSlot.kt",
+     "            job.cancel()\n            return false", "            return false", ["SessionJobSlotTest"]),
+    ("rede/job: o job que entra não cancela o que estava no lugar", MAIN + "dash/SessionJobSlot.kt",
+     "        held?.cancel()\n        held = job", "        held = job", ["SessionJobSlotTest"]),
+    ("rede/job: soltar um job esquece o da sessão seguinte", MAIN + "dash/SessionJobSlot.kt",
+     "if (held === job) held = null", "held = null", ["SessionJobSlotTest"]),
+    ("rede/job: o heartbeat não leva o número da sua sessão", SESS,
+     "return launchFor(mine, heartbeatJob) {", "return launchFor(0, heartbeatJob) {", ["DashSessionStaleLinkTest"]),
+    ("rede/job: a linha de estatísticas não leva o número da sua sessão", SESS,
+     "return launchFor(mine, statsJob) {", "return launchFor(0, statsJob) {", ["DashSessionStaleLinkTest"]),
+    ("rede/job: o laço de recepção não leva o número da sua sessão", SESS,
+     "return launchFor(mine, rxJob) {", "return launchFor(0, rxJob) {", ["DashSessionStaleLinkTest"]),
 ]
 
 
