@@ -143,18 +143,20 @@ class DashSessionStaleLinkTest {
         ).also { session = it }
         s.onError = { errors += it }
         val firstLink = java.util.concurrent.atomic.AtomicBoolean(true)
+        val firstThread = java.util.concurrent.atomic.AtomicReference<Thread>()
         val nextLinkJobs = java.util.concurrent.atomic.AtomicReference<Set<String>>()
-        val ends = java.util.concurrent.atomic.AtomicInteger()
         val older = java.util.concurrent.CountDownLatch(1)
         // The first link is lost in the window and the next begins and launches its jobs, and only then does the first one launch its own (it was between two steps).
         s.testOnlyAfterSocketOpened = {
             if (firstLink.getAndSet(false)) {
+                firstThread.set(Thread.currentThread())
                 s.fail("the first link was lost")
                 s.connect("DashFake")
                 await("the next link's jobs") { s.testOnlyActiveJobs().containsAll(setOf("rx", "heartbeat", "stats")) }
             }
         }
-        s.testOnlyAfterJobs = { if (ends.incrementAndGet() == 1) { nextLinkJobs.set(s.testOnlyActiveJobs()); older.countDown() } }
+        // Both sessions end their opening here: the one that counts is the first's (the thread that ran the hook above), when its own jobs were launched and, as the session is over, cancelled.
+        s.testOnlyAfterJobs = { if (Thread.currentThread() === firstThread.get()) { nextLinkJobs.set(s.testOnlyActiveJobs()); older.countDown() } }
         s.connect("DashFake")
         assertTrue("the first session's opening ended", older.await(8, java.util.concurrent.TimeUnit.SECONDS))
         assertTrue(
