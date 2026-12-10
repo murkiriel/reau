@@ -44,20 +44,33 @@ internal suspend fun readHomeLoad(
  * It is taken once: what [HomeLoad.firstSteps] holds is the state at the time of the read, and an activity made again, later in the same process, must read the state as it is then.
  */
 internal object HomePreload {
-    @Volatile private var ahead: HomeLoad? = null
+    private var ahead: HomeLoad? = null
 
-    /** Reads the [HomeLoad] on the calling thread (a thread that is not the main one) and keeps it for [take]. */
+    /** Whether [take] was asked already, even in vain: a read that ends after that is of no use to anyone (the activity went on without it) and must not wait for a later activity, with the state of the start. */
+    private var asked = false
+
+    /** Reads the [HomeLoad] on the calling thread (a thread that is not the main one) and keeps it for [take], unless [take] was asked before the read ended. */
     fun preload(context: Context) {
         val app = context.applicationContext
-        ahead = runBlocking { readHomeLoad(Dispatchers.Unconfined, { DashPairing.open(app) }, { HomeCardsStore.open(app) }) }
+        preloadWith { runBlocking { readHomeLoad(Dispatchers.Unconfined, { DashPairing.open(app) }, { HomeCardsStore.open(app) }) } }
     }
 
-    /** The load read ahead, once: null when it is not in yet, or was taken already. Never waits. */
-    fun take(): HomeLoad? = ahead.also { if (it != null) ahead = null }
+    /** [preload] with the read given, so a test can put [take] in the middle of it. */
+    internal fun preloadWith(read: () -> HomeLoad) {
+        val load = read()
+        synchronized(this) { if (!asked) ahead = load }
+    }
 
-    /** Test-only: puts a load as [preload] would. */
-    internal fun testOnlyKeep(load: HomeLoad?) {
-        ahead = load
+    /** The load read ahead, once: null when it is not in yet (and then it never will be: the read that ends later is dropped) or was taken already. Never waits for the read, only for the short hand-over. */
+    fun take(): HomeLoad? = synchronized(this) {
+        asked = true
+        ahead.also { ahead = null }
+    }
+
+    /** Test-only: the state of a process that was never asked. */
+    internal fun testOnlyReset() = synchronized(this) {
+        ahead = null
+        asked = false
     }
 }
 

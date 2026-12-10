@@ -61,8 +61,8 @@ class MediaTekEncoderDefaultTest {
         assertTrue(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list)))
         assertFalse(MediaTekPhone.isMediaTek(null, MediaTekPhone.avcEncoderNames(list.filter { "mtk" !in it.name })))
         val phone = File("src/main/java/com/reau/app/settings/MediaTekPhone.kt").readText()
-        assertTrue("val current: Boolean by lazy {" in phone && "runCatching {" in phone && ".getOrDefault(false)" in phone)
-        assertTrue("socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())" in phone)
+        assertTrue("val current: Boolean by lazy {" in phone && "runCatching {" in phone && ".getOrNull() ?: false" in phone)
+        assertTrue("if (socNamesMediaTek(soc)) true else verdictOf(soc, avcEncoders())" in phone)
     }
 
     @Test
@@ -302,5 +302,29 @@ class MediaTekEncoderDefaultTest {
         assertTrue("under the system's build", "Build.FINGERPRINT" in phone && "kept(prefs.getString(KEY, null), fingerprint)" in phone)
         assertEquals("the codec list is read in one place only, the question that the kept verdict answers", 1, Regex("""MediaCodecList\(""").findAll(phone.substringAfter("private fun avcEncoders()")).count())
         assertTrue("the kept verdict is a file of its own: the settings' file is empty on a new install, and that is how the migrations know it", "const val FILE = \"mediatek_phone\"" in phone)
+    }
+
+    @Test
+    fun `a no answer of the system is false but is not kept, and a false that something stood behind is`() {
+        // True by the processor's maker or by a MediaTek encoder, whatever else is (not) there.
+        assertEquals(true, MediaTekPhone.verdictOf("MediaTek", emptyList()))
+        assertEquals(true, MediaTekPhone.verdictOf(null, listOf("c2.android.avc.encoder", "c2.mtk.avc.encoder")))
+        // False with something to say it: a maker that is not MediaTek, or a list of codecs with no MediaTek encoder in it.
+        assertEquals(false, MediaTekPhone.verdictOf("QTI", emptyList()))
+        assertEquals(false, MediaTekPhone.verdictOf(null, listOf("c2.qti.avc.encoder")))
+        assertEquals(false, MediaTekPhone.verdictOf("unknown", listOf("c2.android.avc.encoder")))
+        // Nothing to say it (before API 31 or an unnamed processor, and no codec in the list): no answer, and an empty list with a named maker is still an answer.
+        for (soc in listOf(null, "", "  ", "unknown", "UNKNOWN", " Unknown ")) assertEquals("soc=$soc", null, MediaTekPhone.verdictOf(soc, emptyList()))
+        // The false of a no answer is kept in memory only: the next start asks again, and a real answer is kept after it.
+        val prefs = FakePrefs()
+        var asks = 0
+        assertFalse(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; MediaTekPhone.verdictOf(null, emptyList()) })
+        assertTrue("verdict" !in prefs.map)
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; MediaTekPhone.verdictOf(null, listOf("c2.mtk.avc.encoder")) })
+        assertEquals(2, asks)
+        assertEquals("1|build/1|true", prefs.map["verdict"])
+        // And with no answer the old one of the same build is not touched.
+        assertTrue(MediaTekVerdict.inPrefs(prefs, "build/1") { asks++; null })
+        assertEquals(2, asks)
     }
 }

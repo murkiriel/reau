@@ -56,12 +56,22 @@ object MediaTekPhone {
         listOfNotNull(note, DEFAULT_NOTE.takeIf { fromDefault }).joinToString("; ").ifEmpty { null }
 
     /** Asked once per process: the processor does not change, and the system's list is not read at every load of the settings. */
-    val current: Boolean by lazy { runCatching { ask() }.getOrDefault(false) }
+    val current: Boolean by lazy { runCatching { ask() }.getOrNull() ?: false }
+
+    /**
+     * What the system says, to decide [current]: true when the processor's maker or any AVC encoder says MediaTek, false when something was there to say it was not, and null when nothing
+     * was (no processor named, as before API 31 or with `unknown`, and an empty codec list with it): the answer is then false, as always, but it is not one to keep ([MediaTekVerdict.inPrefs]).
+     */
+    internal fun verdictOf(socManufacturer: String?, avcEncoders: Collection<String>): Boolean? = when {
+        isMediaTek(socManufacturer, avcEncoders) -> true
+        avcEncoders.isEmpty() && socManufacturer.orEmpty().trim().let { it.isEmpty() || it.equals("unknown", ignoreCase = true) } -> null
+        else -> false
+    }
 
     /** The two signs of the class's KDoc, asked of the system: the second one builds the codec list, which costs 70 ms in a debug build (profile of 10/12/2026). */
-    internal fun ask(): Boolean {
+    internal fun ask(): Boolean? {
         val soc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) Build.SOC_MANUFACTURER else null
-        return socNamesMediaTek(soc) || mediaTekEncoder(avcEncoders())
+        return if (socNamesMediaTek(soc)) true else verdictOf(soc, avcEncoders())
     }
 
     @Volatile private var kept: Boolean? = null
@@ -114,12 +124,12 @@ internal object MediaTekVerdict {
 
     /**
      * The answer of [ask] kept in [prefs] under the system's build ([fingerprint]): the first start after an install or an update of Android asks (and writes it), every other start reads it.
-     * An answer that failed is not kept (it is false, as in [MediaTekPhone.current], and the next start asks again).
+     * An answer that failed, or that is null (the system had nothing to say: [MediaTekPhone.verdictOf]), is false as in [MediaTekPhone.current], is not kept, and the next start asks again.
      */
-    fun inPrefs(prefs: SharedPreferences, fingerprint: String, ask: () -> Boolean): Boolean {
+    fun inPrefs(prefs: SharedPreferences, fingerprint: String, ask: () -> Boolean?): Boolean {
         kept(prefs.getString(KEY, null), fingerprint)?.let { return it }
-        val answer = runCatching(ask)
-        answer.getOrNull()?.let { prefs.edit { putString(KEY, line(fingerprint, it)) } }
-        return answer.getOrDefault(false)
+        val answer = runCatching(ask).getOrNull()
+        if (answer != null) prefs.edit { putString(KEY, line(fingerprint, answer)) }
+        return answer ?: false
     }
 }

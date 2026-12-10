@@ -111,12 +111,29 @@ class HomeLoadTest {
 
     @Test
     fun `what the application read ahead is taken once, by the first composition, and an empty hand means the screen reads as before`() {
-        HomePreload.testOnlyKeep(null)
-        assertEquals("nothing ahead, nothing to take", null, HomePreload.take())
         val load = HomeLoad(DashPairing(KeystoreBackedPrefs(KeystoreBackedPrefsTest.FakePrefs(), KeystoreBackedPrefsTest.SoftCipher())), HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()), FirstSteps.State.DONE)
-        HomePreload.testOnlyKeep(load)
+        HomePreload.testOnlyReset()
+        assertEquals("nothing ahead, nothing to take", null, HomePreload.take())
+        HomePreload.testOnlyReset()
+        HomePreload.preloadWith { load }
         assertTrue("the first look has it", HomePreload.take() === load)
         assertEquals("and a later activity of the same process reads the state as it is then", null, HomePreload.take())
+        HomePreload.testOnlyReset()
+    }
+
+    @Test
+    fun `a read that ends after the first look asked is dropped, so a later activity does not get the state of the start`() {
+        val old = HomeLoad(DashPairing(KeystoreBackedPrefs(KeystoreBackedPrefsTest.FakePrefs(), KeystoreBackedPrefsTest.SoftCipher())), HomeCardsStore(KeystoreBackedPrefsTest.FakePrefs()), FirstSteps.State.UNKNOWN)
+        HomePreload.testOnlyReset()
+        // The first composition asks before the read is in: it gets nothing and reads for itself.
+        assertEquals(null, HomePreload.take())
+        HomePreload.preloadWith { old }
+        assertEquals("the late read is of no use to the activity made later", null, HomePreload.take())
+        // The same, with the ask in the middle of the read.
+        HomePreload.testOnlyReset()
+        HomePreload.preloadWith { assertEquals(null, HomePreload.take()); old }
+        assertEquals(null, HomePreload.take())
+        HomePreload.testOnlyReset()
     }
 
     @Test
