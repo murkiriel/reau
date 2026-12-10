@@ -420,10 +420,14 @@ class RemoteTest(Case):
 
 class UsageTest(Case):
     def test_missing_arguments_or_a_bad_hash_or_an_unknown_option_are_usage_errors_before_any_call(self):
-        for args in ([], [self.commit[:12]], [self.commit[:12], str(self.apk)], ["xyz", str(self.apk), "--notas", str(self.notes)],
-                     [self.commit[:4], str(self.apk), "--notas", str(self.notes)], [self.commit[:12].upper(), str(self.apk), "--notas", str(self.notes)],
-                     [self.commit[:12], str(self.apk), "--notas", str(self.notes), "--forca"], [self.commit[:12], str(self.apk), "--notas"],
-                     [self.commit[:12], str(self.apk), "extra", "--notas", str(self.notes)]):
+        cases = [[], [self.commit[:12]], [self.commit[:12], str(self.apk)], ["xyz", str(self.apk), "--notas", str(self.notes)],
+                 [self.commit[:4], str(self.apk), "--notas", str(self.notes)],
+                 [self.commit[:12], str(self.apk), "--notas", str(self.notes), "--forca"], [self.commit[:12], str(self.apk), "--notas"],
+                 [self.commit[:12], str(self.apk), "extra", "--notas", str(self.notes)]]
+        # a hash in capitals is refused; a commit whose first 12 characters are all digits (about 1 in 280) has no capital form, and is a valid hash as it is
+        if self.commit[:12].upper() != self.commit[:12]:
+            cases.append([self.commit[:12].upper(), str(self.apk), "--notas", str(self.notes)])
+        for args in cases:
             with self.subTest(args=args):
                 done = self.run_script(*args)
                 self.assertEqual(2, done.returncode, done.stdout + done.stderr)
