@@ -298,6 +298,7 @@ class WhatsNewTest {
         // The first look must happen as the app opens, before the terms of use can be accepted (accepting them is what would make a new install look like an update):
         // the call is a plain statement of the composition, above the gate of the terms.
         // Since 10/12/2026 the call is in rememberHomeUi, which AppContent calls as a plain statement of its body, above the gate of the terms of use.
+        assertTrue("the anchors are there", activity.contains("private fun rememberHomeUi(") && activity.contains("private fun AppContent() {"))
         val body = activity.substringAfter("private fun rememberHomeUi(").substringBefore("\n    }\n")
         val call = body.indexOf("rememberWhatsNew(")
         assertTrue("the call is there", call > 0)

@@ -55,15 +55,24 @@ class QuickStartTest {
     @Test
     fun `a recreation takes the request up again only when this process left it pending, and takes up the request itself, not the intent`() {
         val token = "this-process"
-        assertEquals("the first creation takes the intent's action", QuickStart.ACTION, QuickStart.actionAtCreate(true, QuickStart.ACTION, null, token))
-        assertEquals("and any other, or none", "android.intent.action.MAIN", QuickStart.actionAtCreate(true, "android.intent.action.MAIN", null, token))
-        assertEquals(null, QuickStart.actionAtCreate(true, null, null, token))
-        assertEquals("a rotation that cut the start short asks again", QuickStart.ACTION, QuickStart.actionAtCreate(false, null, token, token))
+        assertEquals("the first creation takes the intent's action", QuickStart.ACTION, QuickStart.actionAtCreate(true, QuickStart.ACTION, null, token = token))
+        assertEquals("and any other, or none", "android.intent.action.MAIN", QuickStart.actionAtCreate(true, "android.intent.action.MAIN", null, token = token))
+        assertEquals(null, QuickStart.actionAtCreate(true, null, null, token = token))
+        assertEquals("a rotation that cut the start short asks again", QuickStart.ACTION, QuickStart.actionAtCreate(false, null, token, token = token))
         assertEquals("even when the intent given back is the launch one, which is no shortcut (a tile that came by onNewIntent)",
-            QuickStart.ACTION, QuickStart.actionAtCreate(false, "android.intent.action.MAIN", token, token))
-        assertEquals("a rotation after the start has nothing pending", null, QuickStart.actionAtCreate(false, QuickStart.ACTION, null, token))
+            QuickStart.ACTION, QuickStart.actionAtCreate(false, "android.intent.action.MAIN", token, token = token))
+        assertEquals("a rotation after the start has nothing pending", null, QuickStart.actionAtCreate(false, QuickStart.ACTION, null, token = token))
         assertEquals("a mark of a process that died is not this one's: nothing is switched on by it", null,
-            QuickStart.actionAtCreate(false, QuickStart.ACTION, "the-dead-process", token))
+            QuickStart.actionAtCreate(false, QuickStart.ACTION, "the-dead-process", token = token))
+    }
+
+    @Test
+    fun `an activity opened from the recent apps never takes the shortcut up, whatever its first intent still says`() {
+        assertEquals("the shortcut's intent, opened from the recents", null, QuickStart.actionAtCreate(true, QuickStart.ACTION, null, fromHistory = true))
+        assertEquals("the same intent, launched by the shortcut", QuickStart.ACTION, QuickStart.actionAtCreate(true, QuickStart.ACTION, null, fromHistory = false))
+        assertEquals("by default it is not from the history", QuickStart.ACTION, QuickStart.actionAtCreate(true, QuickStart.ACTION, null))
+        assertEquals("a request cut short in this process is still taken up (the flag stays on the launch intent)", QuickStart.ACTION,
+            QuickStart.actionAtCreate(false, QuickStart.ACTION, "t", fromHistory = true, token = "t"))
     }
 
     @Test
@@ -71,7 +80,7 @@ class QuickStartTest {
         assertEquals("tok", QuickStart.savedPending(true, "tok"))
         assertEquals(null, QuickStart.savedPending(false, "tok"))
         assertEquals("the saved mark is read back as this process's own", QuickStart.ACTION,
-            QuickStart.actionAtCreate(false, null, QuickStart.savedPending(true), QuickStart.processToken))
+            QuickStart.actionAtCreate(false, null, QuickStart.savedPending(true), token = QuickStart.processToken))
         assertTrue("two processes do not share a token", QuickStart.processToken.isNotEmpty())
     }
 
@@ -79,15 +88,21 @@ class QuickStartTest {
     fun `the request is kept until the start has run, saved with the activity, and the action leaves the intent only then`() {
         val main = File(src, "main/java/com/reau/app/MainActivity.kt").readText()
         assertTrue("onCreate takes the request up again for a recreation that left it pending",
-            main.contains("QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY))\n        quickStart(intent, action)"))
+            main.contains("QuickStart.actionAtCreate(savedInstanceState == null, intent?.action, savedInstanceState?.getString(QuickStart.PENDING_KEY), fromHistory)\n        quickStart(intent, action)"))
+        assertTrue("the recents are told by the flag of the intent", main.contains("val fromHistory = (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0"))
         assertTrue("the pending mark is saved with the process's token", main.contains("outState.putString(QuickStart.PENDING_KEY, QuickStart.savedPending(quickStartPending))"))
-        val body = main.substringAfter("    private fun quickStart(intent: Intent?) {").substringBefore("// When the rider left for Android Auto's settings")
+        val signature = "    private fun quickStart(intent: Intent?, action: String? = intent?.action) {"
+        assertTrue("the anchor of this test is still the function", main.contains(signature))
+        assertTrue("and the end of it", main.contains("// When the rider left for Android Auto's settings"))
+        val body = main.substringAfter(signature).substringBefore("// When the rider left for Android Auto's settings")
+        assertTrue("so the body is the function and not the file", body.length < 3_000)
         val taken = body.substringAfter("if (!com.reau.app.service.QuickStart.switchesOn(")
         assertTrue("a second intent does not start it twice", "if (quickStartPending) return" in body)
         assertTrue("the request is marked pending when taken", "quickStartPending = true\n        start(card = false) {" in taken)
         val ran = taken.substringAfter("start(card = false) {").substringBefore("}")
         assertTrue("the action is taken off the intent when the start has run", "intent?.action = null" in ran && "quickStartPending = false" in ran)
         assertTrue("and not before it", "intent?.action = null" !in taken.substringBefore("start(card = false) {"))
+        assertTrue(main.contains("private fun start(card: Boolean, ran: () -> Unit = {}) {") && main.contains("private fun start(card: Boolean, nameKnown: Boolean)"))
         val start = main.substringAfter("private fun start(card: Boolean, ran: () -> Unit = {}) {").substringBefore("private fun start(card: Boolean, nameKnown: Boolean)")
         assertTrue("the start tells it ran after the read, before the rest", start.indexOf("ran()") in 0 until start.indexOf("start(card, nameKnown)"))
     }

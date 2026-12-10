@@ -30,10 +30,17 @@ object QuickStart {
      * The action the activity takes up as it is created. The first time ever ([firstCreate]) it is the intent's own ([intentAction]). A recreation in the same process
      * whose saved state ([saved]) carries that process's [token] cut a request short (the start dies with the activity's scope): the request itself is taken up again,
      * whatever the intent says (a tile that came by onNewIntent is not what getIntent gives after a recreation). Any other recreation takes nothing up: after the
-     * start it would switch the projection on twice, and after the process died (another token) the rider asked for nothing now.
+     * start it would switch the projection on twice, and after the process died (another token) the rider asked for nothing now. An activity opened from the recent
+     * apps ([fromHistory]) keeps the intent that first launched it, with the shortcut's action still in it: opening it again is not asking for the projection.
      */
-    fun actionAtCreate(firstCreate: Boolean, intentAction: String?, saved: String?, token: String = processToken): String? = when {
-        firstCreate -> intentAction
+    fun actionAtCreate(
+        firstCreate: Boolean,
+        intentAction: String?,
+        saved: String?,
+        fromHistory: Boolean = false,
+        token: String = processToken,
+    ): String? = when {
+        firstCreate -> intentAction.takeUnless { fromHistory }
         saved != null && saved == token -> ACTION
         else -> null
     }
