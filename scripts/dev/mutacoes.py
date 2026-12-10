@@ -12190,7 +12190,7 @@ MUTATIONS += [
     ("rede/cache: as fatias de mutação não esperam o trabalho que enche o cache", ".github/workflows/qualidade.yml",
      "    runs-on: ubuntu-24.04\n    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.\n    needs: aquecer\n    if: ${{ !cancelled() }}\n    # 4 918",
      "    runs-on: ubuntu-24.04\n    if: ${{ !cancelled() }}\n    # 4 918", ["dev/test_workflows_gradle.py"]),
-    ("rede/cache: as tarefas só restauram o cache se o aquecer deu certo", ".github/workflows/qualidade.yml",
+    ("rede/cache: o lint restaura o cache sem o restore-keys", ".github/workflows/qualidade.yml",
      "          restore-keys: gradle-v1-${{ runner.os }}-\n\n      - name: Rede do Gradle (esperas e tentativas)\n        run: bash scripts/dev/gradle_rede_ci.sh\n\n      # O mesmo SDK do runner",
      "\n\n      - name: Rede do Gradle (esperas e tentativas)\n        run: bash scripts/dev/gradle_rede_ci.sh\n\n      # O mesmo SDK do runner", ["dev/test_workflows_gradle.py"]),
     ("rede/repetir: um 403 de limite de taxa não é falha de rede", "scripts/dev/gradle_retry.py",
