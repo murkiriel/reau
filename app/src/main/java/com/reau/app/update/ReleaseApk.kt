@@ -18,6 +18,20 @@ internal object ReleaseApk {
     /** The name of the test build's APK that never changes: the link `releases/download/dev-build/REau-Dev.apk` always has the newest REau Dev (its commit is in the file's label, [Asset.label], [DevRelease.commitOf]). */
     const val DEV_FIXED_APK = "REau-Dev.apk"
 
+    /**
+     * Whether [url] starts with [prefix], one of the project's own addresses: `https://github.com/` exactly, and the owner and the repository after it in any case (GitHub ignores
+     * their case, and since December 2026 it answers `murkiriel/reau`: a page and an APK under it are the project's own as much as under `Murkiriel/reau`). Only ASCII counts there, so a
+     * look-alike letter of another alphabet whose lower case is an ASCII one (the Kelvin sign for `k`) never passes for it.
+     */
+    fun isOwn(url: String, prefix: String = ReleaseCheck.RELEASES_PREFIX): Boolean {
+        if (!prefix.startsWith(GITHUB) || !url.startsWith(GITHUB) || url.length < prefix.length) return false
+        val path = url.substring(GITHUB.length, prefix.length)
+        return path.all { it.code < ASCII_END } && path.equals(prefix.substring(GITHUB.length), ignoreCase = true)
+    }
+
+    private const val GITHUB = "https://github.com/"
+    private const val ASCII_END = 128
+
     private val SAFE_TAG = Regex("[A-Za-z0-9][A-Za-z0-9._+-]*")
     private val APK_NAME = Regex("[A-Za-z0-9][A-Za-z0-9._-]*\\.apk")
 
@@ -46,9 +60,11 @@ internal object ReleaseApk {
     fun apkUrlOf(tag: String, url: String): String? {
         val whole = url.trim()
         val wanted = tag.trim()
-        val name = whole.removePrefix("$DOWNLOAD_PREFIX$wanted/")
+        // The project's own downloads, the owner and repository in any case ([isOwn]); the tag and the file's name exactly.
+        if (!isOwn(whole, DOWNLOAD_PREFIX)) return null
+        val name = whole.substring(DOWNLOAD_PREFIX.length).removePrefix("$wanted/")
         val tagOk = SAFE_TAG.matches(wanted) && ".." !in wanted
-        // A prefix that is not there leaves the whole address in `name`, which no plain file name matches.
+        // A tag that is not there leaves the tag in `name`, which no plain file name matches (it has a slash).
         return whole.takeIf { tagOk && APK_NAME.matches(name) && ".." !in name }
     }
 

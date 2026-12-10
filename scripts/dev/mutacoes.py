@@ -77,7 +77,7 @@ MUTATIONS = [
      "(0 until 3).map { latest[it].compareTo(have[it]) }", "(0 until 3).map { latest[it].toString().compareTo(have[it].toString()) }",
      ["ReleaseCheckTest"]),
     ("ReleaseCheck: abre qualquer endereco que o JSON traga", MAIN + "update/ReleaseCheck.kt",
-     "if (page.startsWith(RELEASES_PREFIX)) page else", "if (page.isNotEmpty()) page else", ["ReleaseCheckTest"]),
+     "if (ReleaseApk.isOwn(page)) page else", "if (page.isNotEmpty()) page else", ["ReleaseCheckTest"]),
     ("ReleaseCheck: a build de debug da ultima versao e a mais recente", MAIN + "update/ReleaseCheck.kt",
      '"-dev" in current -> Verdict.DEV_BUILD', 'false -> Verdict.DEV_BUILD', ["ReleaseCheckTest"]),
     ("InputLatency: um segundo toque reinicia a medida em andamento", MAIN + "stream/InputLatency.kt",
@@ -10283,7 +10283,7 @@ MUTATIONS += [
     ('dev-latest/app: sem arquivo com o commit no nome é ausência e não resposta ruim', MAIN + 'update/DevRelease.kt',
      '?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)\n        val page', '?: return ReleaseCheck.Result.NoRelease\n        val page', ['ReleaseCheckTest']),
     ('dev-latest/app: a página de fora do projeto é aberta', MAIN + 'update/DevRelease.kt',
-     'release.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) }', 'release.htmlUrl.trim().takeIf { it.isNotEmpty() }', ['ReleaseCheckTest']),
+     'release.htmlUrl.trim().takeIf { ReleaseApk.isOwn(it) }', 'release.htmlUrl.trim().takeIf { it.isNotEmpty() }', ['ReleaseCheckTest']),
     ('dev-latest/app: a página de reserva é a da lista e não a da etiqueta', MAIN + 'update/DevRelease.kt',
      '(ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)', '(ReleaseCheck.RELEASES_PREFIX + "releases")', ['ReleaseCheckTest']),
     ('dev-latest/app: a resposta da Dev leva a etiqueta da versão e não a fixa', MAIN + 'update/DevRelease.kt',
@@ -10399,7 +10399,7 @@ MUTATIONS += [
     ('R88 Cartão: o app publicado se diz Dev por causa do commit', MAIN + 'update/UpdateAnswer.kt',
      'val dev = installed.debugBuild && answer.commit != null\n        return if (newer)', 'val dev = answer.commit != null\n        return if (newer)', ['UpdateAnswerTest']),
     ('R88 Cartão: o botão abre qualquer endereço guardado', MAIN + 'update/UpdateAnswer.kt',
-     'fun safePage(url: String): String = if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url else', 'fun safePage(url: String): String = if (url.isNotEmpty()) url else', ['UpdateAnswerTest']),
+     'fun safePage(url: String): String = if (ReleaseApk.isOwn(url)) url else', 'fun safePage(url: String): String = if (url.isNotEmpty()) url else', ['UpdateAnswerTest']),
     ('R88 Linha: a Dev nova é dita como versão nova comum', MAIN + 'update/UpdateAnswer.kt',
      'ReleaseCheck.Verdict.NEWER -> if (dev) Line.DEV_NEWER else Line.NEWER', 'ReleaseCheck.Verdict.NEWER -> Line.NEWER', ['UpdateAnswerTest']),
     ('R88 Linha: o app em dia é dito como versão nova', MAIN + 'update/UpdateAnswer.kt',
@@ -12068,6 +12068,21 @@ def main(argv):
         # To see a slowdown early: each mutation took 8 s and, on 03/12/2026 on GitHub, 2 min 35 s.
         print(f"Tempo médio por mutação: {(time.monotonic() - start) / len(wanted):.1f} s{' (Gradle offline)' if offline else ''}", flush=True)
     return 0 if caught == len(wanted) else 1
+
+
+# O dono do repositório em qualquer caixa (o GitHub responde `murkiriel/reau` desde dezembro de 2026): a Dev perdia o Baixar (10/12)
+MUTATIONS += [
+    ("dono/caixa: o dono em letras pequenas não é do projeto", MAIN + "update/ReleaseApk.kt",
+     "path.equals(prefix.substring(GITHUB.length), ignoreCase = true)", "path == prefix.substring(GITHUB.length)", ["ReleaseApkTest"]),
+    ("dono/caixa: uma letra parecida de outro alfabeto passa por ASCII", MAIN + "update/ReleaseApk.kt",
+     "path.all { it.code < ASCII_END } && path.equals", "path.equals", ["ReleaseApkTest"]),
+    ("dono/caixa: o APK de qualquer endereço vale", MAIN + "update/ReleaseApk.kt",
+     "        if (!isOwn(whole, DOWNLOAD_PREFIX)) return null\n", "", ["ReleaseApkTest"]),
+    ("dono/caixa: a página da Dev em letras pequenas cai na reserva", MAIN + "update/DevRelease.kt",
+     "takeIf { ReleaseApk.isOwn(it) }", "takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) }", ["ReleaseApkTest"]),
+    ("dono/caixa: a página guardada em letras pequenas cai na reserva", MAIN + "update/UpdateAnswer.kt",
+     "if (ReleaseApk.isOwn(url)) url", "if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url", ["ReleaseApkTest"]),
+]
 
 
 if __name__ == "__main__":

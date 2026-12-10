@@ -55,7 +55,7 @@ internal object DevRelease {
         if (!release.prerelease || release.draft || release.tagName.trim() != TAG) return ReleaseCheck.Result.NoRelease
         val file = release.assets.firstOrNull { it.name == ReleaseApk.DEV_FIXED_APK } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val commit = commitOf(file.label) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
-        val page = release.htmlUrl.trim().takeIf { it.startsWith(ReleaseCheck.RELEASES_PREFIX) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
+        val page = release.htmlUrl.trim().takeIf { ReleaseApk.isOwn(it) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
         return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
     }
 

@@ -20,6 +20,44 @@ class ReleaseApkTest {
     private fun page(tag: String) = "https://github.com/Murkiriel/reau/releases/tag/$tag"
     private fun latest(tag: String, assets: List<ReleaseApk.Asset>) = ReleaseCheck.fromFields(tag, page(tag), assets) as ReleaseCheck.Result.Latest
 
+    // ── the owner's name in any case (GitHub answers `murkiriel/reau` since December 2026) ──
+
+    @Test
+    fun `GitHub answering the owner in small letters still gives the APK, of the published app and of the test build, and the page is kept as it came`() {
+        val small = "https://github.com/murkiriel/reau/releases/download/v0.5.0/REau.apk"
+        assertEquals(small, latest("v0.5.0", listOf(ReleaseApk.Asset("REau.apk", small))).apkUrl)
+        val dev = "https://github.com/murkiriel/reau/releases/download/dev-build/REau-Dev.apk"
+        assertEquals(dev, ReleaseApk.chooseApk("dev-build", listOf(ReleaseApk.Asset("REau-Dev.apk", dev, "REau-Dev.apk (0123abcd)")), dev = true))
+        assertEquals(dev, UpdateCard.safeApk("dev-build", dev))
+        // the test build's pre-release exactly as GitHub gives it now: the Download and its own page, not the fallback page
+        val answer = DevRelease.fromRelease(
+            DevRelease.Entry("dev-build", "https://github.com/murkiriel/reau/releases/tag/dev-build", true, false, listOf(ReleaseApk.Asset("REau-Dev.apk", dev, "REau-Dev.apk (892152ce)"))),
+        ) as ReleaseCheck.Result.Latest
+        assertEquals(dev, answer.apkUrl)
+        assertEquals("https://github.com/murkiriel/reau/releases/tag/dev-build", answer.pageUrl)
+        val smallPage = "https://github.com/murkiriel/reau/releases/tag/v0.5.0"
+        assertEquals(smallPage, (ReleaseCheck.fromFields("v0.5.0", smallPage, emptyList()) as ReleaseCheck.Result.Latest).pageUrl)
+        assertEquals(smallPage, UpdateCard.safePage(smallPage))
+        assertEquals("https://github.com/MURKIRIEL/REAU/releases/download/v0.5.0/REau.apk", ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/MURKIRIEL/REAU/releases/download/v0.5.0/REau.apk"))
+        // only the owner and the repository: the address's own start and the rest of the path are as they always were
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://GITHUB.com/murkiriel/reau/releases/download/v0.5.0/REau.apk"))
+    }
+
+    @Test
+    fun `any case of the owner is still only the project's own, and a look-alike letter, another owner or repository, another tag or its case are refused`() {
+        // the Kelvin sign (U+212A) lower-cases to k: as an ASCII-only comparison it is not the k of Murkiriel
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/Mur\u212Airiel/reau/releases/download/v0.5.0/REau.apk"))
+        assertFalse(ReleaseApk.isOwn("https://github.com/Mur\u212Airiel/reau/releases/tag/v0.5.0"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel2/reau/releases/download/v0.5.0/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau2/releases/download/v0.5.0/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/v0.4.1/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/V0.5.0/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "http://github.com/murkiriel/reau/releases/download/v0.5.0/REau.apk"))
+        assertNull(ReleaseApk.apkUrlOf("v0.5.0", "https://github.com/murkiriel/reau/releases/download/v0.5.0/../REau.apk"))
+        assertFalse(ReleaseApk.isOwn("https://github.com/murkiriel/rea"))
+        assertEquals("https://github.com/Murkiriel/reau/releases", UpdateCard.safePage("https://github.com/Mur\u212Airiel/reau/releases/tag/v0.5.0"))
+    }
+
     // ── the published app's choice ──
 
     @Test
@@ -79,7 +117,7 @@ class ReleaseApkTest {
             url("v0.5.00", "REau.apk"),
             "http://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk", // http
             "HTTPS://github.com/Murkiriel/reau/releases/download/v0.5.0/REau.apk",
-            "https://github.com/murkiriel/reau/releases/download/v0.5.0/REau.apk", // another case is another address
+            "https://github.com/Murkiriel/reau/releases/download/V0.5.0/REau.apk", // the tag in another case is another tag (the owner's case is free: GitHub ignores it)
             "https://github.com/Murkiriel/reau-other/releases/download/v0.5.0/REau.apk",
             "https://github.com.evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk",
             "https://github.com@evil.example/Murkiriel/reau/releases/download/v0.5.0/REau.apk",

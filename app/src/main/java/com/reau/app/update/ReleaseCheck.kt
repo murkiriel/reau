@@ -59,7 +59,7 @@ internal object ReleaseCheck {
         val page = htmlUrl.trim()
         if (tag.isEmpty() || coreOf(tag) == null) return Result.Failed(Why.BAD_ANSWER)
         // The page is opened in the browser: only the project's own addresses; anything else falls back to the project's releases.
-        val safePage = if (page.startsWith(RELEASES_PREFIX)) page else RELEASES_PREFIX + "releases"
+        val safePage = if (ReleaseApk.isOwn(page)) page else RELEASES_PREFIX + "releases"
         return Result.Latest(tag, safePage, apkUrl = ReleaseApk.chooseApk(tag, assets, dev = false))
     }
 

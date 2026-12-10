@@ -72,7 +72,7 @@ internal object UpdateCard {
     }
 
     /** The page a button may open: the project's own address, else the project's releases (a kept address is checked again when it is used). */
-    fun safePage(url: String): String = if (url.startsWith(ReleaseCheck.RELEASES_PREFIX)) url else ReleaseCheck.RELEASES_PREFIX + "releases"
+    fun safePage(url: String): String = if (ReleaseApk.isOwn(url)) url else ReleaseCheck.RELEASES_PREFIX + "releases"
 
     /** The APK a button may open: the one of this release's tag in the project's own repository ([ReleaseApk.apkUrlOf]), else null (the page is opened instead). */
     fun safeApk(tag: String, url: String?): String? = url?.let { ReleaseApk.apkUrlOf(tag, it) }
