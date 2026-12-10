@@ -46,6 +46,10 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      # Espera maior pela rede e mais tentativas por download (scripts/dev/gradle_rede_ci.sh); o que ainda falhar só por causa da rede o scripts/dev/gradle_retry.py repete (três tentativas).
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
+
       # O SDK do Android já vem instalado no runner do GitHub (ANDROID_HOME) com as licenças aceitas; o Gradle baixa
       # a plataforma que faltar. Este passo só confere que está lá.
       - name: Conferir o Android SDK
@@ -54,25 +58,25 @@ jobs:
           ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
 
       - name: Testes unitários
-        run: ./gradlew --console=plain --max-workers=2 :app:testDebugUnitTest
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:testDebugUnitTest
 
       - name: Lint (qualquer aviso falha)
-        run: ./gradlew --console=plain --max-workers=2 :app:lintDebug
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:lintDebug
 
       # detekt é a CLI do detekt 1.23.8 (versão em gradle/libs.versions.toml), chamada pela tarefa :app:detekt de
       # app/build.gradle.kts com config/detekt/detekt.yml e config/detekt/baseline.xml: falha em achado fora da baseline.
       - name: detekt
-        run: ./gradlew --console=plain --max-workers=2 :app:detekt
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:detekt
 
       # Os testes instrumentados não rodam aqui (precisam de aparelho), mas têm de compilar: um erro de compilação neles já
       # passou despercebido (a ordem dos parâmetros de DashCompositor.setOutput), porque nenhuma outra tarefa os compila.
       - name: Compilar os testes instrumentados
-        run: ./gradlew --console=plain --max-workers=2 :app:assembleAndroidTest
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:assembleAndroidTest
 
       # O módulo de benchmark (macrobenchmark/) só roda num aparelho, mas tem de compilar: nenhuma outra tarefa do CI o monta, e ele
       # quebraria sem ninguém ver (revisão de 25/11/2026). Compilar não pede aparelho nem a chave de release.
       - name: Compilar o benchmark
-        run: ./gradlew --console=plain --max-workers=2 :macrobenchmark:assemble
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :macrobenchmark:assemble
 
       - name: Guardar os relatórios se algo falhou
         if: failure()
@@ -109,6 +113,10 @@ jobs:
           java-version: "21"
           cache: gradle
 
+      # Espera maior pela rede e mais tentativas por download (scripts/dev/gradle_rede_ci.sh); o que ainda falhar só por causa da rede o scripts/dev/gradle_retry.py repete (três tentativas).
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
+
       # Testes do próprio script de auditoria: só biblioteca padrão do Python, SDK trocado por falsos, sem emulador.
       - name: Testes do script de auditoria
         run: python3 -B -m unittest discover -s scripts -p "test_apk_audit.py" -v
@@ -121,7 +129,7 @@ jobs:
       # no repositório; sem a chave do projeto o build só assina assim com -PreauDebugSigned=true); o APK não é
       # publicado nem guardado, só inspecionado.
       - name: Montar o APK release
-        run: ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:assembleRelease
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:assembleRelease
 
       # Sai com 1 se aparecer permissão, biblioteca, .so ou host que a linha de base não tem, ou se o APK não tiver a forma de
       # release (depurável, classe de debug ou do Compose tooling/test, componente fora da lista de apk_audit.py, sem perfil de base).
@@ -139,7 +147,7 @@ jobs:
         run: |
           git clone --quiet --depth 1 "file://$GITHUB_WORKSPACE" "$RUNNER_TEMP/segunda-copia"
           cd "$RUNNER_TEMP/segunda-copia"
-          ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:assembleRelease
+          python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/segundo.apk"
 
       - name: Conferir que os dois APKs batem (fora a assinatura)

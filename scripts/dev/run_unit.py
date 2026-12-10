@@ -3,6 +3,7 @@
 Usage:  python scripts/dev/run_unit.py [TestClass ...]
 Gradle needs a JDK 21: JAVA_HOME set, or java on the PATH.
 REAU_GRADLE_OFFLINE=1 in the environment adds --offline to Gradle (mutacoes.py sets it for the mutation runs, after the baseline run has downloaded everything).
+A Gradle run that fails only because a download failed (HTTP 429, a timeout: gradle_retry.network_failure) is run again, up to three tries; one that has a failed test or a compile error never is.
 Exit code 0 = green. Prints "NÃO COMPILOU" when the build broke before any test ran (a mutation runner must not
 count that as a test catching the change), then the "e:" lines or, with none, what Gradle says went wrong, or one "FALHOU: <test>" line per failed test.
 """
@@ -11,6 +12,8 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+import gradle_retry
 
 ROOT = Path(__file__).resolve().parents[2]
 ENV = dict(os.environ)
@@ -30,6 +33,18 @@ def cause(out, limit=1500):
     return ("sem erro de compilação nem teste que falhou; o Gradle diz:\n" + (text or "(nenhuma saída)"))[:limit]
 
 
+def gradle(command):
+    """One Gradle run, repeated (gradle_retry) while it fails only for the network; the output of the last try."""
+    attempt = 0
+    while True:
+        done = subprocess.run(command, cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", stdin=subprocess.DEVNULL)
+        out = done.stdout + done.stderr
+        if done.returncode == 0 or not gradle_retry.again(out, attempt):
+            return done, out
+        attempt += 1
+
+
 def main(classes):
     # One app (no editions): a single test task.
     # -PreauAllowWarnings: the build fails on a compiler warning (app/build.gradle.kts), and a mutation may leave one by itself.
@@ -40,17 +55,13 @@ def main(classes):
         command.append("--offline")
     for name in classes:
         command += ["--tests", f"*.{name}"]
-    done = subprocess.run(command, cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8",
-                          errors="replace", stdin=subprocess.DEVNULL)
-    out = done.stdout + done.stderr
+    done, out = gradle(command)
     failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
     if done.returncode != 0 and not failed and any(line.startswith("e: ") for line in out.splitlines()):
         # A compile error with no failed test: either the code does not compile or Kotlin's incremental compile lost sight of the other files of the package after a one-line
         # change ("Unresolved reference" to top-level declarations of the same package, seen on 08/12/2026 with a mutation of DashWifiManager.kt). Once more, from scratch
         # (-Pkotlin.incremental=false): a mutation that really does not compile fails the same way, one the incremental compile got wrong runs.
-        done = subprocess.run(command + ["-Pkotlin.incremental=false"], cwd=ROOT, env=ENV, capture_output=True, text=True, encoding="utf-8",
-                              errors="replace", stdin=subprocess.DEVNULL)
-        out = done.stdout + done.stderr
+        done, out = gradle(command + ["-Pkotlin.incremental=false"])
         failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
     if done.returncode == 0:
         print("VERDE")

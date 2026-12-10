@@ -109,7 +109,7 @@ class BuildSetupTest {
     @Test
     fun `the CI compiles the macrobenchmark module, which needs a device only to run`() {
         val ci = text(".github/workflows/ci.yml")
-        assertTrue(Regex("""(?m)^\s+run: \./gradlew [^\n]*:macrobenchmark:assemble\s*$""").containsMatchIn(ci))
+        assertTrue(Regex("""(?m)^\s+run: (?:python3 -B scripts/dev/gradle_retry\.py )?\./gradlew [^\n]*:macrobenchmark:assemble\s*$""").containsMatchIn(ci))
     }
 
     @Test

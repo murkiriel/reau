@@ -3503,7 +3503,7 @@ MUTATIONS = [
      '    permissions:\n      contents: read\n    steps:\n      - name: Baixar o código', '    permissions:\n      contents: write\n    steps:\n      - name: Baixar o código',
      ['ApkAttestationTest']),
     ('CI 25/11: o benchmark deixa de ser compilado', '.github/workflows/ci.yml',
-     '        run: ./gradlew --console=plain --max-workers=2 :macrobenchmark:assemble\n', '',
+     '        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :macrobenchmark:assemble\n', '',
      ['BuildSetupTest']),
     ('CI 25/11: o workflow passa a publicar uma Release', '.github/workflows/ci.yml',
      '        run: python3 -B scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk\n', '        run: python3 -B scripts/apk_audit.py app/build/outputs/apk/release/app-release.apk\n      - run: gh release upload v0 app/build/outputs/apk/release/app-release.apk\n',
@@ -12160,6 +12160,34 @@ MUTATIONS += [
     ("rede/job: a janela das estatísticas começa antes de o job ser aceito", SESS,
      "return launchFor(mine, statsJob, onStored = { statsWindowStartMs = MonotonicClock.nowMs() }) {",
      "statsWindowStartMs = MonotonicClock.nowMs()\n        return launchFor(mine, statsJob) {", ["DashSessionStaleLinkTest"]),
+]
+
+
+# A Gradle run that failed only for the network is repeated (scripts/dev/gradle_retry.py, used by run_unit.py and the workflows), and the cache of the Qualidade is filled by one job (10/12/2026)
+MUTATIONS += [
+    ("rede/repetir: o 429 do Maven Central deixa de ser falha de rede", "scripts/dev/gradle_retry.py",
+     'r"Received status code (?:408|429|5\\d\\d)\\b"', 'r"Received status code (?:408|5\\d\\d)\\b"', ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: um teste que falhou também é repetido", "scripts/dev/gradle_retry.py",
+     '    if FAILED_TEST.search(out) or "There were failing tests" in out:', '    if "There were failing tests" in out:', ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: um erro de compilação também é repetido", "scripts/dev/gradle_retry.py",
+     '    if any(line.startswith("e: ") for line in out.splitlines()):\n        return False\n', "", ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: as palavras da rede em qualquer lugar da saída contam, não só no motivo do Gradle", "scripts/dev/gradle_retry.py",
+     "return TRANSPORT.search(went_wrong(out)) is not None", "return TRANSPORT.search(out) is not None", ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: a falha que não é de rede também é repetida até o fim das tentativas", "scripts/dev/gradle_retry.py",
+     "if attempt + 1 >= ATTEMPTS or not network_failure(out):", "if attempt + 1 >= ATTEMPTS:", ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: são seis tentativas e não três", "scripts/dev/gradle_retry.py",
+     "ATTEMPTS = 3\n", "ATTEMPTS = 6\n", ["dev/test_gradle_retry.py"]),
+    ("rede/repetir: o Gradle das mutações deixa de repetir", "scripts/dev/run_unit.py",
+     "if done.returncode == 0 or not gradle_retry.again(out, attempt):", "if True:", ["dev/test_gradle_retry.py"]),
+    ("rede/cache: o lint do workflow chama o Gradle sem a repetição", ".github/workflows/qualidade.yml",
+     "run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:lintDebug", "run: ./gradlew --console=plain --max-workers=2 :app:lintDebug",
+     ["dev/test_workflows_gradle.py"]),
+    ("rede/cache: as fatias de mutação não esperam o trabalho que enche o cache", ".github/workflows/qualidade.yml",
+     "    runs-on: ubuntu-24.04\n    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.\n    needs: aquecer\n    if: ${{ !cancelled() }}\n    # 4 918",
+     "    runs-on: ubuntu-24.04\n    if: ${{ !cancelled() }}\n    # 4 918", ["dev/test_workflows_gradle.py"]),
+    ("rede/cache: a mutação mensal passa a guardar o cache do Gradle", ".github/workflows/mutacao-mensal.yml",
+     "      - name: Restaurar o cache do Gradle (o do qualidade.yml)\n        uses: actions/cache/restore@", "      - name: Restaurar o cache do Gradle (o do qualidade.yml)\n        uses: actions/cache@",
+     ["dev/test_workflows_gradle.py"]),
 ]
 
 

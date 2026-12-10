@@ -9,6 +9,9 @@
 #   - o campo `ref` do rodar à mão (uma branch, tag ou commit) e a variável do repositório QUALIDADE_REF (Settings > Secrets and variables > Actions > Variables),
 #     que vale também para o agendamento: baixam esse ref em vez do da execução. Sem nenhum dos dois, vale o ref da execução (o comportamento de sempre).
 # Cada trabalho escreve no resumo o commit que baixou.
+#
+# Rede: as dependências do Gradle vêm de um cache que só o trabalho "aquecer" enche (os outros o restauram), e o Gradle que ainda falhar só por causa da rede (um 429 do
+# Maven Central, um tempo esgotado) é repetido até três vezes (scripts/dev/gradle_retry.py); uma falha de teste, de compilação, do lint ou uma mutação que sobrevive nunca é repetida.
 name: Qualidade
 
 on:
@@ -33,9 +36,75 @@ env:
   GRADLE_OPTS: -Dorg.gradle.daemon=false -Dorg.gradle.console=plain
 
 jobs:
+  # Enche o cache das dependências do Gradle (~/.gradle/caches e o wrapper) UMA vez, antes dos outros trabalhos, que só o restauram. Antes cada trabalho usava o cache do
+  # `cache: gradle` do setup-java, que tem uma chave só (os arquivos do build) e é guardado pelo primeiro trabalho que termina: o de 07/12/2026 não tinha o agente do JaCoCo
+  # nem o jar do plugin do Compose, então as 52 fatias baixavam os dois do Maven Central ao mesmo tempo e algumas levavam "Received status code 429" (09/12 e 10/12/2026:
+  # de sete a onze fatias por execução, 2 min depois da partida, na linha de base do mutacoes.py; rodar de novo as partes que falharam era a saída). Aqui o cache só é guardado por
+  # este trabalho, depois de baixar de verdade tudo o que os outros precisam (os testes de unidade, que são o que as fatias rodam, e as demais configurações: o relatório do
+  # JaCoCo, o lint, o detekt); se ele falha, nada é guardado, e o próximo traz o cache anterior (restore-keys) e completa. Se uma execução mostrar que o cache ficou ruim,
+  # trocar o "v1" da chave por "v2".
+  aquecer:
+    name: Aquecer o cache do Gradle
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      chave: ${{ steps.chave.outputs.chave }}
+    steps:
+      - name: Baixar o código
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          # O campo do rodar à mão, senão a variável do repositório, senão o ref da execução (vazio no `with` seria o mesmo que o da execução).
+          ref: ${{ inputs.ref || vars.QUALIDADE_REF || github.sha }}
+          persist-credentials: false
+
+      - name: Dizer qual código foi baixado
+        run: |
+          { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: JDK 21 (Temurin)
+        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
+
+      # A chave muda quando mudam os arquivos que dizem quais dependências o build usa (o que o setup-java também olhava) e o script que as resolve.
+      - name: Chave do cache
+        id: chave
+        run: echo "chave=gradle-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'gradle/gradle-daemon-jvm.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties', 'scripts/dev/resolve-dependencies.init.gradle.kts') }}" >> "$GITHUB_OUTPUT"
+
+      # Restaura e, no fim do trabalho, guarda se a chave exata não existia (e só se o trabalho deu certo: um download pela metade não vira cache).
+      - name: Cache do Gradle
+        id: cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.chave.outputs.chave }}
+          restore-keys: gradle-v1-${{ runner.os }}-
+
+      # Com a chave exata já guardada, nada a baixar. O primeiro Gradle roda a mesma tarefa que as fatias (:app:testDebugUnitTest, com uma classe pequena: baixa o compilador do
+      # Kotlin, o agente do JaCoCo, o plugin do Compose e o que mais os testes usam); o segundo resolve o resto (scripts/dev/resolve-dependencies.init.gradle.kts).
+      - name: Baixar as dependências
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 -PreauAllowWarnings :app:testDebugUnitTest --tests '*ReleaseApkTest'
+          python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true --init-script scripts/dev/resolve-dependencies.init.gradle.kts reauResolveDependencies
+
+      - name: Resumo do cache
+        if: always()
+        run: |
+          { echo "Cache do Gradle: \`${{ steps.chave.outputs.chave }}\`, achado: ${{ steps.cache.outputs.cache-hit }}"; echo; } >> "$GITHUB_STEP_SUMMARY"
+
   cobertura:
     name: Cobertura dos testes (JaCoCo)
     runs-on: ubuntu-24.04
+    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.
+    needs: aquecer
+    if: ${{ !cancelled() }}
     timeout-minutes: 45
     steps:
       - name: Baixar o código
@@ -49,21 +118,34 @@ jobs:
         run: |
           { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: JDK 21 (Temurin) com cache do Gradle
+      # Sem o `cache: gradle` do setup-java: ele guarda o cache com uma chave só, pelo primeiro trabalho que termina, e esse trabalho nem sempre baixou tudo o que os outros usam
+      # (ver o trabalho "aquecer"). O cache vem do passo seguinte, o mesmo para todos.
+      - name: JDK 21 (Temurin)
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
+        if: needs.aquecer.result == 'success'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ needs.aquecer.outputs.chave }}
+
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
 
       # Roda os testes de unidade e escreve o relatório em app/build/reports/jacoco/ (html e xml). Se um teste falha, o relatório não sai; um teste que falha uma vez em
       # centenas de execuções (uma corrida de threads, como a de 9/11/2026) derrubaria a semana inteira de cobertura, que nem decide nada. Por isso uma segunda tentativa,
       # com aviso; uma falha de verdade falha de novo e o trabalho fica vermelho.
       - name: Testes com cobertura
         run: |
-          ./gradlew --console=plain --max-workers=2 :app:jacocoTestReport || {
+          python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:jacocoTestReport || {
             echo "::warning::Os testes falharam; uma segunda tentativa, para separar um teste instável de uma falha de verdade."
-            ./gradlew --console=plain --max-workers=2 :app:jacocoTestReport
+            python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:jacocoTestReport
           }
 
       - name: Resumo da cobertura
@@ -128,6 +210,9 @@ jobs:
   lint:
     name: Lint do Android (debug e release)
     runs-on: ubuntu-24.04
+    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.
+    needs: aquecer
+    if: ${{ !cancelled() }}
     timeout-minutes: 45
     steps:
       - name: Baixar o código
@@ -141,12 +226,25 @@ jobs:
         run: |
           { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: JDK 21 (Temurin) com cache do Gradle
+      # Sem o `cache: gradle` do setup-java: ele guarda o cache com uma chave só, pelo primeiro trabalho que termina, e esse trabalho nem sempre baixou tudo o que os outros usam
+      # (ver o trabalho "aquecer"). O cache vem do passo seguinte, o mesmo para todos.
+      - name: JDK 21 (Temurin)
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
+        if: needs.aquecer.result == 'success'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ needs.aquecer.outputs.chave }}
+
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
 
       # O mesmo SDK do runner do ci.yml (ANDROID_HOME, licenças aceitas); este passo só confere que está lá.
       - name: Conferir o Android SDK
@@ -158,10 +256,10 @@ jobs:
       # empacota nada, mas -PreauDebugSigned=true (a chave de debug que o próprio Android Gradle Plugin cria no runner) garante que a configuração da release não
       # pare por falta de chave, como no build da auditoria do ci.yml.
       - name: Lint do debug (qualquer aviso falha)
-        run: ./gradlew --console=plain --max-workers=2 :app:lintDebug
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 :app:lintDebug
 
       - name: Lint da release (qualquer aviso falha)
-        run: ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:lintRelease
+        run: python3 -B scripts/dev/gradle_retry.py ./gradlew --console=plain --max-workers=2 -PreauDebugSigned=true :app:lintRelease
 
       - name: Guardar os relatórios do lint se algo falhou
         if: failure()
@@ -178,6 +276,9 @@ jobs:
   mutacao:
     name: Teste de mutação (fatia ${{ matrix.fatia }} de 52)
     runs-on: ubuntu-24.04
+    # Espera o trabalho que enche o cache do Gradle. Se ele falhou (a rede), este roda mesmo assim, baixando por conta própria e repetindo o que a rede derrubar.
+    needs: aquecer
+    if: ${{ !cancelled() }}
     # 4 918 mutações em 05/12/2026, na 0.4.1 (conte sem efeito colateral: python3 -B -I -c "import sys; sys.path.insert(0, 'scripts/dev'); import mutacoes; print(len(mutacoes.MUTATIONS))";
     # o --lista também funciona, mas chama mutate.recover), cada uma um Gradle de testes. Com o daemon ligado e o código já compilado cada uma leva de 10 a 60 s; uma fatia de
     # um cinquenta e dois avos (94 ou 95: 4 918 / 52 = 94,58, o teto é 95) leva de 16 a 95 min no pior caso (10 s e 60 s por mutação), dentro do limite de 120, com 25 min de folga para a partida.
@@ -209,12 +310,25 @@ jobs:
         run: |
           { echo "Código testado: \`$(git rev-parse --short HEAD)\` — $(git log -1 --format=%s)"; echo; } >> "$GITHUB_STEP_SUMMARY"
 
-      - name: JDK 21 (Temurin) com cache do Gradle
+      # Sem o `cache: gradle` do setup-java: ele guarda o cache com uma chave só, pelo primeiro trabalho que termina, e esse trabalho nem sempre baixou tudo o que os outros usam
+      # (ver o trabalho "aquecer"). O cache vem do passo seguinte, o mesmo para todos.
+      - name: JDK 21 (Temurin)
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Restaurar o cache do Gradle (o do trabalho "aquecer")
+        if: needs.aquecer.result == 'success'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ needs.aquecer.outputs.chave }}
+
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
 
       # scripts/dev/mutacoes.py: uma mudança por vez em código escolhido (as decisões do trabalho de 20/10/2026), só os testes daquele código.
       # Sai com 1 se alguma mutação sobreviver ou o trecho dela sumiu do arquivo; o log é guardado de qualquer jeito.
@@ -223,12 +337,15 @@ jobs:
         env:
           # A linha de base roda online e as mutações com `gradlew --offline` (ver o comentário do trabalho): sem a espera da rede a cada Gradle.
           REAU_GRADLE_OFFLINE: "1"
+          # O mutacoes.py (run_unit.py) repete o Gradle que falhou só por causa da rede (scripts/dev/gradle_retry.py) e anota cada repetição neste arquivo, que vai para o resumo e para o log guardado.
+          REAU_RETRY_LOG: retries.log
         run: python3 scripts/dev/mutacoes.py --fatia ${{ matrix.fatia }}/52 2>&1 | tee mutacoes.log
 
       - name: Resumo das mutações
         if: always()
         run: |
           { echo "### Teste de mutação, fatia ${{ matrix.fatia }} de 52"; echo '```'; tail -n 26 mutacoes.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -s retries.log ]; then { echo "Repetições por falha de rede:"; echo '```'; cat retries.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Guardar o log
         if: always()
@@ -239,6 +356,7 @@ jobs:
           # quatro vezes em 22/11/2026): diz qual arquivo chegou e de onde.
           path: |
             mutacoes.log
+            retries.log
             build/reports/dependency-verification/
           if-no-files-found: ignore
           retention-days: 30

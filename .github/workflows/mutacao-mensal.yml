@@ -47,12 +47,29 @@ jobs:
           ref: ${{ inputs.ref || vars.QUALIDADE_REF || github.sha }}
           persist-credentials: false
 
-      - name: JDK 21 (Temurin) com cache do Gradle
+      # O cache das dependências é o do trabalho "aquecer" do qualidade.yml (a mesma chave), só restaurado: este trabalho não o guarda, porque o que ele baixa (só os testes de
+      # unidade) é menos do que o outro guarda. Sem esse cache (passou uma semana sem a Qualidade rodar) baixa tudo, e o Gradle que falhar só por causa da rede é repetido.
+      - name: JDK 21 (Temurin)
         uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
         with:
           distribution: temurin
           java-version: "21"
-          cache: gradle
+
+      - name: Chave do cache
+        id: chave
+        run: echo "chave=gradle-v1-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/libs.versions.toml', 'gradle/verification-metadata.xml', 'gradle/gradle-daemon-jvm.properties', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties', 'scripts/dev/resolve-dependencies.init.gradle.kts') }}" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurar o cache do Gradle (o do qualidade.yml)
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ steps.chave.outputs.chave }}
+          restore-keys: gradle-v1-${{ runner.os }}-
+
+      - name: Rede do Gradle (esperas e tentativas)
+        run: bash scripts/dev/gradle_rede_ci.sh
 
       # O número do mês (sem zero à esquerda) é a fatia; o campo à mão vale só se for um número de 1 a 12.
       - name: Escolher a fatia
@@ -70,17 +87,23 @@ jobs:
         env:
           # Como no qualidade.yml: a linha de base roda online e as mutações com `gradlew --offline`, sem a espera da rede a cada Gradle.
           REAU_GRADLE_OFFLINE: "1"
+          # Cada repetição do Gradle por falha de rede (scripts/dev/gradle_retry.py) é anotada neste arquivo, que vai para o resumo e para o log guardado.
+          REAU_RETRY_LOG: retries.log
         run: python3 scripts/dev/mutacoes.py --fatia "$FATIA/12" 2>&1 | tee mutacoes.log
 
       - name: Resumo das mutações
         if: always()
         run: |
           { echo "### Mutação mensal, fatia $FATIA de 12"; echo '```'; tail -n 25 mutacoes.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ -s retries.log ]; then { echo "Repetições por falha de rede:"; echo '```'; cat retries.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; fi
 
       - name: Guardar o log
         if: always()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         with:
           name: mutacoes-mensal-${{ env.FATIA }}
-          path: mutacoes.log
+          path: |
+            mutacoes.log
+            retries.log
+          if-no-files-found: ignore
           retention-days: 30
