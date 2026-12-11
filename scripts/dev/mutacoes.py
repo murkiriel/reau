@@ -12163,8 +12163,10 @@ MUTATIONS += [
      "if (!stored || disconnecting || failedGeneration.get() == mine) sessionJob.release(job) else job.start()",
      "if (!stored || disconnecting) sessionJob.release(job) else job.start()", ["DashSessionJobStoreTest"]),
     ("rede/job: a janela das estatísticas começa antes de o job ser aceito", SESS,
-     "return launchFor(mine, statsJob, onStored = { statsWindowStartMs = MonotonicClock.nowMs() }) {",
+     "return launchFor(mine, statsJob, onStored = { synchronized(statsLogLock) { statsWindowStartMs = MonotonicClock.nowMs() } }) {",
      "statsWindowStartMs = MonotonicClock.nowMs()\n        return launchFor(mine, statsJob) {", ["DashSessionStaleLinkTest"]),
+    ("dash-stats: a linha do laço e a do disconnect() entram juntas, sem o trinco da janela", SESS,
+     "synchronized(statsLogLock) {\n            testOnlyInStatsLog", "run {\n            testOnlyInStatsLog", ["DashSessionStatsLogLockTest"]),
 ]
 
 

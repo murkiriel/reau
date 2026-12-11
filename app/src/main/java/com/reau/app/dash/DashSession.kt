@@ -123,6 +123,7 @@ class DashSession(
     private val statsJob = SessionJobSlot()
     @Volatile private var trailLoggedMs = Long.MIN_VALUE / 2
     @Volatile private var statsWindowStartMs = 0L
+    private val statsLogLock = Any()
 
     private val _state = MutableStateFlow(DashState.IDLE)
     val state = _state.asStateFlow()
@@ -1276,6 +1277,12 @@ class DashSession(
     /** Test-only: when the dash-stats window started (see [launchStatsLine]). */
     internal fun testOnlyStatsWindowStartMs(): Long = statsWindowStartMs
 
+    /** Test-only: one dash-stats line, as the loop and [disconnect] write it. */
+    internal fun testOnlyLogStats(end: Boolean) = logStats(end)
+
+    /** Test-only: runs at the start of [logStats], inside its lock: a test holds a thread here to see whether another one gets in. */
+    @Volatile internal var testOnlyInStatsLog: (() -> Unit)? = null
+
     /** Test-only: whether the session coroutine's job is still stored (ended or not): what a disconnect() finds to end. */
     internal fun testOnlySessionJobHeld(): Boolean = sessionJob.isHeld
 
@@ -2414,7 +2421,7 @@ class DashSession(
     /** One dash-stats line every [statsEveryMs] while the session lives. */
     private fun launchStatsLine(mine: Int): Job {
         // The window starts only when this job is taken: one turned away (a late launcher of a replaced session) must not start over the window of the session that came after it.
-        return launchFor(mine, statsJob, onStored = { statsWindowStartMs = MonotonicClock.nowMs() }) {
+        return launchFor(mine, statsJob, onStored = { synchronized(statsLogLock) { statsWindowStartMs = MonotonicClock.nowMs() } }) {
             while (isActive) {
                 delay(statsEveryMs)
                 logStats(end = false)
@@ -2422,11 +2429,19 @@ class DashSession(
         }
     }
 
+    /**
+     * The look at the clock, the window's line, the new start and the log are one step: the line of [launchStatsLine]'s loop and the one of [disconnect] (the cancel of
+     * the job is cooperative, so the loop can still be inside) could otherwise go in together, the lines out of order and the window's length wrong. The lock is the
+     * innermost one: what runs inside takes only [DashStats]'s own and the log's, which never take this one, and the log hands the line to its writer thread (save the rare roll to a new file, made on the caller's thread).
+     */
     private fun logStats(end: Boolean) {
-        val now = MonotonicClock.nowMs()
-        val line = stats.windowLine(now - statsWindowStartMs, now)
-        statsWindowStartMs = now
-        com.reau.app.data.RideDiagnostics.log("dash", if (end) "$line (session end)" else line)
+        synchronized(statsLogLock) {
+            testOnlyInStatsLog?.invoke()
+            val now = MonotonicClock.nowMs()
+            val line = stats.windowLine(now - statsWindowStartMs, now)
+            statsWindowStartMs = now
+            com.reau.app.data.RideDiagnostics.log("dash", if (end) "$line (session end)" else line)
+        }
     }
 
     private fun launchProjectionHeartbeat(mine: Int) {
