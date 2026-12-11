@@ -21,7 +21,7 @@ import org.junit.Test
 
 /** The lab screen's model, over the fake pod: the buttons send what they say, what comes back is told with the path it came by, and no line has the pod's address. */
 class PodLabModelTest {
-    private val mac = "AA:BB:CC:00:11:22"
+    private val mac = com.reau.app.pod.testAddress()
     private val clock = VirtualClock()
     private val fake = FakePodTransport(clock)
     private val store = PodStore(KeystoreBackedPrefsTest.FakePrefs())

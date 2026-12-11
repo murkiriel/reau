@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** What the app keeps of the pod: its address, whether it took the PIN, the clock format. The address never leaves it in a line of text. */
 class PodStoreTest {
-    private val mac = "AA:BB:CC:00:11:22"
+    private val mac = testAddress()
     private val prefs = KeystoreBackedPrefsTest.FakePrefs()
     private val store = PodStore(prefs)
 
@@ -23,7 +23,7 @@ class PodStoreTest {
 
     @Test
     fun `a pod found is remembered, in capitals, and is not paired until it took the PIN`() {
-        store.remember("aa:bb:cc:00:11:22")
+        store.remember(mac.lowercase())
         assertEquals(mac, store.address)
         assertFalse(store.paired)
         store.markPaired()
@@ -38,8 +38,8 @@ class PodStoreTest {
         store.markPaired()
         store.remember(mac)
         assertTrue(store.paired)
-        store.remember("AA:BB:CC:00:11:23")
-        assertEquals("AA:BB:CC:00:11:23", store.address)
+        store.remember(testAddress(23))
+        assertEquals(testAddress(23), store.address)
         assertFalse("another pod has never been given the PIN", store.paired)
     }
 
@@ -52,7 +52,7 @@ class PodStoreTest {
 
     @Test
     fun `what is not an address is not kept, and a bad value on disk reads as no pod`() {
-        for (bad in listOf("", "not an address", "AA:BB:CC:00:11", "AA:BB:CC:00:11:22:33", "GG:BB:CC:00:11:22", "AABBCC001122")) {
+        for (bad in listOf("", "not an address", mac.substringBeforeLast(":"), "$mac:33", "GG" + mac.drop(2), mac.replace(":", ""))) {
             store.remember(bad)
             assertNull(bad, store.address)
             assertNull("nothing of it is kept: $bad", prefs.map["address"])
