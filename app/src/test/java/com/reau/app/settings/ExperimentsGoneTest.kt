@@ -99,7 +99,7 @@ class ExperimentsGoneTest {
         val loop = text("stream/VideoLoop.kt")
         assertTrue(loop.contains("bitrateBps = rider.streamBitrateBps,"))
         assertTrue(loop.contains("created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)"))
-        assertTrue("the packets go as they are made", text("stream/RtpOutput.kt").contains("packetsMade++\n        sendRtp(packet)"))
+        assertTrue("the packets go as they are made", text("stream/RtpOutput.kt").let { it.contains("packetsMade++\n        if (further) checkNotNull(spaced)(packet, frameExtraGapNs) else sendRtp(packet)") })
         assertTrue("the focus comes back after 100 ms", text("aa/AapTransport.kt").contains("val gapMs = FocusGap.DEFAULT_MS"))
         assertTrue("asked for 1.7 (1.2) only", text("aa/AaReceiver.kt").contains("AapTransport(context, protocolMinor = config.protocolMinor, versionRequests = config.versionRequests)"))
     }

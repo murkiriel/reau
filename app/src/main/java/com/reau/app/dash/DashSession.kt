@@ -1318,9 +1318,12 @@ class DashSession(
      * A packet of the video to the dash; nothing while the projection is stopped by the rider's exit (a frame already on its way out of the encoder ends here). The video held
      * while the dash is quiet is held by the output's gate, a whole frame at a time ([onVideoHold]), not here: a packet at a time would leave half a frame.
      */
-    fun sendRtp(packet: ByteArray) {
+    fun sendRtp(packet: ByteArray) = sendRtp(packet, 0L)
+
+    /** [sendRtp] for a packet of a big frame, which waits [extraGapNs] more than the pacer's gap before the packet that went before it ("Conter quadros grandes"). */
+    fun sendRtp(packet: ByteArray, extraGapNs: Long) {
         if (routeHold.isHeld) return
-        socket?.sendRtp(packet)
+        socket?.sendRtp(packet, extraGapNs)
     }
 
     /**

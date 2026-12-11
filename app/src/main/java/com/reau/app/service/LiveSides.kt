@@ -1671,6 +1671,7 @@ internal class LiveSides(
         fun newLoop(): VideoLoop? {
             val dash = object : VideoLoop.Dash {
                 override fun sendRtp(packet: ByteArray) = session.sendRtp(packet)
+                override fun sendRtp(packet: ByteArray, extraGapNs: Long) = session.sendRtp(packet, extraGapNs)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
                 override fun keyframeStarting() = session.keyframeStarting()
                 override fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = session.frameSent(bytes, packets, key, maxGapNs)

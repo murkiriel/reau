@@ -145,6 +145,15 @@ data class REauSettings(
      */
     val dhuIdentity: Boolean = false,
     /**
+     * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
+     * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
+     * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
+     * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. On by default, to be tried on the rides; an
+     * experiment of the debug build only: what a release uses is [containBigFramesInUse], off whatever is stored here, so a release is exactly as it was. Read when a stream starts, so a change counts from the next
+     * stream (no "now" chip).
+     */
+    val containBigFrames: Boolean = true,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -359,6 +368,9 @@ data class REauSettings(
     /** Whether "Aparecer como o emulador do Google" is in force: the rider's choice ([dhuIdentity]) in a debug build, where the row is; never in a release (the owner's request of 10/12/2026). */
     fun dhuIdentityInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && dhuIdentity
 
+    /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
+    fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames
+
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
 
@@ -520,6 +532,8 @@ data class REauSettings(
             fastNavEntry = fastNavEntryInUse(debugBuild),
             // "Aparecer como o emulador do Google" is a debug build's too: a release reads, logs and stores it off.
             dhuIdentity = dhuIdentityInUse(debugBuild),
+            // "Conter quadros grandes" is a debug build's too: a release reads, logs and stores it off.
+            containBigFrames = containBigFramesInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,

@@ -341,6 +341,9 @@
     <string name="dhu_identity_title">Appear as Google’s emulator (experimental)</string>
     <string name="dhu_identity_sub">A test: Android Auto may then show apps installed from outside the Play Store</string>
     <string name="dhu_identity">A test to see whether Android Auto shows the apps installed from outside the Play Store: with this on, REau tells it that the head unit is Google’s “Desktop Head Unit” (the head unit emulator) instead of “REau”. It counts from the next connection, and “unknown sources” may also need to be on in the developer settings of Android Auto. Off is as always, and this is a test and may be removed in a later version.</string>
+    <string name="contain_big_frames_title">Contain big frames (experimental)</string>
+    <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
+    <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; on is the default and off is as always.</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>

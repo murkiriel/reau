@@ -276,6 +276,7 @@ class SettingsStore(
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
             fastNavEntry = prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry),
             dhuIdentity = prefs.getBoolean(KEY_DHU_IDENTITY, defaults.dhuIdentity),
+            containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -410,6 +411,7 @@ class SettingsStore(
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
             putBoolean(KEY_DHU_IDENTITY, s.dhuIdentity)
+            putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -598,6 +600,8 @@ class SettingsStore(
         private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
         /** "Aparecer como o emulador do Google" (10/12/2026), an experiment of the debug build only. */
         private const val KEY_DHU_IDENTITY = "dhu_identity"
+        /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
+        private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

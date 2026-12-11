@@ -328,6 +328,9 @@
     <string name="dhu_identity_title">Aparecer como el emulador de Google (experimental)</string>
     <string name="dhu_identity_sub">Una prueba: Android Auto podría mostrar apps instaladas desde fuera de Play Store</string>
     <string name="dhu_identity">Una prueba para ver si Android Auto muestra las apps instaladas desde fuera de Play Store: activada, REau le dice que la unidad es el “Desktop Head Unit” de Google (el emulador de unidad) en lugar de “REau”. Vale desde la próxima conexión, y puede ser necesario activar también las “fuentes desconocidas” en los ajustes de desarrollador de Android Auto. Desactivada es como siempre, y esto es una prueba y puede salir en una próxima versión.</string>
+    <string name="contain_big_frames_title">Contener cuadros grandes (experimental)</string>
+    <string name="contain_big_frames_sub">Cuadros clave pequeños en la apertura; menos tasa tras un cuadro P grande, cuadros grandes con los paquetes más espaciados</string>
+    <string name="contain_big_frames">Una prueba para las ráfagas que el panel tolera mal: activada, el flujo abre con cuadros clave pequeños que van creciendo, un cuadro P de más de 30 kB hace que REau pida al codificador una tasa menor durante unos segundos, y todo cuadro de más de 30 kB sale con los paquetes más espaciados. Los cuadros clave mantienen el techo de 50 kB de siempre, y ningún cuadro se descarta ni se altera. Cuenta desde el próximo flujo; activada es lo predeterminado y desactivada es como siempre.</string>
     <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>

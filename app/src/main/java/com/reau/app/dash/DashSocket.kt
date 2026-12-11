@@ -366,8 +366,14 @@ class DashSocket(
         }
     }
 
+    fun sendRtp(data: ByteArray) = sendRtp(data, 0L)
+
+    /**
+     * A packet of the video; [extraGapNs] is the wait a packet of a big frame has on top of the pacer's gap ("Conter quadros grandes", [com.reau.app.dash.video.BigFrames]): it goes into the pacer's slot, so the
+     * gap to the packet before really is the sum. Nothing extra with the network gone or the video suppressed (those packets are not sent, or only a probe is), and 0 is exactly the send of always.
+     */
     @Suppress("TooGenericExceptionCaught") // a failed send is counted and logged; the link may be down
-    fun sendRtp(data: ByteArray) {
+    fun sendRtp(data: ByteArray, extraGapNs: Long) {
         if (networkGone) {
             droppedVideo.incrementAndGet()
             return
@@ -379,7 +385,7 @@ class DashSocket(
         try {
             // The same timeline as the commands' ([wire]): the two sockets leave through one radio, so 2 ms between any two packets (25/11/2026). Before the black box's clock
             // is read, so the wait is not counted as the send call's duration and the time noted is the send's.
-            pacer.pace()
+            pacer.pace(if (rtpSuppressed) 0L else extraGapNs)
             // Once more, after the wait for the slot: a loss that came while the packet waited for its turn.
             if (networkGone) {
                 droppedVideo.incrementAndGet()

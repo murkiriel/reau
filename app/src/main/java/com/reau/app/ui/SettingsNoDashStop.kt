@@ -93,6 +93,20 @@ internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
+ * "Conter quadros grandes" (the owner's decision of 11/12/2026): the opening starts its keyframes small and climbing, a P frame over a ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further
+ * apart; on by default, to be tried on the rides. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the containment
+ * ([REauSettings.containBigFramesInUse]). It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
+ */
+@Composable
+internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.contain_big_frames_title, R.string.contain_big_frames_sub, R.string.contain_big_frames, s.containBigFrames, "contain_big_frames",
+    ) {
+        change(s.copy(containBigFrames = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

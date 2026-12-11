@@ -167,7 +167,7 @@ class SilenceHoldTest {
 
     @Test
     fun `the session holds the video by the output's gate, not packet by packet, and looks at the silence before the watchdog`() {
-        val send = session.substringAfter("fun sendRtp(packet: ByteArray) {").substringBefore("\n    }\n")
+        val send = session.substringAfter("fun sendRtp(packet: ByteArray, extraGapNs: Long) {").substringBefore("\n    }\n")
         assertTrue("a packet at a time would leave half a frame", "silenceHold" !in send && "if (routeHold.isHeld) return" in send)
         val heartbeat = session.substringAfter("private fun launchStatusHeartbeat(").substringBefore("if (rtpStallFails(sock, mine)) break")
         assertTrue(heartbeat.indexOf("noteSilence(heartbeatsSinceRx)") in 0 until heartbeat.indexOf("if (rxSilenceFails("))

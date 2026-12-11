@@ -119,7 +119,7 @@ class FastNavEntrySettingTest {
 
     @Test
     fun `the row is in the section of the test build and not in a release's, with no chip, in four languages`() {
-        assertEquals(5, experimentalRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(6, experimentalRows(REauSettings(), {}, debugBuild = true).size)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun FastNavEntry(").substringBefore("\n}\n")
         assertTrue(row, "R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, \"fast_nav_entry\"" in row)

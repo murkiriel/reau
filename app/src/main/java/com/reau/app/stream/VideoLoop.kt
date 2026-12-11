@@ -4,6 +4,7 @@ import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
+import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.DashEncoder
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.dash.video.KeyframeCap
@@ -70,6 +71,9 @@ internal class VideoLoop(
     /** What the loop needs of the dash session. */
     interface Dash {
         fun sendRtp(packet: ByteArray)
+
+        /** A packet of a big frame ("Conter quadros grandes"): to leave [extraGapNs] later than the pacer's gap after the packet before it; the default sends it as any other. */
+        fun sendRtp(packet: ByteArray, extraGapNs: Long) = sendRtp(packet)
 
         /** A keyframe of [bytes] bytes went out in [packets] RTP packets (only for the dash session's record of what it sent last). */
         fun keyframeSent(bytes: Int, packets: Int) = Unit
@@ -141,6 +145,11 @@ internal class VideoLoop(
         val profileBFps: Int? = null,
         /** The debug build's "Vídeo mais forte" is in force (R86): only for the ride log's line of the stream's start, the numbers are in [bitrateBps], [profileBBps] and [profileBFps]. */
         val strongerVideo: Boolean = false,
+        /**
+         * "Conter quadros grandes" is in force for the stream ([REauSettings.containBigFramesInUse], the debug build's switch; [com.reau.app.dash.video.BigFrames]): the opening starts its keyframes small and climbing like a
+         * reconnection does, a P frame over the ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further apart. False (what a release and the plain `Settings()` of the tests have): nothing of it is done.
+         */
+        val containBigFrames: Boolean = false,
     ) {
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
@@ -171,6 +180,7 @@ internal class VideoLoop(
             profileBBps = profiles.reducedBps,
             profileBFps = profiles.reducedFps.takeIf { profiles.stronger },
             strongerVideo = profiles.stronger,
+            containBigFrames = rider.containBigFramesInUse(),
         ) }
 
         /**
@@ -228,6 +238,8 @@ internal class VideoLoop(
         // A reconnection and the return from the analog screen open with small keyframes that climb; the first stream of a projection starts at the full bitrate (its keyframe is held by the floor, not the ramp).
         if (settings.rampKeyframes) rampTheKeyframes()
         else if (settings.analogReturn) rampTheKeyframes()
+        // With "Conter quadros grandes" the opening starts small too, where it used to start at the full bitrate; the big keyframes of the rides came at the moments the whole picture changes at once.
+        else if (settings.containBigFrames) rampTheOpening()
         val status = thermalStatus()
         lastThermal = status
         val ceiling = ThermalCeiling.capFor(status, settings.ceilingFps)
@@ -249,10 +261,10 @@ internal class VideoLoop(
             onKeyframeStart = dash::keyframeStarting,
             onFrame = dash::frameSent,
             log = log,
+            sendSpaced = spacedSender(g),
             sendRtp = { packet ->
                 dash.sendRtp(packet)
-                // Cheap when no touch is being followed (a flag): the line of a touch is written when its first packet goes out.
-                InputLatency.packetSent({ g.fps }, { com.reau.app.aa.AaScreens.watch.screen.value.name })
+                packetOut(g)
             },
         )
         reportCodecsOfNextEncoder = true
@@ -266,6 +278,7 @@ internal class VideoLoop(
         encoder = fresh
         governor = g
         log(startLine(g, ceiling))
+        log(containLine(settings.containBigFrames))
         stats?.panelStarted()
         stats?.stream(settings.bitrateMode, g.keyframeSec, fixed = true)
         apply(g.start(SystemClock.elapsedRealtime()))
@@ -287,6 +300,27 @@ internal class VideoLoop(
             ", ${g.activeBitrateBps / 1000} kbps (${settings.bitrateBps / 1000} chosen) ${settings.bitrateMode ?: "default"}, " +
             "clock ${settings.clockSlowPercent}% slow, stronger video=${if (settings.strongerVideo) "on" else "off"}, " +
             "opening kind: ${settings.openingKind.label}"
+
+    /** With "Conter quadros grandes" the packets of a big frame ask the pacer for their extra gap; without it there is no such path at all. */
+    private fun spacedSender(g: StreamGovernor): ((ByteArray, Long) -> Unit)? =
+        if (settings.containBigFrames) { packet, extraGapNs ->
+            dash.sendRtp(packet, extraGapNs)
+            packetOut(g)
+        } else null
+
+    /** A packet went to the dash: cheap when no touch is being followed (a flag), the line of a touch is written when its first packet goes out. */
+    private fun packetOut(g: StreamGovernor) = InputLatency.packetSent({ g.fps }, { com.reau.app.aa.AaScreens.watch.screen.value.name })
+
+    /** The ride log's line of each stream's start about "Conter quadros grandes": whether it is in force and what it does, so a log says it without a look at the settings. */
+    private fun containLine(on: Boolean): String =
+        if (on) {
+            "big frames: containment on (the opening starts small and climbs; " +
+                "a P frame over ${BigFrames.CEILING_BYTES} B lowers the bitrate for a few seconds; " +
+                "a frame over ${BigFrames.CEILING_BYTES} B, key or not, has its packets up to ${BigFrames.EXTRA_GAP_NS / NS_PER_US} us further apart, " +
+                "the whole frame sent in ${BigFrames.MAX_SEND_NS / NS_PER_MS} ms at the most)"
+        } else {
+            "big frames: containment off"
+        }
 
     /**
      * No encoder of the phone could be prepared. With a picture other than the dash's own 526x300 that may be the picture's fault (a size no encoder
@@ -330,6 +364,14 @@ internal class VideoLoop(
         // The stream's own ramp counts for the next return of the picture too (M1): the analog return's focus-back, a moment after, does not begin it again.
         transitions.rampStarted(SystemClock.elapsedRealtime())
         keyframeCap.startRamp()?.let { log("stream restart: the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb") }
+    }
+
+    /** The stream is an opening with "Conter quadros grandes" on: its first keyframes are asked small and climb ([KeyframeCap.startRamp]), as for a reconnection, but the line of the ride log is its own (it is no restart). */
+    private fun rampTheOpening() {
+        transitions.rampStarted(SystemClock.elapsedRealtime())
+        keyframeCap.startRamp()?.let {
+            log("stream opening (big frames contained): the keyframes start at ${(it.factor * 100).roundToInt()} % of the bitrate and climb")
+        }
     }
 
     /**
@@ -403,6 +445,8 @@ internal class VideoLoop(
         output?.shapeLine()?.let(log)
         // What the transitions of the stream made of its keyframes (R01), against the cap.
         transitions.summary()?.let(log)
+        // What the big frames made of it, with "Conter quadros grandes" on (R01, 11/12/2026).
+        output?.bigFramesLine()?.let(log)
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
         poller?.shutdownNow()
         poller = null
@@ -581,6 +625,7 @@ internal class VideoLoop(
         // except after the software one failed in this session (stopAskingForSoftware): then the phone's own, until the session ends (review of 26/11/2026, C1).
         created.preference = settings.videoEncoder
         created.preferenceIsMediaTekDefault = settings.videoEncoderMediaTekDefault
+        created.containBigFrames = settings.containBigFrames
         if (created.prepare(fps, bitrateBps, encoderKeyframeSec, settings.bitrateMode)) return created
         log("${RideDiagnostics.ERROR}encoder prepare failed: ${created.lastPrepareError}")
         return null
@@ -637,6 +682,8 @@ internal class VideoLoop(
         internal fun testRateUnderHeat(asked: Int, thermalStatus: Int): Int = ThermalCeiling.capFor(thermalStatus, asked)
 
         private const val POLL_MS = 250L
+        private const val NS_PER_US = 1_000L
+        private const val NS_PER_MS = 1_000_000L
 
         /** Polls in a row with the encoder's output failing before it is rebuilt (8 × 250 ms = 2 s). */
         private const val REBUILD_AFTER_FAILED_POLLS = 8

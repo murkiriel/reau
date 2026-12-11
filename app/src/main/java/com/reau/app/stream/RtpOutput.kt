@@ -1,5 +1,6 @@
 package com.reau.app.stream
 
+import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.FrameNumWatch
 import com.reau.app.dash.video.NalProcessor
 import com.reau.app.dash.video.RtpPacketizer
@@ -37,6 +38,12 @@ internal class RtpOutput(
     private val log: ((String) -> Unit)? = null,
     /** Whether the frame numbering is watched ([FrameNumWatch]): the debug build's diagnosis, none in a release. */
     watchFrameNums: Boolean = FrameNumWatch.IN_THIS_BUILD,
+    /**
+     * "Conter quadros grandes" ([BigFrames]): a frame over the ceiling (a P frame as much as a keyframe) is sent with its packets further apart than the pacer's 2 ms, the same bytes in the same order a little
+     * later. This is how a packet of such a frame, from its second on, is sent with the extra gap [BigFrames.extraGapNs] asked of the pacer, which puts it into its slot (so the gap between the two packets really is
+     * the sum, with the network and the video suppression of the socket deciding whether any extra applies). None (the default): nothing waits more than before and nothing is said.
+     */
+    private val sendSpaced: ((ByteArray, Long) -> Unit)? = null,
     private val sendRtp: (ByteArray) -> Unit,
 ) {
 
@@ -55,15 +62,24 @@ internal class RtpOutput(
     private var lastPacketNs = NO_PACKET
     private var frameGapNs = 0L
 
+    // The extra gap of the frame being sent, when it is a big one ([sendSpaced]): 0 for every other frame. Read by the packetizer's callback, which runs inside [send].
+    private var frameExtraGapNs = 0L
+    private var frameFirstPacket = 0
+    private var frameFirstNs = NO_PACKET
+
     private val packetizer = RtpPacketizer { packet ->
         watchGap()
+        val spaced = sendSpaced
+        // Before the first packet of the frame there is nothing to be further apart from.
+        val further = spaced != null && frameExtraGapNs > 0L && packetsMade > frameFirstPacket
         packetsMade++
-        sendRtp(packet)
+        if (further) checkNotNull(spaced)(packet, frameExtraGapNs) else sendRtp(packet)
     }
 
     private fun watchGap() {
         val now = nanoTime()
         if (lastPacketNs != NO_PACKET && now - lastPacketNs > frameGapNs) frameGapNs = now - lastPacketNs
+        if (lastPacketNs == NO_PACKET) frameFirstNs = now
         lastPacketNs = now
     }
 
@@ -79,6 +95,11 @@ internal class RtpOutput(
     // What the frames looked like (the keyframes, the slices, the worst second) and the SPS last written to the log, both for the lines of 26/11/2026.
     private val shape = StreamShape()
     private var loggedSps: ByteArray? = null
+
+    // What the big frames made of the stream so far ([sendSpaced]), for the line that closes it; the limiter keeps their lines of the ride log to one a second.
+    private val bigLines = BigFrames.LineLimiter()
+    private var bigFrames = 0
+    private var bigFrameMax = 0
 
     private var encoder: Any? = null
     private var frames = 0
@@ -165,9 +186,14 @@ internal class RtpOutput(
         val withheldBefore = nalProcessor.withheldIdr
         val packetsBefore = packetsMade
         lastPacketNs = NO_PACKET
+        frameFirstNs = NO_PACKET
         frameGapNs = 0L
         if (key && !KeyframeGate.isParameterSetsOnly(annexB, key)) onKeyframeStart?.invoke()
+        frameFirstPacket = packetsMade
+        frameExtraGapNs = if (sendSpaced != null && !KeyframeGate.isParameterSetsOnly(annexB, key)) BigFrames.extraGapNs(annexB.size) else 0L
+        val extraGapNs = frameExtraGapNs
         nalProcessor.process(annexB)
+        frameExtraGapNs = 0L
         logSps()
         if (nalProcessor.withheldIdr != withheldBefore) {
             // The keyframe stayed back, so what follows it has nothing to refer to: wait for the next one.
@@ -184,12 +210,27 @@ internal class RtpOutput(
                 keyPacketsMax = maxOf(keyPacketsMax, packetsMade - packetsBefore)
                 onKeyframe?.invoke(annexB.size, packetsMade - packetsBefore)
             }
+            if (extraGapNs > 0L) noteBigFrame(annexB.size, key, packetsMade - packetsBefore, extraGapNs)
             onFrame?.invoke(annexB.size, packetsMade - packetsBefore, key, frameGapNs)
             val now = clockMs()
             shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)
             shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
         }
     }
+
+    /** A big frame went out with its packets spaced ([sendSpaced]): counted, and told to the ride log (at most one line a second, the others counted in the next). */
+    private fun noteBigFrame(size: Int, key: Boolean, packets: Int, extraNs: Long) {
+        bigFrames++
+        bigFrameMax = maxOf(bigFrameMax, size)
+        // What really happened, as the frame's own clock saw it: from its first packet to the moment its last one was sent, and the longest gap between two of its packets.
+        val tookNs = if (frameFirstNs == NO_PACKET) 0L else nanoTime() - frameFirstNs
+        bigLines.say(clockMs(), BigFrames.spacedLine(size, key, packets, extraNs, tookNs, frameGapNs))?.let { log?.invoke(it) }
+    }
+
+    /** What the big frames of the stream made of it so far, for the line that closes it; null when none was sent with spaced packets (or the spacing is off). */
+    @Synchronized
+    fun bigFramesLine(): String? = if (bigFrames == 0) null else
+        "big frames contained: $bigFrames frames over the ${BigFrames.CEILING_BYTES} B ceiling went with their packets spaced, the largest $bigFrameMax B"
 
     // The SPS the encoder made, written once for each encoder of the stream (a rebuilt one with the same SPS says nothing new).
     private fun logSps() {

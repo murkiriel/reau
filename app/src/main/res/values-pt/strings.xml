@@ -327,6 +327,9 @@
     <string name="dhu_identity_title">Aparecer como o emulador do Google (experimental)</string>
     <string name="dhu_identity_sub">O Android Auto pode passar a mostrar apps instalados de fora da Play Store</string>
     <string name="dhu_identity">Um teste para ver se o Android Auto mostra os apps instalados de fora da Play Store: ligado, o REau diz a ele que a central é o “Desktop Head Unit” do Google (o emulador de central) em vez de “REau”. Vale a partir da próxima conexão, e pode ser preciso ligar também as “fontes desconhecidas” nas configurações de desenvolvedor do Android Auto. Desligado é como sempre, e isto é um teste e pode sair numa próxima versão.</string>
+    <string name="contain_big_frames_title">Conter quadros grandes (experimental)</string>
+    <string name="contain_big_frames_sub">Quadros-chave pequenos na abertura; taxa menor depois de um quadro P grande, quadros grandes com os pacotes mais espaçados</string>
+    <string name="contain_big_frames">Um teste para as rajadas que o painel não tolera: ligado, o fluxo abre com quadros-chave pequenos que vão crescendo, um quadro P acima de 30 kB faz o REau pedir ao codificador uma taxa menor por alguns segundos, e todo quadro acima de 30 kB sai com os pacotes mais espaçados. Os quadros-chave mantêm o teto de 50 kB de sempre, e nenhum quadro é descartado nem alterado. Vale a partir do próximo fluxo; ligado é o padrão e desligado é como sempre.</string>
     <string name="video_encoder_title">Codificador de vídeo</string>
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>
