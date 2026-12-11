@@ -1,0 +1,375 @@
+package com.reau.app.pod
+
+import com.reau.app.aa.NavGuidance
+import com.reau.app.dash.nav.DrivingSide
+import java.time.LocalTime
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The rules that turn Android Auto's guidance into what the pod shows, with a virtual clock. */
+class PodNavAdapterTest {
+    private var now = 1_000L
+    private var wall = LocalTime.of(14, 5, 10)
+    private var options = PodNavOptions()
+    private val adapter = PodNavAdapter({ now }, { wall }, { options })
+
+    private fun guidance(
+        type: Int = 8, meters: Int = 300, exit: Int = 0, total: Int = 5_000, eta: String = "14:35", seconds: Long = 1_800L,
+        next: Int = -1, nextExit: Int = 0, rerouting: Boolean = false,
+    ) = NavGuidance(
+        active = true, rerouting = rerouting, maneuverType = type, roundaboutExitNumber = exit, distanceToManeuverMeters = meters,
+        distanceRemainingMeters = total, timeToArrivalSeconds = seconds, estimatedTimeAtArrival = eta, nextManeuverType = next, nextRoundaboutExit = nextExit,
+    )
+
+    private fun nav(g: NavGuidance = guidance()): PodScreen.Nav = adapter.screen(g) as PodScreen.Nav
+
+    // ---- The plain screen ----
+
+    @Test
+    fun `a turn right in 300 m with 5 km to go`() {
+        val s = nav()
+        assertEquals(0x15, s.icon)
+        assertEquals(PodDistance(300, PodUnit.METERS), s.distance)
+        assertEquals(PodScreen.NO_NEXT, s.next)
+        assertEquals(PodBottom.Total(PodDistance(50, PodUnit.KM_TENTHS)), s.bottom)
+        assertEquals(false, s.night)
+        assertEquals(0, s.proximity)
+    }
+
+    @Test
+    fun `the distance goes in kilometres from a kilometre on`() {
+        assertEquals(PodDistance(15, PodUnit.KM_TENTHS), nav(guidance(meters = 1_500)).distance)
+        assertEquals(PodDistance(999, PodUnit.METERS), nav(guidance(meters = 999)).distance)
+    }
+
+    @Test
+    fun `an unknown distance is zero metres`() {
+        assertEquals(PodDistance(0, PodUnit.METERS), nav(guidance(meters = -1)).distance)
+    }
+
+    @Test
+    fun `the imperial setting makes feet and tenths of a mile`() {
+        options = options.copy(imperial = true)
+        assertEquals(PodDistance(328, PodUnit.FEET), nav(guidance(meters = 100)).distance)
+        assertEquals(PodUnit.MILE_TENTHS, nav(guidance(meters = 5_000, total = 80_000)).bottom.let { (it as PodBottom.Total).distance.unit })
+    }
+
+    @Test
+    fun `night is the setting`() {
+        options = options.copy(night = true)
+        assertEquals(true, nav().night)
+        options = options.copy(night = false)
+        assertEquals(false, nav().night)
+    }
+
+    @Test
+    fun `the roundabout takes the exit and the side of the road`() {
+        assertEquals(0x31 + 2, nav(guidance(type = 30, exit = 2)).icon)
+        options = options.copy(drivingSide = DrivingSide.LEFT_HAND)
+        assertEquals(0x0A + 2, nav(guidance(type = 30, exit = 2)).icon)
+    }
+
+    // ---- The bottom line ----
+
+    @Test
+    fun `no total distance known is no bottom line`() {
+        assertEquals(PodBottom.None, nav(guidance(total = -1)).bottom)
+    }
+
+    @Test
+    fun `the arrival time from the text, in 24 hours and in 12`() {
+        options = options.copy(bottom = PodBottomMode.ARRIVAL_TIME)
+        assertEquals(PodBottom.Arrival(14, 35, twelveHour = false), nav().bottom)
+        options = options.copy(twelveHour = true)
+        assertEquals(PodBottom.Arrival(14, 35, twelveHour = true), nav().bottom)
+    }
+
+    @Test
+    fun `an arrival that Android Auto says in 12 hours is read`() {
+        options = options.copy(bottom = PodBottomMode.ARRIVAL_TIME)
+        assertEquals(PodBottom.Arrival(17, 28, false), nav(guidance(eta = "5:28 PM")).bottom)
+        assertEquals(PodBottom.Arrival(0, 5, false), nav(guidance(eta = "12:05 AM")).bottom)
+        assertEquals(PodBottom.Arrival(12, 30, false), nav(guidance(eta = "12:30 PM")).bottom)
+    }
+
+    @Test
+    fun `without the text the arrival is now plus the time left`() {
+        options = options.copy(bottom = PodBottomMode.ARRIVAL_TIME)
+        // 14:05:10 + 1800 s + 30 s rounding = 14:35:50: the minute is 35.
+        assertEquals(PodBottom.Arrival(14, 35, false), nav(guidance(eta = "", seconds = 1_800L)).bottom)
+        wall = LocalTime.of(23, 50, 0)
+        assertEquals(PodBottom.Arrival(0, 20, false), nav(guidance(eta = "", seconds = 1_800L)).bottom)
+    }
+
+    @Test
+    fun `no arrival at all is no bottom line`() {
+        options = options.copy(bottom = PodBottomMode.ARRIVAL_TIME)
+        assertEquals(PodBottom.None, nav(guidance(eta = "", seconds = -1L)).bottom)
+        assertEquals(PodBottom.None, nav(guidance(eta = "soon", seconds = -1L)).bottom)
+    }
+
+    @Test
+    fun `the time left from the seconds, rounded to the minute`() {
+        options = options.copy(bottom = PodBottomMode.REMAINING_TIME)
+        assertEquals(PodBottom.Remaining(0, 8), nav(guidance(seconds = 480L)).bottom)
+        assertEquals(PodBottom.Remaining(0, 8), nav(guidance(seconds = 505L)).bottom)
+        assertEquals(PodBottom.Remaining(0, 9), nav(guidance(seconds = 510L)).bottom)
+        assertEquals(PodBottom.Remaining(1, 0), nav(guidance(seconds = 3_600L)).bottom)
+        assertEquals(PodBottom.Remaining(2, 35), nav(guidance(seconds = 2 * 3_600L + 35 * 60L)).bottom)
+        assertEquals(PodBottom.Remaining(0, 0), nav(guidance(seconds = 0L)).bottom)
+    }
+
+    @Test
+    fun `the time left from the arrival text when the seconds are not given`() {
+        options = options.copy(bottom = PodBottomMode.REMAINING_TIME)
+        // 14:05:10 now and an arrival at 14:35 (taken at 14:35:30): 30 min 20 s, 30 min.
+        assertEquals(PodBottom.Remaining(0, 30), nav(guidance(eta = "14:35", seconds = -1L)).bottom)
+    }
+
+    @Test
+    fun `no time left known is no bottom line`() {
+        options = options.copy(bottom = PodBottomMode.REMAINING_TIME)
+        assertEquals(PodBottom.None, nav(guidance(eta = "", seconds = -1L)).bottom)
+    }
+
+    @Test
+    fun `the time left never passes 255 hours`() {
+        options = options.copy(bottom = PodBottomMode.REMAINING_TIME)
+        assertEquals(PodBottom.Remaining(255, 59), nav(guidance(seconds = 999L * 3_600L)).bottom)
+    }
+
+    // ---- The proximity band ----
+
+    @Test
+    fun `no table is band 0 at any distance`() {
+        for (m in listOf(0, 10, 50, 100, 400, 4_000)) assertEquals(0, nav(guidance(meters = m)).proximity)
+    }
+
+    @Test
+    fun `the short ramp`() {
+        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
+        val cases = listOf(0 to 5, 10 to 5, 11 to 4, 20 to 4, 21 to 3, 45 to 3, 46 to 2, 70 to 2, 71 to 1, 95 to 1, 96 to 0, 167 to 0, 5_000 to 0)
+        for ((m, band) in cases) assertEquals("$m m", band, nav(guidance(meters = m)).proximity)
+    }
+
+    @Test
+    fun `the long ramp`() {
+        options = options.copy(proximity = PodProximityTable.LONG_RAMP)
+        val cases = listOf(
+            0 to 4, 20 to 4, 21 to 3, 40 to 3, 41 to 2, 60 to 2, 61 to 1, 80 to 1, 81 to 0, 100 to 0, 101 to 6, 500 to 6, 501 to 5, 22_000 to 5,
+        )
+        for ((m, band) in cases) assertEquals("$m m", band, nav(guidance(meters = m)).proximity)
+    }
+
+    @Test
+    fun `in the long ramp keep left and right hold band 4 up to 100 m`() {
+        options = options.copy(proximity = PodProximityTable.LONG_RAMP)
+        for (type in listOf(3, 4)) {
+            assertEquals(4, nav(guidance(type = type, meters = 30)).proximity)
+            assertEquals(4, nav(guidance(type = type, meters = 100)).proximity)
+            assertEquals(6, nav(guidance(type = type, meters = 101)).proximity)
+        }
+        assertEquals(3, nav(guidance(type = 8, meters = 30)).proximity)
+    }
+
+    @Test
+    fun `the band of the vectors that were seen`() {
+        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
+        assertEquals(2, nav(guidance(meters = 68)).proximity)
+        assertEquals(0, nav(guidance(meters = 167)).proximity)
+    }
+
+    // ---- The small arrow and its gate ----
+
+    @Test
+    fun `the small arrow shows from 500 m of the turn`() {
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 501, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = 500, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = 100, next = 7)).next)
+    }
+
+    @Test
+    fun `no maneuver after the next is no small arrow`() {
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 100, next = -1)).next)
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 100, next = 0)).next)
+    }
+
+    @Test
+    fun `the gate has its hysteresis, on until 530 m`() {
+        assertEquals(0x14, nav(guidance(meters = 495, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = 520, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = 530, next = 7)).next)
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 531, next = 7)).next)
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 520, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = 500, next = 7)).next)
+    }
+
+    @Test
+    fun `an unknown distance leaves the gate as it was`() {
+        assertEquals(0x14, nav(guidance(meters = 100, next = 7)).next)
+        assertEquals(0x14, nav(guidance(meters = -1, next = 7)).next)
+        adapter.screen(guidance(meters = 900, next = 7))
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = -1, next = 7)).next)
+    }
+
+    @Test
+    fun `keep left as the small arrow is the generic one`() {
+        assertEquals(0x2B, nav(guidance(meters = 100, next = 3)).next)
+        assertEquals(0x2C, nav(guidance(meters = 100, next = 4)).next)
+    }
+
+    @Test
+    fun `the small arrow of a roundabout follows the side of the road and its exit`() {
+        options = options.copy(drivingSide = DrivingSide.LEFT_HAND)
+        assertEquals(0x0A + 2, nav(guidance(meters = 100, next = 30, nextExit = 2)).next)
+    }
+
+    @Test
+    fun `a new route starts with the gate off`() {
+        nav(guidance(meters = 100, next = 7))
+        adapter.screen(NavGuidance.INACTIVE)
+        assertEquals(PodScreen.NO_NEXT, nav(guidance(meters = 520, next = 7)).next)
+    }
+
+    // ---- Recalculating and the other waits ----
+
+    @Test
+    fun `recalculating is the status screen with the recalculating icon`() {
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(guidance(rerouting = true)))
+    }
+
+    @Test
+    fun `with no network the status icon is no data`() {
+        options = options.copy(noNetwork = true)
+        assertEquals(PodScreen.Status(0x42, false), adapter.screen(guidance(rerouting = true)))
+    }
+
+    @Test
+    fun `a low battery of 1 to 10 percent is the low battery icon, before no data`() {
+        options = options.copy(noNetwork = true, night = true)
+        for (percent in 1..10) {
+            options = options.copy(batteryPercent = percent)
+            assertEquals(PodScreen.Status(0x44, true), adapter.screen(guidance(rerouting = true)))
+        }
+        for (percent in listOf(-1, 0, 11, 50, 100)) {
+            options = options.copy(batteryPercent = percent)
+            assertEquals("$percent", PodScreen.Status(0x42, true), adapter.screen(guidance(rerouting = true)))
+        }
+    }
+
+    @Test
+    fun `a low battery does not hide a turn that is going`() {
+        options = options.copy(batteryPercent = 5)
+        assertEquals(0x15, nav().icon)
+    }
+
+    @Test
+    fun `the route going quiet shows the status screen for 8 seconds and then the clock`() {
+        nav()
+        now += 100
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance.INACTIVE_BY_STATUS))
+        now += 7_899
+        assertEquals(PodScreen.Status(0x1C, false), adapter.refresh())
+        now += 1
+        assertEquals(PodScreen.Status(0x1C, false), adapter.refresh())
+        now += 100
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `a recalculation that comes as inactive and goes on shows no clock in between`() {
+        nav()
+        now += 100
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 3_000
+        assertEquals(PodScreen.Status(0x1C, false), adapter.refresh())
+        now += 100
+        assertEquals(0x14, nav(guidance(type = 7)).icon)
+    }
+
+    @Test
+    fun `a route that never was is the clock`() {
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance.INACTIVE))
+        now += 60_000
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `a heading with no route is the compass, also after the route`() {
+        options = options.copy(headingDegrees = 141f, night = true)
+        assertEquals(PodScreen.Compass(PodCompass.SE, true), adapter.screen(NavGuidance.INACTIVE))
+        nav()
+        adapter.screen(NavGuidance.INACTIVE)
+        assertTrue(adapter.refresh() is PodScreen.Status)
+        now += PodNavAdapter.WAIT_MS
+        assertEquals(PodScreen.Compass(PodCompass.SE, true), adapter.refresh())
+    }
+
+    @Test
+    fun `the status screen follows the settings at once, since the options are read each time`() {
+        adapter.screen(guidance(rerouting = true))
+        options = options.copy(night = true)
+        assertEquals(PodScreen.Status(0x1C, true), adapter.refresh())
+    }
+
+    // ---- The maneuver with no icon ----
+
+    @Test
+    fun `a maneuver with no icon keeps the last one for 10 seconds, with the new distance`() {
+        nav(guidance(type = 8, meters = 400))
+        now += 5_000
+        val held = nav(guidance(type = 0, meters = 350))
+        assertEquals(0x15, held.icon)
+        assertEquals(PodDistance(350, PodUnit.METERS), held.distance)
+        now += 5_000
+        assertEquals(0x15, nav(guidance(type = 0, meters = 300)).icon)
+        now += 1
+        assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = 0, meters = 290)).icon)
+    }
+
+    @Test
+    fun `the hold ends with the clock even when no guidance comes`() {
+        nav(guidance(type = 8))
+        now += 1_000
+        adapter.screen(guidance(type = 45))
+        now += 9_000
+        assertEquals(0x15, (adapter.refresh() as PodScreen.Nav).icon)
+        now += 1
+        assertEquals(PodManeuverMap.UNKNOWN, (adapter.refresh() as PodScreen.Nav).icon)
+    }
+
+    @Test
+    fun `a real icon drawn again starts the hold over`() {
+        nav(guidance(type = 8))
+        now += 9_000
+        nav(guidance(type = 7))
+        now += 9_000
+        assertEquals(0x14, nav(guidance(type = 43)).icon)
+    }
+
+    @Test
+    fun `with no icon ever the unknown icon is shown`() {
+        assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = 0)).icon)
+        assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = -1)).icon)
+    }
+
+    @Test
+    fun `recalculating does not count as an icon to hold`() {
+        nav(guidance(type = 8))
+        now += 20_000
+        adapter.screen(guidance(type = 1, rerouting = true))
+        assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = 0)).icon)
+    }
+
+    // ---- The driving side, per type ----
+
+    @Test
+    fun `every type 0 to 45 gives a screen and the icon of the table`() {
+        for (type in 0..45) {
+            val s = nav(guidance(type = type, exit = 2))
+            val icon = PodManeuverMap.iconFor(type, 2)
+            if (icon != null) assertEquals("type $type", icon, s.icon)
+        }
+    }
+}
