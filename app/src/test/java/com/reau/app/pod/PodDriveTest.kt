@@ -48,6 +48,20 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a route announced with no maneuver writes no frame at all, and the first maneuver is the first one`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(NavGuidance(active = true))
+        rig.run(3_000)
+        assertTrue("nothing was sent for an empty route: ${rig.nav(at)}", rig.nav(at).isEmpty())
+        rig.drive.onGuidance(left())
+        rig.run(200)
+        val first = rig.nav(at).first().bytes
+        assertArrayEquals(PodProtocol.screen(rig.adapter.screen(left())), first)
+        assertTrue("not the empty frame (unknown icon)", first[2] != PodManeuverMap.UNKNOWN.toByte())
+    }
+
+    @Test
     fun `the guidance is written without waiting for the next tick`() {
         val rig = ready()
         val at = rig.pod.clock.nowMs

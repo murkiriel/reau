@@ -68,6 +68,8 @@ data class PodNavOptions(
  * - A route that is going: the maneuver's icon, its distance, the small arrow of the maneuver after the next when it is within 500 m ([NextManeuverGate],
  *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance that is not known is 0 m, with no proximity band.
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
+ * - A route that is announced and has no maneuver yet (no icon and no distance: the status "active" comes before the first step): no navigation screen, as if the route had not
+ *   begun (the pod's clock, or the status screen that was running), so the first frame the pod gets of the route is a real maneuver, never an empty one (an unknown icon at 0 m).
  * - A maneuver with no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS] with the new distances; after that the unknown icon, so an arrow
  *   that is not true never stays for ever.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
@@ -102,7 +104,7 @@ class PodNavAdapter(
     /** The screen for [guidance]: note it, then decide. */
     fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()
-        if (guidance.active) {
+        if (guidance.active && !noManeuverYet(guidance)) {
             routeGoing = true
             inactiveSinceMs = NEVER
             noteIcon(guidance, now)
@@ -126,11 +128,16 @@ class PodNavAdapter(
         heldAtMs = now
     }
 
+    /** Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet. */
+    private fun noManeuverYet(g: NavGuidance): Boolean =
+        g.active && !g.rerouting && g.distanceToManeuverMeters < 0 &&
+            PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, options().drivingSide) == null
+
     private fun decide(g: NavGuidance, now: Long): PodScreen {
         val o = options()
         return when {
             g.active && g.rerouting -> PodScreen.Status(waitingIcon(o), o.night)
-            g.active -> navScreen(g, now, o)
+            g.active && !noManeuverYet(g) -> navScreen(g, now, o)
             inactiveSinceMs != NEVER && now - inactiveSinceMs < WAIT_MS -> PodScreen.Status(waitingIcon(o), o.night)
             o.headingDegrees != null -> PodScreen.Compass(PodCompass.ofHeading(o.headingDegrees), o.night)
             else -> PodScreen.Clock

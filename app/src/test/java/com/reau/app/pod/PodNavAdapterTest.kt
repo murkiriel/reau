@@ -399,6 +399,54 @@ class PodNavAdapterTest {
         assertEquals(PodManeuverMap.UNKNOWN, nav(guidance(type = 0)).icon)
     }
 
+    // ---- A route announced with no maneuver yet ----
+
+    private fun announced() = NavGuidance(active = true)
+
+    @Test
+    fun `a route announced with no maneuver and no distance is no navigation screen, but the clock`() {
+        assertEquals(PodScreen.Clock, adapter.screen(announced()))
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `an unknown maneuver type with no distance is no maneuver either`() {
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 0)))
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 44)))
+    }
+
+    @Test
+    fun `the first real maneuver after the announcement is a full navigation screen`() {
+        adapter.screen(announced())
+        val s = nav(guidance(type = 8, meters = 300))
+        assertEquals(0x15, s.icon)
+        assertEquals(PodDistance(300, PodUnit.METERS), s.distance)
+    }
+
+    @Test
+    fun `a distance with no icon is still a screen (the unknown icon at that distance)`() {
+        assertEquals(PodManeuverMap.UNKNOWN, nav(NavGuidance(active = true, distanceToManeuverMeters = 120)).icon)
+    }
+
+    @Test
+    fun `an icon with no distance is still a screen`() {
+        assertEquals(0x15, nav(NavGuidance(active = true, maneuverType = 8)).icon)
+    }
+
+    @Test
+    fun `recalculating with nothing of a maneuver is still the status screen`() {
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
+    }
+
+    @Test
+    fun `a route that comes back after a recalculation with no maneuver yet stays on the status screen, and then ends it like any quiet route`() {
+        nav(guidance(type = 8))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        assertTrue(adapter.screen(announced()) is PodScreen.Status)
+        now += PodNavAdapter.WAIT_MS
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
     // ---- The driving side, per type ----
 
     @Test
