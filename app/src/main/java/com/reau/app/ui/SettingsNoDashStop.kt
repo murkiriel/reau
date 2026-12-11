@@ -65,8 +65,8 @@ internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): the pauses between the four route cards of the nav mode's entry are 100 ms each instead of 100, 500, 500 and 500, off by
- * default. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the short pauses
+ * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): the pauses between the four route cards of the nav mode's entry are 100 ms each instead of 100, 500, 500 and 500, on by
+ * default since 10/12/2026 (see [REauSettings.fastNavEntry]). An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the short pauses
  * ([REauSettings.fastNavEntryInUse]). It is read when the nav mode opens, so a change counts from the next connection: the row has no "now" chip.
  */
 @Composable
