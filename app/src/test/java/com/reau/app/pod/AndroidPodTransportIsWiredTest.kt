@@ -1,0 +1,133 @@
+package com.reau.app.pod
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * What [AndroidPodTransport] does with Android's Bluetooth is only provable on a phone with a pod (or the bench); what is provable here is that it is built from the decisions of
+ * [PodGatt] and not from a copy of them, that it makes the calls the plan lists and none it does not, and that nothing it says carries the pod's address. Read from the source.
+ */
+class AndroidPodTransportIsWiredTest {
+    private val source = File("src/main/java/com/reau/app/pod/AndroidPodTransport.kt").readText()
+    private val podSources = File("src/main/java/com/reau/app/pod").listFiles { f -> f.extension == "kt" }!!.associate { it.name to it.readText() }
+
+    private fun has(text: String) = assertTrue("not in the transport: $text", text in source)
+
+    @Test
+    fun `the scan is filtered by the pod's service, and the scanner is stopped with the callback it was started with`() {
+        has("ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID)).build()")
+        has("scanner.startScan(filters, settings, callback)")
+        has("stopScan(callback)")
+        has("PodGatt.mayBePod(result.scanRecord?.deviceName)")
+        assertFalse("a name needs the permission to connect: the advertisement's is read", "device.name" in source || ".device.name" in source)
+    }
+
+    @Test
+    fun `the connection is LE, with no auto-connect, and asks for no MTU, no bond and no advertising`() {
+        has("device.connectGatt(appContext, false, ClientCallback(mine), BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)")
+        for (never in listOf("requestMtu", "createBond", "requestConnectionPriority", "setPreferredPhy", "startAdvertising", "BluetoothLeAdvertiser", "BLUETOOTH_ADVERTISE")) {
+            assertFalse("the transport calls $never", never in source.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n"))
+        }
+    }
+
+    @Test
+    fun `the decisions are PodGatt's, each used where it decides`() {
+        has("PodGatt.writeKind(it.properties)")
+        has("PodGatt.dropCause(status, phoneAsked)")
+        has("PodGatt.descriptorsToEnable(descriptors)")
+        has("PodGatt.StartGate(clockMs())")
+        has("g.ready(clockMs())")
+        has("PodGatt.enableValue(characteristic?.properties ?: 0)")
+        has("PodGatt.acceptServerWrite(ready, offset, bytes.size)")
+        has("handler.postDelayed({ if (mine == generation) checkReady() }, PodGatt.SETTLE_MS)")
+        has("handler.postDelayed({ if (mine == generation) checkReady() }, PodGatt.DESCRIPTOR_WAIT_MS)")
+        has("if (kind == PodWriteKind.NO_RESPONSE) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT")
+        has("PodPermissions.missing(Build.VERSION.SDK_INT)")
+    }
+
+    @Test
+    fun `the notifications are turned on without the link waiting for the descriptors`() {
+        has("g.setCharacteristicNotification(own, true)")
+        has("private fun writeNextDescriptor(g: BluetoothGatt)")
+        has("override fun onDescriptorWrite(")
+        assertTrue("the next descriptor goes whatever the status of the last one", "say(\"notify: a descriptor was written, status ${'$'}{PodGatt.describeStatus(status)}\")\n            writeNextDescriptor(g)" in source)
+        has("say(\"notify: a descriptor could not be written, going on\")")
+    }
+
+    @Test
+    fun `the pod's answers come by the notification and by the local server, both ways into the same listener`() {
+        has("received(PodRxPath.NOTIFY, value)")
+        has("received(PodRxPath.SERVER, bytes)")
+        has("override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray)")
+        has("c.value?.let { received(PodRxPath.NOTIFY, it) }")
+        has("observer?.onRx(path, bytes)\n        listener?.onReceived(bytes)")
+        has("BluetoothGattCharacteristic(PodGatt.CHARACTERISTIC_UUID, PodGatt.SERVER_PROPERTIES, BluetoothGattCharacteristic.PERMISSION_WRITE)")
+        has("BluetoothGattService(PodGatt.SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)")
+        has("sendResponse(device, requestId, status, offset, bytes)")
+    }
+
+    @Test
+    fun `Android 13 and the older ones both write, a descriptor and a frame`() {
+        has("g.writeCharacteristic(c, frame, type) == BluetoothStatusCodes.SUCCESS")
+        has("g.writeDescriptor(descriptor, value) == BluetoothStatusCodes.SUCCESS")
+        has("c.value = frame\n            g.writeCharacteristic(c)")
+        has("descriptor.value = value\n            g.writeDescriptor(descriptor)")
+        assertEquals("both branches test the version", 2, Regex("""Build\.VERSION\.SDK_INT >= Build\.VERSION_CODES\.TIRAMISU""").findAll(source).count())
+    }
+
+    @Test
+    fun `a missing permission or a refusal of the system ends in a said no, never in a crash`() {
+        has("} catch (e: SecurityException) {")
+        has("say(\"${'$'}what: the Bluetooth permission is missing\")")
+        // Every call that needs the permission goes through secure(), on its own line or on the one before it (the two helpers that write are called through it).
+        has("secure(\"write\") { writeFrame(g, c, kind, frame) }")
+        has("secure(\"notify\") { writeDescriptor(g, next) }")
+        val android = Regex("""\.(startScan|stopScan|discoverServices|setCharacteristicNotification|openGattServer|addService|sendResponse|connectGatt|disconnect|close)\(""")
+        val lines = source.lines()
+        val offenders = lines.indices.filter { android.containsMatchIn(lines[it]) && !lines[it].trimStart().startsWith("*") }
+            .filter { "secure(" !in lines[it] && "secure(" !in lines[it - 1] }.map { lines[it].trim() }
+        assertEquals(offenders.toString(), emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun `no line says the pod's address`() {
+        // What is said goes through say() or the lab's note(); none of them carries an address or a device (the one use of the address is to keep it in the store).
+        val said = Regex("""\b(?:say|note)\((.*)\)""").findAll(source).map { it.groupValues[1] }.toList()
+        assertTrue("the lines were found: ${said.size}", said.size >= 15)
+        for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
+        val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
+        assertEquals(
+            "the address is read three times: whether a pod is known, to connect to the pod found before, and to keep the one found",
+            listOf(
+                "override val hasKnownPod: Boolean get() = store.address != null",
+                "val device = found ?: store.address?.let { address -> secure(\"connect\") { adapter?.getRemoteDevice(address) } }",
+                "store.remember(g.device.address)",
+            ),
+            uses,
+        )
+    }
+
+    @Test
+    fun `nothing in the pod's package logs, and the address is read only by the store and the transport`() {
+        for ((name, text) in podSources) {
+            assertFalse("$name logs through Android", "android.util.Log" in text || "Log.d(" in text || "Log.w(" in text || "Log.i(" in text)
+            assertFalse("$name writes to the ride log", "RideDiagnostics" in text || "AaLog" in text)
+        }
+        val readers = podSources.filter { (_, text) -> Regex("""\baddress\b""").containsMatchIn(text.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n")) }.keys.sorted()
+        assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), readers)
+        val usersOfTheStore = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && "PodStore" in it.readText() }.map { it.name }.sorted().toList()
+        assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), usersOfTheStore)
+    }
+
+    @Test
+    fun `the transport is the class PodSession needs, and calls the listener from its handler only`() {
+        has("class AndroidPodTransport(")
+        has(") : PodTransport {")
+        has("private val handler: Handler = Handler(Looper.getMainLooper()),")
+        has("private fun post(block: () -> Unit) {\n        handler.post(block)")
+        has("post { listener?.onPodFound() }")
+    }
+}

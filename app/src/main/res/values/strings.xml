@@ -344,6 +344,10 @@
     <string name="contain_big_frames_title">Contain big frames (experimental)</string>
     <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
     <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; on is the default and off is as always.</string>
+    <string name="tripper_pod_title">Tripper Pod instead of the dash (experimental)</string>
+    <string name="tripper_pod_sub">A test in preparation: for now it only opens the Pod’s lab screen</string>
+    <string name="tripper_pod">A test in preparation for those who have the round Tripper Pod instead of the dash. For now this switch only lets the test build open the Pod’s lab screen, to try the Bluetooth link; it does not yet change what REau projects. When it is ready it will count from the next connection, and it is a test and may be removed in a later version.</string>
+    <string name="tripper_pod_open_lab">Open the Pod’s lab screen</string>
     <string name="video_encoder_title">Video encoder</string>
     <string name="video_encoder_sub">Who makes the video for the dash</string>
     <string name="video_encoder_phone">Phone’s</string>

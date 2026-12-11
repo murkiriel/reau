@@ -330,6 +330,10 @@
     <string name="contain_big_frames_title">Conter quadros grandes (experimental)</string>
     <string name="contain_big_frames_sub">Quadros-chave pequenos na abertura; taxa menor depois de um quadro P grande, quadros grandes com os pacotes mais espaçados</string>
     <string name="contain_big_frames">Um teste para as rajadas que o painel não tolera: ligado, o fluxo abre com quadros-chave pequenos que vão crescendo, um quadro P acima de 30 kB faz o REau pedir ao codificador uma taxa menor por alguns segundos, e todo quadro acima de 30 kB sai com os pacotes mais espaçados. Os quadros-chave mantêm o teto de 50 kB de sempre, e nenhum quadro é descartado nem alterado. Vale a partir do próximo fluxo; ligado é o padrão e desligado é como sempre.</string>
+    <string name="tripper_pod_title">Tripper Pod em vez do painel (experimental)</string>
+    <string name="tripper_pod_sub">Em preparação: por enquanto só abre a tela de laboratório do Pod</string>
+    <string name="tripper_pod">Um teste em preparação para quem tem o Tripper Pod redondo em vez do painel. Por enquanto esta chave só deixa a versão de teste abrir a tela de laboratório do Pod, para experimentar a ligação por Bluetooth; ela ainda não muda o que o REau projeta. Quando estiver pronto valerá a partir da próxima conexão, e é um teste e pode sair numa próxima versão.</string>
+    <string name="tripper_pod_open_lab">Abrir a tela de laboratório do Pod</string>
     <string name="video_encoder_title">Codificador de vídeo</string>
     <string name="video_encoder_sub">Quem faz o vídeo para o painel</string>
     <string name="video_encoder_phone">Do celular</string>

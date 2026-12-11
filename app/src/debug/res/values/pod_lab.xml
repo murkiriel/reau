@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Tripper Pod lab screen (debug builds only, see PodLabScreen). -->
+<resources>
+    <string name="pod_lab_title">Tripper Pod lab</string>
+    <string name="pod_lab_off">The switch “Tripper Pod instead of the dash” is off. Turn it on in Settings to use this screen.</string>
+    <string name="pod_lab_state">State</string>
+    <string name="pod_lab_permission">The Bluetooth permission is missing.</string>
+    <string name="pod_lab_allow">Allow</string>
+    <string name="pod_lab_location">Android 10 and 11 also need the phone’s location switch on for a scan to find the pod.</string>
+    <string name="pod_lab_scan">Scan</string>
+    <string name="pod_lab_stop">Stop scan</string>
+    <string name="pod_lab_connect">Connect</string>
+    <string name="pod_lab_disconnect">Disconnect</string>
+    <string name="pod_lab_forget">Forget the pod</string>
+    <string name="pod_lab_send_title">Send</string>
+    <string name="pod_lab_pin_title">PIN shown by the pod</string>
+    <string name="pod_lab_send_pin">Send the PIN</string>
+    <string name="pod_lab_send_show_pin">Ask for the PIN (21 01)</string>
+    <string name="pod_lab_send_resume">Resume (21 00)</string>
+    <string name="pod_lab_send_ping">Version ping (03)</string>
+    <string name="pod_lab_send_time">Set the clock</string>
+    <string name="pod_lab_send_test">Test arrow: left, 200 m</string>
+    <string name="pod_lab_characteristic">The pod’s characteristic</string>
+    <string name="pod_lab_heard_title">What the pod said</string>
+    <string name="pod_lab_notes_title">What the link did</string>
+    <string name="pod_lab_none_yet">Nothing yet</string>
+</resources>

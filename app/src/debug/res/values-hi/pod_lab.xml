@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Tripper Pod lab screen (debug builds only, see PodLabScreen). -->
+<resources>
+    <string name="pod_lab_title">Tripper Pod प्रयोगशाला</string>
+    <string name="pod_lab_off">“डैश की जगह Tripper Pod” स्विच बंद है। इस स्क्रीन के लिए उसे सेटिंग्स में चालू करें।</string>
+    <string name="pod_lab_state">स्थिति</string>
+    <string name="pod_lab_permission">Bluetooth की अनुमति नहीं है।</string>
+    <string name="pod_lab_allow">अनुमति दें</string>
+    <string name="pod_lab_location">Android 10 और 11 में स्कैन से Pod मिलने के लिए फ़ोन का लोकेशन स्विच भी चालू होना चाहिए।</string>
+    <string name="pod_lab_scan">खोजें</string>
+    <string name="pod_lab_stop">खोज रोकें</string>
+    <string name="pod_lab_connect">जोड़ें</string>
+    <string name="pod_lab_disconnect">अलग करें</string>
+    <string name="pod_lab_forget">Pod को भूलें</string>
+    <string name="pod_lab_send_title">भेजें</string>
+    <string name="pod_lab_pin_title">Pod पर दिखा PIN</string>
+    <string name="pod_lab_send_pin">PIN भेजें</string>
+    <string name="pod_lab_send_show_pin">PIN माँगें (21 01)</string>
+    <string name="pod_lab_send_resume">फिर शुरू करें (21 00)</string>
+    <string name="pod_lab_send_ping">संस्करण पिंग (03)</string>
+    <string name="pod_lab_send_time">घड़ी सेट करें</string>
+    <string name="pod_lab_send_test">परीक्षण तीर: बाएँ, 200 मीटर</string>
+    <string name="pod_lab_characteristic">Pod की विशेषता</string>
+    <string name="pod_lab_heard_title">Pod ने क्या कहा</string>
+    <string name="pod_lab_notes_title">कनेक्शन ने क्या किया</string>
+    <string name="pod_lab_none_yet">अभी कुछ नहीं</string>
+</resources>

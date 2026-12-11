@@ -331,6 +331,10 @@
     <string name="contain_big_frames_title">Contener cuadros grandes (experimental)</string>
     <string name="contain_big_frames_sub">Cuadros clave pequeños en la apertura; menos tasa tras un cuadro P grande, cuadros grandes con los paquetes más espaciados</string>
     <string name="contain_big_frames">Una prueba para las ráfagas que el panel tolera mal: activada, el flujo abre con cuadros clave pequeños que van creciendo, un cuadro P de más de 30 kB hace que REau pida al codificador una tasa menor durante unos segundos, y todo cuadro de más de 30 kB sale con los paquetes más espaciados. Los cuadros clave mantienen el techo de 50 kB de siempre, y ningún cuadro se descarta ni se altera. Cuenta desde el próximo flujo; activada es lo predeterminado y desactivada es como siempre.</string>
+    <string name="tripper_pod_title">Tripper Pod en lugar del panel (experimental)</string>
+    <string name="tripper_pod_sub">Una prueba en preparación: por ahora solo abre la pantalla de laboratorio del Pod</string>
+    <string name="tripper_pod">Una prueba en preparación para quien tiene el Tripper Pod redondo en lugar del panel. Por ahora este interruptor solo deja que la versión de prueba abra la pantalla de laboratorio del Pod, para probar el enlace por Bluetooth; todavía no cambia lo que REau proyecta. Cuando esté listo valdrá desde la próxima conexión, y es una prueba y puede salir en una próxima versión.</string>
+    <string name="tripper_pod_open_lab">Abrir la pantalla de laboratorio del Pod</string>
     <string name="video_encoder_title">Codificador de video</string>
     <string name="video_encoder_sub">Quién hace el video para el tablero</string>
     <string name="video_encoder_phone">Del teléfono</string>

@@ -1,12 +1,16 @@
 package com.reau.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.RowAction
+import com.reau.app.ui.components.RowButton
 import com.reau.app.ui.components.SegmentedRow
+import com.reau.app.ui.components.SwitchRow
 
 /** How long the projection waits for a dash that is gone before it turns itself off (5, 10, 20 minutes, or never). */
 @Composable
@@ -104,6 +108,27 @@ internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit) {
     ) {
         change(s.copy(containBigFrames = it))
     }
+}
+
+/**
+ * "Tripper Pod em vez do painel" (the owner's request of 11/12/2026, phase E3 of the pod's branch): the test of the round Tripper Pod over Bluetooth instead of the dash. Off by default. In this phase the switch changes nothing
+ * of the projection: with it on, the row shows a button that opens the pod's lab screen ([PodLabEntry]), where the pod's Bluetooth is tried. An experiment of the debug build only: in the section "Experimental"
+ * ([ExperimentalGroup]), in red; a release has neither the row nor the lab ([REauSettings.tripperPodInUse]). It will count from the next connection when the projection reads it: the row has no "now" chip.
+ */
+@Composable
+internal fun TripperPod(s: REauSettings, change: (REauSettings) -> Unit) {
+    val context = LocalContext.current
+    SwitchRow(
+        stringResource(R.string.tripper_pod_title), s.tripperPod, { change(s.copy(tripperPod = it)) }, "tripper_pod",
+        sub = stringResource(R.string.tripper_pod_sub),
+        info = Info(stringResource(R.string.tripper_pod_title), stringResource(R.string.tripper_pod)),
+        below = if (s.tripperPod) {
+            {
+                val label = stringResource(R.string.tripper_pod_open_lab)
+                RowButton(RowAction(label, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
+            }
+        } else null,
+    )
 }
 
 /**

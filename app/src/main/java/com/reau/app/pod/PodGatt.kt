@@ -1,0 +1,135 @@
+package com.reau.app.pod
+
+import java.util.UUID
+
+/** Which way an answer of the pod reached the phone: a notification of the characteristic (the phone as the client), or a write to the phone's own local server. */
+enum class PodRxPath { NOTIFY, SERVER }
+
+/** How a frame is written: without an answer from the pod (the stack's callback only says it was sent) or with one. */
+enum class PodWriteKind { NO_RESPONSE, WITH_RESPONSE }
+
+/**
+ * The decisions of the Bluetooth link to the pod that need no Bluetooth to be taken: the identifiers, the kind of write a characteristic takes, how a
+ * disconnection is read, which descriptors to write to hear the pod, when the link is ready for [PodSession], and the permissions of an Android version.
+ * [AndroidPodTransport] only does what these say, so each of them is tested on the JVM.
+ */
+object PodGatt {
+    /** The service the pod advertises and offers; the scan is filtered by it. */
+    val SERVICE_UUID: UUID = UUID.fromString("01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0")
+
+    /** The one characteristic: the phone writes frames to it, and the pod answers on it (a notification) or on the phone's own copy of it (a write to the local server). */
+    val CHARACTERISTIC_UUID: UUID = UUID.fromString("01FF0101-BA5E-F4EE-5CA1-EB1E5E4B1CE0")
+
+    /** The standard descriptor that turns notifications on. */
+    val CLIENT_CONFIG_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
+
+    /** The other descriptor a pod was seen to be given the same value ("user description" in the standard, used here to turn notifications on as well). */
+    val USER_DESCRIPTION_UUID: UUID = UUID.fromString("00002901-0000-1000-8000-00805F9B34FB")
+
+    /** Calm between the end of the discovery of the services and the first frame: a pod ends the link when it is written to sooner. */
+    const val SETTLE_MS = 200L
+
+    /** The longest the link waits for the descriptors before it is ready anyway (a descriptor whose answer never comes holds nothing). */
+    const val DESCRIPTOR_WAIT_MS = 600L
+
+    // The characteristic properties, as Android's BluetoothGattCharacteristic names them (bit values of the Bluetooth specification).
+    const val PROPERTY_READ = 0x02
+    const val PROPERTY_WRITE_NO_RESPONSE = 0x04
+    const val PROPERTY_WRITE = 0x08
+    const val PROPERTY_NOTIFY = 0x10
+    const val PROPERTY_INDICATE = 0x20
+
+    /** What the phone's local copy of the characteristic says it takes: both kinds of write (so the pod can use either). */
+    const val SERVER_PROPERTIES = PROPERTY_WRITE or PROPERTY_WRITE_NO_RESPONSE
+
+    /** The statuses of a disconnection the pod's side or the phone's side ends (the Bluetooth stack's own numbers). */
+    private const val STATUS_PEER_TERMINATED = 19
+    private const val STATUS_LOCAL_TERMINATED = 22
+
+    /** The kind of write for a characteristic with these [properties]: without an answer when it takes that, else with one; null when it takes neither. */
+    fun writeKind(properties: Int): PodWriteKind? = when {
+        properties and PROPERTY_WRITE_NO_RESPONSE != 0 -> PodWriteKind.NO_RESPONSE
+        properties and PROPERTY_WRITE != 0 -> PodWriteKind.WITH_RESPONSE
+        else -> null
+    }
+
+    /**
+     * Why a link ended, from the stack's [status] and whether the phone had asked for the end ([phoneAsked]). The phone's own request wins whatever the number says;
+     * a pod that ends it (status 19) advertises again at once, so it is tried again soon; anything else is a lost link or a connection that did not come up.
+     */
+    fun dropCause(status: Int, phoneAsked: Boolean): PodDropCause = when {
+        phoneAsked || status == STATUS_LOCAL_TERMINATED -> PodDropCause.LOCAL
+        status == STATUS_PEER_TERMINATED -> PodDropCause.POD
+        else -> PodDropCause.OTHER
+    }
+
+    /** The descriptors to write to hear the pod, in this order, of those the characteristic has ([present]): none is invented, each one is written once. */
+    fun descriptorsToEnable(present: Collection<UUID>): List<UUID> = listOf(CLIENT_CONFIG_UUID, USER_DESCRIPTION_UUID).filter { it in present }
+
+    /** The value that turns on what the characteristic [properties] offer: indications when it offers only those, else notifications. */
+    fun enableValue(properties: Int): ByteArray =
+        if (properties and PROPERTY_INDICATE != 0 && properties and PROPERTY_NOTIFY == 0) byteArrayOf(2, 0) else byteArrayOf(1, 0)
+
+    /**
+     * Whether a device found by the scan may be the pod. The scan already keeps only those offering the pod's service; a name that starts with "RE_" and is not
+     * the pod's own ("RE_DISP") is another device that offers the same service, and a device with no name in the advertisement is kept.
+     */
+    fun mayBePod(name: String?): Boolean = name.isNullOrBlank() || !name.startsWith("RE_") || name.startsWith("RE_DISP")
+
+    /** Whether a write that reached the phone's local server is taken as the pod's: only while a link to the pod is up, and only whole (offset 0). */
+    fun acceptServerWrite(linkUp: Boolean, offset: Int, size: Int): Boolean = linkUp && offset == 0 && size > 0
+
+    /** The properties as the lab shows them: `WRITE_NO_RESPONSE|NOTIFY`, or `none`. */
+    fun describeProperties(properties: Int): String {
+        val names = listOf(
+            PROPERTY_READ to "READ", PROPERTY_WRITE_NO_RESPONSE to "WRITE_NO_RESPONSE", PROPERTY_WRITE to "WRITE",
+            PROPERTY_NOTIFY to "NOTIFY", PROPERTY_INDICATE to "INDICATE",
+        ).filter { properties and it.first != 0 }.map { it.second }
+        return if (names.isEmpty()) "none" else names.joinToString("|")
+    }
+
+    /** The status of a Bluetooth callback in words, for the lab and the log (the number first, then what is known of it). */
+    fun describeStatus(status: Int): String = when (status) {
+        0 -> "0 (ok)"
+        STATUS_PEER_TERMINATED -> "$status (the pod ended the link)"
+        STATUS_LOCAL_TERMINATED -> "$status (the phone ended the link)"
+        8 -> "$status (the link timed out)"
+        133 -> "$status (generic error)"
+        else -> status.toString()
+    }
+
+    /**
+     * When the link is ready for [PodSession] after the services were found: [SETTLE_MS] later at the soonest, and only once the descriptors are written ([descriptorsDone]), or
+     * [DESCRIPTOR_WAIT_MS] after the discovery at the latest. Pure: the transport tells it the times and posts a check for [nextCheckMs].
+     */
+    class StartGate(private val discoveredAtMs: Long) {
+        var descriptorsDone = false
+
+        fun ready(nowMs: Long): Boolean =
+            nowMs - discoveredAtMs >= SETTLE_MS && (descriptorsDone || nowMs - discoveredAtMs >= DESCRIPTOR_WAIT_MS)
+
+        /** When to look again: the end of the calm while the descriptors are done, else the end of the wait for them (the check is also made when a descriptor ends). */
+        fun nextCheckMs(): Long = discoveredAtMs + if (descriptorsDone) SETTLE_MS else DESCRIPTOR_WAIT_MS
+    }
+}
+
+/**
+ * What the Bluetooth link to the pod asks of the rider on each Android: from Android 12 the two "nearby devices" permissions (the scan does not derive a place
+ * from what it finds, so it is declared as such); on Android 10 and 11 the fine location, which the scan needs and the app already asks for.
+ */
+object PodPermissions {
+    private const val P = "android.permission."
+    const val SCAN = P + "BLUETOOTH_SCAN"
+    const val CONNECT = P + "BLUETOOTH_CONNECT"
+    const val FINE_LOCATION = P + "ACCESS_FINE_LOCATION"
+    private const val ANDROID_12 = 31
+
+    /** The permissions to ask at run time on a phone of this [sdk]. */
+    fun required(sdk: Int): List<String> = if (sdk >= ANDROID_12) listOf(SCAN, CONNECT) else listOf(FINE_LOCATION)
+
+    /** Those of [required] not yet [granted]. */
+    fun missing(sdk: Int, granted: (String) -> Boolean): List<String> = required(sdk).filterNot(granted)
+
+    /** Whether the system's location switch also has to be on for a scan to find anything (Android 10 and 11). */
+    fun needsLocationSwitch(sdk: Int): Boolean = sdk < ANDROID_12
+}
