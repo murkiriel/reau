@@ -35,6 +35,7 @@ object ScreenText {
         Headline.POD_PIN_NEEDED -> R.string.headline_pod_pin_needed
         Headline.POD_READY -> R.string.headline_pod_ready
         Headline.POD_LOST -> R.string.headline_pod_lost
+        Headline.POD_GAVE_UP -> R.string.headline_pod_gave_up
     }
 
     fun androidAuto(state: AaLinkState): Int = when (state) {
@@ -73,6 +74,7 @@ object ScreenText {
         PodLink.CONNECTING -> R.string.link_connecting
         PodLink.PIN_NEEDED -> R.string.link_pod_pin_needed
         PodLink.READY -> R.string.link_ready
+        PodLink.GAVE_UP -> R.string.link_pod_gave_up
         PodLink.DROPPED -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash
     }
 

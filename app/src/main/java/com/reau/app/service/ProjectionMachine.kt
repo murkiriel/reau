@@ -2,6 +2,7 @@ package com.reau.app.service
 
 import com.reau.app.aa.AaLinkState
 import com.reau.app.dash.DashState
+import com.reau.app.pod.PodFailure
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.flow.map
@@ -10,7 +11,15 @@ import kotlinx.coroutines.flow.map
 enum class DashLink { OFF, CONNECTING, READY, DROPPED, TAKEN, NAME_NEEDED }
 
 /** The Tripper Pod side as the machine sees it: the Bluetooth link to the round pod, in the place the dash has in the other mode. */
-enum class PodLink { OFF, SCANNING, CONNECTING, PIN_NEEDED, READY, DROPPED }
+enum class PodLink {
+    OFF, SCANNING, CONNECTING, PIN_NEEDED, READY, DROPPED,
+
+    /**
+     * The session stopped trying (a PIN not typed in 2 minutes, three PINs refused, or 30 minutes without finding the pod) and nothing tries again: the rider switches REau off and on.
+     * No automatic restart is a choice of this phase; whether there should be one is for the bench of E5 to say.
+     */
+    GAVE_UP,
+}
 
 /** Off, getting the service ready (foreground, locks), or running with both sides started. */
 enum class Phase { STOPPED, PREPARING, RUNNING }
@@ -76,6 +85,9 @@ enum class Headline {
 
     /** The Tripper Pod mode: a link that had been up is gone and is being made again. */
     POD_LOST,
+
+    /** The Tripper Pod mode: the session gave up ([PodLink.GAVE_UP]) and nothing tries again; the rider switches REau off and on. */
+    POD_GAVE_UP,
 }
 
 /**
@@ -128,6 +140,8 @@ data class Projection(
     val pod: PodLink = PodLink.OFF,
     /** The pod was ready at least once since this start: only then does a link that fell mean it was lost. */
     val podWasReady: Boolean = false,
+    /** Why the pod's session gave up, while [pod] is [PodLink.GAVE_UP] (the line under the headline says it); null otherwise. */
+    val podFailure: PodFailure? = null,
 ) {
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
@@ -169,6 +183,7 @@ data class Projection(
         // The pod mode has no dash to wait for: the pod's PIN is the rider's to type, then Android Auto's session, then the pod itself.
         podMode -> when {
             pod == PodLink.PIN_NEEDED -> Headline.POD_PIN_NEEDED
+            pod == PodLink.GAVE_UP -> Headline.POD_GAVE_UP
             androidAuto != AaLinkState.ACTIVE -> Headline.CONNECTING
             pod == PodLink.READY -> Headline.POD_READY
             pod == PodLink.DROPPED && podWasReady -> Headline.POD_LOST
@@ -253,8 +268,8 @@ sealed interface ProjectionEvent {
      */
     data class WifiRadio(val on: Boolean) : ProjectionEvent
 
-    /** The pod's link is now [link] (the Tripper Pod mode; heard from nothing else). */
-    data class PodChanged(val link: PodLink) : ProjectionEvent
+    /** The pod's link is now [link] (the Tripper Pod mode; heard from nothing else); [failure] is why the session gave up, with [PodLink.GAVE_UP]. */
+    data class PodChanged(val link: PodLink, val failure: PodFailure? = null) : ProjectionEvent
 
     /** The network server was switched on or off while the projection runs. */
     data class NetworkServer(val on: Boolean) : ProjectionEvent
@@ -360,7 +375,7 @@ object ProjectionMachine {
         ProjectionEvent.DashSighted -> dashSighted(state)
         is ProjectionEvent.DashFirstJoin -> Step(state.copy(dashFirstJoin = event.on && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
-        is ProjectionEvent.PodChanged -> podChanged(state, event.link)
+        is ProjectionEvent.PodChanged -> podChanged(state, event.link, event.failure)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
         is ProjectionEvent.AndroidAutoVideo -> Step(state.copy(aaNoVideo = event.silent && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
@@ -483,12 +498,15 @@ object ProjectionMachine {
     }
 
     /** The pod's link changed; only a running pod mode hears it. A link that is ready counts as having been (a later drop is a loss, not a search). */
-    private fun podChanged(state: Projection, link: PodLink): Step =
-        if (state.phase != Phase.RUNNING || !state.podMode || link == state.pod) {
+    private fun podChanged(state: Projection, link: PodLink, failure: PodFailure?): Step {
+        val why = failure.takeIf { link == PodLink.GAVE_UP }
+        val unchanged = link == state.pod && why == state.podFailure
+        return if (state.phase != Phase.RUNNING || !state.podMode || unchanged) {
             Step(state, emptyList())
         } else {
-            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY), emptyList())
+            Step(state.copy(pod = link, podWasReady = state.podWasReady || link == PodLink.READY, podFailure = why), emptyList())
         }
+    }
 
     /** A try held back ([ProjectionEvent.DashHeld]): connecting becomes dropped again, the retry is asked for with the wait of the tries so far, and no try is added. */
     private fun dashHeld(state: Projection, nowMs: Long): Step {

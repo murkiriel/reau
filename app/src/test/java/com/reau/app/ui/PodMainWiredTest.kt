@@ -22,6 +22,7 @@ class PodMainWiredTest {
     @Test
     fun `the permissions page lists the Bluetooth rows only in a debug build with the switch on, and a release does not read the settings for it`() {
         assertTrue("podOn = com.reau.app.BuildConfig.DEBUG && runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false)," in activity)
+        assertTrue("the row of nearby devices knows the Android it is on", "sdk = Build.VERSION.SDK_INT," in activity)
     }
 
     @Test
@@ -35,8 +36,17 @@ class PodMainWiredTest {
     fun `the PIN card is the warning card with a field, a send button and the refusal, and the PIN is never written to the log`() {
         val card = File("src/main/java/com/reau/app/ui/PodPinCard.kt").readText()
         assertTrue("CardAction(stringResource(R.string.pod_pin_send), \"pod_pin_send\") { if (onSend(typed)) typed = \"\" }" in card)
-        assertTrue("keyboardType = KeyboardType.Number" in card)
+        assertTrue("keyboardType = KeyboardType.NumberPassword" in card)
         assertFalse("RideDiagnostics" in card)
+    }
+
+    @Test
+    fun `the permission text says what is kept, and where`() {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
+            val why = Regex("""<string name="perm_nearby_why">(.*?)</string>""").find(File("src/main/res/$dir/strings.xml").readText())!!.groupValues[1]
+            assertFalse("$dir says nothing is stored: $why", Regex("""nothing it finds|nada do que|no se guarda|कुछ भी सहेजा""").containsMatchIn(why))
+        }
+        assertTrue("stays only on the phone" in File("src/main/res/values/strings.xml").readText())
     }
 
     @Test

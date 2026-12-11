@@ -41,6 +41,7 @@ class ScreenTextTest {
             Headline.POD_PIN_NEEDED to R.string.headline_pod_pin_needed,
             Headline.POD_READY to R.string.headline_pod_ready,
             Headline.POD_LOST to R.string.headline_pod_lost,
+            Headline.POD_GAVE_UP to R.string.headline_pod_gave_up,
         )
         assertEquals(Headline.entries.toSet(), expected.keys)
         for ((headline, text) in expected) assertEquals(headline.name, text, ScreenText.headline(headline))

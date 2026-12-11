@@ -1260,7 +1260,15 @@
     <string name="pod_pin_send">Enviar PIN</string>
     <string name="pod_pin_wrong">O Pod não aceitou esse PIN. Digite o que ele mostra agora.</string>
     <string name="perm_nearby_title">Dispositivos próximos (Tripper Pod)</string>
-    <string name="perm_nearby_why">Deixa a versão de teste achar o Tripper Pod e conectar a ele por Bluetooth; só aparece com a chave do Tripper Pod ligada, e nada do que ela encontra é guardado.</string>
+    <string name="perm_nearby_why">Deixa o REau achar o Tripper Pod e conectar a ele por Bluetooth; só aparece com a chave do Tripper Pod ligada, e o que ele encontra fica só no celular.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">As permissões de Bluetooth do Android 10 e 11 para o teste do Tripper Pod; os Androids mais novos usam “Dispositivos próximos”.</string>
+    <string name="link_pod_gave_up">Desistiu</string>
+    <string name="headline_pod_gave_up">Pod não conectou</string>
+    <string name="sub_pod_gave_up">O REau parou de tentar. Desligue e ligue o REau para tentar de novo</string>
+    <string name="sub_pod_not_found">O Pod não foi achado em 30 minutos. Desligue e ligue o REau para tentar de novo</string>
+    <string name="sub_pod_pin_refused">O Pod não aceitou o PIN. Desligue e ligue o REau para tentar de novo</string>
+    <string name="sub_pod_pin_timeout">O PIN não foi digitado a tempo. Desligue e ligue o REau para tentar de novo</string>
+    <string name="notif_title_pod_gave_up">Pod não conectou</string>
+    <string name="notif_text_pod_gave_up">O REau parou de tentar conectar ao Pod. Desligue e ligue o REau para tentar de novo</string>
 </resources>

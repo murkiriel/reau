@@ -37,8 +37,21 @@ class AppPermissionsPodTest {
     fun `the row is asked as one dialog with both permissions on Android 12 and later, and not at all before`() {
         val row = AppPermissions.rows(asked, { false }, true, podOn = true).single { it.explained.title == R.string.perm_nearby_title }
         assertEquals(AppPermissions.Ask.Runtime(listOf(scan, connect)), AppPermissions.ask(row, sdk = 31, locationAllowed = false))
-        assertNull(AppPermissions.ask(row, sdk = 30, locationAllowed = false))
+        assertEquals("before Android 12 the scan needs the precise location", AppPermissions.Ask.Runtime(listOf(p + "ACCESS_FINE_LOCATION")), AppPermissions.ask(row, sdk = 30, locationAllowed = false))
         assertNull(AppPermissions.ask(row.copy(granted = true), sdk = 34, locationAllowed = false))
+    }
+
+    @Test
+    fun `before Android 12 the row is the precise location's, granted with it, missing and asked without it, whatever the rider allowed`() {
+        val fine = p + "ACCESS_FINE_LOCATION"
+        val without = AppPermissions.rows(asked, { false }, true, podOn = true, sdk = 30).single { it.explained.title == R.string.perm_nearby_title }
+        val with = AppPermissions.rows(asked, { it == fine }, true, podOn = true, sdk = 30).single { it.explained.title == R.string.perm_nearby_title }
+        assertFalse(without.granted)
+        assertTrue(with.granted)
+        assertEquals(AppPermissions.Ask.Runtime(listOf(fine)), AppPermissions.ask(without, sdk = 30, locationAllowed = false))
+        assertNull(AppPermissions.ask(with, sdk = 30, locationAllowed = false))
+        val rows = AppPermissions.rows(asked, { false }, true, podOn = true, sdk = 30)
+        assertTrue(fine in AppPermissions.askAll(rows, 30, locationAllowed = false))
     }
 
     @Test

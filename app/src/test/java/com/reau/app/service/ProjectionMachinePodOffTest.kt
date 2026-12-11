@@ -32,7 +32,7 @@ import org.junit.Test
  */
 class ProjectionMachinePodOffTest {
     private val pod = setOf(ProjectionEffect.StartPod, ProjectionEffect.StopPod)
-    private val podHeadlines = setOf(Headline.POD_SEARCHING, Headline.POD_PIN_NEEDED, Headline.POD_READY, Headline.POD_LOST)
+    private val podHeadlines = setOf(Headline.POD_SEARCHING, Headline.POD_PIN_NEEDED, Headline.POD_READY, Headline.POD_LOST, Headline.POD_GAVE_UP)
 
     private fun events(random: Random): ProjectionEvent {
         val links = DashLink.entries
@@ -56,7 +56,7 @@ class ProjectionMachinePodOffTest {
             15 -> AndroidAutoVideo(random.nextBoolean())
             16 -> AndroidAutoImageStale(random.nextBoolean())
             17 -> AndroidAutoRepair(random.nextBoolean())
-            else -> PodChanged(PodLink.entries[random.nextInt(PodLink.entries.size)])
+            else -> PodChanged(PodLink.entries[random.nextInt(PodLink.entries.size)], com.reau.app.pod.PodFailure.entries.getOrNull(random.nextInt(4)))
         }
     }
 
@@ -75,6 +75,7 @@ class ProjectionMachinePodOffTest {
                 assertFalse(state.podMode)
                 assertEquals(PodLink.OFF, state.pod)
                 assertFalse(state.podWasReady)
+                assertEquals(null, state.podFailure)
                 assertTrue("seed $seed: ${state.headline}", state.headline !in podHeadlines)
             }
         }

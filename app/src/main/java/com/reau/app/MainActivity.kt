@@ -1035,6 +1035,7 @@ private object PermissionRows {
             batteryExempt = runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false),
             // The Tripper Pod test's Bluetooth rows only with its switch on (a debug build's); a release does not even read the settings for it.
             podOn = com.reau.app.BuildConfig.DEBUG && runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false),
+            sdk = Build.VERSION.SDK_INT,
         )
     }
 

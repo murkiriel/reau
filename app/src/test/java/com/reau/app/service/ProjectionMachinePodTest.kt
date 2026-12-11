@@ -1,6 +1,7 @@
 package com.reau.app.service
 
 import com.reau.app.aa.AaLinkState
+import com.reau.app.pod.PodFailure
 import com.reau.app.service.ProjectionEffect.StartAndroidAuto
 import com.reau.app.service.ProjectionEffect.StartDash
 import com.reau.app.service.ProjectionEffect.StartPod
@@ -140,6 +141,45 @@ class ProjectionMachinePodTest {
         on(AndroidAutoChanged(AaLinkState.ACTIVE))
         on(PodChanged(PodLink.DROPPED))
         assertEquals(Headline.POD_SEARCHING, state.headline)
+    }
+
+    @Test
+    fun `a session that gave up says so, with why, and the headline is its own whatever Android Auto does`() {
+        running()
+        on(PodChanged(PodLink.GAVE_UP, PodFailure.PIN_TIMEOUT))
+        assertEquals(PodLink.GAVE_UP, state.pod)
+        assertEquals(PodFailure.PIN_TIMEOUT, state.podFailure)
+        assertEquals("Android Auto is not up and it is still the pod's to say", Headline.POD_GAVE_UP, state.headline)
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        assertEquals(Headline.POD_GAVE_UP, state.headline)
+        assertFalse("nothing tries again by itself", state.streaming)
+        on(PodChanged(PodLink.GAVE_UP, PodFailure.NOT_FOUND))
+        assertEquals("another reason is another state", PodFailure.NOT_FOUND, state.podFailure)
+    }
+
+    @Test
+    fun `the reason is kept only while the session is given up, and a gave-up link with none says the plain line`() {
+        running()
+        on(PodChanged(PodLink.GAVE_UP))
+        assertEquals(null, state.podFailure)
+        on(PodChanged(PodLink.SCANNING, PodFailure.NOT_FOUND))
+        assertEquals(null, state.podFailure)
+        assertEquals(Headline.CONNECTING, state.headline)
+    }
+
+    @Test
+    fun `a stop after the pod gave up is clean, and Ligar again starts the session over`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.GAVE_UP, PodFailure.PIN_REFUSED))
+        assertEquals(listOf(StopAndroidAuto, StopPod, ProjectionEffect.Release, ProjectionEffect.FinishStop), on(Stop))
+        on(ProjectionEvent.StopDone)
+        assertEquals(Projection(), state)
+        assertEquals(listOf(ProjectionEffect.Prepare), on(StartPodMode))
+        assertEquals(listOf(StartAndroidAuto, StartPod), on(Prepared))
+        assertEquals(PodLink.SCANNING, state.pod)
+        assertEquals(null, state.podFailure)
+        assertEquals(Headline.CONNECTING, state.headline)
     }
 
     @Test

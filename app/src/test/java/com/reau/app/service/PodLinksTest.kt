@@ -17,7 +17,7 @@ class PodLinksTest {
             PodState.READY to PodLink.READY,
             PodState.STANDBY to PodLink.READY,
             PodState.RETRY_WAIT to PodLink.DROPPED,
-            PodState.GAVE_UP to PodLink.DROPPED,
+            PodState.GAVE_UP to PodLink.GAVE_UP,
         )
         assertEquals(PodState.entries.toSet(), expected.keys)
         for ((state, link) in expected) assertEquals("$state", link, PodLinks.of(state))

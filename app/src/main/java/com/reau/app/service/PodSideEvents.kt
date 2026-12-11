@@ -1,5 +1,6 @@
 package com.reau.app.service
 
+import com.reau.app.pod.PodFailure
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodState
@@ -10,6 +11,7 @@ import com.reau.app.pod.PodState
  * Android in it. It runs inside the session's lock, so it only posts: [report] hands the event to the service's worker, the desk is a state flow and [wake] posts to the handler.
  * The pod's address, its serial and the PIN are never in a line.
  */
+@Suppress("LongParameterList") // the machine, the desk, the store and the log, each as a function: a holder would only move them
 internal class PodSideEvents(
     private val report: (ProjectionEvent) -> Unit,
     private val desk: PodPinDesk,
@@ -20,19 +22,21 @@ internal class PodSideEvents(
     /** Something happened that changes what the session waits for: the tick is asked for now. */
     private val wake: () -> Unit,
     private val log: (String) -> Unit,
+    /** Why the session gave up, asked when it does ([PodSession.failure]). */
+    private val failure: () -> PodFailure? = { null },
 ) : PodSession.Events {
     private var readyTimes = 0
     private var lostTimes = 0
     private var last = PodState.IDLE
 
     override fun onState(state: PodState) {
-        // A pod that was ready and is not any more, except the one that went back to its clock by itself (STANDBY is ready as far as the rider is concerned).
-        if (PodLinks.of(last) == PodLink.READY && PodLinks.of(state) != PodLink.READY) lostTimes++
+        // A pod that was ready and is not any more, except the one that went back to its clock by itself (STANDBY is ready as far as the rider is concerned) and the stop of the mode.
+        if (PodLinks.of(last) == PodLink.READY && PodLinks.of(state) != PodLink.READY && PodLinks.of(state) != PodLink.OFF) lostTimes++
         if (PodLinks.of(state) == PodLink.READY && PodLinks.of(last) != PodLink.READY) readyTimes++
         log("state $last -> $state")
         last = state
         if (state != PodState.PIN_NEEDED) desk.close()
-        report(ProjectionEvent.PodChanged(PodLinks.of(state)))
+        report(ProjectionEvent.PodChanged(PodLinks.of(state), failure().takeIf { state == PodState.GAVE_UP }))
         wake()
     }
 
@@ -52,6 +56,13 @@ internal class PodSideEvents(
     }
 
     override fun onVersion(text: String) = log("the pod's version is $text")
+
+    /** A new run of the mode begins: nothing of the last one is counted in this one. */
+    fun reset() {
+        readyTimes = 0
+        lostTimes = 0
+        last = PodState.IDLE
+    }
 
     /** The line for the end of the run: how it went, for the reader of the log. */
     fun summary(): String = "summary: ready $readyTimes time(s), lost $lostTimes time(s), last state $last"

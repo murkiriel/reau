@@ -4,6 +4,7 @@ import com.reau.app.R
 import com.reau.app.aa.AaLinkState
 import com.reau.app.service.DashLink
 import com.reau.app.service.Headline
+import com.reau.app.pod.PodFailure
 import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
@@ -85,6 +86,12 @@ object MainLook {
         Headline.POD_PIN_NEEDED -> R.string.sub_pod_pin_needed
         Headline.POD_READY -> R.string.sub_pod_ready
         Headline.POD_LOST -> R.string.sub_pod_lost
+        Headline.POD_GAVE_UP -> when (p.podFailure) {
+            PodFailure.NOT_FOUND -> R.string.sub_pod_not_found
+            PodFailure.PIN_REFUSED -> R.string.sub_pod_pin_refused
+            PodFailure.PIN_TIMEOUT -> R.string.sub_pod_pin_timeout
+            null -> R.string.sub_pod_gave_up
+        }
     }
 
     /**

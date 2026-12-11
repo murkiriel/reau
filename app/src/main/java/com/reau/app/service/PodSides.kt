@@ -88,7 +88,7 @@ internal class PodSides(
         clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(appContext)) }, log = ::note,
     )
     private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
-    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note)
+    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note) { session.failure }
     private val drain = PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)
     private val ticker = object : Runnable {
         override fun run() {
@@ -103,7 +103,18 @@ internal class PodSides(
     private var linkOpen = false
     private var dialNumber = 0
 
-    private val receiver = AaReceiver(
+    private val receiver = receiverOrFreeTheDrain(settings)
+
+    /** The receiver, or, when it cannot be made, the drain's thread let go before the failure goes on (the service says it to the rider). */
+    @Suppress("TooGenericExceptionCaught") // whatever the constructor throws, the drain is let go and it is thrown again
+    private fun receiverOrFreeTheDrain(settings: REauSettings): AaReceiver = try {
+        makeReceiver(settings)
+    } catch (e: Exception) {
+        drain.release()
+        throw e
+    }
+
+    private fun makeReceiver(settings: REauSettings) = AaReceiver(
         appContext, aaConfigOf(settings), drain.surface,
         { state: AaLinkState -> report(ProjectionEvent.AndroidAutoChanged(state)) },
         AaReceiver.Options(
@@ -150,6 +161,9 @@ internal class PodSides(
         note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
         if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
         handler.post {
+            // Sides are used for run after run: nothing of the last one (a ringing call, a route, its counts) is in this one.
+            drive.reset()
+            events.reset()
             linkOpen = true
             session.start()
             ticker.run()
@@ -178,19 +192,23 @@ internal class PodSides(
 
     override fun release() {
         podOn = false
-        desk.close()
-        stopAndroidAuto()
-        drain.release()
-        // On the handler, after what it was asked before: the link ends, and then the transport has no one to call.
-        handler.post {
-            endPodLink()
-            transport.listener = null
-            transport.observer = null
-        }
+        // Each step on its own (PodRelease): the link ends on the handler, after what it was asked before, whatever an earlier step did.
+        PodRelease(
+            closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseDrain = drain::release, endLink = ::endPodLink,
+            clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },
+            report = { step, e -> note("releasing $step failed: ${com.reau.app.util.FailureText.of(e)}") },
+        ).run()
     }
 
-    /** The rider's PIN, for the session, on the handler; false when it is not 1 to 6 digits. */
-    private fun submitPin(pin: String): Boolean = PodProtocol.isValidPin(pin).also { valid -> if (valid) handler.post { session.submitPin(pin) } }
+    /**
+     * The rider's PIN, for the session: on the handler's thread (the screen's own, the main one) the session's answer is the answer, so a PIN it did not take stays in the field; from
+     * another thread it is posted and the answer is only whether it is 1 to 6 digits.
+     */
+    private fun submitPin(pin: String): Boolean = when {
+        !PodProtocol.isValidPin(pin) -> false
+        Looper.myLooper() === handler.looper -> session.submitPin(pin)
+        else -> true.also { handler.post { session.submitPin(pin) } }
+    }
 
     /** Something changed that the session waits for: the tick comes now (the handler's own loop is moved up). */
     private fun wakeTick() {

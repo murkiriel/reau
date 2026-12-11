@@ -20,7 +20,7 @@ object PodLook {
         when (p.pod) {
             PodLink.OFF -> StatusKind.IDLE
             PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED -> StatusKind.CONNECTING
-            PodLink.PIN_NEEDED -> StatusKind.ERROR
+            PodLink.PIN_NEEDED, PodLink.GAVE_UP -> StatusKind.ERROR
             PodLink.READY -> StatusKind.OK
         }
     }

@@ -66,6 +66,7 @@ object ProjectionNotification {
         Headline.POD_PIN_NEEDED -> R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed
         Headline.POD_READY -> R.string.notif_title_pod_ready to R.string.notif_text_pod_ready
         Headline.POD_LOST -> R.string.notif_title_pod_lost to R.string.notif_text_pod_lost
+        Headline.POD_GAVE_UP -> R.string.notif_title_pod_gave_up to R.string.notif_text_pod_gave_up
         Headline.STOPPED, Headline.PROBLEM -> R.string.status_stopped to R.string.notif_text_stopping
     }
 
@@ -85,7 +86,7 @@ object ProjectionNotification {
         Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
         Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED -> ERROR
+        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
         else -> GOLD
     }
 

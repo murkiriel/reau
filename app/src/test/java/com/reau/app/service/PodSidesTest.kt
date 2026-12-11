@@ -39,14 +39,28 @@ class PodSidesTest {
 
     @Test
     fun `the session is driven from the transport's handler only, and the tick moves its own loop`() {
-        for (call in listOf("session.start()", "session.stop()", "session.submitPin(pin)", "drive.tick()")) {
+        for (call in listOf("session.start()", "session.stop()", "drive.tick()")) {
             val at = source.indexOf(call)
             assertTrue("$call is in the source", at >= 0)
             val before = source.substring(maxOf(0, at - 300), at)
-            assertTrue("$call is not on the handler: $before", "handler.post" in before || "handler.postDelayed" in before || "fun endPodLink" in before || "override fun run()" in before)
+            assertTrue(
+                "$call is not on the handler: $before",
+                "handler.post" in before || "handler.postDelayed" in before || "fun endPodLink" in before || "override fun run()" in before,
+            )
         }
         has("handler.postDelayed(this, drive.tick())")
+        has("Looper.myLooper() === handler.looper -> session.submitPin(pin)")
+        has("else -> true.also { handler.post { session.submitPin(pin) } }")
         has("handler.removeCallbacks(ticker)\n            handler.post(ticker)")
+    }
+
+    @Test
+    fun `a run starts clean, the release lets every step go on its own, and a receiver that cannot be made frees the drain`() {
+        has("            drive.reset()\n            events.reset()\n            linkOpen = true\n            session.start()")
+        has("closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseDrain = drain::release, endLink = ::endPodLink,")
+        has("clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },")
+        has("        drain.release()\n        throw e")
+        has("private val receiver = receiverOrFreeTheDrain(settings)")
     }
 
     @Test
@@ -68,7 +82,7 @@ class PodSidesTest {
 
     @Test
     fun `the pairing is kept only through the store's markPaired, which the events call when the pod confirms`() {
-        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note)")
+        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note) { session.failure }")
         assertEquals("markPaired is passed once and called nowhere else", 1, Regex("""markPaired""").findAll(source).count())
     }
 

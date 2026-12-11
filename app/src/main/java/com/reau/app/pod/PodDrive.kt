@@ -18,6 +18,15 @@ class PodDrive(
 ) {
     private var shown: PodScreen? = null
 
+    /** A new run of the mode with the same session: no route, no ringing call and nothing asked of the pod from the last one. */
+    @Synchronized
+    fun reset() {
+        adapter.reset()
+        session.setCallRinging(false)
+        session.show(PodScreen.Clock)
+        shown = null
+    }
+
     /** Android Auto's guidance, as the screen of the pod: the session is asked to show it at once. */
     @Synchronized
     fun onGuidance(guidance: NavGuidance) {

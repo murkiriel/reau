@@ -89,6 +89,16 @@ class PodNavAdapter(
     private var heldAtMs = NEVER
     private var nextOn = false
 
+    /** Forgets the route and everything held of it (a new ride with the same adapter). */
+    fun reset() {
+        last = NavGuidance.INACTIVE
+        routeGoing = false
+        inactiveSinceMs = NEVER
+        heldIcon = NO_ICON
+        heldAtMs = NEVER
+        nextOn = false
+    }
+
     /** The screen for [guidance]: note it, then decide. */
     fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()

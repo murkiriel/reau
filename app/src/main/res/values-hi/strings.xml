@@ -1218,7 +1218,15 @@
     <string name="pod_pin_send">PIN भेजें</string>
     <string name="pod_pin_wrong">Pod ने यह PIN नहीं माना। अभी जो वह दिखा रहा है, वह लिखें।</string>
     <string name="perm_nearby_title">आस-पास के डिवाइस (Tripper Pod)</string>
-    <string name="perm_nearby_why">टेस्ट संस्करण को Tripper Pod ढूँढने और Bluetooth से उससे जुड़ने देता है; यह केवल Tripper Pod स्विच चालू होने पर दिखता है, और जो मिलता है उसका कुछ भी सहेजा नहीं जाता।</string>
+    <string name="perm_nearby_why">REau को Tripper Pod ढूँढने और Bluetooth से उससे जुड़ने देता है; यह केवल Tripper Pod स्विच चालू होने पर दिखता है, और जो मिलता है वह केवल फ़ोन में रहता है।</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
     <string name="perm_bluetooth_why">Tripper Pod के टेस्ट के लिए Android 10 और 11 की Bluetooth अनुमतियाँ; नए Android “आस-पास के डिवाइस” का उपयोग करते हैं।</string>
+    <string name="link_pod_gave_up">छोड़ दिया</string>
+    <string name="headline_pod_gave_up">Pod जुड़ा नहीं</string>
+    <string name="sub_pod_gave_up">REau ने कोशिश बंद कर दी। फिर कोशिश के लिए REau बंद करके चालू करें</string>
+    <string name="sub_pod_not_found">Pod 30 मिनट में नहीं मिला। फिर कोशिश के लिए REau बंद करके चालू करें</string>
+    <string name="sub_pod_pin_refused">Pod ने PIN नहीं माना। फिर कोशिश के लिए REau बंद करके चालू करें</string>
+    <string name="sub_pod_pin_timeout">PIN समय पर नहीं लिखा गया। फिर कोशिश के लिए REau बंद करके चालू करें</string>
+    <string name="notif_title_pod_gave_up">Pod जुड़ा नहीं</string>
+    <string name="notif_text_pod_gave_up">REau ने Pod से जुड़ने की कोशिश बंद कर दी। फिर कोशिश के लिए REau बंद करके चालू करें</string>
 </resources>

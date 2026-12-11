@@ -44,7 +44,7 @@ internal fun PodPinWarning(triesLeft: Int?, onSend: (String) -> Boolean) {
             OutlinedTextField(
                 typed, { typed = podPinOf(it) }, Modifier.fillMaxWidth().testTag("pod_pin_field"), singleLine = true,
                 label = { Text(stringResource(R.string.pod_pin_field)) }, textStyle = MaterialTheme.typography.titleMedium,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
             )
         },
     )

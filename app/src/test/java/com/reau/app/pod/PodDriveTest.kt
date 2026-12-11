@@ -146,6 +146,22 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a reset forgets the route, the ringing call and the screen asked, for the next run`() {
+        val rig = ready()
+        rig.drive.onGuidance(left())
+        rig.drive.onCaller(AaCaller("x"))
+        rig.run(500)
+        rig.drive.reset()
+        rig.pod.session.stop()
+        rig.pod.pod.ignition()
+        rig.pod.session.start()
+        assertTrue(rig.pod.runUntil { rig.pod.ready() })
+        val at = rig.pod.clock.nowMs
+        rig.run(3_000)
+        assertTrue("nothing of the last run is sent again: ${rig.pod.received(at).map { it.hex }}", rig.pod.received(at).none { it.opcode == 0x10 || it.opcode == 0x40 })
+    }
+
+    @Test
     fun `before the session starts, a guidance or a call changes nothing and breaks nothing`() {
         val rig = Rig()
         rig.drive.onGuidance(left())

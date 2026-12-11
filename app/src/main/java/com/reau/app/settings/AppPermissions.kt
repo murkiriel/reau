@@ -87,7 +87,8 @@ object AppPermissions {
             name == BATTERY -> Ask.Battery
             row.explained.kind != Kind.ASKED -> null
             name in SINCE_TIRAMISU && sdk < TIRAMISU -> null
-            name in NEARBY -> if (sdk >= ANDROID_12) Ask.Runtime(NEARBY) else null
+            // Before Android 12 the scan needs the precise location instead (the Tripper Pod test's row asks for it, whatever the rider's allowance of location).
+            name in NEARBY -> Ask.Runtime(if (sdk >= ANDROID_12) NEARBY else listOf(FINE_LOCATION))
             name in PHONE -> Ask.Runtime(PHONE)
             name in LOCATION -> if (locationAllowed) Ask.Runtime(LOCATION) else null
             else -> Ask.Runtime(listOf(name))
@@ -137,16 +138,20 @@ object AppPermissions {
      * permissions are asked together and told with one text, so they make one row, the precise one: REau needs it for
      * the Wi-Fi list, so the row is granted only when it is (the approximate one alone does not open the list).
      */
-    fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean, podOn: Boolean = false): List<Row> {
+    fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean, podOn: Boolean = false, sdk: Int = ANDROID_12): List<Row> {
         val special = listOf(Row(explain(BATTERY), batteryExempt))
         val order = catalog.withIndex().associate { (i, e) -> e.permission to i }
         // The Bluetooth permissions are the Tripper Pod test's: with its switch off (and in a release, which declares none) the page does not list them.
         val names = requested.distinct().filter { podOn || it !in BLUETOOTH }
         val merged = if (FINE_LOCATION in names && COARSE_LOCATION in names) names - COARSE_LOCATION else names
         val bluetooth = if (NEARBY_SCAN in merged && NEARBY_CONNECT in merged) merged - NEARBY_CONNECT else merged
-        val asked = bluetooth.sortedBy { order[it] ?: Int.MAX_VALUE }.map { Row(explain(it), if (it == NEARBY_SCAN) NEARBY.all(granted) else granted(it)) }
+        val asked = bluetooth.sortedBy { order[it] ?: Int.MAX_VALUE }
+            .map { Row(explain(it), if (it == NEARBY_SCAN) nearbyGranted(sdk, granted) else granted(it)) }
         return special + asked
     }
+
+    /** Whether the Tripper Pod test's "nearby devices" row is granted: both permissions of Android 12 and later, the precise location before. */
+    private fun nearbyGranted(sdk: Int, granted: (String) -> Boolean): Boolean = if (sdk >= ANDROID_12) NEARBY.all(granted) else granted(FINE_LOCATION)
 
     /**
      * After Android's window for [answers] (permission to whether it was granted): the app's page in Android's settings

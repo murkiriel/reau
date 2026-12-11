@@ -19,9 +19,10 @@ class PodSideEventsTest {
         var wakes = 0
         val lines = ArrayList<String>()
         val events = PodSideEvents(
-            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it },
+            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it }, { rig.session.failure },
         ).also { rig.session.events = it }
         val links get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().map { it.link }
+        val lastChange get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().last()
     }
 
     @Test
@@ -90,6 +91,54 @@ class PodSideEventsTest {
         s.events.onPinNeeded(2)
         assertEquals(2, s.desk.asking.value)
         assertEquals(1, s.wakes)
+    }
+
+    @Test
+    fun `a PIN that is not typed in time is a session that gave up, told to the machine with why, and the desk closes`() {
+        val s = Setup()
+        s.rig.session.start()
+        assertTrue(s.rig.runUntil { s.desk.asking.value != null })
+        assertTrue(s.rig.runUntil(limitMs = 130_000) { s.rig.session.state == PodState.GAVE_UP })
+        assertEquals(ProjectionEvent.PodChanged(PodLink.GAVE_UP, com.reau.app.pod.PodFailure.PIN_TIMEOUT), s.lastChange)
+        assertNull(s.desk.asking.value)
+    }
+
+    @Test
+    fun `three refused PINs give up with that reason, and a new start of the session begins again with no reason`() {
+        val s = Setup()
+        s.rig.pod.pin = "654321"
+        s.rig.session.start()
+        repeat(3) { n ->
+            assertTrue(s.rig.runUntil { s.desk.asking.value == 3 - n })
+            assertTrue(s.desk.submit("111111"))
+        }
+        assertTrue(s.rig.runUntil { s.rig.session.state == PodState.GAVE_UP })
+        assertEquals(ProjectionEvent.PodChanged(PodLink.GAVE_UP, com.reau.app.pod.PodFailure.PIN_REFUSED), s.lastChange)
+        s.rig.session.stop()
+        s.rig.pod.ignition()
+        s.rig.session.start()
+        assertEquals("no reason carried over", null, s.lastChange.failure)
+        assertTrue("it looks for the pod again (the known one is tried first)", s.lastChange.link == PodLink.SCANNING || s.lastChange.link == PodLink.CONNECTING)
+    }
+
+    @Test
+    fun `a PIN sent twice is taken once, so the card keeps what the session did not take`() {
+        val s = Setup()
+        s.rig.session.start()
+        assertTrue(s.rig.runUntil { s.desk.asking.value != null })
+        assertTrue(s.desk.submit("123456"))
+        assertFalse("the second tap, before the pod answers", s.desk.submit("123456"))
+        assertFalse("not digits", s.desk.submit("12ab"))
+    }
+
+    @Test
+    fun `stopping the mode is not a loss, and a reset starts the counts again`() {
+        val s = Setup(paired = true)
+        assertTrue(s.rig.connect())
+        s.rig.session.stop()
+        assertEquals("summary: ready 1 time(s), lost 0 time(s), last state IDLE", s.events.summary())
+        s.events.reset()
+        assertEquals("summary: ready 0 time(s), lost 0 time(s), last state IDLE", s.events.summary())
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.reau.app.ui
 
 import com.reau.app.R
 import com.reau.app.aa.AaLinkState
+import com.reau.app.pod.PodFailure
 import com.reau.app.service.DashLink
 import com.reau.app.service.Headline
 import com.reau.app.service.Phase
@@ -31,6 +32,7 @@ class PodMainLookTest {
             Headline.POD_SEARCHING to Triple(R.string.headline_pod_searching, R.string.sub_pod_searching, R.string.notif_title_pod_searching to R.string.notif_text_pod_searching),
             Headline.POD_PIN_NEEDED to Triple(R.string.headline_pod_pin_needed, R.string.sub_pod_pin_needed, R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed),
             Headline.POD_READY to Triple(R.string.headline_pod_ready, R.string.sub_pod_ready, R.string.notif_title_pod_ready to R.string.notif_text_pod_ready),
+            Headline.POD_GAVE_UP to Triple(R.string.headline_pod_gave_up, R.string.sub_pod_gave_up, R.string.notif_title_pod_gave_up to R.string.notif_text_pod_gave_up),
             Headline.POD_LOST to Triple(R.string.headline_pod_lost, R.string.sub_pod_lost, R.string.notif_title_pod_lost to R.string.notif_text_pod_lost),
         )
         for ((headline, texts) in expected) {
@@ -44,6 +46,7 @@ class PodMainLookTest {
         Headline.POD_SEARCHING -> pod(PodLink.SCANNING)
         Headline.POD_PIN_NEEDED -> pod(PodLink.PIN_NEEDED)
         Headline.POD_READY -> pod(PodLink.READY)
+        Headline.POD_GAVE_UP -> pod(PodLink.GAVE_UP)
         else -> pod(PodLink.DROPPED, wasReady = true)
     }
 
@@ -71,6 +74,8 @@ class PodMainLookTest {
         assertEquals(StatusKind.IDLE, PodLook.podKind(Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.OFF)))
         for (link in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED)) assertEquals("$link", StatusKind.CONNECTING, PodLook.podKind(pod(link)))
         assertEquals(StatusKind.ERROR, PodLook.podKind(pod(PodLink.PIN_NEEDED)))
+        assertEquals(StatusKind.ERROR, PodLook.podKind(pod(PodLink.GAVE_UP)))
+        assertEquals(R.string.link_pod_gave_up, ScreenText.pod(pod(PodLink.GAVE_UP)))
         assertEquals(StatusKind.OK, PodLook.podKind(pod(PodLink.READY)))
         assertEquals(StatusKind.CONNECTING, PodLook.podKind(Projection(phase = Phase.PREPARING, podMode = true)))
         assertEquals(R.string.link_pod_pin_needed, ScreenText.pod(pod(PodLink.PIN_NEEDED)))
@@ -78,6 +83,17 @@ class PodMainLookTest {
         assertEquals(R.string.link_searching_dash, ScreenText.pod(pod(PodLink.DROPPED)))
         assertEquals(R.string.link_dropped_dash, ScreenText.pod(pod(PodLink.DROPPED, wasReady = true)))
         assertEquals("the lock screen's panel line says the pod's", R.string.link_ready, ScreenText.dash(pod(PodLink.READY)))
+    }
+
+    @Test
+    fun `a pod that gave up says why on the line under the headline, and a notification of its own with the error's colour`() {
+        val gaveUp = pod(PodLink.GAVE_UP)
+        assertEquals(R.string.sub_pod_gave_up, MainLook.sub(gaveUp))
+        assertEquals(R.string.sub_pod_not_found, MainLook.sub(gaveUp.copy(podFailure = PodFailure.NOT_FOUND)))
+        assertEquals(R.string.sub_pod_pin_refused, MainLook.sub(gaveUp.copy(podFailure = PodFailure.PIN_REFUSED)))
+        assertEquals(R.string.sub_pod_pin_timeout, MainLook.sub(gaveUp.copy(podFailure = PodFailure.PIN_TIMEOUT)))
+        assertEquals(ProjectionNotification.colorFor(Headline.WIFI_OFF), ProjectionNotification.colorFor(Headline.POD_GAVE_UP))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(gaveUp, fine))
     }
 
     @Test
