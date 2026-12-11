@@ -4,7 +4,9 @@ import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -237,7 +239,7 @@ class TlsFrameCodecTest {
         assertTrue("the JDK's server sends its tickets as the handshake ends", tickets.isNotEmpty())
         val decoded = decode(codec, tickets)
         assertNotNull("a control-only frame is not a failure", decoded)
-        assertEquals(0, decoded!!.size)
+        assertSame("TLS 1.3: told by identity", TlsFrameCodec.CONTROL_ONLY, decoded)
         // The session goes on after it.
         val plain = ByteArray(64) { 9 }
         assertArrayEquals(plain, decode(codec, pair.serverRecord(plain)))
@@ -366,7 +368,7 @@ class TlsFrameCodecTest {
         val codec = scripted(engine)
         val decoded = codec.decode(0, 10, ByteArray(10))
         assertNotNull("a control record is not a failure", decoded)
-        assertEquals(0, decoded!!.size)
+        assertSame(TlsFrameCodec.CONTROL_ONLY, decoded)
         assertEquals("answered in the same call", 1, engine.wraps)
         assertEquals(HandshakeStatus.NOT_HANDSHAKING, engine.status)
         val message = byteArrayOf(0, 0, 0, 0, 7, 8)
@@ -379,7 +381,9 @@ class TlsFrameCodecTest {
     fun `an engine that is not to be answered is left alone`() {
         val engine = keyUpdateEngine()
         val codec = scripted(engine, answers = false)
-        assertEquals(0, codec.decode(0, 10, ByteArray(10))!!.size)
+        val decoded = codec.decode(0, 10, ByteArray(10))!!
+        assertEquals(0, decoded.size)
+        assertNotSame("not TLS 1.3: an empty plain text, not a control-only frame", TlsFrameCodec.CONTROL_ONLY, decoded)
         assertEquals(0, engine.wraps)
     }
 
@@ -389,7 +393,7 @@ class TlsFrameCodecTest {
             onUnwrap = { src, dst -> eat(src, dst, 0, HandshakeStatus.NEED_WRAP) },
             onWrap = { _, _ -> result(Status.OK, HandshakeStatus.NEED_WRAP, 0, 0) },
         )
-        assertEquals(0, scripted(engine).decode(0, 10, ByteArray(10))!!.size)
+        assertSame(TlsFrameCodec.CONTROL_ONLY, scripted(engine).decode(0, 10, ByteArray(10)))
         assertEquals(1, engine.wraps)
     }
 
@@ -408,6 +412,36 @@ class TlsFrameCodecTest {
         } catch (_: SSLException) {
         }
         assertTrue("and it stopped", engine.wraps < 100)
+    }
+
+    @Test
+    fun `TLS 1_2 an unwrap that is OK and makes nothing is an empty plain text, never a control-only frame`() {
+        val engine = Scripted(protocol = "TLSv1.2", onUnwrap = { src, dst -> eat(src, dst, 0, HandshakeStatus.NOT_HANDSHAKING) })
+        val codec = TlsFrameCodec(engine, ByteBuffer.allocateDirect(4096), ByteBuffer.allocateDirect(4096))
+        val decoded = codec.decode(0, 10, ByteArray(10))
+        assertNotNull(decoded)
+        assertEquals(0, decoded!!.size)
+        assertNotSame(TlsFrameCodec.CONTROL_ONLY, decoded)
+    }
+
+    @Test
+    fun `TLS 1_2 a record with no data from the real engine, and a close alert`() {
+        val pair = pair("TLSv1.2")
+        val codec = codecOf(pair)
+        val out = ByteBuffer.allocate(pair.server.session.packetBufferSize)
+        pair.server.wrap(ByteBuffer.allocate(0), out)
+        if (out.position() > 0) {
+            val decoded = decode(codec, out.array().copyOf(out.position()))
+            assertNotNull(decoded)
+            assertEquals(0, decoded!!.size)
+            assertNotSame(TlsFrameCodec.CONTROL_ONLY, decoded)
+        }
+        // The server says goodbye (a warning alert, close_notify): the engine answers CLOSED, which fails the frame.
+        pair.server.closeOutbound()
+        val alert = ByteBuffer.allocate(pair.server.session.packetBufferSize)
+        pair.server.wrap(ByteBuffer.allocate(0), alert)
+        assertTrue("the alert was made", alert.position() > 0)
+        assertNull(decode(codec, alert.array().copyOf(alert.position())))
     }
 
     @Test

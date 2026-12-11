@@ -15,8 +15,9 @@ import javax.net.ssl.SSLException
  *
  *  - The body of a frame can hold more than one record; the plain text of all of them is joined, in order. Bytes that do not
  *    make a whole record after the first one are dropped, as they always were, and logged.
- *  - A record that carries no application data (a NewSessionTicket, a KeyUpdate) decodes to an empty array: that is not a
- *    failure ([decode] answers null for a frame that failed).
+ *  - In TLS 1.3 a frame whose records carry no application data (a NewSessionTicket, a KeyUpdate) decodes to [CONTROL_ONLY]:
+ *    that is not a failure ([decode] answers null for a frame that failed). In TLS 1.2 there are no such records, so a frame
+ *    with no data stays what it always was, an empty array that the readers count as a failure.
  *  - A KeyUpdate that asks for an answer leaves the engine wanting to `wrap`; the answer is made at once, so the engine's keys
  *    move on in step with the peer's, and is put in front of the next message that [encode] sends, since the peer has to read
  *    it before anything under the new keys.
@@ -28,8 +29,11 @@ internal class TlsFrameCodec(
     private val engine: SSLEngine,
     private var rx: ByteBuffer,
     private var tx: ByteBuffer,
-    /** Whether an engine that wants to `wrap` outside of a handshake is to be answered: only TLS 1.3 does that for a reason. */
-    private val answersControl: () -> Boolean = { engine.session.protocol == TLS_13 },
+    /**
+     * Whether the session is TLS 1.3, the only version with control records after the handshake: only then is an engine that
+     * wants to `wrap` outside of a handshake answered, and only then is a frame with no application data a control-only frame.
+     */
+    private val tls13: () -> Boolean = { engine.session.protocol == TLS_13 },
 ) {
     /** The records that answer the peer's control records, in the order the engine made them, until a message takes them along. */
     private val control = ByteArrayOutputStream()
@@ -41,8 +45,8 @@ internal class TlsFrameCodec(
     }
 
     /**
-     * The plain text of the frame at [start], [length] bytes long: empty when the frame held only control records, null when
-     * it failed (not a whole record, the engine closed, nothing came out of it). An exception is for the caller to log.
+     * The plain text of the frame at [start], [length] bytes long: [CONTROL_ONLY] (by identity) when a TLS 1.3 frame held only
+     * control records, null when it failed (not a whole record, the engine closed). An exception is for the caller to log.
      */
     fun decode(start: Int, length: Int, buffer: ByteArray): ByteArray? {
         rx.clear()
@@ -51,7 +55,7 @@ internal class TlsFrameCodec(
         val plain = ByteArray(rx.position())
         rx.flip()
         rx.get(plain)
-        return plain
+        return if (plain.isEmpty() && tls13()) CONTROL_ONLY else plain
     }
 
     /** False when the frame failed. */
@@ -91,7 +95,7 @@ internal class TlsFrameCodec(
     private fun answerControl(): Boolean {
         var answered = false
         var rounds = 0
-        while (engine.handshakeStatus == SSLEngineResult.HandshakeStatus.NEED_WRAP && answersControl()) {
+        while (engine.handshakeStatus == SSLEngineResult.HandshakeStatus.NEED_WRAP && tls13()) {
             if (++rounds > MAX_CONTROL_ROUNDS) fail("TLS control answers did not settle")
             tx.clear()
             val result = engine.wrap(NO_BYTES.duplicate(), tx)
@@ -182,6 +186,9 @@ internal class TlsFrameCodec(
 
     companion object {
         const val TLS_13 = "TLSv1.3"
+
+        /** What a TLS 1.3 frame with no application data decodes to; recognised by identity, never by size. */
+        val CONTROL_ONLY = ByteArray(0)
 
         private val NO_BYTES = ByteBuffer.allocate(0)
 

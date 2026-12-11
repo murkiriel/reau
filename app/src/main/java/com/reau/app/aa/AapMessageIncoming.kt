@@ -29,8 +29,9 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
 
     companion object {
         /**
-         * The message in the frame, or null. [controlOnly], when given, is told of a frame with no application data at all (the TLS
-         * control records of TLS 1.3): that frame is no failure and says nothing here; the reader asks it.
+         * The message in the frame, or null. [controlOnly], when given, is told of a TLS 1.3 frame with no application data at all
+         * (only control records, [TlsFrameCodec.CONTROL_ONLY]): that frame is no failure and says nothing here; the reader asks it.
+         * An empty plain text of any other kind (TLS 1.2) is "too short" and a failure, as it always was.
          */
         fun decrypt(header: EncryptedHeader, offset: Int, buf: ByteArray, ssl: AapSsl, controlOnly: ControlOnlyFrames? = null): AapMessage? {
             if (header.flags and 0x08 != 0x08) {
@@ -44,7 +45,7 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
 
             val ba = ssl.decrypt(offset, header.encLen, buf) ?: return null
 
-            if (ba.data.isEmpty() && controlOnly != null) {
+            if (ba.data === TlsFrameCodec.CONTROL_ONLY && controlOnly != null) {
                 controlOnly.mark()
                 return null
             }

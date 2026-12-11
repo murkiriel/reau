@@ -3,6 +3,8 @@ package com.reau.app.aa
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
@@ -171,9 +173,9 @@ class AapSslContextTest {
         val frames = phone.queuedFrames()
         assertTrue("the JDK's server sends its tickets as the handshake ends", frames.isNotEmpty())
         for (records in frames) {
-            val decrypted = decrypt(ssl, records)
+            val decrypted = ssl.decrypt(2, records.size, ByteArray(2) + records + ByteArray(2))
             assertNotNull("a frame of control records is not a failure", decrypted)
-            assertEquals(0, decrypted!!.size)
+            assertSame("it is told by identity", TlsFrameCodec.CONTROL_ONLY, decrypted!!.data)
         }
         val first = ByteArray(500) { 1 }
         val second = ByteArray(800) { 2 }
@@ -182,6 +184,32 @@ class AapSslContextTest {
         val out = ssl.encrypt(4, 30_000, big)!!
         assertTrue("two records", out.limit > 4 + 30_000 + 2 * 20)
         assertArrayEquals(big.copyOfRange(4, big.size), phone.hear(out.data.copyOfRange(4, out.limit)))
+    }
+
+    @Test
+    fun `TLS 1_2 a record with no application data is an empty plain text, not a control-only frame`() {
+        val (ssl, phone, _) = connected("TLSv1.2")
+        val out = ByteBuffer.allocate(70_000)
+        phone.server.wrap(ByteBuffer.allocate(0), out)
+        // The JDK may make no record at all for nothing to say; then there is nothing to read, which is the point.
+        if (out.position() == 0) return
+        val records = out.array().copyOf(out.position())
+        val decrypted = ssl.decrypt(0, records.size, records)
+        assertNotNull(decrypted)
+        assertEquals(0, decrypted!!.data.size)
+        assertNotSame(TlsFrameCodec.CONTROL_ONLY, decrypted.data)
+    }
+
+    @Test
+    fun `the reset after the handshake waits for the lock of decrypt and encrypt`() {
+        val (ssl, _, _) = connected("TLSv1.2")
+        val done = java.util.concurrent.CountDownLatch(1)
+        val resetter = Thread { ssl.postHandshakeReset(); done.countDown() }
+        synchronized(ssl) {
+            resetter.start()
+            assertTrue("it must wait while the lock is held", !done.await(300, java.util.concurrent.TimeUnit.MILLISECONDS))
+        }
+        assertTrue("and go on when it is free", done.await(5, java.util.concurrent.TimeUnit.SECONDS))
     }
 
     @Test

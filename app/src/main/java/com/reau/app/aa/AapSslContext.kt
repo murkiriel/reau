@@ -159,9 +159,12 @@ class AapSslContext(
     }
 
     override fun postHandshakeReset() {
-        txBuffer.clear()
-        rxBuffer.clear()
-        if (::codec.isInitialized) codec.reset()
+        // Under the lock of decrypt and encrypt, which use the same buffers.
+        synchronized(this) {
+            txBuffer.clear()
+            rxBuffer.clear()
+            if (::codec.isInitialized) codec.reset()
+        }
     }
 
     override fun release() { /* SSLEngine is GC'd */ }

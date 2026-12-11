@@ -76,7 +76,12 @@ internal class AapReadMultipleMessages(
 
             try {
                 val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl, controlOnly)
-                if (msg != null) handler.handle(msg) else controlOnly.take()
+                if (msg != null) {
+                    controlOnly.dataCame()
+                    handler.handle(msg)
+                } else {
+                    controlOnly.take()
+                }
             } catch (e: Exception) {
                 AaLog.e("AapRead: Decryption/Handling error: ${e.message}")
             }

@@ -208,18 +208,77 @@ class AapReadTest {
             answers.poll()?.let { ByteArrayWithLimit(it, it.size) }
     }
 
-    private val none = ByteArray(0)
+    /** What a TLS 1.3 frame of control records decrypts to (by identity). */
+    private val none = TlsFrameCodec.CONTROL_ONLY
     private val aMessage = byteArrayOf(0x80.toByte(), 0x04, 1, 2)
 
+    private fun controlFrame(connection: ScriptedConnection) = connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+
     @Test
-    fun `frames with only control records never end the session, however many come`() {
+    fun `control-only frames are skipped, up to the ceiling in a row`() {
         val connection = ScriptedConnection(isSingleMessage = true)
-        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(DecryptFailures.LIMIT * 4) { none })))
-        repeat(DecryptFailures.LIMIT * 4) {
-            connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+        val many = ControlOnlyFrames.LIMIT - 1
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(many) { none })))
+        repeat(many) {
+            controlFrame(connection)
             assertEquals("control-only frame ${it + 1}", 0, reader.read())
         }
         assertTrue(handled.isEmpty())
+    }
+
+    @Test
+    fun `from the ceiling on a control-only frame counts as a failure, and a few of them end the session`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        val total = ControlOnlyFrames.LIMIT - 1 + DecryptFailures.LIMIT
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(total) { none })))
+        repeat(total - 1) {
+            controlFrame(connection)
+            assertEquals("frame ${it + 1} (skipped, then counted)", 0, reader.read())
+        }
+        controlFrame(connection)
+        assertEquals("the ${DecryptFailures.LIMIT}th counted one ends it", -1, reader.read())
+    }
+
+    @Test
+    fun `a frame with data starts the count of control-only frames over`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        val many = ControlOnlyFrames.LIMIT - 1
+        val answers = List(many) { none } + listOf<ByteArray?>(aMessage) + List(many) { none }
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(answers)))
+        repeat(answers.size) {
+            controlFrame(connection)
+            assertEquals("frame ${it + 1}", 0, reader.read())
+        }
+        assertEquals(1, handled.size)
+    }
+
+    @Test
+    fun `an empty plain text that is not a control-only frame (TLS 1_2) is a failure, as it always was`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(DecryptFailures.LIMIT) { ByteArray(0) })))
+        repeat(DecryptFailures.LIMIT - 1) {
+            controlFrame(connection)
+            assertEquals(0, reader.read())
+        }
+        controlFrame(connection)
+        assertEquals(-1, reader.read())
+    }
+
+    @Test
+    fun `the ceiling of the note for control-only frames`() {
+        val note = ControlOnlyFrames()
+        assertEquals("the 16th in a row counts", 16, ControlOnlyFrames.LIMIT)
+        repeat(ControlOnlyFrames.LIMIT - 1) {
+            note.mark()
+            assertTrue("number ${it + 1}", note.take())
+        }
+        note.mark()
+        assertFalse("the ${ControlOnlyFrames.LIMIT}th", note.take())
+        note.mark()
+        assertFalse("and the next", note.take())
+        note.dataCame()
+        note.mark()
+        assertTrue("after a frame of data", note.take())
     }
 
     @Test

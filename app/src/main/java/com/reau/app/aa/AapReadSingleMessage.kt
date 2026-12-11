@@ -102,6 +102,7 @@ internal class AapReadSingleMessage(
                 return 0
             }
             decryptFailures.ok()
+            controlOnly.dataCame()
 
             handler.handle(msg)
             lastMessageMs = System.currentTimeMillis()
