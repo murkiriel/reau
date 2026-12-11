@@ -48,6 +48,15 @@ class PodDriveTest {
     }
 
     @Test
+    fun `the guidance is written without waiting for the next tick`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(left())
+        rig.pod.run(150)
+        assertTrue("the frame went with no tick in between", rig.nav(at).isNotEmpty())
+    }
+
+    @Test
     fun `the same screen is not asked for again, and the session repeats it by itself every second`() {
         val rig = ready()
         rig.drive.onGuidance(left())
@@ -97,6 +106,16 @@ class PodDriveTest {
         val due = rig.pod.session.nextWakeMs()
         val wait = rig.drive.tick()
         assertEquals(minOf(PodDrive.MAX_WAIT_MS, maxOf(PodDrive.MIN_WAIT_MS, due - rig.pod.clock.nowMs)), wait)
+    }
+
+    @Test
+    fun `a session due in a few milliseconds is waited for at least 10`() {
+        val rig = Rig()
+        rig.pod.session.start()
+        assertTrue(rig.pod.runUntil { rig.pod.session.state == PodState.HANDSHAKE })
+        val due = rig.pod.session.nextWakeMs()
+        rig.pod.clock.nowMs = due - 3
+        assertEquals(PodDrive.MIN_WAIT_MS, rig.drive.tick())
     }
 
     @Test

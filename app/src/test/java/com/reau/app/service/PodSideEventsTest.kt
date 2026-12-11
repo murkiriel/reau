@@ -85,6 +85,14 @@ class PodSideEventsTest {
     }
 
     @Test
+    fun `the PIN asked for wakes the tick and opens the desk with the tries the session said`() {
+        val s = Setup()
+        s.events.onPinNeeded(2)
+        assertEquals(2, s.desk.asking.value)
+        assertEquals(1, s.wakes)
+    }
+
+    @Test
     fun `no line says the pod's address, serial or PIN`() {
         val s = Setup()
         s.rig.session.start()
