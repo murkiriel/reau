@@ -26,6 +26,17 @@ class PodMainWiredTest {
     }
 
     @Test
+    fun `the dash's Wi-Fi is not searched for while the pod mode is in force, on screen or from the name's learning, and a release never reads the settings for it`() {
+        assertTrue("searchOff = { podModeNow() }," in activity)
+        assertTrue("            if (podModeNow()) return@thread\n" in activity)
+        assertTrue("runCatching { SidesChoice.podMode(card = false) { SettingsStore.open(this).load() } }.getOrDefault(false)" in activity)
+        val at = activity.indexOf("if (podModeNow()) return@thread")
+        assertTrue("the check is before the search", at in 0 until activity.indexOf("DashName.Learner("))
+        val sides = File("src/main/java/com/reau/app/service/SidesChoice.kt").readText()
+        assertTrue("!card && debugBuild && settings().tripperPodInUse(debugBuild)" in sides)
+    }
+
+    @Test
     fun `the bridge's second side is the pod's by MainLook, and the warnings are told the switch`() {
         assertTrue("if (PodLook.podSide(p, state.podInUse)) {" in screen)
         assertTrue("state.wifiRadioOff, state.podInUse)" in screen)

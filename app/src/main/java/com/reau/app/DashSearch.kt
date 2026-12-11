@@ -27,6 +27,8 @@ import kotlinx.coroutines.withContext
  * waiting for the read when the screen goes off is dropped ([onPause]): nothing is listened to after the screen left. So is a decision a newer one overtakes (two
  * lists of networks close together, or a list and the screen coming back): only the last asked is acted on, so an old read ("not known") that ends after a newer one
  * ("known", which stopped the listening) does not start a learning or a search again.
+ *
+ * [searchOff] (read on [io] with [known]) says the search is not wanted at all: the Tripper Pod mode, which has no dash. Then nothing is searched for or asked, as when the name cannot be searched for.
  */
 internal class DashSearch(
     private val scans: Scans,
@@ -35,6 +37,7 @@ internal class DashSearch(
     private val decide: (nameKnown: Boolean) -> DashFinder.Step,
     private val ask: () -> Unit,
     private val learn: () -> Unit,
+    private val searchOff: () -> Boolean = { false },
 ) : DefaultLifecycleObserver {
     /** Where the reads go: [io] is the dispatcher they run on, [scope] the one (the screen's thread) the decision that follows is taken on. */
     class Offload(val scope: CoroutineScope, val io: CoroutineDispatcher)
@@ -72,7 +75,8 @@ internal class DashSearch(
         decide: (nameKnown: Boolean) -> DashFinder.Step,
         ask: () -> Unit,
         learn: () -> Unit,
-    ) : this(OfActivity(activity), offload, known, decide, ask, learn)
+        searchOff: () -> Boolean = { false },
+    ) : this(OfActivity(activity), offload, known, decide, ask, learn, searchOff)
 
     private var listening = false
 
@@ -89,7 +93,11 @@ internal class DashSearch(
     private fun decideThen(act: (DashFinder.Step) -> Unit) {
         val parent = onScreen ?: Job(offload.scope.coroutineContext[Job]).also { onScreen = it }
         deciding?.cancel()
-        deciding = offload.scope.launch(parent) { act(decide(withContext(offload.io) { known() })) }
+        deciding = offload.scope.launch(parent) {
+            val (nameKnown, off) = withContext(offload.io) { known() to searchOff() }
+            // The Tripper Pod mode has no dash: nothing about the dash's Wi-Fi is searched for or asked, whatever is known of its name.
+            act(if (off) DashFinder.Step.CANNOT else decide(nameKnown))
+        }
     }
 
     private val results = object : BroadcastReceiver() {

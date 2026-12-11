@@ -58,7 +58,10 @@ class DashSearchTest {
         val scans = RecordingScans()
         var asked = 0
         var learned = 0
-        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ })
+
+        /** The Tripper Pod mode's answer: no search at all. */
+        var off = false
+        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ }, searchOff = { off })
 
         /** A new list of networks arrives, to every receiver that is listening. */
         fun listArrives() = scans.registered.forEach { it.onReceive(android.content.ContextWrapper(null), Intent()) }
@@ -79,6 +82,30 @@ class DashSearchTest {
         rig.search.onResume(owner)
         assertEquals(0, rig.asked)
         assertTrue(rig.scans.registered.isEmpty())
+    }
+
+    @Test
+    fun `with the search off (the pod mode) nothing is searched for, listened to or asked, whatever the decision would be`() {
+        for (step in DashFinder.Step.entries) {
+            val rig = Rig(step)
+            rig.off = true
+            rig.search.onResume(owner)
+            rig.listArrives()
+            assertEquals("$step: not asked", 0, rig.asked)
+            assertEquals("$step: not listened to", 0, rig.scans.registered.size)
+            assertEquals("$step: not scanned", 0, rig.scans.scans)
+            assertEquals("$step: not read", 0, rig.learned)
+        }
+    }
+
+    @Test
+    fun `a list that arrives after the search went off is not read and ends the listening`() {
+        val rig = Rig(DashFinder.Step.SEARCH)
+        rig.search.onResume(owner)
+        rig.off = true
+        rig.listArrives()
+        assertEquals(0, rig.learned)
+        assertEquals(1, rig.scans.unregistered)
     }
 
     @Test
