@@ -1,0 +1,221 @@
+package com.reau.app.service
+
+import com.reau.app.aa.AaLinkState
+import com.reau.app.service.ProjectionEffect.StartAndroidAuto
+import com.reau.app.service.ProjectionEffect.StartDash
+import com.reau.app.service.ProjectionEffect.StartPod
+import com.reau.app.service.ProjectionEffect.StopAndroidAuto
+import com.reau.app.service.ProjectionEffect.StopDash
+import com.reau.app.service.ProjectionEffect.StopPod
+import com.reau.app.service.ProjectionEffect.StopVideo
+import com.reau.app.service.ProjectionEvent.AndroidAutoChanged
+import com.reau.app.service.ProjectionEvent.AndroidAutoVideo
+import com.reau.app.service.ProjectionEvent.DashChanged
+import com.reau.app.service.ProjectionEvent.NetworkServer
+import com.reau.app.service.ProjectionEvent.PodChanged
+import com.reau.app.service.ProjectionEvent.Prepared
+import com.reau.app.service.ProjectionEvent.Start
+import com.reau.app.service.ProjectionEvent.StartPodMode
+import com.reau.app.service.ProjectionEvent.Stop
+import com.reau.app.service.ProjectionEvent.WifiRadio
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The Tripper Pod mode in the machine: Android Auto and the pod start together, nothing of the dash is started, looked for or said, and the headline follows the pod. The mode is
+ * the start's (a [StartPodMode] in place of a [Start]); every other start is as it always was.
+ */
+class ProjectionMachinePodTest {
+    private var state = Projection()
+
+    private fun on(event: ProjectionEvent): List<ProjectionEffect> {
+        val step = ProjectionMachine.step(state, event)
+        state = step.state
+        return step.effects
+    }
+
+    private fun running() {
+        on(StartPodMode)
+        on(Prepared)
+    }
+
+    @Test
+    fun `the start in the pod mode prepares first and keeps the mode`() {
+        assertEquals(listOf(ProjectionEffect.Prepare), on(StartPodMode))
+        assertEquals(Phase.PREPARING, state.phase)
+        assertTrue(state.podMode)
+        assertEquals(Headline.PREPARING, state.headline)
+    }
+
+    @Test
+    fun `prepared, Android Auto and the pod start together, with no dash and no video`() {
+        on(StartPodMode)
+        assertEquals(listOf(StartAndroidAuto, StartPod), on(Prepared))
+        assertEquals(DashLink.OFF, state.dash)
+        assertEquals(PodLink.SCANNING, state.pod)
+        assertEquals(AaLinkState.CONNECTING, state.androidAuto)
+        assertFalse(state.networkServer)
+    }
+
+    @Test
+    fun `the plain start is not the pod mode, whatever the pod link says`() {
+        on(Start)
+        assertEquals(listOf(StartAndroidAuto, StartDash), on(Prepared))
+        assertFalse(state.podMode)
+        assertEquals(PodLink.OFF, state.pod)
+        assertTrue(on(PodChanged(PodLink.READY)).isEmpty())
+        assertEquals(PodLink.OFF, state.pod)
+        assertFalse(state.podWasReady)
+    }
+
+    @Test
+    fun `the dash is never looked for in the pod mode, whatever Android Auto or the dash side say`() {
+        running()
+        assertTrue(on(AndroidAutoChanged(AaLinkState.ACTIVE)).isEmpty())
+        assertTrue(on(DashChanged(DashLink.READY)).isEmpty())
+        assertTrue(on(DashChanged(DashLink.DROPPED)).isEmpty())
+        assertTrue(on(AndroidAutoChanged(AaLinkState.DROPPED)).isEmpty())
+        assertTrue(on(AndroidAutoChanged(AaLinkState.ACTIVE)).isEmpty())
+        assertEquals(DashLink.OFF, state.dash)
+        assertFalse(state.streaming)
+    }
+
+    @Test
+    fun `the network server switch is not heard in the pod mode`() {
+        running()
+        assertTrue(on(NetworkServer(true)).isEmpty())
+        assertFalse(state.networkServer)
+        assertTrue(on(NetworkServer(false)).isEmpty())
+        assertEquals(DashLink.OFF, state.dash)
+    }
+
+    @Test
+    fun `the pod link follows what the session says, and ready counts as having been`() {
+        running()
+        on(PodChanged(PodLink.CONNECTING))
+        assertEquals(PodLink.CONNECTING, state.pod)
+        assertFalse(state.podWasReady)
+        on(PodChanged(PodLink.READY))
+        assertTrue(state.podWasReady)
+        on(PodChanged(PodLink.DROPPED))
+        assertEquals(PodLink.DROPPED, state.pod)
+        assertTrue("a drop after a ready link is a loss", state.podWasReady)
+    }
+
+    @Test
+    fun `a pod link heard before running or after the stop changes nothing`() {
+        on(StartPodMode)
+        assertTrue(on(PodChanged(PodLink.READY)).isEmpty())
+        assertEquals(PodLink.OFF, state.pod)
+        on(Prepared)
+        on(Stop)
+        on(ProjectionEvent.StopDone)
+        assertTrue(on(PodChanged(PodLink.READY)).isEmpty())
+        assertEquals(Projection(), state)
+    }
+
+    @Test
+    fun `the headline goes from searching to ready, with the PIN in between and Android Auto first`() {
+        running()
+        assertEquals("Android Auto is not up yet", Headline.CONNECTING, state.headline)
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        assertEquals(Headline.POD_SEARCHING, state.headline)
+        on(PodChanged(PodLink.CONNECTING))
+        assertEquals(Headline.POD_SEARCHING, state.headline)
+        on(PodChanged(PodLink.PIN_NEEDED))
+        assertEquals(Headline.POD_PIN_NEEDED, state.headline)
+        on(PodChanged(PodLink.READY))
+        assertEquals(Headline.POD_READY, state.headline)
+        on(PodChanged(PodLink.DROPPED))
+        assertEquals(Headline.POD_LOST, state.headline)
+        on(PodChanged(PodLink.SCANNING))
+        assertEquals("searching again says searching", Headline.POD_SEARCHING, state.headline)
+    }
+
+    @Test
+    fun `a link that never was ready and dropped is still searching, not lost`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.DROPPED))
+        assertEquals(Headline.POD_SEARCHING, state.headline)
+    }
+
+    @Test
+    fun `the PIN is the rider's to type even before Android Auto is up`() {
+        running()
+        on(PodChanged(PodLink.PIN_NEEDED))
+        assertEquals(Headline.POD_PIN_NEEDED, state.headline)
+    }
+
+    @Test
+    fun `a ready pod with Android Auto not up says connecting, and Android Auto's own troubles lead`() {
+        running()
+        on(PodChanged(PodLink.READY))
+        assertEquals(Headline.CONNECTING, state.headline)
+        on(AndroidAutoChanged(AaLinkState.SERVER_OFF))
+        assertEquals(Headline.ANDROID_AUTO_SERVER_OFF, state.headline)
+        on(AndroidAutoChanged(AaLinkState.UNRESPONSIVE))
+        assertEquals(Headline.ANDROID_AUTO_UNRESPONSIVE, state.headline)
+    }
+
+    @Test
+    fun `a session with no picture is no alarm in the pod mode, and the Wi-Fi radio is no alarm either`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.READY))
+        on(AndroidAutoVideo(silent = true))
+        assertTrue(state.aaNoVideo)
+        assertFalse(state.noVideoAlarm)
+        assertEquals(Headline.POD_READY, state.headline)
+        on(WifiRadio(on = false))
+        assertTrue(state.wifiOff)
+        assertFalse(state.wifiOffAlarm)
+        assertEquals(Headline.POD_READY, state.headline)
+    }
+
+    @Test
+    fun `the no-picture alarm holds for a dash that is black and is still the dash's alone`() {
+        // The same facts in the dash mode raise the alarm (ProjectionMachineNoVideoTest); the pod mode's flag is what silences it.
+        val dashBlack = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = DashLink.READY, aaNoVideo = true)
+        assertTrue(dashBlack.noVideoAlarm)
+        assertFalse(dashBlack.copy(podMode = true).noVideoAlarm)
+        val radioOff = Projection(phase = Phase.RUNNING, wifiOff = true)
+        assertTrue(radioOff.wifiOffAlarm)
+        assertFalse(radioOff.copy(podMode = true).wifiOffAlarm)
+    }
+
+    @Test
+    fun `the stop lets the pod go and has no dash or video to stop`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.READY))
+        assertEquals(listOf(StopAndroidAuto, StopPod, ProjectionEffect.Release, ProjectionEffect.FinishStop), on(Stop))
+        assertTrue(state.stopping)
+        assertFalse(state.podMode)
+    }
+
+    @Test
+    fun `a stop while preparing only releases`() {
+        on(StartPodMode)
+        assertEquals(listOf(ProjectionEffect.Release, ProjectionEffect.FinishStop), on(Stop))
+    }
+
+    @Test
+    fun `the stop of the dash mode is as it always was, with no pod effect`() {
+        on(Start)
+        on(Prepared)
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(DashChanged(DashLink.READY))
+        assertEquals(listOf(StopVideo, StopAndroidAuto, StopDash, ProjectionEffect.Release, ProjectionEffect.FinishStop), on(Stop))
+    }
+
+    @Test
+    fun `a start while running keeps the mode it began with`() {
+        running()
+        assertTrue(on(StartPodMode).isEmpty())
+        assertTrue(on(Start).isEmpty())
+        assertTrue(state.podMode)
+    }
+}

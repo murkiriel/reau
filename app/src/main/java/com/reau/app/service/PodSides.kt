@@ -1,0 +1,242 @@
+package com.reau.app.service
+
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
+import android.text.format.DateFormat
+import com.reau.app.aa.AaCallsIn
+import com.reau.app.aa.AaConfig
+import com.reau.app.aa.AaLinkState
+import com.reau.app.aa.AaLog
+import com.reau.app.aa.AaReceiver
+import com.reau.app.aa.AaVideo
+import com.reau.app.aa.AndroidAuto
+import com.reau.app.aa.FirstOfProcess
+import com.reau.app.dash.nav.DrivingSideSource
+import com.reau.app.dash.nav.NavUnits
+import com.reau.app.data.ExitReasons
+import com.reau.app.data.ExitHistory
+import com.reau.app.data.RideDiagnostics
+import com.reau.app.pod.AndroidPodTransport
+import com.reau.app.pod.PodClockFormat
+import com.reau.app.pod.PodDrive
+import com.reau.app.pod.PodNavAdapter
+import com.reau.app.pod.PodOptionsSource
+import com.reau.app.pod.PodPermissions
+import com.reau.app.pod.PodPinDesk
+import com.reau.app.pod.PodProtocol
+import com.reau.app.pod.PodSession
+import com.reau.app.pod.PodStore
+import com.reau.app.settings.REauSettings
+import com.reau.app.settings.SettingsStore
+import java.time.LocalTime
+
+/**
+ * The sides of the Tripper Pod mode (a debug build's experiment, [REauSettings.tripperPodInUse]): Android Auto's receiver, as always, and the Bluetooth link to the pod in the
+ * place of the dash. Nothing of the dash is built (no Wi-Fi, no session, no compositor, no encoder) and no picture is made: Android Auto's video is decoded onto a surface that lets
+ * every frame go ([PodVideoDrain]), because Android Auto asks for a head unit that is alive. The navigation channel is announced whatever the rider's settings say (it is what the pod lives
+ * on), and the guidance goes through the [PodNavAdapter] to the [PodSession], which a periodic tick on the transport's handler drives ([PodDrive]). A ringing call is told to the pod.
+ *
+ * It is built for one projection and let go with [release]. The pod's address, its serial and the PIN never reach the ride log: the lines say "the pod".
+ */
+@Suppress("TooManyFunctions") // the sides' own interface plus the few readers of the phone this mode needs
+internal class PodSides(
+    context: Context,
+    private val report: (ProjectionEvent) -> Unit,
+    settings: REauSettings = SettingsStore.open(context).load(),
+    private val store: PodStore = PodStore.open(context),
+    private val desk: PodPinDesk = PodPinDesk.shared,
+) : ProjectionSides {
+    private val appContext = context.applicationContext
+
+    /** The rider's settings: as they were at the start, and the new ones when [retune] hears them. */
+    @Volatile private var tuned: REauSettings = settings
+
+    private val clockMs: () -> Long = SystemClock::elapsedRealtime
+    private val region by lazy { NavUnits.phoneRegion(appContext) }
+    private var nightAtMs = NEVER
+    private var nightNow = false
+
+    private val noNetwork = NoNetworkWatch(clockMs, online = { phoneOnline() })
+    private val drivingSide = DrivingSideSource(
+        clockMs = clockMs,
+        networkCountry = { appContext.getSystemService(android.telephony.TelephonyManager::class.java)?.networkCountryIso },
+        simCountry = { appContext.getSystemService(android.telephony.TelephonyManager::class.java)?.simCountryIso },
+        log = { RideDiagnostics.log("dash", it) },
+        mode = { tuned.drivingSideMode },
+    )
+    private val options = PodOptionsSource(
+        drivingSide = drivingSide::side,
+        night = ::isNight,
+        is24Hour = { DateFormat.is24HourFormat(appContext) },
+        imperial = { NavUnits.imperial(null, region) },
+        noNetwork = noNetwork::without,
+        battery = ::batteryNow,
+    )
+
+    /** The one thread the pod works on: the transport's handler. The session, the adapter and the transport are called from it and from nowhere else. */
+    private val handler = Handler(Looper.getMainLooper())
+
+    private val transport = AndroidPodTransport(appContext, store, handler, clockMs, ::note)
+    private val session = PodSession(
+        transport, clockMs, { LocalTime.now() }, paired = store.paired,
+        clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(appContext)) }, log = ::note,
+    )
+    private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
+    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note)
+    private val drain = PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)
+    private val ticker = object : Runnable {
+        override fun run() {
+            handler.removeCallbacks(this)
+            if (podOn) handler.postDelayed(this, drive.tick())
+        }
+    }
+
+    @Volatile private var podOn = false
+
+    /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */
+    private var linkOpen = false
+    private var dialNumber = 0
+
+    private val receiver = AaReceiver(
+        appContext, aaConfigOf(settings), drain.surface,
+        { state: AaLinkState -> report(ProjectionEvent.AndroidAutoChanged(state)) },
+        AaReceiver.Options(
+            callIn = if (AndroidAuto.dialsIn(AndroidAuto.installedVersion(appContext))) {
+                AaReceiver.CallIn { AaCallsIn.poke(appContext) { RideDiagnostics.log("aa", it) } }
+            } else {
+                null
+            },
+            quickUnresponsive = FirstOfProcess.projection.take() && ExitReasons.leftAndroidAutoHanging(ExitHistory.newest(appContext), System.currentTimeMillis()),
+            onNavigation = { guidance -> handler.post { drive.onGuidance(guidance) } },
+            onCaller = { caller -> handler.post { drive.onCaller(caller) } },
+            onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
+        ),
+    )
+
+    init {
+        session.events = events
+        AaLog.sink = { RideDiagnostics.log("aa", it) }
+        AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
+        drivingSide.refresh()
+    }
+
+    override fun startAndroidAuto() {
+        dialNumber = AaDialNow.started { receiver.dialSoon() }
+        receiver.start()
+    }
+
+    override fun stopAndroidAuto() {
+        receiver.stop()
+        AaDialNow.stopped(dialNumber)
+    }
+
+    // The dash and its video are not part of this mode: the machine never asks for them, and if it did there is nothing to start.
+    override fun startDash() = Unit
+    override fun stopDash() = Unit
+    override fun startVideo() = Unit
+    override fun stopVideo() = Unit
+
+    override fun startPod() {
+        if (podOn) return
+        podOn = true
+        val missing = PodPermissions.missing(Build.VERSION.SDK_INT) { appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+        note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
+        if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
+        handler.post {
+            linkOpen = true
+            session.start()
+            ticker.run()
+        }
+    }
+
+    override fun stopPod() {
+        if (!podOn) return
+        podOn = false
+        desk.close()
+        handler.post { endPodLink() }
+    }
+
+    /** On the handler: the loop stops, the session ends its link and the line of the end is written. */
+    private fun endPodLink() {
+        if (!linkOpen) return
+        linkOpen = false
+        handler.removeCallbacks(ticker)
+        session.stop()
+        note(events.summary())
+    }
+
+    override fun retune(settings: REauSettings) {
+        tuned = settings
+    }
+
+    override fun release() {
+        podOn = false
+        desk.close()
+        stopAndroidAuto()
+        drain.release()
+        // On the handler, after what it was asked before: the link ends, and then the transport has no one to call.
+        handler.post {
+            endPodLink()
+            transport.listener = null
+            transport.observer = null
+        }
+    }
+
+    /** The rider's PIN, for the session, on the handler; false when it is not 1 to 6 digits. */
+    private fun submitPin(pin: String): Boolean = PodProtocol.isValidPin(pin).also { valid -> if (valid) handler.post { session.submitPin(pin) } }
+
+    /** Something changed that the session waits for: the tick comes now (the handler's own loop is moved up). */
+    private fun wakeTick() {
+        if (podOn) {
+            handler.removeCallbacks(ticker)
+            handler.post(ticker)
+        }
+    }
+
+    /** A line for the ride log under the tag "pod"; the session's lines already start with "pod: ", which is not said twice. */
+    private fun note(text: String) = RideDiagnostics.log("pod", text.removePrefix("pod: "))
+
+    /** Day or night as the rider's map theme says, looked at again once a minute (the sun moves slowly). */
+    private fun isNight(): Boolean {
+        val now = clockMs()
+        if (nightAtMs == NEVER || now - nightAtMs >= NIGHT_EVERY_MS) {
+            val s = tuned
+            nightNow = DayNight.isNightNow(s.mapTheme, SunPlace.saved(appContext, s.useLocation))
+            nightAtMs = now
+        }
+        return nightNow
+    }
+
+    private fun phoneOnline(): Boolean = runCatching {
+        val cm = appContext.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork)
+        caps != null && caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+    }.getOrDefault(true)
+
+    private fun batteryNow(): PodOptionsSource.BatteryReading? = runCatching {
+        val intent = appContext.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED)) ?: return null
+        PhoneStatusReader.statusOf(
+            intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1),
+            intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1),
+            intent.getIntExtra(android.os.BatteryManager.EXTRA_STATUS, android.os.BatteryManager.BATTERY_STATUS_UNKNOWN),
+            gpsOn = null, signalLevel = null,
+        )?.let { PodOptionsSource.BatteryReading(it.batteryPercent, it.charging) }
+    }.getOrNull()
+
+    companion object {
+        private const val NEVER = -1L
+        private const val NIGHT_EVERY_MS = 60_000L
+
+        /**
+         * What Android Auto is told in this mode: the rider's own configuration, with the navigation channel announced whatever the setting says (the pod lives on it) and no touch,
+         * no sound and no music announced (nothing here shows a picture or plays a sound). The calls stay as the rider chose ("the caller on the dash's card"), for the pod's call overlay.
+         */
+        fun aaConfigOf(settings: REauSettings): AaConfig = settings.aaConfig.copy(navigation = true, touch = false, audio = false, media = false)
+    }
+}

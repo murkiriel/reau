@@ -13,7 +13,7 @@ internal object ProjectionNetworkRule {
      * The network server switched [on] or off. Off: the dash is looked for again. The card mode has no network server; while preparing, the choice is only kept.
      */
     fun switched(state: Projection, on: Boolean): Step = when {
-        state.phase == Phase.STOPPED || state.card || on == state.networkServer -> Step(state, emptyList())
+        state.phase == Phase.STOPPED || state.card || state.podMode || on == state.networkServer -> Step(state, emptyList())
         state.phase == Phase.PREPARING -> Step(state.copy(networkServer = on), emptyList())
         on -> Step(
             state.copy(networkServer = true, dash = DashLink.OFF, dashRetries = 0, dashGoneAtMs = null),
@@ -26,10 +26,10 @@ internal object ProjectionNetworkRule {
         else -> Step(state.copy(networkServer = false, dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
     }
 
-    /** Android Auto's side changed to [aa]: its session up with the dash waiting for it starts the dash, unless the network server is on. */
+    /** Android Auto's side changed to [aa]: its session up with the dash waiting for it starts the dash, unless the network server is on or the pod has the dash's place. */
     fun androidAutoChanged(state: Projection, aa: AaLinkState): Step = when {
         state.phase != Phase.RUNNING -> Step(state, emptyList())
-        aa == AaLinkState.ACTIVE && state.dash == DashLink.OFF && !state.networkServer ->
+        aa == AaLinkState.ACTIVE && state.dash == DashLink.OFF && !state.networkServer && !state.podMode ->
             Step(state.copy(androidAuto = aa, dash = DashLink.CONNECTING), listOf(ProjectionEffect.StartDash))
         else -> Step(state.copy(androidAuto = aa), emptyList())
     }

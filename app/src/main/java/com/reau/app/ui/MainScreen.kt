@@ -99,7 +99,7 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val warnings = WallpaperProblemText.warnings(state.wallpaperProblem) +
-                        MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff) +
+                        MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff, state.podInUse) +
                         MainLook.alertWarnings(state.alertLevel) +
                         MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +
                         MainLook.keepAliveWarnings(state.keepAliveDue, state.systemClosedAtMs != null)
@@ -110,7 +110,7 @@ fun MainScreen(
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
-                        headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(p),
+                        headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
                         // The network server's icon; the card mode sends a picture and has no server to show.
                         aaOverlay = {
@@ -169,8 +169,14 @@ private fun androidAutoSide(state: MainUiState): BridgeSide {
 }
 
 @Composable
-private fun dashSide(p: Projection): BridgeSide {
+private fun dashSide(state: MainUiState): BridgeSide {
+    val p = state.projection
     val value = if (p.phase == Phase.PREPARING) R.string.link_connecting else ScreenText.dash(p)
+    // In the Tripper Pod mode the dash's place is the pod's: its name and its colour (stopped, the switch says which one the next start will use).
+    if (MainLook.podSide(p, state.podInUse)) {
+        val podValue = if (p.phase == Phase.STOPPED) R.string.link_off else value
+        return BridgeSide(stringResource(R.string.side_label_pod), stringResource(podValue), MainLook.podKind(p), "side_pod")
+    }
     return BridgeSide(stringResource(R.string.side_label_dash), stringResource(value), MainLook.dashKind(p), "side_dash")
 }
 

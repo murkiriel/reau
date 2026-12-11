@@ -1,0 +1,66 @@
+package com.reau.app.ui
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.aa.AaLinkState
+import com.reau.app.service.Phase
+import com.reau.app.service.PodLink
+import com.reau.app.service.Projection
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/** The main screen in the Tripper Pod mode: the pod in the dash's place, and the card where the rider types the PIN the pod shows. */
+@RunWith(AndroidJUnit4::class)
+class MainScreenPodTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun pod(link: PodLink) = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, podMode = true, pod = link)
+
+    @Test
+    fun theSecondSideIsThePodAndNotTheDash() {
+        compose.setContent { MainScreen(MainUiState(pod(PodLink.READY)), {}, {}, {}) }
+        compose.onNodeWithTag("side_pod").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("side_dash").assertDoesNotExist()
+        compose.onNodeWithTag("pod_pin_warning").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDashIsTheSecondSideWithoutTheMode() {
+        compose.setContent { MainScreen(MainUiState(Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE)), {}, {}, {}) }
+        compose.onNodeWithTag("side_dash").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("side_pod").assertDoesNotExist()
+    }
+
+    @Test
+    fun thePodAsksForItsPinAndTheDigitsGoToTheDesk() {
+        val sent = ArrayList<String>()
+        compose.setContent {
+            MainScreen(MainUiState(pod(PodLink.PIN_NEEDED)), {}, {}, {}, MainExtras(onPodPin = { sent += it; true }))
+        }
+        compose.onNodeWithTag("pod_pin_warning").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_pin_wrong").assertDoesNotExist()
+        compose.onNodeWithTag("pod_pin_field").performScrollTo().performTextInput("12a3456789")
+        compose.onNodeWithTag("pod_pin_field").assertTextEquals("PIN", "123456", includeEditableText = true)
+        compose.onNodeWithTag("pod_pin_send").performScrollTo().performClick()
+        assertEquals(listOf("123456"), sent)
+    }
+
+    @Test
+    fun aPinTheDeskDidNotTakeStaysInTheFieldAndARefusedOneIsSaid() {
+        compose.setContent {
+            MainScreen(MainUiState(pod(PodLink.PIN_NEEDED), podPinTriesLeft = 2), {}, {}, {}, MainExtras(onPodPin = { false }))
+        }
+        compose.onNodeWithTag("pod_pin_wrong").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_pin_field").performScrollTo().performTextInput("12")
+        compose.onNodeWithTag("pod_pin_send").performScrollTo().performClick()
+        compose.onNodeWithTag("pod_pin_field").assertTextEquals("PIN", "12", includeEditableText = true)
+    }
+}

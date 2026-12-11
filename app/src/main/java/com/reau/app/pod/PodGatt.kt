@@ -204,6 +204,10 @@ object PodPermissions {
     const val SCAN = P + "BLUETOOTH_SCAN"
     const val CONNECT = P + "BLUETOOTH_CONNECT"
     const val FINE_LOCATION = P + "ACCESS_FINE_LOCATION"
+
+    /** The two of Android 10 and 11 that a debug build declares (up to Android 11): nothing asks for them at run time, the permissions page only explains them. */
+    const val LEGACY = P + "BLUETOOTH"
+    const val LEGACY_ADMIN = P + "BLUETOOTH_ADMIN"
     private const val ANDROID_12 = 31
 
     /** The permissions to ask at run time on a phone of this [sdk]. */

@@ -73,6 +73,7 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
         Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }
+        Warning.POD_PIN -> PodPinWarning(state.podPinTriesLeft, extras.onPodPin)
         Warning.NAME_NEEDED -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_name_title), stringResource(R.string.dash_name_warning),
             null, CardAction(stringResource(R.string.action_open_bike_data_short), "name_open_settings", extras.onOpenWifi),

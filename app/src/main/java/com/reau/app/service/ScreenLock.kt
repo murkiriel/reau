@@ -421,7 +421,7 @@ internal object ScreenLock {
      * looked for: no seal says what is not true there.
      */
     fun seal(p: Projection): Seal = when {
-        p.networkServer || p.dash == DashLink.TAKEN || p.dash == DashLink.NAME_NEEDED -> Seal.NONE
+        p.networkServer || p.podMode || p.dash == DashLink.TAKEN || p.dash == DashLink.NAME_NEEDED -> Seal.NONE
         p.dash == DashLink.READY -> Seal.PROJECTING
         else -> Seal.RECONNECTING
     }

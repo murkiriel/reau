@@ -43,6 +43,10 @@ data class MainUiState(
     val lockModeOn: Boolean = false,
     /** The problem with the wallpaper's picture the rider has not seen yet ([com.reau.app.card.WallpaperNotice]); null with none to tell. */
     val wallpaperProblem: com.reau.app.card.WallpaperProblem? = null,
+    /** The debug build's switch "Tripper Pod instead of the dash" is in force ([REauSettings.tripperPodInUse]): the second side is the pod's, with the projection stopped too. */
+    val podInUse: Boolean = false,
+    /** While the pod waits for its PIN: how many refusals remain before the session gives up (fewer than [com.reau.app.pod.PodSession.MAX_PIN_TRIES] says the last one was refused); null when it does not ask. */
+    val podPinTriesLeft: Int? = null,
 ) {
     /** Whether Android Auto is installed; when not, its buttons lead to the store instead of to its settings. */
     val androidAutoInstalled: Boolean get() = androidAutoVersion != null
@@ -61,6 +65,9 @@ enum class BatteryNotice { NOT_EXEMPT, SAVER_ON }
 
 /** The state with the network server's flag set (the icon of the main screen and the server screen read it). */
 fun MainUiState.withNetwork(on: Boolean): MainUiState = copy(server = server.copy(networkOn = on))
+
+/** The state with what the pod's PIN desk says: how many tries remain while the pod waits for a PIN, null otherwise. */
+fun MainUiState.withPodPin(triesLeft: Int?): MainUiState = copy(podPinTriesLeft = triesLeft)
 
 /** The state with the time of the exit the system caused, for the notice on the main screen. */
 fun MainUiState.withSystemClosed(atMs: Long?): MainUiState = copy(systemClosedAtMs = atMs)
@@ -122,6 +129,8 @@ data class MainExtras(
     val onLockScreen: () -> Unit = {},
     /** "Recuperar imagem do painel" (a debug build's tool, [com.reau.app.dash.PanelRecovery]): the button is only shown in a debug build, with the projection streaming. */
     val onRecoverPicture: () -> Unit = {},
+    /** The PIN the rider typed for the Tripper Pod (the debug build's switch): true when it was taken, false when it is not 1 to 6 digits or nothing asks for one. */
+    val onPodPin: (String) -> Boolean = { false },
 )
 
 /** What the settings screen shows of the dash pairing. */

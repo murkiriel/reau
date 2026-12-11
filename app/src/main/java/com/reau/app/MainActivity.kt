@@ -47,6 +47,7 @@ import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
+import com.reau.app.ui.withPodPin
 import com.reau.app.ui.withSystemClosed
 import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
@@ -282,6 +283,8 @@ class MainActivity : ComponentActivity() {
         val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
         // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
         val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
+        // The pod's PIN is asked for on the main screen while the Tripper Pod mode's session waits for it (the debug build's switch).
+        val podPinTriesLeft = com.reau.app.pod.PodPinDesk.shared.asking.collectAsStateWithLifecycle().value
         val nav = rememberNav()
         androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = nav.inSettings || nav.page != SettingsPage.NONE }
         val store = remember { SettingsStore.open(this) }
@@ -297,7 +300,7 @@ class MainActivity : ComponentActivity() {
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
             reload = { settings = store.load(); pairing = pairingStore.toUi() },
-            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn) },
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withPodPin(podPinTriesLeft) },
             scanAllowed = { scanAllowed },
             wifiRadioOff = { wifiRadioOff },
             permissionRows = { permissionRows },
@@ -508,6 +511,7 @@ class MainActivity : ComponentActivity() {
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
+            podInUse = settings.tripperPodInUse(),
         )
 
     /**
@@ -565,6 +569,7 @@ class MainActivity : ComponentActivity() {
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
         onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
+        onPodPin = com.reau.app.pod.PodPinDesk.shared::submit,
     )
 
     /** The debug build's "Recover the dash's picture": the service runs the sequence (a release has no button, and the service ignores the command too). */
@@ -1034,6 +1039,8 @@ private object PermissionRows {
             requested = requested,
             granted = { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED },
             batteryExempt = runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false),
+            // The Tripper Pod test's Bluetooth rows only with its switch on (a debug build's); a release does not even read the settings for it.
+            podOn = com.reau.app.BuildConfig.DEBUG && runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false),
         )
     }
 

@@ -62,6 +62,10 @@ object ProjectionNotification {
         Headline.DASH_NAME_NEEDED -> R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed
         Headline.STOPPING -> R.string.notif_title_stopping to R.string.notif_text_stopping_now
         Headline.WIFI_OFF -> R.string.notif_title_wifi_off to R.string.notif_text_wifi_off
+        Headline.POD_SEARCHING -> R.string.notif_title_pod_searching to R.string.notif_text_pod_searching
+        Headline.POD_PIN_NEEDED -> R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed
+        Headline.POD_READY -> R.string.notif_title_pod_ready to R.string.notif_text_pod_ready
+        Headline.POD_LOST -> R.string.notif_title_pod_lost to R.string.notif_text_pod_lost
         Headline.STOPPED, Headline.PROBLEM -> R.string.status_stopped to R.string.notif_text_stopping
     }
 
@@ -78,10 +82,10 @@ object ProjectionNotification {
 
     /** Ouro on the happy path; Atenção while the dash is tried again; Erro while something waits for the rider. */
     fun colorFor(headline: Headline): Int = when (headline) {
-        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> WARNING
+        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
         Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF -> ERROR
+        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED -> ERROR
         else -> GOLD
     }
 

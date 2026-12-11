@@ -1,0 +1,36 @@
+package com.reau.app.service
+
+import android.graphics.ImageFormat
+import android.media.ImageReader
+import android.os.Handler
+import android.os.HandlerThread
+import android.view.Surface
+
+/**
+ * The surface Android Auto's picture is thrown away on in the Tripper Pod mode. Android Auto asks for its head unit to be alive, which means a decoder that takes its video; the pod
+ * shows no picture, so every frame that is decoded here is let go the moment it arrives (an [ImageReader] whose images are closed at once, on a thread of its own, so the decoder is
+ * never held up). Nothing is drawn, kept or sent anywhere.
+ */
+internal class PodVideoDrain(width: Int, height: Int) {
+    private val thread = HandlerThread("pod-video-drain").apply { start() }
+    private val reader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES)
+
+    /** Where the decoder draws. */
+    val surface: Surface get() = reader.surface
+
+    init {
+        reader.setOnImageAvailableListener({ it.acquireLatestImage()?.close() }, Handler(thread.looper))
+    }
+
+    /** Lets the surface, the reader and the thread go. */
+    fun release() {
+        runCatching { reader.setOnImageAvailableListener(null, null) }
+        runCatching { reader.close() }
+        thread.quitSafely()
+    }
+
+    private companion object {
+        /** Two: the decoder fills one while the listener empties the other. */
+        const val IMAGES = 2
+    }
+}

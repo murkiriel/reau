@@ -72,12 +72,12 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `a change of the switch asks for no live step, and in this phase changes nothing the projection uses`() {
+    fun `a change of the switch asks for no live step, and nothing the dash's code reads knows it`() {
         assertTrue(com.reau.app.service.LiveTuning.steps(off, on).isEmpty())
         assertEquals("the configuration Android Auto is told", off.aaConfigOf(debugBuild = true), on.aaConfigOf(debugBuild = true))
         assertEquals("the video's settings", com.reau.app.stream.VideoLoop.Settings().withRider(off), com.reau.app.stream.VideoLoop.Settings().withRider(on))
         for (name in listOf("service/ProjectionMachine.kt", "service/ProjectionService.kt", "service/LiveSides.kt", "dash/DashSession.kt", "stream/VideoLoop.kt")) {
-            assertFalse("$name reads the switch: that is phase E4", Regex("""tripperPod""", RegexOption.IGNORE_CASE).containsMatchIn(File("src/main/java/com/reau/app/$name").readText()))
+            assertFalse("$name reads the switch: only the choice of the sides does (SidesChoice)", Regex("""tripperPod""", RegexOption.IGNORE_CASE).containsMatchIn(File("src/main/java/com/reau/app/$name").readText()))
         }
     }
 
@@ -128,19 +128,20 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `the (i) is honest, a test in preparation that for now only opens the lab, counted from the next connection when ready, may be removed`() {
+    fun `the (i) says the switch changes the mode, that nothing of the dash works in it, that it counts from the next connection and that it may be removed`() {
         val said = mapOf(
-            "values" to listOf("in preparation", "lab screen", "does not yet change what REau projects", "next connection", "is a test and may be removed in a later version"),
-            "values-pt" to listOf("em preparação", "tela de laboratório", "ainda não muda o que o REau projeta", "próxima conexão", "é um teste e pode sair numa próxima versão"),
-            "values-es" to listOf("en preparación", "pantalla de laboratorio", "todavía no cambia lo que REau proyecta", "próxima conexión", "es una prueba y puede salir en una próxima versión"),
+            "values" to listOf("instead of the dash", "nothing of the dash works", "REau asks for it", "next connection", "is a test that may be removed in a later version"),
+            "values-pt" to listOf("em vez do painel", "nada do painel funciona", "o REau pede que você o digite", "próxima conexão", "é um teste que pode sair numa próxima versão"),
+            "values-es" to listOf("en lugar del panel", "nada del panel funciona", "REau te pide que lo escribas", "próxima conexión", "es una prueba que puede salir en una próxima versión"),
         )
         for ((folder, phrases) in said) {
             val long = Regex("""<string name="tripper_pod">(.*?)</string>""").find(xml(folder))!!.groupValues[1]
             for (phrase in phrases) assertTrue("$folder: $phrase in $long", phrase in long)
-            assertTrue(folder, "Tripper Pod" in long && "Bluetooth" in long)
+            assertTrue(folder, "Tripper Pod" in long && "Bluetooth" in long && "PIN" in long)
+            assertFalse("it no longer says the switch changes nothing", "does not yet change" in long || "ainda não muda" in long || "todavía no cambia" in long)
         }
         val hindi = Regex("""<string name="tripper_pod">(.*?)</string>""").find(xml("values-hi"))!!.groupValues[1]
-        assertTrue(hindi, "यह एक परीक्षण है और अगले संस्करण में हट सकता है" in hindi && "Tripper Pod" in hindi)
+        assertTrue(hindi, "डैश का कुछ भी काम नहीं करता" in hindi && "अगले संस्करण में हट सकता है" in hindi && "Tripper Pod" in hindi && "PIN" in hindi)
     }
 
     @Test

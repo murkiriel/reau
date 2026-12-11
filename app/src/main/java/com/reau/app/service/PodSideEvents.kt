@@ -1,0 +1,58 @@
+package com.reau.app.service
+
+import com.reau.app.pod.PodPinDesk
+import com.reau.app.pod.PodSession
+import com.reau.app.pod.PodState
+
+/**
+ * What the pod mode's sides do with what the [PodSession] says: the link goes to the machine ([ProjectionEvent.PodChanged]), the PIN the pod asks for goes to the
+ * [PodPinDesk] (and the desk is closed when the pod is not asking), the pairing is kept only when the pod confirmed it, and the ride log gets a line for each thing worth reading. No
+ * Android in it. It runs inside the session's lock, so it only posts: [report] hands the event to the service's worker, the desk is a state flow and [wake] posts to the handler.
+ * The pod's address, its serial and the PIN are never in a line.
+ */
+internal class PodSideEvents(
+    private val report: (ProjectionEvent) -> Unit,
+    private val desk: PodPinDesk,
+    /** What the rider's PIN is given to: the session's [PodSession.submitPin]. */
+    private val submitPin: (String) -> Boolean,
+    /** The pod took the PIN (the pod said so): it is kept as paired. */
+    private val keepPaired: () -> Unit,
+    /** Something happened that changes what the session waits for: the tick is asked for now. */
+    private val wake: () -> Unit,
+    private val log: (String) -> Unit,
+) : PodSession.Events {
+    private var readyTimes = 0
+    private var lostTimes = 0
+    private var last = PodState.IDLE
+
+    override fun onState(state: PodState) {
+        // A pod that was ready and is not any more, except the one that went back to its clock by itself (STANDBY is ready as far as the rider is concerned).
+        if (PodLinks.of(last) == PodLink.READY && PodLinks.of(state) != PodLink.READY) lostTimes++
+        if (PodLinks.of(state) == PodLink.READY && PodLinks.of(last) != PodLink.READY) readyTimes++
+        log("state $last -> $state")
+        last = state
+        if (state != PodState.PIN_NEEDED) desk.close()
+        report(ProjectionEvent.PodChanged(PodLinks.of(state)))
+        wake()
+    }
+
+    override fun onPinNeeded(triesLeft: Int) {
+        log("the pod asks for a PIN ($triesLeft tries left)")
+        desk.open(triesLeft, submitPin)
+        wake()
+    }
+
+    override fun onPaired(confirmed: Boolean) {
+        if (confirmed) {
+            keepPaired()
+            log("paired: the pod took the PIN")
+        } else {
+            log("not kept as paired: the pod did not say it took the PIN")
+        }
+    }
+
+    override fun onVersion(text: String) = log("the pod's version is $text")
+
+    /** The line for the end of the run: how it went, for the reader of the log. */
+    fun summary(): String = "summary: ready $readyTimes time(s), lost $lostTimes time(s), last state $last"
+}

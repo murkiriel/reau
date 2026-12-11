@@ -38,6 +38,10 @@ class ProjectionController(
         fun startVideo()
         fun stopVideo()
 
+        /** The Tripper Pod mode: the link to the pod begins and ends. Nothing in the other modes, which never ask for it. */
+        fun startPod() = Unit
+        fun stopPod() = Unit
+
         /** Runs [action] once, [delayMs] from now, on any thread. Returns what calls it off (a no-op once it has run). */
         fun schedule(delayMs: Long, action: () -> Unit): () -> Unit
 
@@ -121,6 +125,8 @@ class ProjectionController(
                 ProjectionEffect.StopAndroidAuto -> ports.stopAndroidAuto()
                 ProjectionEffect.StartDash -> ports.startDash()
                 ProjectionEffect.StopDash -> ports.stopDash()
+                ProjectionEffect.StartPod -> ports.startPod()
+                ProjectionEffect.StopPod -> ports.stopPod()
                 is ProjectionEffect.NotifyNoDash -> {
                     val minutes = (effect.afterMs / 60_000).toInt()
                     log("projection: no dash for $minutes min, stopping by itself")

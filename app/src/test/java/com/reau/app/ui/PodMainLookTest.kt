@@ -1,0 +1,128 @@
+package com.reau.app.ui
+
+import com.reau.app.R
+import com.reau.app.aa.AaLinkState
+import com.reau.app.service.DashLink
+import com.reau.app.service.Headline
+import com.reau.app.service.Phase
+import com.reau.app.service.PodLink
+import com.reau.app.service.Projection
+import com.reau.app.service.ProjectionNotification
+import com.reau.app.service.ScreenKeepPanel
+import com.reau.app.service.ScreenLock
+import com.reau.app.ui.MainLook.Warning
+import com.reau.app.ui.components.StatusKind
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The Tripper Pod mode on the main screen, the notification and the lock screen; and, with the pod mode off, no new word, card or colour anywhere. */
+class PodMainLookTest {
+    private val fine = BatteryUi()
+    private fun pod(link: PodLink, aa: AaLinkState = AaLinkState.ACTIVE, wasReady: Boolean = false) =
+        Projection(phase = Phase.RUNNING, androidAuto = aa, podMode = true, pod = link, podWasReady = wasReady)
+
+    @Test
+    fun `each pod headline has its words on the screen, its line and its notification`() {
+        val expected = mapOf(
+            Headline.POD_SEARCHING to Triple(R.string.headline_pod_searching, R.string.sub_pod_searching, R.string.notif_title_pod_searching to R.string.notif_text_pod_searching),
+            Headline.POD_PIN_NEEDED to Triple(R.string.headline_pod_pin_needed, R.string.sub_pod_pin_needed, R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed),
+            Headline.POD_READY to Triple(R.string.headline_pod_ready, R.string.sub_pod_ready, R.string.notif_title_pod_ready to R.string.notif_text_pod_ready),
+            Headline.POD_LOST to Triple(R.string.headline_pod_lost, R.string.sub_pod_lost, R.string.notif_title_pod_lost to R.string.notif_text_pod_lost),
+        )
+        for ((headline, texts) in expected) {
+            assertEquals(headline.name, texts.first, ScreenText.headline(headline))
+            assertEquals(headline.name, texts.second, MainLook.sub(podProjectionFor(headline)))
+            assertEquals(headline.name, texts.third, ProjectionNotification.contentFor(headline))
+        }
+    }
+
+    private fun podProjectionFor(headline: Headline): Projection = when (headline) {
+        Headline.POD_SEARCHING -> pod(PodLink.SCANNING)
+        Headline.POD_PIN_NEEDED -> pod(PodLink.PIN_NEEDED)
+        Headline.POD_READY -> pod(PodLink.READY)
+        else -> pod(PodLink.DROPPED, wasReady = true)
+    }
+
+    @Test
+    fun `the notification's colour - the PIN is an error to act on, a lost pod a warning, the rest the happy path`() {
+        val gold = ProjectionNotification.colorFor(Headline.POD_READY)
+        assertEquals(gold, ProjectionNotification.colorFor(Headline.POD_SEARCHING))
+        assertEquals(ProjectionNotification.colorFor(Headline.DASH_LOST), ProjectionNotification.colorFor(Headline.POD_LOST))
+        assertEquals(ProjectionNotification.colorFor(Headline.WIFI_OFF), ProjectionNotification.colorFor(Headline.POD_PIN_NEEDED))
+        assertFalse(gold == ProjectionNotification.colorFor(Headline.POD_PIN_NEEDED))
+    }
+
+    @Test
+    fun `the second side is the pod's while the pod mode runs, and with the switch on while stopped, never otherwise`() {
+        assertTrue(MainLook.podSide(pod(PodLink.READY), podInUse = false))
+        assertTrue(MainLook.podSide(Projection(), podInUse = true))
+        assertFalse(MainLook.podSide(Projection(), podInUse = false))
+        assertFalse("running as the dash mode with the switch turned on meanwhile", MainLook.podSide(Projection(phase = Phase.RUNNING), podInUse = true))
+        assertFalse(MainLook.podSide(Projection(phase = Phase.PREPARING), podInUse = true))
+        assertTrue(MainLook.podSide(Projection(phase = Phase.PREPARING, podMode = true), podInUse = false))
+    }
+
+    @Test
+    fun `the pod side's colour and words follow the link`() {
+        assertEquals(StatusKind.IDLE, MainLook.podKind(Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.OFF)))
+        for (link in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED)) assertEquals("$link", StatusKind.CONNECTING, MainLook.podKind(pod(link)))
+        assertEquals(StatusKind.ERROR, MainLook.podKind(pod(PodLink.PIN_NEEDED)))
+        assertEquals(StatusKind.OK, MainLook.podKind(pod(PodLink.READY)))
+        assertEquals(StatusKind.CONNECTING, MainLook.podKind(Projection(phase = Phase.PREPARING, podMode = true)))
+        assertEquals(R.string.link_pod_pin_needed, ScreenText.pod(pod(PodLink.PIN_NEEDED)))
+        assertEquals(R.string.link_ready, ScreenText.pod(pod(PodLink.READY)))
+        assertEquals(R.string.link_searching_dash, ScreenText.pod(pod(PodLink.DROPPED)))
+        assertEquals(R.string.link_dropped_dash, ScreenText.pod(pod(PodLink.DROPPED, wasReady = true)))
+        assertEquals("the lock screen's panel line says the pod's", R.string.link_ready, ScreenText.dash(pod(PodLink.READY)))
+    }
+
+    @Test
+    fun `the PIN card shows while the pod asks for the PIN, and never otherwise`() {
+        assertEquals(listOf(Warning.POD_PIN), MainLook.warnings(pod(PodLink.PIN_NEEDED), fine))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(pod(PodLink.READY), fine))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(phase = Phase.RUNNING, pod = PodLink.PIN_NEEDED), fine))
+    }
+
+    @Test
+    fun `the Wi-Fi card is not shown for the pod mode, with the radio off, running or stopped with the switch on`() {
+        assertEquals(emptyList<Warning>(), MainLook.warnings(pod(PodLink.READY), fine, wifiRadioOff = true, podInUse = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, wifiRadioOff = true, podInUse = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(phase = Phase.PREPARING, podMode = true), fine, wifiRadioOff = true))
+        assertEquals("the dash mode keeps its card", listOf(Warning.WIFI_OFF), MainLook.warnings(Projection(), fine, wifiRadioOff = true))
+        assertEquals(
+            "a running dash with the switch turned on meanwhile keeps it too", listOf(Warning.WIFI_OFF),
+            MainLook.warnings(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING), fine, wifiRadioOff = true, podInUse = true),
+        )
+    }
+
+    @Test
+    fun `the lock screen and the screen kept lit take the pod mode for what it is - no dash to reconnect to, none away`() {
+        assertEquals(ScreenLock.Seal.NONE, ScreenLock.seal(pod(PodLink.READY)))
+        assertEquals(ScreenLock.Seal.RECONNECTING, ScreenLock.seal(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING)))
+        assertNull(ScreenKeepPanel.absentMs(pod(PodLink.SCANNING), nowMs = 100_000L, sinceStartMs = 3_600_000L))
+        assertNotNull(ScreenKeepPanel.absentMs(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING), nowMs = 100_000L, sinceStartMs = 3_600_000L))
+    }
+
+    @Test
+    fun `the PIN field keeps digits only, at most six, and the refusal shows with fewer tries than the first`() {
+        assertEquals("123456", podPinOf("12a3-4 5678"))
+        assertEquals("", podPinOf("abc"))
+        assertFalse(podPinWasRefused(null))
+        assertFalse(podPinWasRefused(3))
+        assertTrue(podPinWasRefused(2))
+        assertTrue(podPinWasRefused(1))
+    }
+
+    @Test
+    fun `with the pod mode off, the main screen has no pod word anywhere`() {
+        val dash = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = DashLink.READY)
+        assertEquals(Headline.STREAMING, dash.headline)
+        assertEquals(R.string.link_ready, ScreenText.dash(dash))
+        assertEquals(StatusKind.OK, MainLook.dashKind(dash))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(dash, fine))
+    }
+}

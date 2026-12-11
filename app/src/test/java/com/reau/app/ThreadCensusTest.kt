@@ -26,6 +26,7 @@ class ThreadCensusTest {
         Entry("MainActivity.kt", "log-age", "trims the log by age after a setting change"),
         Entry("MainActivity.kt", "dash-name", "learns the dash's name, off the main thread"),
         Entry("MainActivity.kt", "delete-logs", "deletes the logs, off the main thread"),
+        Entry("service/PodVideoDrain.kt", "pod-video-drain", "the Tripper Pod mode throws Android Auto's decoded frames away: an ImageReader needs a handler, and the main thread is not where 30 frames a second are let go"),
         Entry("aa/AapTransport.kt", "AapTransport:Handler::Send", "Android Auto link, sends (HandlerThread the transport needs)"),
         Entry("aa/AapTransport.kt", "AapTransport:Handler::Poll", "Android Auto link, polls USB/Wi-Fi reads"),
         Entry("aa/VideoDecoder.kt", "AaVideoDecoder-Output", "drains the decoder's output, blocking"),
