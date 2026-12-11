@@ -1,0 +1,510 @@
+package com.reau.app.pod
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** [PodSession] once the pod is ready: the screens and the keepalive, the calls, the pod's clock, the NACKs and the writes that fail. */
+class PodSessionRunTest {
+    private fun left(meters: Int = 300) = PodScreen.Nav(0x14, PodDistance(meters, PodUnit.METERS), 0, false, 0xFF, PodBottom.None)
+    private val right = PodScreen.Nav(0x15, PodDistance(120, PodUnit.METERS), 0, false, 0xFF, PodBottom.None)
+
+    private fun ready(): PodRig = PodRig(paired = true).also { assertTrue(it.connect()) }
+
+    private fun PodRig.navFrames(fromMs: Long = 0L): List<PodRx> = received(fromMs).filter { it.opcode == 0x10 }
+
+    // ---- Screens and the keepalive ----
+
+    @Test
+    fun `a screen asked for before the pod is ready is the first thing written after the handshake`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left())
+        assertTrue(rig.connect())
+        rig.run(200)
+        assertEquals(listOf(0x21, 0x50, 0x03, 0x03, 0x10), rig.pod.received.map { it.opcode }.take(5))
+        assertArrayEquals(PodProtocol.screen(left()), rig.navFrames().first().bytes)
+    }
+
+    @Test
+    fun `a screen asked for when ready is written at once`() {
+        val rig = ready()
+        val at = rig.clock.nowMs
+        rig.session.show(left())
+        rig.run(100)
+        val frames = rig.navFrames(at)
+        assertEquals(1, frames.size)
+        assertTrue(frames[0].atMs - at <= 100)
+        assertArrayEquals(PodProtocol.screen(left()), frames[0].bytes)
+    }
+
+    @Test
+    fun `the screen goes again every second, for a minute`() {
+        val rig = ready()
+        rig.session.show(left())
+        val at = rig.clock.nowMs
+        rig.run(60_000)
+        val frames = rig.navFrames(at)
+        assertTrue("frames: ${frames.size}", frames.size in 59..61)
+        frames.zipWithNext().forEach { (a, b) -> assertTrue("${b.atMs - a.atMs}", b.atMs - a.atMs in 990..1_050) }
+        frames.forEach { assertArrayEquals(PodProtocol.screen(left()), it.bytes) }
+        assertEquals(PodState.READY, rig.session.state)
+        assertEquals(0, rig.pod.podDrops)
+    }
+
+    @Test
+    fun `a new screen is written at once and the keepalive counts from it`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_500)
+        val at = rig.clock.nowMs
+        rig.session.show(right)
+        rig.run(100)
+        val frames = rig.navFrames(at)
+        assertEquals(1, frames.size)
+        assertArrayEquals(PodProtocol.screen(right), frames[0].bytes)
+        rig.run(1_100)
+        assertEquals(2, rig.navFrames(at).size)
+    }
+
+    @Test
+    fun `the same screen asked again is not written again before the second is up`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(200)
+        val frames = rig.navFrames().size
+        repeat(5) {
+            rig.session.show(left())
+            rig.run(50)
+        }
+        assertEquals(frames, rig.navFrames().size)
+    }
+
+    @Test
+    fun `several screens within a moment leave only the last one`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(50)
+        val at = rig.clock.nowMs
+        for (m in 100..500 step 100) rig.session.show(left(m))
+        rig.run(300)
+        val frames = rig.navFrames(at)
+        assertTrue("frames: ${frames.size}", frames.size <= 2)
+        assertArrayEquals(PodProtocol.screen(left(500)), frames.last().bytes)
+    }
+
+    @Test
+    fun `two writes never start less than 80 ms apart, however fast the screens come`() {
+        val rig = ready()
+        for (i in 1..200) {
+            rig.session.show(left(i))
+            rig.run(13)
+        }
+        rig.run(300)
+        rig.pod.writeStarts.zipWithNext().forEach { (a, b) -> assertTrue("${b - a}", b - a >= 80) }
+        assertTrue(rig.pod.writeStarts.size > 20)
+        assertArrayEquals(PodProtocol.screen(left(200)), rig.navFrames().last().bytes)
+    }
+
+    @Test
+    fun `one write is in flight at a time`() {
+        val rig = ready()
+        rig.pod.ackWrites = false
+        rig.session.show(left())
+        rig.run(4_000)
+        // The first write never ended: nothing else may start (not the keepalive either).
+        assertEquals(1, rig.navFrames().size)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `a write that never ends is a dead link after 5 seconds`() {
+        val rig = ready()
+        rig.pod.ackWrites = false
+        rig.session.show(left())
+        rig.run(5_500)
+        assertEquals(1, rig.pod.localDisconnects)
+        assertEquals(PodState.RETRY_WAIT, rig.session.state)
+    }
+
+    @Test
+    fun `the clock is no screen and nothing is written, not even a keepalive`() {
+        val rig = ready()
+        val frames = rig.pod.received.size
+        rig.run(4_000)
+        assertEquals(frames, rig.pod.received.size)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `going back to the clock stops the frames and the pod is on its clock after its own watchdog`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(3_000)
+        assertFalse(rig.pod.onClock)
+        rig.session.show(PodScreen.Clock)
+        rig.run(100)
+        val frames = rig.pod.received.size
+        rig.run(6_000)
+        assertEquals(frames, rig.pod.received.size)
+        assertTrue(rig.pod.onClock)
+        assertEquals(1, rig.pod.podDrops)
+        assertEquals(PodState.STANDBY, rig.session.state)
+    }
+
+    @Test
+    fun `on standby the session does not connect again until a screen is asked for`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_000)
+        rig.session.show(PodScreen.Clock)
+        rig.run(8_000)
+        assertEquals(PodState.STANDBY, rig.session.state)
+        val connects = rig.pod.connectCalls
+        rig.run(60_000)
+        assertEquals(connects, rig.pod.connectCalls)
+        assertEquals(0, rig.pod.localDisconnects)
+        rig.session.show(left())
+        assertEquals(PodState.CONNECTING, rig.session.state)
+        assertTrue(rig.runUntil { rig.navFrames().size > 2 && rig.pod.screen != null })
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `back from the clock, the same screen as before is written again`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_500)
+        rig.session.show(PodScreen.Clock)
+        rig.run(500)
+        val at = rig.clock.nowMs
+        rig.session.show(left())
+        rig.run(300)
+        assertEquals(1, rig.navFrames(at).size)
+    }
+
+    @Test
+    fun `a screen asked for when the clock was quiet for a long while does not cut the link at once`() {
+        val rig = ready()
+        rig.pod.watchdogMs = 600_000
+        rig.run(30_000)
+        rig.session.show(left())
+        rig.run(1_500)
+        assertEquals(PodState.READY, rig.session.state)
+        assertEquals(0, rig.pod.localDisconnects)
+        assertTrue(rig.navFrames().isNotEmpty())
+    }
+
+    @Test
+    fun `a screen is a frame the pod draws, and the pod's own watchdog never fires in a long run`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(120_000)
+        assertEquals(0, rig.pod.podDrops)
+        assertArrayEquals(PodProtocol.screen(left()), rig.pod.screen)
+    }
+
+    @Test
+    fun `the compass and the status screens go out as their own frames`() {
+        val rig = ready()
+        rig.session.show(PodScreen.Compass(PodCompass.SE, true))
+        rig.run(200)
+        assertArrayEquals(PodProtocol.compass(PodScreen.Compass(PodCompass.SE, true)), rig.pod.screen)
+        rig.session.show(PodScreen.Status(0x1C, false))
+        rig.run(200)
+        assertArrayEquals(PodProtocol.status(PodScreen.Status(0x1C, false)), rig.pod.screen)
+    }
+
+    @Test
+    fun `a NAV ack from the pod changes nothing`() {
+        val rig = ready()
+        rig.pod.answerNav = false
+        rig.session.show(left())
+        rig.run(5_000)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    // ---- Calls ----
+
+    @Test
+    fun `a call that rings sends 40 05 every second and holds the screen`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_500)
+        val at = rig.clock.nowMs
+        rig.session.setCallRinging(true)
+        rig.run(5_000)
+        assertTrue("no screen while it rings", rig.navFrames(at).isEmpty())
+        val calls = rig.received(at).filter { it.opcode == 0x40 }
+        assertTrue("calls: ${calls.size}", calls.size in 5..6)
+        calls.forEach { assertArrayEquals(PodProtocol.call(PodCallState.RINGING), it.bytes) }
+        calls.zipWithNext().forEach { (a, b) -> assertTrue("${b.atMs - a.atMs}", b.atMs - a.atMs in 990..1_050) }
+        assertTrue(rig.pod.callOverlay)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `when the call ends the screen is back at once`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_500)
+        rig.session.setCallRinging(true)
+        rig.run(3_000)
+        val at = rig.clock.nowMs
+        rig.session.setCallRinging(false)
+        rig.run(150)
+        val frames = rig.navFrames(at)
+        assertEquals(1, frames.size)
+        assertArrayEquals(PodProtocol.screen(left()), frames[0].bytes)
+        assertFalse(rig.pod.callOverlay)
+    }
+
+    @Test
+    fun `a screen that comes while the call rings waits for the end`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(500)
+        rig.session.setCallRinging(true)
+        rig.run(500)
+        val at = rig.clock.nowMs
+        rig.session.show(right)
+        rig.run(2_000)
+        assertTrue(rig.navFrames(at).isEmpty())
+        rig.session.setCallRinging(false)
+        rig.run(150)
+        assertArrayEquals(PodProtocol.screen(right), rig.navFrames(at).single().bytes)
+    }
+
+    @Test
+    fun `a call that rings before the pod is ready is the first thing after the handshake`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left())
+        rig.session.setCallRinging(true)
+        assertTrue(rig.connect())
+        rig.run(1_200)
+        val ops = rig.pod.received.map { it.opcode }
+        assertEquals(0x40, ops[4])
+        assertFalse(0x10 in ops)
+    }
+
+    @Test
+    fun `the call states that draw nothing known are never sent`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.session.setCallRinging(true)
+        rig.run(2_000)
+        rig.session.setCallRinging(false)
+        rig.run(2_000)
+        assertEquals(setOf(0x05), rig.pod.received.filter { it.opcode == 0x40 }.map { it.second }.toSet())
+    }
+
+    @Test
+    fun `a ring that is set twice is one ring`() {
+        val rig = ready()
+        rig.session.setCallRinging(true)
+        rig.session.setCallRinging(true)
+        rig.run(300)
+        assertEquals(1, rig.pod.received.count { it.opcode == 0x40 })
+    }
+
+    @Test
+    fun `a call with no screen asked for keeps the link`() {
+        val rig = ready()
+        rig.session.setCallRinging(true)
+        rig.run(20_000)
+        assertEquals(PodState.READY, rig.session.state)
+        assertEquals(0, rig.pod.podDrops)
+        rig.session.setCallRinging(false)
+        rig.run(8_000)
+        assertEquals(PodState.STANDBY, rig.session.state)
+    }
+
+    @Test
+    fun `a call that rings while on standby connects`() {
+        val rig = ready()
+        rig.run(8_000)
+        assertEquals(PodState.STANDBY, rig.session.state)
+        rig.session.setCallRinging(true)
+        assertEquals(PodState.CONNECTING, rig.session.state)
+        assertTrue(rig.runUntil { rig.pod.callOverlay })
+    }
+
+    // ---- NACKs and writes that fail ----
+
+    @Test
+    fun `a NACK sends the last frame again`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(300)
+        val at = rig.clock.nowMs
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+        rig.run(300)
+        val frames = rig.navFrames(at)
+        assertEquals(1, frames.size)
+        assertArrayEquals(PodProtocol.screen(left()), frames[0].bytes)
+    }
+
+    @Test
+    fun `a NACK of a control frame sends that frame again, not a screen`() {
+        val rig = PodRig(paired = true)
+        rig.session.start()
+        assertTrue(rig.runUntil { rig.pod.received.size == 1 })
+        rig.run(20)
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+        rig.run(150)
+        assertEquals(listOf(0x21, 0x21), rig.pod.received.take(2).map { it.opcode })
+    }
+
+    @Test
+    fun `three NACKs in a row end the link`() {
+        val rig = ready()
+        rig.pod.nackEverything = true
+        rig.session.show(left())
+        rig.run(2_000)
+        assertEquals(1, rig.pod.localDisconnects)
+        assertEquals(PodState.RETRY_WAIT, rig.session.state)
+    }
+
+    @Test
+    fun `two NACKs do not`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(300)
+        repeat(2) {
+            rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+            rig.run(300)
+        }
+        assertEquals(0, rig.pod.localDisconnects)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `NACKs far apart do not add up`() {
+        val rig = ready()
+        rig.session.show(left())
+        repeat(6) {
+            rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+            rig.run(6_000)
+        }
+        assertEquals(0, rig.pod.localDisconnects)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `a good answer between NACKs starts the count over`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(300)
+        repeat(4) {
+            rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+            rig.run(200)
+            rig.pod.say(PodProtocol.seal(byteArrayOf(0x10)))
+            rig.run(200)
+        }
+        assertEquals(0, rig.pod.localDisconnects)
+    }
+
+    @Test
+    fun `three writes that fail in a row end the link`() {
+        val rig = ready()
+        rig.pod.failWrites = true
+        rig.session.show(left())
+        rig.run(1_000)
+        assertEquals(1, rig.pod.localDisconnects)
+        assertEquals(PodState.RETRY_WAIT, rig.session.state)
+    }
+
+    @Test
+    fun `a write that fails once is tried again`() {
+        val rig = ready()
+        rig.pod.failWrites = true
+        rig.session.show(left())
+        rig.run(100)
+        rig.pod.failWrites = false
+        rig.run(1_000)
+        assertEquals(0, rig.pod.localDisconnects)
+        assertArrayEquals(PodProtocol.screen(left()), rig.pod.screen)
+    }
+
+    @Test
+    fun `a write that the transport refuses to start counts as a failure`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(200)
+        // The link goes away under the session without a callback: writes are refused.
+        rig.pod.silentLoss()
+        rig.run(1_500)
+        assertEquals(PodState.RETRY_WAIT, rig.session.state)
+    }
+
+    @Test
+    fun `a stale write callback is ignored`() {
+        val rig = ready()
+        rig.session.onWritten(true)
+        rig.session.onWritten(false)
+        rig.run(100)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `a reply of a kind nobody knows is ignored`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x77, 1, 2)))
+        rig.pod.say(ByteArray(0))
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x30, 'A'.code.toByte())))
+        rig.run(1_000)
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    // ---- The wake time ----
+
+    @Test
+    fun `nothing is due when idle, standing by or given up`() {
+        val rig = PodRig(paired = true)
+        assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
+        assertTrue(rig.connect())
+        assertEquals("ready on the clock", Long.MAX_VALUE, rig.session.nextWakeMs())
+        rig.run(8_000)
+        assertEquals(PodState.STANDBY, rig.session.state)
+        assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
+    }
+
+    @Test
+    fun `with a screen the next wake is the keepalive`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(200)
+        val last = rig.pod.writeStarts.last()
+        assertEquals(last + PodSession.KEEPALIVE_MS, rig.session.nextWakeMs())
+    }
+
+    @Test
+    fun `while scanning the next wake is the end of the window and then the end of the pause`() {
+        val rig = PodRig(paired = false)
+        rig.pod.advertising = false
+        rig.session.start()
+        assertEquals(PodSession.SCAN_WINDOW_MS, rig.session.nextWakeMs())
+        rig.run(PodSession.SCAN_WINDOW_MS + 100)
+        assertEquals(PodSession.SCAN_WINDOW_MS + PodSession.SCAN_PAUSE_MS, rig.session.nextWakeMs())
+    }
+
+    @Test
+    fun `a session driven only by its wake times behaves like one ticked every 10 ms`() {
+        val rig = PodRig(paired = true)
+        rig.session.start()
+        // Jump from wake to wake; the fake pod's own events are delivered at each jump.
+        var guard = 0
+        while (!rig.ready() && guard++ < 1_000) {
+            val next = minOf(rig.session.nextWakeMs(), rig.clock.nowMs + 50)
+            rig.clock.nowMs = maxOf(next, rig.clock.nowMs + 1)
+            rig.pod.step()
+            rig.session.tick()
+            rig.pod.step()
+        }
+        assertTrue(rig.ready())
+        assertNull(rig.session.failure)
+    }
+}

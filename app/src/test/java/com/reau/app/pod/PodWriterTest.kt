@@ -1,0 +1,172 @@
+package com.reau.app.pod
+
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** The single writer by itself: its order, its gap, its one-in-flight rule and what it does with a frame that failed. */
+class PodWriterTest {
+    private class Stub : PodTransport {
+        override var listener: PodTransport.Listener? = null
+        override val hasKnownPod = true
+        val written = ArrayList<ByteArray>()
+        var accept = true
+        override fun startScan() = Unit
+        override fun stopScan() = Unit
+        override fun connect() = Unit
+        override fun disconnect() = Unit
+        override fun write(frame: ByteArray): Boolean {
+            if (accept) written += frame
+            return accept
+        }
+    }
+
+    private val transport = Stub()
+    private val writer = PodWriter(transport)
+    private fun frame(n: Int) = PodProtocol.seal(byteArrayOf(0x70, n.toByte()))
+
+    @Test
+    fun `control frames go first, in order, then the screen`() {
+        writer.setScreen(frame(9))
+        writer.queue(frame(1))
+        writer.queue(frame(2))
+        var now = 0L
+        repeat(3) {
+            assertTrue(writer.pump(now))
+            assertTrue(writer.onWritten(true, now))
+            now += PodWriter.MIN_GAP_MS
+        }
+        assertEquals(listOf(1, 2, 9), transport.written.map { it[1].toInt() })
+        assertFalse(writer.hasPending)
+    }
+
+    @Test
+    fun `a newer screen replaces one that was not written`() {
+        writer.setScreen(frame(1))
+        writer.setScreen(frame(2))
+        writer.pump(0)
+        assertEquals(listOf(2), transport.written.map { it[1].toInt() })
+        writer.setScreen(null)
+        assertFalse(writer.screenWaits)
+    }
+
+    @Test
+    fun `nothing starts while a write is in flight`() {
+        writer.queue(frame(1))
+        writer.queue(frame(2))
+        writer.pump(0)
+        writer.pump(1_000)
+        assertEquals(1, transport.written.size)
+        assertEquals(0L, writer.inFlightSinceMs)
+        writer.onWritten(true, 1_000)
+        writer.pump(1_000)
+        assertEquals(2, transport.written.size)
+    }
+
+    @Test
+    fun `the gap of 80 ms is kept between starts, to the millisecond`() {
+        writer.queue(frame(1))
+        writer.queue(frame(2))
+        writer.pump(100)
+        writer.onWritten(true, 101)
+        writer.pump(179)
+        assertEquals(1, transport.written.size)
+        assertEquals(180L, writer.nextStartMs)
+        writer.pump(180)
+        assertEquals(2, transport.written.size)
+    }
+
+    @Test
+    fun `the first write has no gap to wait`() {
+        writer.queue(frame(1))
+        assertEquals(0L, writer.nextStartMs)
+        writer.pump(0)
+        assertEquals(1, transport.written.size)
+        assertEquals(PodWriter.NEVER, writer.nextStartMs)
+    }
+
+    @Test
+    fun `a failed control frame goes back to the front, a failed screen only if no newer one waits`() {
+        writer.queue(frame(1))
+        writer.queue(frame(2))
+        writer.pump(0)
+        assertTrue(writer.onWritten(false, 10))
+        assertEquals(1, writer.failures)
+        writer.pump(100)
+        assertArrayEquals(frame(1), transport.written[1])
+        writer.onWritten(true, 110)
+        assertEquals(0, writer.failures)
+        writer.pump(200)
+        writer.onWritten(true, 210)
+        writer.setScreen(frame(5))
+        writer.pump(300)
+        writer.setScreen(frame(6))
+        writer.onWritten(false, 310)
+        writer.pump(400)
+        assertArrayEquals(frame(6), transport.written.last())
+    }
+
+    @Test
+    fun `a write the transport refuses is a failure and is not left in flight`() {
+        transport.accept = false
+        writer.queue(frame(1))
+        assertFalse(writer.pump(0))
+        assertEquals(1, writer.failures)
+        assertEquals(PodWriter.NEVER, writer.inFlightSinceMs)
+        transport.accept = true
+        assertTrue(writer.pump(100))
+        assertEquals(1, transport.written.size)
+    }
+
+    @Test
+    fun `a callback for a write that was not started is ignored`() {
+        assertFalse(writer.onWritten(true, 0))
+        assertFalse(writer.onWritten(false, 0))
+        assertEquals(0, writer.failures)
+        assertEquals(PodWriter.NEVER, writer.lastOkMs)
+    }
+
+    @Test
+    fun `the last good write and the last screen are remembered, and the last screen survives a clear`() {
+        writer.setScreen(frame(7))
+        writer.pump(50)
+        writer.onWritten(true, 60)
+        assertEquals(60L, writer.lastOkMs)
+        assertEquals(50L, writer.lastScreenStartMs)
+        assertArrayEquals(frame(7), writer.lastScreen)
+        writer.clear()
+        assertArrayEquals(frame(7), writer.lastScreen)
+        writer.forgetScreen()
+        assertEquals(null, writer.lastScreen)
+        assertEquals(PodWriter.NEVER, writer.lastScreenStartMs)
+    }
+
+    @Test
+    fun `clearing drops everything waiting and in flight`() {
+        writer.queue(frame(1))
+        writer.queue(frame(2))
+        writer.setScreen(frame(3))
+        writer.pump(0)
+        writer.clear()
+        assertTrue(writer.idle)
+        assertFalse(writer.hasPending)
+        assertEquals(PodWriter.NEVER, writer.inFlightSinceMs)
+        writer.pump(10)
+        assertEquals(1, transport.written.size)
+    }
+
+    @Test
+    fun `sending the last frame again`() {
+        writer.queue(frame(1))
+        writer.pump(0)
+        writer.onWritten(true, 5)
+        writer.resendLast()
+        writer.pump(100)
+        assertArrayEquals(frame(1), transport.written[1])
+        writer.clear()
+        writer.resendLast()
+        assertTrue(writer.idle)
+    }
+}

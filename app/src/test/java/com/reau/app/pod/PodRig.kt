@@ -1,0 +1,82 @@
+package com.reau.app.pod
+
+import java.time.LocalTime
+
+/** What the session told its listener, in order. */
+class PodRecorder : PodSession.Events {
+    val states = ArrayList<PodState>()
+    val pinAsks = ArrayList<Int>()
+    var paired = 0
+    val versions = ArrayList<String>()
+
+    override fun onState(state: PodState) {
+        states += state
+    }
+
+    override fun onPinNeeded(triesLeft: Int) {
+        pinAsks += triesLeft
+    }
+
+    override fun onPaired() {
+        paired++
+    }
+
+    override fun onVersion(text: String) {
+        versions += text
+    }
+}
+
+/** A session, a fake pod and a virtual clock, stepped together in slices of [SLICE_MS]. */
+class PodRig(paired: Boolean = false, format: PodClockFormat = PodClockFormat.H24, wall: LocalTime = LocalTime.of(14, 5)) {
+    val clock = VirtualClock()
+    val pod = FakePodTransport(clock)
+    val log = ArrayList<String>()
+    val recorder = PodRecorder()
+    val session = PodSession(pod, clock::read, { wall }, paired, format, { log += "${clock.nowMs}: $it" })
+
+    init {
+        session.events = recorder
+        pod.pairedWith = paired
+        pod.hasKnownPod = paired
+    }
+
+    /** Lets [ms] of virtual time pass, calling the pod and the session at every slice (and at the time the session asks for). */
+    fun run(ms: Long) {
+        val end = clock.nowMs + ms
+        while (clock.nowMs < end) {
+            clock.nowMs = minOf(end, clock.nowMs + SLICE_MS)
+            pod.step()
+            session.tick()
+            pod.step()
+        }
+    }
+
+    /** Runs until [done] is true or [limitMs] has passed; true when it was. */
+    fun runUntil(limitMs: Long = 60_000L, done: () -> Boolean): Boolean {
+        val end = clock.nowMs + limitMs
+        while (clock.nowMs < end) {
+            if (done()) return true
+            run(SLICE_MS)
+        }
+        return done()
+    }
+
+    fun ready(): Boolean = session.state == PodState.READY
+
+    /** Starts the session and runs until READY (a paired pod, or one that is given its PIN). */
+    fun connect(pin: String? = null): Boolean {
+        session.start()
+        if (pin != null) {
+            check(runUntil { session.state == PodState.PIN_NEEDED })
+            check(session.submitPin(pin))
+        }
+        return runUntil { ready() }
+    }
+
+    /** What the pod got, as hex lines, from [fromMs]. */
+    fun received(fromMs: Long = 0L): List<PodRx> = pod.received.filter { it.atMs >= fromMs }
+
+    companion object {
+        const val SLICE_MS = 10L
+    }
+}
