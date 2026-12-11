@@ -9532,7 +9532,7 @@ MUTATIONS += [
     ('trava: a thread do token segura o processo (não é daemon)', MAIN + 'service/ProjectionLock.kt',
      'isDaemon = true', 'isDaemon = false', ['ProjectionLockTokenTest']),
     ('trava: soltar a trava não espera a thread do token acabar', MAIN + 'service/ProjectionLock.kt',
-     '            thread.join(JOIN_MS)\n', '            Unit\n', ['ProjectionLockTokenTest']),
+     '            thread.join(joinMs)\n', '            Unit\n', ['ProjectionLockTokenTest']),
     ('trava: o dono liga o SO_REUSEADDR para desligado', MAIN + 'service/ProjectionLock.kt',
      'server.reuseAddress = true\n', 'server.reuseAddress = false\n', ['ProjectionLockTokenTest']),
     ('trava: o dono escuta em todos os endereços (bind sem o loopback)', MAIN + 'service/ProjectionLock.kt',

@@ -202,12 +202,12 @@ class ProjectionLockTokenTest {
         val port = freePort()
         val cannot = { _: Runnable -> object : Thread() { override fun start() = throw OutOfMemoryError("no memory for a thread") } }
         val server = ServerSocket(port, 1, loopback)
-        val failed = runCatching { TokenServer(server, cannot) }.exceptionOrNull()
+        val failed = runCatching { TokenServer(server, threadFactory = cannot) }.exceptionOrNull()
         assertTrue("an IOException, whatever went wrong: $failed", failed is java.io.IOException)
         assertTrue("the cause is kept", failed!!.cause is OutOfMemoryError)
         assertTrue("the port is not left held with nobody to answer", server.isClosed)
         ServerSocket(port, 1, loopback).close()
-        val lock = ProjectionLock(probe = { false }) { TokenServer(ServerSocket(port, 1, loopback), cannot) }
+        val lock = ProjectionLock(probe = { false }) { TokenServer(ServerSocket(port, 1, loopback), threadFactory = cannot) }
         assertEquals(ProjectionLock.Outcome.UNAVAILABLE, lock.acquire(owner))
         assertFalse(lock.holds())
         assertNotNull(lock.lastError)
@@ -483,6 +483,41 @@ class ProjectionLockTokenTest {
         assertTrue(ProjectionLock.probeLoopback(port))
         lock.release(owner)
         assertEquals("no thread left behind after many rounds", 0, threadsOfTheLock(port))
+    }
+
+    @Test
+    fun `closing the lock waits for the answering thread to end, whatever the speed of the machine`() {
+        // The thread ends only when the test lets it, and the test lets it only once the closing thread is waiting in join: with the wait the close returns after the thread ended,
+        // without it the close returns at once with the thread still there. No sleep, no race: the verdict does not depend on how fast the thread would end by itself.
+        val gate = java.util.concurrent.CountDownLatch(1)
+        val ended = java.util.concurrent.atomic.AtomicBoolean(false)
+        val closing = Thread.currentThread()
+        val server = ServerSocket().apply { bind(java.net.InetSocketAddress(loopback, 0), 1) }
+        val lock = TokenServer(
+            server,
+            threadFactory = { serve ->
+                Thread({
+                    serve.run()
+                    gate.await()
+                    ended.set(true)
+                }, "projection-lock-join-test").apply { isDaemon = true }
+            },
+            joinMs = 60_000L,
+        )
+        toClose += lock
+        val opener = thread(isDaemon = true) {
+            val limit = System.nanoTime() + 10_000_000_000L
+            while (gate.count > 0 && closing.state != Thread.State.TIMED_WAITING && System.nanoTime() < limit) java.util.concurrent.locks.LockSupport.parkNanos(100_000)
+            gate.countDown()
+        }
+        try {
+            lock.close()
+            assertTrue("the close returned only after the answering thread ended", ended.get())
+            assertFalse(lock.isServing())
+        } finally {
+            gate.countDown()
+            opener.join()
+        }
     }
 
     @Test
