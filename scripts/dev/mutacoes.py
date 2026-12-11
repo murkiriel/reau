@@ -13168,7 +13168,7 @@ MUTATIONS += [
     ("Pod E3 revisão: o RE_DISP em letras pequenas não é preferido", MAIN + "pod/PodGatt.kt",
      "name.startsWith(PREFERRED_NAME, ignoreCase = true)", "name.startsWith(PREFERRED_NAME)", GATT),
     ("Pod E3 revisão: um nome que não é o do Pod é preferido", MAIN + "pod/PodGatt.kt",
-     "fun isPreferredName(name: String?): Boolean = name != null && ", "fun isPreferredName(name: String?): Boolean = name != null && name.length > 100 || ", GATT),
+     "name != null && name.startsWith(PREFERRED_NAME, ignoreCase = true)", "name != null && name.isNotEmpty()", GATT),
     ("Pod E3 revisão: o aparelho de outro nome é jogado fora", MAIN + "pod/PodGatt.kt",
      "            others.getOrPut(key) { device }\n", "", GATT),
     ("Pod E3 revisão: os outros não esperam o Pod de nome certo", MAIN + "pod/PodGatt.kt",
