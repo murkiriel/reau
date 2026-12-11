@@ -470,6 +470,22 @@ class TlsFrameCodecTest {
     }
 
     @Test
+    fun `a wrap that makes bytes and takes none is stopped by the limit of rounds`() {
+        val engine = Scripted(
+            onWrap = { _, dst ->
+                dst.put(1)
+                result(Status.OK, HandshakeStatus.NOT_HANDSHAKING, 0, 1)
+            },
+        )
+        try {
+            scripted(engine).encode(0, 3, byteArrayOf(1, 2, 3))
+            fail("a message that was never taken was sent")
+        } catch (_: SSLException) {
+        }
+        assertTrue("stopped, not spinning for ever: ${engine.wraps}", engine.wraps in 100..100_000)
+    }
+
+    @Test
     fun `a wrap that takes nothing fails the message instead of sending part of it`() {
         val engine = Scripted(onWrap = { _, _ -> result(Status.OK, HandshakeStatus.NOT_HANDSHAKING, 0, 0) })
         try {
