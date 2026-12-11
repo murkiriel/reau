@@ -9,7 +9,7 @@ package com.reau.app.pod
  * ([setTime]), the version ping ([pingVersion]), a call ([call]) and the screens ([screen]): the navigation frame `10 11`, the status frame (the same
  * opcode, a lone icon) and the compass. What the pod sends back is read by [parse].
  *
- * Proved on the wire (frames captured from a real pod and from the app that talks to it): the layout of the navigation frame (icon in byte 2, proximity band
+ * Proved on the wire (frames seen on the wire, captured from a real pod): the layout of the navigation frame (icon in byte 2, proximity band
  * in the high nibble of byte 6, day or night in the low one), the clock and the arrival time with the flag 0x80 for PM and 0x40 for AM and the hour 12 at noon
  * and at midnight, the replies `20 01` (PIN taken), `03 xx yy zz` (version, three bytes) and `30` followed by a nine-character serial.
  *

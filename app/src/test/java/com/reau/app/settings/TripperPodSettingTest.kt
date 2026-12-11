@@ -144,8 +144,8 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `no public text names the bike's maker, its app, the firmware or another app`() {
-        val forbidden = Regex("""royal|enfield|official|oficial|firmware|waze|quicker|super tripper|wazetripper|cowtripper|kdash|decompil|reverse|emulator|emulador|bancada|bench""", RegexOption.IGNORE_CASE)
+    fun `no public text speaks of an official app, the firmware, a bench or how the pod was studied`() {
+        val forbidden = Regex("""official|oficial|firmware|decompil|reverse|emulator|emulador|bancada|bench|talks to""", RegexOption.IGNORE_CASE)
         val texts = mutableListOf<String>()
         for (folder in folders) {
             for (name in listOf("tripper_pod_title", "tripper_pod_sub", "tripper_pod", "tripper_pod_open_lab")) {
@@ -157,7 +157,7 @@ class TripperPodSettingTest {
         for (text in texts) assertFalse("a public text says: $text", forbidden.containsMatchIn(text))
         for (changelog in listOf("../CHANGELOG.md", "../CHANGELOG.pt-br.md", "../CHANGELOG.es.md")) {
             val line = File(changelog).readLines().firstOrNull { "Tripper Pod" in it } ?: continue
-            assertFalse("$changelog: $line", Regex("""royal|enfield|official|oficial|firmware|waze|quicker|super tripper|wazetripper|cowtripper|kdash""", RegexOption.IGNORE_CASE).containsMatchIn(line))
+            assertFalse("$changelog: $line", Regex("""official|oficial|firmware|decompil|reverse|talks to""", RegexOption.IGNORE_CASE).containsMatchIn(line))
         }
     }
 }

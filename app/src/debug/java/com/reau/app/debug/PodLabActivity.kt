@@ -3,12 +3,14 @@ package com.reau.app.debug
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.collectAsState
 import androidx.core.content.ContextCompat
 import com.reau.app.pod.AndroidPodTransport
+import com.reau.app.pod.PodClockFormat
 import com.reau.app.pod.PodPermissions
 import com.reau.app.pod.PodStore
 import com.reau.app.settings.SettingsStore
@@ -35,7 +37,7 @@ class PodLabActivity : ComponentActivity() {
         val store = PodStore.open(this)
         val link = AndroidPodTransport(this, store)
         transport = link
-        val model = PodLabModel(link, store)
+        val model = PodLabModel(link, store, clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(this)) })
         link.observer = model
         refreshMissing()
         if (on && missing.value.isNotEmpty() && savedInstanceState == null) asker.launch(missing.value.toTypedArray())

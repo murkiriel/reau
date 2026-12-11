@@ -7,17 +7,17 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** What the app keeps of the pod: its address, whether it took the PIN, the clock format. The address never leaves it in a line of text. */
+/** What the app keeps of the pod: its address and whether it took the PIN (the clock format is the phone's, not kept here). The address never leaves it in a line of text. */
 class PodStoreTest {
     private val mac = testAddress()
     private val prefs = KeystoreBackedPrefsTest.FakePrefs()
     private val store = PodStore(prefs)
 
     @Test
-    fun `a new store knows no pod, is not paired and sets the clock in 24 hours`() {
+    fun `a new store knows no pod and is not paired`() {
         assertNull(store.address)
         assertFalse(store.paired)
-        assertEquals(PodClockFormat.H24, store.clockFormat)
+        assertFalse(store.hasPod)
         assertEquals("no pod known", store.describe())
     }
 
@@ -64,24 +64,22 @@ class PodStoreTest {
     }
 
     @Test
-    fun `forgetting the pod drops the address and that it was paired, and keeps the clock format`() {
+    fun `forgetting the pod drops the address and that it was paired`() {
         store.remember(mac)
         store.markPaired()
-        store.clockFormat = PodClockFormat.H12
         store.forget()
         assertNull(store.address)
         assertFalse(store.paired)
         assertNull("the address is gone from the file", prefs.map["address"])
         assertNull("and so is that it was paired", prefs.map["paired"])
-        assertEquals(PodClockFormat.H12, store.clockFormat)
     }
 
     @Test
-    fun `the clock format is kept`() {
-        store.clockFormat = PodClockFormat.H12
-        assertEquals(PodClockFormat.H12, PodStore(prefs).clockFormat)
-        store.clockFormat = PodClockFormat.H24
-        assertEquals(PodClockFormat.H24, PodStore(prefs).clockFormat)
+    fun `the store has no clock format, the pod's clock follows the phone`() {
+        assertFalse("clockFormat" in java.io.File("src/main/java/com/reau/app/pod/PodStore.kt").readText().lines().filterNot { it.trimStart().startsWith("*") }.joinToString("\n"))
+        store.remember(mac)
+        assertTrue(store.hasPod)
+        assertEquals(setOf("address", "paired"), prefs.map.keys)
     }
 
     @Test

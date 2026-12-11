@@ -24,4 +24,6 @@
     <string name="pod_lab_heard_title">What the pod said</string>
     <string name="pod_lab_notes_title">What the link did</string>
     <string name="pod_lab_none_yet">Nothing yet</string>
+    <string name="pod_lab_others">Other devices that offer the service: %1$d</string>
+    <string name="pod_lab_kept">A pod is kept, so a scan looks only for it: another one is found only after “Forget the pod”.</string>
 </resources>

@@ -80,11 +80,74 @@ object PodGatt {
     fun enableValue(properties: Int): ByteArray =
         if (properties and PROPERTY_INDICATE != 0 && properties and PROPERTY_NOTIFY == 0) byteArrayOf(2, 0) else byteArrayOf(1, 0)
 
+    /** Whether a name in an advertisement is a pod's own: "RE_DISP", in any case, followed by anything. */
+    fun isPreferredName(name: String?): Boolean = name != null && name.startsWith(PREFERRED_NAME, ignoreCase = true)
+
+    /** How long the other devices that offer the pod's service wait for a pod named as one: after this, with no such pod seen in the window, the first of them is taken. */
+    const val OTHERS_GRACE_MS = 3_000L
+
+    private const val PREFERRED_NAME = "RE_DISP"
+
+    /** Whether a characteristic is a pod's: it takes a write without an answer. */
+    fun isPodCharacteristic(properties: Int): Boolean = properties and PROPERTY_WRITE_NO_RESPONSE != 0
+
     /**
-     * Whether a device found by the scan may be the pod. The scan already keeps only those offering the pod's service; a name that starts with "RE_" and is not
-     * the pod's own ("RE_DISP") is another device that offers the same service, and a device with no name in the advertisement is kept.
+     * Chooses the device of one scan window among those that offer the pod's service (the scan's filter already did that): nothing is thrown away because of its name. One named as a pod is
+     * ("RE_DISP", any case) is taken at once; the others only when none of those showed within [OTHERS_GRACE_MS] of the first of them ([chosen] says). A device [reject]ed (it
+     * turned out not to be a pod) is never taken again. [D] is the platform's device; [key] tells one device from another and is never said anywhere.
      */
-    fun mayBePod(name: String?): Boolean = name.isNullOrBlank() || !name.startsWith("RE_") || name.startsWith("RE_DISP")
+    class ScanPicker<D : Any> {
+        /** A device taken: its [key] and the [device]. */
+        class Pick<D>(val key: String, val device: D)
+
+        private var preferred: Pick<D>? = null
+        private val others = LinkedHashMap<String, D>()
+        private val rejected = HashSet<String>()
+        private var firstOtherAtMs: Long? = null
+
+        /** How many devices other than a pod named as one a window has seen (a count only: no name is kept). */
+        val othersSeen: Int get() = others.size
+
+        /** Forgets what the last window saw (not what was rejected). */
+        fun newWindow() {
+            preferred = null
+            others.clear()
+            firstOtherAtMs = null
+        }
+
+        /** A device is never taken again. */
+        fun reject(key: String) {
+            rejected += key
+            if (preferred?.key == key) preferred = null
+            others.remove(key)
+        }
+
+        /** A result of the scan. True when it is the first device of the window that is not named as a pod (the moment the wait for one that is begins). */
+        fun offer(key: String, name: String?, device: D, nowMs: Long): Boolean {
+            if (key in rejected) return false
+            if (isPreferredName(name)) {
+                if (preferred == null) preferred = Pick(key, device)
+                return false
+            }
+            val first = firstOtherAtMs == null
+            if (first) firstOtherAtMs = nowMs
+            others.getOrPut(key) { device }
+            return first
+        }
+
+        /** The device taken at [nowMs]: the one named as a pod, else the first other once [OTHERS_GRACE_MS] has passed since the first of them; null while there is none to take. */
+        fun chosen(nowMs: Long): Pick<D>? {
+            val first = firstOtherAtMs
+            val waited = first != null && nowMs - first >= OTHERS_GRACE_MS
+            return preferred ?: if (waited) others.entries.firstOrNull()?.let { Pick(it.key, it.value) } else null
+        }
+    }
+
+    /** Whether a write that reached the phone's local server is answered with success: to the pod's characteristic, whole (not prepared, from the start of the value). Ready or not. */
+    fun serverAnswerIsSuccess(rightCharacteristic: Boolean, prepared: Boolean, offset: Int): Boolean = rightCharacteristic && !prepared && offset == 0
+
+    /** Whether what the pod wrote to the local server goes on to the session: only while the link is ready, and only if it is not empty. The lab's observer sees it either way. */
+    fun reachesSession(linkReady: Boolean, size: Int): Boolean = linkReady && size > 0
 
     /** The steps of a connection, in the order that is obligatory: the pod is a client of the phone as well, and ends the link within half a second if the phone has no server with the service. */
     enum class ConnectStep { OPEN_SERVER, ADD_SERVICE, AWAIT_SERVICE_ADDED, CONNECT }
@@ -97,9 +160,6 @@ object PodGatt {
 
     /** Whether a device found by a scan at [foundAtMs] can still be connected to at [nowMs]. */
     fun foundIsFresh(foundAtMs: Long?, nowMs: Long): Boolean = foundAtMs != null && nowMs - foundAtMs in 0..FOUND_VALID_MS
-
-    /** Whether a write that reached the phone's local server is taken as the pod's: only while a link to the pod is up, and only whole (offset 0). */
-    fun acceptServerWrite(linkUp: Boolean, offset: Int, size: Int): Boolean = linkUp && offset == 0 && size > 0
 
     /** The properties as the lab shows them: `WRITE_NO_RESPONSE|NOTIFY`, or `none`. */
     fun describeProperties(properties: Int): String {

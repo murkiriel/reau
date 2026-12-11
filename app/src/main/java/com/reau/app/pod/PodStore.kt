@@ -6,8 +6,8 @@ import androidx.core.content.edit
 import com.reau.app.data.KeystoreBackedPrefs
 
 /**
- * What the app keeps of the pod it was last connected to: its Bluetooth address, whether the pod took the app's PIN (so the next connection resumes instead of
- * asking for it) and the clock format the pod's time is set in. The address identifies one pod, so it is kept in the encrypted preferences (as the dash's
+ * What the app keeps of the pod it was last connected to: its Bluetooth address, and whether the pod took the app's PIN (so the next connection resumes instead of
+ * asking for it). The pod's clock is set in the phone's own format ([PodClockFormat.ofPhone]): there is no other source of it. The address identifies one pod, so it is kept in the encrypted preferences (as the dash's
  * Wi-Fi name is), never leaves the phone and never goes to a log, a registry or a shared file: [describe] is what a line may say.
  */
 class PodStore(private val prefs: SharedPreferences) {
@@ -19,10 +19,8 @@ class PodStore(private val prefs: SharedPreferences) {
     val paired: Boolean
         get() = address != null && prefs.getBoolean(KEY_PAIRED, false)
 
-    /** The clock format the pod's time is set in. */
-    var clockFormat: PodClockFormat
-        get() = if (prefs.getBoolean(KEY_TWELVE_HOUR, false)) PodClockFormat.H12 else PodClockFormat.H24
-        set(value) = prefs.edit { putBoolean(KEY_TWELVE_HOUR, value == PodClockFormat.H12) }
+    /** Whether a pod is kept. */
+    val hasPod: Boolean get() = address != null
 
     /** Keeps [found] as the pod; another address than the one kept is another pod, so it starts as not paired. A value that is not an address is ignored. */
     fun remember(found: String) {
@@ -39,7 +37,7 @@ class PodStore(private val prefs: SharedPreferences) {
         if (address != null) prefs.edit { putBoolean(KEY_PAIRED, true) }
     }
 
-    /** Forgets the pod (its address and that it was paired); the clock format stays. */
+    /** Forgets the pod (its address and that it was paired). */
     fun forget() {
         prefs.edit {
             remove(KEY_ADDRESS)
@@ -58,7 +56,6 @@ class PodStore(private val prefs: SharedPreferences) {
         private const val FILE = "pod_link"
         private const val KEY_ADDRESS = "address"
         private const val KEY_PAIRED = "paired"
-        private const val KEY_TWELVE_HOUR = "twelve_hour"
         private val ADDRESS = Regex("([0-9A-F]{2}:){5}[0-9A-F]{2}")
 
         /** Whether [text] is a Bluetooth address (six pairs of capital hexadecimal digits). */

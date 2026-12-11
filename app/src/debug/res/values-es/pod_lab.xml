@@ -24,4 +24,6 @@
     <string name="pod_lab_heard_title">Lo que dijo el Pod</string>
     <string name="pod_lab_notes_title">Lo que hizo el enlace</string>
     <string name="pod_lab_none_yet">Nada todavía</string>
+    <string name="pod_lab_others">Otros dispositivos que ofrecen el servicio: %1$d</string>
+    <string name="pod_lab_kept">Hay un Pod guardado, así que la búsqueda solo lo busca a él: otro solo se encuentra después de “Olvidar el Pod”.</string>
 </resources>

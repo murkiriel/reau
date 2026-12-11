@@ -8,7 +8,7 @@ import com.reau.app.dash.protocol.DashCommands
 import java.time.LocalTime
 
 /**
- * What the bottom line of the navigation screen shows. [TOTAL_DISTANCE] and [ARRIVAL_TIME] are the two the app that talks to the pod offers. [REMAINING_TIME]
+ * What the bottom line of the navigation screen shows. [TOTAL_DISTANCE] and [ARRIVAL_TIME] are the two seen on the wire. [REMAINING_TIME]
  * is EXPERIMENTAL: on the wire a zero in the third byte is the time of arrival, so the pod may draw a duration as a clock time; the bench (E5) decides.
  */
 enum class PodBottomMode { TOTAL_DISTANCE, ARRIVAL_TIME, REMAINING_TIME }
@@ -170,7 +170,7 @@ class PodNavAdapter(
         }
     }
 
-    /** The time left: the seconds Android Auto gives, else the ones the time of arrival says (Waze gives only that), rounded to the minute. */
+    /** The time left: the seconds Android Auto gives, else the ones the time of arrival says (some navigation apps give only that), rounded to the minute. */
     private fun remaining(g: NavGuidance): PodBottom {
         val seconds = g.timeToArrivalSeconds.takeIf { it >= 0 } ?: AaManeuvers.remainingFromEta(g.estimatedTimeAtArrival, wallClock()) ?: return PodBottom.None
         val minutes = ((seconds + HALF_MINUTE_S) / SECONDS_PER_MINUTE).coerceAtMost(MAX_MINUTES)

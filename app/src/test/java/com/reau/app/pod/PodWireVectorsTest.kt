@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Frames seen on the wire, from captures of a real pod and of the app that talks to it: the frames they say are the frames built here, byte by byte. */
+/** Frames seen on the wire, seen on the wire in captures of a real pod: the frames they say are the frames built here, byte by byte. */
 class PodWireVectorsTest {
     private fun hex(text: String): ByteArray = text.trim().split(Regex("\\s+")).map { it.toInt(16).toByte() }.toByteArray()
 

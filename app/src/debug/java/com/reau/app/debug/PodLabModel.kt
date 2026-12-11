@@ -8,6 +8,7 @@ import com.reau.app.pod.PodDropCause
 import com.reau.app.pod.PodGatt
 import com.reau.app.pod.PodManeuverMap
 import com.reau.app.pod.PodProtocol
+import com.reau.app.pod.PodReply
 import com.reau.app.pod.PodRxPath
 import com.reau.app.pod.PodScreen
 import com.reau.app.pod.PodStore
@@ -28,6 +29,10 @@ data class PodLabState(
     val stage: PodLabStage = PodLabStage.IDLE,
     /** What the store knows of the pod ([PodStore.describe]). */
     val known: String = "",
+    /** Whether a pod is kept: then a scan looks only for it, and another is found only after "Forget the pod". */
+    val kept: Boolean = false,
+    /** How many other devices that offer the pod's service a scan has seen: a count, never a name. */
+    val others: Int = 0,
     /** The characteristic's properties, once the services were found. */
     val properties: String? = null,
     /** The descriptors the characteristic has, once the services were found. */
@@ -50,15 +55,17 @@ class PodLabModel(
     private val store: PodStore,
     private val stamp: () -> String = { LocalTime.now().withNano(0).toString() },
     private val wallClock: () -> LocalTime = { LocalTime.now() },
+    /** The format the pod's clock is set in: the phone's own ([PodClockFormat.ofPhone]), the only source of it. */
+    private val clockFormat: () -> PodClockFormat = { PodClockFormat.H24 },
 ) : PodTransport.Listener, AndroidPodTransport.Observer {
-    private val flow = MutableStateFlow(PodLabState(known = store.describe()))
+    private val flow = MutableStateFlow(PodLabState(known = store.describe(), kept = store.hasPod))
     val state: StateFlow<PodLabState> = flow
 
     init {
         transport.listener = this
     }
 
-    private fun stage(new: PodLabStage) = flow.update { it.copy(stage = new, known = store.describe()) }
+    private fun stage(new: PodLabStage) = flow.update { it.copy(stage = new, known = store.describe(), kept = store.hasPod) }
 
     private fun note(text: String) = flow.update { it.copy(notes = (listOf("${stamp()} $text") + it.notes).take(MAX_LINES)) }
 
@@ -92,7 +99,7 @@ class PodLabModel(
     /** Forgets the pod the store kept (the next connection is a new one). */
     fun forget() {
         store.forget()
-        flow.update { it.copy(known = store.describe()) }
+        flow.update { it.copy(known = store.describe(), kept = store.hasPod) }
         note("the pod was forgotten")
     }
 
@@ -105,10 +112,11 @@ class PodLabModel(
     /** `03`: the version ping. */
     fun ping(): Boolean = send("03 (version ping)", PodProtocol.pingVersion())
 
-    /** `50`: the pod's clock, set to the phone's time in the format the store keeps. */
+    /** `50`: the pod's clock, set to the phone's time in the phone's own format. */
     fun setClock(): Boolean {
         val now = wallClock()
-        return send("50 (clock ${now.hour}:${now.minute}, ${store.clockFormat})", PodProtocol.setTime(now.hour, now.minute, store.clockFormat))
+        val format = clockFormat()
+        return send("50 (clock ${now.hour}:${now.minute}, $format)", PodProtocol.setTime(now.hour, now.minute, format))
     }
 
     /** `20 ...`: the PIN the pod shows; false when it is not 1 to 6 digits. */
@@ -126,14 +134,9 @@ class PodLabModel(
         return send("10 11 (a left turn in $TEST_METERS m)", checkNotNull(PodProtocol.screen(screen)))
     }
 
-    /** The clock the pod's time is set in; kept for the next connection. */
-    fun setClockFormat(format: PodClockFormat) {
-        store.clockFormat = format
-    }
-
     private fun send(what: String, frame: ByteArray): Boolean {
         val started = transport.write(frame)
-        note(if (started) "sent $what: ${hex(frame)}" else "not sent $what: no link, or a write is not over")
+        note(if (started) "sent $what: ${shown(frame, outgoing = true)}" else "not sent $what: no link, or a write is not over")
         return started
     }
 
@@ -161,9 +164,11 @@ class PodLabModel(
     override fun onNote(text: String) = note(text)
 
     override fun onRx(path: PodRxPath, bytes: ByteArray) {
-        val line = "${stamp()} [$path] ${hex(bytes)} (${PodProtocol.parse(bytes)})"
+        val line = "${stamp()} [$path] ${shown(bytes, outgoing = false)} (${describe(PodProtocol.parse(bytes))})"
         flow.update { it.copy(heard = (listOf(line) + it.heard).take(MAX_LINES)) }
     }
+
+    override fun onOthersSeen(count: Int) = flow.update { it.copy(others = count) }
 
     override fun onCharacteristic(properties: Int, writeKind: PodWriteKind?, descriptors: List<UUID>) {
         flow.update {
@@ -182,5 +187,25 @@ class PodLabModel(
 
         /** [bytes] as `21 00 ..`. */
         fun hex(bytes: ByteArray): String = bytes.joinToString(" ") { "%02X".format(it) }
+
+        /**
+         * [bytes] as the screen shows them: what identifies something is masked as `**`. The PIN of an outgoing `20` frame (bytes 1 to 6) and the serial of an incoming `30` frame (bytes 1 to 9), and
+         * the CRC of both (which is a function of them). Nothing else is.
+         */
+        fun shown(bytes: ByteArray, outgoing: Boolean): String {
+            val op = if (bytes.isEmpty()) -1 else bytes[0].toInt() and 0xFF
+            val masked = when {
+                outgoing && op == PodProtocol.OP_PIN -> (1..PodProtocol.PIN_MAX) + CRC_BYTES
+                !outgoing && op == PodProtocol.RX_SERIAL -> (1..SERIAL_LAST) + CRC_BYTES
+                else -> emptyList()
+            }
+            return bytes.withIndex().joinToString(" ") { (i, b) -> if (i in masked) "**" else "%02X".format(b) }
+        }
+
+        /** What the pod's reply means, in words, with no serial in it. */
+        fun describe(reply: PodReply): String = if (reply is PodReply.Serial) "Serial" else reply.toString()
+
+        private val CRC_BYTES = listOf(PodProtocol.FRAME_SIZE - 2, PodProtocol.FRAME_SIZE - 1)
+        private const val SERIAL_LAST = 9
     }
 }

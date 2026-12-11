@@ -42,10 +42,10 @@ interface PodTransport {
 
     var listener: Listener?
 
-    /** Whether a pod was found before, so that [connect] has somewhere to go. */
+    /** Whether a scan found a pod recently (30 s or less), so that [connect] has a device to go to; an older result is not one (the pod advertises for about 30 s after the ignition). */
     val hasKnownPod: Boolean
 
-    /** Starts a scan for the pod (by its name). Results arrive as [Listener.onPodFound]. */
+    /** Starts a scan for the devices that offer the pod's service. Results arrive as [Listener.onPodFound]. */
     fun startScan()
 
     fun stopScan()

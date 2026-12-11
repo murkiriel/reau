@@ -35,6 +35,10 @@ import java.util.UUID
  * come as notifications or as writes to the local server, and the listener does not know which ([Observer] does). Every callback is brought to one [handler]
  * before it reaches the listener, so the listener is called from one thread only and never from inside one of the calls it made.
  *
+ * Threads: the calls of [PodTransport] ([startScan], [stopScan], [connect], [disconnect], [write]) may be made from any thread: each one is posted to [handler] and done there, in the
+ * order they were made (so `stopScan` then `connect` is that order), and what a [write] could not start is told by [PodTransport.Listener.onWritten] with false. What [hasKnownPod] reads is
+ * written on one thread and read on another, so it is volatile. Every other method here runs on the handler's thread only.
+ *
  * Nothing here crashes for want of a permission or a switched-off Bluetooth: [allowed] is checked before each call and a [SecurityException] that
  * comes anyway is caught and said; the call then does nothing. The pod's address is never said: a line says "a pod".
  */
@@ -56,6 +60,9 @@ class AndroidPodTransport(
         /** The pod said [bytes], reaching the phone [path]. */
         fun onRx(path: PodRxPath, bytes: ByteArray) {}
 
+        /** How many devices that offer the pod's service, other than a pod named as the pod is, a scan has seen (a count, never a name or an address). */
+        fun onOthersSeen(count: Int) {}
+
         /** The services were found: the characteristic's [properties] (see [PodGatt.describeProperties]), the kind of write chosen for it and the descriptors it has. */
         fun onCharacteristic(properties: Int, writeKind: PodWriteKind?, descriptors: List<UUID>) {}
     }
@@ -72,15 +79,16 @@ class AndroidPodTransport(
     /** Counts the links tried: a callback of an older one is not the current one's and is dropped. */
     @Volatile private var generation = 0
     private var scanCallback: ScanCallback? = null
-    private var found: BluetoothDevice? = null
-    private var foundAtMs: Long? = null
+    private val picker = PodGatt.ScanPicker<BluetoothDevice>()
+    @Volatile private var found: BluetoothDevice? = null
+    @Volatile private var foundAtMs: Long? = null
     private var pendingDevice: BluetoothDevice? = null
     @Volatile private var serverReady = false
     private var foundTold = false
-    private var gatt: BluetoothGatt? = null
-    private var characteristic: BluetoothGattCharacteristic? = null
-    private var writeKind: PodWriteKind? = null
-    private var server: BluetoothGattServer? = null
+    @Volatile private var gatt: BluetoothGatt? = null
+    @Volatile private var characteristic: BluetoothGattCharacteristic? = null
+    @Volatile private var writeKind: PodWriteKind? = null
+    @Volatile private var server: BluetoothGattServer? = null
     private var gate: PodGatt.StartGate? = null
     private val descriptorQueue = ArrayDeque<BluetoothGattDescriptor>()
     private var phoneAsked = false
@@ -117,8 +125,11 @@ class AndroidPodTransport(
 
     // ---- The scan ----
 
-    override fun startScan() {
-        stopScan()
+    override fun startScan() = post { doStartScan() }
+
+    private fun doStartScan() {
+        doStopScan()
+        picker.newWindow()
         val scanner = secure("scan") { adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner }
         if (scanner == null) {
             say("scan: Bluetooth is off or not there")
@@ -131,7 +142,7 @@ class AndroidPodTransport(
         val filters = listOf(filter.build())
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         val callback = object : ScanCallback() {
-            override fun onScanResult(callbackType: Int, result: ScanResult) = scanned(result)
+            override fun onScanResult(callbackType: Int, result: ScanResult) = post { scanned(result) }
 
             override fun onScanFailed(errorCode: Int) = say("scan: failed, error $errorCode")
         }
@@ -141,17 +152,34 @@ class AndroidPodTransport(
         }
     }
 
+    /** A result of the scan: a device named as the pod is wins at once; any other that offers the service is taken only if no such pod shows in [PodGatt.OTHERS_GRACE_MS]. */
     private fun scanned(result: ScanResult) {
-        if (!PodGatt.mayBePod(result.scanRecord?.deviceName)) return
-        found = result.device
-        foundAtMs = clockMs()
+        val now = clockMs()
+        val device = result.device
+        val key = device.address
+        val firstOther = picker.offer(key, result.scanRecord?.deviceName, device, now)
+        observer?.onOthersSeen(picker.othersSeen)
+        if (firstOther) handler.postDelayed({ settle(clockMs()) }, PodGatt.OTHERS_GRACE_MS)
+        settle(now)
+        if (picker.chosen(now)?.key == key) foundAtMs = now
+    }
+
+    /** Takes what the picker has chosen, once per scan, and tells the listener. */
+    private fun settle(now: Long) {
+        val pick = picker.chosen(now) ?: return
+        if (foundAtMs == null || found !== pick.device) {
+            found = pick.device
+            foundAtMs = now
+        }
         if (foundTold) return
         foundTold = true
         say("scan: a pod was found")
-        post { listener?.onPodFound() }
+        listener?.onPodFound()
     }
 
-    override fun stopScan() {
+    override fun stopScan() = post { doStopScan() }
+
+    private fun doStopScan() {
         val callback = scanCallback ?: return
         scanCallback = null
         secure("scan") { adapter?.bluetoothLeScanner?.stopScan(callback) }
@@ -159,12 +187,14 @@ class AndroidPodTransport(
 
     // ---- The connection ----
 
-    override fun connect() {
-        stopScan()
+    override fun connect() = post { doConnect() }
+
+    private fun doConnect() {
+        doStopScan()
         val device = found?.takeIf { PodGatt.foundIsFresh(foundAtMs, clockMs()) }
         if (device == null) {
             say("connect: no pod from a recent scan")
-            post { listener?.onDisconnected(PodDropCause.OTHER) }
+            listener?.onDisconnected(PodDropCause.OTHER)
             return
         }
         release()
@@ -174,7 +204,7 @@ class AndroidPodTransport(
         // The steps are the ones of [PodGatt.connectSteps], in that order: the pod is a client of the phone as well and ends the link within half a second when the phone has no
         // server with its service. So the server is opened and the service added first, and the connection is made only when the server says the service is there.
         if (!openServer(mine, device)) {
-            post { if (mine == generation) refuse("server: the pod's service could not be added") }
+            refuse("server: the pod's service could not be added")
             return
         }
         handler.postDelayed({ if (mine == generation && !serverReady) refuse("server: the pod's service was not added in time") }, PodGatt.SERVER_WAIT_MS)
@@ -200,8 +230,10 @@ class AndroidPodTransport(
         listener?.onDisconnected(PodDropCause.OTHER)
     }
 
-    override fun disconnect() {
-        stopScan()
+    override fun disconnect() = post { doDisconnect() }
+
+    private fun doDisconnect() {
+        doStopScan()
         val mine = generation
         val g = gatt
         if (g == null) {
@@ -300,9 +332,17 @@ class AndroidPodTransport(
     private fun servicesFound(g: BluetoothGatt, status: Int) {
         val own = g.getService(PodGatt.SERVICE_UUID)?.getCharacteristic(PodGatt.CHARACTERISTIC_UUID)
         val kind = own?.let { PodGatt.writeKind(it.properties) }
-        if (status != BluetoothGatt.GATT_SUCCESS || own == null || kind == null) {
-            say("services: the pod's characteristic was not found, or it takes no write")
+        if (status != BluetoothGatt.GATT_SUCCESS || own == null) {
+            say("services: the pod's characteristic was not found")
             lost(g, status)
+            return
+        }
+        if (kind == null || !PodGatt.isPodCharacteristic(own.properties)) {
+            // A device that offers the service and not this characteristic, or a characteristic that takes no write without an answer, is not a pod: the link is closed and it is not tried again.
+            picker.reject(g.device.address)
+            found = null
+            foundAtMs = null
+            refuse("not a pod: the characteristic takes ${PodGatt.describeProperties(own.properties)}, and a pod's takes a write without an answer")
             return
         }
         characteristic = own
@@ -358,15 +398,35 @@ class AndroidPodTransport(
 
     // ---- Writing and hearing ----
 
+    /**
+     * Starts writing [frame]. A frame that [PodProtocol.isSendable] refuses (the opcodes 02 and 04 to 0A belong to the channel that updates the pod's software) is never written, whoever asks: false,
+     * said without its bytes. Otherwise it is posted to the handler and false only when there is no link, it is not ready or a write is not over; what the stack then refuses to start comes back as
+     * [PodTransport.Listener.onWritten] with false.
+     */
     override fun write(frame: ByteArray): Boolean {
-        val g = gatt ?: return false
-        val c = characteristic ?: return false
-        val kind = writeKind ?: return false
-        if (!ready || writing) return false
+        if (!PodProtocol.isSendable(frame)) {
+            say("write: a frame that is not sent was refused")
+            return false
+        }
+        if (!writable()) return false
         writing = true
-        val started = secure("write") { writeFrame(g, c, kind, frame) } == true
-        if (!started) writing = false
-        return started
+        val copy = frame.copyOf()
+        post { doWrite(copy) }
+        return true
+    }
+
+    /** Whether there is a link to write on: ready, with its characteristic and the kind of write, and no write in flight. */
+    private fun writable(): Boolean = ready && !writing && gatt != null && characteristic != null && writeKind != null
+
+    private fun doWrite(frame: ByteArray) {
+        val g = gatt
+        val c = characteristic
+        val kind = writeKind
+        val started = g != null && c != null && kind != null && secure("write") { writeFrame(g, c, kind, frame) } == true
+        if (!started) {
+            writing = false
+            listener?.onWritten(false)
+        }
     }
 
     @Suppress("DEPRECATION") // below Android 13 the value is set on the characteristic and the one-argument write is the only one
@@ -381,9 +441,10 @@ class AndroidPodTransport(
         }
     }
 
+    /** What the pod said: the observer of the lab always sees it; the session only while the link is ready (what comes before is not an answer to a frame of its). */
     private fun received(path: PodRxPath, bytes: ByteArray) {
         observer?.onRx(path, bytes)
-        listener?.onReceived(bytes)
+        if (PodGatt.reachesSession(ready, bytes.size)) listener?.onReceived(bytes)
     }
 
     // ---- The phone's own server ----
@@ -425,12 +486,13 @@ class AndroidPodTransport(
             responseNeeded: Boolean, offset: Int, value: ByteArray?,
         ) {
             val bytes = value ?: ByteArray(0)
-            val accepted = c.uuid == PodGatt.CHARACTERISTIC_UUID && !preparedWrite && PodGatt.acceptServerWrite(ready, offset, bytes.size)
+            // Every whole write to the pod's characteristic is answered with success, ready or not (a pod that gets no answer ends the link); only what is delivered depends on the link.
+            val whole = PodGatt.serverAnswerIsSuccess(c.uuid == PodGatt.CHARACTERISTIC_UUID, preparedWrite, offset)
             if (responseNeeded) {
-                val status = if (accepted) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_WRITE_NOT_PERMITTED
-                secure("server") { server?.sendResponse(device, requestId, status, offset, bytes) }
+                val status = if (whole) BluetoothGatt.GATT_SUCCESS else BluetoothGatt.GATT_WRITE_NOT_PERMITTED
+                secure("server") { server?.sendResponse(device, requestId, status, offset, null) }
             }
-            if (accepted) post { received(PodRxPath.SERVER, bytes) }
+            if (whole && bytes.isNotEmpty()) post { received(PodRxPath.SERVER, bytes) }
         }
     }
 

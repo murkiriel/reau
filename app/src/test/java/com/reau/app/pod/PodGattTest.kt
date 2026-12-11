@@ -106,24 +106,97 @@ class PodGattTest {
     }
 
     @Test
-    fun `a device with a name of another RE device is not the pod, one with no name or another name is kept`() {
-        assertTrue(PodGatt.mayBePod(null))
-        assertTrue(PodGatt.mayBePod(""))
-        assertTrue(PodGatt.mayBePod("  "))
-        assertTrue(PodGatt.mayBePod("RE_DISP"))
-        assertTrue(PodGatt.mayBePod("RE_DISP2"))
-        assertTrue(PodGatt.mayBePod("Something else"))
-        assertFalse(PodGatt.mayBePod("RE_0123456789"))
-        assertFalse(PodGatt.mayBePod("RE_"))
+    fun `a pod named as one is told by RE_DISP in any case, and nothing else is thrown away`() {
+        assertTrue(PodGatt.isPreferredName("RE_DISP"))
+        assertTrue(PodGatt.isPreferredName("re_disp"))
+        assertTrue(PodGatt.isPreferredName("Re_Disp_2"))
+        assertFalse(PodGatt.isPreferredName(null))
+        assertFalse(PodGatt.isPreferredName(""))
+        assertFalse(PodGatt.isPreferredName("RE_0123456789"))
+        assertFalse(PodGatt.isPreferredName("Something else"))
+        assertEquals(3_000L, PodGatt.OTHERS_GRACE_MS)
+    }
+
+    private fun picker() = PodGatt.ScanPicker<String>()
+
+    @Test
+    fun `a device named as a pod is taken at once, whatever was seen before it`() {
+        val p = picker()
+        assertTrue("the first of the others starts the wait", p.offer("a", "Something", "device a", 0))
+        assertNull("nothing is taken before the wait is over", p.chosen(100))
+        assertFalse(p.offer("b", "RE_DISP", "device b", 200))
+        assertEquals("b", p.chosen(200)?.key)
+        assertEquals("device b", p.chosen(200)?.device)
+        assertEquals("the other one is only counted", 1, p.othersSeen)
+        assertFalse(p.offer("c", "re_disp", "device c", 300))
+        assertEquals("the first pod named as one stays", "b", p.chosen(300)?.key)
     }
 
     @Test
-    fun `a write to the local server counts only while a link is up, from the start of the value and not empty`() {
-        assertTrue(PodGatt.acceptServerWrite(linkUp = true, offset = 0, size = 20))
-        assertFalse(PodGatt.acceptServerWrite(linkUp = false, offset = 0, size = 20))
-        assertFalse(PodGatt.acceptServerWrite(linkUp = true, offset = 4, size = 20))
-        assertFalse(PodGatt.acceptServerWrite(linkUp = true, offset = 0, size = 0))
+    fun `the others are taken only when no pod named as one showed in the window, after the wait`() {
+        val p = picker()
+        assertTrue(p.offer("a", null, "device a", 1_000))
+        assertFalse("a second one does not start the wait again", p.offer("b", "Other", "device b", 1_500))
+        assertFalse(p.offer("a", null, "device a", 2_000))
+        assertEquals("seen twice, counted once", 2, p.othersSeen)
+        assertNull(p.chosen(1_000 + PodGatt.OTHERS_GRACE_MS - 1))
+        assertEquals("a", p.chosen(1_000 + PodGatt.OTHERS_GRACE_MS)?.key)
+        p.offer("c", "RE_DISP", "device c", 4_100)
+        assertEquals("a pod named as one beats those that were taken", "c", p.chosen(4_100)?.key)
+    }
+
+    @Test
+    fun `nothing is chosen from an empty window, and a new window starts again`() {
+        val p = picker()
+        assertNull(p.chosen(0))
+        assertNull(p.chosen(1_000_000))
+        p.offer("a", "RE_DISP", "device a", 0)
+        p.offer("b", "x", "device b", 0)
+        p.newWindow()
+        assertNull(p.chosen(10_000))
+        assertEquals(0, p.othersSeen)
+        assertTrue("and the wait starts again with the first of the others", p.offer("b", "x", "device b", 20_000))
+    }
+
+    @Test
+    fun `a device rejected as not a pod is never taken again, in any window`() {
+        val p = picker()
+        p.offer("a", "RE_DISP", "device a", 0)
+        p.offer("b", "x", "device b", 0)
+        p.reject("a")
+        assertNull("the one that was taken is gone", p.chosen(0))
+        assertFalse(p.offer("a", "RE_DISP", "device a", 10))
+        assertNull(p.chosen(10))
+        p.reject("b")
+        p.newWindow()
+        assertFalse(p.offer("b", "x", "device b", 20))
+        assertEquals(0, p.othersSeen)
+        assertNull(p.chosen(100_000))
+    }
+
+    @Test
+    fun `a characteristic is a pod's only if it takes a write without an answer`() {
+        assertTrue(PodGatt.isPodCharacteristic(PodGatt.PROPERTY_WRITE_NO_RESPONSE))
+        assertTrue(PodGatt.isPodCharacteristic(PodGatt.PROPERTY_WRITE_NO_RESPONSE or PodGatt.PROPERTY_WRITE or PodGatt.PROPERTY_NOTIFY))
+        assertFalse("a write with an answer only: not a pod", PodGatt.isPodCharacteristic(PodGatt.PROPERTY_WRITE))
+        assertFalse(PodGatt.isPodCharacteristic(PodGatt.PROPERTY_NOTIFY or PodGatt.PROPERTY_READ))
+        assertFalse(PodGatt.isPodCharacteristic(0))
+    }
+
+    @Test
+    fun `a write to the local server is answered with success when it is whole and on the pod's characteristic, ready or not`() {
+        assertTrue(PodGatt.serverAnswerIsSuccess(rightCharacteristic = true, prepared = false, offset = 0))
+        assertFalse(PodGatt.serverAnswerIsSuccess(rightCharacteristic = false, prepared = false, offset = 0))
+        assertFalse("a prepared write is not whole", PodGatt.serverAnswerIsSuccess(rightCharacteristic = true, prepared = true, offset = 0))
+        assertFalse(PodGatt.serverAnswerIsSuccess(rightCharacteristic = true, prepared = false, offset = 4))
         assertEquals("the local copy takes both kinds of write", PodGatt.PROPERTY_WRITE or PodGatt.PROPERTY_WRITE_NO_RESPONSE, PodGatt.SERVER_PROPERTIES)
+    }
+
+    @Test
+    fun `what the pod wrote to the local server reaches the session only while the link is ready and when it is not empty`() {
+        assertTrue(PodGatt.reachesSession(linkReady = true, size = 20))
+        assertFalse(PodGatt.reachesSession(linkReady = false, size = 20))
+        assertFalse(PodGatt.reachesSession(linkReady = true, size = 0))
     }
 
     @Test

@@ -48,7 +48,7 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  * 200/350/500 ms of the handshake of a paired pod, and the pod's own watchdog (it drops the link some 5 s after the last frame). Chosen here, not seen: every
  * other time (the 10 s to connect, 3 s for the PIN's answer, 2 minutes for the PIN, the pauses between tries, the 30 minutes of search, the 80 ms between writes, 1 s
  * of keepalive, the 5 s of our own watchdog).
- * 1. [start]: connect straight to the pod found before, else scan: 15 s on, 15 s off, for up to 30 minutes ([PodFailure.NOT_FOUND] then). A connection that
+ * 1. [start]: connect straight when a scan found a pod recently ([PodTransport.hasKnownPod]: 30 s or less), else scan: 15 s on, 15 s off, for up to 30 minutes ([PodFailure.NOT_FOUND] then). A connection that
  *    does not come up in 10 s, or a link lost before the handshake ends, is tried again after 1 s (the pod ended it) or 2 s, doubling to 15 s, and then by
  *    scanning (the pod does not answer a direct connection after the phone ended a link).
  * 2. Connected: 200 ms of calm, then the handshake. A paired pod gets `21 00`, the clock (+200), two version pings (+350, +500) and is READY at +800. A
@@ -577,7 +577,7 @@ class PodSession(
         if (lastNackMs != NEVER && now - lastNackMs > NACK_MEMORY_MS) nackStreak = 0
         lastNackMs = now
         nackStreak++
-        log("pod: UNEXPECTED 02 received ($nackStreak in a row), not proven to be a NACK, not answered")
+        log("pod: UNEXPECTED 02 received ($nackStreak in a row), not proven to be a NACK: the last frame is sent again; 02 itself is not answered")
         if (nackStreak >= MAX_NACKS) {
             // Not a reason to end the link (the pod would stay silent until the ignition): that frame is not sent again and the count starts over.
             log("pod: $MAX_NACKS 02s in a row, that frame is not sent again")

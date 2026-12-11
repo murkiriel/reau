@@ -22,7 +22,8 @@ class AndroidPodTransportIsWiredTest {
         has("val filters = listOf(filter.build())")
         has("scanner.startScan(filters, settings, callback)")
         has("stopScan(callback)")
-        has("PodGatt.mayBePod(result.scanRecord?.deviceName)")
+        has("picker.offer(key, result.scanRecord?.deviceName, device, now)")
+        assertFalse("nothing that offers the service is thrown away by its name", "mayBePod" in source)
         assertFalse("a name needs the permission to connect: the advertisement's is read", "device.name" in source || ".device.name" in source)
     }
 
@@ -42,7 +43,9 @@ class AndroidPodTransportIsWiredTest {
         has("PodGatt.StartGate(clockMs())")
         has("g.ready(clockMs())")
         has("PodGatt.enableValue(characteristic?.properties ?: 0)")
-        has("PodGatt.acceptServerWrite(ready, offset, bytes.size)")
+        has("PodGatt.serverAnswerIsSuccess(c.uuid == PodGatt.CHARACTERISTIC_UUID, preparedWrite, offset)")
+        has("PodGatt.reachesSession(ready, bytes.size)")
+        has("PodGatt.isPodCharacteristic(own.properties)")
         has("handler.postDelayed({ if (mine == generation) checkReady() }, PodGatt.SETTLE_MS)")
         has("handler.postDelayed({ if (mine == generation) checkReady() }, PodGatt.DESCRIPTOR_WAIT_MS)")
         has("if (kind == PodWriteKind.NO_RESPONSE) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT")
@@ -60,7 +63,7 @@ class AndroidPodTransportIsWiredTest {
         has("pendingDevice?.let { pendingDevice = null; startClient(it, mine) }")
         has("if (!PodGatt.serviceAdded(status, service)) {\n            refuse(")
         has("handler.postDelayed({ if (mine == generation && !serverReady) refuse(\"server: the pod's service was not added in time\") }, PodGatt.SERVER_WAIT_MS)")
-        has("post { if (mine == generation) refuse(\"server: the pod's service could not be added\") }")
+        has("refuse(\"server: the pod's service could not be added\")")
         assertFalse("no direct connection by address", "getRemoteDevice" in source)
         has("found?.takeIf { PodGatt.foundIsFresh(foundAtMs, clockMs()) }")
         has("override val hasKnownPod: Boolean get() = PodGatt.foundIsFresh(foundAtMs, clockMs())")
@@ -81,10 +84,12 @@ class AndroidPodTransportIsWiredTest {
         has("received(PodRxPath.SERVER, bytes)")
         has("override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray)")
         has("c.value?.let { received(PodRxPath.NOTIFY, it) }")
-        has("observer?.onRx(path, bytes)\n        listener?.onReceived(bytes)")
+        has("observer?.onRx(path, bytes)\n        if (PodGatt.reachesSession(ready, bytes.size)) listener?.onReceived(bytes)")
         has("BluetoothGattCharacteristic(PodGatt.CHARACTERISTIC_UUID, PodGatt.SERVER_PROPERTIES, BluetoothGattCharacteristic.PERMISSION_WRITE)")
         has("BluetoothGattService(PodGatt.SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY)")
-        has("sendResponse(device, requestId, status, offset, bytes)")
+        has("sendResponse(device, requestId, status, offset, null)")
+        has("if (whole && bytes.isNotEmpty()) post { received(PodRxPath.SERVER, bytes) }")
+        assertFalse("the answer does not wait for the link to be ready", "acceptServerWrite" in source || "PodGatt.serverAnswerIsSuccess(ready" in source)
     }
 
     @Test
@@ -118,8 +123,13 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read twice: to filter the scan for the pod kept, and to keep the one found",
-            listOf("store.address?.let { filter.setDeviceAddress(it) }", "store.remember(g.device.address)"),
+            "the address is read four times: to filter the scan for the pod kept, as the key of a scan result (never said), to reject a device that is not a pod, and to keep the one found",
+            listOf(
+                "store.address?.let { filter.setDeviceAddress(it) }",
+                "val key = device.address",
+                "picker.reject(g.device.address)",
+                "store.remember(g.device.address)",
+            ),
             uses,
         )
     }
@@ -142,6 +152,33 @@ class AndroidPodTransportIsWiredTest {
         has(") : PodTransport {")
         has("private val handler: Handler = Handler(Looper.getMainLooper()),")
         has("private fun post(block: () -> Unit) {\n        handler.post(block)")
-        has("post { listener?.onPodFound() }")
+        has("listener?.onPodFound()")
+    }
+
+    @Test
+    fun `every call of the transport is posted to the handler, in order, and what the stack refuses to start comes back by onWritten`() {
+        for (call in listOf("startScan", "stopScan", "connect", "disconnect")) has("override fun $call() = post { do${call.replaceFirstChar { it.uppercase() }}() }")
+        has("override fun onScanResult(callbackType: Int, result: ScanResult) = post { scanned(result) }")
+        has("post { doWrite(copy) }")
+        has("            writing = false\n            listener?.onWritten(false)")
+        for (field in listOf("found", "foundAtMs", "gatt", "characteristic", "writeKind", "server", "serverReady", "ready", "writing", "generation")) {
+            assertTrue("$field is read from another thread: volatile", Regex("""@Volatile private var $field\b""").containsMatchIn(source))
+        }
+        has("Every other method here runs on the handler's thread only")
+    }
+
+    @Test
+    fun `a frame that updates the pod is never written, whoever asks, and the line does not carry its bytes`() {
+        has("if (!PodProtocol.isSendable(frame)) {\n            say(\"write: a frame that is not sent was refused\")\n            return false\n        }")
+        assertTrue("the guard comes before anything else in write()", source.indexOf("PodProtocol.isSendable(frame)") < source.indexOf("post { doWrite(copy) }"))
+        assertTrue("and before the link is looked at", source.indexOf("PodProtocol.isSendable(frame)") < source.indexOf("if (!writable()) return false"))
+        assertEquals("the one place that writes is behind it", 1, Regex("""\.writeCharacteristic\(""").findAll(source).count() - 1)
+    }
+
+    @Test
+    fun `a device that is not a pod is closed with a clear note and not taken again`() {
+        has("picker.reject(g.device.address)")
+        has("refuse(\"not a pod: the characteristic takes")
+        assertTrue("it is judged before the pod is kept", source.indexOf("not a pod") < source.indexOf("store.remember(g.device.address)"))
     }
 }

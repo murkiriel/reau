@@ -69,7 +69,11 @@ fun PodLabScreen(model: PodLabModel, environment: PodLabEnvironment, onBack: () 
 @Composable
 private fun linkRows(model: PodLabModel, environment: PodLabEnvironment, state: PodLabState): List<@Composable () -> Unit> {
     val rows = mutableListOf<@Composable () -> Unit>()
-    rows += { Lines(listOf("${stringResource(R.string.pod_lab_state)}: ${state.stage}", state.known), "pod_lab_state") }
+    rows += {
+        val others = stringResource(R.string.pod_lab_others, state.others)
+        val lines = listOf("${stringResource(R.string.pod_lab_state)}: ${state.stage}", state.known, others)
+        Lines(if (state.kept) lines + stringResource(R.string.pod_lab_kept) else lines, "pod_lab_state")
+    }
     if (environment.missingPermissions.isNotEmpty()) {
         rows += {
             ActionsRow(

@@ -10,11 +10,11 @@ import com.reau.app.dash.nav.DrivingSide
  * the exit, the merge Y 0x1B and recalculating 0x1C. The merges 0x03 and 0x04 and the ramps on 0x1D to 0x22 draw converging branches with no clear side. The
  * codes 0x2B and 0x2C draw nothing as a big icon, and nothing shows them to be right as a small arrow. Every code not named here is still to be checked on a
  * pod.
- * - A merge with no side (29) is the merge Y (0x1B), which the pod draws and the app that talks to it sends.
+ * - A merge with no side (29) is the merge Y (0x1B), which the pod draws and which is seen on the wire.
  * - Turns by sharpness and side, forks, merges (the side is the side the rider moves to), ramps, the slight ramp off, arrivals, ferries.
  * - Roundabouts: counter-clockwise is 0x31 plus the exit, clockwise 0x0A plus the exit (the exit 1 to 9; 0 is the plain circle, more than 9 is 9). The
  *   direction Android Auto states (32..35) is kept; the types that do not state it (30, 31) follow the side of the road.
- * - Keep left/right (3, 4) is 0x28/0x27 as the big icon. As the small arrow it is the slight turn 0x18/0x19 (what the app that talks to the pod sends);
+ * - Keep left/right (3, 4) is 0x28/0x27 as the big icon. As the small arrow it is the slight turn 0x18/0x19 (what is seen on the wire);
  *   the generic 0x2B/0x2C are an experiment for the bench ([nextIconFor] with `genericKeep`).
  * - Nothing for 0 (unknown) and 43 to 45: [iconFor] is null and the screen keeps what it had ([PodNavAdapter]).
  */
