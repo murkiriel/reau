@@ -61,21 +61,45 @@ class PodWriterTest {
         assertEquals(1, transport.written.size)
         assertEquals(0L, writer.inFlightSinceMs)
         writer.onWritten(true, 1_000)
-        writer.pump(1_000)
+        writer.pump(1_080)
         assertEquals(2, transport.written.size)
     }
 
     @Test
-    fun `the gap of 80 ms is kept between starts, to the millisecond`() {
+    fun `the gap of 80 ms counts from the end of the write before, to the millisecond`() {
         writer.queue(frame(1))
         writer.queue(frame(2))
         writer.pump(100)
-        writer.onWritten(true, 101)
-        writer.pump(179)
+        writer.onWritten(true, 150)
+        writer.pump(229)
         assertEquals(1, transport.written.size)
-        assertEquals(180L, writer.nextStartMs)
-        writer.pump(180)
+        assertEquals(230L, writer.nextStartMs)
+        writer.pump(230)
         assertEquals(2, transport.written.size)
+    }
+
+    @Test
+    fun `a write that failed also starts the gap`() {
+        writer.queue(frame(1))
+        writer.pump(100)
+        writer.onWritten(false, 120)
+        writer.pump(199)
+        assertEquals(1, transport.written.size)
+        writer.pump(200)
+        assertEquals(2, transport.written.size)
+    }
+
+    @Test
+    fun `a screen forgotten while its write is in flight is not brought back when it ends`() {
+        writer.setScreen(frame(1))
+        writer.pump(0)
+        writer.forgetScreen()
+        writer.onWritten(true, 10)
+        assertEquals(null, writer.lastScreen)
+        writer.setScreen(frame(2))
+        writer.pump(100)
+        writer.onWritten(true, 110)
+        assertArrayEquals(frame(2), writer.lastScreen)
     }
 
     @Test
@@ -149,6 +173,7 @@ class PodWriterTest {
         writer.queue(frame(2))
         writer.setScreen(frame(3))
         writer.pump(0)
+        writer.onWritten(true, 5)
         writer.clear()
         assertTrue(writer.idle)
         assertFalse(writer.hasPending)

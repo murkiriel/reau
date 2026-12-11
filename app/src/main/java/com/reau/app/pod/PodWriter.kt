@@ -1,7 +1,7 @@
 package com.reau.app.pod
 
 /**
- * The one writer to the pod: a serial queue with one write in flight at a time, [MIN_GAP_MS] between the starts of two writes, the control frames
+ * The one writer to the pod: a serial queue with one write in flight at a time, [MIN_GAP_MS] between the end of a write (its callback) and the start of the next, the control frames
  * (handshake, PIN, clock, call) first and then the screen. There is a single slot for the screen: a newer one replaces one that has not been written, so
  * a slow link never builds up a queue of old arrows. A frame whose write failed goes back where it was, for [PodSession] to decide when to give up.
  *
@@ -17,7 +17,9 @@ internal class PodWriter(private val transport: PodTransport) {
     var inFlightSinceMs = NEVER
         private set
 
-    private var lastStartMs = NEVER
+    /** When the last write ended (well or not); the gap counts from here. */
+    private var lastEndMs = NEVER
+    private var inFlightForgotten = false
 
     /** When the last screen frame started to be written ([NEVER] before the first). */
     var lastScreenStartMs = NEVER
@@ -64,14 +66,14 @@ internal class PodWriter(private val transport: PodTransport) {
         inFlight = frame
         inFlightIsScreen = isScreen
         inFlightSinceMs = now
-        lastStartMs = now
+        inFlightForgotten = false
         if (isScreen) lastScreenStartMs = now
         val started = transport.write(frame)
         if (!started) endFlight(ok = false, now = now)
         return started
     }
 
-    private fun gapOpen(now: Long): Boolean = lastStartMs == NEVER || now - lastStartMs >= MIN_GAP_MS
+    private fun gapOpen(now: Long): Boolean = lastEndMs == NEVER || now - lastEndMs >= MIN_GAP_MS
 
     /** The write that was in flight ended. A write nobody started (a stale callback) is ignored: false. */
     fun onWritten(ok: Boolean, now: Long): Boolean {
@@ -85,12 +87,13 @@ internal class PodWriter(private val transport: PodTransport) {
         val wasScreen = inFlightIsScreen
         inFlight = null
         inFlightSinceMs = NEVER
+        lastEndMs = now
         if (ok) {
             failures = 0
             lastOkMs = now
             sentLast = frame
             sentLastWasScreen = wasScreen
-            if (wasScreen) lastScreen = frame
+            if (wasScreen && !inFlightForgotten) lastScreen = frame
         } else {
             failures++
             putBack(frame, wasScreen)
@@ -119,11 +122,12 @@ internal class PodWriter(private val transport: PodTransport) {
         inFlightSinceMs = NEVER
         failures = 0
         sentLast = null
-        lastStartMs = NEVER
+        lastEndMs = NEVER
     }
 
-    /** Forgets the last screen too (a new link: the pod has seen none). */
+    /** Forgets the last screen too (a new link: the pod has seen none). A screen write still in flight does not bring it back when it ends. */
     fun forgetScreen() {
+        inFlightForgotten = true
         lastScreen = null
         lastScreenStartMs = NEVER
     }
@@ -132,12 +136,12 @@ internal class PodWriter(private val transport: PodTransport) {
     val nextStartMs: Long
         get() = when {
             inFlight != null || !hasPending -> NEVER
-            lastStartMs == NEVER -> 0L
-            else -> lastStartMs + MIN_GAP_MS
+            lastEndMs == NEVER -> 0L
+            else -> lastEndMs + MIN_GAP_MS
         }
 
     companion object {
-        /** The least time between the starts of two writes: a safe superset of what the pod's apps do. */
+        /** The least time from the end of a write to the start of the next one. */
         const val MIN_GAP_MS = 80L
         const val NEVER = -1L
     }

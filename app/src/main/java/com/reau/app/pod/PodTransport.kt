@@ -16,6 +16,9 @@ enum class PodDropCause {
  * What [PodSession] needs of Bluetooth, and nothing else: find the pod, connect, write one 20-byte frame at a time, hear what the pod says, and
  * be told when the link ends. The real one (Android's GATT client and server) comes later; tests use a fake.
  *
+ * [PodSession] takes its own lock in every callback of the [listener] and runs its events inside it, so the transport must not hold a lock of its own
+ * while it calls the listener (a lock taken the other way round would deadlock).
+ *
  * The transport calls its [listener] from one thread only, never from inside one of its own methods that [PodSession] called (a callback that
  * comes out of [write] must be posted, not nested), and lets only one write be in flight: [write] is not called again before [Listener.onWritten].
  */

@@ -5,9 +5,9 @@ import com.reau.app.dash.nav.DrivingSide
 /**
  * Android Auto's maneuver types (NavigationManeuver.NavigationType, 0 to 42) as the pod's icon codes, the byte 2 of the navigation frame.
  *
- * The pod draws its own fixed glyphs; what each code draws is as observed on a pod and in the pod's protocol. The codes marked "seen" below were seen
- * drawn on a real pod; the others come from the protocol's own table and are to be checked on one. Where the table has a choice that was not tested
- * (a merge with no side, the generic keep-left/right icons) the one that was seen is used.
+ * The pod draws its own fixed glyphs. Seen drawn on a real pod: straight (0x09), turn left (0x14), keep left and right (0x28, 0x27), the slight ramp off
+ * (0x2E, 0x2D) and recalculating (0x1C). Every other code comes from the protocol's own table and is still to be checked on a pod. Where the table has a
+ * choice that was not tested (a merge with no side, the generic keep-left/right icons) the one that was seen is used.
  *
  * - Turns by sharpness and side, forks, merges (the side is the side the rider moves to), ramps, the slight ramp off, arrivals, ferries.
  * - Roundabouts: counter-clockwise is 0x31 plus the exit, clockwise 0x0A plus the exit (the exit 1 to 9; 0 is the plain circle, more than 9 is 9). The

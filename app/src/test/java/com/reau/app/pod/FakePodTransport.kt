@@ -75,7 +75,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     private var lastRxMs = 0L
     private var lastScreenMs = -1L
 
-    private class Event(val atMs: Long, val run: () -> Unit)
+    private class Event(var atMs: Long, val run: () -> Unit)
     private val events = ArrayList<Event>()
 
     private fun post(delayMs: Long, run: () -> Unit) {
@@ -232,6 +232,13 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             showingPin = false
         }
         return ok
+    }
+
+    /** The phone's clock is set back by [ms]: what the pod world has pending (and its watchdog) moves back with it, as if it had happened that much earlier. */
+    fun clockSetBack(ms: Long) {
+        clock.nowMs -= ms
+        events.forEach { it.atMs -= ms }
+        lastRxMs -= ms
     }
 
     /** The time of the next thing that will happen on its own (an event posted, or the watchdog), [Long.MAX_VALUE] when nothing. */

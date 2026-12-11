@@ -358,13 +358,15 @@ class PodSessionRunTest {
     }
 
     @Test
-    fun `three NACKs in a row end the link`() {
+    fun `a pod that NACKs everything never gets its link ended by the phone`() {
         val rig = ready()
         rig.pod.nackEverything = true
         rig.session.show(left())
-        rig.run(2_000)
-        assertEquals(1, rig.pod.localDisconnects)
-        assertEquals(PodState.RETRY_WAIT, rig.session.state)
+        rig.run(20_000)
+        assertEquals(0, rig.pod.localDisconnects)
+        assertEquals(PodState.READY, rig.session.state)
+        assertTrue("the keepalive goes on: ${rig.navFrames().size}", rig.navFrames().size >= 20)
+        assertTrue(rig.log.any { it.contains("not sent again") })
     }
 
     @Test
@@ -381,28 +383,42 @@ class PodSessionRunTest {
     }
 
     @Test
-    fun `NACKs far apart do not add up`() {
+    fun `NACKs far apart do not add up, each one gets its frame again`() {
         val rig = ready()
         rig.pod.answerNav = false
         rig.session.show(left())
+        rig.run(300)
         repeat(6) {
+            // Just after a keepalive, so that the next one is far off and any frame in the next 150 ms is the one sent again.
+            val seen = rig.pod.received.count { it.opcode == 0x10 }
+            assertTrue(rig.runUntil(limitMs = 5_000) { rig.pod.received.count { f -> f.opcode == 0x10 } > seen })
+            rig.run(100)
+            val before = rig.pod.received.count { it.opcode == 0x10 }
             rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
-            rig.run(6_000)
+            rig.run(150)
+            assertEquals("NACK ${it + 1}", before + 1, rig.pod.received.count { f -> f.opcode == 0x10 })
+            rig.run(5_000)
         }
         assertEquals(0, rig.pod.localDisconnects)
         assertEquals(PodState.READY, rig.session.state)
     }
 
     @Test
-    fun `a good answer between NACKs starts the count over`() {
+    fun `a good answer between NACKs starts the count over, so each NACK gets its frame again`() {
         val rig = ready()
+        rig.pod.answerNav = false
         rig.session.show(left())
         rig.run(300)
         repeat(4) {
+            val seen = rig.pod.received.count { it.opcode == 0x10 }
+            assertTrue(rig.runUntil(limitMs = 5_000) { rig.pod.received.count { f -> f.opcode == 0x10 } > seen })
+            rig.run(100)
+            val before = rig.pod.received.count { it.opcode == 0x10 }
             rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
-            rig.run(200)
+            rig.run(150)
+            assertEquals("NACK ${it + 1}", before + 1, rig.pod.received.count { f -> f.opcode == 0x10 })
             rig.pod.say(PodProtocol.seal(byteArrayOf(0x10)))
-            rig.run(200)
+            rig.run(150)
         }
         assertEquals(0, rig.pod.localDisconnects)
     }
@@ -429,17 +445,67 @@ class PodSessionRunTest {
     }
 
     @Test
-    fun `the third NACK ends the link and the second does not`() {
+    fun `the third NACK is not answered with the frame again and the count starts over`() {
         val rig = ready()
         rig.pod.answerNav = false
         rig.session.show(left())
         rig.run(300)
-        repeat(2) { rig.pod.say(PodProtocol.seal(byteArrayOf(0x02))) }
-        rig.run(100)
-        assertEquals(0, rig.pod.localDisconnects)
+        var frames = rig.navFrames().size
+        repeat(2) {
+            rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+            rig.run(150)
+            assertEquals("resent after NACK ${it + 1}", ++frames, rig.navFrames().size)
+        }
         rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
-        rig.run(100)
-        assertEquals(1, rig.pod.localDisconnects)
+        rig.run(150)
+        assertEquals("not resent after the third", frames, rig.navFrames().size)
+        assertEquals(0, rig.pod.localDisconnects)
+        assertEquals(1, rig.log.count { it.contains("not sent again") })
+        // The count started over: the next NACK is the first again and the frame goes again.
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+        rig.run(150)
+        assertEquals(frames + 1, rig.navFrames().size)
+    }
+
+    @Test
+    fun `a clock that is set back does not freeze the session`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(1_500)
+        fun navCount() = rig.pod.received.count { it.opcode == 0x10 }
+        val before = navCount()
+        rig.pod.clockSetBack(60_000)
+        rig.run(3_500)
+        val frames = navCount() - before
+        assertTrue("the keepalive went on: $frames", frames in 3..4)
+        assertEquals(PodState.READY, rig.session.state)
+        assertTrue("the wake is on the scale of the clock", rig.session.nextWakeMs() > rig.clock.nowMs)
+        assertTrue(rig.session.nextWakeMs() <= rig.clock.nowMs + PodSession.KEEPALIVE_MS)
+    }
+
+    @Test
+    fun `a clock that is set back does not make a timer fire early`() {
+        val rig = PodRig(paired = false)
+        rig.pod.advertising = false
+        rig.session.start()
+        rig.run(10_000)
+        rig.pod.clockSetBack(100_000)
+        rig.run(4_000)
+        assertTrue("the scan window of 15 s goes on from where it was", rig.pod.scanning)
+        assertEquals(1, rig.pod.scans)
+        rig.run(2_000)
+        assertFalse(rig.pod.scanning)
+    }
+
+    @Test
+    fun `the state can be read from another thread while the session works`() {
+        val rig = ready()
+        rig.session.show(left())
+        var seen: PodState? = null
+        val reader = Thread { seen = rig.session.state }
+        reader.start()
+        reader.join()
+        assertEquals(PodState.READY, seen)
     }
 
     @Test

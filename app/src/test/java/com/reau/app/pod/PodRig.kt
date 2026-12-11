@@ -10,6 +10,9 @@ class PodRecorder(private val now: () -> Long = { 0L }) : PodSession.Events {
     val stateTimes = ArrayList<Pair<PodState, Long>>()
     val pinAsks = ArrayList<Int>()
     var paired = 0
+
+    /** The `confirmed` of each [onPaired]. */
+    val pairedConfirmed = ArrayList<Boolean>()
     val versions = ArrayList<String>()
 
     override fun onState(state: PodState) {
@@ -21,8 +24,9 @@ class PodRecorder(private val now: () -> Long = { 0L }) : PodSession.Events {
         pinAsks += triesLeft
     }
 
-    override fun onPaired() {
+    override fun onPaired(confirmed: Boolean) {
         paired++
+        pairedConfirmed += confirmed
     }
 
     override fun onVersion(text: String) {

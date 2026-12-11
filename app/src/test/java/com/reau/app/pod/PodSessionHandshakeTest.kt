@@ -161,7 +161,7 @@ class PodSessionHandshakeTest {
     }
 
     @Test
-    fun `a PIN the pod does not answer for 3 seconds is taken as accepted`() {
+    fun `a PIN the pod does not answer for 3 seconds goes on but is not a pairing`() {
         val rig = PodRig(paired = false)
         rig.pod.answerPin = false
         rig.session.start()
@@ -172,8 +172,9 @@ class PodSessionHandshakeTest {
         rig.run(200)
         assertEquals("accepted at 3 s", PodState.HANDSHAKE, rig.session.state)
         assertTrue(rig.runUntil(limitMs = 3_000) { rig.ready() })
-        assertTrue(rig.session.paired)
-        assertEquals(1, rig.recorder.paired)
+        assertFalse("not confirmed", rig.session.paired)
+        assertTrue(rig.session.pairingPresumed)
+        assertEquals(listOf(false), rig.recorder.pairedConfirmed)
         assertEquals("no ping while the answer is awaited", listOf(0x21, 0x20, 0x50, 0x03, 0x03), rig.ops())
     }
 
@@ -339,6 +340,29 @@ class PodSessionHandshakeTest {
         rig.pod.ignition()
         assertTrue(rig.connect())
         assertEquals(2, rig.pod.received.count { it.opcode == 0x21 })
+    }
+
+    @Test
+    fun `a presumed pairing asks for the PIN again on the next connection`() {
+        val rig = PodRig(paired = false)
+        rig.pod.answerPin = false
+        rig.session.start()
+        assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
+        assertTrue(rig.session.submitPin("123456"))
+        assertTrue(rig.runUntil { rig.ready() })
+        rig.session.show(PodScreen.Status(0x1C, false))
+        rig.run(100)
+        rig.pod.dropByPod()
+        assertTrue(rig.runUntil(limitMs = 20_000) { rig.session.state == PodState.PIN_NEEDED && rig.pod.received.count { it.opcode == 0x21 } == 2 })
+        assertEquals(listOf("21 01", "21 01"), rig.hexOf(0x21).map { it.substring(0, 5) })
+    }
+
+    @Test
+    fun `a PIN that is answered is a confirmed pairing`() {
+        val rig = PodRig(paired = false)
+        assertTrue(rig.connect(pin = "123456"))
+        assertEquals(listOf(true), rig.recorder.pairedConfirmed)
+        assertFalse(rig.session.pairingPresumed)
     }
 
     @Test
