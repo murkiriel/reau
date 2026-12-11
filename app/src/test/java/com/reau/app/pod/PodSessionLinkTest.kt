@@ -117,6 +117,25 @@ class PodSessionLinkTest {
     }
 
     @Test
+    fun `once found by the scan the pod is connected to straight after a drop, not scanned for`() {
+        val rig = PodRig(paired = true)
+        rig.pod.refuseConnect = true
+        rig.session.start()
+        rig.run(1_000)
+        rig.pod.refuseConnect = false
+        assertTrue(rig.runUntil { rig.ready() })
+        assertEquals(1, rig.pod.scans)
+        val connects = rig.pod.connectAts.size
+        rig.session.show(screen)
+        rig.run(100)
+        rig.pod.dropByPod()
+        rig.run(20)
+        assertTrue(rig.runUntil { rig.ready() })
+        assertEquals("no new scan", 1, rig.pod.scans)
+        assertEquals(connects + 1, rig.pod.connectAts.size)
+    }
+
+    @Test
     fun `a connection that is refused is tried again by scanning`() {
         val rig = PodRig(paired = true)
         rig.pod.refuseConnect = true

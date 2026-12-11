@@ -110,6 +110,37 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `a total distance of zero is a distance, not no distance`() {
+        assertEquals(PodBottom.Total(PodDistance(0, PodUnit.METERS)), nav(guidance(total = 0)).bottom)
+    }
+
+    @Test
+    fun `no time left to arrive is now, rounded to the minute`() {
+        options = options.copy(bottom = PodBottomMode.ARRIVAL_TIME)
+        wall = LocalTime.of(14, 5, 40)
+        assertEquals(PodBottom.Arrival(14, 6, false), nav(guidance(eta = "", seconds = 0L)).bottom)
+        assertEquals(PodBottom.Arrival(14, 36, false), nav(guidance(eta = "", seconds = 1_800L)).bottom)
+    }
+
+    @Test
+    fun `an unknown distance has no proximity band`() {
+        for (table in listOf(PodProximityTable.SHORT_RAMP, PodProximityTable.LONG_RAMP)) {
+            options = options.copy(proximity = table)
+            assertEquals(0, nav(guidance(meters = -1)).proximity)
+        }
+        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
+        assertEquals(5, nav(guidance(meters = 0)).proximity)
+    }
+
+    @Test
+    fun `the icon that is held is the one of the side of the road`() {
+        options = options.copy(drivingSide = DrivingSide.LEFT_HAND)
+        assertEquals(0x0A + 2, nav(guidance(type = 31, exit = 2)).icon)
+        now += 1_000
+        assertEquals(0x0A + 2, nav(guidance(type = 0)).icon)
+    }
+
+    @Test
     fun `the time left from the seconds, rounded to the minute`() {
         options = options.copy(bottom = PodBottomMode.REMAINING_TIME)
         assertEquals(PodBottom.Remaining(0, 8), nav(guidance(seconds = 480L)).bottom)

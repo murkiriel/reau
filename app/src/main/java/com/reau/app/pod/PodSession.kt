@@ -44,16 +44,16 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  * 1. [start]: connect straight to the pod found before, else scan: 15 s on, 15 s off, for up to 30 minutes ([PodFailure.NOT_FOUND] then). A connection that
  *    does not come up in 10 s, or a link lost before the handshake ends, is tried again after 1 s (the pod ended it) or 2 s, doubling to 15 s, and then by
  *    scanning (the pod does not answer a direct connection after the phone ended a link).
- * 2. Connected: 200 ms of calm, then the handshake. A paired pod gets `21 00`, the clock (+200), two firmware pings (+350, +500) and is READY at +800. A
+ * 2. Connected: 200 ms of calm, then the handshake. A paired pod gets `21 00`, the clock (+200), two version pings (+350, +500) and is READY at +800. A
  *    new one gets `21 01` and, 300 ms later, [PodState.PIN_NEEDED]; [submitPin] sends the PIN. The answer `20 01` pairs ([Events.onPaired]) and goes on to
  *    the same clock and pings; `20 xx` is a refusal (three of them give up); no answer in 3 s counts as accepted (a pod was seen to take the PIN without
- *    saying so; marked as a choice). The rider has 2 minutes for the PIN. While it waits, a firmware ping goes out every 2 s.
+ *    saying so; marked as a choice). The rider has 2 minutes for the PIN. While it waits, a version ping goes out every 2 s.
  * 3. READY: the screen asked for ([show]) is written at once if it is news and again every second whatever it is (the pod drops the link some 5 s after
  *    the last one). While a call rings ([setCallRinging]) only `40 05` goes, every second, and the screen waits; when the call ends the screen goes again at
  *    once. No screen ([PodScreen.Clock]) means nothing is sent: the pod ends the link by itself and is on its clock again; the session then waits
  *    ([PodState.STANDBY]) and connects when a screen is asked for. It never ends a link itself for that: after a link the phone ended, the pod does not
  *    advertise until it is switched off and on.
- * 4. A link the session ends itself ([PodDropCause.LOCAL]): a write that does not finish and no good write for 5 s while writes are due, three failed
+ * 4. A link the session ends itself ([PodDropCause.LOCAL]): a write that is not over in 5 s (the watchdog), three failed
  *    writes in a row, or three NACKs in a row.
  * 5. A NACK sends the last frame again; three in a row (a NACK older than 5 s is forgotten) end the link; the other answers are read ([PodProtocol.parse]) and mostly just logged.
  *
@@ -80,7 +80,7 @@ class PodSession(
         /** The pod took the PIN: the caller keeps that it is paired. */
         fun onPaired() {}
 
-        /** The pod's firmware version ("01.02"). */
+        /** The pod's version ("01.02"). */
         fun onVersion(text: String) {}
     }
 
@@ -158,10 +158,9 @@ class PodSession(
         pump(now)
     }
 
-    /** After a change of what is wanted: a link that is down comes back, a quiet one that is up starts its watchdog from now. */
+    /** After a change of what is wanted: a link that is down because nothing was wanted comes back. */
     private fun linkWanted(before: Boolean, now: Long) {
-        if (before || !wantsLink()) return
-        if (state == PodState.STANDBY) beginSearch(now) else if (state == PodState.READY) writer.lastOkMs = now
+        if (!before && wantsLink() && state == PodState.STANDBY) beginSearch(now)
     }
 
     /** A call is ringing (the pod draws its overlay while `40 05` comes every second) or it is not. */
@@ -210,9 +209,13 @@ class PodSession(
         pump(now)
     }
 
-    /** The time the next [tick] is due, or [Long.MAX_VALUE] when only an event can change anything. */
+    /**
+     * The time the next [tick] is due, or [Long.MAX_VALUE] when only an event can change anything. It is always after now: what is due now (or was) is
+     * what the [tick] that is about to run does, and what is held up by a write in flight waits for the callback of that write, not for the clock.
+     */
     @Synchronized
     fun nextWakeMs(): Long {
+        val now = clockMs()
         val due = ArrayList<Long>()
         when (state) {
             PodState.SCANNING -> {
@@ -223,14 +226,15 @@ class PodSession(
             PodState.HANDSHAKE -> steps.firstOrNull()?.let { due += it.atMs }
             PodState.PIN_NEEDED -> {
                 due += pinDeadlineMs
-                if (pinSentMs != NEVER) due += pinSentMs + PIN_REPLY_MS else due += (maxOf(writer.lastOkMs, 0L) + PING_MS)
+                if (pinSentMs != NEVER) due += pinSentMs + PIN_REPLY_MS else if (writer.idle) due += maxOf(writer.lastOkMs, 0L) + PING_MS
             }
             PodState.READY -> due += readyDue()
             PodState.RETRY_WAIT -> due += retryAtMs
             PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
         }
         writer.nextStartMs.takeIf { it != NEVER }?.let { due += it }
-        return due.filter { it != NEVER }.minOrNull() ?: Long.MAX_VALUE
+        if (writer.inFlightSinceMs != NEVER) due += writer.inFlightSinceMs + WATCHDOG_MS
+        return due.filter { it > now }.minOrNull() ?: Long.MAX_VALUE
     }
 
     // ---- Transport events ----
@@ -254,7 +258,6 @@ class PodSession(
         writer.forgetScreen()
         writer.lastOkMs = now
         nackStreak = 0
-        pinTries = 0
         steps.clear()
         val base = now + SETTLE_MS
         if (paired) {
@@ -272,8 +275,8 @@ class PodSession(
     private fun addTail(at: Long) {
         val now = wallClock()
         steps += Step(at, Kind.SEND, PodProtocol.setTime(now.hour, now.minute, clockFormat))
-        steps += Step(at + PING_FIRST_MS, Kind.SEND, PodProtocol.pingFw())
-        steps += Step(at + PING_SECOND_MS, Kind.SEND, PodProtocol.pingFw())
+        steps += Step(at + PING_FIRST_MS, Kind.SEND, PodProtocol.pingVersion())
+        steps += Step(at + PING_SECOND_MS, Kind.SEND, PodProtocol.pingVersion())
         steps += Step(at + READY_MS, Kind.READY)
     }
 
@@ -307,7 +310,7 @@ class PodSession(
             is PodReply.Auth -> onAuth(reply.accepted, now)
             is PodReply.Version -> {
                 nackStreak = 0
-                log("pod: firmware ${reply.text}")
+                log("pod: version ${reply.text}")
                 events?.onVersion(reply.text)
             }
             PodReply.NavAck, PodReply.TimeAck -> nackStreak = 0
@@ -383,7 +386,6 @@ class PodSession(
     private fun lost(now: Long, cause: PodDropCause, wasReady: Boolean) {
         reset()
         if (wasReady) {
-            failures = 0
             searchStartMs = now
             if (!wantsLink()) {
                 setState(PodState.STANDBY)
@@ -408,8 +410,7 @@ class PodSession(
         transport.disconnect()
         val wasReady = state == PodState.READY
         reset()
-        if (wasReady) failures = 0 else failures++
-        if (wasReady) searchStartMs = now
+        if (wasReady) searchStartMs = now else failures++
         scheduleRetry(now, PodDropCause.LOCAL)
     }
 
@@ -441,7 +442,7 @@ class PodSession(
             log("pod: no answer to the PIN, taken as accepted")
             pinAccepted(now)
         } else if (pinSentMs == NEVER && writer.idle && now - maxOf(writer.lastOkMs, 0L) >= PING_MS) {
-            writer.queue(PodProtocol.pingFw())
+            writer.queue(PodProtocol.pingVersion())
         }
     }
 
@@ -507,18 +508,15 @@ class PodSession(
         }
     }
 
-    private fun readyDue(): Long {
-        if (ringing) return lastCallMs + KEEPALIVE_MS
-        if (wanted == PodScreen.Clock) return NEVER
-        return if (writer.lastScreenStartMs == NEVER) 0L else writer.lastScreenStartMs + KEEPALIVE_MS
+    private fun readyDue(): Long = when {
+        ringing -> lastCallMs + KEEPALIVE_MS
+        wanted == PodScreen.Clock || writer.lastScreenStartMs == NEVER -> NEVER
+        else -> writer.lastScreenStartMs + KEEPALIVE_MS
     }
 
-    /** A write in flight for 5 s, or no good write for 5 s while writes are due (the handshake, a screen, a call), means the link is dead. */
+    /** A write that is not over after 5 s means the link is dead. */
     private fun watchdog(now: Long) {
-        val stalled = writer.inFlightSinceMs != NEVER && now - writer.inFlightSinceMs >= WATCHDOG_MS
-        val writesDue = state == PodState.HANDSHAKE || (state == PodState.READY && wantsLink())
-        val silent = writesDue && writer.lastOkMs != NEVER && now - writer.lastOkMs >= WATCHDOG_MS
-        if (stalled || silent) dropLink(now, "no good write for ${WATCHDOG_MS / MS_PER_S} s")
+        if (writer.inFlightSinceMs != NEVER && now - writer.inFlightSinceMs >= WATCHDOG_MS) dropLink(now, "a write not over in ${WATCHDOG_MS / MS_PER_S} s")
     }
 
     private fun onNack(now: Long) {
@@ -535,7 +533,6 @@ class PodSession(
     }
 
     private fun pump(now: Long) {
-        if (state != PodState.HANDSHAKE && state != PodState.PIN_NEEDED && state != PodState.READY) return
         if (!writer.pump(now) && writer.failures >= MAX_WRITE_FAILURES) dropLink(now, "writes keep failing")
     }
 

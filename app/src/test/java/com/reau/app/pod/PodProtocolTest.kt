@@ -85,6 +85,8 @@ class PodProtocolTest {
         assertFalse(PodProtocol.isValid(ByteArray(0)))
         assertFalse(PodProtocol.isValid(ByteArray(19)))
         assertFalse(PodProtocol.isValid(ByteArray(21)))
+        assertFalse("a good frame with a byte more", PodProtocol.isValid(PodProtocol.pingVersion() + byteArrayOf(0)))
+        assertFalse("a good frame with a byte less", PodProtocol.isValid(PodProtocol.pingVersion().copyOf(19)))
     }
 
     @Test
@@ -112,7 +114,7 @@ class PodProtocolTest {
     fun `the three fixed frames`() {
         assertFrame("21 01 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 50 A7", PodProtocol.showPin())
         assertFrame("21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 40 45", PodProtocol.resume())
-        assertFrame("03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 45 D9", PodProtocol.pingFw())
+        assertFrame("03 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 45 D9", PodProtocol.pingVersion())
     }
 
     @Test

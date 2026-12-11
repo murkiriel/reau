@@ -153,8 +153,30 @@ class PodWriterTest {
         assertTrue(writer.idle)
         assertFalse(writer.hasPending)
         assertEquals(PodWriter.NEVER, writer.inFlightSinceMs)
+        writer.queue(frame(4))
         writer.pump(10)
-        assertEquals(1, transport.written.size)
+        assertEquals("a new link has no gap to wait", 2, transport.written.size)
+        assertArrayEquals(frame(4), transport.written[1])
+    }
+
+    @Test
+    fun `the last frame goes again as what it was, a screen as the screen and a control frame as a control frame`() {
+        writer.setScreen(frame(1))
+        writer.pump(0)
+        writer.onWritten(true, 5)
+        writer.resendLast()
+        assertTrue(writer.screenWaits)
+        writer.pump(100)
+        writer.onWritten(true, 105)
+        assertFalse(writer.screenWaits)
+        writer.queue(frame(2))
+        writer.pump(200)
+        writer.onWritten(true, 205)
+        writer.resendLast()
+        assertFalse("a control frame is not a screen", writer.screenWaits)
+        assertTrue(writer.hasPending)
+        writer.pump(300)
+        assertArrayEquals(frame(2), transport.written.last())
     }
 
     @Test

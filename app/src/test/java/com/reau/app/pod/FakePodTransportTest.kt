@@ -89,7 +89,7 @@ class FakePodTransportTest {
         link()
         repeat(10) {
             advance(1_000)
-            pod.write(PodProtocol.pingFw())
+            pod.write(PodProtocol.pingVersion())
         }
         assertTrue(pod.linked)
     }
@@ -114,7 +114,7 @@ class FakePodTransportTest {
     @Test
     fun `a ping is answered with a version and a clock with its ack`() {
         link()
-        pod.write(PodProtocol.pingFw())
+        pod.write(PodProtocol.pingVersion())
         pod.write(PodProtocol.setTime(10, 20))
         advance(50)
         assertEquals(PodReply.Version(1, 2), PodProtocol.parse(heard[0]))

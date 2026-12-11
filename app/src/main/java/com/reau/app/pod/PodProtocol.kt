@@ -6,7 +6,7 @@ package com.reau.app.pod
  * big-endian in the last two.
  *
  * What the phone sends: the handshake ([showPin] for a pod it has never paired with, [resume] for one it has), the PIN ([pin]), the clock
- * ([setTime]), the firmware ping ([pingFw]), a call ([call]) and the screens ([screen]): the navigation frame `10 11`, the status frame (the same
+ * ([setTime]), the version ping ([pingVersion]), a call ([call]) and the screens ([screen]): the navigation frame `10 11`, the status frame (the same
  * opcode, a lone icon) and the compass. What the pod sends back is read by [parse].
  *
  * Choices where what was observed differs or is silent (each is the conservative one; a pod on the bench decides later):
@@ -20,7 +20,7 @@ object PodProtocol {
     const val FRAME_SIZE = 20
     private const val BODY_SIZE = 18
 
-    const val OP_PING_FW = 0x03
+    const val OP_PING_VERSION = 0x03
     const val OP_NAV = 0x10
     const val NAV_KIND = 0x11
     const val OP_PIN = 0x20
@@ -109,8 +109,8 @@ object PodProtocol {
     /** The handshake for a pod the phone has paired with before. */
     fun resume(): ByteArray = seal(body(OP_HANDSHAKE, 0))
 
-    /** The firmware ping: the pod answers with its version. */
-    fun pingFw(): ByteArray = seal(body(OP_PING_FW))
+    /** The version ping: the pod answers with its version. */
+    fun pingVersion(): ByteArray = seal(body(OP_PING_VERSION))
 
     /** The PIN the pod shows ([digits], 1 to [PIN_MAX] digits) as ASCII in bytes 1 to 6. */
     fun pin(digits: String): ByteArray {
@@ -232,7 +232,7 @@ sealed interface PodReply {
     /** The pod did not like the last frame. */
     data object Nack : PodReply
 
-    /** The answer to the firmware ping: the two version bytes (BCD, "01.02" for 0x01 0x02). */
+    /** The answer to the version ping: the two version bytes (BCD, "01.02" for 0x01 0x02). */
     data class Version(val major: Int, val minor: Int) : PodReply {
         val text: String get() = String.format(java.util.Locale.ROOT, "%02X.%02X", major, minor)
     }

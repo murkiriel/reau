@@ -3,14 +3,18 @@ package com.reau.app.pod
 import java.time.LocalTime
 
 /** What the session told its listener, in order. */
-class PodRecorder : PodSession.Events {
+class PodRecorder(private val now: () -> Long = { 0L }) : PodSession.Events {
     val states = ArrayList<PodState>()
+
+    /** The same states with the virtual time each came at. */
+    val stateTimes = ArrayList<Pair<PodState, Long>>()
     val pinAsks = ArrayList<Int>()
     var paired = 0
     val versions = ArrayList<String>()
 
     override fun onState(state: PodState) {
         states += state
+        stateTimes += state to now()
     }
 
     override fun onPinNeeded(triesLeft: Int) {
@@ -31,7 +35,7 @@ class PodRig(paired: Boolean = false, format: PodClockFormat = PodClockFormat.H2
     val clock = VirtualClock()
     val pod = FakePodTransport(clock)
     val log = ArrayList<String>()
-    val recorder = PodRecorder()
+    val recorder = PodRecorder(clock::read)
     val session = PodSession(pod, clock::read, { wall }, paired, format, { log += "${clock.nowMs}: $it" })
 
     init {

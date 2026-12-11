@@ -208,7 +208,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
         when (bytes[0].toInt() and 0xFF) {
             PodProtocol.OP_HANDSHAKE -> handshake(bytes)
             PodProtocol.OP_PIN -> if (answerPin) say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_AUTH.toByte(), if (pinOk(bytes)) 1 else 0)))
-            PodProtocol.OP_PING_FW -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_VERSION.toByte(), 1, 2)))
+            PodProtocol.OP_PING_VERSION -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_VERSION.toByte(), 1, 2)))
             PodProtocol.OP_SET_TIME -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_TIME_ACK.toByte())))
             PodProtocol.OP_NAV -> {
                 screen = bytes
@@ -232,6 +232,13 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             showingPin = false
         }
         return ok
+    }
+
+    /** The time of the next thing that will happen on its own (an event posted, or the watchdog), [Long.MAX_VALUE] when nothing. */
+    fun nextEventMs(): Long {
+        val posted = events.minOfOrNull { it.atMs } ?: Long.MAX_VALUE
+        val watchdog = if (linked) lastRxMs + watchdogMs else Long.MAX_VALUE
+        return minOf(posted, watchdog)
     }
 
     /** Runs what is due at the current virtual time, then the pod's watchdog. */

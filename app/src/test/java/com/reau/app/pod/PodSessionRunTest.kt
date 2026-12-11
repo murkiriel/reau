@@ -176,9 +176,9 @@ class PodSessionRunTest {
     fun `back from the clock, the same screen as before is written again`() {
         val rig = ready()
         rig.session.show(left())
-        rig.run(1_500)
+        rig.run(300)
         rig.session.show(PodScreen.Clock)
-        rig.run(500)
+        rig.run(100)
         val at = rig.clock.nowMs
         rig.session.show(left())
         rig.run(300)
@@ -249,9 +249,9 @@ class PodSessionRunTest {
     fun `when the call ends the screen is back at once`() {
         val rig = ready()
         rig.session.show(left())
-        rig.run(1_500)
+        rig.run(300)
         rig.session.setCallRinging(true)
-        rig.run(3_000)
+        rig.run(300)
         val at = rig.clock.nowMs
         rig.session.setCallRinging(false)
         rig.run(150)
@@ -383,6 +383,7 @@ class PodSessionRunTest {
     @Test
     fun `NACKs far apart do not add up`() {
         val rig = ready()
+        rig.pod.answerNav = false
         rig.session.show(left())
         repeat(6) {
             rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
@@ -414,6 +415,42 @@ class PodSessionRunTest {
         rig.run(1_000)
         assertEquals(1, rig.pod.localDisconnects)
         assertEquals(PodState.RETRY_WAIT, rig.session.state)
+    }
+
+    @Test
+    fun `the third write that fails ends the link and the second does not`() {
+        val rig = ready()
+        rig.pod.failWrites = true
+        rig.session.show(left())
+        rig.run(130)
+        assertEquals("two failures so far", 0, rig.pod.localDisconnects)
+        rig.run(70)
+        assertEquals("the third", 1, rig.pod.localDisconnects)
+    }
+
+    @Test
+    fun `the third NACK ends the link and the second does not`() {
+        val rig = ready()
+        rig.pod.answerNav = false
+        rig.session.show(left())
+        rig.run(300)
+        repeat(2) { rig.pod.say(PodProtocol.seal(byteArrayOf(0x02))) }
+        rig.run(100)
+        assertEquals(0, rig.pod.localDisconnects)
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x02)))
+        rig.run(100)
+        assertEquals(1, rig.pod.localDisconnects)
+    }
+
+    @Test
+    fun `a call that rings with a screen still waiting to be written holds that screen too`() {
+        val rig = ready()
+        rig.session.show(left(1))
+        rig.session.show(left(2))
+        rig.session.setCallRinging(true)
+        rig.run(2_500)
+        assertEquals("only the first screen was written", 1, rig.navFrames().size)
+        assertEquals(3, rig.pod.received.count { it.opcode == 0x40 })
     }
 
     @Test
@@ -491,20 +528,114 @@ class PodSessionRunTest {
         assertEquals(PodSession.SCAN_WINDOW_MS + PodSession.SCAN_PAUSE_MS, rig.session.nextWakeMs())
     }
 
+    /** Drives the rig only by the times the session and the fake pod say they are due, for [ms] of virtual time. */
+    private fun PodRig.jump(ms: Long) {
+        val end = clock.nowMs + ms
+        var guard = 0
+        while (guard++ < 100_000) {
+            val next = minOf(session.nextWakeMs(), pod.nextEventMs(), end)
+            clock.nowMs = maxOf(next, clock.nowMs)
+            pod.step()
+            session.tick()
+            pod.step()
+            if (clock.nowMs >= end) return
+        }
+        error("no end")
+    }
+
     @Test
-    fun `a session driven only by its wake times behaves like one ticked every 10 ms`() {
+    fun `driven only by its wake times the handshake frames start at the exact times of the steps`() {
         val rig = PodRig(paired = true)
         rig.session.start()
-        // Jump from wake to wake; the fake pod's own events are delivered at each jump.
-        var guard = 0
-        while (!rig.ready() && guard++ < 1_000) {
-            val next = minOf(rig.session.nextWakeMs(), rig.clock.nowMs + 50)
-            rig.clock.nowMs = maxOf(next, rig.clock.nowMs + 1)
-            rig.pod.step()
-            rig.session.tick()
-            rig.pod.step()
-        }
+        rig.jump(2_000)
+        // The link comes up at 300 ms; the calm of 200 ms; then the steps at +0, +200, +350 and +500; ready at +800.
+        assertEquals(listOf(500L, 700L, 850L, 1_000L), rig.pod.writeStarts)
         assertTrue(rig.ready())
         assertNull(rig.session.failure)
+    }
+
+    @Test
+    fun `driven only by its wake times the screen goes every second exactly`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left())
+        rig.session.start()
+        rig.jump(6_000)
+        val screens = rig.pod.writeStarts.drop(4)
+        assertEquals(listOf(1_300L, 2_300L, 3_300L, 4_300L, 5_300L), screens)
+    }
+
+    @Test
+    fun `driven only by its wake times a call goes every second exactly`() {
+        val rig = PodRig(paired = true)
+        rig.session.setCallRinging(true)
+        rig.session.start()
+        rig.jump(4_500)
+        assertEquals(listOf(1_300L, 2_300L, 3_300L, 4_300L), rig.pod.writeStarts.drop(4))
+    }
+
+    @Test
+    fun `driven only by its wake times the scan windows and the pauses are exact`() {
+        val rig = PodRig(paired = false)
+        rig.pod.advertising = false
+        rig.session.start()
+        rig.jump(100_000)
+        assertEquals(listOf(0L, 30_000L, 60_000L, 90_000L), rig.pod.scanAts)
+    }
+
+    @Test
+    fun `driven only by its wake times a connection that never answers is dropped at 10 seconds and then retried`() {
+        val rig = PodRig(paired = true)
+        rig.pod.advertising = false
+        rig.session.start()
+        rig.jump(50_000)
+        // 0: connect; 10 s: given up, 2 s pause; 12 s: the scan (the pod is silent), windows of 15 s.
+        assertEquals(listOf(0L), rig.pod.connectAts)
+        assertEquals(12_000L, rig.pod.scanAts.first())
+        assertEquals(42_000L, rig.pod.scanAts[1])
+    }
+
+    @Test
+    fun `driven only by its wake times the PIN waits and the pings are exact`() {
+        val rig = PodRig(paired = false)
+        rig.session.start()
+        rig.jump(10_000)
+        assertEquals(PodState.PIN_NEEDED, rig.session.state)
+        assertEquals(listOf(0x21, 0x03, 0x03, 0x03, 0x03), rig.pod.received.map { it.opcode })
+        // The ping comes 2 s after the end of the last write, which the fake ends 5 ms after it starts.
+        assertEquals(PodSession.PING_MS + rig.pod.writeDelayMs, rig.pod.writeStarts[2] - rig.pod.writeStarts[1])
+    }
+
+    @Test
+    fun `a PIN that is not answered is taken as accepted at the exact time`() {
+        val rig = PodRig(paired = false)
+        rig.pod.answerPin = false
+        rig.session.start()
+        rig.jump(1_500)
+        assertEquals(PodState.PIN_NEEDED, rig.session.state)
+        rig.session.submitPin("123456")
+        val sentAt = rig.clock.nowMs
+        rig.jump(3_500)
+        val accepted = rig.recorder.stateTimes.last { it.first == PodState.HANDSHAKE }.second
+        assertEquals(sentAt + 3_000L, accepted)
+    }
+
+    @Test
+    fun `driven only by its wake times a write that never ends is cut at exactly 5 seconds`() {
+        val rig = ready()
+        rig.pod.ackWrites = false
+        rig.session.show(left())
+        val startedAt = rig.clock.nowMs
+        rig.jump(8_000)
+        val cutAt = rig.recorder.stateTimes.last { it.first == PodState.RETRY_WAIT }.second
+        assertEquals(startedAt + 5_000L, cutAt)
+    }
+
+    @Test
+    fun `the next wake is always after now, even when a tick is overdue`() {
+        val rig = ready()
+        rig.session.show(left())
+        rig.run(200)
+        rig.clock.nowMs += 5_000
+        assertTrue(rig.session.nextWakeMs() > rig.clock.nowMs)
     }
 }

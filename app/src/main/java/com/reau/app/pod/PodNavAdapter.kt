@@ -68,7 +68,7 @@ data class PodNavOptions(
 /**
  * Android Auto's guidance ([NavGuidance]) as what the pod shows ([PodScreen]). One rule per case:
  * - A route that is going: the maneuver's icon, its distance, the small arrow of the maneuver after the next when it is within 500 m ([NextManeuverGate],
- *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance that is not known is 0 m.
+ *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance that is not known is 0 m, with no proximity band.
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
  * - A maneuver with no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS] with the new distances; after that the unknown icon, so an arrow
  *   that is not true never stays for ever.
@@ -138,7 +138,7 @@ class PodNavAdapter(
     private fun navScreen(g: NavGuidance, now: Long, o: PodNavOptions): PodScreen.Nav {
         val own = PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, o.drivingSide)
         val icon = own ?: heldIcon.takeIf { it != NO_ICON && heldAtMs != NEVER && now - heldAtMs <= HOLD_MS } ?: PodManeuverMap.UNKNOWN
-        val meters = g.distanceToManeuverMeters.coerceAtLeast(0)
+        val meters = g.distanceToManeuverMeters
         val keep = g.maneuverType == KEEP_LEFT_TYPE || g.maneuverType == KEEP_RIGHT_TYPE
         val next = if (nextOn && g.nextManeuverType >= 0) {
             PodManeuverMap.nextIconFor(g.nextManeuverType, g.nextRoundaboutExit, o.drivingSide)
@@ -148,7 +148,7 @@ class PodNavAdapter(
         return PodScreen.Nav(
             icon = icon,
             distance = PodProtocol.distanceOf(meters, o.imperial),
-            proximity = o.proximity.band(meters, keep),
+            proximity = if (meters < 0) 0 else o.proximity.band(meters, keep),
             night = o.night,
             next = next ?: PodScreen.NO_NEXT,
             bottom = bottomOf(g, o),

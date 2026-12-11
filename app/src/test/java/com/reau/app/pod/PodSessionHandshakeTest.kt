@@ -23,8 +23,8 @@ class PodSessionHandshakeTest {
         assertEquals(listOf(0x21, 0x50, 0x03, 0x03), rig.ops())
         assertArrayEquals(PodProtocol.resume(), rig.pod.received[0].bytes)
         assertArrayEquals(PodProtocol.setTime(14, 5), rig.pod.received[1].bytes)
-        assertArrayEquals(PodProtocol.pingFw(), rig.pod.received[2].bytes)
-        assertArrayEquals(PodProtocol.pingFw(), rig.pod.received[3].bytes)
+        assertArrayEquals(PodProtocol.pingVersion(), rig.pod.received[2].bytes)
+        assertArrayEquals(PodProtocol.pingVersion(), rig.pod.received[3].bytes)
         assertEquals(listOf(PodState.CONNECTING, PodState.HANDSHAKE, PodState.READY), rig.recorder.states)
     }
 
@@ -99,6 +99,7 @@ class PodSessionHandshakeTest {
         assertEquals(PodState.SCANNING, rig.session.state)
         assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
         assertEquals(1, rig.pod.scans)
+        assertFalse("the scan stops when the pod is found", rig.pod.scanning)
         assertEquals(listOf(0x21), rig.ops())
         assertArrayEquals(PodProtocol.showPin(), rig.pod.received[0].bytes)
         assertTrue(rig.pod.showingPin)
@@ -168,9 +169,12 @@ class PodSessionHandshakeTest {
         assertTrue(rig.session.submitPin("123456"))
         rig.run(2_900)
         assertEquals(PodState.PIN_NEEDED, rig.session.state)
+        rig.run(200)
+        assertEquals("accepted at 3 s", PodState.HANDSHAKE, rig.session.state)
         assertTrue(rig.runUntil(limitMs = 3_000) { rig.ready() })
         assertTrue(rig.session.paired)
         assertEquals(1, rig.recorder.paired)
+        assertEquals("no ping while the answer is awaited", listOf(0x21, 0x20, 0x50, 0x03, 0x03), rig.ops())
     }
 
     @Test
@@ -195,7 +199,7 @@ class PodSessionHandshakeTest {
     }
 
     @Test
-    fun `a firmware ping goes every 2 seconds while the PIN is awaited`() {
+    fun `a version ping goes every 2 seconds while the PIN is awaited`() {
         val rig = PodRig(paired = false)
         rig.session.start()
         assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
@@ -216,6 +220,18 @@ class PodSessionHandshakeTest {
         assertEquals(PodState.GAVE_UP, rig.session.state)
         assertEquals(PodFailure.PIN_TIMEOUT, rig.session.failure)
         assertFalse(rig.pod.linked)
+    }
+
+    @Test
+    fun `the tries of the PIN are counted again on a new connection`() {
+        val rig = PodRig(paired = false)
+        rig.session.start()
+        assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
+        assertTrue(rig.session.submitPin("000000"))
+        rig.run(300)
+        rig.pod.dropByPod()
+        assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED && rig.recorder.pinAsks.size == 3 })
+        assertEquals(listOf(3, 2, 3), rig.recorder.pinAsks)
     }
 
     @Test
