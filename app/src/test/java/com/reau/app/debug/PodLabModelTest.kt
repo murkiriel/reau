@@ -43,6 +43,34 @@ class PodLabModelTest {
     }
 
     @Test
+    fun `a PIN the pod took is kept as paired in the store, and the screen says it`() {
+        store.remember(mac)
+        assertFalse(store.paired)
+        model.onRx(PodRxPath.SERVER, PodProtocol.seal(byteArrayOf(0x20, 1)))
+        assertTrue("the store keeps the pairing", store.paired)
+        assertEquals("a pod (paired)", model.state.value.known)
+        assertTrue(model.state.value.notes.any { "paired: the pod took the PIN" in it })
+    }
+
+    @Test
+    fun `a PIN the pod refused, or any other answer, does not pair`() {
+        store.remember(mac)
+        model.onRx(PodRxPath.SERVER, PodProtocol.seal(byteArrayOf(0x20, 0)))
+        model.onRx(PodRxPath.NOTIFY, PodProtocol.seal(byteArrayOf(0x03, 7, 5, 1)))
+        model.onRx(PodRxPath.NOTIFY, byteArrayOf(0x20))
+        assertFalse(store.paired)
+        assertEquals("a pod (not paired)", store.describe())
+        assertFalse(model.state.value.notes.any { "paired" in it })
+    }
+
+    @Test
+    fun `a PIN taken with no pod kept pairs nothing and breaks nothing`() {
+        model.onRx(PodRxPath.SERVER, PodProtocol.seal(byteArrayOf(0x20, 1)))
+        assertFalse(store.paired)
+        assertEquals("no pod known", model.state.value.known)
+    }
+
+    @Test
     fun `a scan finds the pod, a connection brings the link up, and the stage follows`() {
         assertEquals(PodLabStage.IDLE, model.state.value.stage)
         model.scan()

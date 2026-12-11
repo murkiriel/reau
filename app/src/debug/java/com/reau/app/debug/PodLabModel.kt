@@ -164,8 +164,18 @@ class PodLabModel(
     override fun onNote(text: String) = note(text)
 
     override fun onRx(path: PodRxPath, bytes: ByteArray) {
-        val line = "${stamp()} [$path] ${shown(bytes, outgoing = false)} (${describe(PodProtocol.parse(bytes))})"
+        val reply = PodProtocol.parse(bytes)
+        val line = "${stamp()} [$path] ${shown(bytes, outgoing = false)} (${describe(reply)})"
         flow.update { it.copy(heard = (listOf(line) + it.heard).take(MAX_LINES)) }
+        // The pod said it took the PIN (`20 01`): kept as paired, as the projection mode does when the session confirms it ([PodSession.Events.onPaired]).
+        if (reply == PodReply.Auth(accepted = true)) paired()
+    }
+
+    /** The pod took the PIN: the store keeps it as paired, and the screen says so. */
+    private fun paired() {
+        store.markPaired()
+        flow.update { it.copy(known = store.describe(), kept = store.hasPod) }
+        note("paired: the pod took the PIN")
     }
 
     override fun onOthersSeen(count: Int) = flow.update { it.copy(others = count) }
