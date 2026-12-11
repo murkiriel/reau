@@ -4,7 +4,8 @@
    `→ STREAMING` of the log, which belongs to a later fall of the dash: the pairing of one fall with the other's return («o painel religou 3227 s depois da queda das …»,
    «sem imagem 0,0 s»), and, with no later `→ STREAMING` at all, «sem imagem até o fim da projeção: o painel não voltou (moto desligada?)» for a dash that never left.
 2. The «painel sem imagem» line of the resumo, with the closed interruptions that are Android Auto's, lost the «(moto desligada)» mark that the dash's own falls earn.
-3. The header «N quedas» is NOT one of the defects (it counts the falls that are not the bike switched off, and the bike has its own count next to it): a test pins how it reads.
+3. The header «N quedas» was not a wrong count (it counted the falls that are not the bike switched off, and the bike has its own count next to it) but a vague word: the falls of
+   Android Auto alone by a USB change are now told apart («N quedas do Android Auto (troca de USB)»), and «N quedas» are the falls of the radio.
 4. The `video loop stop` of the rider's exit (or of the analog screen) was paired with the `→ STREAMING` of a fall hours later (the loop comes back with a `video loop start` and
    no new session), so the real last interruption (the bike switched off) was kept out of the resumo's `dark=` take-away: a false «painel sem imagem». The loop that starts again closes
    the pair now, and a pair that the rider asked for from end to end is not an interruption (one that only started in the period, with the Wi-Fi lost in the middle, still is).
@@ -241,13 +242,32 @@ class ProblemaDoResumo(unittest.TestCase):
 
 
 class CabecalhoDeQuedas(unittest.TestCase):
-    """Defect 3 was the reading of the header, not the count: «N quedas» are the falls that are not the bike switched off, which have their own count beside it."""
+    """Defect 3 was the reading of the header, not the count: «N quedas» are the falls of the radio, the falls of Android Auto alone by a USB change and the bike switched off and on each have their own count."""
 
     def test_o_cabecalho_separa_as_quedas_das_motos_desligadas_e_religadas(self):
         saida = ler_registro._por_data_e_build(lido(projecao(STREAMING, FECHOU, DO_APP, VOLTOU, FOCO, FIRME, MOTO, MOTO_REDE, UNIDO, IDADE, STREAMING_2, IMAGEM_VOLTOU)))
         self.assertEqual(1, len(saida))
-        self.assertIn(", 1 queda,", saida[0])
-        self.assertIn("1 moto desligada e religada", saida[0])
+        self.assertIn(", 0 quedas, 1 queda do Android Auto (troca de USB), 1 moto desligada e religada", saida[0])
+
+    def test_sem_queda_do_android_auto_o_trecho_nao_aparece(self):
+        [saida] = ler_registro._por_data_e_build(lido(projecao(STREAMING, FIRME, MOTO, MOTO_REDE, UNIDO, IDADE, STREAMING_2, IMAGEM_VOLTOU)))
+        self.assertNotIn("Android Auto", saida)
+        self.assertIn(", 0 quedas, 1 moto desligada e religada", saida)
+
+    def test_o_android_auto_sem_sinal_de_usb_continua_contando_como_queda(self):
+        [saida] = ler_registro._por_data_e_build(lido(projecao(STREAMING, FECHOU, VOLTOU, FOCO)))
+        self.assertIn(", 1 queda", saida)
+        self.assertNotIn("Android Auto", saida)
+
+    def test_as_tres_quedas_juntas_saem_separadas(self):
+        # a fall of the radio (a weak signal, back at once: not the bike), two of Android Auto alone by USB and the bike switched off and on again
+        radio = linha("10:01:00.000", "wifi", "W: link lost — reconnecting in 4000ms (after 60 s on 2447 MHz; rssi -75, last dash packet 0.5 s before)")
+        radio_volta = linha("10:01:09.000", "session", "AUTHENTICATING → STREAMING")
+        outra = linha("10:03:00.000", "aa", "[AA] AaReceiver: session ended (clean=false, userExit=false)")
+        outra_do_app = linha("10:03:00.050", "aa", "[AA] AaReceiver: the Android Auto session ended 90 ms after the USB changed (Android Auto closes its sessions on every USB change)")
+        [saida] = ler_registro._por_data_e_build(lido(projecao(STREAMING, radio, radio_volta, FECHOU, DO_APP, VOLTOU, FOCO, outra, outra_do_app,
+                                                               FIRME, MOTO, MOTO_REDE, UNIDO, IDADE, STREAMING_2, IMAGEM_VOLTOU)))
+        self.assertIn(", 1 queda, 2 quedas do Android Auto (troca de USB), 1 moto desligada e religada", saida)
 
 
 class VideoParadoDoPiloto(unittest.TestCase):

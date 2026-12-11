@@ -1072,6 +1072,11 @@ def _grupos_de_queda(bloco):
     return grupos
 
 
+def _so_android_auto_por_usb(grupo, bloco):
+    """A queda que é só o Android Auto fechando a sessão com a troca de USB (nenhum sinal do Wi-Fi nem do painel no grupo): não é queda de rádio."""
+    return all(_causa_da_queda(x) == "Android Auto caiu" for x in grupo) and any(quedas.SESSAO_AA_FECHOU in x.texto and quedas.troca_de_usb(bloco, x) is not None for x in grupo)
+
+
 def _resumo_da_queda(grupo, bloco):
     """A linha de uma queda: a causa de cada sinal e quanto depois veio; mais o Wi-Fi de antes, se o registro o tem."""
     causas = []
@@ -3224,17 +3229,20 @@ def _por_data_e_build(linhas):
     for bloco in projecoes(linhas):
         dia = bloco[0].dia or "sem data"
         build = versoes.get(id(bloco[0])) or "sem versão"
-        n = por.setdefault((dia, build), {"projecoes": 0, "quedas": 0, "fins": 0, "religadas": 0, "segundos": 0.0, "sem_fim": 0})
+        n = por.setdefault((dia, build), {"projecoes": 0, "quedas": 0, "aa": 0, "fins": 0, "religadas": 0, "segundos": 0.0, "sem_fim": 0})
         n["projecoes"] += 1
         n["sem_fim"] += 1 if bloco.sem_fim else 0
         grupos = _grupos_de_queda(bloco)
         religadas = sum(1 for g in grupos if _painel_religou(g, bloco) is not None)  # the bike switched off and on again: told apart from the end of the ride too
         n["religadas"] += religadas
         n["fins"] += sum(1 for g in grupos if _painel_desligou(g, bloco)) - religadas  # the end of the ride (the bike switched off) is told apart from a fall
-        n["quedas"] += len(grupos) - sum(1 for g in grupos if _painel_desligou(g, bloco))
+        so_aa = sum(1 for g in grupos if not _painel_desligou(g, bloco) and _so_android_auto_por_usb(g, bloco))  # told apart: not a fall of the radio
+        n["aa"] += so_aa
+        n["quedas"] += len(grupos) - sum(1 for g in grupos if _painel_desligou(g, bloco)) - so_aa
         n["segundos"] += tempo.dif(bloco[-1].segundos, bloco[0].segundos)
     return [f"{dia[8:10] + '/' + dia[5:7] if len(dia) == 10 else dia}: build {build}: {n['projecoes']} {'projeção' if n['projecoes'] == 1 else 'projeções'}, "
             f"{tempo.duracao_texto(n['segundos'])} ligada{'s' if n['projecoes'] != 1 else ''}, {n['quedas']} {'queda' if n['quedas'] == 1 else 'quedas'}"
+            + (f", {n['aa']} {'queda do Android Auto (troca de USB)' if n['aa'] == 1 else 'quedas do Android Auto (troca de USB)'}" if n["aa"] else "")
             + (f", {n['fins']} {'fim de viagem' if n['fins'] == 1 else 'fins de viagem'}" if n["fins"] else "")
             + (f", {n['religadas']} {'moto desligada e religada' if n['religadas'] == 1 else 'motos desligadas e religadas'}" if n["religadas"] else "")
             + (f", {n['sem_fim']} sem fim registrado" if n["sem_fim"] else "") for (dia, build), n in sorted(por.items())]
