@@ -2,7 +2,8 @@
 // Changes: package; late version responses are skipped during the TLS handshake (open-headunit, AGPL-3.0, commit 489df5de,
 // aap/AapSslContext.kt: readAapMessage/readOneAapMessage and LATE_VERSION_RESPONSE).
 // REau's own: the provider can be given (null: the platform's TLS), the groups of the first flight are kept to the classic ones (TlsGroups),
-// and the end of the handshake logs the protocol, cipher, provider and ClientHello size.
+// and the end of the handshake logs the protocol, cipher, provider and ClientHello size. After the handshake the records of a frame
+// are decoded and encoded by TlsFrameCodec (several records in a frame, TLS 1.3 control records).
 // Ported from headunit-revived (AGPLv3): aap/AapSslContext.kt
 // Pure-JVM SSLEngine driver for the AAP TLS handshake tunnelled inside AAP messages.
 // No native code. Uses Conscrypt as provider when available (falls back to platform TLS).
@@ -22,6 +23,9 @@ class AapSslContext(
     private lateinit var sslEngine: SSLEngine
     private lateinit var txBuffer: ByteBuffer
     private lateinit var rxBuffer: ByteBuffer
+
+    /** The application phase's records, one frame at a time (made with the engine, kept for the session). */
+    private lateinit var codec: TlsFrameCodec
 
     @Volatile var isUserDisconnect = false
 
@@ -149,6 +153,7 @@ class AapSslContext(
                 rxBuffer = ByteBuffer.allocateDirect(Messages.DEF_BUFFER_LENGTH.coerceAtLeast(appBufferMax + 50))
             }
         }
+        codec = TlsFrameCodec(sslEngine, rxBuffer, txBuffer)
         sslEngine.beginHandshake()
         return 0
     }
@@ -156,6 +161,7 @@ class AapSslContext(
     override fun postHandshakeReset() {
         txBuffer.clear()
         rxBuffer.clear()
+        if (::codec.isInitialized) codec.reset()
     }
 
     override fun release() { /* SSLEngine is GC'd */ }
@@ -188,22 +194,13 @@ class AapSslContext(
     @Suppress("TooGenericExceptionCaught") // a record that fails to decrypt is logged and dropped, never thrown at the read loop
     override fun decrypt(start: Int, length: Int, buffer: ByteArray): ByteArrayWithLimit? {
         synchronized(this) {
-            if (!::sslEngine.isInitialized || !::rxBuffer.isInitialized) {
+            if (!::sslEngine.isInitialized || !::codec.isInitialized) {
                 AaLog.w("SSL Decrypt: Not initialized yet")
                 return null
             }
             try {
-                rxBuffer.clear()
-                val encrypted = ByteBuffer.wrap(buffer, start, length)
-                val result = sslEngine.unwrap(encrypted, rxBuffer)
-                runDelegatedTasks(result, sslEngine)
-                if (AaLog.LOG_VERBOSE || result.bytesProduced() == 0) {
-                    AaLog.d("SSL Decrypt Status: ${result.status}, Produced: ${result.bytesProduced()}, Consumed: ${result.bytesConsumed()}")
-                }
-                val resultBuffer = ByteArray(result.bytesProduced())
-                rxBuffer.flip()
-                rxBuffer.get(resultBuffer)
-                return ByteArrayWithLimit(resultBuffer, resultBuffer.size)
+                val plain = codec.decode(start, length, buffer) ?: return null
+                return ByteArrayWithLimit(plain, plain.size)
             } catch (e: Exception) {
                 // Detect the "magic garbage" (all-0xFF) clean-disconnect signal.
                 if (length >= 16) {
@@ -225,18 +222,12 @@ class AapSslContext(
     @Suppress("TooGenericExceptionCaught") // a record that fails to encrypt is logged and dropped
     override fun encrypt(offset: Int, length: Int, buffer: ByteArray): ByteArrayWithLimit? {
         synchronized(this) {
-            if (!::sslEngine.isInitialized || !::txBuffer.isInitialized) {
+            if (!::sslEngine.isInitialized || !::codec.isInitialized) {
                 AaLog.w("SSL Encrypt: Not initialized yet")
                 return null
             }
             try {
-                txBuffer.clear()
-                val byteBuffer = ByteBuffer.wrap(buffer, offset, length)
-                val result = sslEngine.wrap(byteBuffer, txBuffer)
-                runDelegatedTasks(result, sslEngine)
-                val resultBuffer = ByteArray(result.bytesProduced() + offset)
-                txBuffer.flip()
-                txBuffer.get(resultBuffer, offset, result.bytesProduced())
+                val resultBuffer = codec.encode(offset, length, buffer)
                 return ByteArrayWithLimit(resultBuffer, resultBuffer.size)
             } catch (e: Exception) {
                 AaLog.e("SSL Encrypt failed", e)

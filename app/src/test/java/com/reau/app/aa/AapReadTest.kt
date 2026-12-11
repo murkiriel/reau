@@ -2,6 +2,8 @@ package com.reau.app.aa
 
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.ArrayDeque
@@ -198,6 +200,107 @@ class AapReadTest {
         assertEquals(1, handled.size)
         failNext = true
         repeat(2) { frame(); assertEquals(0, reader.read()) }
+    }
+
+    /** A frame of TLS 1.3 control records only (a ticket, a KeyUpdate) decrypts to nothing: not a message and not a failure. */
+    private class ScriptedSsl(private val answers: java.util.LinkedList<ByteArray?>) : AapSsl by PassThroughSsl() {
+        override fun decrypt(start: Int, length: Int, buffer: ByteArray): ByteArrayWithLimit? =
+            answers.poll()?.let { ByteArrayWithLimit(it, it.size) }
+    }
+
+    private val none = ByteArray(0)
+    private val aMessage = byteArrayOf(0x80.toByte(), 0x04, 1, 2)
+
+    @Test
+    fun `frames with only control records never end the session, however many come`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(DecryptFailures.LIMIT * 4) { none })))
+        repeat(DecryptFailures.LIMIT * 4) {
+            connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+            assertEquals("control-only frame ${it + 1}", 0, reader.read())
+        }
+        assertTrue(handled.isEmpty())
+    }
+
+    @Test
+    fun `a control-only frame is neither a failure nor a good frame for the count`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        // Two failures, a control-only frame, a failure: the third failure in a row, the control-only frame did not start over.
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(listOf(null, null, none, null))))
+        fun frame() = connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+        repeat(3) { frame(); assertEquals(0, reader.read()) }
+        frame()
+        assertEquals(-1, reader.read())
+    }
+
+    @Test
+    fun `a control-only frame between failures does not count as one either`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        // Two failures with control-only frames among them: still two, so the next failure is the third.
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(listOf(null, none, none, null, none, aMessage))))
+        fun frame() = connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+        repeat(6) { frame(); assertEquals(0, reader.read()) }
+        assertEquals(1, handled.size)
+    }
+
+    @Test
+    fun `in a stream a control-only frame is skipped and the next message is read`() {
+        val connection = ScriptedConnection(isSingleMessage = false)
+        connection.chunks += bytes(2, 0x0B, 0, 4, 0, 0, 0, 0) + bytes(1, 0x0B, 0, 4, 0x80, 0x04, 5, 6)
+        val ssl = ScriptedSsl(java.util.LinkedList(listOf(none, aMessage)))
+        assertEquals(0, AapRead.Factory.create(connection, ssl, handler).read())
+        assertArrayEquals(byteArrayOf(1, 2), handled.single().body())
+    }
+
+    @Test
+    fun `a frame of control records only, read without the note for it, is still dropped as before`() {
+        val header = AapMessageIncoming.EncryptedHeader().apply { bytes(2, 0x0B, 0, 4).copyInto(buf); decode() }
+        val ssl = ScriptedSsl(java.util.LinkedList(listOf(none)))
+        assertNull(AapMessageIncoming.decrypt(header, 0, ByteArray(4), ssl))
+    }
+
+    /** What the reader writes to the ride log while [block] runs. */
+    private fun logged(block: () -> Unit): List<String> {
+        val lines = mutableListOf<String>()
+        val before = AaLog.sink
+        AaLog.sink = { lines += it }
+        try { block() } finally { AaLog.sink = before }
+        return lines
+    }
+
+    @Test
+    fun `a control-only frame is said once in the log and is no error`() {
+        val connection = ScriptedConnection(isSingleMessage = true)
+        val reader = single(connection, ScriptedSsl(java.util.LinkedList(List(5) { none })))
+        val lines = logged {
+            repeat(5) {
+                connection.put(2, 0x0B, 0, 6, 0x80, 0x04, 0x08, 7, 0x10, 1)
+                reader.read()
+            }
+        }
+        assertEquals(lines.toString(), 1, lines.count { "TLS control records" in it })
+        assertTrue(lines.toString(), lines.none { it.contains("E: ") })
+    }
+
+    @Test
+    fun `in a stream a control-only frame is said once in the log and is no error`() {
+        val connection = ScriptedConnection(isSingleMessage = false)
+        repeat(3) { connection.chunks += bytes(2, 0x0B, 0, 4, 0, 0, 0, 0) }
+        val reader = AapRead.Factory.create(connection, ScriptedSsl(java.util.LinkedList(List(3) { none })), handler)
+        val lines = logged { repeat(3) { reader.read() } }
+        assertEquals(lines.toString(), 1, lines.count { "TLS control records" in it })
+        assertTrue(lines.toString(), lines.none { it.contains("E: ") })
+    }
+
+    @Test
+    fun `the note for control-only frames says so once and only after a frame that was one`() {
+        val note = ControlOnlyFrames()
+        assertFalse(note.take())
+        note.mark()
+        assertTrue(note.take())
+        assertFalse("asks again for the next frame", note.take())
+        note.mark()
+        assertTrue(note.take())
     }
 
     @Test

@@ -16,6 +16,7 @@ internal class AapReadMultipleMessages(
     private val recvHeader = AapMessageIncoming.EncryptedHeader()
     private val msgBuffer = ByteArray(4 * 1024 * 1024)
     private val skipBuffer = ByteArray(4)
+    private val controlOnly = ControlOnlyFrames()
 
     @Suppress("TooGenericExceptionCaught") // a failed read or message is logged; the read loop goes on
     override fun doRead(connection: AccessoryConnection): Int {
@@ -74,8 +75,8 @@ internal class AapReadMultipleMessages(
             fifo.get(msgBuffer, 0, recvHeader.encLen)
 
             try {
-                val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl)
-                if (msg != null) handler.handle(msg)
+                val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl, controlOnly)
+                if (msg != null) handler.handle(msg) else controlOnly.take()
             } catch (e: Exception) {
                 AaLog.e("AapRead: Decryption/Handling error: ${e.message}")
             }

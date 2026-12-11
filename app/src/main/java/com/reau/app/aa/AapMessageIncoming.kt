@@ -28,7 +28,11 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
     }
 
     companion object {
-        fun decrypt(header: EncryptedHeader, offset: Int, buf: ByteArray, ssl: AapSsl): AapMessage? {
+        /**
+         * The message in the frame, or null. [controlOnly], when given, is told of a frame with no application data at all (the TLS
+         * control records of TLS 1.3): that frame is no failure and says nothing here; the reader asks it.
+         */
+        fun decrypt(header: EncryptedHeader, offset: Int, buf: ByteArray, ssl: AapSsl, controlOnly: ControlOnlyFrames? = null): AapMessage? {
             if (header.flags and 0x08 != 0x08) {
                 AaLog.e(
                     "WRONG FLAG: enc_len: %d  chan: %d %s flags: 0x%02x  msg_type: 0x%02x %s",
@@ -40,6 +44,10 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
 
             val ba = ssl.decrypt(offset, header.encLen, buf) ?: return null
 
+            if (ba.data.isEmpty() && controlOnly != null) {
+                controlOnly.mark()
+                return null
+            }
             if (ba.data.size < minimumPayload(header)) {
                 AaLog.e("Decrypted payload too short: " + ba.data.size)
                 return null

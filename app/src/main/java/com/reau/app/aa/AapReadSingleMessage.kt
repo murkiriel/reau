@@ -22,6 +22,7 @@ internal class AapReadSingleMessage(
     private val startedMs = System.currentTimeMillis()
     private var lastMessageMs = 0L
     private val decryptFailures = DecryptFailures()
+    private val controlOnly = ControlOnlyFrames()
 
     @Suppress("TooGenericExceptionCaught") // a failed message is logged and skipped; the read loop goes on
     override fun doRead(connection: AccessoryConnection): Int {
@@ -85,8 +86,10 @@ internal class AapReadSingleMessage(
                 return -1
             }
 
-            val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl)
+            val msg = AapMessageIncoming.decrypt(recvHeader, 0, msgBuffer, ssl, controlOnly)
             if (msg == null) {
+                // Only control records (TLS 1.3): neither a message nor a failure, and the streak of failures is left as it is.
+                if (controlOnly.take()) return 0
                 if (ssl is AapSslContext && ssl.isUserDisconnect) {
                     AaLog.i("AapRead: Magic Garbage detected in decryption. Triggering clean disconnect.")
                     return -2
