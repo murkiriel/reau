@@ -51,6 +51,7 @@ internal class AapVideo(
             flags,
             payloadStartsAt10 = hasPayloadAt(buf, len, VideoFragmentAssembler.OFFSET_TIMESTAMP_INDICATION),
             payloadStartsAt2 = hasPayloadAt(buf, len, VideoFragmentAssembler.OFFSET_MEDIA_INDICATION),
+            messageType = message.type,
         )
         decision.anomaly?.let {
             // A run already known broken loses no second frame to each orphan piece behind it.
