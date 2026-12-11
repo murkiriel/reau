@@ -14,10 +14,9 @@ class PodMainWiredTest {
 
     @Test
     fun `the main screen knows the switch and the PIN desk, and hands the PIN to the desk`() {
-        assertTrue("podInUse = settings.tripperPodInUse()," in activity)
-        assertTrue(".withPodPin(podPinTriesLeft)" in activity)
+        assertTrue(".withPod(settings.tripperPodInUse(), podPinTriesLeft)" in activity)
         assertTrue("com.reau.app.pod.PodPinDesk.shared.asking.collectAsStateWithLifecycle().value" in activity)
-        assertTrue("onPodPin = com.reau.app.pod.PodPinDesk.shared::submit," in activity)
+        assertTrue("val onPodPin: (String) -> Boolean = com.reau.app.pod.PodPinDesk.shared::submit," in File("src/main/java/com/reau/app/ui/UiState.kt").readText())
     }
 
     @Test
@@ -27,7 +26,7 @@ class PodMainWiredTest {
 
     @Test
     fun `the bridge's second side is the pod's by MainLook, and the warnings are told the switch`() {
-        assertTrue("if (MainLook.podSide(p, state.podInUse)) {" in screen)
+        assertTrue("if (PodLook.podSide(p, state.podInUse)) {" in screen)
         assertTrue("state.wifiRadioOff, state.podInUse)" in screen)
         assertTrue("Warning.POD_PIN -> PodPinWarning(state.podPinTriesLeft, extras.onPodPin)" in parts)
     }

@@ -112,7 +112,8 @@ internal class PodSides(
             } else {
                 null
             },
-            quickUnresponsive = FirstOfProcess.projection.take() && ExitReasons.leftAndroidAutoHanging(ExitHistory.newest(appContext), System.currentTimeMillis()),
+            quickUnresponsive = FirstOfProcess.projection.take() &&
+                ExitReasons.leftAndroidAutoHanging(ExitHistory.newest(appContext), System.currentTimeMillis()),
             onNavigation = { guidance -> handler.post { drive.onGuidance(guidance) } },
             onCaller = { caller -> handler.post { drive.onCaller(caller) } },
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },

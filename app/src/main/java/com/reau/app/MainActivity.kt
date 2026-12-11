@@ -47,7 +47,7 @@ import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
-import com.reau.app.ui.withPodPin
+import com.reau.app.ui.withPod
 import com.reau.app.ui.withSystemClosed
 import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
@@ -300,7 +300,7 @@ class MainActivity : ComponentActivity() {
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
             reload = { settings = store.load(); pairing = pairingStore.toUi() },
-            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withPodPin(podPinTriesLeft) },
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withPod(settings.tripperPodInUse(), podPinTriesLeft) },
             scanAllowed = { scanAllowed },
             wifiRadioOff = { wifiRadioOff },
             permissionRows = { permissionRows },
@@ -493,14 +493,10 @@ class MainActivity : ComponentActivity() {
         onDismissKeepAliveAdvice = { com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood") },
     )
 
-    /** The name the main screen gives the picture the card mode sends: the rider's own copy is "your picture", the built-in one its own name. */
-    private fun cardName(image: String): String =
-        if (image == REauSettings.OWN_CARD) getString(R.string.card_own_name) else CardName.shown(this, image)
-
     /** What the main screen shows: the projection, its start, the card's picture, the server, battery, dash and permissions. */
     private fun mainState(projection: com.reau.app.service.Projection, settings: REauSettings, startedAt: Long?, dashName: String) =
         MainUiState(
-            projection, androidAutoVersion, settings.cardImage?.let { cardName(it) },
+            projection, androidAutoVersion, settings.cardImage?.let { CardName.ownOrShown(this, it) },
             ServerUi(),
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
@@ -511,7 +507,6 @@ class MainActivity : ComponentActivity() {
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
-            podInUse = settings.tripperPodInUse(),
         )
 
     /**
@@ -569,7 +564,6 @@ class MainActivity : ComponentActivity() {
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
         onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
-        onPodPin = com.reau.app.pod.PodPinDesk.shared::submit,
     )
 
     /** The debug build's "Recover the dash's picture": the service runs the sequence (a release has no button, and the service ignores the command too). */

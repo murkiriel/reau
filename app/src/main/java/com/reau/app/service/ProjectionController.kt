@@ -27,6 +27,7 @@ class ProjectionController(
     private val quietGraceMs: () -> Long = { 0L },
 ) {
     /** What the effects do. The service implements them; a test records them. */
+    @Suppress("TooManyFunctions") // one per effect, and the pod mode's two have empty defaults
     interface Ports {
         /** Foreground, locks: null when done, or why not. */
         fun prepare(): String?

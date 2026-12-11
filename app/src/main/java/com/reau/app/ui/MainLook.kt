@@ -46,24 +46,6 @@ object MainLook {
         }
     }
 
-    /**
-     * Whether the main screen's second side is the Tripper Pod and not the dash: while the projection runs, when it was started in the pod mode; while it is stopped, when the
-     * debug build's switch is on ([podInUse]), so the rider sees what the next start will use.
-     */
-    fun podSide(p: Projection, podInUse: Boolean): Boolean = if (p.phase == Phase.STOPPED) podInUse else p.podMode
-
-    /** The pod side's colour: the PIN is the rider's to type, a ready link is good, the rest is on its way or off. */
-    fun podKind(p: Projection): StatusKind = if (p.phase == Phase.PREPARING) {
-        StatusKind.CONNECTING
-    } else {
-        when (p.pod) {
-            PodLink.OFF -> StatusKind.IDLE
-            PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED -> StatusKind.CONNECTING
-            PodLink.PIN_NEEDED -> StatusKind.ERROR
-            PodLink.READY -> StatusKind.OK
-        }
-    }
-
     fun dashKind(p: Projection): StatusKind = if (p.phase == Phase.PREPARING) {
         StatusKind.CONNECTING
     } else {
@@ -109,6 +91,7 @@ object MainLook {
      * [vpn]: REau's own traffic goes into a VPN, which keeps it off the bike's Wi-Fi. [locationOff]: Android's Location switch is off although REau has the permission ([LocationSwitch]).
      * [wifiRadioOff]: the phone's Wi-Fi radio is off; it shows with the projection stopped or preparing, and running too unless the dash is ready or the network server is on ([Projection.wifiOffAlarm] decides the rest).
      */
+    @Suppress("LongParameterList") // the state, and the five things around it that the screen reads when it asks
     fun warnings(
         p: Projection,
         battery: BatteryUi,
@@ -132,7 +115,7 @@ object MainLook {
         // a ready dash proves the radio is on, whatever the flow missed (a broadcast that came late to a frozen app).
         // The pod mode joins no Wi-Fi of the bike: the radio is of no use to it, running or about to run.
         Warning.WIFI_OFF.takeIf {
-            p.wifiOffAlarm || wifiRadioOff && p.dash != DashLink.READY && !(p.phase == Phase.RUNNING && p.networkServer) && !podSide(p, podInUse)
+            p.wifiOffAlarm || wifiRadioOff && p.dash != DashLink.READY && !(p.phase == Phase.RUNNING && p.networkServer) && !PodLook.podSide(p, podInUse)
         },
         Warning.DASH_TAKEN.takeIf { p.dash == DashLink.TAKEN },
         Warning.NAME_NEEDED.takeIf { p.dash == DashLink.NAME_NEEDED },

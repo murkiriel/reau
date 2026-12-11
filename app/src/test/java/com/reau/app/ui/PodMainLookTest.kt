@@ -58,21 +58,21 @@ class PodMainLookTest {
 
     @Test
     fun `the second side is the pod's while the pod mode runs, and with the switch on while stopped, never otherwise`() {
-        assertTrue(MainLook.podSide(pod(PodLink.READY), podInUse = false))
-        assertTrue(MainLook.podSide(Projection(), podInUse = true))
-        assertFalse(MainLook.podSide(Projection(), podInUse = false))
-        assertFalse("running as the dash mode with the switch turned on meanwhile", MainLook.podSide(Projection(phase = Phase.RUNNING), podInUse = true))
-        assertFalse(MainLook.podSide(Projection(phase = Phase.PREPARING), podInUse = true))
-        assertTrue(MainLook.podSide(Projection(phase = Phase.PREPARING, podMode = true), podInUse = false))
+        assertTrue(PodLook.podSide(pod(PodLink.READY), podInUse = false))
+        assertTrue(PodLook.podSide(Projection(), podInUse = true))
+        assertFalse(PodLook.podSide(Projection(), podInUse = false))
+        assertFalse("running as the dash mode with the switch turned on meanwhile", PodLook.podSide(Projection(phase = Phase.RUNNING), podInUse = true))
+        assertFalse(PodLook.podSide(Projection(phase = Phase.PREPARING), podInUse = true))
+        assertTrue(PodLook.podSide(Projection(phase = Phase.PREPARING, podMode = true), podInUse = false))
     }
 
     @Test
     fun `the pod side's colour and words follow the link`() {
-        assertEquals(StatusKind.IDLE, MainLook.podKind(Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.OFF)))
-        for (link in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED)) assertEquals("$link", StatusKind.CONNECTING, MainLook.podKind(pod(link)))
-        assertEquals(StatusKind.ERROR, MainLook.podKind(pod(PodLink.PIN_NEEDED)))
-        assertEquals(StatusKind.OK, MainLook.podKind(pod(PodLink.READY)))
-        assertEquals(StatusKind.CONNECTING, MainLook.podKind(Projection(phase = Phase.PREPARING, podMode = true)))
+        assertEquals(StatusKind.IDLE, PodLook.podKind(Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.OFF)))
+        for (link in listOf(PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED)) assertEquals("$link", StatusKind.CONNECTING, PodLook.podKind(pod(link)))
+        assertEquals(StatusKind.ERROR, PodLook.podKind(pod(PodLink.PIN_NEEDED)))
+        assertEquals(StatusKind.OK, PodLook.podKind(pod(PodLink.READY)))
+        assertEquals(StatusKind.CONNECTING, PodLook.podKind(Projection(phase = Phase.PREPARING, podMode = true)))
         assertEquals(R.string.link_pod_pin_needed, ScreenText.pod(pod(PodLink.PIN_NEEDED)))
         assertEquals(R.string.link_ready, ScreenText.pod(pod(PodLink.READY)))
         assertEquals(R.string.link_searching_dash, ScreenText.pod(pod(PodLink.DROPPED)))

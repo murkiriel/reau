@@ -2,6 +2,8 @@ package com.reau.app.card
 
 import android.content.Context
 import androidx.core.net.toUri
+import com.reau.app.R
+import com.reau.app.settings.REauSettings
 import android.provider.OpenableColumns
 import java.net.URLDecoder
 
@@ -15,6 +17,10 @@ object CardName {
 
     /** The picture's file name, with its extension, as its provider tells; [of] when it tells nothing. */
     fun shown(context: Context, uri: String): String = shown(uri) { displayName(context, it) }
+
+    /** The name the main screen gives the picture the card mode sends: the rider's own copy is "your picture", the built-in one its own name. */
+    fun ownOrShown(context: Context, image: String): String =
+        if (image == REauSettings.OWN_CARD) context.getString(R.string.card_own_name) else shown(context, image)
 
     /** [shown] with the provider's answer from [lookup]; only a name it gave is kept for the next call. */
     internal fun shown(uri: String, lookup: (String) -> String?): String {
