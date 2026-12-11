@@ -7,37 +7,31 @@ import com.reau.app.dash.nav.NextManeuverGate
 import com.reau.app.dash.protocol.DashCommands
 import java.time.LocalTime
 
-/** What the bottom line of the navigation screen shows. */
+/**
+ * What the bottom line of the navigation screen shows. [TOTAL_DISTANCE] and [ARRIVAL_TIME] are the two the app that talks to the pod offers. [REMAINING_TIME]
+ * is EXPERIMENTAL: on the wire a zero in the third byte is the time of arrival, so the pod may draw a duration as a clock time; the bench (E5) decides.
+ */
 enum class PodBottomMode { TOTAL_DISTANCE, ARRIVAL_TIME, REMAINING_TIME }
 
 /**
- * How the proximity band (the high nibble of byte 6 of the navigation frame) is made. What the pod does with it is not known, and the two tables seen
- * differ, so the default is [OFF] (0, which a pod was seen to take); a test on a pod chooses.
+ * How the proximity band (the high nibble of byte 6 of the navigation frame) is made. [LONG_RAMP] is the table seen on the wire (and the one the pod's own
+ * photographs fit), and the default. [OFF] is always 0, which a pod also takes. A third table, the one that lit the band only in the last 10 m, was seen
+ * contradicted by the wire and by photographs of a pod, and was taken out.
+ *
+ * What the pod draws for the bands 5 and 6 (more than 100 m) is still to be checked on a pod (E5).
  */
 enum class PodProximityTable {
     /** Always 0. */
     OFF,
 
-    /** A ramp that ends at 95 m: 5 to 10 m, 4 to 20, 3 to 45, 2 to 70, 1 to 95, then 0. */
-    SHORT_RAMP,
-
-    /** A ramp of the whole approach: 4 to 20 m, 3 to 40, 2 to 60, 1 to 80, 0 to 100, 6 to 500, 5 beyond; keep left/right (3, 4) is 4 from 21 to 100 m. */
+    /** The whole approach: 4 to 20 m, 3 to 40, 2 to 60, 1 to 80, 0 to 100, 6 to 500, 5 beyond. */
     LONG_RAMP;
 
-    /** The band for a maneuver [meters] away; [keep] is Android Auto's keep left/right ([LONG_RAMP] holds it at 4 near the turn). */
-    fun band(meters: Int, keep: Boolean): Int = when (this) {
+    /** The band for a maneuver [meters] away. */
+    fun band(meters: Int): Int = when (this) {
         OFF -> 0
-        SHORT_RAMP -> when {
-            meters <= 10 -> 5
-            meters <= 20 -> 4
-            meters <= 45 -> 3
-            meters <= 70 -> 2
-            meters <= 95 -> 1
-            else -> 0
-        }
         LONG_RAMP -> when {
             meters <= 20 -> 4
-            keep && meters <= 100 -> 4
             meters <= 40 -> 3
             meters <= 60 -> 2
             meters <= 80 -> 1
@@ -52,17 +46,21 @@ enum class PodProximityTable {
 data class PodNavOptions(
     val drivingSide: DrivingSide = DrivingSide.RIGHT_HAND,
     val night: Boolean = false,
-    /** The time of arrival goes as 1..12 with an AM/PM flag. */
+    /** The time of arrival goes as 1..12 with an AM/PM flag: the phone's own setting ([PodClockFormat.ofPhone]), read by whoever builds the options. */
     val twelveHour: Boolean = false,
     val imperial: Boolean = false,
     val bottom: PodBottomMode = PodBottomMode.TOTAL_DISTANCE,
-    val proximity: PodProximityTable = PodProximityTable.OFF,
+    val proximity: PodProximityTable = PodProximityTable.LONG_RAMP,
     /** The phone has been without a network for a while: the recalculating icon is the "no data" one. */
     val noNetwork: Boolean = false,
     /** The phone's battery in percent, -1 when not known; 1 to 10 turns the waiting screens into the low-battery icon. */
     val batteryPercent: Int = -1,
     /** The heading in degrees: with no route, the compass shows it. Null (the default) shows nothing with no route. */
     val headingDegrees: Float? = null,
+    /** Bytes 8 to 10 of the navigation frame; experimental when not the default. */
+    val layout: PodNavLayout = PodNavLayout.FILLER,
+    /** EXPERIMENTAL: the generic 0x2B/0x2C as the small arrow of keep left and right, which nothing shows a pod draws. */
+    val genericKeepArrows: Boolean = false,
 )
 
 /**
@@ -139,19 +137,19 @@ class PodNavAdapter(
         val own = PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, o.drivingSide)
         val icon = own ?: heldIcon.takeIf { it != NO_ICON && heldAtMs != NEVER && now - heldAtMs <= HOLD_MS } ?: PodManeuverMap.UNKNOWN
         val meters = g.distanceToManeuverMeters
-        val keep = g.maneuverType == KEEP_LEFT_TYPE || g.maneuverType == KEEP_RIGHT_TYPE
         val next = if (nextOn && g.nextManeuverType >= 0) {
-            PodManeuverMap.nextIconFor(g.nextManeuverType, g.nextRoundaboutExit, o.drivingSide)
+            PodManeuverMap.nextIconFor(g.nextManeuverType, g.nextRoundaboutExit, o.drivingSide, o.genericKeepArrows)
         } else {
             null
         }
         return PodScreen.Nav(
             icon = icon,
             distance = PodProtocol.distanceOf(meters, o.imperial),
-            proximity = if (meters < 0) 0 else o.proximity.band(meters, keep),
+            proximity = if (meters < 0) 0 else o.proximity.band(meters),
             night = o.night,
             next = next ?: PodScreen.NO_NEXT,
             bottom = bottomOf(g, o),
+            layout = o.layout,
         )
     }
 
@@ -187,8 +185,6 @@ class PodNavAdapter(
         const val WAIT_MS = 8_000L
 
         private const val LOW_BATTERY_MAX = 10
-        private const val KEEP_LEFT_TYPE = 3
-        private const val KEEP_RIGHT_TYPE = 4
         private const val NEVER = -1L
         private const val NO_ICON = -1
         private const val HALF_MINUTE_S = 30L

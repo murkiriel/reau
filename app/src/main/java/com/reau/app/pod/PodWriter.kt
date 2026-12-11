@@ -7,7 +7,7 @@ package com.reau.app.pod
  *
  * Not thread-safe by itself: [PodSession] calls it under its own lock.
  */
-internal class PodWriter(private val transport: PodTransport) {
+internal class PodWriter(private val transport: PodTransport, private val log: (String) -> Unit = {}) {
     private val control = ArrayDeque<ByteArray>()
     private var screen: ByteArray? = null
     private var inFlight: ByteArray? = null
@@ -30,6 +30,10 @@ internal class PodWriter(private val transport: PodTransport) {
 
     /** The writes that have failed in a row. */
     var failures = 0
+        private set
+
+    /** How many frames [PodProtocol.isSendable] kept from going out. */
+    var refused = 0
         private set
 
     private var sentLast: ByteArray? = null
@@ -59,10 +63,10 @@ internal class PodWriter(private val transport: PodTransport) {
 
     /** Starts the next write when none is in flight and the gap has passed; false when a write was tried and the transport refused it. */
     fun pump(now: Long): Boolean {
-        if (inFlight != null || !hasPending || gapOpen(now).not()) return true
-        val queued = control.removeFirstOrNull()
-        val isScreen = queued == null
-        val frame = queued ?: (screen ?: return true).also { screen = null }
+        if (inFlight != null || (lastEndMs != NEVER && now - lastEndMs < MIN_GAP_MS)) return true
+        val next = nextAllowed() ?: return true
+        val frame = next.first
+        val isScreen = next.second
         inFlight = frame
         inFlightIsScreen = isScreen
         inFlightSinceMs = now
@@ -73,7 +77,24 @@ internal class PodWriter(private val transport: PodTransport) {
         return started
     }
 
-    private fun gapOpen(now: Long): Boolean = lastEndMs == NEVER || now - lastEndMs >= MIN_GAP_MS
+    /**
+     * The next frame to write and whether it is a screen, or null when nothing is left. A frame that [PodProtocol.isSendable] refuses (a first byte of the
+     * update channel, a size or a CRC that is wrong) is dropped here, the last place before the transport, and counted in [refused].
+     */
+    private fun nextAllowed(): Pair<ByteArray, Boolean>? {
+        var found: Pair<ByteArray, Boolean>? = null
+        while (found == null && hasPending) {
+            val queued = control.removeFirstOrNull()
+            val frame = queued ?: screen?.also { screen = null } ?: break
+            if (PodProtocol.isSendable(frame)) {
+                found = frame to (queued == null)
+            } else {
+                refused++
+                log("pod: a frame that must not be sent was dropped (first byte ${frame.firstOrNull()?.toInt()?.and(0xFF)}, ${frame.size} bytes)")
+            }
+        }
+        return found
+    }
 
     /** The write that was in flight ended. A write nobody started (a stale callback) is ignored: false. */
     fun onWritten(ok: Boolean, now: Long): Boolean {

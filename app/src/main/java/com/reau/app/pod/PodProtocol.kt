@@ -9,11 +9,22 @@ package com.reau.app.pod
  * ([setTime]), the version ping ([pingVersion]), a call ([call]) and the screens ([screen]): the navigation frame `10 11`, the status frame (the same
  * opcode, a lone icon) and the compass. What the pod sends back is read by [parse].
  *
+ * Proved on the wire (frames captured from a real pod and from the app that talks to it): the layout of the navigation frame (icon in byte 2, proximity band
+ * in the high nibble of byte 6, day or night in the low one), the clock and the arrival time with the flag 0x80 for PM and 0x40 for AM and the hour 12 at noon
+ * and at midnight, the replies `20 01` (PIN taken), `03 xx yy zz` (version, three bytes) and `30` followed by a nine-character serial.
+ *
+ * Still to check on a pod (the bench, E5): what it draws for the proximity bands 5 and 6, for bytes 8..10 of the navigation frame in either form
+ * ([PodNavLayout]), for the units 3 and 4, for the compass W and NW, and for a call.
+ *
  * Choices where what was observed differs or is silent (each is the conservative one; a pod on the bench decides later):
- * - The navigation frame carries the maneuver icon in byte 2 and the proximity band in the high nibble of byte 6; bytes 8..10 are FF FF 41, the form
- *   a pod was seen to draw ([nav] documents the layout).
- * - The clock of [setTime] is 24 hours unless told otherwise.
+ * - Bytes 8..10 of the navigation frame are FF FF 41 ([PodNavLayout.FILLER]), which every pod seen draws; the other form seen on the wire, the distance
+ *   repeated and `(unit << 4) | flag`, is [PodNavLayout.REPEATED], experimental.
+ * - The clock of [setTime] is 24 hours unless told otherwise (the session passes the phone's setting).
  * - A reply with a bad CRC is [PodReply.Corrupt] only when it is a whole frame; a short reply is read by its opcode, without a CRC to check.
+ *
+ * What never leaves: the first byte of an outgoing frame is one of [OUTBOUND_OPCODES] (03, 10, 20, 21, 30, 40, 50) and the frame is whole and sealed
+ * ([isSendable]). The opcodes 02 and 04 to 0A belong to the channel that updates the pod's software and must never be sent; [PodWriter] drops a frame
+ * that [isSendable] refuses.
  */
 @Suppress("TooManyFunctions") // one small builder per frame of the protocol; splitting them would only scatter the same thing
 object PodProtocol {
@@ -23,13 +34,21 @@ object PodProtocol {
     const val OP_PING_VERSION = 0x03
     const val OP_NAV = 0x10
     const val NAV_KIND = 0x11
+    const val OP_SERIAL = 0x30
     const val OP_PIN = 0x20
     const val OP_HANDSHAKE = 0x21
     const val OP_CALL = 0x40
     const val OP_SET_TIME = 0x50
 
+    /** The only first bytes a frame to the pod may have. */
+    val OUTBOUND_OPCODES: Set<Int> = setOf(OP_PING_VERSION, OP_NAV, OP_PIN, OP_HANDSHAKE, OP_SERIAL, OP_CALL, OP_SET_TIME)
+
     // The first byte of what the pod sends.
-    const val RX_NACK = 0x02
+    /** 0x02 belongs to the channel that updates the pod's software; nothing proves it is a NACK of a screen. */
+    const val RX_02 = 0x02
+
+    /** The first bytes 0x04 to 0x0A also belong to that channel. */
+    val RX_UPDATE_CHANNEL: IntRange = 0x04..0x0A
     const val RX_VERSION = 0x03
     const val RX_NAV_ACK = 0x10
     const val RX_AUTH = 0x20
@@ -56,6 +75,9 @@ object PodProtocol {
     private const val COMPASS_ICON = 0x41
     private const val STATUS_NEXT = 0xFF
     private const val NO_BOTTOM = 0xFF
+    private const val NEAR_TURN_M = 60
+    private const val FLAG_NEAR = 2
+    private const val FLAG_FAR = 1
     private const val MAX_HOUR = 23
     private const val MAX_MINUTE = 59
     private const val HOURS_12 = 12
@@ -70,7 +92,7 @@ object PodProtocol {
     private const val ONE_KM = 1_000
     private const val VERSION_BYTES = 2
     private const val SERIAL_FIRST = 1
-    private const val SERIAL_LAST = 8
+    private const val SERIAL_LAST = 9
 
     /** CRC-16/CCITT-FALSE of `data[from until to]`. */
     fun crc16(data: ByteArray, from: Int = 0, to: Int = data.size): Int {
@@ -101,6 +123,12 @@ object PodProtocol {
         return crc16(frame, 0, BODY_SIZE) == stored
     }
 
+    /**
+     * Whether [frame] may be written to the pod: whole (20 bytes), sealed (its CRC is right) and with a first byte of [OUTBOUND_OPCODES]. Everything that
+     * goes out passes here ([PodWriter]); the opcodes of the update channel (02, 04 to 0A) never pass.
+     */
+    fun isSendable(frame: ByteArray): Boolean = isValid(frame) && (frame[0].toInt() and BYTE) in OUTBOUND_OPCODES
+
     private fun body(vararg bytes: Int): ByteArray = ByteArray(bytes.size) { bytes[it].toByte() }
 
     /** The handshake for a pod the phone has not paired with: the pod shows a PIN. */
@@ -111,6 +139,9 @@ object PodProtocol {
 
     /** The version ping: the pod answers with its version. */
     fun pingVersion(): ByteArray = seal(body(OP_PING_VERSION))
+
+    /** `30 00`: asks for the pod's serial (nine characters; it is never logged or kept). */
+    fun serialRequest(): ByteArray = seal(body(OP_SERIAL, 0))
 
     /** The PIN the pod shows ([digits], 1 to [PIN_MAX] digits) as ASCII in bytes 1 to 6. */
     fun pin(digits: String): ByteArray {
@@ -150,16 +181,23 @@ object PodProtocol {
     /**
      * The navigation frame:
      * `10 11`, byte 2 the icon, 3..4 the distance (big-endian), 5 its unit, 6 the proximity band (high nibble) and day (0) or night (1) in the low
-     * nibble, 7 the small arrow (FF for none), 8..9 FF FF, 10 0x41, 11..13 the bottom line, the rest zero.
+     * nibble, 7 the small arrow (FF for none), 8..10 as [PodScreen.Nav.layout] says (`FF FF 41`, or the distance again and `(unit << 4) | flag`),
+     * 11..13 the bottom line, the rest zero.
      */
     fun nav(s: PodScreen.Nav): ByteArray {
         val bottom = bottomBytes(s.bottom)
         val value = s.distance.value.coerceIn(0, MASK16)
+        val tail = if (s.layout == PodNavLayout.REPEATED) {
+            val near = s.distance.unit == PodUnit.METERS && value in 1..NEAR_TURN_M
+            intArrayOf(value shr SHIFT_BYTE, value and BYTE, (s.distance.unit.code shl NIBBLE) or (if (near) FLAG_NEAR else FLAG_FAR))
+        } else {
+            intArrayOf(NAV_FILLER, NAV_FILLER, NAV_TAG)
+        }
         return seal(
             body(
                 OP_NAV, NAV_KIND, s.icon and BYTE, value shr SHIFT_BYTE, value and BYTE,
                 s.distance.unit.code, (s.proximity.coerceIn(0, NIBBLE_MAX) shl NIBBLE) or night(s.night), s.next and BYTE,
-                NAV_FILLER, NAV_FILLER, NAV_TAG, bottom[0], bottom[1], bottom[2],
+                tail[0], tail[1], tail[2], bottom[0], bottom[1], bottom[2],
             ),
         )
     }
@@ -205,6 +243,8 @@ object PodProtocol {
         }
     }
 
+    private fun versionThird(bytes: ByteArray): Int = if (bytes.size > VERSION_BYTES + 1) bytes[VERSION_BYTES + 1].toInt() and BYTE else PodReply.Version.NONE
+
     private fun serialText(bytes: ByteArray): String =
         bytes.drop(SERIAL_FIRST).take(SERIAL_LAST).takeWhile { it.toInt() != 0 }.map { (it.toInt() and BYTE).toChar() }.joinToString("")
 
@@ -215,10 +255,11 @@ object PodProtocol {
         val op = bytes[0].toInt() and BYTE
         val second = if (bytes.size > 1) bytes[1].toInt() and BYTE else -1
         return when (op) {
-            RX_NACK -> PodReply.Nack
+            RX_02 -> PodReply.Unexpected02
+            in RX_UPDATE_CHANNEL -> PodReply.UpdateChannel(op)
             RX_NAV_ACK -> PodReply.NavAck
             RX_TIME_ACK -> PodReply.TimeAck
-            RX_VERSION -> if (bytes.size > VERSION_BYTES) PodReply.Version(second, bytes[2].toInt() and BYTE) else PodReply.Malformed
+            RX_VERSION -> if (bytes.size > VERSION_BYTES) PodReply.Version(second, bytes[2].toInt() and BYTE, versionThird(bytes)) else PodReply.Malformed
             RX_AUTH -> if (second >= 0) PodReply.Auth(accepted = second == 1) else PodReply.Malformed
             RX_SESSION -> if (second >= 0) PodReply.Session(second) else PodReply.Malformed
             RX_SERIAL -> PodReply.Serial(serialText(bytes))
@@ -229,12 +270,27 @@ object PodProtocol {
 
 /** What the pod sent back. */
 sealed interface PodReply {
-    /** The pod did not like the last frame. */
-    data object Nack : PodReply
+    /**
+     * A first byte 0x02. It belongs to the channel that updates the pod's software and nothing proves it is a NACK of a screen: the session sends the last
+     * frame again (harmless), logs it as unexpected and never answers it.
+     */
+    data object Unexpected02 : PodReply
 
-    /** The answer to the version ping: the two version bytes (BCD, "01.02" for 0x01 0x02). */
-    data class Version(val major: Int, val minor: Int) : PodReply {
-        val text: String get() = String.format(java.util.Locale.ROOT, "%02X.%02X", major, minor)
+    /** A first byte 0x04 to 0x0A: the update channel too. Never answered. */
+    data class UpdateChannel(val opcode: Int) : PodReply
+
+    /** The answer to the version ping: three bytes ([major], [minor], [third]), "07.05.01" for 0x07 0x05 0x01; [third] is [NONE] when the reply is too short. */
+    data class Version(val major: Int, val minor: Int, val third: Int = NONE) : PodReply {
+        val text: String
+            get() = if (third == NONE) {
+                String.format(java.util.Locale.ROOT, "%02X.%02X", major, minor)
+            } else {
+                String.format(java.util.Locale.ROOT, "%02X.%02X.%02X", major, minor, third)
+            }
+
+        companion object {
+            const val NONE = -1
+        }
     }
 
     /** The pod took a navigation frame. */
@@ -246,8 +302,10 @@ sealed interface PodReply {
     /** The pod's answer to the handshake (its byte 1 is [state]). */
     data class Session(val state: Int) : PodReply
 
-    /** The pod's serial, ASCII. */
-    data class Serial(val text: String) : PodReply
+    /** The pod's serial, ASCII, up to nine characters. It identifies the pod: never logged, never kept (its [toString] hides it). */
+    data class Serial(val text: String) : PodReply {
+        override fun toString(): String = "Serial(hidden)"
+    }
 
     data object TimeAck : PodReply
 

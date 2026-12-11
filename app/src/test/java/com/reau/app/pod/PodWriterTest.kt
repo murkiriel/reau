@@ -25,7 +25,7 @@ class PodWriterTest {
 
     private val transport = Stub()
     private val writer = PodWriter(transport)
-    private fun frame(n: Int) = PodProtocol.seal(byteArrayOf(0x70, n.toByte()))
+    private fun frame(n: Int) = PodProtocol.seal(byteArrayOf(0x30, n.toByte()))
 
     @Test
     fun `control frames go first, in order, then the screen`() {

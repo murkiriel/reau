@@ -5,15 +5,17 @@ import com.reau.app.dash.nav.DrivingSide
 /**
  * Android Auto's maneuver types (NavigationManeuver.NavigationType, 0 to 42) as the pod's icon codes, the byte 2 of the navigation frame.
  *
- * The pod draws its own fixed glyphs. Seen drawn on a real pod: straight (0x09), turn left (0x14), keep left and right (0x28, 0x27), the slight ramp off
- * (0x2E, 0x2D) and recalculating (0x1C). Every other code comes from the protocol's own table and is still to be checked on a pod. Where the table has a
- * choice that was not tested (a merge with no side, the generic keep-left/right icons) the one that was seen is used.
- *
+ * The pod draws its own fixed glyphs. Seen drawn on real pods: the turns 0x14 to 0x19, the forks 0x05 and 0x06, the ramps off 0x07, 0x2D and 0x2E, keep
+ * left and right 0x28 and 0x27 (mirrored branches), the U-turn 0x1A, straight 0x09, the destination 0x00, the roundabouts 0x0A to 0x13 and 0x31 to 0x3A with
+ * the exit, the merge Y 0x1B and recalculating 0x1C. The merges 0x03 and 0x04 and the ramps on 0x1D to 0x22 draw converging branches with no clear side. The
+ * codes 0x2B and 0x2C draw nothing as a big icon, and nothing shows them to be right as a small arrow. Every code not named here is still to be checked on a
+ * pod.
+ * - A merge with no side (29) is the merge Y (0x1B), which the pod draws and the app that talks to it sends.
  * - Turns by sharpness and side, forks, merges (the side is the side the rider moves to), ramps, the slight ramp off, arrivals, ferries.
  * - Roundabouts: counter-clockwise is 0x31 plus the exit, clockwise 0x0A plus the exit (the exit 1 to 9; 0 is the plain circle, more than 9 is 9). The
  *   direction Android Auto states (32..35) is kept; the types that do not state it (30, 31) follow the side of the road.
- * - Keep left/right (3, 4) is the seen 0x28/0x27; the generic 0x2B/0x2C are only the small arrow ([nextIconFor]).
- * - A merge with no side (29) is the straight arrow (seen), not the merge icon 0x1B.
+ * - Keep left/right (3, 4) is 0x28/0x27 as the big icon. As the small arrow it is the slight turn 0x18/0x19 (what the app that talks to the pod sends);
+ *   the generic 0x2B/0x2C are an experiment for the bench ([nextIconFor] with `genericKeep`).
  * - Nothing for 0 (unknown) and 43 to 45: [iconFor] is null and the screen keeps what it had ([PodNavAdapter]).
  */
 object PodManeuverMap {
@@ -44,6 +46,7 @@ object PodManeuverMap {
     const val ON_RAMP_SHARP_LEFT = 0x22
     const val KEEP_RIGHT = 0x27
     const val KEEP_LEFT = 0x28
+    const val MERGE_UNSIDED = 0x1B
     const val KEEP_LEFT_SMALL = 0x2B
     const val KEEP_RIGHT_SMALL = 0x2C
     const val OFF_RAMP_SLIGHT_RIGHT = 0x2D
@@ -77,7 +80,7 @@ object PodManeuverMap {
         23 to OFF_RAMP_LEFT, 24 to OFF_RAMP_RIGHT,
         25 to FORK_LEFT, 26 to FORK_RIGHT,
         27 to MERGE_FROM_RIGHT, 28 to MERGE_FROM_LEFT,
-        29 to STRAIGHT,
+        29 to MERGE_UNSIDED,
         36 to STRAIGHT,
         37 to FERRY, 38 to RAIL,
         39 to ARRIVE, 40 to ARRIVE, 41 to ARRIVE_LEFT, 42 to ARRIVE_RIGHT,
@@ -102,12 +105,15 @@ object PodManeuverMap {
     }
 
     /**
-     * The icon of the small arrow, the maneuver after the next: the same as the big one, except that keep left/right are the generic small
-     * arrows and that the departure (0x3C, which the pod draws as another thing when small) and the types with no icon have none (null).
+     * The icon of the small arrow, the maneuver after the next: the same as the big one, except that keep left/right are the slight turns 0x18/0x19 (or, with
+     * [genericKeep], the generic 0x2B/0x2C, an experiment: nothing shows a pod draws them small) and that the departure (0x3C, which the pod draws as
+     * another thing when small) and the types with no icon have none (null).
      */
-    fun nextIconFor(type: Int, roundaboutExit: Int = 0, drivingSide: DrivingSide = DrivingSide.RIGHT_HAND): Int? = when (type) {
-        3 -> KEEP_LEFT_SMALL
-        4 -> KEEP_RIGHT_SMALL
+    fun nextIconFor(
+        type: Int, roundaboutExit: Int = 0, drivingSide: DrivingSide = DrivingSide.RIGHT_HAND, genericKeep: Boolean = false,
+    ): Int? = when (type) {
+        3 -> if (genericKeep) KEEP_LEFT_SMALL else SLIGHT_LEFT
+        4 -> if (genericKeep) KEEP_RIGHT_SMALL else SLIGHT_RIGHT
         else -> iconFor(type, roundaboutExit, drivingSide)?.takeIf { it != DEPART }
     }
 }

@@ -33,10 +33,16 @@ sealed interface PodBottom {
     /** The distance to the end of the route. */
     data class Total(val distance: PodDistance) : PodBottom
 
-    /** The time of arrival, [hour] 0..23 and [minute] 0..59; [twelveHour] sends it as 1..12 with an AM/PM flag. */
+    /**
+     * The time of arrival, [hour] 0..23 and [minute] 0..59; [twelveHour] sends it as 1..12 with an AM/PM flag. On the wire the third byte (zero) is what says
+     * it is a time of arrival.
+     */
     data class Arrival(val hour: Int, val minute: Int, val twelveHour: Boolean) : PodBottom
 
-    /** The time left, [hours] and [minutes] (0..59). */
+    /**
+     * The time left, [hours] and [minutes] (0..59). EXPERIMENTAL: the wire has no mode for it (a zero in the third byte is the time of arrival), so it is
+     * the same frame as [Arrival] and the pod may draw it as a clock time. Not the default; for the bench (E5) to see what the pod writes.
+     */
     data class Remaining(val hours: Int, val minutes: Int) : PodBottom
 }
 
@@ -58,8 +64,25 @@ enum class PodCompass(val code: Int) {
     }
 }
 
-/** How the pod's own clock is set ([PodProtocol.setTime]). 24 hours is the one every observation agrees on. */
-enum class PodClockFormat { H24, H12 }
+/**
+ * How the pod's own clock is set ([PodProtocol.setTime]) and how the time of arrival goes. It follows the phone's own setting, which the caller reads (this
+ * package knows nothing of Android): [ofPhone].
+ */
+enum class PodClockFormat {
+    H24, H12;
+
+    companion object {
+        /** The format of a phone whose clock is in 24 hours ([is24Hour]) or in 12. */
+        fun ofPhone(is24Hour: Boolean): PodClockFormat = if (is24Hour) H24 else H12
+    }
+}
+
+/**
+ * Bytes 8 to 10 of the navigation frame. [FILLER] is `FF FF 41`, which every pod seen draws, and the default. [REPEATED] is the other form seen on the wire:
+ * the distance again in 8..9 and `(unit << 4) | flag` in 10, the flag being 2 when the turn is 1 to 60 m away (in metres) and 1 otherwise. What a pod does
+ * with either is not known (nothing has been seen to change on the screen): [REPEATED] is for the bench (E5).
+ */
+enum class PodNavLayout { FILLER, REPEATED }
 
 /** The call states the pod has a frame for. Only [RINGING] is known to draw something (the incoming-call overlay). */
 enum class PodCallState(val code: Int) { ACCEPTED(1), REJECTED(2), ENDED(3), MISSED(4), RINGING(5) }
@@ -69,10 +92,11 @@ sealed interface PodScreen {
     /**
      * The navigation screen: the big arrow [icon] (a code of [PodManeuverMap]), the [distance] to the maneuver, the proximity band
      * [proximity] (0..15; what the pod does with it is not known, 0 is accepted), [night], the small arrow of the maneuver after the
-     * next [next] ([PodScreen.NO_NEXT] for none) and the [bottom] line.
+     * next [next] ([PodScreen.NO_NEXT] for none) and the [bottom] line. [layout]: bytes 8 to 10.
      */
     data class Nav(
         val icon: Int, val distance: PodDistance, val proximity: Int, val night: Boolean, val next: Int, val bottom: PodBottom,
+        val layout: PodNavLayout = PodNavLayout.FILLER,
     ) : PodScreen
 
     /** A status screen: a lone [icon] ([PodManeuverMap.RECALCULATING], [PodManeuverMap.NO_DATA] or [PodManeuverMap.LOW_BATTERY]) and no distance. */

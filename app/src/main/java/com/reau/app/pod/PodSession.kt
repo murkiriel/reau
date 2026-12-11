@@ -63,12 +63,15 @@ enum class PodFailure { NOT_FOUND, PIN_REFUSED, PIN_TIMEOUT }
  *    ([PodState.STANDBY]) and connects when a screen is asked for. It never ends a link itself for that: after a link the phone ended, the pod does not
  *    advertise until it is switched off and on.
  * 4. A link the session ends itself ([PodDropCause.LOCAL]): a write that is not over in 5 s (the watchdog), or three failed writes in a row.
- * 5. A NACK sends the last frame again. The third in a row (a NACK older than 5 s is forgotten) is not a reason to end the link (that would silence the pod
- *    until the ignition): that frame is not sent again, a line goes to the log, the count starts over and the keepalive and the screens go on. The other
- *    answers are read ([PodProtocol.parse]) and mostly just logged.
+ * 5. A reply that starts with 02 ([PodReply.Unexpected02]) is not proven to be a NACK of a screen (02 and 04 to 0A belong to the channel that updates the pod's
+ *    software): it is logged as unexpected, never answered, and the last frame is sent again (harmless). The third in a row (one older than 5 s is forgotten)
+ *    is not a reason to end the link (that would silence the pod until the ignition): that frame is not sent again, a line goes to the log, the count starts
+ *    over and the keepalive and the screens go on. A reply that starts with 04 to 0A is logged and ignored. The other answers are read
+ *    ([PodProtocol.parse]) and mostly just logged; the version is kept ([podVersion]), the serial never.
+ * 6. Nothing leaves that [PodProtocol.isSendable] refuses (see [PodWriter]): the opcodes 02 and 04 to 0A, which update the pod's software, are never sent.
  *
  * What is chosen where the observations are silent (see the doc of [PodProtocol] too): the call states 1 to 4 are never sent; a reply with a bad CRC
- * is ignored; the clock is set in 24 hours unless [clockFormat] says otherwise; the PIN is never kept here (the caller keeps whether the pod is paired).
+ * is ignored; the clock is set in the format [clockFormat] gives each time (the caller passes the phone's own setting, [PodClockFormat.ofPhone]; 24 hours by default); the PIN is never kept here (the caller keeps whether the pod is paired).
  *
  * To check on a pod (not known yet): a screen A, then B, then A again within a second (only the last one is written when they come faster than the writer
  * goes); a pod that drops every link in the handshake (the pauses grow to 15 s and it goes on for 30 minutes); the version pings while the PIN is awaited
@@ -80,7 +83,7 @@ class PodSession(
     private val clockMs: () -> Long,
     private val wallClock: () -> LocalTime = { LocalTime.now() },
     paired: Boolean = false,
-    private val clockFormat: PodClockFormat = PodClockFormat.H24,
+    private val clockFormat: () -> PodClockFormat = { PodClockFormat.H24 },
     private val log: (String) -> Unit = {},
 ) : PodTransport.Listener {
 
@@ -125,7 +128,12 @@ class PodSession(
     var failure: PodFailure? = null
         private set
 
-    private val writer = PodWriter(transport)
+    /** The version the pod last said (its three bytes, `07.05.01`), null before it answers a ping. The pod's serial is never kept. */
+    @Volatile
+    var podVersion: PodReply.Version? = null
+        private set
+
+    private val writer = PodWriter(transport, log)
     private var wanted: PodScreen = PodScreen.Clock
     private var ringing = false
     private var lastCallMs = NEVER
@@ -317,7 +325,7 @@ class PodSession(
     /** The clock, two pings and READY, from [at]. */
     private fun addTail(at: Long) {
         val now = wallClock()
-        steps += Step(at, Kind.SEND, PodProtocol.setTime(now.hour, now.minute, clockFormat))
+        steps += Step(at, Kind.SEND, PodProtocol.setTime(now.hour, now.minute, clockFormat()))
         steps += Step(at + PING_FIRST_MS, Kind.SEND, PodProtocol.pingVersion())
         steps += Step(at + PING_SECOND_MS, Kind.SEND, PodProtocol.pingVersion())
         steps += Step(at + READY_MS, Kind.READY)
@@ -349,10 +357,12 @@ class PodSession(
     override fun onReceived(bytes: ByteArray) {
         val now = readClock()
         when (val reply = PodProtocol.parse(bytes)) {
-            PodReply.Nack -> onNack(now)
+            PodReply.Unexpected02 -> onNack(now)
+            is PodReply.UpdateChannel -> log("pod: UNEXPECTED first byte ${reply.opcode} (update channel), not answered")
             is PodReply.Auth -> onAuth(reply.accepted, now)
             is PodReply.Version -> {
                 nackStreak = 0
+                podVersion = reply
                 log("pod: version ${reply.text}")
                 events?.onVersion(reply.text)
             }
@@ -567,10 +577,10 @@ class PodSession(
         if (lastNackMs != NEVER && now - lastNackMs > NACK_MEMORY_MS) nackStreak = 0
         lastNackMs = now
         nackStreak++
-        log("pod: NACK ($nackStreak in a row)")
+        log("pod: UNEXPECTED 02 received ($nackStreak in a row), not proven to be a NACK, not answered")
         if (nackStreak >= MAX_NACKS) {
             // Not a reason to end the link (the pod would stay silent until the ignition): that frame is not sent again and the count starts over.
-            log("pod: $MAX_NACKS NACKs in a row, that frame is not sent again")
+            log("pod: $MAX_NACKS 02s in a row, that frame is not sent again")
             nackStreak = 0
         } else {
             writer.resendLast()

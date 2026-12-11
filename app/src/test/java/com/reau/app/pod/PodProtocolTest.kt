@@ -536,7 +536,7 @@ class PodProtocolTest {
 
     @Test
     fun `the replies of the pod`() {
-        assertEquals(PodReply.Nack, PodProtocol.parse(reply(0x02)))
+        assertEquals(PodReply.Unexpected02, PodProtocol.parse(reply(0x02)))
         assertEquals(PodReply.NavAck, PodProtocol.parse(reply(0x10)))
         assertEquals(PodReply.TimeAck, PodProtocol.parse(reply(0x50)))
         assertEquals(PodReply.Auth(true), PodProtocol.parse(reply(0x20, 1)))
@@ -548,19 +548,30 @@ class PodProtocolTest {
     }
 
     @Test
-    fun `the version is two BCD bytes`() {
-        val v = PodProtocol.parse(reply(0x03, 0x01, 0x23)) as PodReply.Version
+    fun `the version is three bytes, in hex, with the third one kept`() {
+        val v = PodProtocol.parse(reply(0x03, 0x01, 0x23, 0x45)) as PodReply.Version
         assertEquals(1, v.major)
         assertEquals(0x23, v.minor)
-        assertEquals("01.23", v.text)
+        assertEquals(0x45, v.third)
+        assertEquals("01.23.45", v.text)
         assertEquals("10.0A", PodReply.Version(0x10, 0x0A).text)
+        assertEquals("10.0A.0F", PodReply.Version(0x10, 0x0A, 0x0F).text)
     }
 
     @Test
-    fun `the serial is the ASCII up to the first zero, 8 bytes at most`() {
+    fun `the unexpected first bytes of the update channel are told apart and never taken for anything else`() {
+        assertEquals(PodReply.Unexpected02, PodProtocol.parse(reply(0x02, 1)))
+        for (op in 0x04..0x0A) assertEquals("op $op", PodReply.UpdateChannel(op), PodProtocol.parse(reply(op, 1)))
+        assertEquals(PodReply.Unknown(0x0B), PodProtocol.parse(reply(0x0B)))
+        assertEquals(PodReply.Unknown(0x01), PodProtocol.parse(reply(0x01)))
+    }
+
+    @Test
+    fun `the serial is the ASCII up to the first zero, 9 characters at most, and its text is never printed`() {
         assertEquals(PodReply.Serial("AB12"), PodProtocol.parse(reply(0x30, 'A'.code, 'B'.code, '1'.code, '2'.code)))
-        assertEquals(PodReply.Serial("ABCDEFGH"), PodProtocol.parse(reply(0x30, *"ABCDEFGHIJ".map { it.code }.toIntArray())))
+        assertEquals(PodReply.Serial("ABCDEFGHI"), PodProtocol.parse(reply(0x30, *"ABCDEFGHIJK".map { it.code }.toIntArray())))
         assertEquals(PodReply.Serial(""), PodProtocol.parse(reply(0x30)))
+        assertEquals("Serial(hidden)", PodReply.Serial("ABCDEFGHI").toString())
     }
 
     @Test
@@ -574,8 +585,9 @@ class PodProtocolTest {
     @Test
     fun `a short reply is read by its opcode, with no CRC to check`() {
         assertEquals(PodReply.Auth(true), PodProtocol.parse(byteArrayOf(0x20, 0x01)))
-        assertEquals(PodReply.Nack, PodProtocol.parse(byteArrayOf(0x02)))
+        assertEquals(PodReply.Unexpected02, PodProtocol.parse(byteArrayOf(0x02)))
         assertEquals(PodReply.Version(1, 2), PodProtocol.parse(byteArrayOf(0x03, 0x01, 0x02)))
+        assertEquals(PodReply.Version(1, 2, 3), PodProtocol.parse(byteArrayOf(0x03, 0x01, 0x02, 0x03)))
     }
 
     @Test

@@ -26,7 +26,7 @@ class PodManeuverMapTest {
         23 to 0x08, 24 to 0x07,
         25 to 0x06, 26 to 0x05,
         27 to 0x04, 28 to 0x03,
-        29 to 0x09,
+        29 to 0x1B,
         36 to 0x09,
         37 to 0x3E, 38 to 0x3F,
         39 to 0x00, 40 to 0x00, 41 to 0x01, 42 to 0x02,
@@ -129,10 +129,21 @@ class PodManeuverMapTest {
     // ---- The small arrow ----
 
     @Test
-    fun `the small arrow is the same icon except keep left and keep right`() {
+    fun `the small arrow is the same icon except keep left and keep right, which are the slight turns`() {
         for (type in table.keys - setOf(1, 3, 4)) assertEquals("type $type", table[type], PodManeuverMap.nextIconFor(type))
-        assertEquals(0x2B, PodManeuverMap.nextIconFor(3))
-        assertEquals(0x2C, PodManeuverMap.nextIconFor(4))
+        assertEquals(0x18, PodManeuverMap.nextIconFor(3))
+        assertEquals(0x19, PodManeuverMap.nextIconFor(4))
+    }
+
+    @Test
+    fun `the generic keep arrows 2B and 2C are only the experiment`() {
+        assertEquals(0x2B, PodManeuverMap.nextIconFor(3, genericKeep = true))
+        assertEquals(0x2C, PodManeuverMap.nextIconFor(4, genericKeep = true))
+        assertEquals(0x14, PodManeuverMap.nextIconFor(7, genericKeep = true))
+        // As the big icon keep stays the mirrored branches, and the generic ones are never a big icon.
+        assertEquals(0x28, PodManeuverMap.iconFor(3))
+        assertEquals(0x27, PodManeuverMap.iconFor(4))
+        for (type in 0..45) assertFalse("type $type", PodManeuverMap.iconFor(type) in setOf(0x2B, 0x2C))
     }
 
     @Test

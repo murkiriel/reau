@@ -34,7 +34,8 @@ class PodNavAdapterTest {
         assertEquals(PodScreen.NO_NEXT, s.next)
         assertEquals(PodBottom.Total(PodDistance(50, PodUnit.KM_TENTHS)), s.bottom)
         assertEquals(false, s.night)
-        assertEquals(0, s.proximity)
+        assertEquals("the ramp of the wire is the default", 6, s.proximity)
+        assertEquals(PodNavLayout.FILLER, s.layout)
     }
 
     @Test
@@ -124,12 +125,8 @@ class PodNavAdapterTest {
 
     @Test
     fun `an unknown distance has no proximity band`() {
-        for (table in listOf(PodProximityTable.SHORT_RAMP, PodProximityTable.LONG_RAMP)) {
-            options = options.copy(proximity = table)
-            assertEquals(0, nav(guidance(meters = -1)).proximity)
-        }
-        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
-        assertEquals(5, nav(guidance(meters = 0)).proximity)
+        assertEquals(0, nav(guidance(meters = -1)).proximity)
+        assertEquals(4, nav(guidance(meters = 0)).proximity)
     }
 
     @Test
@@ -174,41 +171,47 @@ class PodNavAdapterTest {
 
     @Test
     fun `no table is band 0 at any distance`() {
+        options = options.copy(proximity = PodProximityTable.OFF)
         for (m in listOf(0, 10, 50, 100, 400, 4_000)) assertEquals(0, nav(guidance(meters = m)).proximity)
     }
 
     @Test
-    fun `the short ramp`() {
-        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
-        val cases = listOf(0 to 5, 10 to 5, 11 to 4, 20 to 4, 21 to 3, 45 to 3, 46 to 2, 70 to 2, 71 to 1, 95 to 1, 96 to 0, 167 to 0, 5_000 to 0)
-        for ((m, band) in cases) assertEquals("$m m", band, nav(guidance(meters = m)).proximity)
+    fun `the long ramp is the default`() {
+        assertEquals(PodProximityTable.LONG_RAMP, PodNavOptions().proximity)
     }
 
     @Test
     fun `the long ramp`() {
-        options = options.copy(proximity = PodProximityTable.LONG_RAMP)
         val cases = listOf(
-            0 to 4, 20 to 4, 21 to 3, 40 to 3, 41 to 2, 60 to 2, 61 to 1, 80 to 1, 81 to 0, 100 to 0, 101 to 6, 500 to 6, 501 to 5, 22_000 to 5,
+            0 to 4, 10 to 4, 20 to 4, 21 to 3, 30 to 3, 40 to 3, 41 to 2, 50 to 2, 60 to 2, 61 to 1, 70 to 1, 80 to 1, 81 to 0, 90 to 0, 100 to 0,
+            101 to 6, 500 to 6, 501 to 5, 700 to 5, 2_000 to 5, 22_000 to 5,
         )
         for ((m, band) in cases) assertEquals("$m m", band, nav(guidance(meters = m)).proximity)
     }
 
     @Test
-    fun `in the long ramp keep left and right hold band 4 up to 100 m`() {
-        options = options.copy(proximity = PodProximityTable.LONG_RAMP)
+    fun `keep left and right have the band of any other turn`() {
         for (type in listOf(3, 4)) {
-            assertEquals(4, nav(guidance(type = type, meters = 30)).proximity)
-            assertEquals(4, nav(guidance(type = type, meters = 100)).proximity)
+            assertEquals(3, nav(guidance(type = type, meters = 30)).proximity)
+            assertEquals(0, nav(guidance(type = type, meters = 100)).proximity)
             assertEquals(6, nav(guidance(type = type, meters = 101)).proximity)
         }
-        assertEquals(3, nav(guidance(type = 8, meters = 30)).proximity)
     }
 
     @Test
-    fun `the band of the vectors that were seen`() {
-        options = options.copy(proximity = PodProximityTable.SHORT_RAMP)
-        assertEquals(2, nav(guidance(meters = 68)).proximity)
-        assertEquals(0, nav(guidance(meters = 167)).proximity)
+    fun `the band of the 700 m, 90 m and 10 m seen on the wire`() {
+        assertEquals(5, nav(guidance(meters = 700)).proximity)
+        assertEquals(0, nav(guidance(meters = 90)).proximity)
+        assertEquals(4, nav(guidance(meters = 10)).proximity)
+    }
+
+    @Test
+    fun `the layout and the generic keep arrows are experiments that are off`() {
+        val defaults = PodNavOptions()
+        assertEquals(PodNavLayout.FILLER, defaults.layout)
+        assertEquals(false, defaults.genericKeepArrows)
+        options = options.copy(layout = PodNavLayout.REPEATED)
+        assertEquals(PodNavLayout.REPEATED, nav().layout)
     }
 
     // ---- The small arrow and its gate ----
@@ -245,7 +248,10 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `keep left as the small arrow is the generic one`() {
+    fun `keep left as the small arrow is the slight turn, and the generic one only as an experiment`() {
+        assertEquals(0x18, nav(guidance(meters = 100, next = 3)).next)
+        assertEquals(0x19, nav(guidance(meters = 100, next = 4)).next)
+        options = options.copy(genericKeepArrows = true)
         assertEquals(0x2B, nav(guidance(meters = 100, next = 3)).next)
         assertEquals(0x2C, nav(guidance(meters = 100, next = 4)).next)
     }

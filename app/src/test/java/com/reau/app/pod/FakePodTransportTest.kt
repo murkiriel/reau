@@ -53,7 +53,7 @@ class FakePodTransportTest {
         val bad = PodProtocol.status(PodScreen.Status(0x1C, false)).also { it[19] = (it[19].toInt() xor 1).toByte() }
         pod.write(bad)
         advance(50)
-        assertEquals(PodReply.Nack, PodProtocol.parse(heard.single()))
+        assertEquals(PodReply.Unexpected02, PodProtocol.parse(heard.single()))
         assertEquals(null, pod.screen)
     }
 
@@ -117,7 +117,7 @@ class FakePodTransportTest {
         pod.write(PodProtocol.pingVersion())
         pod.write(PodProtocol.setTime(10, 20))
         advance(50)
-        assertEquals(PodReply.Version(1, 2), PodProtocol.parse(heard[0]))
+        assertEquals(PodReply.Version(1, 2, 1), PodProtocol.parse(heard[0]))
         assertEquals(PodReply.TimeAck, PodProtocol.parse(heard[1]))
     }
 

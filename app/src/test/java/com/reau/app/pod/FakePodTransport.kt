@@ -202,13 +202,13 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
         received += PodRx(clock.nowMs, bytes)
         lastRxMs = clock.nowMs
         if (nackEverything || !PodProtocol.isValid(bytes)) {
-            say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_NACK.toByte())))
+            say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_02.toByte())))
             return
         }
         when (bytes[0].toInt() and 0xFF) {
             PodProtocol.OP_HANDSHAKE -> handshake(bytes)
             PodProtocol.OP_PIN -> if (answerPin) say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_AUTH.toByte(), if (pinOk(bytes)) 1 else 0)))
-            PodProtocol.OP_PING_VERSION -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_VERSION.toByte(), 1, 2)))
+            PodProtocol.OP_PING_VERSION -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_VERSION.toByte(), 1, 2, 1)))
             PodProtocol.OP_SET_TIME -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_TIME_ACK.toByte())))
             PodProtocol.OP_NAV -> {
                 screen = bytes

@@ -55,6 +55,26 @@ class PodSessionHandshakeTest {
     }
 
     @Test
+    fun `the clock follows the phone's format each time it is set`() {
+        val rig = PodRig(paired = true, format = PodClockFormat.H24, wall = LocalTime.of(15, 41))
+        rig.session.show(PodScreen.Status(0x1C, false))
+        assertTrue(rig.connect())
+        assertEquals(15, rig.pod.received.first { it.opcode == 0x50 }.bytes[1].toInt())
+        rig.format = PodClockFormat.ofPhone(is24Hour = false)
+        rig.pod.dropByPod()
+        rig.run(20)
+        assertTrue(rig.runUntil { rig.ready() })
+        rig.run(300)
+        assertEquals(0x83, rig.pod.received.last { it.opcode == 0x50 }.bytes[1].toInt() and 0xFF)
+    }
+
+    @Test
+    fun `the format of the phone`() {
+        assertEquals(PodClockFormat.H24, PodClockFormat.ofPhone(true))
+        assertEquals(PodClockFormat.H12, PodClockFormat.ofPhone(false))
+    }
+
+    @Test
     fun `the first frame waits the settling time of 200 ms`() {
         val rig = PodRig(paired = true)
         rig.session.start()
@@ -80,7 +100,7 @@ class PodSessionHandshakeTest {
         val rig = PodRig(paired = true)
         assertTrue(rig.connect())
         rig.run(100)
-        assertEquals(listOf("01.02", "01.02"), rig.recorder.versions)
+        assertEquals(listOf("01.02.01", "01.02.01"), rig.recorder.versions)
     }
 
     @Test

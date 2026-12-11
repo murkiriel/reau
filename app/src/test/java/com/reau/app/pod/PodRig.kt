@@ -36,11 +36,13 @@ class PodRecorder(private val now: () -> Long = { 0L }) : PodSession.Events {
 
 /** A session, a fake pod and a virtual clock, stepped together in slices of [SLICE_MS]. */
 class PodRig(paired: Boolean = false, format: PodClockFormat = PodClockFormat.H24, wall: LocalTime = LocalTime.of(14, 5)) {
+    /** The format the session reads each time it sets the pod's clock (the phone's setting, which a test may change). */
+    var format: PodClockFormat = format
     val clock = VirtualClock()
     val pod = FakePodTransport(clock)
     val log = ArrayList<String>()
     val recorder = PodRecorder(clock::read)
-    val session = PodSession(pod, clock::read, { wall }, paired, format, { log += "${clock.nowMs}: $it" })
+    val session = PodSession(pod, clock::read, { wall }, paired, { this.format }, { log += "${clock.nowMs}: $it" })
 
     init {
         session.events = recorder

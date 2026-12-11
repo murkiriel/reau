@@ -562,6 +562,47 @@ class PodSessionRunTest {
         assertEquals(PodState.READY, rig.session.state)
     }
 
+    // ---- What the pod says ----
+
+    @Test
+    fun `the version the pod says is kept with its three bytes`() {
+        val rig = PodRig(paired = true)
+        assertEquals(null, rig.session.podVersion)
+        assertTrue(rig.connect())
+        rig.run(100)
+        assertEquals(PodReply.Version(1, 2, 1), rig.session.podVersion)
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x03, 0x12, 0x10, 0x01)))
+        rig.run(50)
+        assertEquals("12.10.01", rig.session.podVersion?.text)
+        assertTrue(rig.log.any { it.contains("version 12.10.01") })
+    }
+
+    @Test
+    fun `the serial is never logged or kept`() {
+        val rig = ready()
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x30) + "QX7431AB9".toByteArray()))
+        rig.run(100)
+        assertTrue(rig.log.none { it.contains("QX7431AB9") })
+        assertEquals(PodState.READY, rig.session.state)
+    }
+
+    @Test
+    fun `a 02 is logged as unexpected and the opcodes of the update channel are logged and never answered`() {
+        val rig = ready()
+        val sent = rig.pod.writeStarts.size
+        for (op in 0x04..0x0A) rig.pod.say(PodProtocol.seal(byteArrayOf(op.toByte(), 1)))
+        rig.run(300)
+        assertEquals("nothing was written in answer", sent, rig.pod.writeStarts.size)
+        assertEquals(7, rig.log.count { it.contains("UNEXPECTED first byte") && it.contains("not answered") })
+        val lastFrame = rig.pod.received.last().bytes
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x02, 1)))
+        rig.run(300)
+        assertEquals("the only thing that goes is the last frame again", sent + 1, rig.pod.writeStarts.size)
+        assertArrayEquals(lastFrame, rig.pod.received.last().bytes)
+        assertTrue(PodProtocol.isSendable(rig.pod.received.last().bytes))
+        assertEquals(1, rig.log.count { it.contains("UNEXPECTED 02") && it.contains("not answered") })
+    }
+
     // ---- The wake time ----
 
     @Test
