@@ -13122,7 +13122,7 @@ MUTATIONS += [
     ("Pod E3: o aparelho de outro nome RE_ passa por Pod", MAIN + "pod/PodGatt.kt",
      'name.isNullOrBlank() || !name.startsWith("RE_") || name.startsWith("RE_DISP")', "true", GATT),
     ("Pod E3: o Pod fica de fora por não ter nome", MAIN + "pod/PodGatt.kt",
-     'name.isNullOrBlank() || !name.startsWith("RE_")', '!name.isNullOrBlank() && !name.startsWith("RE_")', GATT),
+     'name.isNullOrBlank() || !name.startsWith("RE_") || name.startsWith("RE_DISP")', '(!name.isNullOrBlank() && !name.startsWith("RE_")) || name?.startsWith("RE_DISP") == true', GATT),
     ("Pod E3: a escrita no servidor vale sem ligação", MAIN + "pod/PodGatt.kt",
      "linkUp && offset == 0 && size > 0", "offset == 0 && size > 0", GATT),
     ("Pod E3: o serviço da busca é outro", MAIN + "pod/PodGatt.kt",

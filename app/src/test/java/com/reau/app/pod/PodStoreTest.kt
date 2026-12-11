@@ -55,6 +55,7 @@ class PodStoreTest {
         for (bad in listOf("", "not an address", "AA:BB:CC:00:11", "AA:BB:CC:00:11:22:33", "GG:BB:CC:00:11:22", "AABBCC001122")) {
             store.remember(bad)
             assertNull(bad, store.address)
+            assertNull("nothing of it is kept: $bad", prefs.map["address"])
         }
         prefs.map["address"] = "garbage"
         prefs.map["paired"] = true
@@ -70,6 +71,8 @@ class PodStoreTest {
         store.forget()
         assertNull(store.address)
         assertFalse(store.paired)
+        assertNull("the address is gone from the file", prefs.map["address"])
+        assertNull("and so is that it was paired", prefs.map["paired"])
         assertEquals(PodClockFormat.H12, store.clockFormat)
     }
 
