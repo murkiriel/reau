@@ -18,7 +18,8 @@ class AndroidPodTransportIsWiredTest {
 
     @Test
     fun `the scan is filtered by the pod's service, and the scanner is stopped with the callback it was started with`() {
-        has("ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID)).build()")
+        has("ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID))")
+        has("val filters = listOf(filter.build())")
         has("scanner.startScan(filters, settings, callback)")
         has("stopScan(callback)")
         has("PodGatt.mayBePod(result.scanRecord?.deviceName)")
@@ -49,8 +50,25 @@ class AndroidPodTransportIsWiredTest {
     }
 
     @Test
-    fun `the notifications are turned on without the link waiting for the descriptors`() {
-        has("g.setCharacteristicNotification(own, true)")
+    fun `the server and its service come first, and the connection only when the server says the service is there`() {
+        val opened = source.indexOf("openGattServer(")
+        val added = source.indexOf("opened.addService(service)")
+        val answer = source.indexOf("override fun onServiceAdded(")
+                assertTrue("$opened $added $answer", opened in 0 until added && added < answer)
+        assertEquals("the connection is made in one place...", 1, Regex("""\.connectGatt\(""").findAll(source).count())
+        assertEquals("...which is called from one place, the answer of the server", 1, Regex("""startClient\(""").findAll(source).count() - 1)
+        has("pendingDevice?.let { pendingDevice = null; startClient(it, mine) }")
+        has("if (!PodGatt.serviceAdded(status, service)) {\n            refuse(")
+        has("handler.postDelayed({ if (mine == generation && !serverReady) refuse(\"server: the pod's service was not added in time\") }, PodGatt.SERVER_WAIT_MS)")
+        has("post { if (mine == generation) refuse(\"server: the pod's service could not be added\") }")
+        assertFalse("no direct connection by address", "getRemoteDevice" in source)
+        has("found?.takeIf { PodGatt.foundIsFresh(foundAtMs, clockMs()) }")
+        has("override val hasKnownPod: Boolean get() = PodGatt.foundIsFresh(foundAtMs, clockMs())")
+    }
+
+    @Test
+    fun `the notifications are tried only with the descriptor, and the link never waits for them`() {
+        has("if (PodGatt.shouldEnableNotifications(descriptors)) secure(\"notify\") { g.setCharacteristicNotification(own, true) }")
         has("private fun writeNextDescriptor(g: BluetoothGatt)")
         has("override fun onDescriptorWrite(")
         assertTrue("the next descriptor goes whatever the status of the last one", "say(\"notify: a descriptor was written, status ${'$'}{PodGatt.describeStatus(status)}\")\n            writeNextDescriptor(g)" in source)
@@ -100,12 +118,8 @@ class AndroidPodTransportIsWiredTest {
         for (text in said) assertFalse("a line that may say the address: $text", Regex("""address|\bmac\b|\bdevice\b|getRemote|\.name\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
         val uses = source.lines().filter { ".address" in it && !it.trimStart().startsWith("*") }.map { it.trim() }
         assertEquals(
-            "the address is read three times: whether a pod is known, to connect to the pod found before, and to keep the one found",
-            listOf(
-                "override val hasKnownPod: Boolean get() = store.address != null",
-                "val device = found ?: store.address?.let { address -> secure(\"connect\") { adapter?.getRemoteDevice(address) } }",
-                "store.remember(g.device.address)",
-            ),
+            "the address is read twice: to filter the scan for the pod kept, and to keep the one found",
+            listOf("store.address?.let { filter.setDeviceAddress(it) }", "store.remember(g.device.address)"),
             uses,
         )
     }
@@ -116,7 +130,7 @@ class AndroidPodTransportIsWiredTest {
             assertFalse("$name logs through Android", "android.util.Log" in text || "Log.d(" in text || "Log.w(" in text || "Log.i(" in text)
             assertFalse("$name writes to the ride log", "RideDiagnostics" in text || "AaLog" in text)
         }
-        val readers = podSources.filter { (_, text) -> Regex("""\baddress\b""").containsMatchIn(text.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("//") }.joinToString("\n")) }.keys.sorted()
+        val readers = podSources.filter { (_, text) -> Regex("""\baddress\b""").containsMatchIn(text.lines().filterNot { it.trimStart().startsWith("*") || it.trimStart().startsWith("/*") || it.trimStart().startsWith("//") }.joinToString("\n")) }.keys.sorted()
         assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), readers)
         val usersOfTheStore = File("src/main/java").walkTopDown().filter { it.isFile && it.extension == "kt" && "PodStore" in it.readText() }.map { it.name }.sorted().toList()
         assertEquals(listOf("AndroidPodTransport.kt", "PodStore.kt"), usersOfTheStore)

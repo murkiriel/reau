@@ -66,12 +66,16 @@ class AndroidPodTransport(
     private val appContext = context.applicationContext
     private val adapter: BluetoothAdapter? = appContext.getSystemService(BluetoothManager::class.java)?.adapter
 
-    override val hasKnownPod: Boolean get() = store.address != null
+    /** Whether a pod was found by a scan that is recent enough to connect to its device ([PodGatt.FOUND_VALID_MS]): only then does [connect] have somewhere to go. */
+    override val hasKnownPod: Boolean get() = PodGatt.foundIsFresh(foundAtMs, clockMs())
 
     /** Counts the links tried: a callback of an older one is not the current one's and is dropped. */
     @Volatile private var generation = 0
     private var scanCallback: ScanCallback? = null
     private var found: BluetoothDevice? = null
+    private var foundAtMs: Long? = null
+    private var pendingDevice: BluetoothDevice? = null
+    @Volatile private var serverReady = false
     private var foundTold = false
     private var gatt: BluetoothGatt? = null
     private var characteristic: BluetoothGattCharacteristic? = null
@@ -121,7 +125,10 @@ class AndroidPodTransport(
             return
         }
         foundTold = false
-        val filters = listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID)).build())
+        // A pod kept from before filters the scan by its address too (the address only filters: the connection is made with the device a result brings).
+        val filter = ScanFilter.Builder().setServiceUuid(ParcelUuid(PodGatt.SERVICE_UUID))
+        store.address?.let { filter.setDeviceAddress(it) }
+        val filters = listOf(filter.build())
         val settings = ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build()
         val callback = object : ScanCallback() {
             override fun onScanResult(callbackType: Int, result: ScanResult) = scanned(result)
@@ -137,6 +144,7 @@ class AndroidPodTransport(
     private fun scanned(result: ScanResult) {
         if (!PodGatt.mayBePod(result.scanRecord?.deviceName)) return
         found = result.device
+        foundAtMs = clockMs()
         if (foundTold) return
         foundTold = true
         say("scan: a pod was found")
@@ -153,9 +161,9 @@ class AndroidPodTransport(
 
     override fun connect() {
         stopScan()
-        val device = found ?: store.address?.let { address -> secure("connect") { adapter?.getRemoteDevice(address) } }
+        val device = found?.takeIf { PodGatt.foundIsFresh(foundAtMs, clockMs()) }
         if (device == null) {
-            say("connect: no pod to connect to")
+            say("connect: no pod from a recent scan")
             post { listener?.onDisconnected(PodDropCause.OTHER) }
             return
         }
@@ -163,16 +171,33 @@ class AndroidPodTransport(
         val mine = ++generation
         phoneAsked = false
         ready = false
-        openServer()
+        // The steps are the ones of [PodGatt.connectSteps], in that order: the pod is a client of the phone as well and ends the link within half a second when the phone has no
+        // server with its service. So the server is opened and the service added first, and the connection is made only when the server says the service is there.
+        if (!openServer(mine, device)) {
+            post { if (mine == generation) refuse("server: the pod's service could not be added") }
+            return
+        }
+        handler.postDelayed({ if (mine == generation && !serverReady) refuse("server: the pod's service was not added in time") }, PodGatt.SERVER_WAIT_MS)
+    }
+
+    /** The last step of a connection: the device of the scan result, over LE, with no auto-connect. Only [serviceAdded] calls it. */
+    private fun startClient(device: BluetoothDevice, mine: Int) {
         val opened = secure("connect") {
             device.connectGatt(appContext, false, ClientCallback(mine), BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler)
         }
         if (opened == null) {
-            post { if (mine == generation) listener?.onDisconnected(PodDropCause.OTHER) }
+            refuse("connect: the system did not start the connection")
             return
         }
         if (gatt == null) gatt = opened
         say("connect: asked")
+    }
+
+    /** A connection that cannot be made: said, everything closed, and the listener told it did not come up. */
+    private fun refuse(why: String) {
+        say(why)
+        release()
+        listener?.onDisconnected(PodDropCause.OTHER)
     }
 
     override fun disconnect() {
@@ -180,7 +205,7 @@ class AndroidPodTransport(
         val mine = generation
         val g = gatt
         if (g == null) {
-            closeServer()
+            release()
             return
         }
         phoneAsked = true
@@ -198,6 +223,8 @@ class AndroidPodTransport(
     private fun release() {
         generation++
         ready = false
+        serverReady = false
+        pendingDevice = null
         writing = false
         gate = null
         descriptorQueue.clear()
@@ -285,7 +312,8 @@ class AndroidPodTransport(
         say("services: found; the characteristic takes ${PodGatt.describeProperties(own.properties)}, write $kind")
         observer?.onCharacteristic(own.properties, kind, descriptors)
         gate = PodGatt.StartGate(clockMs())
-        secure("notify") { g.setCharacteristicNotification(own, true) }
+        // Notifications are tried only when the characteristic has the descriptor that turns them on, and the link never waits for them: the pod's answers come to the local server.
+        if (PodGatt.shouldEnableNotifications(descriptors)) secure("notify") { g.setCharacteristicNotification(own, true) }
         descriptorQueue.clear()
         for (uuid in PodGatt.descriptorsToEnable(descriptors)) own.getDescriptor(uuid)?.let { descriptorQueue.addLast(it) }
         val mine = generation
@@ -360,21 +388,37 @@ class AndroidPodTransport(
 
     // ---- The phone's own server ----
 
-    private fun openServer() {
-        if (server != null) return
+    /** Opens the server and starts adding the pod's service to it; false when that could not even be started. The answer is [ServerCallback.onServiceAdded]. */
+    private fun openServer(mine: Int, device: BluetoothDevice): Boolean {
         val manager = appContext.getSystemService(BluetoothManager::class.java)
-        val opened = secure("server") { manager?.openGattServer(appContext, ServerCallback()) } ?: return
+        val opened = secure("server") { manager?.openGattServer(appContext, ServerCallback(mine)) } ?: return false
         val own = BluetoothGattCharacteristic(PodGatt.CHARACTERISTIC_UUID, PodGatt.SERVER_PROPERTIES, BluetoothGattCharacteristic.PERMISSION_WRITE)
         val service = BluetoothGattService(PodGatt.SERVICE_UUID, BluetoothGattService.SERVICE_TYPE_PRIMARY).apply { addCharacteristic(own) }
-        if (secure("server") { opened.addService(service) } == true) {
-            server = opened
-            say("server: open")
-        } else {
-            secure("server") { opened.close() }
-        }
+        server = opened
+        pendingDevice = device
+        val started = secure("server") { opened.addService(service) } == true
+        if (started) say("server: open, adding the pod's service")
+        return started
     }
 
-    private inner class ServerCallback : BluetoothGattServerCallback() {
+    /** What the server said of adding the pod's service: the connection goes on only if it is there. */
+    private fun serviceAdded(mine: Int, status: Int, service: UUID?) {
+        if (mine != generation) return
+        if (!PodGatt.serviceAdded(status, service)) {
+            refuse("server: the pod's service was not added, status ${PodGatt.describeStatus(status)}")
+            return
+        }
+        serverReady = true
+        say("server: the pod's service is there")
+        pendingDevice?.let { pendingDevice = null; startClient(it, mine) }
+    }
+
+    private inner class ServerCallback(private val mine: Int) : BluetoothGattServerCallback() {
+        override fun onServiceAdded(status: Int, service: BluetoothGattService?) {
+            val id = service?.uuid
+            post { serviceAdded(mine, status, id) }
+        }
+
         @Suppress("LongParameterList") // the signature of Android's callback
         override fun onCharacteristicWriteRequest(
             device: BluetoothDevice, requestId: Int, c: BluetoothGattCharacteristic, preparedWrite: Boolean,

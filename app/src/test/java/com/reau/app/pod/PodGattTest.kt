@@ -13,11 +13,10 @@ import org.junit.Test
 /** The decisions of the Bluetooth link to the pod that need no Bluetooth: [PodGatt] and [PodPermissions]. */
 class PodGattTest {
     @Test
-    fun `the identifiers are the pod's service, its characteristic and the two descriptors`() {
+    fun `the identifiers are the pod's service, its characteristic and the descriptor that turns notifications on`() {
         assertEquals(UUID.fromString("01ff0100-ba5e-f4ee-5ca1-eb1e5e4b1ce0"), PodGatt.SERVICE_UUID)
         assertEquals(UUID.fromString("01ff0101-ba5e-f4ee-5ca1-eb1e5e4b1ce0"), PodGatt.CHARACTERISTIC_UUID)
         assertEquals(UUID.fromString("00002902-0000-1000-8000-00805f9b34fb"), PodGatt.CLIENT_CONFIG_UUID)
-        assertEquals(UUID.fromString("00002901-0000-1000-8000-00805f9b34fb"), PodGatt.USER_DESCRIPTION_UUID)
     }
 
     @Test
@@ -50,14 +49,52 @@ class PodGattTest {
     }
 
     @Test
-    fun `only the descriptors the characteristic has are written, the standard one first, each once`() {
-        val both = listOf(PodGatt.USER_DESCRIPTION_UUID, PodGatt.CLIENT_CONFIG_UUID)
-        assertEquals(listOf(PodGatt.CLIENT_CONFIG_UUID, PodGatt.USER_DESCRIPTION_UUID), PodGatt.descriptorsToEnable(both))
-        assertEquals(listOf(PodGatt.CLIENT_CONFIG_UUID), PodGatt.descriptorsToEnable(listOf(PodGatt.CLIENT_CONFIG_UUID)))
-        assertEquals(listOf(PodGatt.USER_DESCRIPTION_UUID), PodGatt.descriptorsToEnable(listOf(PodGatt.USER_DESCRIPTION_UUID)))
+    fun `the only descriptor written is the standard one, and only when the characteristic has it`() {
+        assertEquals(listOf(PodGatt.CLIENT_CONFIG_UUID), PodGatt.descriptorsToEnable(listOf(UUID.randomUUID(), PodGatt.CLIENT_CONFIG_UUID)))
         assertEquals(emptyList<UUID>(), PodGatt.descriptorsToEnable(emptyList()))
-        assertEquals(emptyList<UUID>(), PodGatt.descriptorsToEnable(listOf(UUID.randomUUID())))
+        assertEquals("another descriptor is not written", emptyList<UUID>(), PodGatt.descriptorsToEnable(listOf(UUID.fromString("00002901-0000-1000-8000-00805f9b34fb"))))
         assertEquals(listOf(PodGatt.CLIENT_CONFIG_UUID), PodGatt.descriptorsToEnable(listOf(PodGatt.CLIENT_CONFIG_UUID, PodGatt.CLIENT_CONFIG_UUID)))
+    }
+
+    @Test
+    fun `notifications are asked for only when the characteristic has the descriptor, and a pod with none is not waited for`() {
+        assertTrue(PodGatt.shouldEnableNotifications(listOf(PodGatt.CLIENT_CONFIG_UUID)))
+        assertFalse(PodGatt.shouldEnableNotifications(emptyList()))
+        assertFalse(PodGatt.shouldEnableNotifications(listOf(UUID.fromString("00002901-0000-1000-8000-00805f9b34fb"))))
+        val noDescriptor = PodGatt.StartGate(discoveredAtMs = 0)
+        noDescriptor.descriptorsDone = true
+        assertTrue("a characteristic with no descriptor is ready after the calm alone", noDescriptor.ready(PodGatt.SETTLE_MS))
+    }
+
+    @Test
+    fun `the connection to the pod is the last step, after the server has the service`() {
+        val steps = PodGatt.connectSteps()
+        assertEquals(
+            listOf(PodGatt.ConnectStep.OPEN_SERVER, PodGatt.ConnectStep.ADD_SERVICE, PodGatt.ConnectStep.AWAIT_SERVICE_ADDED, PodGatt.ConnectStep.CONNECT), steps,
+        )
+        assertEquals(PodGatt.ConnectStep.CONNECT, steps.last())
+        assertTrue(steps.indexOf(PodGatt.ConnectStep.AWAIT_SERVICE_ADDED) < steps.indexOf(PodGatt.ConnectStep.CONNECT))
+        assertEquals("each step once", steps.size, steps.toSet().size)
+    }
+
+    @Test
+    fun `the service is added only on a success status, and only the pod's service`() {
+        assertTrue(PodGatt.serviceAdded(0, PodGatt.SERVICE_UUID))
+        assertFalse(PodGatt.serviceAdded(257, PodGatt.SERVICE_UUID))
+        assertFalse(PodGatt.serviceAdded(133, PodGatt.SERVICE_UUID))
+        assertFalse(PodGatt.serviceAdded(0, UUID.randomUUID()))
+        assertFalse(PodGatt.serviceAdded(0, null))
+        assertEquals(3_000L, PodGatt.SERVER_WAIT_MS)
+    }
+
+    @Test
+    fun `a device found by a scan can be connected to for about 30 seconds`() {
+        assertTrue(PodGatt.foundIsFresh(1_000, 1_000))
+        assertTrue(PodGatt.foundIsFresh(1_000, 31_000))
+        assertFalse(PodGatt.foundIsFresh(1_000, 31_001))
+        assertFalse("nothing found", PodGatt.foundIsFresh(null, 5))
+        assertFalse("a clock that went back", PodGatt.foundIsFresh(1_000, 999))
+        assertEquals(30_000L, PodGatt.FOUND_VALID_MS)
     }
 
     @Test

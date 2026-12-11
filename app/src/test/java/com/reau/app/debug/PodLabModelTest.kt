@@ -132,10 +132,10 @@ class PodLabModelTest {
     @Test
     fun `the characteristic's properties and descriptors are shown once the services are found`() {
         model.onCharacteristic(
-            PodGatt.PROPERTY_WRITE_NO_RESPONSE or PodGatt.PROPERTY_NOTIFY, PodWriteKind.NO_RESPONSE, listOf(PodGatt.CLIENT_CONFIG_UUID, PodGatt.USER_DESCRIPTION_UUID),
+            PodGatt.PROPERTY_WRITE_NO_RESPONSE or PodGatt.PROPERTY_NOTIFY, PodWriteKind.NO_RESPONSE, listOf(PodGatt.CLIENT_CONFIG_UUID),
         )
         assertEquals("WRITE_NO_RESPONSE|NOTIFY, write NO_RESPONSE", model.state.value.properties)
-        assertEquals("00002902, 00002901", model.state.value.descriptors)
+        assertEquals("00002902", model.state.value.descriptors)
         model.onCharacteristic(PodGatt.PROPERTY_WRITE, PodWriteKind.WITH_RESPONSE, emptyList())
         assertEquals("WRITE, write WITH_RESPONSE", model.state.value.properties)
         assertEquals("none", model.state.value.descriptors)

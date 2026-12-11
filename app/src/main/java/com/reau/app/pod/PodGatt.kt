@@ -13,6 +13,7 @@ enum class PodWriteKind { NO_RESPONSE, WITH_RESPONSE }
  * disconnection is read, which descriptors to write to hear the pod, when the link is ready for [PodSession], and the permissions of an Android version.
  * [AndroidPodTransport] only does what these say, so each of them is tested on the JVM.
  */
+@Suppress("TooManyFunctions") // one small decision per function, each tested alone; splitting them would only scatter the same link
 object PodGatt {
     /** The service the pod advertises and offers; the scan is filtered by it. */
     val SERVICE_UUID: UUID = UUID.fromString("01FF0100-BA5E-F4EE-5CA1-EB1E5E4B1CE0")
@@ -23,14 +24,17 @@ object PodGatt {
     /** The standard descriptor that turns notifications on. */
     val CLIENT_CONFIG_UUID: UUID = UUID.fromString("00002902-0000-1000-8000-00805F9B34FB")
 
-    /** The other descriptor a pod was seen to be given the same value ("user description" in the standard, used here to turn notifications on as well). */
-    val USER_DESCRIPTION_UUID: UUID = UUID.fromString("00002901-0000-1000-8000-00805F9B34FB")
-
     /** Calm between the end of the discovery of the services and the first frame: a pod ends the link when it is written to sooner. */
     const val SETTLE_MS = 200L
 
     /** The longest the link waits for the descriptors before it is ready anyway (a descriptor whose answer never comes holds nothing). */
     const val DESCRIPTOR_WAIT_MS = 600L
+
+    /** The longest the phone waits for its own server to say the pod's service was added, before it gives up without connecting. */
+    const val SERVER_WAIT_MS = 3_000L
+
+    /** How long a device found by a scan can be connected to: the pod advertises for about 30 s after the ignition, and a direct connection by address was seen to fail and to eat that window. */
+    const val FOUND_VALID_MS = 30_000L
 
     // The characteristic properties, as Android's BluetoothGattCharacteristic names them (bit values of the Bluetooth specification).
     const val PROPERTY_READ = 0x02
@@ -63,8 +67,14 @@ object PodGatt {
         else -> PodDropCause.OTHER
     }
 
-    /** The descriptors to write to hear the pod, in this order, of those the characteristic has ([present]): none is invented, each one is written once. */
-    fun descriptorsToEnable(present: Collection<UUID>): List<UUID> = listOf(CLIENT_CONFIG_UUID, USER_DESCRIPTION_UUID).filter { it in present }
+    /**
+     * The descriptors to write to hear the pod through notifications: the standard one, when the characteristic has it ([present]), written once. A pod seen on the bench has none (nor any
+     * other): then nothing is turned on and nothing is waited for, since its answers come to the phone's local server.
+     */
+    fun descriptorsToEnable(present: Collection<UUID>): List<UUID> = listOf(CLIENT_CONFIG_UUID).filter { it in present }
+
+    /** Whether to ask Android for notifications of the characteristic at all: only when it has the descriptor that turns them on. Never something the link depends on. */
+    fun shouldEnableNotifications(present: Collection<UUID>): Boolean = CLIENT_CONFIG_UUID in present
 
     /** The value that turns on what the characteristic [properties] offer: indications when it offers only those, else notifications. */
     fun enableValue(properties: Int): ByteArray =
@@ -75,6 +85,18 @@ object PodGatt {
      * the pod's own ("RE_DISP") is another device that offers the same service, and a device with no name in the advertisement is kept.
      */
     fun mayBePod(name: String?): Boolean = name.isNullOrBlank() || !name.startsWith("RE_") || name.startsWith("RE_DISP")
+
+    /** The steps of a connection, in the order that is obligatory: the pod is a client of the phone as well, and ends the link within half a second if the phone has no server with the service. */
+    enum class ConnectStep { OPEN_SERVER, ADD_SERVICE, AWAIT_SERVICE_ADDED, CONNECT }
+
+    /** The steps of a connection, in order. The connection to the pod is the last one, and comes only after the server said the service was added. */
+    fun connectSteps(): List<ConnectStep> = listOf(ConnectStep.OPEN_SERVER, ConnectStep.ADD_SERVICE, ConnectStep.AWAIT_SERVICE_ADDED, ConnectStep.CONNECT)
+
+    /** Whether the server's answer to adding the pod's service says it is there: a success status, for the pod's service. */
+    fun serviceAdded(status: Int, service: UUID?): Boolean = status == 0 && service == SERVICE_UUID
+
+    /** Whether a device found by a scan at [foundAtMs] can still be connected to at [nowMs]. */
+    fun foundIsFresh(foundAtMs: Long?, nowMs: Long): Boolean = foundAtMs != null && nowMs - foundAtMs in 0..FOUND_VALID_MS
 
     /** Whether a write that reached the phone's local server is taken as the pod's: only while a link to the pod is up, and only whole (offset 0). */
     fun acceptServerWrite(linkUp: Boolean, offset: Int, size: Int): Boolean = linkUp && offset == 0 && size > 0
