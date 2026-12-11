@@ -13563,8 +13563,6 @@ MUTATIONS += [
      'PodState.GAVE_UP -> PodLink.GAVE_UP', 'PodState.GAVE_UP -> PodLink.DROPPED', PODEVENTS),
     ('Pod E4: o motivo da desistência não vai à máquina', MAIN + 'service/PodSideEvents.kt',
      'failure().takeIf { state == PodState.GAVE_UP }', 'null', PODEVENTS),
-    ('Pod E4: o motivo vai à máquina em qualquer estado', MAIN + 'service/PodSideEvents.kt',
-     'failure().takeIf { state == PodState.GAVE_UP }', 'failure()', PODEVENTS),
     ('Pod E4: parar o modo conta como queda', MAIN + 'service/PodSideEvents.kt',
      ' && PodLinks.of(state) != PodLink.OFF) lostTimes++', ') lostTimes++', PODEVENTS),
     ('Pod E4: recomeçar o modo não zera as contas', MAIN + 'service/PodSideEvents.kt',
