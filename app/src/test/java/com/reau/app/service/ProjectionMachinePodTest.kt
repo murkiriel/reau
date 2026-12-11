@@ -132,7 +132,52 @@ class ProjectionMachinePodTest {
         on(PodChanged(PodLink.DROPPED))
         assertEquals(Headline.POD_LOST, state.headline)
         on(PodChanged(PodLink.SCANNING))
-        assertEquals("searching again says searching", Headline.POD_SEARCHING, state.headline)
+        assertEquals("searching again after a loss is still a loss", Headline.POD_LOST, state.headline)
+    }
+
+    @Test
+    fun `after a loss the headline stays lost while the pod is searched, connected and handshaken again, until it is ready`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.READY))
+        for (link in listOf(PodLink.DROPPED, PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED, PodLink.SCANNING)) {
+            on(PodChanged(link))
+            assertEquals("$link", Headline.POD_LOST, state.headline)
+        }
+        on(PodChanged(PodLink.READY))
+        assertEquals(Headline.POD_READY, state.headline)
+        on(PodChanged(PodLink.SCANNING))
+        assertEquals("a second loss is a loss again", Headline.POD_LOST, state.headline)
+    }
+
+    @Test
+    fun `a pod that was ready and asks for a PIN or gave up says that, not lost`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.READY))
+        on(PodChanged(PodLink.SCANNING))
+        on(PodChanged(PodLink.PIN_NEEDED))
+        assertEquals(Headline.POD_PIN_NEEDED, state.headline)
+        on(PodChanged(PodLink.GAVE_UP, PodFailure.NOT_FOUND))
+        assertEquals(Headline.POD_GAVE_UP, state.headline)
+    }
+
+    @Test
+    fun `a link that never was ready and searches is searching, not lost`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.SCANNING))
+        assertEquals(Headline.POD_SEARCHING, state.headline)
+    }
+
+    @Test
+    fun `a loss with Android Auto down says connecting, as before`() {
+        running()
+        on(AndroidAutoChanged(AaLinkState.ACTIVE))
+        on(PodChanged(PodLink.READY))
+        on(AndroidAutoChanged(AaLinkState.DROPPED))
+        on(PodChanged(PodLink.SCANNING))
+        assertEquals(Headline.CONNECTING, state.headline)
     }
 
     @Test

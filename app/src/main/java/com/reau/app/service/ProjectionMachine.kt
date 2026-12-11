@@ -186,7 +186,8 @@ data class Projection(
             pod == PodLink.GAVE_UP -> Headline.POD_GAVE_UP
             androidAuto != AaLinkState.ACTIVE -> Headline.CONNECTING
             pod == PodLink.READY -> Headline.POD_READY
-            pod == PodLink.DROPPED && podWasReady -> Headline.POD_LOST
+            // A link that was ready and is not now is lost, whether it waits to try again, searches or connects again, until it is ready again.
+            podWasReady -> Headline.POD_LOST
             else -> Headline.POD_SEARCHING
         }
         networkServer -> Headline.NETWORK_SERVER
