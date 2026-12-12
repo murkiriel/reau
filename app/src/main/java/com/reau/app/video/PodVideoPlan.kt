@@ -81,6 +81,12 @@ object PodVideoPlan {
         return if (kotlin.math.abs(shortSidePx - large.width) < kotlin.math.abs(shortSidePx - small.width)) large else small
     }
 
+    /**
+     * How deep the display cutout is, from the four edges' insets: the cutout is at one edge (or two), and what the picture keeps clear at the top is its depth whichever edge the phone
+     * reports it on (the screen is read upright, but the window may be asked while the phone lies on its side).
+     */
+    fun cutoutDepth(top: Int, bottom: Int, left: Int, right: Int): Int = maxOf(maxOf(top, bottom), maxOf(left, right)).coerceAtLeast(0)
+
     /** The phone's diagonal in inches from its real dots per inch, or, when that is not a phone's (3 to 13 inches), from the density the system calls its own, or a phone's usual 6 inches. */
     fun diagonalInches(screen: PodScreenSpec): Double {
         val w = screen.widthPx.toDouble()
@@ -96,7 +102,8 @@ object PodVideoPlan {
         (hypot(size.width.toDouble(), size.height.toDouble()) / diagonalInches * LEGIBILITY).roundToInt().coerceIn(MIN_DENSITY, MAX_DENSITY)
 
     /**
-     * The whole decision for [screen]. [chosenDensity] is the rider's own density (0: worked out); [highRes] the internal option of the larger size.
+     * The whole decision for [screen]. [chosenDensity] is the rider's own density (0: worked out); it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
+     * limits of the worked out one only (the legibility test needs values like 126 or 250). [highRes] the internal option of the larger size.
      * The area given to Android Auto is the screen held upright, without the bar and the cutout above it.
      */
     fun plan(
@@ -123,6 +130,12 @@ object PodVideoPlan {
             diagonalInches = diagonal,
         )
     }
+
+    /**
+     * The plan B: the dash's landscape 800x480, with no margin, at [density] (the dash's own), when Android Auto refuses the upright size again and again. Same anchor, area and phone as [plan].
+     */
+    fun landscapeFallback(plan: PodVideo, density: Int): PodVideo =
+        plan.copy(size = AaVideoSize.LANDSCAPE_800X480, margins = AaMargins.NONE, density = density, densityAuto = false)
 
     /** What the plan is with no phone to ask (a test, or the phone's window not answering): a 1080x2400 phone of 6.7 inches under a 32 dp bar. */
     val REFERENCE_SCREEN = PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0)

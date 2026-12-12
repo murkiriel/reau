@@ -180,4 +180,36 @@ class PodVideoPlanTest {
         assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.DEFAULT_ANCHOR)
         assertEquals(32, PodVideoPlan.BAR_DP)
     }
+
+    @Test
+    fun `the density chosen by hand ignores the limits of the worked out one`() {
+        assertEquals(250, PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 250).density)
+        assertEquals(100, PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 100).density)
+        assertEquals(320, PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 320).density)
+    }
+
+    @Test
+    fun `the cutout is as deep as its deepest edge, on any of the four`() {
+        assertEquals(0, PodVideoPlan.cutoutDepth(0, 0, 0, 0))
+        assertEquals(90, PodVideoPlan.cutoutDepth(90, 0, 0, 0))
+        assertEquals(80, PodVideoPlan.cutoutDepth(0, 80, 0, 0))
+        assertEquals(70, PodVideoPlan.cutoutDepth(0, 0, 70, 0))
+        assertEquals(60, PodVideoPlan.cutoutDepth(0, 0, 0, 60))
+        assertEquals(90, PodVideoPlan.cutoutDepth(90, 80, 70, 60))
+        assertEquals(0, PodVideoPlan.cutoutDepth(-5, -1, -2, -3))
+    }
+
+    @Test
+    fun `the plan B is the dash's landscape size with no margin at the dash's density, the rest of the plan kept`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80))
+        val b = PodVideoPlan.landscapeFallback(plan, 180)
+        assertEquals(AaVideoSize.LANDSCAPE_800X480, b.size)
+        assertEquals(AaMargins.NONE, b.margins)
+        assertEquals(180, b.density)
+        assertFalse(b.densityAuto)
+        assertEquals(plan.anchor, b.anchor)
+        assertEquals(plan.areaW to plan.areaH, b.areaW to b.areaH)
+        assertEquals(plan.diagonalInches, b.diagonalInches, 0.0)
+        assertEquals(RectPx(0, 0, 800, 480), b.content)
+    }
 }

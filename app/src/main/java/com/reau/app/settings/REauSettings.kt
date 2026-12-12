@@ -30,7 +30,7 @@ data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
     /**
      * The density announced to Android Auto in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]), in dots per inch: 0 (the default), the one that the phone's own size gives
-     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test.
+     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test: it is used as it is, and ignores the 110 to 190 limits of the automatic one.
      * Apart from [density], which is the dash's and which this one never touches. A change counts from the next connection. The pod mode is a debug build's, so there is no row for it yet: it is read from the file.
      */
     val podDensity: Int = POD_DENSITY_AUTO,
