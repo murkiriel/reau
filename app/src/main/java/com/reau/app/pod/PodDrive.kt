@@ -18,6 +18,11 @@ class PodDrive(
 ) {
     private var shown: PodScreen? = null
 
+    /** The last maneuver screen the pod was asked for (the stats line says its icon and distance), null before any in this run. */
+    @get:Synchronized
+    var lastNav: PodScreen.Nav? = null
+        private set
+
     /** A new run of the mode with the same session: no route, no ringing call and nothing asked of the pod from the last one. */
     @Synchronized
     fun reset() {
@@ -25,6 +30,7 @@ class PodDrive(
         session.setCallRinging(false)
         session.show(PodScreen.Clock)
         shown = null
+        lastNav = null
     }
 
     /** Android Auto's guidance, as the screen of the pod: the session is asked to show it at once. */
@@ -56,6 +62,7 @@ class PodDrive(
     private fun show(screen: PodScreen) {
         if (screen == shown) return
         shown = screen
+        if (screen is PodScreen.Nav) lastNav = screen
         session.show(screen)
     }
 

@@ -19,7 +19,7 @@ class PodSideEventsTest {
         var wakes = 0
         val lines = ArrayList<String>()
         val events = PodSideEvents(
-            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it }, { rig.session.failure },
+            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it }, rig.clock::read, { rig.session.failure },
         ).also { rig.session.events = it }
         val links get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().map { it.link }
         val lastChange get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().last()
@@ -82,7 +82,7 @@ class PodSideEventsTest {
         s.events.onState(PodState.RETRY_WAIT)
         s.events.onState(PodState.READY)
         s.events.onState(PodState.STANDBY)
-        assertEquals("summary: ready 2 time(s), lost 1 time(s), last state STANDBY", s.events.summary())
+        assertEquals("summary: ready 2 time(s), lost 1 time(s), gave up none, frames 7, ready for 0 s, last state STANDBY", s.events.summary(frames = 7))
     }
 
     @Test
@@ -136,9 +136,9 @@ class PodSideEventsTest {
         val s = Setup(paired = true)
         assertTrue(s.rig.connect())
         s.rig.session.stop()
-        assertEquals("summary: ready 1 time(s), lost 0 time(s), last state IDLE", s.events.summary())
+        assertTrue(s.events.summary(frames = 0), Regex("""summary: ready 1 time\(s\), lost 0 time\(s\), gave up none, frames 0, ready for \d+ s, last state IDLE""").matches(s.events.summary(frames = 0)))
         s.events.reset()
-        assertEquals("summary: ready 0 time(s), lost 0 time(s), last state IDLE", s.events.summary())
+        assertEquals("summary: ready 0 time(s), lost 0 time(s), gave up none, frames 0, ready for 0 s, last state IDLE", s.events.summary(frames = 0))
     }
 
     @Test
@@ -149,5 +149,53 @@ class PodSideEventsTest {
         s.desk.submit("123456")
         assertTrue(s.rig.runUntil { s.rig.ready() })
         assertFalse(s.lines.any { "123456" in it || Regex("([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}").containsMatchIn(it) })
+    }
+
+    @Test
+    fun `the summary counts the time the pod was ready, not the time it was lost or searched for`() {
+        val s = Setup(paired = true)
+        s.events.onState(PodState.SCANNING)
+        s.rig.clock.nowMs += 4_000
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 12_000
+        s.events.onState(PodState.RETRY_WAIT)
+        s.rig.clock.nowMs += 9_000
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 3_500
+        s.events.onState(PodState.IDLE)
+        s.rig.clock.nowMs += 60_000
+        assertEquals("summary: ready 2 time(s), lost 1 time(s), gave up none, frames 40, ready for 15 s, last state IDLE", s.events.summary(frames = 40))
+    }
+
+    @Test
+    fun `a link still ready when the summary is written counts up to now`() {
+        val s = Setup(paired = true)
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 20_000
+        assertTrue(s.events.summary(frames = 1), "ready for 20 s" in s.events.summary(frames = 1))
+    }
+
+    @Test
+    fun `a session that gave up says why in the summary, and a new run forgets it`() {
+        val s = Setup()
+        s.rig.session.start()
+        assertTrue(s.rig.runUntil { s.desk.asking.value != null })
+        repeat(3) {
+            assertTrue(s.rig.runUntil { s.desk.asking.value != null })
+            assertTrue(s.desk.submit("000000"))
+            s.rig.run(4_000)
+        }
+        assertEquals(PodState.GAVE_UP, s.rig.session.state)
+        assertTrue(s.events.summary(frames = 0), "gave up PIN_REFUSED" in s.events.summary(frames = 0))
+        s.events.reset()
+        assertTrue(s.events.summary(frames = 0), "gave up none" in s.events.summary(frames = 0))
+    }
+
+    @Test
+    fun `the summary has no address, serial or PIN, only counts`() {
+        val s = Setup(paired = true)
+        assertTrue(s.rig.connect())
+        val line = s.events.summary(frames = 3)
+        assertTrue(line, Regex("""summary: ready \d+ time\(s\), lost \d+ time\(s\), gave up \w+, frames \d+, ready for \d+ s, last state \w+""").matches(line))
     }
 }

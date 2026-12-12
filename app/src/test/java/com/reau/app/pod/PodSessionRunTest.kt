@@ -24,7 +24,7 @@ class PodSessionRunTest {
         rig.session.show(left())
         assertTrue(rig.connect())
         rig.run(200)
-        assertEquals(listOf(0x21, 0x50, 0x03, 0x03, 0x10), rig.pod.received.map { it.opcode }.take(5))
+        assertEquals("the serial is asked before the first screen", listOf(0x21, 0x50, 0x03, 0x03, 0x30, 0x10), rig.pod.received.map { it.opcode }.take(6))
         assertArrayEquals(PodProtocol.screen(left()), rig.navFrames().first().bytes)
     }
 
@@ -111,6 +111,7 @@ class PodSessionRunTest {
     @Test
     fun `one write is in flight at a time`() {
         val rig = ready()
+        rig.run(300) // the serial request, written when the link became ready
         rig.pod.ackWrites = false
         rig.session.show(left())
         rig.run(4_000)
@@ -132,6 +133,7 @@ class PodSessionRunTest {
     @Test
     fun `the clock is no screen and nothing is written, not even a keepalive`() {
         val rig = ready()
+        rig.run(300) // the serial request, written when the link became ready
         val frames = rig.pod.received.size
         rig.run(4_000)
         assertEquals(frames, rig.pod.received.size)
@@ -285,7 +287,7 @@ class PodSessionRunTest {
         assertTrue(rig.connect())
         rig.run(1_200)
         val ops = rig.pod.received.map { it.opcode }
-        assertEquals(0x40, ops[4])
+        assertEquals("the serial first, then the call", listOf(0x30, 0x40), ops.slice(4..5))
         assertFalse(0x10 in ops)
     }
 
@@ -511,6 +513,7 @@ class PodSessionRunTest {
     @Test
     fun `a call that rings with a screen still waiting to be written holds that screen too`() {
         val rig = ready()
+        rig.run(300) // the serial request, written when the link became ready
         rig.session.show(left(1))
         rig.session.show(left(2))
         rig.session.setCallRinging(true)
@@ -574,16 +577,114 @@ class PodSessionRunTest {
         rig.pod.say(PodProtocol.seal(byteArrayOf(0x03, 0x12, 0x10, 0x01)))
         rig.run(50)
         assertEquals("12.10.01", rig.session.podVersion?.text)
-        assertTrue(rig.log.any { it.contains("version 12.10.01") })
+        assertEquals("told to the events when it changes", listOf("01.02.01", "12.10.01"), rig.recorder.versions)
     }
 
     @Test
-    fun `the serial is never logged or kept`() {
+    fun `the version is told once a link, however many pings are answered, and again for a new link`() {
+        val rig = PodRig(paired = false)
+        rig.session.show(left())
+        rig.session.start()
+        assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
+        rig.run(20_000) // the version pings of the wait for the PIN: one every 2 s
+        assertEquals(listOf("01.02.01"), rig.recorder.versions)
+        assertTrue(rig.log.none { it.contains("version 01.02.01") })
+        assertTrue(rig.session.submitPin("123456"))
+        assertTrue(rig.runUntil { rig.ready() })
+        assertEquals("the same link, the same version: no new line", listOf("01.02.01"), rig.recorder.versions)
+        rig.pod.dropByPod()
+        assertTrue(rig.runUntil { !rig.ready() })
+        assertTrue(rig.runUntil(30_000) { rig.ready() })
+        assertEquals("a new link says it again", listOf("01.02.01", "01.02.01"), rig.recorder.versions)
+    }
+
+    @Test
+    fun `the serial is never logged`() {
         val rig = ready()
         rig.pod.say(PodProtocol.seal(byteArrayOf(0x30) + "QX7431AB9".toByteArray()))
         rig.run(100)
         assertTrue(rig.log.none { it.contains("QX7431AB9") })
         assertEquals(PodState.READY, rig.session.state)
+    }
+
+    // ---- The serial ----
+
+    private fun PodRig.serialRequests(): List<PodRx> = received().filter { it.opcode == PodProtocol.OP_SERIAL }
+
+    @Test
+    fun `the serial is asked once when the link becomes ready, after the pings and before the first screen, and the answer is kept`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left())
+        assertTrue(rig.connect())
+        rig.run(1_000)
+        val asks = rig.serialRequests()
+        assertEquals(1, asks.size)
+        val pings = rig.received().filter { it.opcode == PodProtocol.OP_PING_VERSION }
+        assertTrue("after the version pings", pings.isNotEmpty() && pings.all { it.atMs <= asks.single().atMs })
+        val firstScreen = rig.navFrames().first()
+        assertTrue("before the first screen", asks.single().atMs <= firstScreen.atMs)
+        assertEquals("TESTSER01", rig.session.podSerial)
+        assertTrue("never in the log", rig.log.none { it.contains("TESTSER01") })
+    }
+
+    @Test
+    fun `the serial is not asked again on the same link`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left())
+        assertTrue(rig.connect())
+        rig.run(20_000)
+        rig.run(5_000)
+        rig.session.setCallRinging(true)
+        rig.run(3_000)
+        assertEquals(1, rig.serialRequests().size)
+    }
+
+    @Test
+    fun `the serial is asked again after the link is made again`() {
+        val rig = PodRig(paired = true)
+        rig.session.show(left()) // a screen wanted: the link is made again after it falls
+        assertTrue(rig.connect())
+        rig.run(500)
+        assertEquals(1, rig.serialRequests().size)
+        rig.pod.dropByPod()
+        assertTrue(rig.runUntil { !rig.ready() })
+        assertTrue(rig.runUntil(30_000) { rig.ready() })
+        rig.run(500)
+        assertEquals(2, rig.serialRequests().size)
+    }
+
+    @Test
+    fun `a pod that does not answer the serial is no error, and nothing changes`() {
+        val rig = PodRig(paired = true)
+        rig.pod.answerSerial = false
+        assertTrue(rig.connect())
+        rig.session.show(left())
+        rig.run(10_000)
+        assertEquals(1, rig.serialRequests().size)
+        assertNull(rig.session.podSerial)
+        assertEquals(PodState.READY, rig.session.state)
+        assertNull(rig.session.failure)
+        assertTrue(rig.navFrames().isNotEmpty())
+    }
+
+    @Test
+    fun `the serial is not asked while the PIN is awaited`() {
+        val rig = PodRig(paired = false)
+        rig.session.start()
+        assertTrue(rig.runUntil { rig.session.state == PodState.PIN_NEEDED })
+        rig.run(10_000)
+        assertEquals(0, rig.serialRequests().size)
+        assertNull(rig.session.podSerial)
+    }
+
+    @Test
+    fun `an empty answer does not erase the serial that was kept`() {
+        val rig = ready()
+        rig.run(500)
+        assertEquals("TESTSER01", rig.session.podSerial)
+        rig.pod.say(PodProtocol.seal(byteArrayOf(0x30)))
+        rig.run(100)
+        assertEquals("TESTSER01", rig.session.podSerial)
     }
 
     @Test
@@ -610,6 +711,7 @@ class PodSessionRunTest {
         val rig = PodRig(paired = true)
         assertEquals(Long.MAX_VALUE, rig.session.nextWakeMs())
         assertTrue(rig.connect())
+        rig.run(100) // the serial request, written when the link became ready, is over
         assertEquals("ready on the clock", Long.MAX_VALUE, rig.session.nextWakeMs())
         rig.run(8_000)
         assertEquals(PodState.STANDBY, rig.session.state)
@@ -656,7 +758,7 @@ class PodSessionRunTest {
         rig.session.start()
         rig.jump(2_000)
         // The link comes up at 300 ms; the calm of 200 ms; then the steps at +0, +200, +350 and +500; ready at +800.
-        assertEquals(listOf(500L, 700L, 850L, 1_000L), rig.pod.writeStarts)
+        assertEquals(listOf(500L, 700L, 850L, 1_000L, 1_300L), rig.pod.writeStarts) // the last is the serial request, at ready
         assertTrue(rig.ready())
         assertNull(rig.session.failure)
     }
@@ -667,8 +769,8 @@ class PodSessionRunTest {
         rig.session.show(left())
         rig.session.start()
         rig.jump(6_000)
-        val screens = rig.pod.writeStarts.drop(4)
-        assertEquals(listOf(1_300L, 2_300L, 3_300L, 4_300L, 5_300L), screens)
+        val screens = rig.pod.writeStarts.drop(5) // after the handshake and the serial request (at ready, 1 300 ms)
+        assertEquals(listOf(1_385L, 2_385L, 3_385L, 4_385L, 5_385L), screens)
     }
 
     @Test
@@ -677,7 +779,7 @@ class PodSessionRunTest {
         rig.session.setCallRinging(true)
         rig.session.start()
         rig.jump(4_500)
-        assertEquals(listOf(1_300L, 2_300L, 3_300L, 4_300L), rig.pod.writeStarts.drop(4))
+        assertEquals(listOf(1_385L, 2_300L, 3_300L, 4_300L), rig.pod.writeStarts.drop(5))
     }
 
     @Test

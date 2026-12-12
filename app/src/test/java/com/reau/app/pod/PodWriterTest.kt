@@ -53,6 +53,36 @@ class PodWriterTest {
     }
 
     @Test
+    fun `the counts of the stats line - screens written, replaced before they were written, refused, and writes that failed`() {
+        writer.setScreen(frame(1))
+        writer.setScreen(frame(2))
+        assertEquals("a screen taken by a newer one is counted", 1, writer.screensReplaced)
+        writer.setScreen(null)
+        assertEquals("taking it back is not a replacement", 1, writer.screensReplaced)
+        writer.setScreen(frame(3))
+        writer.pump(0)
+        writer.onWritten(true, 0)
+        assertEquals(1, writer.screensWritten)
+        writer.queue(frame(9))
+        writer.pump(100)
+        writer.onWritten(true, 100)
+        assertEquals("a control frame is not a screen", 1, writer.screensWritten)
+        writer.setScreen(frame(4))
+        writer.pump(200)
+        writer.onWritten(false, 200)
+        assertEquals("a write that failed is not a frame sent", 1, writer.screensWritten)
+        assertEquals(1, writer.failuresTotal)
+        writer.pump(400)
+        writer.onWritten(true, 400)
+        assertEquals(2, writer.screensWritten)
+        assertEquals("the total stays, though the run of failures starts over", 1, writer.failuresTotal)
+        assertEquals(0, writer.failures)
+        writer.queue(byteArrayOf(0x20, 1, 2))
+        writer.pump(600)
+        assertEquals("a frame the guard refused", 1, writer.refused)
+    }
+
+    @Test
     fun `nothing starts while a write is in flight`() {
         writer.queue(frame(1))
         writer.queue(frame(2))

@@ -31,6 +31,10 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     var watchdogMs = 5_000L
     var answerPin = true
     var answerNav = true
+
+    /** The pod answers the serial request (`30 00`) with [serial]; off, it stays silent. */
+    var answerSerial = true
+    var serial = "TESTSER01"
     var ackWrites = true
     var failWrites = false
     var nackEverything = false
@@ -209,6 +213,7 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
             PodProtocol.OP_HANDSHAKE -> handshake(bytes)
             PodProtocol.OP_PIN -> if (answerPin) say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_AUTH.toByte(), if (pinOk(bytes)) 1 else 0)))
             PodProtocol.OP_PING_VERSION -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_VERSION.toByte(), 1, 2, 1)))
+            PodProtocol.OP_SERIAL -> if (answerSerial) say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_SERIAL.toByte()) + serial.toByteArray()))
             PodProtocol.OP_SET_TIME -> say(PodProtocol.seal(byteArrayOf(PodProtocol.RX_TIME_ACK.toByte())))
             PodProtocol.OP_NAV -> {
                 screen = bytes

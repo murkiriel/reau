@@ -82,7 +82,7 @@ class PodSidesTest {
 
     @Test
     fun `the pairing is kept only through the store's markPaired, which the events call when the pod confirms`() {
-        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note) { session.failure }")
+        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }")
         assertEquals("markPaired is passed once and called nowhere else", 1, Regex("""markPaired""").findAll(source).count())
     }
 
@@ -92,6 +92,14 @@ class PodSidesTest {
             assertFalse("PodSides mentions $never", never in source)
         }
         has("PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)")
+    }
+
+    @Test
+    fun `the stats line comes from the ticker, a run starts its count, and the summary counts the run's own frames`() {
+        has("stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)")
+        has("session.start()\n            runFramesBase = session.counters().frames\n            stats.restart(clockMs(), session.counters())\n            ticker.run()")
+        has("note(events.summary(session.counters().frames - runFramesBase))")
+        assertTrue("the stats line is written before the next tick is asked for", source.indexOf("stats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
     }
 
     @Test

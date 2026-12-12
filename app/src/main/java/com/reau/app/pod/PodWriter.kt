@@ -36,6 +36,18 @@ internal class PodWriter(private val transport: PodTransport, private val log: (
     var refused = 0
         private set
 
+    /** How many screen frames were written well, over the writer's life (what a stats line reports). */
+    var screensWritten = 0
+        private set
+
+    /** How many screens were put up and taken by a newer one before they were written. */
+    var screensReplaced = 0
+        private set
+
+    /** How many writes ended badly, over the writer's life (the count in [failures] starts over at each good write). */
+    var failuresTotal = 0
+        private set
+
     private var sentLast: ByteArray? = null
     private var sentLastWasScreen = false
 
@@ -55,6 +67,7 @@ internal class PodWriter(private val transport: PodTransport, private val log: (
 
     /** The screen to write next: null takes the waiting one back. */
     fun setScreen(frame: ByteArray?) {
+        if (frame != null && screen != null) screensReplaced++
         screen = frame
     }
 
@@ -114,9 +127,11 @@ internal class PodWriter(private val transport: PodTransport, private val log: (
             lastOkMs = now
             sentLast = frame
             sentLastWasScreen = wasScreen
+            if (wasScreen) screensWritten++
             if (wasScreen && !inFlightForgotten) lastScreen = frame
         } else {
             failures++
+            failuresTotal++
             putBack(frame, wasScreen)
         }
     }

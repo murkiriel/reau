@@ -31,6 +31,7 @@ import com.reau.app.pod.PodPermissions
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
 import com.reau.app.pod.PodSession
+import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
@@ -88,12 +89,15 @@ internal class PodSides(
         clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(appContext)) }, log = ::note,
     )
     private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
-    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note) { session.failure }
+    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }
     private val drain = PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)
+    private val stats = PodStats()
     private val ticker = object : Runnable {
         override fun run() {
             handler.removeCallbacks(this)
-            if (podOn) handler.postDelayed(this, drive.tick())
+            if (!podOn) return
+            stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)
+            handler.postDelayed(this, drive.tick())
         }
     }
 
@@ -102,6 +106,9 @@ internal class PodSides(
     /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */
     private var linkOpen = false
     private var dialNumber = 0
+
+    /** The screen frames written before this run began (the session outlives a run): the summary counts from here. */
+    private var runFramesBase = 0
 
     private val receiver = receiverOrFreeTheDrain(settings)
 
@@ -166,6 +173,8 @@ internal class PodSides(
             events.reset()
             linkOpen = true
             session.start()
+            runFramesBase = session.counters().frames
+            stats.restart(clockMs(), session.counters())
             ticker.run()
         }
     }
@@ -183,7 +192,7 @@ internal class PodSides(
         linkOpen = false
         handler.removeCallbacks(ticker)
         session.stop()
-        note(events.summary())
+        note(events.summary(session.counters().frames - runFramesBase))
     }
 
     override fun retune(settings: REauSettings) {

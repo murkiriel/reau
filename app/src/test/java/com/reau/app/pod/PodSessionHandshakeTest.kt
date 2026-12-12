@@ -100,7 +100,7 @@ class PodSessionHandshakeTest {
         val rig = PodRig(paired = true)
         assertTrue(rig.connect())
         rig.run(100)
-        assertEquals(listOf("01.02.01", "01.02.01"), rig.recorder.versions)
+        assertEquals("two answers, one link: told once", listOf("01.02.01"), rig.recorder.versions)
     }
 
     @Test

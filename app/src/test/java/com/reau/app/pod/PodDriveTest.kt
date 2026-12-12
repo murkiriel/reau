@@ -62,6 +62,20 @@ class PodDriveTest {
     }
 
     @Test
+    fun `the last maneuver is kept for the stats line, and a new run forgets it`() {
+        val rig = ready()
+        assertEquals(null, rig.drive.lastNav)
+        rig.drive.onGuidance(left(300))
+        val nav = rig.drive.lastNav
+        assertEquals(0x15, nav?.icon)
+        assertEquals(PodDistance(300, PodUnit.METERS), nav?.distance)
+        rig.drive.onGuidance(NavGuidance.INACTIVE)
+        assertEquals("the last maneuver stays while another screen shows", nav, rig.drive.lastNav)
+        rig.drive.reset()
+        assertEquals(null, rig.drive.lastNav)
+    }
+
+    @Test
     fun `the guidance is written without waiting for the next tick`() {
         val rig = ready()
         val at = rig.pod.clock.nowMs

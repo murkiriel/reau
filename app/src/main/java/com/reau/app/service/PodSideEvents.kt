@@ -22,14 +22,26 @@ internal class PodSideEvents(
     /** Something happened that changes what the session waits for: the tick is asked for now. */
     private val wake: () -> Unit,
     private val log: (String) -> Unit,
+    /** The monotonic clock, for the time the pod was ready. */
+    private val clockMs: () -> Long = { 0L },
     /** Why the session gave up, asked when it does ([PodSession.failure]). */
     private val failure: () -> PodFailure? = { null },
 ) : PodSession.Events {
     private var readyTimes = 0
     private var lostTimes = 0
     private var last = PodState.IDLE
+    private var readySinceMs = NEVER
+    private var readyMs = 0L
+    private var gaveUp: PodFailure? = null
 
     override fun onState(state: PodState) {
+        val now = clockMs()
+        if (PodLinks.of(state) == PodLink.READY && readySinceMs == NEVER) readySinceMs = now
+        if (PodLinks.of(state) != PodLink.READY && readySinceMs != NEVER) {
+            readyMs += now - readySinceMs
+            readySinceMs = NEVER
+        }
+        if (state == PodState.GAVE_UP) gaveUp = failure()
         // A pod that was ready and is not any more, except the one that went back to its clock by itself (STANDBY is ready as far as the rider is concerned) and the stop of the mode.
         if (PodLinks.of(last) == PodLink.READY && PodLinks.of(state) != PodLink.READY && PodLinks.of(state) != PodLink.OFF) lostTimes++
         if (PodLinks.of(state) == PodLink.READY && PodLinks.of(last) != PodLink.READY) readyTimes++
@@ -55,6 +67,7 @@ internal class PodSideEvents(
         }
     }
 
+    /** The session says it once a link (and when it changes): one line each time. */
     override fun onVersion(text: String) = log("the pod's version is $text")
 
     /** A new run of the mode begins: nothing of the last one is counted in this one. */
@@ -62,8 +75,23 @@ internal class PodSideEvents(
         readyTimes = 0
         lostTimes = 0
         last = PodState.IDLE
+        readySinceMs = NEVER
+        readyMs = 0L
+        gaveUp = null
     }
 
-    /** The line for the end of the run: how it went, for the reader of the log. */
-    fun summary(): String = "summary: ready $readyTimes time(s), lost $lostTimes time(s), last state $last"
+    /**
+     * The line for the end of the run: how it went, for the reader of the log. [frames] is how many screen frames were written to the pod in the run; the time ready counts up to now
+     * for a link that is still ready.
+     */
+    fun summary(frames: Int): String {
+        val ready = readyMs + if (readySinceMs != NEVER) clockMs() - readySinceMs else 0L
+        return "summary: ready $readyTimes time(s), lost $lostTimes time(s), gave up ${gaveUp ?: "none"}, frames $frames, " +
+            "ready for ${ready / MS_PER_S} s, last state $last"
+    }
+
+    private companion object {
+        const val NEVER = -1L
+        const val MS_PER_S = 1_000L
+    }
 }
