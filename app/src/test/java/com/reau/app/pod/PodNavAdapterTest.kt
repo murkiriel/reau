@@ -470,9 +470,15 @@ class PodNavAdapterTest {
     fun `a route that comes back after a short recalculation with no maneuver yet is the held arrow, not an empty frame of the unknown icon`() {
         nav(guidance(type = 8))
         adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
-        now += 2_000
+        now += PodNavAdapter.WAIT_MS - 1
         val back = adapter.screen(announced()) as PodScreen.Nav
         assertEquals(0x15, back.icon)
+    }
+
+    @Test
+    fun `a recalculation is no maneuver seen, so the announcement after it, before any real maneuver, is still no route`() {
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
+        assertEquals("the status screen goes on, never an empty navigation frame", PodScreen.Status(0x1C, false), adapter.screen(announced()))
     }
 
     @Test
