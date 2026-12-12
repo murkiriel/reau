@@ -15,6 +15,10 @@ internal object SidesChoice {
     fun podMode(card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, settings: () -> REauSettings): Boolean =
         !card && debugBuild && settings().tripperPodInUse(debugBuild)
 
+    /** Whether the Tripper Pod mode is in force now (not the card's), as the settings say, for the screens: read from the disk, so off the main thread; a release never reads it. */
+    fun podModeOf(context: Context): Boolean =
+        runCatching { podMode(card = false) { com.reau.app.settings.SettingsStore.open(context).load() } }.getOrDefault(false)
+
     /** The event of a rider's Ligar: the card's, the pod's or the plain one. */
     fun startEvent(card: Boolean, pod: Boolean): ProjectionEvent = when {
         card -> ProjectionEvent.StartCard

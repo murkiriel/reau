@@ -28,7 +28,7 @@ import kotlinx.coroutines.withContext
  * lists of networks close together, or a list and the screen coming back): only the last asked is acted on, so an old read ("not known") that ends after a newer one
  * ("known", which stopped the listening) does not start a learning or a search again.
  *
- * [searchOff] (read on [io] with [known]) says the search is not wanted at all: the Tripper Pod mode, which has no dash. Then nothing is searched for or asked, as when the name cannot be searched for.
+ * [searchOff] (read on [Offload.io] with [known]) says the search is not wanted at all: the Tripper Pod mode, which has no dash. Then nothing is searched for or asked, as when the name cannot be searched for.
  */
 internal class DashSearch(
     private val scans: Scans,
@@ -37,8 +37,10 @@ internal class DashSearch(
     private val decide: (nameKnown: Boolean) -> DashFinder.Step,
     private val ask: () -> Unit,
     private val learn: () -> Unit,
-    private val searchOff: () -> Boolean = { false },
 ) : DefaultLifecycleObserver {
+    /** Whether the search is not wanted at all (the Tripper Pod mode, which has no dash), read on [Offload.io] with [known]. Set once, by whoever builds this. */
+    @Volatile internal var searchOff: () -> Boolean = { false }
+
     /** Where the reads go: [io] is the dispatcher they run on, [scope] the one (the screen's thread) the decision that follows is taken on. */
     class Offload(val scope: CoroutineScope, val io: CoroutineDispatcher)
 
@@ -75,8 +77,7 @@ internal class DashSearch(
         decide: (nameKnown: Boolean) -> DashFinder.Step,
         ask: () -> Unit,
         learn: () -> Unit,
-        searchOff: () -> Boolean = { false },
-    ) : this(OfActivity(activity), offload, known, decide, ask, learn, searchOff)
+    ) : this(OfActivity(activity), offload, known, decide, ask, learn)
 
     private var listening = false
 

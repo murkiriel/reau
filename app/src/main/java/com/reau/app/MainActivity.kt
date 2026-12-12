@@ -183,8 +183,7 @@ class MainActivity : ComponentActivity() {
             askWifiList.launch(StartAsks.LOCATION.toTypedArray())
         },
         learn = { learnDashName() },
-        searchOff = { podModeNow() },
-    )
+    ).also { it.searchOff = { SidesChoice.podModeOf(this) } }
 
     /** The phone is in use and unlocked (no lock screen showing); when `KeyguardManager` cannot be had it counts as locked. */
     private fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
@@ -827,10 +826,6 @@ class MainActivity : ComponentActivity() {
 
 
 
-    /** Whether the Tripper Pod mode is in force (the debug build's switch, [SidesChoice.podMode]); read from the disk, so off the main thread. */
-    private fun podModeNow(): Boolean =
-        runCatching { SidesChoice.podMode(card = false) { SettingsStore.open(this).load() } }.getOrDefault(false)
-
     /**
      * Android lets REau read the Wi-Fi scan only while it is on screen, and a projection usually starts in
      * the background, when Android Auto connects. So the dash's full name is learned here, whenever the rider opens
@@ -843,7 +838,7 @@ class MainActivity : ComponentActivity() {
         val wifi = DashWifiManager(this, lifecycleScope)
         thread(name = "dash-name") {
             // The Tripper Pod mode (a debug build's switch) has no dash: its Wi-Fi is not looked for.
-            if (podModeNow()) return@thread
+            if (SidesChoice.podModeOf(this)) return@thread
             // Opened here, not on the main thread: it reads the keystore-backed preferences.
             val pairing = DashPairing.open(this)
             DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { pairing.ssid = it }).learn()?.let {

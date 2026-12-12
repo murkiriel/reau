@@ -61,7 +61,7 @@ class DashSearchTest {
 
         /** The Tripper Pod mode's answer: no search at all. */
         var off = false
-        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ }, searchOff = { off })
+        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ }).also { it.searchOff = { off } }
 
         /** A new list of networks arrives, to every receiver that is listening. */
         fun listArrives() = scans.registered.forEach { it.onReceive(android.content.ContextWrapper(null), Intent()) }

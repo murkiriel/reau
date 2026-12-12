@@ -104,7 +104,7 @@ class PodNavAdapter(
     /** The screen for [guidance]: note it, then decide. */
     fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()
-        if (guidance.active && !noManeuverYet(guidance)) {
+        if (guidance.active && !noManeuverYet(guidance, options().drivingSide)) {
             routeGoing = true
             inactiveSinceMs = NEVER
             noteIcon(guidance, now)
@@ -128,16 +128,11 @@ class PodNavAdapter(
         heldAtMs = now
     }
 
-    /** Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet. */
-    private fun noManeuverYet(g: NavGuidance): Boolean =
-        g.active && !g.rerouting && g.distanceToManeuverMeters < 0 &&
-            PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, options().drivingSide) == null
-
     private fun decide(g: NavGuidance, now: Long): PodScreen {
         val o = options()
         return when {
             g.active && g.rerouting -> PodScreen.Status(waitingIcon(o), o.night)
-            g.active && !noManeuverYet(g) -> navScreen(g, now, o)
+            g.active && !noManeuverYet(g, o.drivingSide) -> navScreen(g, now, o)
             inactiveSinceMs != NEVER && now - inactiveSinceMs < WAIT_MS -> PodScreen.Status(waitingIcon(o), o.night)
             o.headingDegrees != null -> PodScreen.Compass(PodCompass.ofHeading(o.headingDegrees), o.night)
             else -> PodScreen.Clock
@@ -210,3 +205,7 @@ class PodNavAdapter(
         private const val MAX_MINUTES = 255L * MINUTES_PER_HOUR + 59
     }
 }
+
+/** Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet. */
+private fun noManeuverYet(g: NavGuidance, side: DrivingSide): Boolean =
+    g.active && !g.rerouting && g.distanceToManeuverMeters < 0 && PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, side) == null
