@@ -31,7 +31,7 @@ class PodPreviewRouteTest {
     @Test
     fun `the compositor's own listener is what the pod's picture attaches, and the dash's sides still have theirs`() {
         val pod = java.io.File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
-        assertTrue("PhonePreview.attach(target)" in pod)
+        assertTrue("if (input != null) {\n            PhonePreview.attach(target)" in pod)
         assertTrue("PhonePreview.detach(target)" in pod)
         assertTrue("PodPreviewRoute.of(shown) { it is Surface }" in pod)
         assertTrue("compositor.setPreview(step.surface as Surface, step.width, step.height)" in pod)

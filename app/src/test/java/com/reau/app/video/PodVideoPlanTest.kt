@@ -131,6 +131,9 @@ class PodVideoPlanTest {
         assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(bad), 0.01)
         assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, 400f, 0f, 420, 0, 0)), 0.01)
         assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, -400f, -400f, 420, 0, 0)), 0.01)
+        // One axis is believable and the other is not: neither is used (a negative one would otherwise pass for a real number).
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, 400f, -400f, 420, 0, 0)), 0.01)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, -400f, 400f, 420, 0, 0)), 0.01)
         val tooBig = PodScreenSpec(1080, 2400, 20f, 20f, 420, 0, 0)
         assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(tooBig), 0.01)
         val tooSmall = PodScreenSpec(1080, 2400, 2000f, 2000f, 420, 0, 0)
@@ -146,6 +149,13 @@ class PodVideoPlanTest {
         assertEquals(6.0, PodVideoPlan.diagonalInches(PodScreenSpec(0, 0, 400f, 400f, 420, 0, 0)), 0.0)
         // The two axes are not the same: the diagonal follows each.
         assertEquals(Math.hypot(1000.0 / 400, 2000.0 / 500), PodVideoPlan.diagonalInches(PodScreenSpec(1000, 2000, 400f, 500f, 420, 0, 0)), 0.001)
+    }
+
+    @Test
+    fun `the anchor asked for is the one in the plan, the top left by default`() {
+        assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.plan(phone(1080, 2400, 6.7)).anchor)
+        assertEquals(AaAnchor.CENTER, PodVideoPlan.plan(phone(1080, 2400, 6.7), anchor = AaAnchor.CENTER).anchor)
+        assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.plan(phone(1080, 2400, 6.7), anchor = AaAnchor.TOP_LEFT).anchor)
     }
 
     @Test

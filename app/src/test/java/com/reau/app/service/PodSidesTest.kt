@@ -47,6 +47,13 @@ class PodSidesTest {
     }
 
     @Test
+    fun `the anchor of the plan goes to the configuration`() {
+        val phone = PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0)
+        assertEquals(AaAnchor.CENTER, PodSides.aaConfigOf(REauSettings(), PodVideoPlan.plan(phone, anchor = AaAnchor.CENTER)).anchor)
+        assertEquals(AaAnchor.TOP_LEFT, PodSides.aaConfigOf(REauSettings(), PodVideoPlan.plan(phone, anchor = AaAnchor.TOP_LEFT)).anchor)
+    }
+
+    @Test
     fun `the dash's density and margins are the dash's alone`() {
         val rider = REauSettings(density = 220, marginW = 40, marginH = 30)
         val config = PodSides.aaConfigOf(rider)
