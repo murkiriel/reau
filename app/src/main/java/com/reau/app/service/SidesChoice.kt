@@ -15,7 +15,11 @@ internal object SidesChoice {
     fun podMode(card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, settings: () -> REauSettings): Boolean =
         !card && debugBuild && settings().tripperPodInUse(debugBuild)
 
-    /** Whether the Tripper Pod mode is in force now (not the card's), as the settings say, for the screens: read from the disk, so off the main thread; a release never reads it. */
+    /**
+     * Whether the Tripper Pod mode is in force now (not the card's), as the settings say, for the screens: read from the disk, so off the main thread; a release never reads it.
+     * Known limit of the debug build: the card mode is not told apart here (it is a button of the screen, not a setting), so with the switch on and the card mode used, the dash's
+     * Wi-Fi search and the app's start-up suggestion are off too.
+     */
     fun podModeOf(context: Context): Boolean =
         runCatching { podMode(card = false) { com.reau.app.settings.SettingsStore.open(context).load() } }.getOrDefault(false)
 

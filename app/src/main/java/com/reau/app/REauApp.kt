@@ -79,7 +79,9 @@ class REauApp : Application() {
         }
         // The bike Wi-Fi suggestion, in step with the switch and the dash's name (Android keeps it otherwise).
         // (off the main thread: binder calls to the Wi-Fi service)
-        DashWifiSuggestions.syncSoon(this)
+        // Left alone in the Tripper Pod mode (a debug build's switch), which has no dash to join; with the switch off, and in a release (which never reads the settings for it), it is
+        // the sync of always. The rider's own changes (the switch, forgetting the dash) still sync.
+        if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.
         kotlin.concurrent.thread(name = "update-job") {
             runCatching { com.reau.app.update.UpdateNoticeAndroid.sync(this, settings.updateNotice) }

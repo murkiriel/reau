@@ -37,6 +37,16 @@ class PodMainWiredTest {
     }
 
     @Test
+    fun `the dash's Wi-Fi suggestion is not adjusted at the start of the app in the pod mode, and the rider's own changes still are`() {
+        val app = File("src/main/java/com/reau/app/REauApp.kt").readText()
+        val suggestions = File("src/main/java/com/reau/app/dash/DashWifiSuggestions.kt").readText()
+        assertTrue("if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)" in app)
+        assertEquals("once", 1, Regex("""DashWifiSuggestions\.syncSoon\(this\)""").findAll(app).count())
+        assertTrue("the plain sync is the rider's, unchanged", "fun syncSoon(context: Context) {\n        kotlin.concurrent.thread(name = \"wifi-suggestion\") { sync(context) }" in suggestions)
+        assertTrue("the switch and forgetting the dash still sync", "if (after.autoJoinWifi != before.autoJoinWifi) DashWifiSuggestions.syncSoon(this)" in activity)
+    }
+
+    @Test
     fun `the bridge's second side is the pod's by MainLook, and the warnings are told the switch`() {
         assertTrue("if (PodLook.podSide(p, state.podInUse)) {" in screen)
         assertTrue("state.wifiRadioOff, state.podInUse)" in screen)
