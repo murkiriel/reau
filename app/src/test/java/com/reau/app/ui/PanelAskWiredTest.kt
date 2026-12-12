@@ -23,7 +23,7 @@ class PanelAskWiredTest {
         assertTrue("the Ligar that asked starts again, in the chosen mode, with the screens reading the settings again", "PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }" in activity)
         val host = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost(")
         assertTrue("never before the terms", "if (!PanelAsk.asking.value || !termsAccepted) return" in host)
-        assertTrue("back closes it with nothing kept", "{ PanelAsk.asking.value = false }" in host)
+        assertTrue("back closes it with nothing kept", "PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }" in host)
     }
 
     @Test

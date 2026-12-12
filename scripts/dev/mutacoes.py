@@ -13965,7 +13965,7 @@ MUTATIONS += [
     ("PanelTypeUi: a linha do seletor não leva a etiqueta", MAIN + "ui/PanelTypeUi.kt",
      '"panel_type", Modifier, "panel_type",', '"panel_type", Modifier, null,', PANELUI),
     ("PanelTypeUi: voltar da pergunta não a fecha", MAIN + "ui/PanelTypeUi.kt",
-     "{ PanelAsk.asking.value = false }", "{ }", PANELWIRED),
+     "PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }", "PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { }", PANELWIRED),
     ("SidesChoice: a release não pode estar no modo Pod pela escolha", MAIN + "service/SidesChoice.kt",
      "com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings().tripperPodInUse(debugBuild)", "settings().tripperPodInUse(debugBuild)", PODCHOICE),
     ("MainActivity: voltar ao Dash não acerta a sugestão do Wi-Fi do painel", MAIN + "MainActivity.kt",
