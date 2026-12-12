@@ -1,0 +1,173 @@
+package com.reau.app.video
+
+import com.reau.app.aa.AaVideoSize
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * What the Tripper Pod mode asks of Android Auto for the phone's screen: the upright size, the margins for the area under the bar, the anchor and the density
+ * (the owner's decisions of 11/12/2026: 720x1280 by default, the density of the frame's diagonal over the phone's times 1.1, from 110 to 190).
+ */
+class PodVideoPlanTest {
+    /** A phone of [w]×[h] pixels whose diagonal is [inches] (the same dots per inch on both axes), with [bar] pixels of bar and no cutout. */
+    private fun phone(w: Int, h: Int, inches: Double, bar: Int = 0, inset: Int = 0, density: Int = 420): PodScreenSpec {
+        val dpi = (Math.hypot(w.toDouble(), h.toDouble()) / inches).toFloat()
+        return PodScreenSpec(w, h, dpi, dpi, density, bar, inset)
+    }
+
+    @Test
+    fun `the size is 720x1280 by default, whatever the phone`() {
+        for (short in listOf(480, 720, 1000, 1080, 1440, 2000)) assertEquals("short side $short", AaVideoSize.PORTRAIT_720X1280, PodVideoPlan.sizeFor(short, highRes = false))
+    }
+
+    @Test
+    fun `with the internal option the size is the one whose short side is nearest the phone's`() {
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodVideoPlan.sizeFor(720, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodVideoPlan.sizeFor(899, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodVideoPlan.sizeFor(900, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.sizeFor(901, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.sizeFor(1080, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.sizeFor(1440, highRes = true))
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodVideoPlan.sizeFor(480, highRes = true))
+    }
+
+    @Test
+    fun `the density is the frame's diagonal over the phone's, 1,1 times, inside 110 and 190`() {
+        // 720x1280: diagonal 1468.6 px. A 15 inch screen gives 107.7, which is raised to 110; 12 inches gives 134.6 -> 135; 10 inches 161.5 -> 162.
+        assertEquals(110, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 15.0))
+        assertEquals(135, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 12.0))
+        assertEquals(162, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 10.0))
+        // 1080x1920: diagonal 2203.4 px. 13 inches gives 186.4 -> 186; 12.5 inches gives 193.9, cut to 190.
+        assertEquals(186, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_1080X1920, 13.0))
+        assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_1080X1920, 12.5))
+        // A phone: everything is over the ceiling.
+        assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 6.7))
+        assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_1080X1920, 6.7))
+    }
+
+    @Test
+    fun `the limits are exact - 110 and 190 are reached and never passed`() {
+        // Just on the ceiling: 1468.6 * 1.1 / 190 = 8.50 inches (190.0 there), and just on the floor: 1468.6 * 1.1 / 110 = 14.69 inches.
+        assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 8.5))
+        assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 8.46))
+        assertEquals(189, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 8.55))
+        assertEquals(110, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 14.69))
+        assertEquals(110, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 14.8))
+        assertEquals(111, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 14.55))
+        assertEquals(110, PodVideoPlan.MIN_DENSITY)
+        assertEquals(190, PodVideoPlan.MAX_DENSITY)
+    }
+
+    @Test
+    fun `a 1080x2400 phone of 6,7 inches under an 80 px bar - 720x1280 with 124 of margin, density 190`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80))
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, plan.size)
+        assertEquals(AaMargins(124, 0), plan.margins)
+        assertEquals(190, plan.density)
+        assertTrue(plan.densityAuto)
+        assertEquals(1080, plan.areaW)
+        assertEquals(2320, plan.areaH)
+        assertEquals(6.7, plan.diagonalInches, 0.01)
+        assertEquals(AaAnchor.TOP_LEFT, plan.anchor)
+    }
+
+    @Test
+    fun `with the internal option the same phone asks for 1080x1920 with 186 of margin`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), highRes = true)
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, plan.size)
+        assertEquals(AaMargins(186, 0), plan.margins)
+        assertEquals(190, plan.density)
+    }
+
+    @Test
+    fun `a 720x1600 phone asks for 720x1280 in both modes, trimming the width for a bar of 64 px`() {
+        for (high in listOf(false, true)) {
+            val plan = PodVideoPlan.plan(phone(720, 1600, 6.5, bar = 64, density = 320), highRes = high)
+            assertEquals(AaVideoSize.PORTRAIT_720X1280, plan.size)
+            assertEquals(AaMargins(120, 0), plan.margins)
+            assertEquals(720, plan.areaW)
+            assertEquals(1536, plan.areaH)
+            assertEquals(190, plan.density)
+        }
+    }
+
+    @Test
+    fun `a phone as tall as the frame has no margin, and a shorter one trims the height`() {
+        assertEquals(AaMargins.NONE, PodVideoPlan.plan(phone(720, 1280, 6.0)).margins)
+        // 720x1100 under no bar: wider than the frame's shape, so the height is trimmed: 720 * 1100 / 720 -> area 720x1100, usable height 720 / 720 * 1100.
+        assertEquals(AaMargins(0, 180), PodVideoPlan.plan(phone(720, 1100, 6.0)).margins)
+    }
+
+    @Test
+    fun `the bar and the cutout come off the height, and the screen held on its side is read upright`() {
+        val upright = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80, inset = 100))
+        assertEquals(2220, upright.areaH)
+        val sideways = PodVideoPlan.plan(phone(2400, 1080, 6.7, bar = 80, inset = 100))
+        assertEquals(1080, sideways.areaW)
+        assertEquals(2220, sideways.areaH)
+        assertEquals(upright.margins, sideways.margins)
+        assertEquals(upright.size, sideways.size)
+        assertEquals(0, PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 3000)).areaH)
+        assertEquals("no area, no margin", AaMargins.NONE, PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 3000)).margins)
+    }
+
+    @Test
+    fun `the density the rider chose wins over the worked out one, and says so`() {
+        val chosen = PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 126)
+        assertEquals(126, chosen.density)
+        assertFalse(chosen.densityAuto)
+        val auto = PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 0)
+        assertEquals(190, auto.density)
+        assertTrue(auto.densityAuto)
+    }
+
+    @Test
+    fun `the diagonal comes from the real dots per inch, else from the system density, else 6 inches`() {
+        assertEquals(6.7, PodVideoPlan.diagonalInches(phone(1080, 2400, 6.7)), 0.01)
+        // The real readings are nonsense (0, negative, far too low or far too high): the diagonal is the pixels over the system's density.
+        val bad = PodScreenSpec(1080, 2400, 0f, 0f, 420, 0, 0)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(bad), 0.01)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, 400f, 0f, 420, 0, 0)), 0.01)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, -400f, -400f, 420, 0, 0)), 0.01)
+        val tooBig = PodScreenSpec(1080, 2400, 20f, 20f, 420, 0, 0)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(tooBig), 0.01)
+        val tooSmall = PodScreenSpec(1080, 2400, 2000f, 2000f, 420, 0, 0)
+        assertEquals(2631.8 / 420, PodVideoPlan.diagonalInches(tooSmall), 0.01)
+        // The limits of a phone: 3 and 13 inches are believed, a hair outside is not.
+        assertEquals(3.01, PodVideoPlan.diagonalInches(phone(1080, 2400, 3.01, density = 0)), 0.001)
+        assertEquals(12.99, PodVideoPlan.diagonalInches(phone(1080, 2400, 12.99, density = 0)), 0.001)
+        assertEquals(6.0, PodVideoPlan.diagonalInches(phone(1080, 2400, 2.99, density = 0)), 0.0)
+        assertEquals(6.0, PodVideoPlan.diagonalInches(phone(1080, 2400, 13.01, density = 0)), 0.0)
+        // Nothing believable at all.
+        assertEquals(6.0, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, 0f, 0f, 0, 0, 0)), 0.0)
+        assertEquals(6.0, PodVideoPlan.diagonalInches(PodScreenSpec(1080, 2400, 0f, 0f, 20, 0, 0)), 0.0)
+        assertEquals(6.0, PodVideoPlan.diagonalInches(PodScreenSpec(0, 0, 400f, 400f, 420, 0, 0)), 0.0)
+        // The two axes are not the same: the diagonal follows each.
+        assertEquals(Math.hypot(1000.0 / 400, 2000.0 / 500), PodVideoPlan.diagonalInches(PodScreenSpec(1000, 2000, 400f, 500f, 420, 0, 0)), 0.001)
+    }
+
+    @Test
+    fun `the usable rectangle follows the anchor`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80))
+        assertEquals(RectPx(0, 0, 596, 1280), plan.content)
+        assertEquals(RectPx(62, 0, 596, 1280), plan.copy(anchor = AaAnchor.CENTER).content)
+    }
+
+    @Test
+    fun `the log line says the size, the margins, the anchor, the density and where they came from`() {
+        val line = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80)).logLine()
+        assertEquals(
+            "pod video asked of Android Auto: 720x1280, margins 124x0, anchor TOP_LEFT (usable 596x1280 at 0,0), density 190 (worked out, phone diagonal 6.7 in), area given 1080x2320",
+            line,
+        )
+        assertTrue("density 140 (chosen" in PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 140).logLine())
+    }
+
+    @Test
+    fun `the default anchor is the top left corner, the bar is 32 dp`() {
+        assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.DEFAULT_ANCHOR)
+        assertEquals(32, PodVideoPlan.BAR_DP)
+    }
+}

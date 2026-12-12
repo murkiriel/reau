@@ -1,5 +1,6 @@
 package com.reau.app.aa
 
+import com.reau.app.video.AaAnchor
 import com.reau.app.video.AaMargins
 
 /**
@@ -11,9 +12,25 @@ object AaVideo {
 }
 
 /**
+ * The sizes of coded frame REau asks Android Auto for: the dash's [LANDSCAPE_800X480] always, and the two upright ones the Tripper Pod mode uses (H.264 only: the larger upright
+ * sizes of the protocol are H.265). Android Auto picks a frame by this size alone; the margins ([AaMargins]) then shape its usable area.
+ */
+enum class AaVideoSize(val width: Int, val height: Int) {
+    LANDSCAPE_800X480(AaVideo.WIDTH, AaVideo.HEIGHT),
+    PORTRAIT_720X1280(720, 1280),
+    PORTRAIT_1080X1920(1080, 1920),
+    ;
+
+    /** `720x1280`, the way the logs and Android Auto's own SPS line write a size. */
+    val label: String get() = "${width}x$height"
+}
+
+/**
  * What this head unit asks of Android Auto, decided before a session starts (it goes out in the service discovery
  * response and cannot change during a session).
  *
+ * [video] is the coded frame asked for ([AaVideoSize]): the landscape one the dash always uses, or an upright one for the Tripper Pod mode, whose [anchor] says where Android Auto is
+ * supposed to draw inside it when [margins] are announced (only the pod's picture and touch read it; the dash's rule is the centred one of [AaMargins.contentRect]).
  * [density] is the dots per inch announced: the higher, the larger Android Auto draws buttons and text.
  * [margins] make Android Auto draw its screen in a smaller, centred area of the frame ([AaMargins]).
  * [navigation] announces the navigation status channel: Android Auto then sends turn-by-turn guidance.
@@ -25,6 +42,8 @@ object AaVideo {
 data class AaConfig(
     val density: Int = 160,
     val margins: AaMargins = AaMargins.NONE,
+    val video: AaVideoSize = AaVideoSize.LANDSCAPE_800X480,
+    val anchor: AaAnchor = AaAnchor.TOP_LEFT,
     val navigation: Boolean = false,
     /** Announce a touch screen (the phone's "Tela do Android Auto" touches Android Auto). */
     val touch: Boolean = false,
