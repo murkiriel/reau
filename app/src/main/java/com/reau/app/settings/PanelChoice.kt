@@ -13,7 +13,7 @@ enum class PanelType { DASH, POD }
  *
  * The type is kept in the setting [REauSettings.tripperPod] (`false` is the Tripper Dash, `true` the Tripper Pod): it was the experimental switch "Tripper Pod instead of the dash" until this
  * choice replaced it, so a Dev build that had the switch on is already a Pod one, with nothing to migrate. Only the type is kept there. What is kept of each panel stays where it always was and
- * is never touched by a change of type: the dash's name, password and Wi-Fi join in [com.reau.app.dash.DashPairing], the Pod's address and PIN in [com.reau.app.pod.PodStore]; the rider
+ * is never touched by a change of type: the dash's name, password and Wi-Fi join in [com.reau.app.dash.DashPairing], the Pod's address and PIN in its own store (the `pod` package); the rider
  * has two motorcycles and alternates, so neither forgets the other.
  *
  * Only the Dev build (`com.reau.app.dev`, the debug build) has the choice for now (the owner's decision): [enabled]. The published app has neither the question nor the selector and

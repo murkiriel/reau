@@ -1,7 +1,5 @@
 package com.reau.app.ui
 
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -47,6 +45,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
@@ -59,39 +58,14 @@ import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.REauSpace
 
 /**
- * What the screens draw for each panel type: its approved drawing (the owner's choice of 11/12/2026: strokes only, nothing behind them), its name and its one line. Pure, so the JVM tests
- * cover the choice of the drawing. The drawings come in two variants because the rider's theme ("Tema", by the sun or fixed) is the app's own, not the system's: a `drawable-night` folder
- * would follow the phone's setting, so the variant is chosen here by [LocalREauDark].
- */
-internal object PanelArt {
-    /** The drawing of [type]: the light strokes for the dark theme, the dark strokes for the light one. */
-    @DrawableRes
-    fun drawable(type: PanelType, dark: Boolean): Int = when (type) {
-        PanelType.DASH -> if (dark) R.drawable.panel_dash_dark else R.drawable.panel_dash_light
-        PanelType.POD -> if (dark) R.drawable.panel_pod_dark else R.drawable.panel_pod_light
-    }
-
-    /** The name of [type] ("Tripper Dash", "Tripper Pod"). */
-    @StringRes
-    fun name(type: PanelType): Int = if (type == PanelType.DASH) R.string.panel_dash_name else R.string.panel_pod_name
-
-    /** The line that says what [type] is and where Android Auto appears. */
-    @StringRes
-    fun line(type: PanelType): Int = if (type == PanelType.DASH) R.string.panel_dash_line else R.string.panel_pod_line
-
-    /** The tag of the tile of [type] (in the selector and in the question: the same ones, so a test reads either). */
-    fun tag(type: PanelType): String = if (type == PanelType.DASH) "panel_type_dash" else "panel_type_pod"
-}
-
-/**
  * The selector of the panel's type, the first group of the settings (above "Experimental": the owner's request of 11/12/2026): a tile with the drawing and the name of each panel, the chosen one in gold.
  * It replaces the experimental switch "Tripper Pod instead of the dash". Only a build that has the choice draws it ([PanelChoice.enabled]: the Dev build for now); with the Pod chosen it carries the button of
  * the Pod's lab screen. While the projection is on ([projectionOn]) the tiles are dimmed and cannot be touched, with a line that says why ([PanelChoice.selectorEnabled]); stopped, the change counts at
- * once and the next Ligar uses it. A tile touched tells the screen with [onChosen] (the question of the first Ligar is then never asked), the one already chosen too.
+ * once and the next Ligar uses it. A tile touched, the one already chosen too, answers the question of the first Ligar for good ([PanelQuestionStore.answered]).
  */
 @Composable
 internal fun PanelTypeGroup(
-    s: REauSettings, change: (REauSettings) -> Unit, projectionOn: Boolean, onChosen: () -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    s: REauSettings, change: (REauSettings) -> Unit, projectionOn: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
     if (!PanelChoice.enabled(debugBuild)) return
     val context = LocalContext.current
@@ -109,7 +83,7 @@ internal fun PanelTypeGroup(
                             for (type in PanelType.entries) {
                                 PanelTile(type, type == chosen, enabled, Modifier.weight(1f)) {
                                     if (type != chosen) change(PanelChoice.withType(s, type))
-                                    onChosen()
+                                    PanelQuestionStore.open(context).answered()
                                 }
                             }
                         }
@@ -120,7 +94,8 @@ internal fun PanelTypeGroup(
                             )
                         }
                         if (PanelChoice.labShown(s, debugBuild)) {
-                            RowButton(RowAction(stringResource(R.string.tripper_pod_open_lab), "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
+                            val lab = stringResource(R.string.tripper_pod_open_lab)
+                            RowButton(RowAction(lab, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
                         }
                     }
                 },
@@ -167,7 +142,8 @@ internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> U
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
-                        stringResource(R.string.panel_ask_title), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.onBackground,
+                        stringResource(R.string.panel_ask_title), style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
                         modifier = Modifier.padding(top = 8.dp).testTag("panel_choice_title"),
                     )
                     Text(stringResource(R.string.panel_ask_sub), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -176,8 +152,11 @@ internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> U
                 }
                 val continueLabel = stringResource(if (type == PanelType.DASH) R.string.panel_ask_continue_dash else R.string.panel_ask_continue_pod)
                 Button(
-                    { onChoose(type) }, Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("panel_choice_continue"), shape = MaterialTheme.shapes.large,
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary),
+                    { onChoose(type) }, Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("panel_choice_continue"),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
                 ) { Text(continueLabel, style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp)) }
             }
         }
@@ -191,8 +170,10 @@ private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val shape = MaterialTheme.shapes.extraLarge
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).border(BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colors.primary else hairline(0.3f)), shape)
-            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick).padding(horizontal = 16.dp, vertical = 20.dp).testTag(PanelArt.tag(type)),
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer)
+            .border(BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colors.primary else hairline(0.3f)), shape)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 20.dp).testTag(PanelArt.tag(type)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         Image(painterResource(PanelArt.drawable(type, dark)), contentDescription = null, modifier = Modifier.size(88.dp))
@@ -200,5 +181,18 @@ private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
             Text(stringResource(PanelArt.name(type)), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
             Text(stringResource(PanelArt.line(type)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
         }
+    }
+}
+
+/**
+ * The question over whatever is on screen while [PanelAsk.asking] is up and the terms are accepted ([termsAccepted]: never before them); the theme is the rider's own, like every screen's. The answer is kept
+ * ([PanelAsk.choose]) and [then] goes on (the Ligar that asked starts in the chosen mode); back closes it, with nothing kept.
+ */
+@Composable
+internal fun PanelAskHost(termsAccepted: Boolean, then: () -> Unit) {
+    if (!PanelAsk.asking.value || !termsAccepted) return
+    val context = LocalContext.current
+    com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
+        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }
     }
 }

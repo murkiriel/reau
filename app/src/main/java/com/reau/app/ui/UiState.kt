@@ -163,8 +163,6 @@ class SettingsActions(
     val onShareLogs: (withRecordings: Boolean) -> Unit = {},
     /** The language of the app's texts, chosen on the settings (the screens are redrawn in it). */
     val onLanguage: (AppLanguage) -> Unit = {},
-    /** The rider touched a panel in the selector of the type (the Dev build's): the question of the first Ligar is answered and never comes back. */
-    val onPanelChosen: () -> Unit = {},
     /** "Ver o registro": the logs, inside the app. */
     val onViewLogs: () -> Unit = {},
     /**

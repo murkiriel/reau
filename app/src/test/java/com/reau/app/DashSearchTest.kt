@@ -298,8 +298,11 @@ class DashSearchTest {
         assertTrue("the search is given the I/O dispatcher", search.contains("kotlinx.coroutines.Dispatchers.IO"))
         assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashPairing.open(this).ssid.isNotBlank() }"))
         assertTrue("the decision does not open the pairing", !search.substringAfter("decide =").contains("DashPairing"))
-        val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) {"), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
-        assertTrue("the start reads the pairing on the I/O dispatcher", start.contains("withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }"))
+        val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) ="), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
+        assertTrue("the start hands the read to PanelAsk, with the activity's scope", start.contains("com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran)"))
+        val ask = java.io.File("src/main/java/com/reau/app/ui/PanelAsk.kt").readText()
+        assertTrue("which reads the pairing on the I/O dispatcher", ask.contains("withContext(Dispatchers.IO) { beforeStart(context, card) }"))
+        assertTrue("which reads it", java.io.File("src/main/java/com/reau/app/ui/PanelAsk.kt").readText().contains("DashPairing.open(context).ssid.isNotBlank()"))
         assertTrue("and the rest takes what was read", main.contains("granted(StartAsks.FINE_LOCATION), nameKnown,"))
         assertTrue("no other open of the pairing on the activity's thread but the stores' own", !main.contains("DashPairing.open(this).ssid.isNotBlank(),"))
     }

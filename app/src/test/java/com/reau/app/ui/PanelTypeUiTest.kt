@@ -106,14 +106,14 @@ class PanelTypeUiTest {
     fun `the selector is the group above the experimental section, shown only in the Dev build, and the projection locks it`() {
         val screen = main("ui/SettingsScreen.kt")
         val group = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
-        assertTrue(screen.indexOf("NowStrip()") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn, actions.onPanelChosen)"))
-        assertTrue(screen.indexOf("PanelTypeGroup(settings, change, projectionOn, actions.onPanelChosen)") < screen.indexOf("ExperimentalGroup(settings, change)"))
+        assertTrue(screen.indexOf("NowStrip()") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn)"))
+        assertTrue(screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") < screen.indexOf("ExperimentalGroup(settings, change)"))
         assertTrue("a build without the choice draws nothing, not even a title", group.indexOf("if (!PanelChoice.enabled(debugBuild)) return") in 0 until group.indexOf("SettingsGroup("))
         assertTrue(group, "val enabled = PanelChoice.selectorEnabled(projectionOn)" in group)
         assertTrue("a locked tile is dimmed and cannot be selected", "alpha(if (enabled) 1f else 0.5f)" in main("ui/PanelTypeUi.kt") && "selectable(selected = chosen, enabled = enabled," in main("ui/PanelTypeUi.kt"))
         assertTrue("and says why", "R.string.panel_type_locked" in group && "if (!enabled) {" in group)
         assertTrue("the screens hand it the projection's state", "projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED" in main("MainScreens.kt"))
-        assertTrue("both tiles tell the screen, the chosen one too", "onChosen()" in group && "if (type != chosen) change(PanelChoice.withType(s, type))" in group)
+        assertTrue("both tiles answer the question for good, the chosen one too", "PanelQuestionStore.open(context).answered()" in group && "if (type != chosen) change(PanelChoice.withType(s, type))" in group)
         assertTrue("it counts from the next Ligar: no chip", "NowChip" !in group && "now = true" !in group)
         assertTrue("the icon is one the app has", res("drawable/ic_ms_directions_car.xml").exists())
     }

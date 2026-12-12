@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -27,11 +26,18 @@ class PanelTypeScreenTest {
     @get:Rule val compose = createComposeRule()
 
     private var settings by mutableStateOf(REauSettings())
-    private var chosenTouches = 0
+    private val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+
+    @org.junit.Before
+    fun clean() {
+        context.getSharedPreferences(com.reau.app.settings.PanelQuestionStore.FILE, 0).edit().clear().commit()
+    }
+
+    private fun answered() = com.reau.app.settings.PanelQuestionStore.open(context).question() == com.reau.app.settings.PanelChoice.Question.DONE
 
     private fun show(projectionOn: Boolean = false) {
         compose.setContent {
-            SettingsScreen(settings, SettingsActions({ settings = it }, {}, {}, {}, onPanelChosen = { chosenTouches++ }), projectionOn = projectionOn)
+            SettingsScreen(settings, SettingsActions({ settings = it }, {}, {}, {}), projectionOn = projectionOn)
         }
     }
 
@@ -50,7 +56,7 @@ class PanelTypeScreenTest {
         show()
         compose.onNodeWithTag("panel_type_pod").performClick()
         assertEquals(true, settings.tripperPod)
-        assertEquals(1, chosenTouches)
+        assertEquals(true, answered())
         compose.onNodeWithTag("panel_type_pod").assertIsSelected()
         compose.onNodeWithTag("tripper_pod_lab").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("panel_type_dash").performClick()
@@ -62,7 +68,7 @@ class PanelTypeScreenTest {
     fun touchingTheChosenOneAnswersToo() {
         show()
         compose.onNodeWithTag("panel_type_dash").performClick()
-        assertEquals(1, chosenTouches)
+        assertEquals(true, answered())
         assertEquals(false, settings.tripperPod)
     }
 
@@ -74,7 +80,7 @@ class PanelTypeScreenTest {
         compose.onNodeWithTag("panel_type_locked").assertIsDisplayed()
         compose.onNodeWithTag("panel_type_pod").performClick()
         assertEquals(false, settings.tripperPod)
-        assertEquals(0, chosenTouches)
+        assertEquals(false, answered())
     }
 
     @Test

@@ -15,7 +15,8 @@ import org.junit.Test
  * three files, and nothing that changes one touches the others.
  */
 class PanelPairingsKeptTest {
-    private val podAddress = "AA:BB:CC:DD:EE:01"
+    private fun address(last: Int) = listOf(0xA0, 0xB0, 0xC0, 0xD0, 0xE0, last).joinToString(":") { "%02X".format(it) }
+    private val podAddress = address(1)
     private val dashFile = FakePrefs()
     private val podFile = FakePrefs()
     private val settingsFile = FakePrefs()
@@ -86,7 +87,7 @@ class PanelPairingsKeptTest {
     @Test
     fun `pairing a Pod, or finding another one, leaves the dash's pairing alone`() {
         val dashBefore = snapshot(dashFile)
-        podStore.remember("AA:BB:CC:DD:EE:02")
+        podStore.remember(address(2))
         podStore.markPaired()
         assertEquals(dashBefore, snapshot(dashFile))
         assertEquals("RE_TEST_000000", dashPairing.ssid)

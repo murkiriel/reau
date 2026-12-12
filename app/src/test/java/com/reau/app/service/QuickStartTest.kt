@@ -102,9 +102,10 @@ class QuickStartTest {
         val ran = taken.substringAfter("start(card = false) {").substringBefore("}")
         assertTrue("the action is taken off the intent when the start has run", "intent?.action = null" in ran && "quickStartPending = false" in ran)
         assertTrue("and not before it", "intent?.action = null" !in taken.substringBefore("start(card = false) {"))
-        assertTrue(main.contains("private fun start(card: Boolean, ran: () -> Unit = {}) {") && main.contains("private fun start(card: Boolean, nameKnown: Boolean)"))
-        val start = main.substringAfter("private fun start(card: Boolean, ran: () -> Unit = {}) {").substringBefore("private fun start(card: Boolean, nameKnown: Boolean)")
-        assertTrue("the start tells it ran after the read, before the rest", start.indexOf("ran()") in 0 until start.indexOf("start(card, nameKnown)"))
+        assertTrue(main.contains("private fun start(card: Boolean, ran: () -> Unit = {}) =") && main.contains("private fun start(card: Boolean, nameKnown: Boolean)"))
+        assertTrue("the start hands ran on", main.contains("com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran) { nameKnown -> start(card, nameKnown) }"))
+        val start = java.io.File("src/main/java/com/reau/app/ui/PanelAsk.kt").readText().substringAfter("fun start(").substringBefore("/** Whether the question")
+        assertTrue("the start tells it ran after the read, before the rest", start.indexOf("ran()") in 0 until start.indexOf("go(nameKnown)") && start.indexOf("beforeStart") in 0 until start.indexOf("ran()"))
     }
 
     @Test
