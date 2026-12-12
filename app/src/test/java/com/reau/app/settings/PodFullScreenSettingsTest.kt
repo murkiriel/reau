@@ -34,7 +34,7 @@ class PodFullScreenSettingsTest {
     @Test
     fun `a stored value that is none of the choices is the default`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        prefs.edit().putInt("pod_orientation", 45).putString("pod_touch_offset", "SOMEWHERE").apply()
+        prefs.edit().putInt("pod_orientation", 100).putString("pod_touch_offset", "SOMEWHERE").apply()
         val back = SettingsStore(prefs).load()
         assertEquals(PodOrientation.DEG_0, back.podOrientation)
         assertEquals(PodTouchOffset.NO_OFFSET, back.podTouchOffset)

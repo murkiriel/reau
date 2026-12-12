@@ -34,7 +34,7 @@ object PodVideoNow {
     /** The session of [token] is over: its picture goes, unless a later session has set its own. */
     @Synchronized
     fun clear(token: Long) {
-        if (token == NONE || owner != token) return
+        if (owner != token) return
         owner = NONE
         state.value = null
     }

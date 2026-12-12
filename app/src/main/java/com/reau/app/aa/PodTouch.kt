@@ -82,7 +82,6 @@ class PodFingers {
     }
 
     private fun moved(touch: PodTouch, at: (PodTouch.Pointer) -> Finger): Sent? {
-        if (live.isEmpty()) return null
         val fingers = taken(touch, at)
         return if (fingers.isEmpty()) null else Sent(PodTouch.Action.MOVE, 0, fingers)
     }

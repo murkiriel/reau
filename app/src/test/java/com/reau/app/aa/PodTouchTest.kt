@@ -93,6 +93,29 @@ class PodTouchTest {
     }
 
     @Test
+    fun `the lift of the second finger is a POINTER_UP with its own index, and the lift of the only finger taken is an UP though a dropped one is still down`() {
+        val a = p(0, 500f, 600f)
+        val b = p(1, 700f, 900f)
+        next(PodTouch.Action.DOWN, 0, a)
+        next(PodTouch.Action.POINTER_DOWN, 1, a, b)
+        val second = next(PodTouch.Action.POINTER_UP, 1, a, b)!!
+        assertEquals(PodTouch.Action.POINTER_UP, second.action)
+        assertEquals("the index is the finger that rises", 1, second.actionIndex)
+        // Now one taken finger and one that went down on the band (dropped, still on the glass): the lift of the taken one is the lift of the touch.
+        val narrow = RectPx(100, 0, 500, 1000)
+        val g = PodFingers()
+        val onBand = p(5, 20f, 400f)
+        val onPicture = p(6, 300f, 400f)
+        val send = { act: PodTouch.Action, i: Int, ps: List<PodTouch.Pointer> -> g.next(PodTouch(act, i, ps), narrow, RectPx(0, 0, 500, 1000), PodTouchOffset.NO_OFFSET) }
+        send(PodTouch.Action.DOWN, 0, listOf(onPicture))
+        assertNull(send(PodTouch.Action.POINTER_DOWN, 1, listOf(onPicture, onBand)))
+        val lift = send(PodTouch.Action.POINTER_UP, 0, listOf(onPicture, onBand))!!
+        assertEquals(PodTouch.Action.UP, lift.action)
+        assertEquals(0, lift.actionIndex)
+        assertFalse(g.down)
+    }
+
+    @Test
     fun `a cancel goes as a cancel with every finger and ends the touch`() {
         val a = p(0, 500f, 600f)
         val b = p(1, 700f, 900f)

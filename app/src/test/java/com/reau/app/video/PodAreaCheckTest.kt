@@ -41,4 +41,13 @@ class PodAreaCheckTest {
         store.put(false, 100, -1)
         assertEquals(1080 to 2200, store.get(false))
     }
+
+    @Test
+    fun `an area with a side missing in the file is no area`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        prefs.edit().putInt("area_upright_w", 1080).putInt("area_upright_h", 0).putInt("area_landscape_w", 0).putInt("area_landscape_h", 1080).apply()
+        val store = PodAreaStore(prefs)
+        assertNull(store.get(false))
+        assertNull(store.get(true))
+    }
 }
