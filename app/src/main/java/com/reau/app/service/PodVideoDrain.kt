@@ -7,8 +7,8 @@ import android.os.HandlerThread
 import android.view.Surface
 
 /**
- * The surface Android Auto's picture is thrown away on in the Tripper Pod mode. Android Auto asks for its head unit to be alive, which means a decoder that takes its video; the pod
- * shows no picture, so every frame that is decoded here is let go the moment it arrives (an [ImageReader] whose images are closed at once, on a thread of its own, so the decoder is
+ * The reserve of the Tripper Pod mode's picture ([PodPicture]): the surface Android Auto's picture is thrown away on when the compositor that shows it on the phone cannot be started. Android Auto asks for its head unit to be alive, which means a decoder that takes its video; the
+ * pod shows no picture, so every frame that is decoded here is let go the moment it arrives (an [ImageReader] whose images are closed at once, on a thread of its own, so the decoder is
  * never held up). Nothing is drawn, kept or sent anywhere.
  */
 internal class PodVideoDrain(width: Int, height: Int) {

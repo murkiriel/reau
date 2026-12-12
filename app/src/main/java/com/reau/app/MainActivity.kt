@@ -1056,11 +1056,17 @@ internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings
     val screen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
     val assistantPending = remember { store.fitAssistantPending() }
+    // The Tripper Pod mode shows the whole upright frame and nothing of the dash's cut: no mask, no fit and its assistant,
+    // no text laid over the picture, and no finger yet.
+    val dash = com.reau.app.ui.AaScreenTools.dashTools(settings.tripperPodInUse())
     AndroidAutoScreen(
-        onBack = onBack, touch = settings.phoneTouch, mask = maskOf(settings, save, screen),
-        fit = com.reau.app.ui.AaScreenFit(settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save),
-        stats = settings.overlay,
-        button = settings.buttonLook,
+        onBack = onBack, touch = com.reau.app.ui.AaScreenTools.touch(settings.phoneTouch, dash),
+        mask = if (dash) maskOf(settings, save, screen) else null,
+        fit = if (dash) com.reau.app.ui.AaScreenFit(
+            settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save,
+        ) else null,
+        stats = if (dash) settings.overlay else null,
+        button = if (dash) settings.buttonLook else null,
     )
 }
 

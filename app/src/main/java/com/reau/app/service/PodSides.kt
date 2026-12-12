@@ -14,7 +14,6 @@ import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaLinkState
 import com.reau.app.aa.AaLog
 import com.reau.app.aa.AaReceiver
-import com.reau.app.aa.AaVideo
 import com.reau.app.aa.AndroidAuto
 import com.reau.app.aa.FirstOfProcess
 import com.reau.app.dash.nav.DrivingSideSource
@@ -28,6 +27,7 @@ import com.reau.app.pod.PodDrive
 import com.reau.app.pod.PodNavAdapter
 import com.reau.app.pod.PodOptionsSource
 import com.reau.app.pod.PodPermissions
+import com.reau.app.pod.PodPreviewStats
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
 import com.reau.app.pod.PodSession
@@ -35,12 +35,15 @@ import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
+import com.reau.app.video.PodVideo
+import com.reau.app.video.PodVideoNow
+import com.reau.app.video.PodVideoPlan
 import java.time.LocalTime
 
 /**
  * The sides of the Tripper Pod mode (a debug build's experiment, [REauSettings.tripperPodInUse]): Android Auto's receiver, as always, and the Bluetooth link to the pod in the
- * place of the dash. Nothing of the dash is built (no Wi-Fi, no session, no compositor, no encoder) and no picture is made: Android Auto's video is decoded onto a surface that lets
- * every frame go ([PodVideoDrain]), because Android Auto asks for a head unit that is alive. The navigation channel is announced whatever the rider's settings say (it is what the pod lives
+ * place of the dash. Nothing of the dash is built (no Wi-Fi, no session, no encoder, no pace of 6 frames a second). Android Auto is asked for an upright picture sized for the phone ([PodVideo]) and its video is
+ * decoded onto [PodPicture]'s surface: the screen "Tela do Android Auto" shows it at Android Auto's own pace, and with nobody looking it is only latched. The navigation channel is announced whatever the rider's settings say (it is what the pod lives
  * on), and the guidance goes through the [PodNavAdapter] to the [PodSession], which a periodic tick on the transport's handler drives ([PodDrive]). A ringing call is told to the pod.
  *
  * It is built for one projection and let go with [release]. The pod's address, its serial and the PIN never reach the ride log: the lines say "the pod".
@@ -90,13 +93,18 @@ internal class PodSides(
     )
     private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }
-    private val drain = PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)
+
+    /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
+    private val video: PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)
+    private val picture = PodPicture(video, ::note)
     private val stats = PodStats()
+    private val previewStats = PodPreviewStats()
     private val ticker = object : Runnable {
         override fun run() {
             handler.removeCallbacks(this)
             if (!podOn) return
             stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)
+            previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)
             handler.postDelayed(this, drive.tick())
         }
     }
@@ -110,19 +118,19 @@ internal class PodSides(
     /** The screen frames written before this run began (the session outlives a run): the summary counts from here. */
     private var runFramesBase = 0
 
-    private val receiver = receiverOrFreeTheDrain(settings)
+    private val receiver = receiverOrFreeThePicture(settings)
 
-    /** The receiver, or, when it cannot be made, the drain's thread let go before the failure goes on (the service says it to the rider). */
-    @Suppress("TooGenericExceptionCaught") // whatever the constructor throws, the drain is let go and it is thrown again
-    private fun receiverOrFreeTheDrain(settings: REauSettings): AaReceiver = try {
+    /** The receiver, or, when it cannot be made, the picture's compositor and thread let go before the failure goes on (the service says it to the rider). */
+    @Suppress("TooGenericExceptionCaught") // whatever the constructor throws, the picture is let go and it is thrown again
+    private fun receiverOrFreeThePicture(settings: REauSettings): AaReceiver = try {
         makeReceiver(settings)
     } catch (e: Exception) {
-        drain.release()
+        picture.release()
         throw e
     }
 
     private fun makeReceiver(settings: REauSettings) = AaReceiver(
-        appContext, aaConfigOf(settings), drain.surface,
+        appContext, aaConfigOf(settings, video), picture.surface,
         { state: AaLinkState -> report(ProjectionEvent.AndroidAutoChanged(state)) },
         AaReceiver.Options(
             callIn = if (AndroidAuto.dialsIn(AndroidAuto.installedVersion(appContext))) {
@@ -146,6 +154,8 @@ internal class PodSides(
     }
 
     override fun startAndroidAuto() {
+        note(video.logLine())
+        PodVideoNow.set(video)
         dialNumber = AaDialNow.started { receiver.dialSoon() }
         receiver.start()
     }
@@ -203,7 +213,7 @@ internal class PodSides(
         podOn = false
         // Each step on its own (PodRelease): the link ends on the handler, after what it was asked before, whatever an earlier step did.
         PodRelease(
-            closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseDrain = drain::release, endLink = ::endPodLink,
+            closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseVideo = ::releasePicture, endLink = ::endPodLink,
             clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },
             report = { step, e -> note("releasing $step failed: ${com.reau.app.util.FailureText.of(e)}") },
         ).run()
@@ -217,6 +227,12 @@ internal class PodSides(
         !PodProtocol.isValidPin(pin) -> false
         Looper.myLooper() === handler.looper -> session.submitPin(pin)
         else -> true.also { handler.post { session.submitPin(pin) } }
+    }
+
+    /** The picture's compositor goes after Android Auto stopped, and what the screens were told of the picture ([PodVideoNow]) is taken back. */
+    private fun releasePicture() {
+        PodVideoNow.clear(video)
+        picture.release()
     }
 
     /** Something changed that the session waits for: the tick comes now (the handler's own loop is moved up). */
@@ -263,8 +279,15 @@ internal class PodSides(
 
         /**
          * What Android Auto is told in this mode: the rider's own configuration, with the navigation channel announced whatever the setting says (the pod lives on it) and no touch,
-         * no sound and no music announced (nothing here shows a picture or plays a sound). The calls stay as the rider chose ("the caller on the dash's card"), for the pod's call overlay.
+         * no sound and no music announced (the screen shows the picture and does not touch it yet; no sound is played). The calls stay as the rider chose ("the caller on the dash's card"), for the pod's call overlay.
+         * The picture is the upright one of [video]: its size, margins, anchor and density, not the dash's (the rider's margins and density are the dash's alone).
          */
-        fun aaConfigOf(settings: REauSettings): AaConfig = settings.aaConfig.copy(navigation = true, touch = false, audio = false, media = false)
+        fun aaConfigOf(
+            settings: REauSettings,
+            video: PodVideo = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN, settings.podHighRes, settings.podDensity),
+        ): AaConfig {
+            val upright = settings.aaConfig.copy(video = video.size, margins = video.margins, anchor = video.anchor, density = video.density)
+            return upright.copy(navigation = true, touch = false, audio = false, media = false)
+        }
     }
 }

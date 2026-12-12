@@ -102,6 +102,13 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** Whether the net's class and confidence go to the ride log (the debug build only; a test may set it). */
     @Volatile var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG
 
+    /** How many pictures the phone's preview has shown, counted from the start (a count the caller differences; it never goes back). */
+    val previewFrames: Int get() = previewShown.get()
+
+    /** Whether a screen is showing the preview now (the preview is attached and has not failed). */
+    @Volatile var previewActive: Boolean = false
+        private set
+
     /** Where the Android Auto decoder renders. Valid after [start]. */
     @Volatile var inputSurface: Surface? = null
         private set
@@ -177,6 +184,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val tickWaits = TickWaitLog()
     private val composeNs = AtomicLong()
     private val wakeups = AtomicInteger()
+    private val previewShown = AtomicInteger()
     private val composeClock = StageClock()
     private val lookClock = StageClock()
     private val latchClock = StageClock()
@@ -339,6 +347,7 @@ class DashCompositor(private val log: (String) -> Unit) {
             gl.attachPreview(surface)
             previewW = width
             previewH = height
+            previewActive = true
             log("compositor: phone preview on, ${width}x$height")
             if (!gl.hasOutput && hasImage) drawPreview() // no dash ticking: show the picture already there
         } catch (e: IllegalStateException) {
@@ -351,6 +360,7 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     fun clearPreview() = onGlThread(wait = false) {
         if (gl.hasPreview) log("compositor: phone preview off")
+        previewActive = false
         gl.detachPreview()
     }
 
@@ -887,7 +897,11 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** The phone's preview, after the dash's frame; a failure switches the preview off, never the dash. */
     private fun drawPreview() {
         val shown = runCatching { gl.drawPreview(previewW, previewH, CompositorMath.previewViewport(sourceW, sourceH, previewW, previewH)) }
-        if (shown.getOrDefault(false)) return
+        if (shown.getOrDefault(false)) {
+            previewShown.incrementAndGet()
+            return
+        }
+        previewActive = false
         runCatching { gl.detachPreview() }
         val error = shown.exceptionOrNull()
         // No exception: the screen was left and its surface went away a frame before the screen's own clear arrived. Not a failure.

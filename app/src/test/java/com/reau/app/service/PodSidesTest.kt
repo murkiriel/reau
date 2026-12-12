@@ -1,6 +1,11 @@
 package com.reau.app.service
 
+import com.reau.app.aa.AaVideoSize
 import com.reau.app.settings.REauSettings
+import com.reau.app.video.AaAnchor
+import com.reau.app.video.AaMargins
+import com.reau.app.video.PodScreenSpec
+import com.reau.app.video.PodVideoPlan
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -26,8 +31,47 @@ class PodSidesTest {
     fun `the calls stay as the rider chose, and the rest of the configuration is the rider's own`() {
         val rider = REauSettings(dashCaller = true, density = 200)
         assertTrue(PodSides.aaConfigOf(rider).phone)
-        assertEquals(200, PodSides.aaConfigOf(rider).density)
         assertFalse(PodSides.aaConfigOf(REauSettings(dashCaller = false)).phone)
+        assertEquals(REauSettings(aaNewProtocol = true).aaConfig.protocolMinor, PodSides.aaConfigOf(REauSettings(aaNewProtocol = true)).protocolMinor)
+    }
+
+    @Test
+    fun `Android Auto is asked for an upright 720x1280, with the margins, the anchor and the density of the plan`() {
+        val plan = PodVideoPlan.plan(PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0))
+        val config = PodSides.aaConfigOf(REauSettings(), plan)
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, config.video)
+        assertEquals(AaMargins(124, 0), config.margins)
+        assertEquals(AaAnchor.TOP_LEFT, config.anchor)
+        assertEquals(190, config.density)
+        assertFalse("no touch yet", config.touch)
+    }
+
+    @Test
+    fun `the dash's density and margins are the dash's alone`() {
+        val rider = REauSettings(density = 220, marginW = 40, marginH = 30)
+        val config = PodSides.aaConfigOf(rider)
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, config.video)
+        assertEquals(190, config.density)
+        assertEquals("the margins are the plan's for the area, not the rider's 40x30", AaMargins(124, 0), config.margins)
+    }
+
+    @Test
+    fun `the pod's own density and the internal larger size are read from the settings`() {
+        assertEquals(140, PodSides.aaConfigOf(REauSettings(podDensity = 140)).density)
+        assertEquals(190, PodSides.aaConfigOf(REauSettings(podDensity = 0)).density)
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodSides.aaConfigOf(REauSettings(podHighRes = true)).video)
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodSides.aaConfigOf(REauSettings(podHighRes = false)).video)
+    }
+
+    @Test
+    fun `the dash's mode is not changed by the pod's keys - 800x480, its density, its margins, the centred rule`() {
+        val dash = REauSettings(density = 220, marginW = 26, marginH = 4, podDensity = 130, podHighRes = true)
+        val config = dash.aaConfig
+        assertEquals(AaVideoSize.LANDSCAPE_800X480, config.video)
+        assertEquals(220, config.density)
+        assertEquals(AaMargins(26, 4), config.margins)
+        assertEquals(AaMargins(26, 4).contentRect(800, 480), dash.content)
+        assertEquals(REauSettings(density = 220, marginW = 26, marginH = 4).aaConfig, config)
     }
 
     @Test
@@ -55,12 +99,13 @@ class PodSidesTest {
     }
 
     @Test
-    fun `a run starts clean, the release lets every step go on its own, and a receiver that cannot be made frees the drain`() {
+    fun `a run starts clean, the release lets every step go on its own, and a receiver that cannot be made frees the picture`() {
         has("            drive.reset()\n            events.reset()\n            linkOpen = true\n            session.start()")
-        has("closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseDrain = drain::release, endLink = ::endPodLink,")
+        has("closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseVideo = ::releasePicture, endLink = ::endPodLink,")
         has("clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },")
-        has("        drain.release()\n        throw e")
-        has("private val receiver = receiverOrFreeTheDrain(settings)")
+        has("        picture.release()\n        throw e")
+        has("private val receiver = receiverOrFreeThePicture(settings)")
+        has("    private fun releasePicture() {\n        PodVideoNow.clear(video)\n        picture.release()\n    }")
     }
 
     @Test
@@ -87,11 +132,46 @@ class PodSidesTest {
     }
 
     @Test
-    fun `nothing of the dash is built - no Wi-Fi, no dash session, no compositor, no encoder`() {
+    fun `nothing of the dash is built - no Wi-Fi, no dash session, no compositor of its own, no encoder`() {
         for (never in listOf("DashSession", "DashWifiManager", "DashFinder", "VideoLoop", "Compositor", "DashSocket", "RtpOutput", "WifiDashLinkUp")) {
             assertFalse("PodSides mentions $never", never in source)
         }
-        has("PodVideoDrain(AaVideo.WIDTH, AaVideo.HEIGHT)")
+        has("PodScreenProbe.read(appContext)")
+        has("PodPicture(video, ::note)")
+        has("appContext, aaConfigOf(settings, video), picture.surface,")
+        assertFalse("the drain is the picture's reserve, not this class's", "PodVideoDrain" in source.substringAfter("class PodSides"))
+        val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
+        assertTrue("DashCompositor { RideDiagnostics.log(\"compositor\", it) }" in picture)
+        assertTrue("the compositor has no output: no setOutput, no clock", "setOutput" !in picture && "setPace" !in picture)
+    }
+
+    @Test
+    fun `the video asked of Android Auto is told in the log at each start, and the screens are told of it until the picture goes`() {
+        has("override fun startAndroidAuto() {\n        note(video.logLine())\n        PodVideoNow.set(video)")
+        has("PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)")
+        has("previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)")
+        assertTrue("the preview line is written before the next tick is asked for", source.indexOf("previewStats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
+    }
+
+    @Test
+    fun `the preview of the picture is counted when it is drawn, and the compositor says when no screen shows it`() {
+        val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
+        assertTrue("shown.getOrDefault(false)) {\n            previewShown.incrementAndGet()\n            return\n        }" in compositor)
+        assertTrue("previewW = width\n            previewH = height\n            previewActive = true" in compositor)
+        assertTrue("previewActive = false\n        gl.detachPreview()" in compositor)
+        assertTrue("previewActive = false\n        runCatching { gl.detachPreview() }" in compositor)
+        val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
+        assertTrue("val previewActive: Boolean get() = input != null && compositor.previewActive" in picture)
+        assertTrue("val previewFrames: Int get() = compositor.previewFrames" in picture)
+    }
+
+    @Test
+    fun `the screen Tela do Android Auto in the pod mode, when no picture was made, still has the drain's reserve`() {
+        val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
+        assertTrue("if (compositor.start(video.size.width, video.size.height)) compositor.inputSurface else null" in picture)
+        assertTrue("if (input == null) PodVideoDrain(video.size.width, video.size.height) else null" in picture)
+        assertTrue("runCatching { drain?.release() }" in picture)
+        assertTrue("runCatching { compositor.release() }" in picture)
     }
 
     @Test
