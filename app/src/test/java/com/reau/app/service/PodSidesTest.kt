@@ -203,4 +203,27 @@ class PodSidesTest {
         assertTrue("} catch (e: IllegalStateException) {\n            previewActive = false\n            log(\"compositor: phone preview refused" in compositor)
         assertTrue("// A surface released before it got here (the screen closed at once): EGL refuses it this way.\n            previewActive = false" in compositor)
     }
+
+    @Test
+    fun `the stats line comes from the ticker, a run starts its count, and the summary counts the run's own frames`() {
+        has("stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)")
+        has("session.start()\n            runFramesBase = session.counters().frames\n            stats.restart(clockMs(), session.counters())\n            ticker.run()")
+        has("note(events.summary(session.counters().frames - runFramesBase))")
+        assertTrue("the stats line is written before the next tick is asked for", source.indexOf("stats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
+    }
+
+    @Test
+    fun `the lines go to the ride log under the tag pod and never say the address`() {
+        has("RideDiagnostics.log(\"pod\", text.removePrefix(\"pod: \"))")
+        assertFalse("store.address" in source)
+        assertEquals(1, Regex("""RideDiagnostics\.log\("pod"""").findAll(source).count())
+    }
+
+    @Test
+    fun `the video drain lets every image go at once`() {
+        val drain = File("src/main/java/com/reau/app/service/PodVideoDrain.kt").readText()
+        assertTrue("acquireLatestImage()?.close()" in drain)
+        assertTrue("ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES)" in drain)
+        assertTrue("reader.close()" in drain)
+    }
 }
