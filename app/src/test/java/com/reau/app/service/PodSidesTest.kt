@@ -41,7 +41,7 @@ class PodSidesTest {
         val config = PodSides.aaConfigOf(REauSettings(), plan)
         assertEquals(AaVideoSize.PORTRAIT_720X1280, config.video)
         assertEquals(AaMargins(124, 0), config.margins)
-        assertEquals(AaAnchor.TOP_LEFT, config.anchor)
+        assertEquals(AaAnchor.CENTER, config.anchor)
         assertEquals(190, config.density)
         assertFalse("no touch yet", config.touch)
     }

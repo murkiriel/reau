@@ -70,7 +70,7 @@ class PodVideoPlanTest {
         assertEquals(1080, plan.areaW)
         assertEquals(2320, plan.areaH)
         assertEquals(6.7, plan.diagonalInches, 0.01)
-        assertEquals(AaAnchor.TOP_LEFT, plan.anchor)
+        assertEquals(AaAnchor.CENTER, plan.anchor)
     }
 
     @Test
@@ -152,8 +152,8 @@ class PodVideoPlanTest {
     }
 
     @Test
-    fun `the anchor asked for is the one in the plan, the top left by default`() {
-        assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.plan(phone(1080, 2400, 6.7)).anchor)
+    fun `the anchor asked for is the one in the plan, the centre by default (measured on the phone)`() {
+        assertEquals(AaAnchor.CENTER, PodVideoPlan.plan(phone(1080, 2400, 6.7)).anchor)
         assertEquals(AaAnchor.CENTER, PodVideoPlan.plan(phone(1080, 2400, 6.7), anchor = AaAnchor.CENTER).anchor)
         assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.plan(phone(1080, 2400, 6.7), anchor = AaAnchor.TOP_LEFT).anchor)
     }
@@ -161,23 +161,23 @@ class PodVideoPlanTest {
     @Test
     fun `the usable rectangle follows the anchor`() {
         val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80))
-        assertEquals(RectPx(0, 0, 596, 1280), plan.content)
-        assertEquals(RectPx(62, 0, 596, 1280), plan.copy(anchor = AaAnchor.CENTER).content)
+        assertEquals(RectPx(62, 0, 596, 1280), plan.content)
+        assertEquals(RectPx(0, 0, 596, 1280), plan.copy(anchor = AaAnchor.TOP_LEFT).content)
     }
 
     @Test
     fun `the log line says the size, the margins, the anchor, the density and where they came from`() {
         val line = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80)).logLine()
         assertEquals(
-            "pod video asked of Android Auto: 720x1280, margins 124x0, anchor TOP_LEFT (usable 596x1280 at 0,0), density 190 (worked out, phone diagonal 6.7 in), area given 1080x2320",
+            "pod video asked of Android Auto: 720x1280, margins 124x0, anchor CENTER (usable 596x1280 at 62,0), density 190 (worked out, phone diagonal 6.7 in), area given 1080x2320",
             line,
         )
         assertTrue("density 140 (chosen" in PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 140).logLine())
     }
 
     @Test
-    fun `the default anchor is the top left corner, the bar is 32 dp`() {
-        assertEquals(AaAnchor.TOP_LEFT, PodVideoPlan.DEFAULT_ANCHOR)
+    fun `the default anchor is the centre, as measured on the phone, the bar is 32 dp`() {
+        assertEquals(AaAnchor.CENTER, PodVideoPlan.DEFAULT_ANCHOR)
         assertEquals(32, PodVideoPlan.BAR_DP)
     }
 

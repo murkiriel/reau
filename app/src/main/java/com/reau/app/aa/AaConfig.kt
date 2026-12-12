@@ -46,7 +46,7 @@ data class AaConfig(
     val density: Int = 160,
     val margins: AaMargins = AaMargins.NONE,
     val video: AaVideoSize = AaVideoSize.LANDSCAPE_800X480,
-    val anchor: AaAnchor = AaAnchor.TOP_LEFT,
+    val anchor: AaAnchor = AaAnchor.CENTER,
     val navigation: Boolean = false,
     /** Announce a touch screen (the phone's "Tela do Android Auto" touches Android Auto). */
     val touch: Boolean = false,

@@ -70,8 +70,8 @@ object PodVideoPlan {
     private const val SANE_INCHES_MIN = 3.0
     private const val SANE_INCHES_MAX = 13.0
 
-    /** Where Android Auto is taken to draw until the phone proves otherwise: the top left, as the phones measured in the field do. */
-    val DEFAULT_ANCHOR = AaAnchor.TOP_LEFT
+    /** Where Android Auto draws inside the margin: centred, measured on the owner's phone on 12/12/2026 (the bands on the two sides were 86 and 87 px). */
+    val DEFAULT_ANCHOR = AaAnchor.CENTER
 
     /** The upright size for a phone whose short side is [shortSidePx] pixels. */
     fun sizeFor(shortSidePx: Int, highRes: Boolean): AaVideoSize {
