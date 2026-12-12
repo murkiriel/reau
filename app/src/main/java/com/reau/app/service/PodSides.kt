@@ -95,8 +95,15 @@ internal class PodSides(
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }
 
     /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
-    private val video: PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)
+    @Volatile private var video: PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)
     private val picture = PodPicture(video, ::note)
+
+    /** The plan B: after three sessions in a row with no picture the pod asks for the dash's landscape size ([PodVideoFallback]). Decided on the handler's thread. */
+    private val fallback = PodVideoFallback(upright = video.size.portrait)
+    private val dashDensity = settings.density
+
+    /** The token of this run's picture in [PodVideoNow] (a later session's own is not taken away by the end of this one). */
+    private var videoToken = 0L
     private val stats = PodStats()
     private val previewStats = PodPreviewStats()
     private val ticker = object : Runnable {
@@ -131,7 +138,10 @@ internal class PodSides(
 
     private fun makeReceiver(settings: REauSettings) = AaReceiver(
         appContext, aaConfigOf(settings, video), picture.surface,
-        { state: AaLinkState -> report(ProjectionEvent.AndroidAutoChanged(state)) },
+        { state: AaLinkState ->
+            report(ProjectionEvent.AndroidAutoChanged(state))
+            handler.post { failed(fallback.link(state == AaLinkState.ACTIVE), "ended with no picture") }
+        },
         AaReceiver.Options(
             callIn = if (AndroidAuto.dialsIn(AndroidAuto.installedVersion(appContext))) {
                 AaReceiver.CallIn { AaCallsIn.poke(appContext) { RideDiagnostics.log("aa", it) } }
@@ -143,6 +153,8 @@ internal class PodSides(
             onNavigation = { guidance -> handler.post { drive.onGuidance(guidance) } },
             onCaller = { caller -> handler.post { drive.onCaller(caller) } },
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
+            onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },
+            onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), "sent no picture for 10 s") } },
         ),
     )
 
@@ -155,7 +167,7 @@ internal class PodSides(
 
     override fun startAndroidAuto() {
         note(video.logLine())
-        PodVideoNow.set(video)
+        videoToken = PodVideoNow.set(video)
         dialNumber = AaDialNow.started { receiver.dialSoon() }
         receiver.start()
     }
@@ -229,9 +241,30 @@ internal class PodSides(
         else -> true.also { handler.post { session.submitPin(pin) } }
     }
 
+    /** On the handler: the decoder says the real size of the picture. The compositor takes it, the line says it, and a size that is not the one asked is a warning. */
+    private fun sizeSeen(width: Int, height: Int) {
+        picture.sizeSeen(width, height)
+        fallback.picture()
+        PodVideoSize.warning(video.size, width, height)?.let(::note)
+    }
+
+    /** On the handler: a session of the upright size ended with no picture (or sent none for [why]); at the last of three the next sessions ask for the landscape size. */
+    private fun failed(failure: PodVideoFallback.Failure?, why: String) {
+        failure ?: return
+        val said = "pod video: a session of Android Auto $why for the ${video.size.label} asked"
+        note("$said (failure ${failure.count} of ${PodVideoFallback.LIMIT} in a row)")
+        if (!failure.fallBack) return
+        val plan = PodVideoPlan.landscapeFallback(video, dashDensity)
+        video = plan
+        PodVideoNow.replace(videoToken, plan)
+        val ask = "asking for ${plan.size.label} landscape from the next session on, density ${plan.density}"
+        note("pod video: ${PodVideoFallback.LIMIT} sessions in a row with no picture: $ask")
+        receiver.reconfigure(aaConfigOf(tuned, plan))
+    }
+
     /** The picture's compositor goes after Android Auto stopped, and what the screens were told of the picture ([PodVideoNow]) is taken back. */
     private fun releasePicture() {
-        PodVideoNow.clear(video)
+        PodVideoNow.clear(videoToken)
         picture.release()
     }
 

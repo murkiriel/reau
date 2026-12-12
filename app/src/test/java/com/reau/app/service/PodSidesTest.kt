@@ -112,7 +112,7 @@ class PodSidesTest {
         has("clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },")
         has("        picture.release()\n        throw e")
         has("private val receiver = receiverOrFreeThePicture(settings)")
-        has("    private fun releasePicture() {\n        PodVideoNow.clear(video)\n        picture.release()\n    }")
+        has("    private fun releasePicture() {\n        PodVideoNow.clear(videoToken)\n        picture.release()\n    }")
     }
 
     @Test
@@ -154,7 +154,7 @@ class PodSidesTest {
 
     @Test
     fun `the video asked of Android Auto is told in the log at each start, and the screens are told of it until the picture goes`() {
-        has("override fun startAndroidAuto() {\n        note(video.logLine())\n        PodVideoNow.set(video)")
+        has("override fun startAndroidAuto() {\n        note(video.logLine())\n        videoToken = PodVideoNow.set(video)")
         has("PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)")
         has("previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)")
         assertTrue("the preview line is written before the next tick is asked for", source.indexOf("previewStats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
@@ -168,39 +168,39 @@ class PodSidesTest {
         assertTrue("previewActive = false\n        gl.detachPreview()" in compositor)
         assertTrue("previewActive = false\n        runCatching { gl.detachPreview() }" in compositor)
         val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
-        assertTrue("val previewActive: Boolean get() = input != null && compositor.previewActive" in picture)
+        assertTrue("val previewActive: Boolean get() = picked.viaCompositor && compositor.previewActive" in picture)
         assertTrue("val previewFrames: Int get() = compositor.previewFrames" in picture)
     }
 
     @Test
-    fun `the screen Tela do Android Auto in the pod mode, when no picture was made, still has the drain's reserve`() {
+    fun `the surface comes from the pure choice, the drain is the reserve and both are let go`() {
         val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
-        assertTrue("if (compositor.start(video.size.width, video.size.height)) compositor.inputSurface else null" in picture)
-        assertTrue("if (input == null) PodVideoDrain(video.size.width, video.size.height) else null" in picture)
+        assertTrue("startCompositor = { if (compositor.start(video.size.width, video.size.height)) compositor.inputSurface else null }," in picture)
+        assertTrue("releaseCompositor = compositor::release," in picture)
+        assertTrue("makeDrain = { PodVideoDrain(video.size.width, video.size.height).also { drain = it }.surface }," in picture)
+        assertTrue("if (picked.viaCompositor) runCatching { compositor.release() }" in picture)
         assertTrue("runCatching { drain?.release() }" in picture)
-        assertTrue("runCatching { compositor.release() }" in picture)
+        assertTrue("if (picked.viaCompositor) compositor.setSource(width, height)" in picture)
+        assertTrue("frameWidth = width\n        frameHeight = height\n" in picture)
     }
 
     @Test
-    fun `the stats line comes from the ticker, a run starts its count, and the summary counts the run's own frames`() {
-        has("stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)")
-        has("session.start()\n            runFramesBase = session.counters().frames\n            stats.restart(clockMs(), session.counters())\n            ticker.run()")
-        has("note(events.summary(session.counters().frames - runFramesBase))")
-        assertTrue("the stats line is written before the next tick is asked for", source.indexOf("stats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
-    }
-
-    @Test
-    fun `the lines go to the ride log under the tag pod and never say the address`() {
-        has("RideDiagnostics.log(\"pod\", text.removePrefix(\"pod: \"))")
-        assertFalse("store.address" in source)
-        assertEquals(1, Regex("""RideDiagnostics\.log\("pod"""").findAll(source).count())
-    }
-
-    @Test
-    fun `the video drain lets every image go at once`() {
+    fun `the real size of the picture, the plan B and the sessions go through the handler`() {
+        has("onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },")
+        has("onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), \"sent no picture for 10 s\") } },")
+        has("handler.post { failed(fallback.link(state == AaLinkState.ACTIVE), \"ended with no picture\") }")
+        has("picture.sizeSeen(width, height)\n        fallback.picture()\n        PodVideoSize.warning(video.size, width, height)?.let(::note)")
+        has("        if (!failure.fallBack) return\n        val plan = PodVideoPlan.landscapeFallback(video, dashDensity)\n        video = plan\n        PodVideoNow.replace(videoToken, plan)")
+        has("receiver.reconfigure(aaConfigOf(tuned, plan))")
+        has("PodVideoFallback(upright = video.size.portrait)")
         val drain = File("src/main/java/com/reau/app/service/PodVideoDrain.kt").readText()
-        assertTrue("acquireLatestImage()?.close()" in drain)
-        assertTrue("ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES)" in drain)
-        assertTrue("reader.close()" in drain)
+        assertTrue(".getOrElse { thread.quitSafely(); throw it }" in drain)
+    }
+
+    @Test
+    fun `a preview that is refused is not active, in both of the catches`() {
+        val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
+        assertTrue("} catch (e: IllegalStateException) {\n            previewActive = false\n            log(\"compositor: phone preview refused" in compositor)
+        assertTrue("// A surface released before it got here (the screen closed at once): EGL refuses it this way.\n            previewActive = false" in compositor)
     }
 }

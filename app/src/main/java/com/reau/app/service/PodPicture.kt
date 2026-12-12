@@ -12,15 +12,22 @@ import com.reau.app.video.PodVideo
  * 6 frames a second of the dash belong to the dash alone. The screen "Tela do Android Auto" says what it shows through [PhonePreview], which this listens to from the start to [release].
  *
  * One surface for the whole session, whatever the screen does: opening and closing the screen never stops the decoder, asks for a keyframe or moves Android Auto's video focus. If the compositor
- * cannot be started (OpenGL refused) the picture goes to a [PodVideoDrain] instead, as it did before there was a preview, and says so.
+ * cannot be started (OpenGL refused) it is let go at once and the picture goes to a [PodVideoDrain] instead, as it did before there was a preview ([PodVideoSurface]), and says so.
+ * The size of the picture is the one asked until the decoder tells the real one ([sizeSeen]).
  */
 internal class PodPicture(private val video: PodVideo, private val note: (String) -> Unit) {
     private val compositor = DashCompositor { RideDiagnostics.log("compositor", it) }
-    private val input: Surface? = if (compositor.start(video.size.width, video.size.height)) compositor.inputSurface else null
-    private val drain: PodVideoDrain? = if (input == null) PodVideoDrain(video.size.width, video.size.height) else null
+    private var drain: PodVideoDrain? = null
+
+    private val picked = PodVideoSurface.pick(
+        startCompositor = { if (compositor.start(video.size.width, video.size.height)) compositor.inputSurface else null },
+        releaseCompositor = compositor::release,
+        makeDrain = { PodVideoDrain(video.size.width, video.size.height).also { drain = it }.surface },
+        note = note,
+    )
 
     /** Where the decoder draws. */
-    val surface: Surface = input ?: checkNotNull(drain).surface
+    val surface: Surface = picked.surface
 
     private val target: (PhonePreview.Shown?) -> Unit = { shown ->
         when (val step = PodPreviewRoute.of(shown) { it is Surface }) {
@@ -30,26 +37,32 @@ internal class PodPicture(private val video: PodVideo, private val note: (String
     }
 
     /** Whether a screen is showing the picture now. */
-    val previewActive: Boolean get() = input != null && compositor.previewActive
+    val previewActive: Boolean get() = picked.viaCompositor && compositor.previewActive
 
     /** How many pictures the preview has drawn since the start. */
     val previewFrames: Int get() = compositor.previewFrames
 
-    val frameWidth: Int get() = video.size.width
-    val frameHeight: Int get() = video.size.height
+    /** The size of the frame Android Auto sends: the one asked until the decoder says another ([sizeSeen]). */
+    @Volatile var frameWidth: Int = video.size.width
+        private set
+    @Volatile var frameHeight: Int = video.size.height
+        private set
 
     init {
-        if (input != null) {
-            PhonePreview.attach(target)
-        } else {
-            note("the picture's compositor did not start: Android Auto's video is thrown away, the preview stays black")
-        }
+        if (picked.viaCompositor) PhonePreview.attach(target)
+    }
+
+    /** The decoder knows the real size of the picture: the compositor takes it, and the preview and its line say it. */
+    fun sizeSeen(width: Int, height: Int) {
+        frameWidth = width
+        frameHeight = height
+        if (picked.viaCompositor) compositor.setSource(width, height)
     }
 
     /** Lets the preview, the compositor and its thread go (and the drain, if it was needed). */
     fun release() {
         runCatching { PhonePreview.detach(target) }
-        runCatching { compositor.release() }
+        if (picked.viaCompositor) runCatching { compositor.release() }
         runCatching { drain?.release() }
     }
 }

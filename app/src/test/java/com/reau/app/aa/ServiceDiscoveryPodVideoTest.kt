@@ -95,5 +95,12 @@ class ServiceDiscoveryPodVideoTest {
         val sink = java.io.File("src/main/java/com/reau/app/aa/AaVideoSink.kt").readText()
         assertTrue("fallbackWidth = size.width\n        fallbackHeight = size.height" in sink)
         assertTrue("size: AaVideoSize = AaVideoSize.LANDSCAPE_800X480," in sink)
+        assertTrue("decoder.dimensionsListener = listener?.let { l -> VideoDimensionsListener { w, h -> l(w, h) } }" in sink)
+        assertTrue("        sink.setSizeListener(onVideoSize)\n" in receiver)
+    }
+
+    @Test
+    fun `the upright sizes are the portrait ones`() {
+        assertEquals(listOf(false, true, true), AaVideoSize.values().map { it.portrait })
     }
 }

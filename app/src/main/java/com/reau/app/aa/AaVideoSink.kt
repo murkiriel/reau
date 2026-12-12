@@ -45,6 +45,11 @@ internal class AaVideoSink(
     /** Where the decoder draws. Null, or a new surface, stops it; it starts again with the next message. */
     fun setSurface(surface: Surface?) = decoder.setSurface(surface)
 
+    /** Told the size of the picture the decoder really has (from the SPS, or from the codec's output format), on the decoder's own thread. Null: nobody is told. */
+    fun setSizeListener(listener: ((Int, Int) -> Unit)?) {
+        decoder.dimensionsListener = listener?.let { l -> VideoDimensionsListener { w, h -> l(w, h) } }
+    }
+
     fun process(message: AapMessage): Boolean = video.process(message)
 
     /** For the end of the session. */

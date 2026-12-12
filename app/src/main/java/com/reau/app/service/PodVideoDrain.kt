@@ -13,7 +13,10 @@ import android.view.Surface
  */
 internal class PodVideoDrain(width: Int, height: Int) {
     private val thread = HandlerThread("pod-video-drain").apply { start() }
-    private val reader = ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES)
+
+    // A reader that cannot be made (no memory, a size the device refuses) must not leave its thread running: the thread goes before the failure does.
+    private val reader = runCatching { ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES) }
+        .getOrElse { thread.quitSafely(); throw it }
 
     /** Where the decoder draws. */
     val surface: Surface get() = reader.surface

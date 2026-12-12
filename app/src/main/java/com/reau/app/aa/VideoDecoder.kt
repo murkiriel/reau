@@ -25,7 +25,7 @@ import com.reau.app.util.CodecReport
 import java.nio.ByteBuffer
 import java.util.Locale
 
-interface VideoDimensionsListener {
+fun interface VideoDimensionsListener {
     fun onVideoDimensionsChanged(width: Int, height: Int)
 }
 

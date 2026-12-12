@@ -21,6 +21,9 @@ enum class AaVideoSize(val width: Int, val height: Int) {
     PORTRAIT_1080X1920(1080, 1920),
     ;
 
+    /** Taller than wide: the upright sizes of the Tripper Pod's picture. */
+    val portrait: Boolean get() = height > width
+
     /** `720x1280`, the way the logs and Android Auto's own SPS line write a size. */
     val label: String get() = "${width}x$height"
 }

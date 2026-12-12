@@ -141,6 +141,8 @@ internal class AaReceiver(
          * never answered after a change of the USB ([GuidedRepair]). null: nobody is told.
          */
         val onRepair: ((Boolean) -> Unit)? = null,
+        /** The size of the picture the decoder really has, each time it is known or changes (the SPS, the codec's format): the Tripper Pod's picture follows it. Null: nobody is told. */
+        val onVideoSize: ((Int, Int) -> Unit)? = null,
     )
 
     private val port = options.port
@@ -160,6 +162,7 @@ internal class AaReceiver(
     private val musicResume = MusicResume({ SystemClock.elapsedRealtime() })
     private val wake = options.wake ?: ::openAndroidAutoSettings
     private val onRepair = options.onRepair
+    private val onVideoSize = options.onVideoSize
 
     // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
     private val mutes = MuteTracker(usb, timing.unresponsiveRedialMs, timing.unresponsiveCapMs)
@@ -726,6 +729,7 @@ internal class AaReceiver(
         // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
         followFocusHold(transport)
         val sink = AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
+        sink.setSizeListener(onVideoSize)
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
             SessionRecorder(option.dir, SessionRecorder.nameFor(System.currentTimeMillis()), option.maxBytes, { AaLog.i(it) }, ring = true)

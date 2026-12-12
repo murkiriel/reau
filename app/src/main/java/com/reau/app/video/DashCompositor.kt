@@ -351,9 +351,11 @@ class DashCompositor(private val log: (String) -> Unit) {
             log("compositor: phone preview on, ${width}x$height")
             if (!gl.hasOutput && hasImage) drawPreview() // no dash ticking: show the picture already there
         } catch (e: IllegalStateException) {
+            previewActive = false
             log("compositor: phone preview refused: ${e.message}")
         } catch (e: IllegalArgumentException) {
             // A surface released before it got here (the screen closed at once): EGL refuses it this way.
+            previewActive = false
             log("compositor: phone preview refused: ${e.message}")
         }
     }
