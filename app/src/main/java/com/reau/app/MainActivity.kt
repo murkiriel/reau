@@ -336,6 +336,11 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
+                // The Tripper Pod's screen opens by itself, once for each run, when the pod is ready (PodAutoOpen).
+                com.reau.app.ui.PodAutoOpenEffect(
+                    projection, startedAt,
+                    free = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE },
+                ) { nav.inAndroidAuto = true }
             }
             // The question of the first Ligar of a clean install (Dev build only), over whatever is on screen, never before the terms are accepted.
             com.reau.app.ui.PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }
@@ -1051,7 +1056,9 @@ private object PermissionRows {
 
 /** The Android Auto screen with the touch, the mask and the fit (which lives there now) of the settings. */
 @androidx.compose.runtime.Composable
-internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, onBack: () -> Unit) {
+internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, pod: Boolean, onBack: () -> Unit) {
+    // The Tripper Pod's screen is its own: Android Auto's picture to the phone's edges with a thin bar, nothing of the dash's mask, fit or overlays.
+    if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)
     // The screen Android Auto shows; the mask shows the fit in force on it, the fit opens on its tab
     val screen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.

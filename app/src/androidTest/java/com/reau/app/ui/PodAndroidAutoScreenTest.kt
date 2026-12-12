@@ -1,0 +1,105 @@
+package com.reau.app.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.reau.app.aa.PodTouch
+import com.reau.app.video.PhonePreview
+import com.reau.app.video.PodOrientation
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * The Tripper Pod's full screen on a device or an emulator: the thin bar with the back arrow and the "?" and nothing of the dash's tools, the system's Back that asks "Back to REau?", the bar's
+ * arrow that leaves at once, the window held in the chosen position and given back, the screen kept lit, and a finger on the picture reaching the pod's picture.
+ */
+@RunWith(AndroidJUnit4::class)
+class PodAndroidAutoScreenTest {
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private var left = 0
+    private var open by mutableStateOf(true)
+    private val fingers = mutableListOf<PodTouch>()
+    private val listener: (PodTouch, PhonePreview.Shown?) -> Unit = { t, _ -> fingers += t }
+
+    @After
+    fun tearDown() {
+        PhonePreview.detachFingers(listener)
+        PhonePreview.hide()
+    }
+
+    private fun show(orientation: PodOrientation = PodOrientation.DEG_0) {
+        compose.setContent { if (open) PodAndroidAutoScreen(onBack = { left++ }, chosen = orientation) }
+    }
+
+    @Test
+    fun thereIsOnlyTheThinBarAndThePicture() {
+        show()
+        compose.onNodeWithTag("pod_screen_bar").assertIsDisplayed()
+        compose.onNodeWithTag("pod_screen_back").assertIsDisplayed()
+        compose.onNodeWithTag("pod_screen_help").assertIsDisplayed()
+        compose.onNodeWithTag("pod_screen_picture").assertIsDisplayed()
+        for (gone in listOf("aa_screen_title", "aa_screen_mask_switch", "aa_screen_mask", "fit_tab_nav", "aa_screen_view_only")) compose.onNodeWithTag(gone).assertDoesNotExist()
+        val bar = compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInRoot
+        val picture = compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInRoot
+        assertTrue("the bar is thin: ${bar.height} px", bar.height < picture.height / 8)
+        assertEquals("the picture starts where the bar ends", bar.bottom, picture.top, 1f)
+    }
+
+    @Test
+    fun theBarsArrowLeavesAtOnceAndTheSystemsBackOnlyAsks() {
+        show()
+        compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("pod_screen_back_question").assertIsDisplayed()
+        assertEquals(0, left)
+        compose.onNodeWithTag("pod_screen_back_no").performClick()
+        compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()
+        assertEquals(0, left)
+        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        compose.waitForIdle()
+        compose.onNodeWithTag("pod_screen_back_yes").performClick()
+        assertEquals(1, left)
+        compose.onNodeWithTag("pod_screen_back").performClick()
+        assertEquals("the arrow leaves with no question", 2, left)
+    }
+
+    @Test
+    fun theWindowIsHeldInTheChosenPositionAndGivenBackWhenTheScreenCloses() {
+        // The upright position, which the phone is already in: a test activity that does not handle the turn would be rebuilt by another one (the app's own activity handles it; the turn is for the phone test).
+        var before = Int.MIN_VALUE
+        compose.activityRule.scenario.onActivity { before = it.requestedOrientation }
+        show(PodOrientation.DEG_0)
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity { assertEquals(PodOrientation.DEG_0.activityOrientation, it.requestedOrientation) }
+        open = false
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity { assertEquals("given back", before, it.requestedOrientation) }
+    }
+
+    @Test
+    fun aFingerOnThePictureReachesThePodsPictureAndTheScreenLeavingTakesItBack() {
+        PhonePreview.attachFingers(listener)
+        show()
+        compose.waitForIdle()
+        val node = compose.onNodeWithTag("pod_screen_picture")
+        node.performTouchInput { down(center) }
+        compose.waitForIdle()
+        assertTrue("the first finger went down: $fingers", fingers.any { it.action == PodTouch.Action.DOWN && it.pointers.size == 1 })
+        open = false
+        compose.waitForIdle()
+        assertTrue("a cancel of the fingers when the screen is gone", fingers.last().action == PodTouch.Action.CANCEL)
+    }
+}

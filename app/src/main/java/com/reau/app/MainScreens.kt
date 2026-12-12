@@ -84,7 +84,9 @@ internal fun rememberNav() = Nav(
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
     if (nav.inAndroidAuto) {
-        AndroidAutoFromSettings(live.settings, live.saveSettings, live.store) { nav.inAndroidAuto = false }
+        AndroidAutoFromSettings(
+            live.settings, live.saveSettings, live.store, com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+        ) { nav.inAndroidAuto = false }
     } else if (nav.page != SettingsPage.NONE) {
         PageScreen(nav, live)
     } else if (nav.inJoystick) {

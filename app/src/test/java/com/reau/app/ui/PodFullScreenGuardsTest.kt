@@ -1,0 +1,100 @@
+package com.reau.app.ui
+
+import com.reau.app.aa.AaVideoSize
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * The guards of the dash mode for each shared piece the Pod's full screen touched (the owner's rule of 12/12/2026: "the dash is perfect"): the touch of the panel, the "Tela do Android Auto" of the
+ * panel, the mask, the cut, the announcement, the video and its 6 frames a second keep their code. [com.reau.app.aa.PanelModeGoldenTest] holds the bytes; these hold the places where the pod's code could have leaked in.
+ */
+class PodFullScreenGuardsTest {
+    private val main = "src/main/java/com/reau/app/"
+    private fun src(path: String) = File(main + path).readText()
+
+    @Test
+    fun `the dash's Android Auto screen, its touch and its mask know nothing of the pod`() {
+        val screen = src("ui/AndroidAutoScreen.kt")
+        assertEquals(0, Regex("(?i)pod").findAll(screen).count())
+        for (line in listOf(
+            "PhonePreview.touch(com.reau.app.aa.PhoneTouch(action, event.getX(0), event.getY(0)))",
+            "android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> com.reau.app.aa.PhoneTouch.Action.UP",
+            "update = { view -> view.setOnTouchListener(if (touch) FingerToAndroidAuto else null) },",
+            "if (!full && mask != null) {",
+            "PictureBox(full, touch, mask, fit != null, stats, button)",
+        )) assertTrue("the dash's screen changed: $line", line in screen)
+        assertEquals(0, Regex("(?i)pod").findAll(src("ui/AaFullScreen.kt")).count())
+    }
+
+    @Test
+    fun `the dash branch of the screen's entry is the code of before`() {
+        val activity = src("MainActivity.kt")
+        for (line in listOf(
+            "val dash = com.reau.app.ui.AaScreenTools.dashTools(settings.tripperPodInUse())",
+            "onBack = onBack, touch = com.reau.app.ui.AaScreenTools.touch(settings.phoneTouch, dash),",
+            "mask = if (dash) maskOf(settings, save, screen) else null,",
+            "stats = if (dash) settings.overlay else null,",
+            "button = if (dash) settings.buttonLook else null,",
+        )) assertTrue("the dash's entry changed: $line", line in activity)
+        assertTrue("the pod's own screen is chosen first and leaves the dash's alone", "if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)" in activity)
+        assertTrue("the pod side is the one the main screen shows", "PodLook.podSide(live.projection, live.settings.tripperPodInUse())" in src("MainScreens.kt"))
+    }
+
+    @Test
+    fun `the dash's sides never touch the pod's fingers, content or picture`() {
+        val dash = src("service/LiveSides.kt")
+        for (never in listOf("PodTouch", "PodFingers", "attachFingers", "fingers(", "setPreviewContent", "PodAreaStore", "PodOrientation", "AaCommand.Fingers")) {
+            assertFalse("LiveSides names $never", never in dash)
+        }
+        // The pod's preview content is set by the pod's picture alone.
+        val callers = File(main).walkTopDown().filter { it.extension == "kt" && "setPreviewContent" in it.readText() }.map { it.name }.toSet()
+        assertEquals(setOf("DashCompositor.kt", "PodPicture.kt"), callers)
+        val fingerSenders = File(main).walkTopDown().filter { it.extension == "kt" && "AaCommand.Fingers(" in it.readText() }.map { it.name }.toSet()
+        assertEquals(setOf("PodSides.kt"), fingerSenders)
+    }
+
+    @Test
+    fun `the dash's preview is drawn with the whole picture unless a content was set, and the content is null from the start`() {
+        val compositor = src("video/DashCompositor.kt")
+        assertTrue("private var previewContent: RectPx? = null" in compositor)
+        assertTrue("CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)" in compositor)
+        val gl = src("video/CompositorGl.kt")
+        assertTrue("fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {" in gl)
+        assertTrue("drawQuad(window, viewport)\n        return EGL14.eglSwapBuffers(eglDisplay, previewSurface)" in gl)
+        assertTrue("the web output still draws the whole picture", "drawQuad(WHOLE_PICTURE, RectPx(0, 0, canvasW, canvasH))" in gl)
+    }
+
+    @Test
+    fun `the dash's input path - one finger, the tap watch, the map rail - is as it was`() {
+        val receiver = src("aa/AaReceiver.kt")
+        for (line in listOf(
+            "is AaCommand.Touch -> input.sendTouch(command.action, command.x, command.y)",
+            "if (command is AaCommand.Touch && taps.feed(command.action, command.x, command.y, SystemClock.elapsedRealtime())) {",
+            "AaScreens.tapSent(command.x, command.y)",
+        )) assertTrue("the receiver changed: $line", line in receiver)
+        assertFalse("the fingers of the pod never feed the dash's tap watch", "taps.feed(command.fingers" in receiver)
+        val preview = src("video/PhonePreview.kt")
+        for (line in listOf("fun touch(touch: com.reau.app.aa.PhoneTouch) {", "touchTarget?.invoke(touch, shown)", "fun attachTouch(target: (com.reau.app.aa.PhoneTouch, Shown?) -> Unit) {")) {
+            assertTrue("PhonePreview changed: $line", line in preview)
+        }
+    }
+
+    @Test
+    fun `the dash's video size is the first and default one, and the sizes asked of the dash keep their names and order`() {
+        assertEquals(AaVideoSize.LANDSCAPE_800X480, AaVideoSize.entries.first())
+        assertEquals(listOf("800x480", "720x1280", "1080x1920", "1280x720", "1920x1080"), AaVideoSize.entries.map { it.label })
+        assertEquals(listOf(true, false, false, false, false), AaVideoSize.entries.map { it.dash })
+    }
+
+    @Test
+    fun `the settings of the pod's full screen are in the pod's own group, and the dash's rows are not named by them`() {
+        val ui = src("ui/PanelTypeUi.kt")
+        assertTrue("PodOrientationRow" in ui && "PodTouchOffsetRow" in ui)
+        assertTrue("if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }" in ui)
+        val screen = src("ui/SettingsScreen.kt")
+        assertFalse("podOrientation" in screen)
+    }
+}
