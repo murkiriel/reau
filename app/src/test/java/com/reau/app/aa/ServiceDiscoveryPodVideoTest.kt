@@ -103,4 +103,10 @@ class ServiceDiscoveryPodVideoTest {
     fun `the upright sizes are the portrait ones`() {
         assertEquals(listOf(false, true, true), AaVideoSize.values().map { it.portrait })
     }
+
+    @Test
+    fun `the anchor of a configuration is the centre unless said otherwise, as measured on the phone`() {
+        assertEquals(AaAnchor.CENTER, AaConfig().anchor)
+        assertEquals(AaAnchor.TOP_LEFT, AaConfig(anchor = AaAnchor.TOP_LEFT).anchor)
+    }
 }
