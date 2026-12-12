@@ -61,7 +61,7 @@ class ScreenKeepIsWiredTest {
         val wake = keeper.substringAfter("private fun wake(reason: String)").substringBefore("private fun putOff(")
         val left = "val left = ScreenKeepWait.remainingMs(reason, waits.confirmedNotFront(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount), waits.offForMs())"
         assertTrue(wake, left in wake)
-        assertTrue("the wait is the first thing of the light, before the lock is even created", wake.indexOf(left) < wake.indexOf("newWakeLock") && wake.indexOf("if (left > 0L) return putOff(left)") in wake.indexOf(left)..wake.indexOf("newWakeLock"))
+        assertTrue("the wait is the first thing of the light, before the lock is even created", wake.indexOf(left) < wake.indexOf("newWakeLock") && wake.indexOf("if (left > 0L) putOff(left) else lightTheScreen(reason)") in wake.indexOf(left)..wake.indexOf("newWakeLock"))
         // The light itself is the one of before: the same flags, the same timeout, the same one acquire.
         assertTrue("held.acquire(LOCK_MS)" in wake && "WAKE_FLAGS" in wake && "SCREEN_DIM_WAKE_LOCK" !in keeper)
         // The policy comes first: what it holds back (the proximity lock, the pause, the dash away, the gap) is never lit by the wait.

@@ -5135,7 +5135,7 @@ MUTATIONS = [
     ("ScreenKeepFront: a pausa da atividade também conta como volta à frente", MAIN + "service/ScreenKeepFront.kt",
      "            if (value) resumeCount++", "            resumeCount++", ["ScreenKeepFrontTest"]),
     ("ScreenKeeper: a luz não espera quando o REau está fora da frente", MAIN + "service/ScreenKeeper.kt",
-     "        if (left > 0L) return putOff(left)\n", "", ["ScreenKeepIsWiredTest"]),
+     "        if (left > 0L) putOff(left) else lightTheScreen(reason)\n", "        lightTheScreen(reason)\n", ["ScreenKeepIsWiredTest"]),
     ("ScreenKeeper: o tique não pergunta de novo por uma luz adiada", MAIN + "service/ScreenKeeper.kt",
      "} else if (waits.waiting) {", "} else if (false) {", ["ScreenKeepIsWiredTest"]),
     ("ScreenKeeper: a política que segura a luz não encerra a espera", MAIN + "service/ScreenKeeper.kt",

@@ -293,9 +293,13 @@ internal class ScreenKeeper(
         main.postDelayed(check, ScreenKeepPolicy.PROXIMITY_GRACE_MS + CHECK_SLACK_MS)
     }
 
+    /** The light, now, or put off when REau is known not to be in front ([ScreenKeepWait]); every light of the keeper goes through here. */
     private fun wake(reason: String) {
         val left = ScreenKeepWait.remainingMs(reason, waits.confirmedNotFront(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount), waits.offForMs())
-        if (left > 0L) return putOff(left)
+        if (left > 0L) putOff(left) else lightTheScreen(reason)
+    }
+
+    private fun lightTheScreen(reason: String) {
         val held = runCatching {
             lock ?: power().newWakeLock(WAKE_FLAGS, LOCK_TAG).also {
                 it.setReferenceCounted(false)
