@@ -968,6 +968,7 @@ internal fun SettingsPageFromSettings(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -978,7 +979,7 @@ internal fun SettingsPageFromSettings(
         SettingsPage.ABOUT_DATA -> com.reau.app.ui.AboutDataScreen(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
-        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)
+        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)
         // The wallpaper's editor, full screen over the settings: leaving it (saved or not) goes back to them.
         SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(
             onClose = onBack,

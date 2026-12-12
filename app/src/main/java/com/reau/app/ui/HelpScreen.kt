@@ -41,10 +41,10 @@ import com.reau.app.ui.components.hairline
 /**
  * "Ajuda" (it was "Dicas"), opened by the lightbulb of the main screen's bar: a short line, then every question of [Help.ALL] grouped by screen (the same ones as the "?" of each
  * screen, from the same list: a tap on a question opens its answer under it), the buttons that open the first steps and the "What's new" of this version again, and the link to the full FAQ on the site, in the
- * app's language. Tags `help_title`, `help_list`, `help_group_<screen>`, `help_item_<tag>` (the row to tap), `help_item_<tag>_answer`, `help_first_steps`, `help_whats_new` and `help_faq`.
+ * app's language. [pod] (the pod side, [PodLook.podSide]) gives the first steps' sheet the pod mode's steps. Tags `help_title`, `help_list`, `help_group_<screen>`, `help_item_<tag>` (the row to tap), `help_item_<tag>_answer`, `help_first_steps`, `help_whats_new` and `help_faq`.
  */
 @Composable
-fun HelpScreen(onBack: () -> Unit) {
+fun HelpScreen(onBack: () -> Unit, pod: Boolean = false) {
     val uri = LocalUriHandler.current
     val language = displayLocale().language
     var steps by rememberSaveable { mutableStateOf(false) }
@@ -84,7 +84,7 @@ fun HelpScreen(onBack: () -> Unit) {
                 )
             }
         }
-        if (steps) FirstStepsSheet { steps = false }
+        if (steps) FirstStepsSheet({ steps = false }, pod)
         if (news) WhatsNewSheet { news = false }
     }
 }

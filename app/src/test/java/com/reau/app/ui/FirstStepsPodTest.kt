@@ -26,7 +26,7 @@ class FirstStepsPodTest {
     @Test
     fun `the pod mode has four steps without the question of the dash's Wi-Fi, and no video`() {
         val steps = firstStepsTexts(pod = true)
-        assertEquals(listOf(R.string.first_steps_pod_1, R.string.first_steps_2, R.string.first_steps_pod_3, R.string.first_steps_4), steps)
+        assertEquals(listOf(R.string.first_steps_pod_1, R.string.first_steps_pod_2, R.string.first_steps_2, R.string.first_steps_4), steps)
         assertFalse("no Connect to device: that is the dash's Wi-Fi", R.string.first_steps_3 in steps)
         assertFalse("the video is the dash's", firstStepsVideoShown(pod = true))
     }
@@ -35,18 +35,18 @@ class FirstStepsPodTest {
     fun `the pod steps say the Bluetooth and the PIN, in the four languages, and say nothing of the Wi-Fi`() {
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val one = text(folder, "first_steps_pod_1")
-            val three = text(folder, "first_steps_pod_3")
+            val three = text(folder, "first_steps_pod_2")
             assertTrue("$folder: the first step names Bluetooth", "Bluetooth" in one)
             assertTrue("$folder: the third step names the PIN", "PIN" in three)
             for (step in listOf(one, three)) assertFalse("$folder: $step", step.contains("Wi-Fi", ignoreCase = true) || step.contains("Wi‑Fi"))
         }
         assertEquals("Ligue o Pod e o Bluetooth do celular, abra o REau e toque em Ligar.", text("values-pt", "first_steps_pod_1"))
-        assertEquals("Na primeira vez, o Pod mostra um PIN na tela dele: digite-o no cartão “PIN do Pod” do REau.", text("values-pt", "first_steps_pod_3"))
+        assertEquals("Na primeira vez, o Pod mostra um PIN na tela dele: digite-o no cartão “PIN do Pod” do REau.", text("values-pt", "first_steps_pod_2"))
         // The card the third step names is the one that is drawn: its title is in each language's strings.
         assertEquals("PIN do Pod", text("values-pt", "warn_pod_pin_title"))
-        assertTrue(text("values", "first_steps_pod_3").contains("Pod’s PIN") && text("values", "warn_pod_pin_title") == "Pod’s PIN")
-        assertTrue(text("values-es", "first_steps_pod_3").contains("PIN del Pod") && text("values-es", "warn_pod_pin_title") == "PIN del Pod")
-        assertTrue(text("values-hi", "first_steps_pod_3").contains("Pod का PIN") && text("values-hi", "warn_pod_pin_title") == "Pod का PIN")
+        assertTrue(text("values", "first_steps_pod_2").contains("Pod’s PIN") && text("values", "warn_pod_pin_title") == "Pod’s PIN")
+        assertTrue(text("values-es", "first_steps_pod_2").contains("PIN del Pod") && text("values-es", "warn_pod_pin_title") == "PIN del Pod")
+        assertTrue(text("values-hi", "first_steps_pod_2").contains("Pod का PIN") && text("values-hi", "warn_pod_pin_title") == "Pod का PIN")
     }
 
     @Test
@@ -55,5 +55,16 @@ class FirstStepsPodTest {
         assertTrue(main.contains("FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))"))
         val card = File("src/main/java/com/reau/app/ui/FirstStepsCard.kt").readText()
         assertTrue(card.contains("firstStepsTexts(pod).mapIndexed") && card.contains(".takeIf { firstStepsVideoShown(pod) }"))
+    }
+
+    @Test
+    fun `the Help page's sheet takes the pod side too, from the same rule, and the video button goes with it`() {
+        val sheet = File("src/main/java/com/reau/app/ui/HelpSheet.kt").readText()
+        assertTrue(sheet.contains("fun FirstStepsSheet(onDismiss: () -> Unit, pod: Boolean = false)"))
+        assertTrue(sheet.contains("firstStepsTexts(pod).forEachIndexed") && sheet.contains("if (firstStepsVideoShown(pod)) {"))
+        assertFalse("no KDoc that says the sheet is the dash's whatever the side", sheet.contains("FIRST_STEPS_TEXTS.forEachIndexed"))
+        assertTrue(File("src/main/java/com/reau/app/ui/HelpScreen.kt").readText().contains("FirstStepsSheet({ steps = false }, pod)"))
+        val screens = File("src/main/java/com/reau/app/MainScreens.kt").readText()
+        assertTrue(screens.contains("com.reau.app.ui.PodLook.podSide(live.projection, live.state().podInUse), { nav.page = it },"))
     }
 }

@@ -6,7 +6,7 @@ package com.reau.app.settings
  *
  * The state is kept ([HomeCardsStore]): [State.UNKNOWN] until the home screen first looks, then [State.PENDING] (a rider who has not connected yet: the card shows) or
  * [State.DONE] (it never comes back). It is DONE
- *  - the first time Android Auto is active and the dash ready (the first steps worked), or
+ *  - the first time Android Auto is active and the dash ready (the first steps worked), or, in the Tripper Pod mode (which has no dash), the pod ready ([podReady]), or
  *  - when the rider taps "Dismiss", or
  *  - at the first look, for a rider who has connected before. The sign of that is that the phone has joined the dash's Wi-Fi from REau
  *    ([com.reau.app.dash.DashPairing.joinedSsid], written when Android's own question was answered): it is the most reliable record the app has of a connection, it is written by
@@ -22,11 +22,14 @@ object FirstSteps {
 
     /**
      * What the state becomes: DONE stays DONE; a dismissal, or Android Auto active with the dash ready, makes it DONE; the first look ([State.UNKNOWN]) makes it DONE for a
-     * rider who [joinedBefore] and PENDING for one who did not.
+     * rider who [joinedBefore] and PENDING for one who did not. [podReady]: the projection runs in the pod mode and the pod is ready, which is what "worked" means where there is no dash.
      */
-    fun next(state: State, joinedBefore: Boolean, androidAutoActive: Boolean, dashReady: Boolean, dismissed: Boolean): State = when {
+    @Suppress("LongParameterList") // the state and the facts of the projection that decide it, each a plain yes or no
+    fun next(
+        state: State, joinedBefore: Boolean, androidAutoActive: Boolean, dashReady: Boolean, dismissed: Boolean, podReady: Boolean = false,
+    ): State = when {
         state == State.DONE -> State.DONE
-        dismissed || androidAutoActive && dashReady -> State.DONE
+        dismissed || androidAutoActive && (dashReady || podReady) -> State.DONE
         state == State.PENDING -> State.PENDING
         joinedBefore -> State.DONE
         else -> State.PENDING

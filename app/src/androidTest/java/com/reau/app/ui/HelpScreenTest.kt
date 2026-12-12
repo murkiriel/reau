@@ -129,6 +129,22 @@ class HelpScreenTest {
     }
 
     @Test
+    fun theFirstStepsSheetOfThePodModeHasItsOwnStepsAndNoVideo() {
+        compose.setContent { HelpScreen(onBack = {}, pod = true) }
+        compose.onNodeWithTag("help_first_steps").performScrollTo().performClick()
+        compose.onNodeWithTag("first_steps_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("first_steps_sheet_1").assertTextContains("Bluetooth", substring = true)
+        compose.onNodeWithTag("first_steps_sheet_video").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFirstStepsSheetOfTheDashKeepsItsVideo() {
+        compose.setContent { HelpScreen(onBack = {}) }
+        compose.onNodeWithTag("help_first_steps").performScrollTo().performClick()
+        compose.onNodeWithTag("first_steps_sheet_video").assertExists()
+    }
+
+    @Test
     fun backLeavesThePage() {
         host()
         compose.onNodeWithTag("open_help").performClick()

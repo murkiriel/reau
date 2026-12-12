@@ -17,6 +17,37 @@ class FirstStepsTest {
         FirstSteps.next(state, joined, aa, dash, dismissed)
 
     @Test
+    fun `in the pod mode the card is done when Android Auto is active and the pod ready, and never for less`() {
+        for (state in listOf(State.UNKNOWN, State.PENDING)) {
+            assertEquals(State.DONE, FirstSteps.next(state, joinedBefore = false, androidAutoActive = true, dashReady = false, dismissed = false, podReady = true))
+            assertEquals("the pod ready with Android Auto not active yet", State.PENDING,
+                FirstSteps.next(state, joinedBefore = false, androidAutoActive = false, dashReady = false, dismissed = false, podReady = true))
+            assertEquals("Android Auto active, the pod not ready", State.PENDING,
+                FirstSteps.next(state, joinedBefore = false, androidAutoActive = true, dashReady = false, dismissed = false, podReady = false))
+        }
+        assertEquals(State.DONE, FirstSteps.next(State.DONE, false, true, false, false, podReady = false))
+    }
+
+    @Test
+    fun `the dash follows exactly as before, with or without a pod that is not there`() {
+        for (state in State.entries) for (joined in listOf(false, true)) for (aa in listOf(false, true)) for (dash in listOf(false, true)) for (dismissed in listOf(false, true)) {
+            assertEquals(
+                "$state $joined $aa $dash $dismissed",
+                FirstSteps.next(state, joined, aa, dash, dismissed),
+                FirstSteps.next(state, joined, aa, dash, dismissed, podReady = false),
+            )
+            val old = when {
+                state == State.DONE -> State.DONE
+                dismissed || aa && dash -> State.DONE
+                state == State.PENDING -> State.PENDING
+                joined -> State.DONE
+                else -> State.PENDING
+            }
+            assertEquals("$state $joined $aa $dash $dismissed", old, FirstSteps.next(state, joined, aa, dash, dismissed))
+        }
+    }
+
+    @Test
     fun `a new install, which never joined the dash, gets the card and keeps it while the first ride is not ready`() {
         assertEquals(State.PENDING, next(State.UNKNOWN))
         assertTrue(FirstSteps.shown(State.UNKNOWN, joinedBefore = false))
@@ -111,7 +142,7 @@ class FirstStepsTest {
         assertTrue("the video is the install page of the site, in the app's language", card.contains("HelpLinks.installUrl(language)"))
         assertTrue(card.contains("FIRST_STEPS_TEXTS = listOf(R.string.first_steps_1, R.string.first_steps_2, R.string.first_steps_3, R.string.first_steps_4)"))
         val sheet = source("ui/HelpSheet.kt")
-        assertTrue("the Help page's sheet reads the same four steps", sheet.contains("FIRST_STEPS_TEXTS.forEachIndexed") && sheet.contains("HelpLinks.installUrl(language)"))
+        assertTrue("the Help page's sheet reads the four steps of its side", sheet.contains("firstStepsTexts(pod).forEachIndexed") && sheet.contains("HelpLinks.installUrl(language)"))
     }
 
     @Test
@@ -121,6 +152,11 @@ class FirstStepsTest {
         assertTrue(activity.contains("val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE"))
         assertTrue(activity.contains("val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY"))
         assertTrue(activity.contains("FollowFirstSteps(projection, home.pairingStore, homeCards, firstSteps) { firstSteps = it }"))
+        assertTrue(
+            "the pod mode's ready is the pod ready while running in the pod mode",
+            activity.contains("val podReady = projection.phase == Phase.RUNNING && projection.podMode && projection.pod == com.reau.app.service.PodLink.READY") &&
+                activity.contains("aaActive, dashReady, dismissed = false, podReady = podReady)"),
+        )
         assertTrue(activity.contains("pairingStore.joinedSsid.isNotEmpty()"))
         assertTrue(activity.contains("homeCards.setFirstSteps(next)") && activity.contains("onChange(next)"))
         assertTrue(activity.contains("homeCards.setFirstSteps(com.reau.app.settings.FirstSteps.State.DONE)"))

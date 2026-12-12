@@ -12,11 +12,11 @@ import com.reau.app.ui.components.WarningCard
 internal val FIRST_STEPS_TEXTS = listOf(R.string.first_steps_1, R.string.first_steps_2, R.string.first_steps_3, R.string.first_steps_4)
 
 /**
- * The four first steps of the Tripper Pod mode, which has no dash: the pod and the Bluetooth are switched on, the PIN the pod shows is typed once, and Android Auto is the same as
+ * The four first steps of the Tripper Pod mode, which has no dash: the pod and the Bluetooth are switched on, the PIN the pod shows is typed once (it comes right after Turn on), and Android Auto is the same as
  * ever (its head unit server, which REau dials on the phone itself, and the permissions, the battery and the route). Not the dash's "Connect to device" question, which is the
  * dash's Wi-Fi.
  */
-internal val FIRST_STEPS_POD_TEXTS = listOf(R.string.first_steps_pod_1, R.string.first_steps_2, R.string.first_steps_pod_3, R.string.first_steps_4)
+internal val FIRST_STEPS_POD_TEXTS = listOf(R.string.first_steps_pod_1, R.string.first_steps_pod_2, R.string.first_steps_2, R.string.first_steps_4)
 
 /** The steps for the dash, or for the pod side ([PodLook.podSide]). */
 internal fun firstStepsTexts(pod: Boolean): List<Int> = if (pod) FIRST_STEPS_POD_TEXTS else FIRST_STEPS_TEXTS

@@ -105,11 +105,11 @@ internal fun HelpAnswer(question: HelpQuestion) {
 }
 
 /**
- * The first steps as a sheet, the same content as the card of the home screen ([FirstStepsCard]): the four steps and the button to the video. The Help page's "See the first
- * steps" opens it. Tags `first_steps_sheet`, `first_steps_sheet_video` and `first_steps_sheet_ok`.
+ * The first steps as a sheet, the same content as the card of the home screen ([FirstStepsCard]) for the same side: with [pod] (the pod side, [PodLook.podSide]) the four steps
+ * of the Tripper Pod mode and no button to the video, else the dash's four steps and the button. The Help page's "See the first steps" opens it. Tags `first_steps_sheet`, `first_steps_sheet_video` and `first_steps_sheet_ok`.
  */
 @Composable
-fun FirstStepsSheet(onDismiss: () -> Unit) {
+fun FirstStepsSheet(onDismiss: () -> Unit, pod: Boolean = false) {
     val uri = LocalUriHandler.current
     val language = displayLocale().language
     REauSheet(onDismiss, "first_steps_sheet") {
@@ -118,19 +118,21 @@ fun FirstStepsSheet(onDismiss: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(stringResource(R.string.first_steps_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
-            FIRST_STEPS_TEXTS.forEachIndexed { i, step ->
+            firstStepsTexts(pod).forEachIndexed { i, step ->
                 Text(
                     "${i + 1}. ${stringResource(step)}", color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
                     style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp, lineHeight = 22.sp),
                     modifier = Modifier.testTag("first_steps_sheet_${i + 1}"),
                 )
             }
-            SupportButton(
-                CardAction(stringResource(R.string.first_steps_video), "first_steps_sheet_video") {
-                    runCatching { uri.openUri(HelpLinks.installUrl(language)) }
-                },
-                Modifier.padding(top = 4.dp),
-            )
+            if (firstStepsVideoShown(pod)) {
+                SupportButton(
+                    CardAction(stringResource(R.string.first_steps_video), "first_steps_sheet_video") {
+                        runCatching { uri.openUri(HelpLinks.installUrl(language)) }
+                    },
+                    Modifier.padding(top = 4.dp),
+                )
+            }
             SheetButton(stringResource(R.string.action_understood), "first_steps_sheet_ok", onDismiss)
         }
     }

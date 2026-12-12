@@ -122,7 +122,8 @@ private fun PageScreen(nav: Nav, live: Live) {
         com.reau.app.ui.ServerScreen(live.state(), settings, { live.saveSettings(it.sanitized()) }) { nav.page = SettingsPage.NONE }
     } else {
         SettingsPageFromSettings(
-            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { nav.page = it },
+            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings),
+            com.reau.app.ui.PodLook.podSide(live.projection, live.state().podInUse), { nav.page = it },
         ) { nav.page = SettingsPage.NONE }
     }
 }

@@ -168,7 +168,7 @@ class HelpTest {
         assertTrue(bar, bar.contains("description = stringResource(R.string.help_title)"))
         val activity = source("MainActivity.kt")
         assertTrue(activity.contains("onOpenHelp = { nav.page = SettingsPage.HELP }"))
-        assertTrue(activity.contains("SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)"))
+        assertTrue(activity.contains("SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)"))
         assertTrue("the icons are there", File(src, "res/drawable/ic_ms_lightbulb.xml").isFile && File(src, "res/drawable/ic_ms_help.xml").isFile)
     }
 
@@ -218,7 +218,7 @@ class HelpTest {
         assertTrue(page.contains("REauTopBar(stringResource(R.string.help_title), onBack, titleTag = \"help_title\")"))
         assertTrue(page.contains("for (screen in HelpScreenId.entries)"))
         assertTrue(page.contains("for (question in Help.of(screen))"))
-        assertTrue(page.contains("\"help_first_steps\"") && page.contains("FirstStepsSheet { steps = false }"))
+        assertTrue(page.contains("\"help_first_steps\"") && page.contains("FirstStepsSheet({ steps = false }, pod)"))
         assertTrue(page.contains("HelpLinks.faqUrl(language)") && page.contains("\"help_faq\""))
         assertTrue(page.contains("MaterialTheme.shapes.large") && page.contains("MaterialTheme.colorScheme.surfaceContainer"))
         assertEquals("Ver o FAQ completo no site", text("values-pt", "help_faq_link"))

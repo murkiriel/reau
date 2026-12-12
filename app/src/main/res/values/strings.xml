@@ -1049,7 +1049,7 @@
     <string name="first_steps_3">When Android asks “Connect to device”, tap Connect.</string>
     <string name="first_steps_4">Allow the Permissions, keep REau out of battery optimization and set the route in Waze.</string>
     <string name="first_steps_pod_1">Switch the Pod and the phone’s Bluetooth on, open REau and tap Turn on.</string>
-    <string name="first_steps_pod_3">The first time, the Pod shows a PIN on its screen: type it into REau’s “Pod’s PIN” card.</string>
+    <string name="first_steps_pod_2">The first time, the Pod shows a PIN on its screen: type it into REau’s “Pod’s PIN” card.</string>
     <string name="first_steps_video">Watch the video</string>
     <string name="first_steps_dismiss">Dismiss</string>
     <string name="whats_new_title">What’s new in %1$s</string>
