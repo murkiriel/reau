@@ -153,7 +153,7 @@ class LinhaDoTempo(Base):
         dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(projecao(
             estado("10:00:02.000", "IDLE", "SCANNING"),
             estado("10:00:03.000", "HANDSHAKE", "RETRY_WAIT")))))
-        self.assertIn("Pod: a ligação caiu antes de ficar pronta", dito.replace("pronto", "pronta") if False else dito.replace("ficar pronto", "ficar pronta"))
+        self.assertIn("Pod: a ligação caiu antes de ficar pronto", dito)
         self.assertNotIn("Pod: perdido", dito)
 
     def test_nada_do_painel_na_linha_do_tempo_do_pod(self):
@@ -246,7 +246,7 @@ class Problemas(Base):
     def quedas(self, *horas):
         meio = [estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY")]
         for h in horas:
-            meio += [estado(h, "READY", "RETRY_WAIT"), estado(h[:-4] + "5.000" if False else h, "RETRY_WAIT", "READY")]
+            meio += [estado(h, "READY", "RETRY_WAIT"), estado(h, "RETRY_WAIT", "READY")]
         return self.achados(projecao(*meio))
 
     def test_mais_de_2_quedas_em_10_minutos(self):
@@ -255,39 +255,55 @@ class Problemas(Base):
 
     def test_duas_quedas_ou_quedas_espacadas_nao_contam(self):
         self.assertFalse(any("o Pod caiu" in a for a in self.quedas("10:01:00.000", "10:04:00.000")))
-        self.assertFalse(any("o Pod caiu" in a for a in self.quedas("10:01:00.000", "10:12:00.000", "10:13:00.000".replace("13", "24"))))
+        self.assertFalse(any("o Pod caiu" in a for a in self.quedas("10:01:00.000", "10:12:00.000", "10:24:00.000")))
 
     def test_a_janela_de_10_minutos_e_de_600_s_cravados(self):
         self.assertTrue(any("o Pod caiu 3" in a for a in self.quedas("10:01:00.000", "10:05:00.000", "10:11:00.000")))
         self.assertFalse(any("o Pod caiu" in a for a in self.quedas("10:01:00.000", "10:05:00.000", "10:11:00.001")))
 
-    def test_pronto_com_rota_e_nenhum_quadro(self):
-        achados = self.achados(projecao(
-            estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"),
-            aa_nav("10:01:00.000", 2), stats("10:01:00.100", quadros=0, total=0)))
+    PRONTO = (estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"))
+
+    def test_pronto_com_manobra_pedida_e_nenhum_quadro(self):
+        achados = self.achados(projecao(*self.PRONTO, stats("10:01:00.100", quadros=0, total=0, manobra="0x14")))
         self.assertTrue(any("nenhum quadro de tela foi escrito no Pod" in a for a in achados), achados)
 
-    def test_pronto_com_rota_e_quadros_nao_e_problema(self):
-        achados = self.achados(projecao(
-            estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"),
-            aa_nav("10:01:00.000", 2), stats("10:01:00.100", quadros=3, total=3)))
+    def test_pronto_com_manobra_e_quadros_nao_e_problema(self):
+        achados = self.achados(projecao(*self.PRONTO, stats("10:01:00.100", quadros=3, total=3)))
         self.assertFalse(any("nenhum quadro" in a for a in achados), achados)
 
-    def test_sem_rota_ativa_nenhum_quadro_nao_e_problema(self):
-        achados = self.achados(projecao(
-            estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"),
-            aa_nav("10:01:00.000", 0), stats("10:01:00.100", quadros=0, total=0)))
+    def test_o_nav_do_aa_stats_nao_e_rota_ativa_falso_alarme(self):
+        # `nav=` conta qualquer mensagem do canal, até o status «inativo» (que chega quando o Android Auto nem tem rota): sem manobra pedida não há o que acusar.
+        achados = self.achados(projecao(*self.PRONTO, aa_nav("10:01:00.000", 3), stats("10:01:00.100", quadros=0, total=0, manobra="none")))
+        self.assertFalse(any("nenhum quadro" in a for a in achados), achados)
+
+    def test_sem_manobra_pedida_nenhum_quadro_nao_e_problema(self):
+        achados = self.achados(projecao(*self.PRONTO, stats("10:01:00.100", quadros=0, total=0, manobra="none")))
         self.assertFalse(any("nenhum quadro" in a for a in achados), achados)
 
     def test_sem_pod_stats_o_leitor_nao_sabe_e_nao_acusa(self):
-        achados = self.achados(projecao(
-            estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:00:02.500", "pod", "scan: a pod was found"), estado("10:00:03.000", "HANDSHAKE", "READY"),
-            aa_nav("10:01:00.000", 4)))
+        achados = self.achados(projecao(*self.PRONTO, aa_nav("10:01:00.000", 4)))
         self.assertFalse(any("nenhum quadro" in a for a in achados), achados)
 
-    def test_nenhum_pod_achado_em_60_s(self):
-        achados = self.achados(projecao(estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:01:30.000", "pod", "scan: started")))
-        self.assertTrue(any("nenhum Pod achado em" in a for a in achados), achados)
+    def test_a_sessao_que_desistiu_sem_achar_o_pod_em_mais_de_60_s_e_problema(self):
+        achados = self.achados(projecao(estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:01:30.000", "pod", "scan: started"),
+                                        estado("10:01:40.000", "SCANNING", "GAVE_UP"), linha("10:01:40.001", "pod", "gave up (NOT_FOUND)")))
+        self.assertTrue(any("nenhum Pod achado em 1 min 38 s de busca (a sessão desistiu)" in a for a in achados), achados)
+
+    def test_a_busca_aberta_quando_a_projecao_acaba_nao_e_defeito_e_vai_ao_resumo(self):
+        texto = projecao(estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:01:30.000", "pod", "scan: started"))
+        achados = self.achados(texto)
+        self.assertFalse(any("nenhum Pod achado" in a or "Pod só foi achado" in a for a in achados), achados)
+        resumo = "\n".join(pod.texto(self.bloco(texto)))
+        self.assertIn("a projeção acabou com o Pod ainda sem ser achado", resumo)
+        self.assertIn("sem defeito: o Pod pode estar desligado", resumo)
+
+    def test_a_busca_parada_pelo_desligar_tambem_nao_e_defeito(self):
+        texto = projecao(estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:05:00.000", "SCANNING", "IDLE"))
+        self.assertFalse(any("nenhum Pod achado" in a for a in self.achados(texto)))
+
+    def test_a_busca_curta_aberta_no_fim_nao_diz_nada(self):
+        texto = projecao(estado("10:19:50.000", "IDLE", "SCANNING"))
+        self.assertNotIn("sem ser achado", "\n".join(pod.texto(self.bloco(texto))))
 
     def test_achado_depois_de_60_s_e_problema_e_antes_nao(self):
         tarde = self.achados(projecao(estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:01:12.000", "pod", "scan: a pod was found"), estado("10:01:13.000", "HANDSHAKE", "READY")))
@@ -333,33 +349,38 @@ class Secoes(Base):
 
 
 class ChavesDaBuildNova(Base):
-    def test_a_linha_settings_com_as_chaves_da_build_nova_tem_o_envio_fixo(self):
-        linhas = self.linhas(self.painel())
-        self.assertTrue(ab.configuracao_por_projecao(linhas, ler_registro.projecoes(linhas))[0]["envio_fixo"])
+    """O envio fixo (a build sem as duas chaves de envio) só é reconhecido pela projeção do modo Pod; o painel segue lido como sempre."""
 
     def painel(self, config="settings in use: density=180 fastNavEntry=false quietReaction=false videoEncoder=PHONE"):
         return projecao(linha("10:00:02.000", "wifi", "connected 'RE_****34' in 900ms"), config=config)
 
-    def test_cada_chave_da_build_nova_basta(self):
-        for chave in ("fastNavEntry", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod"):
-            self.assertTrue(ab.envio_fixo(f"settings in use: density=180 {chave}=false", []), chave)
-        self.assertFalse(ab.envio_fixo("settings in use: density=180 videoEncoder=PHONE", []))
-
-    def test_a_build_das_chaves_de_envio_ainda_como_chaves_nao_e_fixa(self):
-        texto = self.painel("settings in use: density=180 pacePackets=true sendOnChange=true fastNavEntry=false")
+    def fixo(self, texto):
         linhas = self.linhas(texto)
-        self.assertFalse(ab.configuracao_por_projecao(linhas, ler_registro.projecoes(linhas))[0]["envio_fixo"])
+        return ab.configuracao_por_projecao(linhas, ler_registro.projecoes(linhas))[0]["envio_fixo"]
 
-    def test_a_linha_sem_nenhuma_chave_nova_segue_como_build_anterior(self):
-        linhas = self.linhas(self.painel("settings in use: density=180 videoEncoder=PHONE"))
-        self.assertFalse(ab.configuracao_por_projecao(linhas, ler_registro.projecoes(linhas))[0]["envio_fixo"])
-        saida = self.saida(self.painel("settings in use: density=180 videoEncoder=PHONE"))
+    def test_a_projecao_do_modo_pod_tem_o_envio_fixo(self):
+        self.assertTrue(self.fixo(BOA))
+        self.assertTrue(ab.envio_fixo("settings in use: density=180 tripperPod=true", []))
+
+    def test_a_chave_do_pod_desligada_nao_basta(self):
+        self.assertFalse(ab.envio_fixo("settings in use: density=180 tripperPod=false", []))
+
+    def test_o_painel_com_as_chaves_da_build_nova_segue_como_antes(self):
+        for chave in ("fastNavEntry", "quietReaction", "strongerVideo", "containBigFrames"):
+            self.assertFalse(ab.envio_fixo(f"settings in use: density=180 {chave}=false", []), chave)
+        self.assertFalse(self.fixo(self.painel()))
+        saida = self.saida(self.painel())
         self.assertIn("build anterior às chaves experimentais", saida)
 
-    def test_o_leitor_nao_diz_build_anterior_quando_a_linha_traz_as_chaves(self):
-        saida = self.saida(self.painel())
-        self.assertNotIn("build anterior às chaves experimentais", saida)
-        self.assertIn("são fixas nesta build", saida)
+    def test_a_build_das_chaves_de_envio_ainda_como_chaves_nao_e_fixa(self):
+        self.assertFalse(self.fixo(self.painel("settings in use: density=180 pacePackets=true sendOnChange=true tripperPod=true")))
+
+    def test_a_linha_sem_nenhuma_chave_nova_segue_como_build_anterior(self):
+        self.assertFalse(self.fixo(self.painel("settings in use: density=180 videoEncoder=PHONE")))
+        self.assertIn("build anterior às chaves experimentais", self.saida(self.painel("settings in use: density=180 videoEncoder=PHONE")))
+
+    def test_o_registro_do_pod_nao_traz_o_aviso_de_build_anterior(self):
+        self.assertNotIn("build anterior às chaves experimentais", self.saida(BOA))
 
 
 if __name__ == "__main__":

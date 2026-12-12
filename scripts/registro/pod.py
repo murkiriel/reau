@@ -16,8 +16,10 @@ Uma projeção é do modo Pod quando tem linhas `pod` e a `settings in use:` del
 PROBLEMAS CONHECIDOS (critérios escritos antes de olhar os dados):
 1. O Pod desistiu (`gave up`): sempre, com o motivo.
 2. Mais de 2 quedas (pronto → espera) em 10 min.
-3. Ficou pronto e o Android Auto trouxe rota ativa (`nav=` maior que zero em alguma linha `aa-stats`) sem nenhum quadro de tela escrito no Pod (só com a `pod-stats`: sem ela o leitor não sabe).
-4. Nenhum Pod achado em 60 s de busca (cada busca, a primeira ou a de depois de uma queda; vale também a que acaba com a projeção).
+3. Ficou pronto e o app pediu uma manobra de rota (alguma `pod-stats` com `maneuver=` diferente de `none`) sem nenhum quadro de tela escrito no Pod (total 0). Só com a `pod-stats`: sem ela o
+   leitor não sabe. O `nav=` do `aa-stats` não serve: ele conta qualquer mensagem do canal, até o status «inativo».
+4. Nenhum Pod achado em 60 s de busca (cada busca, a primeira ou a de depois de uma queda) quando a busca acaba porque a sessão desistiu, ou o Pod é achado tarde. A busca que ficou aberta
+   quando a projeção acabou não é defeito (o Pod pode estar desligado): só vai ao resumo.
 Puro: recebe as linhas de uma projeção (objetos com `etiqueta`, `texto`, `hora` e `segundos`); não lê arquivo.
 """
 import re
@@ -37,7 +39,6 @@ ESTATISTICA = re.compile(
     r"(?: \| total frames=(\d+) refused=(\d+) dropped=(\d+) failed=(\d+))?")
 RESUMO_DO_POD = re.compile(
     r"^summary: ready (\d+) time\(s\), lost (\d+) time\(s\)(?:, gave up (\S+), frames (\d+), ready for (\d+) s)?, last state (\w+)")
-NAV_NO_AA_STATS = re.compile(r"aa-stats [\d.]+s: .*?\bnav=(\d+)")
 SETTINGS = "settings in use:"
 CHAVE_DO_POD = re.compile(r"\btripperPod=(true|false)\b")
 BUSCA_MAXIMA_S = 60.0
@@ -226,24 +227,37 @@ def texto(bloco):
     saida.append("Pod: " + "; ".join(partes))
     if f["desistiu"] and f["pronto"] is not None:
         saida.append(f"Pod: desistiu ({f['desistiu']})")
+    for comeco, fim, como in _buscas(bloco):
+        espera = tempo.dif(fim.segundos, comeco.segundos)
+        if como == "aberta" and espera > BUSCA_MAXIMA_S:
+            saida.append(f"Pod: a projeção acabou com o Pod ainda sem ser achado, {tempo.duracao_texto(espera)} de busca (sem defeito: o Pod pode estar desligado)")
     return saida
 
 
-def _nav_do_android_auto(bloco):
-    return any(int(m.group(1)) > 0 for x in bloco if x.etiqueta == "aa" for m in [NAV_NO_AA_STATS.search(x.texto)] if m)
+def _manobra_pedida(janelas):
+    """Se alguma `pod-stats` diz uma manobra (`maneuver=` diferente de `none`): o app pediu uma tela de rota à sessão do Pod."""
+    return any(j["manobra"] != "none" for j in janelas)
 
 
 def _buscas(bloco):
-    """[(linha de começo, linha em que achou ou None)] de cada busca do Pod."""
+    """[(linha de começo, linha em que acabou, como)] de cada busca do Pod; como é `achou`, `desistiu` ou `aberta` (a projeção acabou com a busca ainda aberta: a linha é a última do bloco)."""
     saida, aberta = [], None
     for x in _do_pod(bloco):
         m = ESTADO.match(x.texto)
         if m and m.group(2) == "SCANNING":
-            aberta = [x, None]
+            aberta = [x, None, None]
             saida.append(aberta)
-        elif x.texto.startswith("scan: a pod was found") and aberta is not None and aberta[1] is None:
-            aberta[1] = x
-    return saida
+        elif aberta is not None and aberta[1] is None:
+            if x.texto.startswith("scan: a pod was found") or (m and m.group(1) == "SCANNING" and m.group(2) == "CONNECTING"):
+                aberta[1], aberta[2] = x, "achou"
+            elif m and m.group(1) == "SCANNING" and m.group(2) == "GAVE_UP":
+                aberta[1], aberta[2] = x, "desistiu"
+            elif m and m.group(1) == "SCANNING":
+                aberta[1], aberta[2] = x, "aberta"  # parada de fora (o desligar): a projeção acabou
+    for busca in saida:
+        if busca[1] is None:
+            busca[1], busca[2] = bloco[-1], "aberta"
+    return [tuple(b) for b in saida]
 
 
 def problemas(bloco, inicio):
@@ -259,12 +273,12 @@ def problemas(bloco, inicio):
     if pior > QUEDAS_MAXIMAS:
         saida.append(f"{inicio}: o Pod caiu {pior} vezes em 10 min (mais de {QUEDAS_MAXIMAS})")
     total = quadros(f)
-    if f["pronto"] is not None and total == 0 and _nav_do_android_auto(bloco):
-        saida.append(f"{inicio}: o Pod ficou pronto e o Android Auto trouxe rota ativa (nav>0 no aa-stats), mas nenhum quadro de tela foi escrito no Pod")
-    fim = bloco[-1].segundos
-    for comeco, achou in _buscas(bloco):
-        espera = tempo.dif((achou.segundos if achou is not None else fim), comeco.segundos)
-        if espera > BUSCA_MAXIMA_S:
-            saida.append(f"{comeco.hora}: " + (f"o Pod só foi achado {tempo.duracao_texto(espera)} depois de a busca começar" if achou is not None
-                                                  else f"nenhum Pod achado em {tempo.duracao_texto(espera)} de busca"))
+    if f["pronto"] is not None and total == 0 and _manobra_pedida(f["janelas"]):
+        saida.append(f"{inicio}: o Pod ficou pronto e o app pediu uma manobra de rota (maneuver na pod-stats), mas nenhum quadro de tela foi escrito no Pod")
+    for comeco, fim, como in _buscas(bloco):
+        espera = tempo.dif(fim.segundos, comeco.segundos)
+        if espera <= BUSCA_MAXIMA_S or como == "aberta":
+            continue  # a busca que ficou aberta quando a projeção acabou não é defeito: o Pod pode estar desligado (vai ao resumo)
+        saida.append(f"{comeco.hora}: " + (f"o Pod só foi achado {tempo.duracao_texto(espera)} depois de a busca começar" if como == "achou"
+                                              else f"nenhum Pod achado em {tempo.duracao_texto(espera)} de busca (a sessão desistiu)"))
     return saida
