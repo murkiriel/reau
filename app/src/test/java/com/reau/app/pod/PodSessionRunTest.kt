@@ -678,6 +678,22 @@ class PodSessionRunTest {
     }
 
     @Test
+    fun `the counters tell the screens written, the ones a newer screen took the place of, and none refused`() {
+        val rig = ready()
+        rig.run(300)
+        val before = rig.session.counters()
+        rig.session.show(left(1)) // written at once
+        rig.session.show(left(2)) // waits for the write in flight
+        rig.session.show(left(3)) // takes its place
+        rig.run(500)
+        val now = rig.session.counters()
+        assertEquals("the first and the last screens were written", 2, now.frames - before.frames)
+        assertEquals("the middle one was taken", 1, now.dropped - before.dropped)
+        assertEquals(0, now.refused - before.refused)
+        assertEquals(0, now.failed - before.failed)
+    }
+
+    @Test
     fun `an empty answer does not erase the serial that was kept`() {
         val rig = ready()
         rig.run(500)

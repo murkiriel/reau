@@ -137,10 +137,17 @@ class LinhaDoTempo(Base):
             estado("10:03:07.000", "HANDSHAKE", "READY"),
             estado("10:04:00.000", "PIN_NEEDED", "GAVE_UP"),
             linha("10:04:00.001", "pod", "gave up (PIN_TIMEOUT)")))))
-        for t in ("Pod: conectando ao Pod que já conhece", "Pod: perdido", "Pod: procurando o Pod de novo (depois da queda)", "Pod: retomou o pareamento (sem PIN)",
-                  "Pod: desistiu (PIN_TIMEOUT)"):
-            self.assertIn(t, dito if t != "Pod: conectando ao Pod que já conhece" else "Pod: conectando ao Pod que já conhece")
+        for t in ("Pod: perdido", "Pod: procurando o Pod de novo (depois da queda)", "Pod: retomou o pareamento (sem PIN)"):
+            self.assertIn(t, dito)
         self.assertEqual(2, dito.count("Pod: pronto"))
+        # A linha do tempo diz o motivo por si (o resumo do fim também o diz, mas não é ela).
+        noturno = pod.eventos(self.bloco(projecao(estado("10:00:02.000", "IDLE", "SCANNING"), linha("10:04:00.001", "pod", "gave up (PIN_TIMEOUT)"))))
+        self.assertEqual(["Pod: procurando o Pod"], [t for v in list(noturno.values())[:1] for t in v])
+        self.assertIn("Pod: desistiu (PIN_TIMEOUT)", [t for v in noturno.values() for t in v])
+
+    def test_conectar_direto_ao_pod_que_ja_conhece(self):
+        dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(projecao(estado("10:00:02.000", "RETRY_WAIT", "CONNECTING")))))
+        self.assertIn("Pod: conectando ao Pod que já conhece", dito)
 
     def test_uma_ligacao_que_cai_antes_de_ficar_pronta_nao_e_perda(self):
         dito = "\n".join(ler_registro.linha_do_tempo(self.linhas(projecao(
@@ -181,6 +188,27 @@ class Resumo(Base):
         self.assertIn("1 queda depois de pronto", dito)
         self.assertIn("pronto por 11 min 40 s", dito)
         self.assertIn("99 quadros de tela", dito)
+
+    def test_as_ligacoes_que_cairam_antes_de_ficar_prontas_nao_sao_quedas(self):
+        b = self.bloco(projecao(
+            estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:00:03.000", "HANDSHAKE", "RETRY_WAIT"), estado("10:00:20.000", "PIN_NEEDED", "RETRY_WAIT"),
+            estado("10:01:00.000", "HANDSHAKE", "READY")))
+        self.assertIn("0 quedas depois de pronto", "\n".join(pod.texto(b)))
+
+    def test_os_quadros_por_minuto_contam_so_as_janelas_com_o_elo_pronto(self):
+        b = self.bloco(projecao(
+            estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:00:03.000", "HANDSHAKE", "READY"),
+            stats("10:00:10.000", link="READY", quadros=6, total=6), stats("10:00:15.000", link="RETRY_WAIT", quadros=0, total=6)))
+        self.assertIn("6 quadros de tela, 72,0 por minuto pronto", "\n".join(pod.texto(b)))
+
+    def test_o_total_do_app_vale_mais_que_a_soma_das_janelas(self):
+        b = self.bloco(projecao(
+            estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:00:03.000", "HANDSHAKE", "READY"),
+            stats("10:00:10.000", quadros=5, total=40), stats("10:00:15.000", quadros=5, total=45)))
+        self.assertIn("45 quadros de tela", "\n".join(pod.texto(b)))
+        sem_total = self.bloco(projecao(
+            estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:00:03.000", "HANDSHAKE", "READY"), stats("10:00:10.000", quadros=5), stats("10:00:15.000", quadros=4)))
+        self.assertIn("9 quadros de tela", "\n".join(pod.texto(sem_total)))
 
     def test_sem_pod_stats_e_sem_resumo_novo_o_texto_diz_que_a_build_e_anterior(self):
         b = self.bloco(projecao(estado("10:00:02.000", "IDLE", "SCANNING"), estado("10:00:03.000", "HANDSHAKE", "READY"),
@@ -284,6 +312,13 @@ class Secoes(Base):
             self.assertNotIn(secao, saida)
         self.assertIn("Pod: pronto", saida)
 
+    def test_a_linha_do_servico_antes_da_projecao_do_pod_nao_faz_o_teste_do_item_1a(self):
+        # No registro de verdade a linha do serviço em primeiro plano vem logo ANTES de `projeção ligada`, fora do bloco.
+        antes = CABECALHO + linha("10:00:00.900", "projection", "projection: foreground types accepted: connectedDevice|location (0x18)")
+        saida = self.saida(BOA.replace(CABECALHO, antes, 1))
+        self.assertNotIn("TESTE DO ITEM 1a", saida)
+        self.assertIn("Pod: pronto", saida)
+
     def test_a_projecao_do_painel_mostra_as_secoes_de_sempre(self):
         saida = self.saida(self.PAINEL)
         self.assertIn("TESTE DO ITEM 1a", saida)
@@ -304,6 +339,11 @@ class ChavesDaBuildNova(Base):
 
     def painel(self, config="settings in use: density=180 fastNavEntry=false quietReaction=false videoEncoder=PHONE"):
         return projecao(linha("10:00:02.000", "wifi", "connected 'RE_****34' in 900ms"), config=config)
+
+    def test_cada_chave_da_build_nova_basta(self):
+        for chave in ("fastNavEntry", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod"):
+            self.assertTrue(ab.envio_fixo(f"settings in use: density=180 {chave}=false", []), chave)
+        self.assertFalse(ab.envio_fixo("settings in use: density=180 videoEncoder=PHONE", []))
 
     def test_a_build_das_chaves_de_envio_ainda_como_chaves_nao_e_fixa(self):
         texto = self.painel("settings in use: density=180 pacePackets=true sendOnChange=true fastNavEntry=false")

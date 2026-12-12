@@ -198,4 +198,28 @@ class PodSideEventsTest {
         val line = s.events.summary(frames = 3)
         assertTrue(line, Regex("""summary: ready \d+ time\(s\), lost \d+ time\(s\), gave up \w+, frames \d+, ready for \d+ s, last state \w+""").matches(line))
     }
+
+    @Test
+    fun `a pod that goes back to its clock and comes back is one stretch ready, from the first ready state`() {
+        val s = Setup(paired = true)
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 5_000
+        s.events.onState(PodState.STANDBY)
+        s.rig.clock.nowMs += 5_000
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 2_000
+        s.events.onState(PodState.IDLE)
+        assertTrue(s.events.summary(frames = 0), "ready for 12 s" in s.events.summary(frames = 0))
+    }
+
+    @Test
+    fun `a new run does not carry the time the pod was ready in the one before`() {
+        val s = Setup(paired = true)
+        s.events.onState(PodState.READY)
+        s.rig.clock.nowMs += 15_000
+        s.events.onState(PodState.IDLE)
+        assertTrue("ready for 15 s" in s.events.summary(frames = 0))
+        s.events.reset()
+        assertTrue(s.events.summary(frames = 0), "ready for 0 s" in s.events.summary(frames = 0))
+    }
 }

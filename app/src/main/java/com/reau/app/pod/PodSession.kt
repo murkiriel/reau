@@ -140,7 +140,6 @@ class PodSession(
 
     private val writer = PodWriter(transport, log)
     private var versionTold: String? = null
-    private var serialAsked = false
     private var wanted: PodScreen = PodScreen.Clock
     private var ringing = false
     private var lastCallMs = NEVER
@@ -318,7 +317,6 @@ class PodSession(
         nackStreak = 0
         steps.clear()
         versionTold = null
-        serialAsked = false
         val base = now + SETTLE_MS
         if (paired) {
             steps += Step(base, Kind.SEND, PodProtocol.resume())
@@ -557,11 +555,9 @@ class PodSession(
         writer.lastOkMs = now
         setState(PodState.READY)
         log("pod: ready")
-        // Once a link, after the clock and the two version pings and before the first screen (the control frames go first): the pod may not answer, and then there is no serial.
-        if (!serialAsked) {
-            serialAsked = true
-            writer.queue(PodProtocol.serialRequest())
-        }
+        // Once a link (a link is made ready once), after the clock and the two version pings and before the first screen (the control frames go first): the pod may not answer, and
+        // then there is no serial.
+        writer.queue(PodProtocol.serialRequest())
         if (ringing) queueCall(now) else offerScreen()
     }
 
