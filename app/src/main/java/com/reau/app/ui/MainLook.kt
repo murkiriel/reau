@@ -126,7 +126,8 @@ object MainLook {
         },
         Warning.DASH_TAKEN.takeIf { p.dash == DashLink.TAKEN },
         Warning.NAME_NEEDED.takeIf { p.dash == DashLink.NAME_NEEDED },
-        Warning.VPN.takeIf { vpn },
+        // The pod mode keeps the Android Auto session on the phone itself (127.0.0.1) and talks to the pod by Bluetooth: a VPN touches neither, and the card is about the bike's Wi-Fi.
+        Warning.VPN.takeIf { vpn && !PodLook.podSide(p, podInUse) },
         Warning.LOCATION_OFF.takeIf { locationOff },
     )
 

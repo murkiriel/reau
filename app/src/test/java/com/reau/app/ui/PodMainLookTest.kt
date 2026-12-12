@@ -155,6 +155,19 @@ class PodMainLookTest {
     }
 
     @Test
+    fun `the VPN card is not shown for the pod mode, running or stopped with the switch on, and the dash keeps it`() {
+        assertEquals(emptyList<Warning>(), MainLook.warnings(pod(PodLink.READY), fine, vpn = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(pod(PodLink.READY), fine, vpn = true, podInUse = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(), fine, vpn = true, podInUse = true))
+        assertEquals(emptyList<Warning>(), MainLook.warnings(Projection(phase = Phase.PREPARING, podMode = true), fine, vpn = true))
+        assertEquals("the dash mode keeps its card", listOf(Warning.VPN), MainLook.warnings(Projection(), fine, vpn = true))
+        assertEquals(listOf(Warning.VPN), MainLook.warnings(Projection(), fine, vpn = true, podInUse = false))
+        assertEquals("the dash, running, with the switch turned on meanwhile, keeps it too", listOf(Warning.VPN),
+            MainLook.warnings(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING), fine, vpn = true, podInUse = true))
+        assertEquals("no VPN, no card, pod or not", emptyList<Warning>(), MainLook.warnings(Projection(), fine, vpn = false))
+    }
+
+    @Test
     fun `the lock screen and the screen kept lit take the pod mode for what it is - no dash to reconnect to, none away`() {
         assertEquals(ScreenLock.Seal.NONE, ScreenLock.seal(pod(PodLink.READY)))
         assertEquals(ScreenLock.Seal.RECONNECTING, ScreenLock.seal(Projection(phase = Phase.RUNNING, dash = DashLink.CONNECTING)))

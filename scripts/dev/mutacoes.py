@@ -13784,6 +13784,12 @@ MUTATIONS += [
      'PodLink.SCANNING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash', 'PodLink.SCANNING -> R.string.link_dropped_dash', PODUI),
     ('Pod E4: o lado do Pod que nunca ficou pronto diz que caiu ao conectar', MAIN + 'ui/ScreenText.kt',
      'PodLink.CONNECTING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_connecting', 'PodLink.CONNECTING -> R.string.link_dropped_dash', PODUI),
+    ('Pod fix7: o cartão da VPN aparece também no modo Pod', MAIN + 'ui/MainLook.kt',
+     'Warning.VPN.takeIf { vpn && !PodLook.podSide(p, podInUse) }', 'Warning.VPN.takeIf { vpn }', PODUI),
+    ('Pod fix7: o cartão da VPN some também no painel com a chave ligada', MAIN + 'ui/MainLook.kt',
+     'Warning.VPN.takeIf { vpn && !PodLook.podSide(p, podInUse) }', 'Warning.VPN.takeIf { vpn && !podInUse }', PODUI),
+    ('Pod fix7: o cartão da VPN some também no painel que roda', MAIN + 'ui/MainLook.kt',
+     'Warning.VPN.takeIf { vpn && !PodLook.podSide(p, podInUse) }', 'Warning.VPN.takeIf { vpn && !p.podMode && !podInUse }', PODUI),
 ]
 
 
