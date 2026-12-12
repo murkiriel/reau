@@ -28,6 +28,14 @@ import com.reau.app.video.StatsOverlay
 @Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
 data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
+    /**
+     * The density announced to Android Auto in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]), in dots per inch: 0 (the default), the one that the phone's own size gives
+     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test.
+     * Apart from [density], which is the dash's and which this one never touches. A change counts from the next connection. The pod mode is a debug build's, so there is no row for it yet: it is read from the file.
+     */
+    val podDensity: Int = POD_DENSITY_AUTO,
+    /** An internal option of the Tripper Pod mode: ask Android Auto for 1080x1920 where the phone's width is near it, instead of the 720x1280 of the default (less heat). No row. */
+    val podHighRes: Boolean = false,
     val marginW: Int = 0,
     val marginH: Int = 0,
     val fit: Fit = Fit.WHOLE_VISIBLE,
@@ -550,6 +558,7 @@ data class REauSettings(
             clockSlowPercent = 0,
             phoneTouch = true,
             density = allowedDensity(density),
+            podDensity = allowedPodDensity(podDensity),
             marginW = marginW.coerceIn(0, AaVideo.WIDTH - MIN_PICTURE),
             marginH = marginH.coerceIn(0, AaVideo.HEIGHT - MIN_PICTURE),
             navProfileMode = NavProfileMode.PESSIMISTA,
@@ -633,6 +642,13 @@ data class REauSettings(
 
         /** [value] when it is one of [DENSITIES]; anything else goes back to the default, 180 (it is not rounded to a neighbour). */
         fun allowedDensity(value: Int): Int = if (value in DENSITIES) value else DEFAULT_DENSITY
+
+        /** The pod's density: 0 for automatic, or [value] when it is from [POD_DENSITY_MIN] to [POD_DENSITY_MAX]; anything else is automatic again. */
+        fun allowedPodDensity(value: Int): Int = if (value in POD_DENSITY_MIN..POD_DENSITY_MAX) value else POD_DENSITY_AUTO
+
+        const val POD_DENSITY_AUTO = 0
+        const val POD_DENSITY_MIN = 100
+        const val POD_DENSITY_MAX = 320
 
         /**
          * The paces the FPS test card is offered at: the four the video really runs at (Original 4 and 2 fps, REau 6 and 3 fps), never above 6

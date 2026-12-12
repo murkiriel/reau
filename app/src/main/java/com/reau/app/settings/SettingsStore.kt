@@ -237,6 +237,8 @@ class SettingsStore(
         val defaults = REauSettings()
         return REauSettings(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
+            podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
+            podHighRes = prefs.getBoolean(KEY_POD_HIGH_RES, defaults.podHighRes),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -365,6 +367,8 @@ class SettingsStore(
             // "Entrada rápida no modo mapa" came on by default on 10/12/2026 under a new key, so the off every save of an older test build wrote under the old one is not read as a choice; what it saved goes.
             remove(OLD_KEY_FAST_NAV_ENTRY)
             putInt(KEY_DENSITY, s.density)
+            putInt(KEY_POD_DENSITY, s.podDensity)
+            putBoolean(KEY_POD_HIGH_RES, s.podHighRes)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -482,6 +486,8 @@ class SettingsStore(
         const val FILE = "settings"
         private const val OLD_KEY_RESOLUTION = "resolution"
         private const val KEY_DENSITY = "density"
+        private const val KEY_POD_DENSITY = "pod_density"
+        private const val KEY_POD_HIGH_RES = "pod_high_res"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"
