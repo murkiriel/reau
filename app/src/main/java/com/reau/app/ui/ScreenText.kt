@@ -67,11 +67,14 @@ object ScreenText {
         else -> dash(p.dash)
     }
 
-    /** The pod side of the bridge: a link that fell before it was ever ready says "looking", not "dropped". */
+    /**
+     * The pod side of the bridge: a link that fell before it was ever ready says "looking", not "dropped"; one that had been ready and is searched for or connected again says
+     * "dropped, trying again", as the headline says "Pod lost".
+     */
     fun pod(p: Projection): Int = when (p.pod) {
         PodLink.OFF -> R.string.link_off
-        PodLink.SCANNING -> R.string.link_searching_dash
-        PodLink.CONNECTING -> R.string.link_connecting
+        PodLink.SCANNING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash
+        PodLink.CONNECTING -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_connecting
         PodLink.PIN_NEEDED -> R.string.link_pod_pin_needed
         PodLink.READY -> R.string.link_ready
         PodLink.GAVE_UP -> R.string.link_pod_gave_up

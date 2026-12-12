@@ -78,6 +78,18 @@ class PodMainLookTest {
     }
 
     @Test
+    fun `the pod side says dropped while a link that had been ready is searched for or connected again, and looking or connecting before it ever was`() {
+        for (link in listOf(PodLink.SCANNING, PodLink.DROPPED, PodLink.CONNECTING)) {
+            assertEquals("$link after a loss", R.string.link_dropped_dash, ScreenText.pod(pod(link, wasReady = true)))
+        }
+        assertEquals(R.string.link_searching_dash, ScreenText.pod(pod(PodLink.SCANNING)))
+        assertEquals(R.string.link_connecting, ScreenText.pod(pod(PodLink.CONNECTING)))
+        assertEquals("ready again", R.string.link_ready, ScreenText.pod(pod(PodLink.READY, wasReady = true)))
+        assertEquals(R.string.link_pod_pin_needed, ScreenText.pod(pod(PodLink.PIN_NEEDED, wasReady = true)))
+        assertEquals(R.string.link_pod_gave_up, ScreenText.pod(pod(PodLink.GAVE_UP, wasReady = true)))
+    }
+
+    @Test
     fun `the notification's colour - the PIN is an error to act on, a lost pod a warning, the rest the happy path`() {
         val gold = ProjectionNotification.colorFor(Headline.POD_READY)
         assertEquals(gold, ProjectionNotification.colorFor(Headline.POD_SEARCHING))
