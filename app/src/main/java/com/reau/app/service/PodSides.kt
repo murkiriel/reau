@@ -140,7 +140,7 @@ internal class PodSides(
         appContext, aaConfigOf(settings, video), picture.surface,
         { state: AaLinkState ->
             report(ProjectionEvent.AndroidAutoChanged(state))
-            handler.post { failed(fallback.link(state == AaLinkState.ACTIVE), "ended with no picture") }
+            handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), "ended with no picture") }
         },
         AaReceiver.Options(
             callIn = if (AndroidAuto.dialsIn(AndroidAuto.installedVersion(appContext))) {
@@ -173,6 +173,8 @@ internal class PodSides(
     }
 
     override fun stopAndroidAuto() {
+        // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).
+        handler.post { fallback.stopAsked() }
         receiver.stop()
         AaDialNow.stopped(dialNumber)
     }
