@@ -154,10 +154,10 @@ data class REauSettings(
      */
     val containBigFrames: Boolean = true,
     /**
-     * "Tripper Pod em vez do painel" (the owner's request of 11/12/2026, phase E3 of the pod's branch): the test of showing the turn arrows on the round Tripper Pod, over Bluetooth, instead of the dash. Off by default. In this
-     * phase it does not change what the projection does: it only lets the debug build open the pod's lab screen (a scan, a connection, a PIN, a test frame, what comes back), which is where the pod's Bluetooth is tried.
-     * An experiment of the debug build only: what a release uses is [tripperPodInUse], off whatever is stored here, so a release never has the row, the lab nor any Bluetooth permission. The projection's mode will read it
-     * when the pod is ready to ride with; it will then count from the next connection (no "now" chip).
+     * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
+     * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
+     * ([PanelChoice]): asked at the first Ligar of a clean install and changed in the settings, in the Dev build only. What a release uses is [tripperPodInUse], off whatever is stored here, so a release never has
+     * the choice, the lab nor any Bluetooth permission. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
      */
     val tripperPod: Boolean = false,
     /**
@@ -378,8 +378,8 @@ data class REauSettings(
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
     fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames
 
-    /** Whether "Tripper Pod em vez do painel" is in force: the rider's choice ([tripperPod]) in a debug build, where the row is; never in a release (the owner's request of 11/12/2026). */
-    fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && tripperPod
+    /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled], the Dev build for now); never in a release (the owner's request of 11/12/2026). */
+    fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
@@ -544,7 +544,7 @@ data class REauSettings(
             dhuIdentity = dhuIdentityInUse(debugBuild),
             // "Conter quadros grandes" is a debug build's too: a release reads, logs and stores it off.
             containBigFrames = containBigFramesInUse(debugBuild),
-            // "Tripper Pod em vez do painel" is a debug build's too: a release reads, logs and stores it off.
+            // The panel's type is a debug build's too (PanelChoice): a release reads, logs and stores it off.
             tripperPod = tripperPodInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,

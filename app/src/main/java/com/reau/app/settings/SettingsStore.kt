@@ -479,7 +479,7 @@ class SettingsStore(
         enumValues<E>().firstOrNull { it.name == name } ?: default
 
     companion object {
-        private const val FILE = "settings"
+        const val FILE = "settings"
         private const val OLD_KEY_RESOLUTION = "resolution"
         private const val KEY_DENSITY = "density"
         private const val KEY_VIDEO_PACE = "video_pace_mode"

@@ -29,6 +29,8 @@ class REauApp : Application() {
     }
 
     private fun create() {
+        // Before anything of this process writes a file: what the install holds says whether it is a clean one, where the first Ligar asks which panel the motorcycle has (Dev build only).
+        runCatching { com.reau.app.settings.PanelQuestionStore.lookAtStart(this) }
         // Privacy: the logs and recordings in internal storage; an older version's are moved there,
         // off the main thread (recordings may be large). Before init, so the folder the log opens is the new one.
         kotlin.concurrent.thread(name = "folders") {
