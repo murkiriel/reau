@@ -59,6 +59,9 @@ PACE_DO_DASH_STATS = re.compile(r"\bpace=(on|off)\b")
 # Desde a 0.4.1 (dev) «Só o que mudou» (`sendOnChange`) e «Espaçar os pacotes» (`pacePackets`) não são chaves, são sempre ligadas: a `settings in use:` não traz nenhuma das duas.
 CHAVES_DE_ENVIO = re.compile(r"\b(?:pacePackets|sendOnChange)=")
 ENVIO_POR_MUDANCA_LIGADO = "send-on-change on"
+# As chaves que só as builds de depois das duas chaves de envio (0.4.1 em diante) escrevem na `settings in use:` (a «Entrada rápida», a reação ao painel mudo, o vídeo mais forte, quadros grandes
+# contidos e o modo Pod): uma linha que traz alguma delas, sem `pacePackets=` nem `sendOnChange=`, é de uma build em que as duas já são fixas, mesmo sem o campo do vídeo leve.
+CHAVES_DA_BUILD_NOVA = re.compile(r"\b(?:fastNavEntry|quietReaction|strongerVideo|containBigFrames|tripperPod)=")
 PACE_ESPERADO = re.compile(r" pace-waited=(\d+)ms\b")
 TICKWAIT = re.compile(r"\btickwait=(\d+)/(\d+)/(\d+)ms\b")
 GAP = re.compile(r"\bgap max=([\d.]+)s\b")
@@ -84,6 +87,8 @@ def envio_fixo(escolhida, bloco):
     if escolhida is not None and CHAVES_DE_ENVIO.search(escolhida):
         return False
     if escolhida is not None and numeracao.leve_da_configuracao(escolhida) is not None:
+        return True
+    if escolhida is not None and CHAVES_DA_BUILD_NOVA.search(escolhida):
         return True
     pace = {m.group(1) for x in bloco if x.etiqueta == "dash" and x.texto.startswith("dash-stats ") for m in [PACE_DO_DASH_STATS.search(x.texto)] if m}
     return pace == {"on"} and any(x.etiqueta == "dash" and x.texto.startswith(ENVIO_POR_MUDANCA_LIGADO) for x in bloco)

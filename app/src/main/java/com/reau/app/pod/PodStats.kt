@@ -32,8 +32,8 @@ class PodStats(private val everyMs: Long = EVERY_MS) {
         last = counters
         val every = "pod-stats ${"%.1f".format(java.util.Locale.ROOT, seconds)}s: link=$state frames=${window.frames} refused=${window.refused} " +
             "dropped=${window.dropped} failed=${window.failed}"
-        val last = "maneuver=${maneuver(nav)} dist=${distance(nav)} ringing=${if (ringing) "yes" else "no"}"
-        return "$every $last | total frames=${total.frames} refused=${total.refused} dropped=${total.dropped} failed=${total.failed}"
+        val maneuver = "maneuver=${maneuver(nav)} dist=${distance(nav)} ringing=${if (ringing) "yes" else "no"}"
+        return "$every $maneuver | total frames=${total.frames} refused=${total.refused} dropped=${total.dropped} failed=${total.failed}"
     }
 
     companion object {
