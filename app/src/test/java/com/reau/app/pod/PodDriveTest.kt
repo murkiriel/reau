@@ -86,6 +86,20 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a maneuver with no distance in the middle of a route leaves the screen on the pod, repeated each second, and never a 0 m`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(left(120))
+        rig.run(1_500)
+        val sofar = rig.nav(at).size
+        rig.drive.onGuidance(NavGuidance(active = true, maneuverType = 7))
+        rig.run(6_000)
+        val frames = rig.nav(at)
+        assertTrue("the watchdog goes on being fed: ${frames.size - sofar} more frames", frames.size - sofar >= 5)
+        assertTrue("every frame is the arrow with its 120 m", frames.all { it.bytes[2].toInt() == 0x15 && it.bytes[4].toInt() == 120 })
+    }
+
+    @Test
     fun `the last maneuver is kept for the stats line, and a new run forgets it`() {
         val rig = ready()
         assertEquals(null, rig.drive.lastNav)

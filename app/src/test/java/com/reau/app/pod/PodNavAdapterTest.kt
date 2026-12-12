@@ -45,9 +45,10 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `an unknown distance, after a first known one, is zero metres`() {
+    fun `an unknown distance, after a known one, is the last known one and never zero metres`() {
         nav(guidance(meters = 300))
-        assertEquals(PodDistance(0, PodUnit.METERS), nav(guidance(meters = -1)).distance)
+        now += 2_000
+        assertEquals(PodDistance(300, PodUnit.METERS), nav(guidance(meters = -1)).distance)
     }
 
     @Test
@@ -127,7 +128,7 @@ class PodNavAdapterTest {
     @Test
     fun `an unknown distance has no proximity band`() {
         nav(guidance(meters = 300))
-        assertEquals(0, nav(guidance(meters = -1)).proximity)
+        assertEquals("the band of the distance that is kept", 6, nav(guidance(meters = -1)).proximity)
         assertEquals(4, nav(guidance(meters = 0)).proximity)
     }
 
@@ -488,16 +489,16 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `once a maneuver was shown, a passing guidance with neither type nor distance holds the arrow as before, then the unknown icon`() {
+    fun `once a distance was shown, a passing guidance with neither type nor distance holds the arrow and its distance, then the clock`() {
         nav(guidance(type = 8, meters = 300))
         now += 2_000
         val passing = adapter.screen(announced()) as PodScreen.Nav
         assertEquals("the held arrow", 0x15, passing.icon)
-        assertEquals(PodDistance(0, PodUnit.METERS), passing.distance)
+        assertEquals("and its last distance, never 0 m", PodDistance(300, PodUnit.METERS), passing.distance)
         now += PodNavAdapter.HOLD_MS - 2_000
-        assertEquals(0x15, (adapter.refresh() as PodScreen.Nav).icon)
+        assertEquals(PodDistance(300, PodUnit.METERS), (adapter.refresh() as PodScreen.Nav).distance)
         now += 1
-        assertEquals(PodManeuverMap.UNKNOWN, (adapter.refresh() as PodScreen.Nav).icon)
+        assertEquals("no stale arrow for ever", PodScreen.Clock, adapter.refresh())
     }
 
     @Test
@@ -510,18 +511,139 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `a route that comes back after a short recalculation with no maneuver yet is the held arrow, not an empty frame of the unknown icon`() {
+    fun `a route that comes back after a short recalculation with no distance is still the status screen, not an arrow at 0 m`() {
         nav(guidance(type = 8))
         adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
         now += PodNavAdapter.WAIT_MS - 1
-        val back = adapter.screen(announced()) as PodScreen.Nav
-        assertEquals(0x15, back.icon)
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(announced()))
     }
 
     @Test
     fun `a recalculation is no maneuver seen, so the announcement after it, before any real maneuver, is still no route`() {
         assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
         assertEquals("the status screen goes on, never an empty navigation frame", PodScreen.Status(0x1C, false), adapter.screen(announced()))
+    }
+
+    // ---- A distance that is not known is never 0 m ----
+
+    private fun noDistance(type: Int = 8) = NavGuidance(active = true, maneuverType = type)
+
+    @Test
+    fun `after a recalculation a maneuver with no distance waits, and the first frame is the one with the distance`() {
+        nav(guidance(type = 8, meters = 300))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 1_000
+        assertEquals("the recalculation's screen goes on", PodScreen.Status(0x1C, false), adapter.screen(noDistance(7)))
+        now += 2_000
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(noDistance(7)))
+        now += PodNavAdapter.WAIT_MS
+        assertEquals("then the clock, never an arrow at 0 m", PodScreen.Clock, adapter.screen(noDistance(7)))
+        val first = nav(guidance(type = 7, meters = 80))
+        assertEquals(PodDistance(80, PodUnit.METERS), first.distance)
+    }
+
+    @Test
+    fun `a recalculation announced as rerouting forgets the distances too`() {
+        nav(guidance(type = 8, meters = 300))
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
+        now += 1_000
+        assertTrue("not a navigation screen", adapter.screen(noDistance(8)) !is PodScreen.Nav)
+    }
+
+    @Test
+    fun `a new route right after the arrival starts with no distance seen`() {
+        nav(guidance(type = 39, meters = 10))
+        adapter.screen(NavGuidance.INACTIVE)
+        now += PodNavAdapter.WAIT_MS / 2
+        assertTrue("less than the wait after the arrival: no arrow at 0 m", adapter.screen(noDistance(8)) !is PodScreen.Nav)
+        now += 1_000
+        assertEquals(PodDistance(500, PodUnit.METERS), nav(guidance(type = 8, meters = 500)).distance)
+    }
+
+    @Test
+    fun `the arrival itself ends the route, so a guidance with no distance right after it, with no inactive between, is no arrow at 0 m`() {
+        assertEquals(PodDistance(0, PodUnit.METERS), nav(guidance(type = 39, meters = 0)).distance)
+        assertEquals("the arrival at 0 m is a distance", PodDistance(0, PodUnit.METERS), nav(guidance(type = 39, meters = 0)).distance)
+        now += 1_000
+        assertTrue(adapter.screen(noDistance(8)) !is PodScreen.Nav)
+    }
+
+    @Test
+    fun `every arrival within 20 m ends the route, one farther away or any other maneuver does not`() {
+        for (type in 39..42) {
+            adapter.reset()
+            nav(guidance(type = type, meters = 20))
+            now += 1_000
+            assertTrue("type $type at 20 m", adapter.screen(noDistance(type)) !is PodScreen.Nav)
+            adapter.reset()
+            nav(guidance(type = type, meters = 21))
+            now += 1_000
+            assertEquals("type $type at 21 m: its distance is kept", PodDistance(21, PodUnit.METERS), (adapter.screen(noDistance(type)) as PodScreen.Nav).distance)
+        }
+        adapter.reset()
+        nav(guidance(type = 8, meters = 5))
+        now += 1_000
+        assertEquals("a turn 5 m away is no arrival", PodDistance(5, PodUnit.METERS), (adapter.screen(noDistance(8)) as PodScreen.Nav).distance)
+    }
+
+    @Test
+    fun `the same maneuver that loses its distance in the middle keeps the last one, and for a bounded time`() {
+        nav(guidance(type = 8, meters = 120))
+        now += 3_000
+        val kept = adapter.screen(noDistance(8)) as PodScreen.Nav
+        assertEquals(0x15, kept.icon)
+        assertEquals(PodDistance(120, PodUnit.METERS), kept.distance)
+        now += PodNavAdapter.HOLD_MS
+        assertEquals("the stale distance goes", PodScreen.Clock, adapter.refresh())
+        assertEquals(PodDistance(90, PodUnit.METERS), nav(guidance(type = 8, meters = 90)).distance)
+    }
+
+    @Test
+    fun `the same maneuver that loses its distance still has the rest of the new guidance, the bottom line and the night`() {
+        nav(guidance(type = 8, meters = 120, total = 5_000))
+        now += 1_000
+        options = options.copy(night = true)
+        val kept = adapter.screen(NavGuidance(active = true, maneuverType = 8, distanceRemainingMeters = 4_900)) as PodScreen.Nav
+        assertEquals(PodDistance(120, PodUnit.METERS), kept.distance)
+        assertEquals(PodBottom.Total(PodDistance(49, PodUnit.KM_TENTHS)), kept.bottom)
+        assertTrue(kept.night)
+    }
+
+    @Test
+    fun `another maneuver with no distance, in the middle of a route, sends no new frame, so the pod stays on the previous screen`() {
+        val before = nav(guidance(type = 8, meters = 120))
+        now += 1_000
+        assertEquals(before, adapter.screen(noDistance(7)))
+        now += 4_000
+        assertEquals(before, adapter.refresh())
+        now += PodNavAdapter.HOLD_MS
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `a distance of zero is a distance, kept as a zero, and the zero of the arrival too`() {
+        val here = nav(guidance(type = 8, meters = 0))
+        assertEquals(PodDistance(0, PodUnit.METERS), here.distance)
+        assertEquals(4, here.proximity)
+        now += 1_000
+        assertEquals(here.distance, (adapter.screen(noDistance(8)) as PodScreen.Nav).distance)
+        assertEquals(PodDistance(0, PodUnit.METERS), nav(guidance(type = 40, meters = 0)).distance)
+    }
+
+    @Test
+    fun `the screens of a route with a distance that comes and goes never have a 0 m that the guidance did not say`() {
+        val steps = listOf(
+            noDistance(8), guidance(type = 8, meters = 300), noDistance(8), noDistance(7), guidance(type = 7, meters = 40), NavGuidance.INACTIVE_BY_STATUS,
+            noDistance(7), noDistance(5), guidance(type = 5, meters = 700), NavGuidance(active = true, rerouting = true), noDistance(5), NavGuidance.INACTIVE,
+            noDistance(1), guidance(type = 39, meters = 15), noDistance(8), noDistance(0),
+        )
+        var said0 = false
+        for (g in steps) {
+            val screen = adapter.screen(g)
+            if (g.active && !g.rerouting) said0 = said0 || g.distanceToManeuverMeters == 0
+            if (screen is PodScreen.Nav) assertTrue("$g -> $screen", screen.distance.value != 0 || said0)
+            now += 1_500
+        }
     }
 
     @Test
