@@ -98,6 +98,81 @@ class LuzDaTela(unittest.TestCase):
         b = bloco(chave("true"), linha("10:01:00.000", "screen-keep", "nothing trigger=screenoff reason=proximity"), acendeu("10:05:00.000", 200))
         self.assertIn("reason=proximity", luz_da_tela.avisos(b)[0])
 
+
+    # --- B: the projection that ends with the screen off, and the process that died
+    def test_o_apagar_sem_acender_ate_o_fim_conta_ate_a_ultima_linha_e_avisa(self):
+        # projecao() ends with the "projeção desligada" line at 10:09:00: off at 10:05:00 is 240 s.
+        b = bloco(chave("true"), display("10:05:00.000", "OFF"))
+        a = luz_da_tela.analise(b)
+        self.assertEqual(240, round(a["aberto_s"]))
+        self.assertFalse(a["visto"])
+        self.assertEqual([], luz_da_tela.texto(b))
+        av = luz_da_tela.avisos(b)
+        self.assertEqual(1, len(av))
+        self.assertIn("a projeção terminou com a tela apagada há 240 s", av[0])
+        self.assertIn("o app pode ter morrido", av[0])
+
+    def test_o_apagar_aberto_ate_90_s_nao_avisa_e_o_doze_conta_como_apagada(self):
+        self.assertEqual([], luz_da_tela.avisos(bloco(chave("true"), display("10:07:40.000", "OFF"))))
+        b = bloco(chave("true"), linha("10:05:00.000", "screen-watch", "display state=DOZE interactive=false"), linha("10:05:30.000", "screen-watch", "display state=DOZE_SUSPEND interactive=false"))
+        self.assertEqual(240, round(luz_da_tela.analise(b)["aberto_s"]))
+        self.assertIn("terminou com a tela apagada há 240 s", luz_da_tela.avisos(b)[0])
+        fechado = bloco(chave("true"), linha("10:01:00.000", "screen-watch", "display state=DOZE interactive=false"), display("10:04:00.000", "ON"))
+        self.assertEqual(180, round(luz_da_tela.analise(fechado)["maior_s"]))
+
+    def test_duas_projecoes_com_o_apagar_aberto_cada_uma_conta_o_seu(self):
+        um = projecao(STREAMING, chave("true"), display("10:05:00.000", "OFF"))
+        dois = projecao(STREAMING, chave("true"), display("10:07:00.000", "OFF")).replace("10:00:", "11:00:").replace("10:09:", "11:09:").replace("10:05:", "11:05:").replace("10:07:", "11:07:")
+        blocos = ler_registro.projecoes(lido(um + dois))
+        self.assertEqual(2, len(blocos))
+        self.assertEqual([240, 120], [round(luz_da_tela.analise(b)["aberto_s"]) for b in blocos])
+        self.assertEqual([1, 1], [len(luz_da_tela.avisos(b)) for b in blocos])
+
+    def test_um_acender_depois_do_apagar_fecha_o_aberto(self):
+        b = bloco(chave("true"), display("10:01:00.000", "OFF"), display("10:01:20.000", "ON"), display("10:08:50.000", "OFF"))
+        a = luz_da_tela.analise(b)
+        self.assertEqual(10, round(a["aberto_s"]))
+        self.assertEqual(20, round(a["maior_s"]))
+        self.assertEqual([], luz_da_tela.avisos(b))
+
+    # --- C: the mode follows its changes in the middle of the projection
+    def test_o_modo_desligado_no_meio_da_projecao_nao_da_aviso_de_tela_apagada(self):
+        b = bloco(chave("true"), display("10:01:00.000", "OFF"), linha("10:02:00.000", "ui", "setting lockMode: true -> false"), display("10:06:00.000", "ON"))
+        self.assertFalse(luz_da_tela.analise(b)["ligado"])
+        self.assertEqual([], luz_da_tela.avisos(b))
+        # Off before the dark and on again before it ends: nor is it the mode's.
+        c = bloco(chave("false"), display("10:01:00.000", "OFF"), linha("10:02:00.000", "ui", "setting lockMode: false -> true"), display("10:06:00.000", "ON"))
+        self.assertEqual([], luz_da_tela.avisos(c))
+
+    def test_o_modo_ligado_antes_e_depois_do_apagar_avisa_e_a_mudanca_para_ligado_vale_para_o_que_vem(self):
+        b = bloco(chave("false"), linha("10:00:30.000", "ui", "setting lockMode: false -> true"), display("10:01:00.000", "OFF"), display("10:05:00.000", "ON"))
+        self.assertTrue(luz_da_tela.analise(b)["ligado"])
+        self.assertEqual(1, len(luz_da_tela.avisos(b)))
+        # The next change to the switch's value in a `settings in use:` line follows too.
+        d = bloco(chave("true"), linha("10:00:30.000", "settings", "settings in use: density=200 lockMode=false"), display("10:01:00.000", "OFF"), display("10:05:00.000", "ON"))
+        self.assertEqual([], luz_da_tela.avisos(d))
+
+    def test_o_modo_desligado_no_meio_mas_o_apagar_aberto_no_fim_com_ele_desligado_nao_avisa(self):
+        b = bloco(chave("true"), linha("10:00:30.000", "ui", "setting lockMode: true -> false"), display("10:01:00.000", "OFF"))
+        self.assertEqual([], luz_da_tela.avisos(b))
+
+    # --- D: the late lights
+    def test_os_reacenderes_atrasados_aparecem_pelas_linhas_e_pelo_resumo(self):
+        linhas = bloco(chave("true"), linha("10:03:00.000", "screen-keep", "light late after=75s"), linha("10:04:00.000", "screen-keep", "light late after=80s"))
+        self.assertEqual(2, luz_da_tela.analise(linhas)["atrasos"])
+        resumo = bloco(chave("true"), linha("10:03:00.000", "screen-keep", "light late after=75s"), linha("10:08:00.000", "screen-keep", "light summary now=1 waited=3 late=1 longest=75s"))
+        a = luz_da_tela.analise(resumo)
+        self.assertEqual((1, 3, 1, 75), (a["na_hora"], a["depois"], a["atrasos"], a["maior_s"]))
+        self.assertIn("1 reacendimentos depois da espera vieram com mais de 66 s apagada", luz_da_tela.texto(resumo)[0])
+
+    def test_sem_atraso_o_texto_nao_fala_dele_e_o_resumo_antigo_sem_late_ainda_le(self):
+        b = bloco(chave("true"), linha("10:08:00.000", "screen-keep", "light summary now=4 waited=5 longest=62s"))
+        self.assertEqual(0, luz_da_tela.analise(b)["atrasos"])
+        self.assertNotIn("66 s", luz_da_tela.texto(b)[0])
+        b = bloco(chave("true"), linha("10:08:00.000", "screen-keep", "light summary now=4 waited=5 late=0 longest=62s"))
+        self.assertEqual(0, luz_da_tela.analise(b)["atrasos"])
+        self.assertNotIn("66 s", luz_da_tela.texto(b)[0])
+
     def test_a_linha_do_tempo_e_os_avisos_da_leitura_mostram(self):
         texto = projecao(STREAMING, chave("true"), acendeu("10:01:00.000", 0), linha("10:02:00.000", "screen-keep", ESPERA), acendeu("10:03:00.000", 100))
         linhas = lido(texto)
