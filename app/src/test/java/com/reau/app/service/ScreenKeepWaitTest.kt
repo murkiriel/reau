@@ -88,7 +88,7 @@ class ScreenKeepWaitTest {
         w.off()
         clock += 50
         w.on()
-        assertEquals("light summary now=1 waited=1 longest=60s", w.summaryLine())
+        assertEquals("light summary now=1 waited=1 late=0 longest=60s", w.summaryLine())
         w.reset()
         assertNull(w.summaryLine())
     }
@@ -102,7 +102,42 @@ class ScreenKeepWaitTest {
         w.settled()
         assertFalse(w.waiting)
         w.lit()
-        assertEquals("light summary now=1 waited=0 longest=0s", w.summaryLine())
+        assertEquals("light summary now=1 waited=0 late=0 longest=0s", w.summaryLine())
+    }
+
+    @Test
+    fun `a look at the front with the display not on says nothing, so the next light is at once and not after 60 s`() {
+        val w = wait()
+        w.frontSeen(resumed = false, resumeCount = 1)
+        assertTrue(w.confirmedNotFront(activityResumed = false, resumeCount = 1))
+        // REau was in front, the screen lit, the rider pressed the button a second later: the activity is paused because the screen is off, not because of another app.
+        w.frontSeen(resumed = false, resumeCount = 1, displayOn = false)
+        assertFalse("not known: the next light is at once", w.confirmedNotFront(activityResumed = false, resumeCount = 1))
+        w.frontSeen(resumed = false, resumeCount = 1, displayOn = true)
+        assertTrue("a look with the display on is as before", w.confirmedNotFront(activityResumed = false, resumeCount = 1))
+        w.frontSeen(resumed = true, resumeCount = 1, displayOn = false)
+        assertFalse(w.confirmedNotFront(activityResumed = false, resumeCount = 1))
+    }
+
+    @Test
+    fun `a light after a wait that comes with the screen off for more than 66 s is said and counted, and one in time or at once is not`() {
+        val w = wait()
+        w.off()
+        w.waitedNow()
+        clock += ScreenKeepWait.MAX_DARK_MS
+        assertNull("exactly the limit is in time", w.lit())
+        w.on()
+        w.off()
+        w.waitedNow()
+        clock += ScreenKeepWait.MAX_DARK_MS + 1_500
+        assertEquals("light late after=67s", w.lit())
+        w.on()
+        w.off()
+        clock += 200_000
+        assertNull("a light at once is never late (the policy held it back on purpose)", w.lit())
+        assertEquals("light summary now=1 waited=2 late=1 longest=200s", w.summaryLine())
+        w.reset()
+        assertNull(w.summaryLine())
     }
 
     @Test
@@ -110,7 +145,7 @@ class ScreenKeepWaitTest {
         val w = wait()
         w.off()
         clock += 75_000
-        assertEquals("light summary now=0 waited=0 longest=75s", w.summaryLine())
+        assertEquals("light summary now=0 waited=0 late=0 longest=75s", w.summaryLine())
     }
 
     @Test
@@ -132,7 +167,9 @@ class ScreenKeepWaitTest {
     }
 
     /**
-     * The keeper's loop as it is wired, on the virtual clock, for one screen that goes off at [offAt] (confirmed not in front or not): the display event asks at once; the policy's gap
+     * A MODEL of the keeper's loop, not the real ScreenKeeper (which needs Android): the same rules written out again on the virtual clock, so it proves the rules (ScreenKeepWait and the
+     * policy) leave no way of more than [ScreenKeepWait.MAX_DARK_MS], not that the keeper calls them as it should. That the real keeper does (the policy first, the wait in `wake`, the timer, the
+     * tick's branch, the clock on and off, the look at the front) is held by the tests that read the source in [ScreenKeepIsWiredTest]. The loop as it is wired, on the virtual clock, for one screen that goes off at [offAt] (confirmed not in front or not): the display event asks at once; the policy's gap
      * holds a try back and the tick asks again; a light put off has its own timer (which may be [timerLate] milliseconds late, or [timerLost]) and the safety tick asks again every
      * [ScreenKeepPolicy.TICK_MS] (the tick may come [tickLate] late). Returns when the screen was lit.
      */

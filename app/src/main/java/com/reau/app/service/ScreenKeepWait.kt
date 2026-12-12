@@ -46,15 +46,19 @@ internal object ScreenKeepWait {
         private var notedFor: Long? = null
         private var immediate = 0
         private var waited = 0
+        private var late = 0
         private var longestMs = 0L
 
         /** A wait is on (the screen went off and its light was put off): the safety tick asks again, and the keeper's timer too. */
         var waiting = false
             private set
 
-        /** The last look at the front, [ScreenKeeper.FRONT_CHECK_MS] after a light: the activity was [resumed] then, and had been resumed [resumeCount] times in all. */
-        fun frontSeen(resumed: Boolean, resumeCount: Int) {
-            lastNotFront = !resumed
+        /**
+         * The last look at the front, [ScreenKeeper.FRONT_CHECK_MS] after a light: the activity was [resumed] then, and had been resumed [resumeCount] times in all. With the display not on
+         * ([displayOn] false) the look says nothing (the activity pauses when the screen goes off, with REau in front or not): the front is then not known, and the next light is at once.
+         */
+        fun frontSeen(resumed: Boolean, resumeCount: Int, displayOn: Boolean = true) {
+            lastNotFront = if (displayOn) !resumed else null
             resumeCountAtLook = resumeCount
         }
 
@@ -85,10 +89,24 @@ internal object ScreenKeepWait {
             waiting = false
         }
 
-        /** The screen was lit by the keeper: counted as a light at once or after a wait. */
-        fun lit() {
-            if (waiting) waited++ else immediate++
+        /**
+         * The screen was lit by the keeper: counted as a light at once or after a wait. Returns the line to write (`light late after=Ns`) when a light after a wait came with the screen
+         * off for more than [MAX_DARK_MS] (a timer, and the tick, that came very late), and counts it for the summary; null otherwise.
+         */
+        fun lit(): String? {
+            val darkMs = offForMs()
+            var line: String? = null
+            if (waiting) {
+                waited++
+                if (darkMs > MAX_DARK_MS) {
+                    late++
+                    line = "light late after=${darkMs / 1_000L}s"
+                }
+            } else {
+                immediate++
+            }
             waiting = false
+            return line
         }
 
         /** The screen was seen on (for any reason, the light's or another): the wait is over and the time it was off is counted. */
@@ -102,7 +120,7 @@ internal object ScreenKeepWait {
         fun summaryLine(): String? {
             val longest = maxOf(longestMs, offForMs())
             if (immediate == 0 && waited == 0 && longest == 0L) return null
-            return "light summary now=$immediate waited=$waited longest=${longest / 1_000L}s"
+            return "light summary now=$immediate waited=$waited late=$late longest=${longest / 1_000L}s"
         }
 
         /** The function ended: the next projection begins with nothing known. */
@@ -114,6 +132,7 @@ internal object ScreenKeepWait {
             waiting = false
             immediate = 0
             waited = 0
+            late = 0
             longestMs = 0L
         }
     }

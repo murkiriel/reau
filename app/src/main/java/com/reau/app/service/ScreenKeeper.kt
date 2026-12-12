@@ -309,11 +309,13 @@ internal class ScreenKeeper(
         // Always with a timeout, so it can never be left held: the screen lights and goes back to the phone's own timeout.
         if (runCatching { held.acquire(LOCK_MS) }.onFailure { log(LockLog.warnLine("wake lock acquire", it)) }.isFailure) return
         ScreenWatch.wake()
-        waits.lit()
+        val late = waits.lit()
         val at = now()
         lastWakeMs = at
         lightAsked = true
         log(ScreenKeepPolicy.wakeLine(ScreenKeepPolicy.secondsOff(offSinceMs, at), reason))
+        // A light after a wait that came with the screen off for more than the limit (a timer that came very late): said, and counted in the summary.
+        late?.let(log)
         checkFront()
     }
 
@@ -341,8 +343,9 @@ internal class ScreenKeeper(
         val check = Runnable {
             frontCheck = null
             val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
-            // What it finds is what the next light knows of the front: not in front is the one case that waits.
-            waits.frontSeen(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount)
+            // What it finds is what the next light knows of the front: not in front is the one case that waits. Only with the display on: an activity that is paused because the screen
+            // went off (the rider's button a second after the light) says nothing of another app being in front, so it is not known then and the next light is at once.
+            waits.frontSeen(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount, displayOn = !displayOff())
             ScreenKeepPolicy.frontLine(ScreenKeepFront.resumed, locked)?.let(log)
         }
         frontCheck = check
