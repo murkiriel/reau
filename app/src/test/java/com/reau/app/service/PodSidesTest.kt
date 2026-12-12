@@ -19,10 +19,11 @@ class PodSidesTest {
     private fun has(text: String) = assertTrue("not in PodSides: $text", text in source)
 
     @Test
-    fun `the navigation channel is announced whatever the setting says, and touch, sound and music are not`() {
+    fun `the navigation channel is announced whatever the setting says, and so is a touch screen, but no sound and no music`() {
         val config = PodSides.aaConfigOf(REauSettings(maneuverData = false, phoneTouch = true, webAudio = com.reau.app.settings.WebAudioMode.BOTH, dashMusic = true))
         assertTrue(config.navigation)
-        assertFalse(config.touch)
+        assertTrue("the full screen's fingers need the touch screen announced, whatever the dash's switch says", config.touch)
+        assertTrue(PodSides.aaConfigOf(REauSettings(phoneTouch = false)).touch)
         assertFalse(config.audio)
         assertFalse(config.media)
     }
@@ -43,7 +44,7 @@ class PodSidesTest {
         assertEquals(AaMargins(124, 0), config.margins)
         assertEquals(AaAnchor.CENTER, config.anchor)
         assertEquals(190, config.density)
-        assertFalse("no touch yet", config.touch)
+        assertTrue("the touch screen has the frame's size", config.touch)
     }
 
     @Test
@@ -112,7 +113,7 @@ class PodSidesTest {
         has("clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },")
         has("        picture.release()\n        throw e")
         has("private val receiver = receiverOrFreeThePicture(settings)")
-        has("    private fun releasePicture() {\n        PodVideoNow.clear(videoToken)\n        picture.release()\n    }")
+        has("    private fun releasePicture() {\n        PhonePreview.detachFingers(fingerTarget)\n        PodVideoNow.clear(videoToken)\n        picture.release()\n        worker.shutdown()\n    }")
     }
 
     @Test
@@ -144,7 +145,7 @@ class PodSidesTest {
             assertFalse("PodSides mentions $never", never in source)
         }
         has("PodScreenProbe.read(appContext)")
-        has("PodPicture(video, ::note)")
+        has("PodPicture(video, ::note) { step -> runCatching { worker.execute(step) } }")
         has("appContext, aaConfigOf(settings, video), picture.surface,")
         assertFalse("the drain is the picture's reserve, not this class's", "PodVideoDrain" in source.substringAfter("class PodSides"))
         val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
@@ -155,7 +156,7 @@ class PodSidesTest {
     @Test
     fun `the video asked of Android Auto is told in the log at each start, and the screens are told of it until the picture goes`() {
         has("override fun startAndroidAuto() {\n        note(video.logLine())\n        videoToken = PodVideoNow.set(video)")
-        has("PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)")
+        has("PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity,\n        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),")
         has("previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)")
         assertTrue("the preview line is written before the next tick is asked for", source.indexOf("previewStats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
     }
@@ -180,7 +181,7 @@ class PodSidesTest {
         assertTrue("makeDrain = { PodVideoDrain(video.size.width, video.size.height).also { drain = it }.surface }," in picture)
         assertTrue("if (picked.viaCompositor) runCatching { compositor.release() }" in picture)
         assertTrue("runCatching { drain?.release() }" in picture)
-        assertTrue("if (picked.viaCompositor) compositor.setSource(width, height)" in picture)
+        assertTrue("if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content) }" in picture)
         assertTrue("frameWidth = width\n        frameHeight = height\n" in picture)
     }
 
@@ -190,10 +191,12 @@ class PodSidesTest {
         has("onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), \"sent no picture for 10 s\") } },")
         has("handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), \"ended with no picture\") }")
         has("override fun stopAndroidAuto() {\n        // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).\n        handler.post { fallback.stopAsked() }\n        receiver.stop()")
-        has("picture.sizeSeen(width, height)\n        fallback.picture()\n        PodVideoSize.warning(video.size, width, height)?.let(::note)")
+        has("video = video.withSeen(width, height)\n        PodVideoNow.replace(videoToken, video)\n        picture.sizeSeen(width, height, video.content)\n        fallback.picture()\n        PodVideoSize.warning(video.size, width, height)?.let(::note)")
         has("        if (!failure.fallBack) return\n        val plan = PodVideoPlan.landscapeFallback(video, dashDensity)\n        video = plan\n        PodVideoNow.replace(videoToken, plan)")
-        has("receiver.reconfigure(aaConfigOf(tuned, plan))")
-        has("PodVideoFallback(upright = video.size.portrait)")
+        has("runCatching { worker.execute { receiver.reconfigure(config) } }")
+        assertEquals("the end of a session waits for it: never on the main thread", 1, Regex("""receiver\.reconfigure""").findAll(source).count())
+        has("PodVideoNow.replace(videoToken, plan)\n        picture.setContent(plan.content)")
+        has("PodVideoFallback(upright = !video.size.dash)")
         val drain = File("src/main/java/com/reau/app/service/PodVideoDrain.kt").readText()
         assertTrue(".getOrElse { thread.quitSafely(); throw it }" in drain)
     }
@@ -226,5 +229,40 @@ class PodSidesTest {
         assertTrue("acquireLatestImage()?.close()" in drain)
         assertTrue("ImageReader.newInstance(width, height, ImageFormat.YUV_420_888, IMAGES)" in drain)
         assertTrue("reader.close()" in drain)
+    }
+
+    @Test
+    fun `the steps that wait for the GL thread or for a session to end are on one worker, in order, never on the main thread`() {
+        has("private val worker: ExecutorService = Executors.newSingleThreadExecutor")
+        val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
+        assertEquals("the compositor's size is asked only through the worker", 1, Regex("""compositor\.setSource""").findAll(picture).count())
+        assertTrue("if (picked.viaCompositor) later { compositor.setPreviewContent(content) }" in picture)
+        has("        picture.release()\n        worker.shutdown()")
+    }
+
+    @Test
+    fun `the picture the screens find follows the real size of the frame and the plan B`() {
+        has("video = video.withSeen(width, height)")
+        has("PodVideoNow.replace(videoToken, video)")
+        has("picture.setContent(plan.content)")
+        has("private var videoToken = PodVideoNow.NONE")
+    }
+
+    @Test
+    fun `the fingers are for a session that is up, are converted by the plan and the offset in force, and one line of the log is written for each that goes down`() {
+        has("if (!sessionUp) return")
+        has("sessionUp = state == AaLinkState.ACTIVE")
+        has("val offset = tuned.podTouchOffsetInUse()")
+        has("val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)")
+        has("val sent = fingers.next(touch, viewport, content, offset) ?: return")
+        has("receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))")
+        has("note(\n            \"touch \${sent.action.name.lowercase()}: screen \${down.x.toInt()},\${down.y.toInt()} of \${shown?.width}x\${shown?.height}, sent \${at.x},\${at.y} \" +")
+        has("PhonePreview.attachFingers(fingerTarget)")
+        has("PhonePreview.detachFingers(fingerTarget)")
+    }
+
+    @Test
+    fun `a stop that was asked is told to the fallback before the session ends`() {
+        assertTrue(source.indexOf("handler.post { fallback.stopAsked() }") < source.indexOf("        receiver.stop()"))
     }
 }

@@ -128,6 +128,9 @@ class DashCompositor(private val log: (String) -> Unit) {
     private var fitInUse: FrameFit.Mapping? = null
     private var previewW = 0
     private var previewH = 0
+
+    /** The usable rectangle of the frame the preview shows instead of the whole picture (a full screen with a margin to cut off); null, the whole picture, as always. Only the GL thread reads it. */
+    private var previewContent: RectPx? = null
     private var webW = 0
     private var webH = 0
     private var lastWebDrawNs = 0L
@@ -358,6 +361,15 @@ class DashCompositor(private val log: (String) -> Unit) {
             previewActive = false
             log("compositor: phone preview refused: ${e.message}")
         }
+    }
+
+    /**
+     * The preview shows only [content], a rectangle of the frame's pixels (what Android Auto's margin left), centred and as big as fits; null, the whole picture again. Only the screen
+     * that shows a cut calls it: the dash's mode never does. A picture already shown is drawn again at once.
+     */
+    fun setPreviewContent(content: RectPx?) = onGlThread(wait = false) {
+        previewContent = content
+        if (gl.hasPreview && hasImage) drawPreview()
     }
 
     fun clearPreview() = onGlThread(wait = false) {
@@ -898,7 +910,10 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     /** The phone's preview, after the dash's frame; a failure switches the preview off, never the dash. */
     private fun drawPreview() {
-        val shown = runCatching { gl.drawPreview(previewW, previewH, CompositorMath.previewViewport(sourceW, sourceH, previewW, previewH)) }
+        val shown = runCatching {
+            val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)
+            gl.drawPreview(previewW, previewH, draw.viewport, draw.window)
+        }
         if (shown.getOrDefault(false)) {
             previewShown.incrementAndGet()
             return

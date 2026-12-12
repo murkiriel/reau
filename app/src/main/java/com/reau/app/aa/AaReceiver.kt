@@ -344,6 +344,7 @@ internal class AaReceiver(
             is AaCommand.Scroll -> input.sendScroll(command.delta)
             is AaCommand.Steps -> command.commands.forEach(::sendInput)
             is AaCommand.Touch -> input.sendTouch(command.action, command.x, command.y)
+            is AaCommand.Fingers -> input.sendFingers(command.action, command.actionIndex, command.fingers)
             // The phone's own business (LiveSides hands them to PhoneCalls); nothing goes to Android Auto.
             AaCommand.AnswerCall, AaCommand.EndCall, is AaCommand.CallVolume, is AaCommand.Volume, is AaCommand.PanelZoom, AaCommand.PanelZoomUndo ->
                 return AaLog.i("$command is not an Android Auto input")

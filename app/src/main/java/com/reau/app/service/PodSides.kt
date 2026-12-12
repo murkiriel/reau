@@ -10,12 +10,15 @@ import android.os.Looper
 import android.os.SystemClock
 import android.text.format.DateFormat
 import com.reau.app.aa.AaCallsIn
+import com.reau.app.aa.AaCommand
 import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaLinkState
 import com.reau.app.aa.AaLog
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.AndroidAuto
 import com.reau.app.aa.FirstOfProcess
+import com.reau.app.aa.PodFingers
+import com.reau.app.aa.PodTouch
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -35,10 +38,13 @@ import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
+import com.reau.app.video.PhonePreview
 import com.reau.app.video.PodVideo
 import com.reau.app.video.PodVideoNow
 import com.reau.app.video.PodVideoPlan
 import java.time.LocalTime
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 /**
  * The sides of the Tripper Pod mode (a debug build's experiment, [REauSettings.tripperPodInUse]): Android Auto's receiver, as always, and the Bluetooth link to the pod in the
@@ -95,11 +101,20 @@ internal class PodSides(
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }
 
     /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
-    @Volatile private var video: PodVideo = PodVideoPlan.plan(PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity)
-    private val picture = PodPicture(video, ::note)
+    @Volatile private var video: PodVideo = PodVideoPlan.plan(
+        PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity,
+        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),
+    )
+
+    /**
+     * The steps that wait for another thread (the GL thread's new size and rectangle, the end of a session for the plan B) run here, one at a time and in the order they were asked, never on the main
+     * thread that the handler is: they may take a second or two.
+     */
+    private val worker: ExecutorService = Executors.newSingleThreadExecutor { Thread(it, "pod-video").apply { isDaemon = true } }
+    private val picture = PodPicture(video, ::note) { step -> runCatching { worker.execute(step) } }
 
     /** The plan B: after three sessions in a row with no picture the pod asks for the dash's landscape size ([PodVideoFallback]). Decided on the handler's thread. */
-    private val fallback = PodVideoFallback(upright = video.size.portrait)
+    private val fallback = PodVideoFallback(upright = !video.size.dash)
     private val dashDensity = settings.density
 
     /** The token of this run's picture in [PodVideoNow] (a later session's own is not taken away by the end of this one). */
@@ -117,6 +132,13 @@ internal class PodSides(
     }
 
     @Volatile private var podOn = false
+
+    /** Whether a session of Android Auto is up: a finger is for it only then. */
+    @Volatile private var sessionUp = false
+
+    /** The fingers of the full screen, converted and sent; only the screen's thread (the main one) uses them. */
+    private val fingers = PodFingers()
+    private val fingerTarget: (PodTouch, PhonePreview.Shown?) -> Unit = ::fingerTouched
 
     /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */
     private var linkOpen = false
@@ -140,6 +162,7 @@ internal class PodSides(
         appContext, aaConfigOf(settings, video), picture.surface,
         { state: AaLinkState ->
             report(ProjectionEvent.AndroidAutoChanged(state))
+            sessionUp = state == AaLinkState.ACTIVE
             handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), "ended with no picture") }
         },
         AaReceiver.Options(
@@ -163,6 +186,7 @@ internal class PodSides(
         AaLog.sink = { RideDiagnostics.log("aa", it) }
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
         drivingSide.refresh()
+        PhonePreview.attachFingers(fingerTarget)
     }
 
     override fun startAndroidAuto() {
@@ -245,7 +269,10 @@ internal class PodSides(
 
     /** On the handler: the decoder says the real size of the picture. The compositor takes it, the line says it, and a size that is not the one asked is a warning. */
     private fun sizeSeen(width: Int, height: Int) {
-        picture.sizeSeen(width, height)
+        // What the full screen cuts out and what a finger is measured by is the frame that really arrives: the plan the screens find follows it.
+        video = video.withSeen(width, height)
+        PodVideoNow.replace(videoToken, video)
+        picture.sizeSeen(width, height, video.content)
         fallback.picture()
         PodVideoSize.warning(video.size, width, height)?.let(::note)
     }
@@ -259,15 +286,37 @@ internal class PodSides(
         val plan = PodVideoPlan.landscapeFallback(video, dashDensity)
         video = plan
         PodVideoNow.replace(videoToken, plan)
+        picture.setContent(plan.content)
         val ask = "asking for ${plan.size.label} landscape from the next session on, density ${plan.density}"
         note("pod video: ${PodVideoFallback.LIMIT} sessions in a row with no picture: $ask")
-        receiver.reconfigure(aaConfigOf(tuned, plan))
+        val config = aaConfigOf(tuned, plan)
+        // Off the main thread: ending the session in use waits for it to answer ([AaReceiver.reconfigure]), after the picture's own steps.
+        runCatching { worker.execute { receiver.reconfigure(config) } }
+    }
+
+    /** On the screen's thread: a touch of the full screen, to Android Auto's frame ([PodFingers]); one line of the log for each finger that goes down. */
+    private fun fingerTouched(touch: PodTouch, shown: PhonePreview.Shown?) {
+        if (!sessionUp) return
+        val plan = video
+        val content = plan.content
+        val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)
+        val offset = tuned.podTouchOffsetInUse()
+        val sent = fingers.next(touch, viewport, content, offset) ?: return
+        receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))
+        val down = sent.pressed ?: return
+        val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
+        note(
+            "touch ${sent.action.name.lowercase()}: screen ${down.x.toInt()},${down.y.toInt()} of ${shown?.width}x${shown?.height}, sent ${at.x},${at.y} " +
+                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.frameW}x${plan.frameH})",
+        )
     }
 
     /** The picture's compositor goes after Android Auto stopped, and what the screens were told of the picture ([PodVideoNow]) is taken back. */
     private fun releasePicture() {
+        PhonePreview.detachFingers(fingerTarget)
         PodVideoNow.clear(videoToken)
         picture.release()
+        worker.shutdown()
     }
 
     /** Something changed that the session waits for: the tick comes now (the handler's own loop is moved up). */
@@ -313,16 +362,16 @@ internal class PodSides(
         private const val NIGHT_EVERY_MS = 60_000L
 
         /**
-         * What Android Auto is told in this mode: the rider's own configuration, with the navigation channel announced whatever the setting says (the pod lives on it) and no touch,
-         * no sound and no music announced (the screen shows the picture and does not touch it yet; no sound is played). The calls stay as the rider chose ("the caller on the dash's card"), for the pod's call overlay.
+         * What Android Auto is told in this mode: the rider's own configuration, with the navigation channel announced whatever the setting says (the pod lives on it) and a touch
+         * screen the size of the frame (the full screen's fingers, [PodFingers]), no sound and no music announced (no sound is played). The calls stay as the rider chose ("the caller on the dash's card"), for the pod's call overlay.
          * The picture is the upright one of [video]: its size, margins, anchor and density, not the dash's (the rider's margins and density are the dash's alone).
          */
         fun aaConfigOf(
             settings: REauSettings,
-            video: PodVideo = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN, settings.podHighRes, settings.podDensity),
+            video: PodVideo = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN, settings.podHighRes, settings.podDensity, orientation = settings.podOrientation),
         ): AaConfig {
             val upright = settings.aaConfig.copy(video = video.size, margins = video.margins, anchor = video.anchor, density = video.density)
-            return upright.copy(navigation = true, touch = false, audio = false, media = false)
+            return upright.copy(navigation = true, touch = true, audio = false, media = false)
         }
     }
 }

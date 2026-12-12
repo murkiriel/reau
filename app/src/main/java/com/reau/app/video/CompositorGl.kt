@@ -530,17 +530,17 @@ internal class CompositorGl {
     }
 
     /**
-     * Draws the whole latched picture into [viewport] of the [canvasW]×[canvasH] preview, on black, and shows it.
+     * Draws the [window] (the whole by default) of the latched picture into [viewport] of the [canvasW]×[canvasH] preview, on black, and shows it.
      * The swap does not wait for the phone's vsync (interval 0), so it never holds the dash's next frame back.
      * False if the preview surface refused it (the screen went away).
      */
-    fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx): Boolean {
+    fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {
         if (!EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return false
         EGL14.eglSwapInterval(eglDisplay, 0)
         GLES20.glViewport(0, 0, canvasW, canvasH)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        drawQuad(WHOLE_PICTURE, viewport)
+        drawQuad(window, viewport)
         return EGL14.eglSwapBuffers(eglDisplay, previewSurface)
     }
 

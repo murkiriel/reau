@@ -113,6 +113,22 @@ object CompositorMath {
         return RectPx((canvasW - w) / 2, (canvasH - h) / 2, w, h)
     }
 
+    /** What the phone's preview draws: the [window] of the picture, into the [viewport] of the surface. */
+    data class PreviewDraw(val window: TexWindow, val viewport: RectPx)
+
+    /** The window of the whole picture: what the preview of the dash's mode always draws. */
+    val WHOLE_WINDOW = TexWindow(0f, 0f, 1f, 1f)
+
+    /**
+     * What the phone's preview draws for a [sourceW]×[sourceH] picture on a [canvasW]×[canvasH] surface. With no [content] it is the whole picture, as big as fits, centred (the dash's mode, as it has always been).
+     * With a [content] (the usable rectangle of the frame, in the frame's pixels: the Tripper Pod's full screen) it is only that rectangle, as big as fits and centred: the margin that Android Auto left
+     * around its screen is cut off equally on both sides, so the screen fills the surface when the surface has the shape the margin was made for.
+     */
+    fun previewDraw(sourceW: Int, sourceH: Int, canvasW: Int, canvasH: Int, content: RectPx? = null): PreviewDraw {
+        if (content == null) return PreviewDraw(WHOLE_WINDOW, previewViewport(sourceW, sourceH, canvasW, canvasH))
+        return PreviewDraw(texWindow(content, sourceW, sourceH), previewViewport(content.w, content.h, canvasW, canvasH))
+    }
+
     /** [dest] (rows counted from the top of the dash's frame) as an OpenGL viewport: rows counted from the bottom. */
     fun viewport(dest: RectPx, frameH: Int = DashGlass.FRAME_H): RectPx = RectPx(dest.x, frameH - dest.bottom, dest.w, dest.h)
 
