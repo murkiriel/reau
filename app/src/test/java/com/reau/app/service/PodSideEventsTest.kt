@@ -135,8 +135,9 @@ class PodSideEventsTest {
     fun `stopping the mode is not a loss, and a reset starts the counts again`() {
         val s = Setup(paired = true)
         assertTrue(s.rig.connect())
+        s.rig.clock.nowMs += 7_000
         s.rig.session.stop()
-        assertTrue(s.events.summary(frames = 0), Regex("""summary: ready 1 time\(s\), lost 0 time\(s\), gave up none, frames 0, ready for \d+ s, last state IDLE""").matches(s.events.summary(frames = 0)))
+        assertEquals("summary: ready 1 time(s), lost 0 time(s), gave up none, frames 0, ready for 7 s, last state IDLE", s.events.summary(frames = 0))
         s.events.reset()
         assertEquals("summary: ready 0 time(s), lost 0 time(s), gave up none, frames 0, ready for 0 s, last state IDLE", s.events.summary(frames = 0))
     }
@@ -195,8 +196,9 @@ class PodSideEventsTest {
     fun `the summary has no address, serial or PIN, only counts`() {
         val s = Setup(paired = true)
         assertTrue(s.rig.connect())
+        s.rig.clock.nowMs += 3_000
         val line = s.events.summary(frames = 3)
-        assertTrue(line, Regex("""summary: ready \d+ time\(s\), lost \d+ time\(s\), gave up \w+, frames \d+, ready for \d+ s, last state \w+""").matches(line))
+        assertEquals("summary: ready 1 time(s), lost 0 time(s), gave up none, frames 3, ready for 3 s, last state READY", line)
     }
 
     @Test
