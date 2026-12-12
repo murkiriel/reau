@@ -70,6 +70,8 @@ data class PodNavOptions(
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
  * - A route that is announced and has no maneuver yet (no icon and no distance: the status "active" comes before the first step): no navigation screen, as if the route had not
  *   begun (the pod's clock, or the status screen that was running), so the first frame the pod gets of the route is a real maneuver, never an empty one (an unknown icon at 0 m).
+ *   This holds only before the first real maneuver of a route: once one was shown, a passing guidance with neither type nor distance is a maneuver with no icon (the next rule), and
+ *   the arrow that was held stays for [HOLD_MS]. A route that ended for good (the wait of [WAIT_MS] over) or a [reset] starts the count again.
  * - A maneuver with no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS] with the new distances; after that the unknown icon, so an arrow
  *   that is not true never stays for ever.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
@@ -91,6 +93,9 @@ class PodNavAdapter(
     private var heldAtMs = NEVER
     private var nextOn = false
 
+    /** Whether a real maneuver was shown in this route (see the class's rules): before it, a guidance with no icon and no distance is no route yet. */
+    private var maneuverSeen = false
+
     /** Forgets the route and everything held of it (a new ride with the same adapter). */
     fun reset() {
         last = NavGuidance.INACTIVE
@@ -99,12 +104,16 @@ class PodNavAdapter(
         heldIcon = NO_ICON
         heldAtMs = NEVER
         nextOn = false
+        maneuverSeen = false
     }
 
     /** The screen for [guidance]: note it, then decide. */
     fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()
-        if (guidance.active && !noManeuverYet(guidance, options().drivingSide)) {
+        // A route that went quiet for the whole wait is over: the next one starts with no maneuver seen.
+        if (guidance.active && inactiveSinceMs != NEVER && now - inactiveSinceMs >= WAIT_MS) maneuverSeen = false
+        if (guidance.active && !noManeuverYet(guidance, options().drivingSide, maneuverSeen)) {
+            if (!guidance.rerouting) maneuverSeen = true
             routeGoing = true
             inactiveSinceMs = NEVER
             noteIcon(guidance, now)
@@ -132,7 +141,7 @@ class PodNavAdapter(
         val o = options()
         return when {
             g.active && g.rerouting -> PodScreen.Status(waitingIcon(o), o.night)
-            g.active && !noManeuverYet(g, o.drivingSide) -> navScreen(g, now, o)
+            g.active && !noManeuverYet(g, o.drivingSide, maneuverSeen) -> navScreen(g, now, o)
             inactiveSinceMs != NEVER && now - inactiveSinceMs < WAIT_MS -> PodScreen.Status(waitingIcon(o), o.night)
             o.headingDegrees != null -> PodScreen.Compass(PodCompass.ofHeading(o.headingDegrees), o.night)
             else -> PodScreen.Clock
@@ -206,6 +215,9 @@ class PodNavAdapter(
     }
 }
 
-/** Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet. */
-private fun noManeuverYet(g: NavGuidance, side: DrivingSide): Boolean =
-    g.active && !g.rerouting && g.distanceToManeuverMeters < 0 && PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, side) == null
+/**
+ * Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet.
+ * Only before the first real maneuver of the route ([seen] false); after it, the same guidance is a maneuver with no icon, whose arrow is held.
+ */
+private fun noManeuverYet(g: NavGuidance, side: DrivingSide, seen: Boolean): Boolean =
+    !seen && g.active && !g.rerouting && g.distanceToManeuverMeters < 0 && PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, side) == null

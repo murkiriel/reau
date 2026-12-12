@@ -445,12 +445,41 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `a route that comes back after a recalculation with no maneuver yet stays on the status screen, and then ends it like any quiet route`() {
+    fun `once a maneuver was shown, a passing guidance with neither type nor distance holds the arrow as before, then the unknown icon`() {
+        nav(guidance(type = 8, meters = 300))
+        now += 2_000
+        val passing = adapter.screen(announced()) as PodScreen.Nav
+        assertEquals("the held arrow", 0x15, passing.icon)
+        assertEquals(PodDistance(0, PodUnit.METERS), passing.distance)
+        now += PodNavAdapter.HOLD_MS - 2_000
+        assertEquals(0x15, (adapter.refresh() as PodScreen.Nav).icon)
+        now += 1
+        assertEquals(PodManeuverMap.UNKNOWN, (adapter.refresh() as PodScreen.Nav).icon)
+    }
+
+    @Test
+    fun `the same guidance before the first maneuver is the clock, and a route that went quiet for the whole wait starts over`() {
+        assertEquals(PodScreen.Clock, adapter.screen(announced()))
+        nav(guidance(type = 8))
+        adapter.screen(NavGuidance.INACTIVE)
+        now += PodNavAdapter.WAIT_MS
+        assertEquals("a new route: no maneuver seen", PodScreen.Clock, adapter.screen(announced()))
+    }
+
+    @Test
+    fun `a route that comes back after a short recalculation with no maneuver yet is the held arrow, not an empty frame of the unknown icon`() {
         nav(guidance(type = 8))
         adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
-        assertTrue(adapter.screen(announced()) is PodScreen.Status)
-        now += PodNavAdapter.WAIT_MS
-        assertEquals(PodScreen.Clock, adapter.refresh())
+        now += 2_000
+        val back = adapter.screen(announced()) as PodScreen.Nav
+        assertEquals(0x15, back.icon)
+    }
+
+    @Test
+    fun `a reset forgets that a maneuver was seen`() {
+        nav(guidance(type = 8))
+        adapter.reset()
+        assertEquals(PodScreen.Clock, adapter.screen(announced()))
     }
 
     // ---- The driving side, per type ----
