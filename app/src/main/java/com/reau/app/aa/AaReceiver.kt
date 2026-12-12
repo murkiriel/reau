@@ -725,7 +725,7 @@ internal class AaReceiver(
         transport.onFocusBack = { why -> onVideoFocusBack?.invoke(why) }
         // A session that begins while the focus is held away gets none (the dash is analog): its video channel's setup grants nothing.
         followFocusHold(transport)
-        val sink = AaVideoSink(stats, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
+        val sink = AaVideoSink(stats, config.video, compositorBusyMs = downstreamBusyMs) { transport.triggerFocusCycleRecovery() }
         val statsLine = Executors.newSingleThreadScheduledExecutor { Thread(it, "aa-stats").apply { isDaemon = true } }
         val recorder = recording?.let { option ->
             SessionRecorder(option.dir, SessionRecorder.nameFor(System.currentTimeMillis()), option.maxBytes, { AaLog.i(it) }, ring = true)

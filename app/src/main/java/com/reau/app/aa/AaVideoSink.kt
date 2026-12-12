@@ -18,6 +18,8 @@ import android.view.Surface
  */
 internal class AaVideoSink(
     stats: AaStats? = null,
+    /** The size announced to Android Auto, the decoder's reserve if a picture comes before any codec configuration. */
+    size: AaVideoSize = AaVideoSize.LANDSCAPE_800X480,
     /** How long the compositor the decoder draws into has been stuck inside one frame ([VideoDecoder.downstreamBusyMs]). */
     compositorBusyMs: () -> Long = { 0L },
     private val requestKeyframe: () -> Unit,
@@ -25,8 +27,8 @@ internal class AaVideoSink(
     private val decoder = VideoDecoder().apply {
         downstreamBusyMs = compositorBusyMs
         // Used only if a picture arrives before any codec configuration.
-        fallbackWidth = AaVideo.WIDTH
-        fallbackHeight = AaVideo.HEIGHT
+        fallbackWidth = size.width
+        fallbackHeight = size.height
         onDecoderError = requestKeyframe
         onFrameLost = { why -> video.frameLost(why) }
         onDecoded = stats?.let { s -> { latencyUs -> s.decoded(latencyUs) } }

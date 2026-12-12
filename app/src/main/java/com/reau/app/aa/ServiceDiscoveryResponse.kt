@@ -18,7 +18,7 @@ import com.reau.app.aa.proto.Sensors
  * how Android Auto behaves for the whole session:
  *
  * - **Sensors**: driving status ("unrestricted" keeps the full screen) and night (switches the map's theme).
- * - **Video**: H.264 Baseline at 30 frames a second, 800×480 ([AaVideo]), with the density and margins of [AaConfig].
+ * - **Video**: H.264 Baseline at 30 frames a second, 800×480 ([AaVideo]) unless [AaConfig.video] says an upright size (the Tripper Pod mode's), with the density and margins of [AaConfig].
  * - **Input**: keys and the rotary wheel, and NO touchscreen: the dash has none, and advertising the wheel is what
  *   makes Android Auto draw a focus that keys can move.
  * - **System audio sink**: Android Auto drops a head unit that advertises no audio sink right after discovery. The
@@ -257,7 +257,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
                 availableWhileInCall = true
                 addVideoConfigs(
                     Control.Service.MediaSinkService.VideoConfiguration.newBuilder().apply {
-                        codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+                        codecResolution = codecResolutionOf(config.video)
                         frameRate = Control.Service.MediaSinkService.VideoConfiguration.VideoFrameRateType._30
                         density = config.density
                         marginWidth = config.margins.marginW
@@ -274,7 +274,7 @@ class ServiceDiscoveryResponse(config: AaConfig) :
             inputSourceService = Control.Service.InputSourceService.newBuilder().addAllKeycodesSupported(SUPPORTED_KEYCODES).apply {
                 if (config.touch) {
                     touchscreen = Control.Service.InputSourceService.TouchConfig.newBuilder()
-                        .setWidth(AaVideo.WIDTH).setHeight(AaVideo.HEIGHT).build()
+                        .setWidth(config.video.width).setHeight(config.video.height).build()
                 }
             }.build()
         }.build()
@@ -342,3 +342,11 @@ private object AudioServices {
         numberOfChannels = channels
     }.build()
 }
+
+/** The protocol's name of a coded frame size ([AaVideoSize]). */
+internal fun codecResolutionOf(size: AaVideoSize): Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType =
+    when (size) {
+        AaVideoSize.LANDSCAPE_800X480 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
+        AaVideoSize.PORTRAIT_720X1280 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._720x1280
+        AaVideoSize.PORTRAIT_1080X1920 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1080x1920
+    }
