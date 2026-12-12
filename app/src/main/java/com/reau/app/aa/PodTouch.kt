@@ -71,9 +71,9 @@ class PodFingers {
 
     private fun pressed(touch: PodTouch, viewport: RectPx, at: (PodTouch.Pointer) -> Finger): Sent? {
         if (touch.action == PodTouch.Action.DOWN) live.clear()
-        val pointer = touch.pointers.getOrNull(touch.actionIndex) ?: return null
-        val inside = pointer.x >= viewport.x && pointer.x < viewport.right && pointer.y >= viewport.y && pointer.y < viewport.bottom
-        if (!inside) return null
+        val pointer = touch.pointers.getOrNull(touch.actionIndex)
+        val inside = pointer != null && pointer.x >= viewport.x && pointer.x < viewport.right && pointer.y >= viewport.y && pointer.y < viewport.bottom
+        if (pointer == null || !inside) return null
         val first = live.isEmpty()
         live[pointer.id] = at(pointer)
         val fingers = taken(touch, at)

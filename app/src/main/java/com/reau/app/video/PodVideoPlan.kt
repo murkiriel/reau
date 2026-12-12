@@ -158,6 +158,7 @@ object PodVideoPlan {
      * The area given to Android Auto is the whole screen in the position of [orientation] less the bar ([barThickness], which covers the cutout): the full screen is the picture and one thin bar, the
      * picture going to the screen's other edges. [measured] is the area the full screen really gave the last time ([plausibleMeasured]), width and height in that position: the margin is then for that.
      */
+    @Suppress("LongParameterList") // the screen and the five things that shape the plan, each with a default
     fun plan(
         screen: PodScreenSpec,
         highRes: Boolean = false,

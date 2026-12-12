@@ -40,7 +40,9 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
             return null
         }
         val short = nowMs - openedAtMs < MIN_SESSION_MS
-        return if (pictured || counted || stopAsked || short) null else failed()
+        val settled = pictured || counted
+        val noTest = stopAsked || short
+        return if (settled || noTest) null else failed()
     }
 
     /** The decoder knows the size of a picture: the session has one. */

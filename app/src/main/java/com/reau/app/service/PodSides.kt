@@ -19,6 +19,7 @@ import com.reau.app.aa.AndroidAuto
 import com.reau.app.aa.FirstOfProcess
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
+import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -299,12 +300,17 @@ internal class PodSides(
         if (!sessionUp) return
         val plan = video
         val content = plan.content
-        val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)
         val offset = tuned.podTouchOffsetInUse()
+        val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)
         val sent = fingers.next(touch, viewport, content, offset) ?: return
         receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))
-        val down = sent.pressed ?: return
+        sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }
+    }
+
+    /** The line of the log for a finger that went down: where on the screen, and what was sent for it. */
+    private fun noteDown(sent: PodFingers.Sent, down: PodTouch.Pointer, shown: PhonePreview.Shown?, plan: PodVideo, offset: PodTouchOffset) {
         val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
+        val content = plan.content
         note(
             "touch ${sent.action.name.lowercase()}: screen ${down.x.toInt()},${down.y.toInt()} of ${shown?.width}x${shown?.height}, sent ${at.x},${at.y} " +
                 "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.frameW}x${plan.frameH})",

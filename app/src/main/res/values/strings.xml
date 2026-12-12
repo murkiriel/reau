@@ -364,8 +364,8 @@
     <string name="pod_orientation_sub_180">Upright and upside down, the top of the phone down</string>
     <string name="pod_orientation_sub_270">On its side, the top of the phone to the right</string>
     <string name="pod_orientation_info">How the phone is held on the Android Auto screen that fills the display. It is a fixed choice: it counts from the next Ligar, and only that screen turns (the others stay as they are). Upright asks Android Auto for a tall picture, on its side for a wide one.</string>
-    <string name="pod_touch_offset_title">Touch position (test)</string>
-    <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a test of the debug build</string>
+    <string name="pod_touch_offset_title">Touch position (trial)</string>
+    <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a key of the debug build</string>
     <string name="pod_touch_offset_none">No offset</string>
     <string name="pod_touch_offset_center">Centre offset</string>
     <string name="pod_screen_back_title">Back to REau?</string>

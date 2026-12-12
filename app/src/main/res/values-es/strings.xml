@@ -351,8 +351,8 @@
     <string name="pod_orientation_sub_180">Vertical y al revés, con la parte superior del teléfono abajo</string>
     <string name="pod_orientation_sub_270">Horizontal, con la parte superior del teléfono a la derecha</string>
     <string name="pod_orientation_info">Cómo se sostiene el teléfono en la pantalla de Android Auto que ocupa todo el visor. Es una elección fija: vale desde el próximo Ligar, y solo esa pantalla gira (las demás quedan como están). Vertical le pide a Android Auto una imagen alta, horizontal una imagen ancha.</string>
-    <string name="pod_touch_offset_title">Posición del toque (prueba)</string>
-    <string name="pod_touch_offset_sub">Dónde cae el dedo en la imagen de Android Auto: una prueba de la versión de depuración</string>
+    <string name="pod_touch_offset_title">Posición del toque (ensayo)</string>
+    <string name="pod_touch_offset_sub">Dónde cae el dedo en la imagen de Android Auto: una llave de la versión de depuración</string>
     <string name="pod_touch_offset_none">Sin desplazamiento</string>
     <string name="pod_touch_offset_center">Desplazamiento del centro</string>
     <string name="pod_screen_back_title">¿Volver a REau?</string>

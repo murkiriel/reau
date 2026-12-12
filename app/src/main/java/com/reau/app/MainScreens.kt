@@ -129,3 +129,12 @@ private fun PageScreen(nav: Nav, live: Live) {
         ) { nav.page = SettingsPage.NONE }
     }
 }
+
+/** The Tripper Pod's screen opens by itself, once for each run, when the pod is ready and the main screen is the one on show ([com.reau.app.ui.PodAutoOpen]). */
+@androidx.compose.runtime.Composable
+internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, startedAt: Long?, nav: Nav) {
+    com.reau.app.ui.PodAutoOpenEffect(
+        projection, startedAt,
+        free = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE },
+    ) { nav.inAndroidAuto = true }
+}

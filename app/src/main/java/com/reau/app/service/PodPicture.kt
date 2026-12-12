@@ -56,10 +56,8 @@ internal class PodPicture(
         private set
 
     init {
-        if (picked.viaCompositor) {
-            compositor.setPreviewContent(video.content)
-            PhonePreview.attach(target)
-        }
+        if (picked.viaCompositor) compositor.setPreviewContent(video.content)
+        if (picked.viaCompositor) PhonePreview.attach(target)
     }
 
     /**

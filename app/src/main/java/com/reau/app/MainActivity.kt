@@ -336,11 +336,7 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
-                // The Tripper Pod's screen opens by itself, once for each run, when the pod is ready (PodAutoOpen).
-                com.reau.app.ui.PodAutoOpenEffect(
-                    projection, startedAt,
-                    free = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE },
-                ) { nav.inAndroidAuto = true }
+                PodAutoOpenFor(projection, startedAt, nav)
             }
             // The question of the first Ligar of a clean install (Dev build only), over whatever is on screen, never before the terms are accepted.
             com.reau.app.ui.PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }

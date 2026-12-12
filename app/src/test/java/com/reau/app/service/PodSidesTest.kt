@@ -254,6 +254,7 @@ class PodSidesTest {
         has("sessionUp = state == AaLinkState.ACTIVE")
         has("val offset = tuned.podTouchOffsetInUse()")
         has("val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)")
+        has("sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }")
         has("val sent = fingers.next(touch, viewport, content, offset) ?: return")
         has("receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))")
         has("note(\n            \"touch \${sent.action.name.lowercase()}: screen \${down.x.toInt()},\${down.y.toInt()} of \${shown?.width}x\${shown?.height}, sent \${at.x},\${at.y} \" +")

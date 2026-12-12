@@ -75,6 +75,8 @@ internal object PodRotationCheck {
     fun line(asked: PodOrientation, rotation: Int?): String? = when {
         rotation == null -> "pod screen: asked ${asked.degrees} degrees, the display's rotation is not known"
         rotation == asked.displayRotation -> null
-        else -> "pod screen: asked ${asked.degrees} degrees (rotation ${asked.displayRotation}) but the system is at rotation $rotation: the phone's maker ignored it"
+        else ->
+            "pod screen: asked ${asked.degrees} degrees (rotation ${asked.displayRotation}) but the system is at rotation $rotation: " +
+                "the phone's maker ignored it"
     }
 }

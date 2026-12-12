@@ -153,7 +153,7 @@ private fun BackQuestion(back: PodScreenBack) {
         text = { Text(stringResource(R.string.pod_screen_back_text)) },
         confirmButton = { TextButton(back::confirm, Modifier.testTag("pod_screen_back_yes")) { Text(stringResource(R.string.pod_screen_back_yes)) } },
         dismissButton = { TextButton(back::stay, Modifier.testTag("pod_screen_back_no")) { Text(stringResource(R.string.pod_screen_back_no)) } },
-        modifier = Modifier.testTag("pod_screen_back_question"),
+        modifier = Modifier.countsAsTouch().testTag("pod_screen_back_question"),
     )
 }
 
@@ -236,8 +236,9 @@ private fun PodAreaWatch(surface: Pair<Int, Int>) {
             PodAreaStore.open(context).put(current.orientation.landscape, verdict.width, verdict.height)
             RideDiagnostics.log(
                 "pod",
-                "the full screen's surface is ${verdict.width}x${verdict.height}, not the ${current.areaW}x${current.areaH} the margin was made for: the picture is shown as big as it fits and " +
-                    "the margin of the next Ligar is for the real one (Android Auto is told the margin once, when a session begins)",
+                "the full screen's surface is ${verdict.width}x${verdict.height}, not the ${current.areaW}x${current.areaH} the margin was made for: " +
+                    "the picture is shown as big as it fits and the margin of the next Ligar is for the real one " +
+                    "(Android Auto is told the margin once, when a session begins)",
             )
         }
     }
