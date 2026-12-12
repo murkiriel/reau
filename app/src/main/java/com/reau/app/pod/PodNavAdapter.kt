@@ -66,12 +66,14 @@ data class PodNavOptions(
 /**
  * Android Auto's guidance ([NavGuidance]) as what the pod shows ([PodScreen]). One rule per case:
  * - A route that is going: the maneuver's icon, its distance, the small arrow of the maneuver after the next when it is within 500 m ([NextManeuverGate],
- *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance that is not known is 0 m, with no proximity band.
+ *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance that is not known, after the first one, is 0 m with no proximity band.
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
- * - A route that is announced and has no maneuver yet (no icon and no distance: the status "active" comes before the first step): no navigation screen, as if the route had not
- *   begun (the pod's clock, or the status screen that was running), so the first frame the pod gets of the route is a real maneuver, never an empty one (an unknown icon at 0 m).
- *   This holds only before the first real maneuver of a route: once one was shown, a passing guidance with neither type nor distance is a maneuver with no icon (the next rule), and
- *   the arrow that was held stays for [HOLD_MS]. A route that ended for good (the wait of [WAIT_MS] over) or a [reset] starts the count again.
+ * - A route that is announced and whose maneuver has no distance yet (the status "active" comes first, then the icon, and the distance some seconds later, or never: Google
+ *   Maps sends none for the departure): no navigation screen, as if the route had not begun (the pod's clock, or the status screen that was running). The pod's frame cannot say
+ *   "distance unknown" (a zero is "0 m"), so the first frame the pod gets of the route is a maneuver with a real distance, never an arrow at an invented 0 m, and it waits for as
+ *   long as the distance does not come. This holds only before the first real maneuver of a route: once one was shown, a passing guidance with no distance is still drawn (0 m, no
+ *   band), and one with neither type nor distance is a maneuver with no icon (the next rule), whose arrow that was held stays for [HOLD_MS]. A route that ended for good (the wait of
+ *   [WAIT_MS] over) or a [reset] starts the count again.
  * - A maneuver with no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS] with the new distances; after that the unknown icon, so an arrow
  *   that is not true never stays for ever.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
@@ -112,7 +114,7 @@ class PodNavAdapter(
         val now = clockMs()
         // A route that went quiet for the whole wait is over: the next one starts with no maneuver seen.
         if (guidance.active && inactiveSinceMs != NEVER && now - inactiveSinceMs >= WAIT_MS) maneuverSeen = false
-        if (guidance.active && !noManeuverYet(guidance, options().drivingSide, maneuverSeen)) {
+        if (guidance.active && !noManeuverYet(guidance, maneuverSeen)) {
             if (!guidance.rerouting) maneuverSeen = true
             routeGoing = true
             inactiveSinceMs = NEVER
@@ -141,7 +143,7 @@ class PodNavAdapter(
         val o = options()
         return when {
             g.active && g.rerouting -> PodScreen.Status(waitingIcon(o), o.night)
-            g.active && !noManeuverYet(g, o.drivingSide, maneuverSeen) -> navScreen(g, now, o)
+            g.active && !noManeuverYet(g, maneuverSeen) -> navScreen(g, now, o)
             inactiveSinceMs != NEVER && now - inactiveSinceMs < WAIT_MS -> PodScreen.Status(waitingIcon(o), o.night)
             o.headingDegrees != null -> PodScreen.Compass(PodCompass.ofHeading(o.headingDegrees), o.night)
             else -> PodScreen.Clock
@@ -216,8 +218,8 @@ class PodNavAdapter(
 }
 
 /**
- * Whether [g] is announced as active and says nothing of a maneuver (no icon of its own, no distance), which is how every route begins: nothing to draw on a navigation screen yet.
- * Only before the first real maneuver of the route ([seen] false); after it, the same guidance is a maneuver with no icon, whose arrow is held.
+ * Whether [g] is announced as active and has no distance to its maneuver: there is nothing true to draw on a navigation screen yet, whatever the icon says. The frame of the pod has
+ * no way to say "distance unknown" (only a value and a unit, and a zero is "0 m"), so the screen waits for the distance, as long as it takes (Waze sent it 16 s late, and Google
+ * Maps sends none for the departure). Only before the first real maneuver of the route ([seen] false): after it, a passing guidance with no distance keeps being drawn (0 m, no band).
  */
-private fun noManeuverYet(g: NavGuidance, side: DrivingSide, seen: Boolean): Boolean =
-    !seen && g.active && !g.rerouting && g.distanceToManeuverMeters < 0 && PodManeuverMap.iconFor(g.maneuverType, g.roundaboutExitNumber, side) == null
+private fun noManeuverYet(g: NavGuidance, seen: Boolean): Boolean = !seen && g.active && !g.rerouting && g.distanceToManeuverMeters < 0

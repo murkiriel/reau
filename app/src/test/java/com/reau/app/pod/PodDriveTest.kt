@@ -62,6 +62,30 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a maneuver with no distance writes no frame for minutes, and its first frame is the one with the distance`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        // The turn left of the table test: icon 0x14, the distance (30 m) sixteen seconds late; and Maps' departure that never has one.
+        val turnLeft = NavGuidance(active = true, maneuverType = 7)
+        val depart = NavGuidance(active = true, maneuverType = 1, distanceRemainingMeters = 998_181)
+        repeat(4) {
+            rig.drive.onGuidance(turnLeft)
+            rig.run(4_000)
+            rig.drive.onGuidance(depart)
+            rig.run(4_000)
+        }
+        assertTrue("no frame of a maneuver at an invented 0 m: ${rig.nav(at)}", rig.nav(at).isEmpty())
+        rig.drive.onGuidance(turnLeft.copy(distanceToManeuverMeters = 30))
+        // The pod drops the link after some seconds with no screen, as it does with no route: the session finds it again, and the screen goes out when it is back.
+        assertTrue(rig.pod.runUntil { rig.pod.ready() })
+        rig.run(2_000)
+        val first = rig.nav(at).first().bytes
+        assertEquals(0x14, first[2].toInt())
+        assertEquals(30, first[4].toInt())
+        assertEquals(1, first[5].toInt())
+    }
+
+    @Test
     fun `the last maneuver is kept for the stats line, and a new run forgets it`() {
         val rig = ready()
         assertEquals(null, rig.drive.lastNav)

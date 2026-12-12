@@ -45,7 +45,8 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `an unknown distance is zero metres`() {
+    fun `an unknown distance, after a first known one, is zero metres`() {
+        nav(guidance(meters = 300))
         assertEquals(PodDistance(0, PodUnit.METERS), nav(guidance(meters = -1)).distance)
     }
 
@@ -125,6 +126,7 @@ class PodNavAdapterTest {
 
     @Test
     fun `an unknown distance has no proximity band`() {
+        nav(guidance(meters = 300))
         assertEquals(0, nav(guidance(meters = -1)).proximity)
         assertEquals(4, nav(guidance(meters = 0)).proximity)
     }
@@ -429,8 +431,49 @@ class PodNavAdapterTest {
     }
 
     @Test
-    fun `an icon with no distance is still a screen`() {
-        assertEquals(0x15, nav(NavGuidance(active = true, maneuverType = 8)).icon)
+    fun `an icon with no distance is no navigation screen, never an arrow at an invented 0 m`() {
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 8)))
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `the arrow of the first guidance waits for its distance, and comes with it`() {
+        // Waze: the maneuver (a turn left) came first, the 30 m about 16 s later.
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 7)))
+        now += 16_000
+        val s = nav(guidance(type = 7, meters = 30, total = 995_000))
+        assertEquals(PodManeuverMap.TURN_LEFT, s.icon)
+        assertEquals(PodDistance(30, PodUnit.METERS), s.distance)
+        assertEquals("the 30 m is in the 20 to 40 band", 3, s.proximity)
+    }
+
+    @Test
+    fun `a maneuver that stays without distance for as long as it likes is never drawn at 0 m`() {
+        // Google Maps: the departure with no meters, repeated every few seconds, for minutes.
+        val depart = NavGuidance(active = true, maneuverType = 1, distanceRemainingMeters = 998_181, timeToArrivalSeconds = 45_930L, estimatedTimeAtArrival = "18:46")
+        repeat(200) {
+            assertEquals("after ${it * 3} s", PodScreen.Clock, adapter.screen(depart))
+            now += 3_000
+            assertEquals(PodScreen.Clock, adapter.refresh())
+        }
+        val s = nav(guidance(type = 1, meters = 40))
+        assertEquals(PodManeuverMap.DEPART, s.icon)
+        assertEquals(PodDistance(40, PodUnit.METERS), s.distance)
+    }
+
+    @Test
+    fun `before the distance comes, the compass or the status screen that was running goes on`() {
+        options = options.copy(headingDegrees = 90f)
+        assertTrue(adapter.screen(NavGuidance(active = true, maneuverType = 7)) is PodScreen.Compass)
+        adapter.screen(NavGuidance(active = true, rerouting = true))
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, maneuverType = 7)))
+    }
+
+    @Test
+    fun `a distance of zero is a distance, drawn as 0 m`() {
+        val s = nav(NavGuidance(active = true, maneuverType = 8, distanceToManeuverMeters = 0))
+        assertEquals(PodDistance(0, PodUnit.METERS), s.distance)
+        assertEquals(4, s.proximity)
     }
 
     @Test
