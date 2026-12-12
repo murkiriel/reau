@@ -104,7 +104,7 @@ class FirstStepsTest {
     @Test
     fun `the main screen draws the card above the bridge, and its buttons are the video and the dismissing`() {
         val main = source("ui/MainScreen.kt")
-        assertTrue(main.contains("if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)"))
+        assertTrue(main.contains("if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))"))
         assertTrue(main.indexOf("FirstStepsCard(") in 0 until main.indexOf("BridgeCard("))
         val card = source("ui/FirstStepsCard.kt")
         for (tag in listOf("\"first_steps_card\"", "\"first_steps_video\"", "\"first_steps_dismiss\"", "first_steps_card_")) assertTrue(tag, card.contains(tag))

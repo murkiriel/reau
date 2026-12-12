@@ -1035,6 +1035,8 @@
     <string name="first_steps_2">No Android Auto que abrir, toque 10 vezes em “Versão” (só na primeira vez) e, no menu ⋮, em “Iniciar servidor da unidade principal”.</string>
     <string name="first_steps_3">Quando o Android perguntar “Conectar ao dispositivo”, toque em Conectar.</string>
     <string name="first_steps_4">Libere as Permissões, deixe o REau fora da otimização de bateria e ponha a rota no Waze.</string>
+    <string name="first_steps_pod_1">Ligue o Pod e o Bluetooth do celular, abra o REau e toque em Ligar.</string>
+    <string name="first_steps_pod_3">Na primeira vez, o Pod mostra um PIN na tela dele: digite-o no cartão “PIN do Pod” do REau.</string>
     <string name="first_steps_video">Ver o vídeo</string>
     <string name="first_steps_dismiss">Dispensar</string>
     <string name="whats_new_title">Novidades da %1$s</string>

@@ -992,6 +992,8 @@
     <string name="first_steps_2">जो Android Auto खुले, उसमें \"Version\" पर 10 बार टैप करें (सिर्फ़ पहली बार) और ⋮ मेनू में \"Start head unit server\" दबाएँ।</string>
     <string name="first_steps_3">जब Android “डिवाइस से कनेक्ट करें” पूछे, तो “कनेक्ट करें” दबाएँ।</string>
     <string name="first_steps_4">अनुमतियाँ दें, REau को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें और Waze में रूट लगाएँ।</string>
+    <string name="first_steps_pod_1">Pod और फ़ोन का Bluetooth चालू करें, REau खोलें और “चालू करें” दबाएँ।</string>
+    <string name="first_steps_pod_3">पहली बार Pod अपनी स्क्रीन पर एक PIN दिखाता है: उसे REau के “Pod का PIN” कार्ड में लिखें।</string>
     <string name="first_steps_video">वीडियो देखें</string>
     <string name="first_steps_dismiss">हटाएँ</string>
     <string name="whats_new_title">%1$s की नई बातें</string>
