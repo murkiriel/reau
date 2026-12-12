@@ -302,7 +302,7 @@ sealed interface PodReply {
     /** The pod's answer to the handshake (its byte 1 is [state]). */
     data class Session(val state: Int) : PodReply
 
-    /** The pod's serial, ASCII, up to nine characters. It identifies the pod: never logged, never kept (its [toString] hides it). */
+    /** The pod's serial, ASCII, up to nine characters. It identifies the pod: kept only in memory, for the screen ([PodSession.podSerial]); never in a log, on disk or in a shared record (its [toString] hides it). */
     data class Serial(val text: String) : PodReply {
         override fun toString(): String = "Serial(hidden)"
     }

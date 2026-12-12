@@ -612,6 +612,18 @@ class PodSessionRunTest {
     private fun PodRig.serialRequests(): List<PodRx> = received().filter { it.opcode == PodProtocol.OP_SERIAL }
 
     @Test
+    fun `the serial is kept in memory for the screen and is nowhere else - not in a log, not in what the store says, not in the reply's text`() {
+        val rig = ready()
+        rig.run(500)
+        val serial = checkNotNull(rig.session.podSerial)
+        assertTrue(rig.log.none { serial in it })
+        assertTrue(rig.recorder.versions.none { serial in it })
+        assertEquals("Serial(hidden)", PodReply.Serial(serial).toString())
+        assertFalse(serial in PodStore(com.reau.app.data.KeystoreBackedPrefsTest.FakePrefs()).describe())
+        assertFalse(serial in PodProtocol.parse(PodProtocol.seal(byteArrayOf(0x30) + serial.toByteArray())).toString())
+    }
+
+    @Test
     fun `the serial is asked once when the link becomes ready, after the pings and before the first screen, and the answer is kept`() {
         val rig = PodRig(paired = true)
         rig.session.show(left())
