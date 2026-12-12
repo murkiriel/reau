@@ -15,7 +15,7 @@ class PanelAskWiredTest {
         val ask = main("ui/PanelAsk.kt")
         val start = ask.substringAfter("fun start(").substringBefore("/** Whether the question")
         assertTrue(start, "withContext(Dispatchers.IO) { beforeStart(context, card) }" in start)
-        assertTrue("the question comes before the permissions' window: go is what carries on to them", start.indexOf("asking.value = true") in 0 until start.indexOf("go(nameKnown)"))
+        assertTrue("the question comes before the permissions' window: go is what carries on to them, and only when it is not asked", "if (ask) asking.value = true else go(nameKnown)" in start)
         assertTrue(ask, "PanelChoice.mustAsk(PanelQuestionStore.open(context).question(), card)" in ask)
         val choose = ask.substringAfter("fun choose(")
         assertTrue(choose, choose.indexOf("store.save(PanelChoice.withType(before, type))") in 0 until choose.indexOf("PanelQuestionStore.open(context).answered()"))

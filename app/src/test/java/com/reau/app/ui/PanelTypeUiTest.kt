@@ -114,7 +114,7 @@ class PanelTypeUiTest {
         assertTrue("and says why", "R.string.panel_type_locked" in group && "if (!enabled) {" in group)
         assertTrue("the screens hand it the projection's state", "projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED" in main("MainScreens.kt"))
         assertTrue("both tiles answer the question for good, the chosen one too", "PanelQuestionStore.open(context).answered()" in group && "if (type != chosen) change(PanelChoice.withType(s, type))" in group)
-        assertTrue("it counts from the next Ligar: no chip", "NowChip" !in group && "now = true" !in group)
+        assertTrue("it counts from the next Ligar: no chip (the row's `now` is the false after the line)", "NowChip" !in group && "now = true" !in group && "stringResource(R.string.panel_type_sub), false," in group)
         assertTrue("the icon is one the app has", res("drawable/ic_ms_directions_car.xml").exists())
     }
 
