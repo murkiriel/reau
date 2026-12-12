@@ -340,7 +340,7 @@
     <string name="panel_dash_line">Painel redondo com mapa. O Android Auto aparece no painel.</string>
     <string name="panel_pod_line">Mostrador pequeno de setas. O Android Auto aparece no celular, em pé.</string>
     <string name="panel_ask_title">Qual é o painel da sua moto?</string>
-    <string name="panel_ask_sub">Escolha uma vez. Dá para trocar depois em Ajustes, e os dois ficam salvos.</string>
+    <string name="panel_ask_sub">Escolha uma vez. Dá para trocar depois em Ajustes.</string>
     <string name="panel_ask_continue_dash">Continuar com o Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continuar com o Tripper Pod</string>
     <string name="tripper_pod_open_lab">Abrir a tela de laboratório do Pod</string>

@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -76,7 +77,7 @@ internal fun PanelTypeGroup(
         listOf({
             SettingRow(
                 stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_sub), false,
-                Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, null,
+                Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, "panel_type",
                 below = {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -190,6 +191,9 @@ private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
  */
 @Composable
 internal fun PanelAskHost(termsAccepted: Boolean, then: () -> Unit) {
+    // The question belongs to this screen's composition: when the activity is destroyed (or recreated) it goes with it, so a "Continuar" can only come from a tap of this activity, never start the
+    // projection for a screen that is no longer there ([PanelAsk.asking] outlives the activity: it is a process-wide state).
+    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false } }
     if (!PanelAsk.asking.value || !termsAccepted) return
     val context = LocalContext.current
     com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {

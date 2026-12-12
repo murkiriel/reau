@@ -169,6 +169,50 @@ class PanelChoiceTest {
         assertFalse(PanelChoice.labShown(pod, debugBuild = false))
     }
 
+    // ── What a Ligar reads first, and the first look, with the reads as lambdas ─────────────────────────
+
+    private fun <T> never(): () -> T = { error("read, and nothing needed it") }
+
+    @Test
+    fun `the published app reads nothing of the question, not its file, not the settings, and the dash's name as always`() {
+        var pairingAsked = 0
+        val r = PanelChoice.beforeStart(card = false, pairingKnown = { pairingAsked++; true }, settings = never(), question = never(), debugBuild = false)
+        assertEquals(true to false, r)
+        assertEquals(1, pairingAsked)
+        assertEquals(false to false, PanelChoice.beforeStart(card = false, pairingKnown = { false }, settings = never(), question = never(), debugBuild = false))
+    }
+
+    @Test
+    fun `in the Pod mode the dash's name counts as known, so no location is asked, the dash mode and the card mode keep asking when the name is not known`() {
+        val noPairing = { false }
+        assertEquals("Pod", true to false, PanelChoice.beforeStart(false, noPairing, { pod }, { Question.DONE }, debugBuild = true))
+        assertEquals("Dash", false to false, PanelChoice.beforeStart(false, noPairing, { dash }, { Question.DONE }, debugBuild = true))
+        assertEquals("the card mode is the dash's even with the Pod chosen", false to false, PanelChoice.beforeStart(true, noPairing, { pod }, { Question.DONE }, debugBuild = true))
+        assertEquals("a known dash is known in any mode", true to false, PanelChoice.beforeStart(true, { true }, { pod }, { Question.DONE }, debugBuild = true))
+    }
+
+    @Test
+    fun `the pairing is not even read in the Pod mode, and the question is asked only for a pending one outside the card mode`() {
+        assertEquals(true to false, PanelChoice.beforeStart(false, never(), { pod }, { Question.DONE }, debugBuild = true))
+        assertEquals(false to true, PanelChoice.beforeStart(false, { false }, { dash }, { Question.PENDING }, debugBuild = true))
+        assertEquals("the card mode never asks", false to false, PanelChoice.beforeStart(true, { false }, { dash }, { Question.PENDING }, debugBuild = true))
+    }
+
+    @Test
+    fun `the first look of the published app opens nothing, and a look already taken is not taken again`() {
+        PanelQuestionStore.lookAt(debugBuild = false, open = never(), install = never())
+        val prefs = FakePrefs()
+        var installReads = 0
+        val read = { installReads++; clean }
+        PanelQuestionStore.lookAt(debugBuild = true, open = { PanelQuestionStore(prefs) }, install = read)
+        assertEquals(Question.PENDING, PanelQuestionStore(prefs).question())
+        PanelQuestionStore.lookAt(debugBuild = true, open = { PanelQuestionStore(prefs) }, install = read)
+        assertEquals("the second look does not read the install", 1, installReads)
+        val updated = FakePrefs()
+        PanelQuestionStore.lookAt(debugBuild = true, open = { PanelQuestionStore(updated) }, install = { clean.copy(settingsKept = true) })
+        assertEquals(Question.DONE, PanelQuestionStore(updated).question())
+    }
+
     // ── Where it is wired (read from the source) ────────────────────────────────────────────────────────
 
     private fun main(path: String) = File("src/main/java/com/reau/app/$path").readText()
@@ -181,7 +225,7 @@ class PanelChoiceTest {
         assertTrue("before the settings are read", at in 0 until app.indexOf("SettingsStore.open(this).load()"))
         val store = main("settings/PanelChoice.kt")
         assertTrue(store, "kept(SettingsStore.FILE), kept(TermsStore.NAME), kept(HomeCardsStore.FILE)" in store)
-        assertTrue("a build without the choice does not even read the files", "!PanelChoice.enabled()" in store.substringAfter("fun lookAtStart"))
+        assertTrue("it goes through lookAt, which returns before opening any file in a build without the choice", "fun lookAtStart(context: Context) = lookAt(open = { open(context) }, install = { installOf(context) })" in store && store.substringAfter("internal fun lookAt(").substringBefore("val store = open()").contains("if (!PanelChoice.enabled(debugBuild)) return"))
     }
 
     @Test

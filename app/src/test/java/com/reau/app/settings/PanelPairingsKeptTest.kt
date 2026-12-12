@@ -103,19 +103,30 @@ class PanelPairingsKeptTest {
     }
 
     @Test
-    fun `no code outside the two stores removes a key of a pairing, and only the rider's Esquecer removes the dash's`() {
-        val main = File("src/main/java/com/reau/app")
-        val sources = main.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.relativeTo(main).path to it.readText() }.toList()
-        // The Pod's forget() has no caller at all in this phase (the screen "Esquecer o Pod" comes with the full-screen package); the dash's has one: the rider's own "Esquecer".
-        val podForgets = sources.filter { (path, text) -> path != "pod/PodStore.kt" && Regex("""[pP]odStore[^\n]*\.forget\(\)|store\.forget\(\)""").containsMatchIn(text) }.map { it.first }
-        assertEquals(podForgets.toString(), emptyList<String>(), podForgets.filter { it.startsWith("settings/") || it.startsWith("ui/") || it.startsWith("service/") })
-        val dashForgets = sources.filter { (path, text) -> path != "dash/DashPairing.kt" && Regex("""pairingStore\.forget\(\)|DashPairing\.open\([^)]*\)\.forget\(\)""").containsMatchIn(text) }.map { it.first }
-        assertEquals(listOf("MainActivity.kt"), dashForgets)
-        assertTrue("and that one is the rider's own forgetting", "private fun forgetDash(" in sources.first { it.first == "MainActivity.kt" }.second)
+    fun `no code but the rider's own Esquecer, the Pod's lab and the stores themselves calls forget on a pairing`() {
+        val roots = listOf(File("src/main/java/com/reau/app"), File("src/debug/java/com/reau/app"))
+        val sources = roots.flatMap { root -> root.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.name to it.readText() }.toList() }
+        fun code(text: String) = text.lines().filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("//") || l.startsWith("/*") } }.joinToString("\n")
+        // Any file that holds one of the two stores (it names the type) is looked at by the receiver of each forget(): only these are known. A new caller on anything else fails here.
+        val holders = sources.filter { (name, text) -> name != "PodStore.kt" && name != "DashPairing.kt" && Regex("""\b(PodStore|DashPairing)\b""").containsMatchIn(code(text)) }
+        val receivers = holders.associate { (name, text) -> name to Regex("""(\w+)\.forget\(\)""").findAll(code(text)).map { it.groupValues[1] }.toList().sorted() }.filterValues { it.isNotEmpty() }
+        // MainActivity: the rider's own Esquecer (forgetDash). The lab: its own button. LiveSides: three clocks of the dash's video that have nothing to do with the pairing.
+        assertEquals(receivers.toString(), mapOf("MainActivity.kt" to listOf("pairingStore"), "PodLabModel.kt" to listOf("store"), "LiveSides.kt" to listOf("clock", "focusReturn", "marks")).toSortedMap(), receivers.toSortedMap())
+        // And by the receiver's name, whatever the file says of types: a call on a pairing or on a pod's store, or on an opened store.
+        val byName = sources.filter { (name, text) -> name != "PodStore.kt" && name != "DashPairing.kt" && Regex("""(?i)\b(pairing\w*|pod\w*)\.forget\(\)|(?:PodStore|DashPairing)\.open\([^)]*\)\.forget\(\)""").containsMatchIn(code(text)) }.map { it.first }.sorted()
+        assertEquals(byName.toString(), listOf("MainActivity.kt"), byName)
+        // The two that may call it on a pairing: once each.
+        for ((name, text) in sources.filter { it.first in setOf("MainActivity.kt", "PodLabModel.kt") }) {
+            assertEquals(name, 1, Regex("""(?:pairingStore|store)\.forget\(\)""").findAll(code(text)).count())
+        }
+        val activity = sources.first { it.first == "MainActivity.kt" }.second
+        assertTrue("MainActivity's call is inside forgetDash", activity.substringAfter("private fun forgetDash(").substringBefore("\n}\n").contains("pairingStore.forget()"))
+        val lab = sources.first { it.first == "PodLabModel.kt" }.second
+        assertTrue("the lab's call is the model's own forget", lab.substringAfter("fun forget(").substringBefore("\n    }\n").contains("store.forget()"))
         // The code of the choice itself (the decisions, the question's store, the selector) holds no pairing: it cannot touch one.
-        for (path in listOf("settings/PanelChoice.kt", "ui/PanelTypeUi.kt")) {
-            val code = sources.first { it.first == path }.second.lines().filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("//") || l.startsWith("/*") } }.joinToString("\n")
-            assertFalse("$path touches a pairing", Regex("""PodStore\.|PodStore\(|DashPairing\.open|\.forget\(\)|dash_pairing|pod_link""").containsMatchIn(code))
+        for (name in listOf("PanelChoice.kt", "PanelTypeUi.kt", "PanelAsk.kt")) {
+            val c = code(sources.first { it.first == name }.second)
+            assertFalse("$name touches a pairing's removal", Regex("""PodStore\.|PodStore\(|\.forget\(\)|dash_pairing|pod_link""").containsMatchIn(c))
         }
     }
 }

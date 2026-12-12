@@ -16,7 +16,7 @@ class PanelAskWiredTest {
         val start = ask.substringAfter("fun start(").substringBefore("/** Whether the question")
         assertTrue(start, "withContext(Dispatchers.IO) { beforeStart(context, card) }" in start)
         assertTrue("the question comes before the permissions' window: go is what carries on to them, and only when it is not asked", "if (ask) asking.value = true else go(nameKnown)" in start)
-        assertTrue(ask, "PanelChoice.mustAsk(PanelQuestionStore.open(context).question(), card)" in ask)
+        assertTrue(ask, "{ DashPairing.open(context).ssid.isNotBlank() }, { SettingsStore.open(context).load() }, { PanelQuestionStore.open(context).question() }," in ask)
         val choose = ask.substringAfter("fun choose(")
         assertTrue(choose, choose.indexOf("store.save(PanelChoice.withType(before, type))") in 0 until choose.indexOf("PanelQuestionStore.open(context).answered()"))
         assertTrue("then the question closes and the Ligar goes on", choose.indexOf("asking.value = false") in 0 until choose.indexOf("then()"))
@@ -28,8 +28,10 @@ class PanelAskWiredTest {
 
     @Test
     fun `in the Pod mode the Ligar does not ask for the location, which is only for the dash's Wi-Fi list, and going back to the dash puts its suggestion in step`() {
-        val ask = main("ui/PanelAsk.kt")
-        assertTrue(ask, "DashPairing.open(context).ssid.isNotBlank() || SidesChoice.podModeOf(context)" in ask)
+        val choice = main("settings/PanelChoice.kt")
+        assertTrue("the card mode is the real one, not false: it is the dash's and keeps asking", "SidesChoice.podMode(card, debugBuild, settings)" in choice)
+        assertTrue(choice, "val nameKnown = podMode || pairingKnown()" in choice)
+        assertTrue("podModeOf is not used here: it always passes card = false", "podModeOf" !in main("ui/PanelAsk.kt") + choice)
         val activity = main("MainActivity.kt")
         assertTrue(activity, "(before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)" in activity)
     }
@@ -38,5 +40,11 @@ class PanelAskWiredTest {
     fun `a tile of the selector answers the question for good, with no help from the activity`() {
         assertTrue(main("ui/PanelTypeUi.kt").contains("PanelQuestionStore.open(context).answered()"))
         assertTrue("onPanelChosen" !in main("ui/UiState.kt"))
+    }
+
+    @Test
+    fun `the question goes with the composition of the screen, so a destroyed activity cannot be followed by a Continuar that starts the projection`() {
+        val host = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost(")
+        assertTrue(host, host.indexOf("DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false } }") in 0 until host.indexOf("if (!PanelAsk.asking.value || !termsAccepted) return"))
     }
 }

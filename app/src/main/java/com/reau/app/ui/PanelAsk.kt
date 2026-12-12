@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateOf
 import com.reau.app.dash.DashPairing
 import com.reau.app.data.RideDiagnostics
-import com.reau.app.service.SidesChoice
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
@@ -19,14 +18,10 @@ import kotlinx.coroutines.withContext
  * first Ligar. Files and the Keystore are read here, so [beforeStart] is called off the main thread.
  */
 internal object PanelAsk {
-    /**
-     * What a Ligar reads first: whether the dash's name is known (the location is asked only for the dash's Wi-Fi list, so in the Tripper Pod mode, which has no dash, the name counts as known) and whether the
-     * question of the panel's type is asked now ([PanelChoice.mustAsk]).
-     */
-    fun beforeStart(context: Context, card: Boolean): Pair<Boolean, Boolean> {
-        val nameKnown = DashPairing.open(context).ssid.isNotBlank() || SidesChoice.podModeOf(context)
-        return nameKnown to PanelChoice.mustAsk(PanelQuestionStore.open(context).question(), card)
-    }
+    /** What a Ligar reads first ([PanelChoice.beforeStart]), from the files of this install; off the main thread. */
+    fun beforeStart(context: Context, card: Boolean): Pair<Boolean, Boolean> = PanelChoice.beforeStart(
+        card, { DashPairing.open(context).ssid.isNotBlank() }, { SettingsStore.open(context).load() }, { PanelQuestionStore.open(context).question() },
+    )
 
     /**
      * A Ligar's first step, out of the activity: what it reads (off the main thread: the pairing is under a Keystore key, the rest are files), then, on the caller's thread, the question when it

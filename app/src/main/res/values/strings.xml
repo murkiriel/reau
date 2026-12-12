@@ -354,7 +354,7 @@
     <string name="panel_dash_line">Round panel with a map. Android Auto appears on the panel.</string>
     <string name="panel_pod_line">Small display of arrows. Android Auto appears on the phone, upright.</string>
     <string name="panel_ask_title">Which panel does your bike have?</string>
-    <string name="panel_ask_sub">Choose once. You can change it later in Settings, and both stay saved.</string>
+    <string name="panel_ask_sub">Choose once. You can change it later in Settings.</string>
     <string name="panel_ask_continue_dash">Continue with the Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continue with the Tripper Pod</string>
     <string name="tripper_pod_open_lab">Open the Pod’s lab screen</string>

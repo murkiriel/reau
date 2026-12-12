@@ -117,4 +117,16 @@ class PanelTypeScreenTest {
             compose.onNodeWithTag("panel_type_pod").assertIsDisplayed()
         }
     }
+
+    @Test
+    fun theQuestionGoesWithTheScreenWhenItIsDestroyed() {
+        var shown by mutableStateOf(true)
+        compose.setContent { if (shown) com.reau.app.ui.theme.REauTheme(dark = true) { PanelAskHost(true) {} } }
+        PanelAsk.asking.value = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel_choice").assertIsDisplayed()
+        shown = false
+        compose.waitForIdle()
+        assertEquals("a Continuar after that could only start the projection of a screen that is gone", false, PanelAsk.asking.value)
+    }
 }

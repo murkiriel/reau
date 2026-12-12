@@ -78,6 +78,20 @@ object PanelChoice {
      */
     fun mustAsk(question: Question, card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
         enabled(debugBuild) && !card && question == Question.PENDING
+
+    /**
+     * What a Ligar reads first, as (whether the dash's name counts as known, whether the question is asked now). The location is asked only for the dash's Wi-Fi list, so the name counts as
+     * known in the Tripper Pod mode, which has no dash: [SidesChoice.podMode] with the real [card] (the card mode is the dash's, whatever the type, so it keeps asking). Every read is a lambda
+     * and asked only when it can matter: a build without the choice reads no settings for the mode and never opens the question's file ([question]).
+     */
+    fun beforeStart(
+        card: Boolean, pairingKnown: () -> Boolean, settings: () -> REauSettings, question: () -> Question,
+        debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    ): Pair<Boolean, Boolean> {
+        val podMode = com.reau.app.service.SidesChoice.podMode(card, debugBuild, settings)
+        val nameKnown = podMode || pairingKnown()
+        return nameKnown to (enabled(debugBuild) && mustAsk(question(), card, debugBuild))
+    }
 }
 
 /**
@@ -119,10 +133,14 @@ class PanelQuestionStore(private val prefs: SharedPreferences) {
         }
 
         /** The first look of the app, at its start ([com.reau.app.REauApp]): what the install holds decides, once, whether the first Ligar asks. */
-        fun lookAtStart(context: Context) {
-            val store = open(context)
-            if (store.question() != PanelChoice.Question.UNSEEN || !PanelChoice.enabled()) return
-            store.look(installOf(context))
+        fun lookAtStart(context: Context) = lookAt(open = { open(context) }, install = { installOf(context) })
+
+        /** The first look with its reads as lambdas: a build without the choice returns before it opens the question's file or any other ([debugBuild]); a look already taken is not taken again. */
+        internal fun lookAt(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, open: () -> PanelQuestionStore, install: () -> PanelChoice.Install) {
+            if (!PanelChoice.enabled(debugBuild)) return
+            val store = open()
+            if (store.question() != PanelChoice.Question.UNSEEN) return
+            store.look(install(), debugBuild)
         }
     }
 }

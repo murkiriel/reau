@@ -341,7 +341,7 @@
     <string name="panel_dash_line">Panel redondo con mapa. Android Auto aparece en el panel.</string>
     <string name="panel_pod_line">Pantalla pequeña de flechas. Android Auto aparece en el teléfono, en vertical.</string>
     <string name="panel_ask_title">¿Qué panel tiene tu moto?</string>
-    <string name="panel_ask_sub">Elige una vez. Puedes cambiarlo después en Ajustes, y los dos quedan guardados.</string>
+    <string name="panel_ask_sub">Elige una vez. Puedes cambiarlo después en Ajustes.</string>
     <string name="panel_ask_continue_dash">Continuar con el Tripper Dash</string>
     <string name="panel_ask_continue_pod">Continuar con el Tripper Pod</string>
     <string name="tripper_pod_open_lab">Abrir la pantalla de laboratorio del Pod</string>

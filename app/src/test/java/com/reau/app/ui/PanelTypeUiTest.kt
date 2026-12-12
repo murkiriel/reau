@@ -93,7 +93,8 @@ class PanelTypeUiTest {
         for ((folder, title) in said) assertEquals(folder, title, string(folder, "panel_ask_title"))
         assertEquals("Painel da moto", string("values-pt", "panel_type_title"))
         assertEquals("Tipo de painel", string("values-pt", "group_panel_type"))
-        assertTrue("both stay saved and it can be changed later in Settings", "in Settings" in string("values", "panel_ask_sub") && "both stay saved" in string("values", "panel_ask_sub"))
+        assertEquals("no pairing exists yet at the first question: it does not speak of both being saved", "Choose once. You can change it later in Settings.", string("values", "panel_ask_sub"))
+        for (folder in folders) assertFalse(folder, "stay saved" in string(folder, "panel_ask_sub") || "ficam salvos" in string(folder, "panel_ask_sub") || "quedan guardados" in string(folder, "panel_ask_sub"))
         val forbidden = Regex("""official|oficial|firmware|decompil|reverse|emulator|emulador|bancada|bench|http|@""", RegexOption.IGNORE_CASE)
         for (folder in folders) {
             for (name in listOf("panel_type_title", "panel_type_sub", "panel_type_locked", "panel_type_info", "panel_dash_line", "panel_pod_line", "panel_ask_title", "panel_ask_sub")) {
@@ -115,6 +116,7 @@ class PanelTypeUiTest {
         assertTrue("the screens hand it the projection's state", "projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED" in main("MainScreens.kt"))
         assertTrue("both tiles answer the question for good, the chosen one too", "PanelQuestionStore.open(context).answered()" in group && "if (type != chosen) change(PanelChoice.withType(s, type))" in group)
         assertTrue("it counts from the next Ligar: no chip (the row's `now` is the false after the line)", "NowChip" !in group && "now = true" !in group && "stringResource(R.string.panel_type_sub), false," in group)
+        assertTrue("the row's texts carry its tag, so the (i) test finds the row (panel_type_info)", "\"panel_type\", Modifier, \"panel_type\"," in group)
         assertTrue("the icon is one the app has", res("drawable/ic_ms_directions_car.xml").exists())
     }
 

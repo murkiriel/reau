@@ -330,7 +330,7 @@
     <string name="panel_dash_line">नक्शे वाला गोल पैनल। Android Auto पैनल पर दिखता है।</string>
     <string name="panel_pod_line">तीरों वाला छोटा डिस्प्ले। Android Auto फ़ोन पर, सीधा खड़ा, दिखता है।</string>
     <string name="panel_ask_title">आपकी बाइक में कौन-सा पैनल है?</string>
-    <string name="panel_ask_sub">एक बार चुनें। बाद में सेटिंग्स में बदल सकते हैं, और दोनों सहेजे रहते हैं।</string>
+    <string name="panel_ask_sub">एक बार चुनें। बाद में सेटिंग्स में बदल सकते हैं।</string>
     <string name="panel_ask_continue_dash">Tripper Dash के साथ जारी रखें</string>
     <string name="panel_ask_continue_pod">Tripper Pod के साथ जारी रखें</string>
     <string name="tripper_pod_open_lab">Pod की प्रयोगशाला स्क्रीन खोलें</string>
