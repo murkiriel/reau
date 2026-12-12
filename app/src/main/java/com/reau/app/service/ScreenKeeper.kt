@@ -17,6 +17,9 @@ import com.reau.app.settings.REauSettings
 /**
  * "Modo de bloqueio do REau (teste)": while the projection runs and the rider's switch is on, the screen is lit again when it goes off
  * (a bright screen wake lock that wakes it up, for 10 s), so the phone's own task killer (realme, Xiaomi) never finds REau in the background with the screen off.
+ * The one exception is when REau's dark screen is known not to be in front (the rider is in another app: nothing of REau would show, and a bright phone screen every ~10 s only heats
+ * and drains it): the screen then stays off and is lit when it has been off for 60 s, still far inside the killer's 5 minutes ([ScreenKeepWait]; the clock is read at every entry, so a late timer
+ * makes it at most a tick late). The light itself, the policy and everything else are as they were.
  * The decisions are [ScreenKeepPolicy]'s; this holds the Android parts: the default display's listener (the screen going off or on is read from its state:
  * during a projection of Android Auto the phone stays "interactive" and no SCREEN_OFF broadcast comes), the broadcast as a second source, a safety tick of
  * [ScreenKeepPolicy.TICK_MS], the wake lock and, if the
@@ -52,6 +55,10 @@ internal class ScreenKeeper(
     /** The dash's absence, when the function went on and whether the last decision held the light back for it ([ScreenKeepPanel.Hold]; [panelBack] lights the screen it held back). */
     private val panel = ScreenKeepPanel.Hold(now, panelAbsentMs)
     private var lastWakeMs: Long? = null
+
+    /** What the keeper knows of the wait for a light when REau is known not to be in front, and the timer that ends it ([ScreenKeepWait]). */
+    private val waits = ScreenKeepWait.Wait(now)
+    private var waitCheck: Runnable? = null
     private var safety: Runnable? = null
     private var displayListener: DisplayManager.DisplayListener? = null
     private val edge = ScreenKeepPolicy.DisplayEdge()
@@ -158,6 +165,9 @@ internal class ScreenKeeper(
                     ask(ScreenKeepPolicy.REASON_PANEL)
                 } else if (retry || proximityNoted || proximityNow()) {
                     ask()
+                } else if (waits.waiting) {
+                    // A light put off for REau not being in front is asked again here too: if its own timer came late, the screen is lit at most a tick after the 60 s.
+                    ask()
                 } else if (ScreenKeepPolicy.darkRetry(true, lightAsked, lastWakeMs?.let { now() - it }, darkTries)) {
                     darkTries++
                     ask(ScreenKeepPolicy.REASON_DARK)
@@ -191,12 +201,17 @@ internal class ScreenKeeper(
         runCatching { lock?.takeIf { it.isHeld }?.release() }.onFailure { log(LockLog.warnLine("wake lock release", it)) }
         frontCheck?.let { main.removeCallbacks(it) }
         frontCheck = null
+        waitCheck?.let { main.removeCallbacks(it) }
+        waitCheck = null
+        waits.summaryLine()?.let(log)
+        waits.reset()
         log(ScreenKeepPolicy.OFF_LINE)
         ScreenWatch.end(ScreenWatch.SOURCE_KEEPER)
     }
 
     private fun screenOff(reason: String = ScreenKeepPolicy.REASON_SCREENOFF) {
         offSinceMs = now()
+        waits.off()
         if (!settings().lockMode) return turnOff()
         ScreenKeepFront.arm(true)
         ask(reason)
@@ -207,6 +222,10 @@ internal class ScreenKeeper(
         // on for the phone's own timeout from then, instead of the lock's whole timeout.
         runCatching { lock?.takeIf { it.isHeld }?.release() }.onFailure { log(LockLog.warnLine("wake lock release", it)) }
         retry = false
+        // Seen on for any reason (the light's, the rider's, the proximity lock letting go): a light put off is no longer wanted, and the time off is counted.
+        waitCheck?.let { main.removeCallbacks(it) }
+        waitCheck = null
+        waits.on()
         lightAsked = false
         darkTries = 0
         proximityNoted = false
@@ -250,6 +269,8 @@ internal class ScreenKeeper(
         retry = why == ScreenKeepPolicy.WHY_GAP
         if (why == ScreenKeepPolicy.WHY_PROXIMITY) return holdBackForProximity()
         proximityNoted = false
+        // The policy holds the light back (gap, pause, dash away): a wait for it is over, the policy's own ways of asking again (the gap's retry, the dash back) are the ones that go on.
+        if (why != null) waits.settled()
         if (why == null) wake(reason) else log(ScreenKeepPolicy.nothingLine(why))
     }
 
@@ -273,6 +294,8 @@ internal class ScreenKeeper(
     }
 
     private fun wake(reason: String) {
+        val left = ScreenKeepWait.remainingMs(reason, waits.confirmedNotFront(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount), waits.offForMs())
+        if (left > 0L) return putOff(left)
         val held = runCatching {
             lock ?: power().newWakeLock(WAKE_FLAGS, LOCK_TAG).also {
                 it.setReferenceCounted(false)
@@ -282,11 +305,27 @@ internal class ScreenKeeper(
         // Always with a timeout, so it can never be left held: the screen lights and goes back to the phone's own timeout.
         if (runCatching { held.acquire(LOCK_MS) }.onFailure { log(LockLog.warnLine("wake lock acquire", it)) }.isFailure) return
         ScreenWatch.wake()
+        waits.lit()
         val at = now()
         lastWakeMs = at
         lightAsked = true
         log(ScreenKeepPolicy.wakeLine(ScreenKeepPolicy.secondsOff(offSinceMs, at), reason))
         checkFront()
+    }
+
+    /**
+     * The light is put off for [leftMs] more because REau is known not to be in front: said once for each time the screen goes off, and asked again when the wait is over by a timer
+     * (the safety tick asks too, see [armSafety], in case the timer comes late). Nothing is taken: the screen stays off, and the policy is asked again then, as at any light.
+     */
+    private fun putOff(leftMs: Long) {
+        waits.waitedNow()?.let(log)
+        waitCheck?.let { main.removeCallbacks(it) }
+        val check = Runnable {
+            waitCheck = null
+            if (receiver != null && edge.off) ask()
+        }
+        waitCheck = check
+        main.postDelayed(check, leftMs)
     }
 
     /**
@@ -298,6 +337,8 @@ internal class ScreenKeeper(
         val check = Runnable {
             frontCheck = null
             val locked = app.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+            // What it finds is what the next light knows of the front: not in front is the one case that waits.
+            waits.frontSeen(ScreenKeepFront.resumed, ScreenKeepFront.resumeCount)
             ScreenKeepPolicy.frontLine(ScreenKeepFront.resumed, locked)?.let(log)
         }
         frontCheck = check

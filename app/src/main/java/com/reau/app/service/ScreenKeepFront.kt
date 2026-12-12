@@ -16,6 +16,14 @@ internal object ScreenKeepFront {
 
     /** Written by the activity's onResume and onPause, on the main thread; read on it too. */
     @Volatile var resumed = false
+        set(value) {
+            field = value
+            if (value) resumeCount++
+        }
+
+    /** How many times the activity was resumed since the process began: the keeper tells "REau came back to the front since the last look" by it ([ScreenKeepWait]). */
+    @Volatile var resumeCount = 0
+        private set
 
     /**
      * The rider pressed "Apagar a tela nesta viagem": the screen is not lit again, and not armed, until the next projection ([clearPause]). The saved setting is not
