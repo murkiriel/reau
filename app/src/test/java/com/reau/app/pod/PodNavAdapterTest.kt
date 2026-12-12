@@ -439,6 +439,12 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `a recalculation with nothing of a maneuver still counts as a route going, so its end is a wait on the status screen`() {
+        adapter.screen(NavGuidance(active = true, rerouting = true))
+        assertTrue(adapter.screen(NavGuidance.INACTIVE) is PodScreen.Status)
+    }
+
+    @Test
     fun `a route that comes back after a recalculation with no maneuver yet stays on the status screen, and then ends it like any quiet route`() {
         nav(guidance(type = 8))
         adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
