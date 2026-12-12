@@ -61,4 +61,17 @@ class PodVideoNowTest {
         PodVideoNow.clear(later)
         assertNull(PodVideoNow.video.value)
     }
+
+    @Test
+    fun `nobody's token is never a valid one - no first owner and no holder that has not set anything can clear or replace`() {
+        assertNotEquals(PodVideoNow.NONE, PodVideoNow.set(first).also { PodVideoNow.clear(it) })
+        PodVideoNow.replace(PodVideoNow.NONE, second)
+        assertNull("replace with nobody's token sets nothing, even with no owner", PodVideoNow.video.value)
+        val token = PodVideoNow.set(first)
+        PodVideoNow.clear(PodVideoNow.NONE)
+        PodVideoNow.replace(PodVideoNow.NONE, second)
+        assertEquals("nobody's token touches no owner's picture", first, PodVideoNow.video.value)
+        PodVideoNow.clear(token)
+        assertNull(PodVideoNow.video.value)
+    }
 }

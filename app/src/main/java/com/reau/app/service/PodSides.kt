@@ -103,7 +103,7 @@ internal class PodSides(
     private val dashDensity = settings.density
 
     /** The token of this run's picture in [PodVideoNow] (a later session's own is not taken away by the end of this one). */
-    private var videoToken = 0L
+    private var videoToken = PodVideoNow.NONE
     private val stats = PodStats()
     private val previewStats = PodPreviewStats()
     private val ticker = object : Runnable {

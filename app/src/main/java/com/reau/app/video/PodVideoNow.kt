@@ -28,16 +28,17 @@ object PodVideoNow {
     /** The owner of [token] asked for another picture (the plan B): taken only while it is still the owner. */
     @Synchronized
     fun replace(token: Long, video: PodVideo) {
-        if (owner == token) state.value = video
+        if (token != NONE && owner == token) state.value = video
     }
 
     /** The session of [token] is over: its picture goes, unless a later session has set its own. */
     @Synchronized
     fun clear(token: Long) {
-        if (owner != token) return
+        if (token == NONE || owner != token) return
         owner = NONE
         state.value = null
     }
 
-    private const val NONE = 0L
+    /** The token of nobody: never given to an owner ([set] starts at 1), so a holder that has not set a picture yet clears and replaces nothing with it. */
+    const val NONE = 0L
 }
