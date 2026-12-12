@@ -43,7 +43,7 @@ data class MainUiState(
     val lockModeOn: Boolean = false,
     /** The problem with the wallpaper's picture the rider has not seen yet ([com.reau.app.card.WallpaperNotice]); null with none to tell. */
     val wallpaperProblem: com.reau.app.card.WallpaperProblem? = null,
-    /** The debug build's switch "Tripper Pod instead of the dash" is in force ([REauSettings.tripperPodInUse]): the second side is the pod's, with the projection stopped too. */
+    /** The Tripper Pod is the chosen panel ([REauSettings.tripperPodInUse], [com.reau.app.settings.PanelChoice]; the Dev build's choice): the second side is the pod's, with the projection stopped too. */
     val podInUse: Boolean = false,
     /** While the pod waits for its PIN: how many refusals remain before the session gives up (fewer than [com.reau.app.pod.PodSession.MAX_PIN_TRIES] says the last one was refused); null when it does not ask. */
     val podPinTriesLeft: Int? = null,
@@ -163,6 +163,8 @@ class SettingsActions(
     val onShareLogs: (withRecordings: Boolean) -> Unit = {},
     /** The language of the app's texts, chosen on the settings (the screens are redrawn in it). */
     val onLanguage: (AppLanguage) -> Unit = {},
+    /** The rider touched a panel in the selector of the type (the Dev build's): the question of the first Ligar is answered and never comes back. */
+    val onPanelChosen: () -> Unit = {},
     /** "Ver o registro": the logs, inside the app. */
     val onViewLogs: () -> Unit = {},
     /**

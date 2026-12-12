@@ -111,27 +111,6 @@ internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * "Tripper Pod em vez do painel" (the owner's request of 11/12/2026, phase E3 of the pod's branch): the test of the round Tripper Pod over Bluetooth instead of the dash. Off by default. In this phase the switch changes nothing
- * of the projection: with it on, the row shows a button that opens the pod's lab screen ([PodLabEntry]), where the pod's Bluetooth is tried. An experiment of the debug build only: in the section "Experimental"
- * ([ExperimentalGroup]), in red; a release has neither the row nor the lab ([REauSettings.tripperPodInUse]). It will count from the next connection when the projection reads it: the row has no "now" chip.
- */
-@Composable
-internal fun TripperPod(s: REauSettings, change: (REauSettings) -> Unit) {
-    val context = LocalContext.current
-    SwitchRow(
-        stringResource(R.string.tripper_pod_title), s.tripperPod, { change(s.copy(tripperPod = it)) }, "tripper_pod",
-        sub = stringResource(R.string.tripper_pod_sub),
-        info = Info(stringResource(R.string.tripper_pod_title), stringResource(R.string.tripper_pod)),
-        below = if (s.tripperPod) {
-            {
-                val label = stringResource(R.string.tripper_pod_open_lab)
-                RowButton(RowAction(label, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
-            }
-        } else null,
-    )
-}
-
-/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

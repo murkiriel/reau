@@ -89,9 +89,11 @@ class LockModeDefaultTest {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip()").substringBefore("SnackbarHost(")
         val groups = Regex("""\n\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
         // 03/12/2026: the section Experimental is above it, and it draws nothing in a release (ExperimentalSectionTest); in every build the lock mode is the first setting.
-        assertEquals("ExperimentalGroup", groups.first())
+        // 11/12/2026: the selector of the panel's type (the Dev build's, nothing in a release) is above the section Experimental, so it is the first group.
+        assertEquals("PanelTypeGroup", groups.first())
+        assertEquals("ExperimentalGroup", groups[1])
         assertEquals("and it is there once", 1, groups.count { it == "ScreenKeepGroup" })
-        assertEquals(listOf("ExperimentalGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
+        assertEquals(listOf("PanelTypeGroup", "ExperimentalGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(6))
     }
 
     @Test

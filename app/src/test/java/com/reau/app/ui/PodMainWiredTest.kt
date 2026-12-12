@@ -33,7 +33,7 @@ class PodMainWiredTest {
         val at = activity.indexOf("if (SidesChoice.podModeOf(this)) return@thread")
         assertTrue("the check is before the search", at in 0 until activity.indexOf("DashName.Learner("))
         val sides = File("src/main/java/com/reau/app/service/SidesChoice.kt").readText()
-        assertTrue("!card && debugBuild && settings().tripperPodInUse(debugBuild)" in sides)
+        assertTrue("!card && com.reau.app.settings.PanelChoice.enabled(debugBuild) && settings().tripperPodInUse(debugBuild)" in sides)
     }
 
     @Test
@@ -43,7 +43,7 @@ class PodMainWiredTest {
         assertTrue("if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)" in app)
         assertEquals("once", 1, Regex("""DashWifiSuggestions\.syncSoon\(this\)""").findAll(app).count())
         assertTrue("the plain sync is the rider's, unchanged", "fun syncSoon(context: Context) {\n        kotlin.concurrent.thread(name = \"wifi-suggestion\") { sync(context) }" in suggestions)
-        assertTrue("the switch and forgetting the dash still sync", "if (after.autoJoinWifi != before.autoJoinWifi) DashWifiSuggestions.syncSoon(this)" in activity)
+        assertTrue("the switch, forgetting the dash and going back to the Tripper Dash still sync", "if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)" in activity)
     }
 
     @Test

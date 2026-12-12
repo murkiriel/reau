@@ -94,7 +94,7 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
     } else if (nav.inSettings) {
         BackHandler(onBack = nav::leaveSettings)
         nav.kept.SaveableStateProvider(SETTINGS_SCREEN) {
-            SettingsScreen(live.settings, live.actions, { nav.inJoystick = true })
+            SettingsScreen(live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED)
         }
     } else {
         nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }

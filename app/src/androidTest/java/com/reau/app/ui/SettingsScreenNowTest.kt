@@ -76,7 +76,7 @@ class SettingsScreenNowTest {
         "record_video", "record_sessions",
         "bitrate_mode", "keyframe", "maneuver_fps_profile", "speed_fps_profile",
         "open_joystick", "card_now", "view_logs", "share", "delete",
-        "announce_motorcycle", "video_encoder", "fast_nav_entry", "dhu_identity", "contain_big_frames", "tripper_pod",
+        "announce_motorcycle", "video_encoder", "fast_nav_entry", "dhu_identity", "contain_big_frames", "panel_type",
     )
 
     private data class Row(val tag: String, val titlePt: String, val titleEn: String)

@@ -9,9 +9,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Tripper Pod em vez do painel" (the owner's request of 11/12/2026, phase E3 of the pod's branch): an experiment of the test build only, off by default. In this phase it changes nothing of the
- * projection: it only lets the test build open the pod's lab screen. A release never has it on, and never has the row. The projection will read it when the pod is ready (phase E4); until then a
- * change of it asks for no live step.
+ * The stored flag that holds the panel's type (`false` the Tripper Dash, `true` the Tripper Pod; PanelChoice, the owner's request of 11/12/2026: it was the experimental switch "Tripper Pod em vez do painel"
+ * until the choice replaced it). The Dash by default; a release never has the Pod and never has the selector. A change of it asks for no live step: the projection reads it when it starts.
  */
 class TripperPodSettingTest {
     private val on = REauSettings(tripperPod = true)
@@ -42,7 +41,7 @@ class TripperPodSettingTest {
         assertTrue(
             "the only source of the in-use answer is the build and the switch",
             File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-                .contains("fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && tripperPod"),
+                .contains("fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod"),
         )
     }
 
@@ -82,18 +81,18 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `the row is in the section of the test build and not in a release's, with no chip, and opens the lab only with the switch on`() {
-        assertTrue(experimentalRows(REauSettings(), {}, debugBuild = true).size >= 7)
+    fun `the old row is gone from the experimental section, the selector of the type is the group above it, and the lab's button is by the selector`() {
+        assertEquals(6, experimentalRows(REauSettings(), {}, debugBuild = true).size)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
-        val sources = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(sources, "{ TripperPod(s, change) }" in sources)
-        val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun TripperPod(").substringBefore("\n}\n")
-        assertTrue(row, "stringResource(R.string.tripper_pod_title), s.tripperPod, { change(s.copy(tripperPod = it)) }, \"tripper_pod\"," in row)
-        assertTrue(row, "sub = stringResource(R.string.tripper_pod_sub)" in row)
-        assertTrue(row, "Info(stringResource(R.string.tripper_pod_title), stringResource(R.string.tripper_pod))" in row)
-        assertFalse("it will count from the next connection: no chip", "now = true" in row)
-        assertTrue("the lab's button is under the switch only when it is on", "below = if (s.tripperPod) {" in row)
-        assertTrue(row, "PodLabEntry.open(context)" in row)
+        val section = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
+        assertFalse(section, "{ TripperPod(s, change) }" in section)
+        assertFalse("the row's composable is gone", "internal fun TripperPod(" in File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText())
+        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
+        assertTrue("the selector is above the experimental group", screen.indexOf("PanelTypeGroup(settings, change, projectionOn, actions.onPanelChosen)") in 0 until screen.indexOf("ExperimentalGroup(settings, change)"))
+        val group = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText().substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
+        assertTrue("the lab's button is under the tiles only with the Pod chosen", "if (PanelChoice.labShown(s, debugBuild)) {" in group)
+        assertTrue(group, "PodLabEntry.open(context)" in group)
+        assertFalse("it will count from the next Ligar: no chip", "now = true" in group || "NowChip" in group)
     }
 
     @Test
@@ -114,34 +113,26 @@ class TripperPodSettingTest {
     private fun xml(folder: String) = File("src/main/res/$folder/strings.xml").readText()
 
     @Test
-    fun `the four texts exist in four languages, the title is red and says experimental`() {
-        val titles = mapOf(
-            "values" to "Tripper Pod instead of the dash (experimental)", "values-pt" to "Tripper Pod em vez do painel (experimental)",
-            "values-es" to "Tripper Pod en lugar del panel (experimental)", "values-hi" to "डैश की जगह Tripper Pod (प्रायोगिक)",
-        )
+    fun `the texts of the old switch are gone from the four languages, the button of the lab stays`() {
         for (folder in folders) {
-            for (name in listOf("tripper_pod_title", "tripper_pod_sub", "tripper_pod", "tripper_pod_open_lab")) {
-                assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml(folder)))
-            }
-            assertTrue(folder, "<string name=\"tripper_pod_title\">${titles.getValue(folder)}</string>" in xml(folder))
+            for (name in listOf("tripper_pod_title", "tripper_pod_sub", "tripper_pod")) assertFalse("$folder/$name", "<string name=\"$name\">" in xml(folder))
+            assertTrue(folder, Regex("""<string name="tripper_pod_open_lab">[^<]+</string>""").containsMatchIn(xml(folder)))
         }
     }
 
     @Test
-    fun `the (i) says the switch changes the mode, that nothing of the dash works in it, that it counts from the next connection and that it may be removed`() {
+    fun `the (i) of the selector says what each panel is, that each keeps its pairing, that it changes only with REau off and counts from the next Ligar`() {
         val said = mapOf(
-            "values" to listOf("instead of the dash", "nothing of the dash works", "REau asks for it", "next connection", "is a test that may be removed in a later version"),
-            "values-pt" to listOf("em vez do painel", "nada do painel funciona", "o REau pede que você o digite", "próxima conexão", "é um teste que pode sair numa próxima versão"),
-            "values-es" to listOf("en lugar del panel", "nada del panel funciona", "REau te pide que lo escribas", "próxima conexión", "es una prueba que puede salir en una próxima versión"),
+            "values" to listOf("the Tripper Dash is the round panel", "the Tripper Pod is the small display", "over Bluetooth", "its own pairing", "never forgets the other", "REau off", "next time you turn it on"),
+            "values-pt" to listOf("o Tripper Dash é o painel redondo", "o Tripper Pod é o mostrador pequeno", "por Bluetooth", "o seu pareamento", "nunca esquece o outro", "REau desligado", "próxima vez que ligar"),
+            "values-es" to listOf("el Tripper Dash es el panel redondo", "el Tripper Pod es la pantalla pequeña", "por Bluetooth", "su propio emparejamiento", "nunca olvida el otro", "REau apagado", "la próxima vez que lo enciendas"),
         )
         for ((folder, phrases) in said) {
-            val long = Regex("""<string name="tripper_pod">(.*?)</string>""").find(xml(folder))!!.groupValues[1]
+            val long = Regex("""<string name="panel_type_info">(.*?)</string>""").find(xml(folder))!!.groupValues[1]
             for (phrase in phrases) assertTrue("$folder: $phrase in $long", phrase in long)
-            assertTrue(folder, "Tripper Pod" in long && "Bluetooth" in long && "PIN" in long)
-            assertFalse("it no longer says the switch changes nothing", "does not yet change" in long || "ainda não muda" in long || "todavía no cambia" in long)
         }
-        val hindi = Regex("""<string name="tripper_pod">(.*?)</string>""").find(xml("values-hi"))!!.groupValues[1]
-        assertTrue(hindi, "डैश का कुछ भी काम नहीं करता" in hindi && "अगले संस्करण में हट सकता है" in hindi && "Tripper Pod" in hindi && "PIN" in hindi)
+        val hindi = Regex("""<string name="panel_type_info">(.*?)</string>""").find(xml("values-hi"))!!.groupValues[1]
+        assertTrue(hindi, "Tripper Dash" in hindi && "Tripper Pod" in hindi && "Bluetooth" in hindi && "PIN" in hindi)
     }
 
     @Test
@@ -149,7 +140,7 @@ class TripperPodSettingTest {
         val forbidden = Regex("""official|oficial|firmware|decompil|reverse|emulator|emulador|bancada|bench|talks to""", RegexOption.IGNORE_CASE)
         val texts = mutableListOf<String>()
         for (folder in folders) {
-            for (name in listOf("tripper_pod_title", "tripper_pod_sub", "tripper_pod", "tripper_pod_open_lab")) {
+            for (name in listOf("group_panel_type", "panel_type_title", "panel_type_sub", "panel_type_locked", "panel_type_info", "panel_dash_line", "panel_pod_line", "panel_ask_title", "panel_ask_sub", "tripper_pod_open_lab")) {
                 texts += Regex("""<string name="$name">(.*?)</string>""").find(xml(folder))!!.groupValues[1]
             }
             texts += File("src/debug/res/$folder/pod_lab.xml").readText()

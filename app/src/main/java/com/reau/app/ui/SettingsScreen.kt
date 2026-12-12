@@ -82,6 +82,7 @@ fun SettingsScreen(
     settings: REauSettings,
     actions: SettingsActions,
     onOpenJoystick: () -> Unit = {},
+    projectionOn: Boolean = false,
 ) {
     val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }
     val snackbar = remember { SnackbarHostState() }
@@ -97,6 +98,8 @@ fun SettingsScreen(
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
                     NowStrip()
+                    // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group, above the experimental ones; only the Dev build has it (PanelChoice).
+                    PanelTypeGroup(settings, change, projectionOn, actions.onPanelChosen)
                     // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
                     ExperimentalGroup(settings, change)
                     // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).

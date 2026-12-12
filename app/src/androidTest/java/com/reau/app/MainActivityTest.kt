@@ -58,6 +58,8 @@ class MainActivityTest {
         InstrumentationRegistry.getInstrumentation().uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.ACCESS_COARSE_LOCATION)
         SettingsStore.open(context).save(PlanSettings.PLAN)
         DashPairing.open(context).forget()
+        // The question of the first Ligar (a clean install of the Dev build) is not what these tests are about: it is answered, as it is on any phone that was used.
+        com.reau.app.settings.PanelQuestionStore.open(context).answered()
     }
 
     @After

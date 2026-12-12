@@ -337,6 +337,12 @@ class MainActivity : ComponentActivity() {
             } else {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
             }
+            // The question of the first Ligar of a clean install (Dev build only): over whatever is on screen, never before the terms are accepted.
+            if (panelAsk && termsAccepted) {
+                com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
+                    com.reau.app.ui.PanelChoiceDialog(onChoose = ::choosePanel, onDismiss = { panelAsk = false })
+                }
+            }
         }
     }
 
@@ -470,6 +476,8 @@ class MainActivity : ComponentActivity() {
         onSlideInterval = wallpaperIntake::interval,
         onShareLogs = { DiagnosticsExport.shareFrom(this, withRecordings = it) },
         onLanguage = { com.reau.app.settings.AppLanguages.set(this, it) },
+        // A panel touched in the selector of the type: the question of the first Ligar is answered, it never comes back.
+        onPanelChosen = { com.reau.app.settings.PanelQuestionStore.open(this).answered() },
         onViewLogs = { open(SettingsPage.LOGS) },
         onAskWifiList = { askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         onDeleteLogs = { withRecordings, done -> deleteLogs(this, withRecordings, done) },
@@ -634,7 +642,8 @@ class MainActivity : ComponentActivity() {
     private fun settingsChanged(before: REauSettings, after: REauSettings) {
         before.changesTo(after).forEach { RideDiagnostics.log("ui", "setting $it") }
         // The bike Wi-Fi suggestion follows the switch.
-        if (after.autoJoinWifi != before.autoJoinWifi) DashWifiSuggestions.syncSoon(this)
+        // Back to the Tripper Dash from the Pod (the Pod mode leaves the suggestion alone): it is put in step again.
+        if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)
         if (after.answerCalls && !before.answerCalls && !PhoneCalls(this).permitted()) askForCalls.launch(PhoneCalls.PERMISSIONS)
         if (after.gemini && !before.gemini && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
@@ -852,10 +861,36 @@ class MainActivity : ComponentActivity() {
     /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
     private fun start(card: Boolean, ran: () -> Unit = {}) {
         lifecycleScope.launch {
-            val nameKnown = withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }
+            // Off the main thread too: the question's state and the panel's type are files. In the Tripper Pod mode there is no dash to look for, so its name is not asked of the rider (the location is for its Wi-Fi list).
+            val (nameKnown, ask) = withContext(kotlinx.coroutines.Dispatchers.IO) {
+                val known = DashPairing.open(this@MainActivity).ssid.isNotBlank() || SidesChoice.podModeOf(this@MainActivity)
+                known to com.reau.app.settings.PanelChoice.mustAsk(com.reau.app.settings.PanelQuestionStore.open(this@MainActivity).question(), card)
+            }
             ran()
-            start(card, nameKnown)
+            if (ask) {
+                // The first Ligar of a clean install: which panel the motorcycle has is asked first, and the Ligar goes on with the answer (choosePanel).
+                RideDiagnostics.log("ui", "the first Ligar of this install: the panel's type is asked")
+                panelAsk = true
+            } else {
+                start(card, nameKnown)
+            }
         }
+    }
+
+    /** Whether the question of the panel's type is on the screen (the first Ligar of a clean install, Dev build only). */
+    private var panelAsk by mutableStateOf(false)
+
+    /** The rider's answer: the type is saved (the settings, with the question marked as answered, so it never comes back), the screens read it, and the Ligar that asked goes on in the chosen mode. */
+    private fun choosePanel(type: com.reau.app.settings.PanelType) {
+        val store = SettingsStore.open(this)
+        val before = store.load()
+        store.save(com.reau.app.settings.PanelChoice.withType(before, type))
+        com.reau.app.settings.PanelQuestionStore.open(this).answered()
+        RideDiagnostics.log("ui", "the rider chose the panel's type in the question of the first Ligar: $type")
+        settingsVersion++
+        settingsChanged(before, store.load())
+        panelAsk = false
+        start(card = false)
     }
 
     private fun start(card: Boolean, nameKnown: Boolean) {
