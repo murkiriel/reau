@@ -93,6 +93,18 @@ class ProjectionMachinePodTest {
     }
 
     @Test
+    fun `a network server that is on does not take the pod mode's place in the headline or the alarms`() {
+        val state = Projection(
+            phase = Phase.RUNNING, podMode = true, networkServer = true, androidAuto = AaLinkState.ACTIVE, pod = PodLink.READY, podWasReady = true,
+            wifiOff = true, aaNoVideo = true,
+        )
+        assertEquals(Headline.POD_READY, state.headline)
+        assertFalse(state.wifiOffAlarm)
+        assertFalse(state.noVideoAlarm)
+        assertEquals(Headline.POD_SEARCHING, state.copy(pod = PodLink.SCANNING, podWasReady = false).headline)
+    }
+
+    @Test
     fun `the pod link follows what the session says, and ready counts as having been`() {
         running()
         on(PodChanged(PodLink.CONNECTING))

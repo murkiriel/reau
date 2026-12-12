@@ -112,9 +112,9 @@ fun MainScreen(
                     BridgeCard(
                         headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
-                        // The network server's icon; the card mode sends a picture and has no server to show.
+                        // The network server's icon; the card mode sends a picture and has no server to show, and the pod mode has no use for one.
                         aaOverlay = {
-                            if (!p.card) {
+                            if (PodLook.serverBadgeShown(p, state.podInUse)) {
                                 ServerBadge(state.server.networkOn, extras.onOpenServer, Modifier.align(Alignment.TopEnd))
                             }
                         },

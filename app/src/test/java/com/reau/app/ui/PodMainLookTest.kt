@@ -51,6 +51,33 @@ class PodMainLookTest {
     }
 
     @Test
+    fun `the network server's badge is hidden where the pod has the dash's place, and nowhere else`() {
+        for (phase in Phase.entries) {
+            for (card in listOf(false, true)) {
+                // The switch off: the badge is drawn unless it is the card mode, in every phase, as it always was.
+                val plain = Projection(phase = phase, card = card)
+                assertEquals("$phase card=$card, switch off", !card, PodLook.serverBadgeShown(plain, podInUse = false))
+            }
+        }
+        // Stopped with the switch on: the next start is the pod's, so no badge.
+        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.STOPPED), podInUse = true))
+        // Running in the pod mode: no badge, whatever the switch says now.
+        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, podMode = true), podInUse = true))
+        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, podMode = true), podInUse = false))
+        // Running the plain mode with the switch turned on meanwhile: the run is the dash's, and keeps its badge.
+        assertTrue(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING), podInUse = true))
+        // The card mode has none, with the switch on or off.
+        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, card = true), podInUse = true))
+    }
+
+    @Test
+    fun `the main screen draws the badge only by that rule`() {
+        val screen = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
+        assertTrue("if (PodLook.serverBadgeShown(p, state.podInUse)) {\n                                ServerBadge(" in screen)
+        assertFalse("the old test is gone", "if (!p.card) {\n                                ServerBadge" in screen)
+    }
+
+    @Test
     fun `the notification's colour - the PIN is an error to act on, a lost pod a warning, the rest the happy path`() {
         val gold = ProjectionNotification.colorFor(Headline.POD_READY)
         assertEquals(gold, ProjectionNotification.colorFor(Headline.POD_SEARCHING))
