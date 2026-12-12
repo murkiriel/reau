@@ -349,4 +349,6 @@ internal fun codecResolutionOf(size: AaVideoSize): Control.Service.MediaSinkServ
         AaVideoSize.LANDSCAPE_800X480 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480
         AaVideoSize.PORTRAIT_720X1280 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._720x1280
         AaVideoSize.PORTRAIT_1080X1920 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1080x1920
+        AaVideoSize.LANDSCAPE_1280X720 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720
+        AaVideoSize.LANDSCAPE_1920X1080 -> Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1920x1080
     }

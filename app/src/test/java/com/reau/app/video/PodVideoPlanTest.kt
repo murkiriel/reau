@@ -101,12 +101,12 @@ class PodVideoPlanTest {
     }
 
     @Test
-    fun `the bar and the cutout come off the height, and the screen held on its side is read upright`() {
+    fun `the bar covers the cutout - the thicker of the two comes off the height, and the screen held on its side is read upright`() {
         val upright = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80, inset = 100))
-        assertEquals(2220, upright.areaH)
+        assertEquals(2300, upright.areaH)
         val sideways = PodVideoPlan.plan(phone(2400, 1080, 6.7, bar = 80, inset = 100))
         assertEquals(1080, sideways.areaW)
-        assertEquals(2220, sideways.areaH)
+        assertEquals(2300, sideways.areaH)
         assertEquals(upright.margins, sideways.margins)
         assertEquals(upright.size, sideways.size)
         assertEquals(0, PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 3000)).areaH)
@@ -169,7 +169,7 @@ class PodVideoPlanTest {
     fun `the log line says the size, the margins, the anchor, the density and where they came from`() {
         val line = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80)).logLine()
         assertEquals(
-            "pod video asked of Android Auto: 720x1280, margins 124x0, anchor CENTER (usable 596x1280 at 62,0), density 190 (worked out, phone diagonal 6.7 in), area given 1080x2320",
+            "pod video asked of Android Auto: 720x1280 (0 degrees), margins 124x0, anchor CENTER (usable 596x1280 at 62,0), density 190 (worked out, phone diagonal 6.7 in), area given 1080x2320",
             line,
         )
         assertTrue("density 140 (chosen" in PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 140).logLine())

@@ -66,6 +66,8 @@ class ServiceDiscoveryPodVideoTest {
         assertEquals(720 to 1280, upright.width to upright.height)
         val large = touchOf(AaConfig(video = AaVideoSize.PORTRAIT_1080X1920, touch = true)).touchscreen
         assertEquals(1080 to 1920, large.width to large.height)
+        val side = touchOf(AaConfig(video = AaVideoSize.LANDSCAPE_1280X720, touch = true)).touchscreen
+        assertEquals(1280 to 720, side.width to side.height)
         assertFalse(touchOf(AaConfig(video = AaVideoSize.PORTRAIT_720X1280, touch = false)).hasTouchscreen())
     }
 
@@ -83,7 +85,15 @@ class ServiceDiscoveryPodVideoTest {
             Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1080x1920,
             codecResolutionOf(AaVideoSize.PORTRAIT_1080X1920),
         )
-        assertEquals(listOf("800x480", "720x1280", "1080x1920"), AaVideoSize.values().map { it.label })
+        assertEquals(
+            Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1280x720,
+            codecResolutionOf(AaVideoSize.LANDSCAPE_1280X720),
+        )
+        assertEquals(
+            Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._1920x1080,
+            codecResolutionOf(AaVideoSize.LANDSCAPE_1920X1080),
+        )
+        assertEquals(listOf("800x480", "720x1280", "1080x1920", "1280x720", "1920x1080"), AaVideoSize.values().map { it.label })
         assertEquals(800 to 480, AaVideo.WIDTH to AaVideo.HEIGHT)
         assertEquals(AaVideo.WIDTH to AaVideo.HEIGHT, AaVideoSize.LANDSCAPE_800X480.width to AaVideoSize.LANDSCAPE_800X480.height)
     }
@@ -101,7 +111,7 @@ class ServiceDiscoveryPodVideoTest {
 
     @Test
     fun `the upright sizes are the portrait ones`() {
-        assertEquals(listOf(false, true, true), AaVideoSize.values().map { it.portrait })
+        assertEquals(listOf(false, true, true, false, false), AaVideoSize.values().map { it.portrait })
     }
 
     @Test

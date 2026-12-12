@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodOrientation
 import com.reau.app.video.RectPx
 
 /** The preferences of one own fit: its switch, mode, crop size, crop place (x, y), move (x, y), zoom and the four cover bands. */
@@ -239,6 +240,8 @@ class SettingsStore(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
             podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
             podHighRes = prefs.getBoolean(KEY_POD_HIGH_RES, defaults.podHighRes),
+            podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
+            podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), defaults.podTouchOffset),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -369,6 +372,8 @@ class SettingsStore(
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_POD_DENSITY, s.podDensity)
             putBoolean(KEY_POD_HIGH_RES, s.podHighRes)
+            putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
+            putString(KEY_POD_TOUCH_OFFSET, s.podTouchOffset.name)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -488,6 +493,8 @@ class SettingsStore(
         private const val KEY_DENSITY = "density"
         private const val KEY_POD_DENSITY = "pod_density"
         private const val KEY_POD_HIGH_RES = "pod_high_res"
+        private const val KEY_POD_ORIENTATION = "pod_orientation"
+        private const val KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"

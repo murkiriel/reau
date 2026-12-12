@@ -12,17 +12,22 @@ object AaVideo {
 }
 
 /**
- * The sizes of coded frame REau asks Android Auto for: the dash's [LANDSCAPE_800X480] always, and the two upright ones the Tripper Pod mode uses (H.264 only: the larger upright
- * sizes of the protocol are H.265). Android Auto picks a frame by this size alone; the margins ([AaMargins]) then shape its usable area.
+ * The sizes of coded frame REau asks Android Auto for: the dash's [LANDSCAPE_800X480] always, and the Tripper Pod mode's: the two upright ones and the two landscape ones of the phone on its side
+ * (H.264 only: the larger upright sizes of the protocol are H.265). Android Auto picks a frame by this size alone; the margins ([AaMargins]) then shape its usable area.
  */
 enum class AaVideoSize(val width: Int, val height: Int) {
     LANDSCAPE_800X480(AaVideo.WIDTH, AaVideo.HEIGHT),
     PORTRAIT_720X1280(720, 1280),
     PORTRAIT_1080X1920(1080, 1920),
+    LANDSCAPE_1280X720(1280, 720),
+    LANDSCAPE_1920X1080(1920, 1080),
     ;
 
     /** Taller than wide: the upright sizes of the Tripper Pod's picture. */
     val portrait: Boolean get() = height > width
+
+    /** The dash's own size, the one the Tripper Pod falls back to ([com.reau.app.service.PodVideoFallback]); the other sizes are the pod's. */
+    val dash: Boolean get() = this == LANDSCAPE_800X480
 
     /** `720x1280`, the way the logs and Android Auto's own SPS line write a size. */
     val label: String get() = "${width}x$height"

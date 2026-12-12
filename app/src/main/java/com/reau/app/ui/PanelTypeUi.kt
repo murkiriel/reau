@@ -45,6 +45,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
+import com.reau.app.aa.PodTouchOffset
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
@@ -52,6 +53,8 @@ import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.RowButton
+import com.reau.app.ui.components.SegmentedRow
+import com.reau.app.video.PodOrientation
 import com.reau.app.ui.components.SettingRow
 import com.reau.app.ui.components.SettingsGroup
 import com.reau.app.ui.components.hairline
@@ -74,7 +77,8 @@ internal fun PanelTypeGroup(
     val enabled = PanelChoice.selectorEnabled(projectionOn)
     SettingsGroup(
         R.drawable.ic_ms_directions_car, stringResource(R.string.group_panel_type),
-        listOf({
+        buildList<@Composable () -> Unit> {
+            add {
             SettingRow(
                 stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_sub), false,
                 Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, "panel_type",
@@ -101,7 +105,12 @@ internal fun PanelTypeGroup(
                     }
                 },
             )
-        }),
+            }
+            if (PanelChoice.labShown(s, debugBuild)) {
+                add { PodOrientationRow(s, change) }
+                add { PodTouchOffsetRow(s, change) }
+            }
+        },
         tag = "group_panel_type",
     )
 }
@@ -199,4 +208,33 @@ internal fun PanelAskHost(termsAccepted: Boolean, then: () -> Unit) {
     com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
         PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }
     }
+}
+
+/**
+ * The Pod's full-screen orientation, four fixed positions (the owner's decision of 12/12/2026): 0 degrees upright (the default), 90 on its side with the top of the phone to the left, 180 upside down, 270 on its
+ * side with the top to the right. It counts from the next Ligar and is the Android Auto screen's alone; the other screens stay as they are.
+ */
+@Composable
+private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val subs = mapOf(
+        PodOrientation.DEG_0 to R.string.pod_orientation_sub_0, PodOrientation.DEG_90 to R.string.pod_orientation_sub_90,
+        PodOrientation.DEG_180 to R.string.pod_orientation_sub_180, PodOrientation.DEG_270 to R.string.pod_orientation_sub_270,
+    )
+    SegmentedRow(
+        stringResource(R.string.pod_orientation_title), PodOrientation.entries.map { "${it.degrees}\u00B0" to "pod_orientation_${it.degrees}" },
+        PodOrientation.entries.indexOf(s.podOrientation), { change(s.copy(podOrientation = PodOrientation.entries[it])) },
+        sub = stringResource(subs.getValue(s.podOrientation)), tag = "pod_orientation",
+        info = Info(stringResource(R.string.pod_orientation_title), stringResource(R.string.pod_orientation_info)),
+    )
+}
+
+/** The test key of the debug build: where a finger of the Pod's full screen lands in Android Auto's frame ([PodTouchOffset]); it counts at once, with no new build. */
+@Composable
+private fun PodTouchOffsetRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(PodTouchOffset.NO_OFFSET to R.string.pod_touch_offset_none, PodTouchOffset.CENTER_OFFSET to R.string.pod_touch_offset_center)
+    SegmentedRow(
+        stringResource(R.string.pod_touch_offset_title), PodTouchOffset.entries.map { stringResource(names.getValue(it)) to "pod_touch_offset_${it.name}" },
+        PodTouchOffset.entries.indexOf(s.podTouchOffset), { change(s.copy(podTouchOffset = PodTouchOffset.entries[it])) },
+        sub = stringResource(R.string.pod_touch_offset_sub), now = true, tag = "pod_touch_offset",
+    )
 }

@@ -5,8 +5,9 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /**
- * What the phone's screen is, for the Tripper Pod mode's upright picture: the window's size in pixels as it is held now, the dots per inch the screen really has on each axis ([xdpi], [ydpi]),
- * the density the system calls its own ([densityDpi], for when the real ones are not believable), [barPx] of fixed bar at the top of the picture and [topInsetPx] of display cutout above it.
+ * What the phone's screen is, for the Tripper Pod mode's picture: the window's size in pixels as it is held now, the dots per inch the screen really has on each axis ([xdpi], [ydpi]),
+ * the density the system calls its own ([densityDpi], for when the real ones are not believable), [barPx] of the fixed bar's thickness and [topInsetPx] the depth of the display cutout (on whichever edge it is).
+ * The bar sits where the cutout is and covers it: what is taken from the picture is the larger of the two ([PodVideoPlan.barThickness]), not their sum.
  */
 data class PodScreenSpec(
     val widthPx: Int,
@@ -33,18 +34,47 @@ data class PodVideo(
     val areaW: Int,
     val areaH: Int,
     val diagonalInches: Double,
+    /** Where the phone is held for the full screen; the frame is upright for [PodOrientation.DEG_0] and [PodOrientation.DEG_180] and landscape for the others. */
+    val orientation: PodOrientation = PodOrientation.DEFAULT,
+    /** The thickness of the fixed bar of the full screen, in pixels: what the area given to Android Auto was taken from, so the screen draws the very same bar. */
+    val barPx: Int = 0,
+    /** The size of the frame the decoder says Android Auto really sends, when it is not the one asked (0: as asked). The margins scale with it. */
+    val seenW: Int = 0,
+    val seenH: Int = 0,
 ) {
-    val content: RectPx get() = margins.contentRect(size.width, size.height, anchor)
+    /** The width of the frame that arrives. */
+    val frameW: Int get() = if (seenW > 0 && seenH > 0) seenW else size.width
+
+    /** The height of the frame that arrives. */
+    val frameH: Int get() = if (seenW > 0 && seenH > 0) seenH else size.height
+
+    /**
+     * The usable rectangle of the frame that arrives: what the margins left, where the [anchor] puts it. For a frame that is not the size asked the rectangle of the one asked is scaled to it
+     * (Android Auto scaled its whole picture, margins included).
+     */
+    val content: RectPx get() {
+        val asked = margins.contentRect(size.width, size.height, anchor)
+        if (frameW == size.width && frameH == size.height) return asked
+        val sx = frameW.toDouble() / size.width
+        val sy = frameH.toDouble() / size.height
+        val x = (asked.x * sx).roundToInt()
+        val y = (asked.y * sy).roundToInt()
+        return RectPx(x, y, (asked.w * sx).roundToInt().coerceAtLeast(1), (asked.h * sy).roundToInt().coerceAtLeast(1))
+    }
+
+    /** This plan once the decoder said the real size of the frame ([width]×[height]); the same size as asked is the plan itself. */
+    fun withSeen(width: Int, height: Int): PodVideo =
+        if (width == size.width && height == size.height) copy(seenW = 0, seenH = 0) else copy(seenW = width, seenH = height)
 
     /** The line of the ride log: all that Android Auto is told about the picture, and where the numbers came from. No identifier of the phone is in it. */
     fun logLine(): String =
-        "pod video asked of Android Auto: ${size.label}, margins ${margins.marginW}x${margins.marginH}, anchor $anchor " +
+        "pod video asked of Android Auto: ${size.label} (${orientation.degrees} degrees), margins ${margins.marginW}x${margins.marginH}, anchor $anchor " +
             "(usable ${content.w}x${content.h} at ${content.x},${content.y}), density $density (${if (densityAuto) "worked out" else "chosen"}, " +
             "phone diagonal ${"%.1f".format(java.util.Locale.ROOT, diagonalInches)} in), area given ${areaW}x$areaH"
 }
 
 /**
- * The Tripper Pod mode's upright picture: which of Android Auto's two H.264 upright sizes, the margins for the area it is given, and the density. Pure arithmetic; the phone's own readings
+ * The Tripper Pod mode's picture: which of Android Auto's four H.264 sizes (two upright, two landscape for the phone on its side), the margins for the area it is given, and the density. Pure arithmetic; the phone's own readings
  * come in as a [PodScreenSpec].
  *
  * The size: the default is [AaVideoSize.PORTRAIT_720X1280] always (a smaller picture is less heat for a phone that also draws and encodes for Android Auto: 1080x1920 is 2.25 times the pixels);
@@ -73,12 +103,33 @@ object PodVideoPlan {
     /** Where Android Auto draws inside the margin: centred, measured on a test phone on 12/12/2026 (the bands on the two sides were 86 and 87 px). */
     val DEFAULT_ANCHOR = AaAnchor.CENTER
 
-    /** The upright size for a phone whose short side is [shortSidePx] pixels. */
-    fun sizeFor(shortSidePx: Int, highRes: Boolean): AaVideoSize {
-        if (!highRes) return AaVideoSize.PORTRAIT_720X1280
-        val small = AaVideoSize.PORTRAIT_720X1280
-        val large = AaVideoSize.PORTRAIT_1080X1920
-        return if (kotlin.math.abs(shortSidePx - large.width) < kotlin.math.abs(shortSidePx - small.width)) large else small
+    /** The density's ceiling for a phone on its side (a wide frame has room to be read at a lower density: 240, against 190 upright). */
+    const val MAX_DENSITY_LANDSCAPE = 240
+
+    /** The size for a phone whose short side is [shortSidePx] pixels: upright, or, with [landscape], the phone on its side. */
+    fun sizeFor(shortSidePx: Int, highRes: Boolean, landscape: Boolean = false): AaVideoSize {
+        val small = if (landscape) AaVideoSize.LANDSCAPE_1280X720 else AaVideoSize.PORTRAIT_720X1280
+        if (!highRes) return small
+        val large = if (landscape) AaVideoSize.LANDSCAPE_1920X1080 else AaVideoSize.PORTRAIT_1080X1920
+        val shortOf = { size: AaVideoSize -> minOf(size.width, size.height) }
+        return if (kotlin.math.abs(shortSidePx - shortOf(large)) < kotlin.math.abs(shortSidePx - shortOf(small))) large else small
+    }
+
+    /** The ceiling of the worked out density for a frame of [size]: [MAX_DENSITY] upright, [MAX_DENSITY_LANDSCAPE] on its side. */
+    fun maxDensityFor(size: AaVideoSize): Int = if (size.width > size.height) MAX_DENSITY_LANDSCAPE else MAX_DENSITY
+
+    /** What is taken from the screen for the bar: the thicker of the bar and the cutout it covers (the bar is at the edge where the cutout is), never the two added. */
+    fun barThickness(screen: PodScreenSpec): Int = maxOf(screen.barPx, screen.topInsetPx).coerceAtLeast(0)
+
+    /**
+     * The area measured on the surface of the screen ([measuredW]×[measuredH], what the full screen really gave) in place of the computed one, when it is the same kind of rectangle (each side within
+     * 70 to 130 percent of the computed one, on the right way round): the margin is then worked out for what the screen really is. Null when there is none or it is not plausible.
+     */
+    fun plausibleMeasured(computedW: Int, computedH: Int, measuredW: Int, measuredH: Int): Pair<Int, Int>? {
+        if (minOf(computedW, computedH, measuredW, measuredH) <= 0) return null
+        val okW = measuredW * 10 in computedW * 7..computedW * 13
+        val okH = measuredH * 10 in computedH * 7..computedH * 13
+        return if (okW && okH) measuredW to measuredH else null
     }
 
     /**
@@ -97,26 +148,34 @@ object PodVideoPlan {
         return listOf(real, byDensity).firstOrNull { it in SANE_INCHES_MIN..SANE_INCHES_MAX } ?: PHONE_INCHES
     }
 
-    /** The density for the frame [size] on a phone of [diagonalInches]: its diagonal in pixels over the phone's, times 1.1, kept from [MIN_DENSITY] to [MAX_DENSITY]. */
+    /** The density for the frame [size] on a phone of [diagonalInches]: its diagonal in pixels over the phone's, times 1.1, kept from [MIN_DENSITY] to [maxDensityFor] the frame. */
     fun densityFor(size: AaVideoSize, diagonalInches: Double): Int =
-        (hypot(size.width.toDouble(), size.height.toDouble()) / diagonalInches * LEGIBILITY).roundToInt().coerceIn(MIN_DENSITY, MAX_DENSITY)
+        (hypot(size.width.toDouble(), size.height.toDouble()) / diagonalInches * LEGIBILITY).roundToInt().coerceIn(MIN_DENSITY, maxDensityFor(size))
 
     /**
      * The whole decision for [screen]. [chosenDensity] is the rider's own density (0: worked out); it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
      * limits of the worked out one only (the legibility test needs values like 126 or 250). [highRes] the internal option of the larger size.
-     * The area given to Android Auto is the screen held upright, without the bar and the cutout above it.
+     * The area given to Android Auto is the whole screen in the position of [orientation] less the bar ([barThickness], which covers the cutout): the full screen is the picture and one thin bar, the
+     * picture going to the screen's other edges. [measured] is the area the full screen really gave the last time ([plausibleMeasured]), width and height in that position: the margin is then for that.
      */
     fun plan(
         screen: PodScreenSpec,
         highRes: Boolean = false,
         chosenDensity: Int = 0,
         anchor: AaAnchor = DEFAULT_ANCHOR,
+        orientation: PodOrientation = PodOrientation.DEFAULT,
+        measured: Pair<Int, Int>? = null,
     ): PodVideo {
         val short = minOf(screen.widthPx, screen.heightPx)
         val long = maxOf(screen.widthPx, screen.heightPx)
-        val size = sizeFor(short, highRes)
-        val areaW = short
-        val areaH = (long - screen.barPx - screen.topInsetPx).coerceAtLeast(0)
+        val size = sizeFor(short, highRes, orientation.landscape)
+        val bar = barThickness(screen)
+        // The bar takes its thickness off the screen's long side: a row at the top or the bottom of the upright screen, a column at the left or the right of the one on its side.
+        val computedW = if (orientation.landscape) (long - bar).coerceAtLeast(0) else short
+        val computedH = if (orientation.landscape) short else (long - bar).coerceAtLeast(0)
+        val used = measured?.let { plausibleMeasured(computedW, computedH, it.first, it.second) }
+        val areaW = used?.first ?: computedW
+        val areaH = used?.second ?: computedH
         val diagonal = diagonalInches(screen)
         val auto = chosenDensity <= 0
         return PodVideo(
@@ -128,6 +187,8 @@ object PodVideoPlan {
             areaW = areaW,
             areaH = areaH,
             diagonalInches = diagonal,
+            orientation = orientation,
+            barPx = bar,
         )
     }
 
@@ -135,7 +196,7 @@ object PodVideoPlan {
      * The plan B: the dash's landscape 800x480, with no margin, at [density] (the dash's own), when Android Auto refuses the upright size again and again. Same anchor, area and phone as [plan].
      */
     fun landscapeFallback(plan: PodVideo, density: Int): PodVideo =
-        plan.copy(size = AaVideoSize.LANDSCAPE_800X480, margins = AaMargins.NONE, density = density, densityAuto = false)
+        plan.copy(size = AaVideoSize.LANDSCAPE_800X480, margins = AaMargins.NONE, density = density, densityAuto = false, seenW = 0, seenH = 0)
 
     /** What the plan is with no phone to ask (a test, or the phone's window not answering): a 1080x2400 phone of 6.7 inches under a 32 dp bar. */
     val REFERENCE_SCREEN = PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0)
