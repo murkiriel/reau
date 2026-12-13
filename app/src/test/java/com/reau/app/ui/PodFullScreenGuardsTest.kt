@@ -108,6 +108,8 @@ class PodFullScreenGuardsTest {
         assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
         assertTrue("picture(Modifier.fillMaxSize().padding(gap))" in screen)
+        assertTrue("the picture keeps out from under a system bar at every edge, not only the bar's", "start = if (edge == PodOrientation.BarEdge.LEFT) room else pads.left, end = if (edge == PodOrientation.BarEdge.RIGHT) room else pads.right," in screen)
+        assertTrue("top = if (edge == PodOrientation.BarEdge.TOP) room else pads.top, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) room else pads.bottom," in screen)
         assertTrue("the display's turns are followed through the display service", "DisplayManager.DisplayListener" in screen && "registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in screen)
         assertTrue("PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange)" in screen)
     }
@@ -144,6 +146,7 @@ class PodFullScreenGuardsTest {
         assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)" in window)
         assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_RESTORED)" in window)
         assertTrue("internal const val ACTIVITY_CUTOUT_RESTORED = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT" in window)
+        assertTrue("internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in window)
         // The default given back is the one the activity had: nothing else of the app sets a cutout mode, in code, in the manifest or in a theme.
         val setters = File(main).walkTopDown().filter { it.extension == "kt" && "layoutInDisplayCutoutMode" in it.readText() }.map { it.name }.toSet()
         assertEquals(setOf("PodScreenWindow.kt"), setters)
@@ -157,6 +160,7 @@ class PodFullScreenGuardsTest {
         assertTrue("view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation" in window)
         assertTrue("}.getOrNull() ?: view.display?.rotation ?: runCatching {" in window)
         assertEquals("read again: at each change of the display, once registered, and when the wait is over", 3, Regex("""\brefresh\(\)""").findAll(window).count())
+        assertTrue("once registered", "displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))\n        // A change between the read in `remember` and the registration would be missed: read again once registered.\n        refresh()" in window)
         assertTrue("the position asked and what the display says are in the log, always", "the display service says rotation" in window)
     }
 }
