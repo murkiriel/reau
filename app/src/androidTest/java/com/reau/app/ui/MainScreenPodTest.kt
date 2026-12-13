@@ -46,7 +46,7 @@ class MainScreenPodTest {
             MainScreen(MainUiState(pod(PodLink.PIN_NEEDED)), {}, {}, {}, MainExtras(onPodPin = { sent += it; true }))
         }
         compose.onNodeWithTag("pod_pin_warning").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithTag("pod_pin_wrong").assertDoesNotExist()
+        compose.onNodeWithTag("pod_pin_wrong", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("pod_pin_field").performScrollTo().performTextInput("12a3456789")
         compose.onNodeWithTag("pod_pin_field").assertTextEquals("PIN", "123456", includeEditableText = true)
         compose.onNodeWithTag("pod_pin_send").performScrollTo().performClick()
@@ -58,7 +58,8 @@ class MainScreenPodTest {
         compose.setContent {
             MainScreen(MainUiState(pod(PodLink.PIN_NEEDED), podPinTriesLeft = 2), {}, {}, {}, MainExtras(onPodPin = { false }))
         }
-        compose.onNodeWithTag("pod_pin_wrong").performScrollTo().assertIsDisplayed()
+        // The warning card merges its texts into one node: the one that says the PIN was refused is found in the unmerged tree.
+        compose.onNodeWithTag("pod_pin_wrong", useUnmergedTree = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("pod_pin_field").performScrollTo().performTextInput("12")
         compose.onNodeWithTag("pod_pin_send").performScrollTo().performClick()
         compose.onNodeWithTag("pod_pin_field").assertTextEquals("PIN", "12", includeEditableText = true)
