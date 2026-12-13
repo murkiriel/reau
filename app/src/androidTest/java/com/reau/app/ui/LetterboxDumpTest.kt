@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The reading of the letterbox windows in the dump, on lines as the phone writes them. */
@@ -25,5 +26,49 @@ class LetterboxDumpTest {
         assertEquals(emptyList<String>(), LetterboxDump.linesOf(phone, "com.reau.app.dev"))
         assertEquals(1, LetterboxDump.linesOf(phone, "com.other.app").size)
         assertEquals("a package that is a prefix of another is not that package", emptyList<String>(), LetterboxDump.linesOf(phone, "com.reau.app"))
+    }
+
+    @Test
+    fun onLinesAsARealPhoneWroteThemTheFourLetterboxLinesOfThePodAreFoundAndTheOrdinaryWindowsAreNot() {
+        val own = LetterboxDump.linesOf(LetterboxDumpFixture.phone, LetterboxDumpFixture.POD)
+        assertEquals(4, own.size)
+        assertEquals(setOf("bottom", "right", "left", "top"), own.map { Regex("""Letterbox_(\w+?)_""").find(it)!!.groupValues[1] }.toSet())
+        assertTrue("no ordinary window among them: $own", own.none { "273938e" in it || "d9b9c44" in it })
+        assertEquals(emptyList<String>(), LetterboxDump.linesOf(LetterboxDumpFixture.phone, "com.reau.app.dev"))
+        assertEquals(emptyList<String>(), LetterboxDump.linesOf(LetterboxDumpFixture.phone, "com.reau.app"))
+    }
+
+    @Test
+    fun thePackageIsTheWholeNameAndNotTheEndOfAnotherOne() {
+        assertEquals(emptyList<String>(), LetterboxDump.linesOf(LetterboxDumpFixture.phone, "app.pod"))
+        assertEquals(emptyList<String>(), LetterboxDump.linesOf(LetterboxDumpFixture.phone, "reau.app.pod"))
+        assertEquals(emptyList<String>(), LetterboxDump.windowsOf(LetterboxDumpFixture.phone, "app.pod"))
+        // A package at the start of the record's text, after the brace, or after a space is the whole name.
+        assertEquals(1, LetterboxDump.linesOf("channelName='Letterbox_top_ActivityRecord{com.x/a.B t1} (server)'", "com.x").size)
+        assertEquals(1, LetterboxDump.linesOf("channelName='Letterbox_top_ActivityRecord{1 u0 com.x/a.B t1} (server)'", "com.x").size)
+    }
+
+    @Test
+    fun theWindowsOfTheAppAreTheLetterboxOnesAndTheOwnOnes() {
+        assertEquals(6, LetterboxDump.windowsOf(LetterboxDumpFixture.phone, LetterboxDumpFixture.POD).size)
+        assertEquals(emptyList<String>(), LetterboxDump.windowsOf(LetterboxDumpFixture.phone, "com.reau.app.dev"))
+    }
+
+    @Test
+    fun aDumpOfTheFormatThePhoneWritesIsReadable() {
+        LetterboxDump.requireReadable(LetterboxDumpFixture.phone, LetterboxDumpFixture.POD)
+        // Without letterbox lines but with the app's own window: readable, and the answer is empty.
+        val noLetterbox = LetterboxDumpFixture.phone.lineSequence().filter { "Letterbox_" !in it }.joinToString("\n")
+        assertEquals(emptyList<String>(), LetterboxDump.linesOfReadable(noLetterbox, LetterboxDumpFixture.POD))
+    }
+
+    @Test
+    fun aDumpOfAnotherFormatOrWithoutTheAppFailsWithAClearMessageInsteadOfPassingEmpty() {
+        for (dump in listOf("", "Input Dispatcher State:\n  nothing here", "window name=Letterbox_left_ActivityRecord{1 u0 com.reau.app.pod/com.reau.app.MainActivity t1}", LetterboxDumpFixture.phone)) {
+            val pkg = if (dump == LetterboxDumpFixture.phone) "com.reau.app.dev" else LetterboxDumpFixture.POD
+            val failure = runCatching { LetterboxDump.linesOfReadable(dump, pkg) }.exceptionOrNull()
+            assertTrue("a dump this does not read must not pass: '${dump.take(40)}' for $pkg", failure is AssertionError)
+            assertTrue(failure!!.message, failure.message!!.contains("the format changed") && failure.message!!.contains(pkg))
+        }
     }
 }
