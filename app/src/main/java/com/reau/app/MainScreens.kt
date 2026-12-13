@@ -137,26 +137,17 @@ private fun PageScreen(nav: Nav, live: Live) {
 @androidx.compose.runtime.Composable
 internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, startedAt: Long?, nav: Nav) {
     val view = androidx.compose.ui.platform.LocalView.current
+    val main = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE }
     com.reau.app.ui.PodAutoOpenEffect(
         projection, startedAt,
         free = {
-            val main = !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE
-            val focused = main && waitForFocus(view)
+            // The wait for the focus comes first and the screens are read AFTER it: what the rider did meanwhile counts.
+            val focused = main() && com.reau.app.ui.PodAutoOpen.waitFor(
+                com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS, com.reau.app.ui.PodAutoOpen.FOCUS_STEP_MS,
+            ) { view.hasWindowFocus() }
             com.reau.app.ui.PodAutoOpen.free(
-                main, com.reau.app.ui.PanelAsk.asking.value, com.reau.app.data.LockModeNotice.pending.value != null, focused,
+                main(), com.reau.app.ui.PanelAsk.asking.value, com.reau.app.data.LockModeNotice.pending.value != null, focused,
             )
         },
     ) { nav.inAndroidAuto = true }
 }
-
-/** Whether the window has the focus, waited for up to [com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS]. */
-private suspend fun waitForFocus(view: android.view.View): Boolean {
-    var waited = 0L
-    while (!view.hasWindowFocus() && waited < com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS) {
-        kotlinx.coroutines.delay(FOCUS_STEP_MS)
-        waited += FOCUS_STEP_MS
-    }
-    return view.hasWindowFocus()
-}
-
-private const val FOCUS_STEP_MS = 100L

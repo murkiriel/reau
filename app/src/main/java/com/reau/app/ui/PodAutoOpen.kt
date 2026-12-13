@@ -45,15 +45,42 @@ internal object PodAutoOpen {
     /** How long the window is waited for to have the focus before the screen is taken as covered (coming back from another app, the focus comes a moment after the screen). */
     const val FOCUS_WAIT_MS = 1_500L
 
+    /** The step of that wait. */
+    const val FOCUS_STEP_MS = 100L
+
+    /** Whether there is anything to decide: the pod side is running, the pod is ready, and this run was not decided yet. Nothing of the dash mode ever passes it. */
+    fun pending(podMode: Boolean, ready: Boolean, startedAt: Long?, doneFor: Long?): Boolean = podMode && ready && startedAt != null && doneFor != startedAt
+
+    /**
+     * The decision for the run: [free] (the wait for the window's focus and the reading of the screens) is asked ONLY when there is something to decide ([pending]), so nothing of it runs in the dash mode,
+     * with the pod not ready or after the run was decided.
+     */
+    suspend fun decideRun(podMode: Boolean, ready: Boolean, startedAt: Long?, doneFor: Long?, free: suspend () -> Boolean): Decision =
+        if (!pending(podMode, ready, startedAt, doneFor)) Decision.NONE else decide(podMode, ready, startedAt, doneFor, free())
+
+    /**
+     * Waits until [condition] holds, for up to [maxMs] in steps of [stepMs] (through [pause], the coroutine's delay by default), and says whether it holds at the end: a condition that comes true
+     * after [maxMs] is too late. The step is kept to the time left, so the wait is never longer than [maxMs].
+     */
+    suspend fun waitFor(maxMs: Long, stepMs: Long, pause: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) }, condition: () -> Boolean): Boolean {
+        var waited = 0L
+        while (!condition() && waited < maxMs) {
+            val step = minOf(stepMs, maxMs - waited)
+            pause(step)
+            waited += step
+        }
+        return condition()
+    }
+
     /** The run that was decided last in this process. */
     @Volatile internal var doneFor: Long? = null
 }
 
-/** The decision, taken as the pod becomes ready (the effect starts again with the projection's pod state and run). [free] is read at that moment. */
+/** The decision, taken as the pod becomes ready (the effect starts again with the projection's pod state and run). [free] is asked at that moment and only then ([PodAutoOpen.decideRun]). */
 @Composable
 internal fun PodAutoOpenEffect(projection: Projection, startedAt: Long?, free: suspend () -> Boolean, open: () -> Unit) {
     LaunchedEffect(projection.podMode, projection.pod, startedAt) {
-        val decision = PodAutoOpen.decide(projection.podMode, projection.pod == PodLink.READY, startedAt, PodAutoOpen.doneFor, free())
+        val decision = PodAutoOpen.decideRun(projection.podMode, projection.pod == PodLink.READY, startedAt, PodAutoOpen.doneFor, free)
         if (decision == PodAutoOpen.Decision.NONE) return@LaunchedEffect
         PodAutoOpen.doneFor = startedAt
         if (decision == PodAutoOpen.Decision.OPEN) {
