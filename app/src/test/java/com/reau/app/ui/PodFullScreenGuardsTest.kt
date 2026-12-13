@@ -104,7 +104,7 @@ class PodFullScreenGuardsTest {
         assertTrue("activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
         assertFalse("what was read on the way in is never put back", "savedOrientation" in screen)
         assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
-        assertFalse("not at every recomposition", "SideEffect" in screen)
+        assertFalse("not at every recomposition", "SideEffect { activity" in screen)
         assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
         assertTrue("picture(Modifier.fillMaxSize().padding(gap))" in screen)
@@ -113,16 +113,50 @@ class PodFullScreenGuardsTest {
     }
 
     @Test
-    fun `the pod's screen is a window of its own and never touches the activity's window - no fit, no cutout mode, no bars to give back`() {
+    fun `the pod's screen is a window of its own - its fit, insets and bars are the dialog's, and the activity's window keeps its decor`() {
         val screen = src("ui/PodAndroidAutoScreen.kt") + src("ui/PodScreenWindow.kt")
         assertTrue("Dialog(" in screen)
         assertTrue("dismissOnBackPress = true, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,\n)" in screen)
         assertTrue("Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {" in screen)
-        // The one place that touches a window is the dialog's own, got from the dialog's view.
-        assertEquals(1, Regex("""layoutInDisplayCutoutMode""").findAll(screen.replace("savedCutout", "")).count())
         assertTrue("(view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window" in screen)
         assertFalse("the activity's decor is not touched", "setDecorFitsSystemWindows" in screen)
         assertFalse("nor its immersive mode", "ImmersiveWhile" in screen)
-        assertFalse("nor its window", "activity?.window" in screen || "activity.window" in screen)
+        // The one thing of the activity's window that is touched is its cutout mode ([PodWindowWhile]), through one function.
+        assertEquals("the activity's window is named once, in setCutoutMode", 1, Regex("""activity\??\.window""").findAll(screen).count())
+    }
+
+    @Test
+    fun `whether the system's bars show is told by the dialog's own window, from the very insets the bar and the picture keep out from under`() {
+        val screen = src("ui/PodAndroidAutoScreen.kt")
+        val inside = screen.substringAfter("Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {")
+        assertTrue("var barsHidden by remember { mutableStateOf(true) }" in screen.substringBefore("Dialog(onDismissRequest"))
+        assertTrue("val pads = rememberBarPads(WindowInsets.systemBars)" in inside)
+        assertTrue("SideEffect { barsHidden = pads.none }" in inside)
+        assertTrue("BarLayout(\n                    edge, barDp, pads," in inside)
+        assertFalse("the activity's insets are not read", "WindowInsets.systemBars" in screen.substringBefore("Dialog(onDismissRequest"))
+    }
+
+    @Test
+    fun `the activity draws into the cutout while the screen is open and the default is given back, and nothing else in the app sets a cutout mode`() {
+        val window = src("ui/PodScreenWindow.kt")
+        assertEquals(1, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
+        assertEquals(0, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
+        assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)" in window)
+        assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_RESTORED)" in window)
+        assertTrue("internal const val ACTIVITY_CUTOUT_RESTORED = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT" in window)
+        // The default given back is the one the activity had: nothing else of the app sets a cutout mode, in code, in the manifest or in a theme.
+        val setters = File(main).walkTopDown().filter { it.extension == "kt" && "layoutInDisplayCutoutMode" in it.readText() }.map { it.name }.toSet()
+        assertEquals(setOf("PodScreenWindow.kt"), setters)
+        val res = File("src/main").walkTopDown().filter { it.extension == "xml" && "ayoutInDisplayCutout" in it.readText() }.map { it.name }.toList()
+        assertEquals(emptyList<String>(), res)
+    }
+
+    @Test
+    fun `the rotation the bar goes by is the display service's own, read again when the display changes, once registered and when the wait is over`() {
+        val window = src("ui/PodScreenWindow.kt")
+        assertTrue("view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation" in window)
+        assertTrue("}.getOrNull() ?: view.display?.rotation ?: runCatching {" in window)
+        assertEquals("read again: at each change of the display, once registered, and when the wait is over", 3, Regex("""\brefresh\(\)""").findAll(window).count())
+        assertTrue("the position asked and what the display says are in the log, always", "the display service says rotation" in window)
     }
 }

@@ -57,9 +57,10 @@ class PodBarLayoutTest {
     private fun show(insets: WindowInsets) {
         compose.setContent {
             val density = LocalDensity.current
+            val pads = rememberBarPads(insets)
             BarLayout(
-                edge, 32.dp, insets,
-                bar = { place, pads -> PodBar(place, edge, pads, PodScreenBack {}) },
+                edge, 32.dp, pads,
+                bar = { place -> PodBar(place, edge, pads, PodScreenBack {}) },
                 picture = { modifier ->
                     AndroidView(factory = { CountingView(it).also { v -> made++; view = v } }, modifier = modifier.testTag("picture"))
                 },
@@ -96,8 +97,19 @@ class PodBarLayoutTest {
                     assertTrue("$e $tag: above the bottom room", b.bottom <= screen.bottom - bottomPx + 1f)
                 }
                 assertTrue("$e $tag: inside the bar", b.left >= root.left - 1f && b.right <= root.right + 1f && b.top >= root.top - 1f && b.bottom <= root.bottom + 1f)
+                // The rooms at the sides (a navigation bar at the left or the right) are kept too, by a bar of any edge.
+                assertTrue("$e $tag: not under the left room (${b.left} < $leftPx)", b.left >= leftPx - 1f || e == PodOrientation.BarEdge.RIGHT)
+                assertTrue("$e $tag: not under the right room", b.right <= screen.right - rightPx + 1f || e == PodOrientation.BarEdge.LEFT)
+                if (!e.vertical) {
+                    assertTrue("$e $tag: horizontal bar, inside both side rooms", b.left >= leftPx - 1f && b.right <= screen.right - rightPx + 1f)
+                }
             }
             val picture = bounds("picture")
+            // Every edge of the picture keeps out from under the system bar there too: the bar's own side by the bar's room, the others by the system bar's.
+            assertTrue("$e: the picture's left", picture.left >= leftPx - 1f)
+            assertTrue("$e: the picture's right", picture.right <= screen.right - rightPx + 1f)
+            assertTrue("$e: the picture's top", picture.top >= topPx - 1f)
+            assertTrue("$e: the picture's bottom", picture.bottom <= screen.bottom - bottomPx + 1f)
             val thick = with(d) { 32.dp.toPx() }
             // The room the bar takes: its thickness and the system bar's room at its edge; the picture takes all the rest.
             when (e) {
@@ -132,5 +144,27 @@ class PodBarLayoutTest {
         assertEquals("one view was made", 1, made)
         assertEquals("and attached once", 1, view!!.attached)
         assertEquals("and never let go by a change of side", 0, view!!.detached)
+    }
+
+    @Test
+    fun aDialogWhoseCardCountsAsATouchIsAnOpenWindowWhileItIsThere() {
+        var open by mutableStateOf(false)
+        compose.setContent {
+            if (open) {
+                androidx.compose.material3.AlertDialog(
+                    onDismissRequest = {}, confirmButton = {}, text = { androidx.compose.material3.Text("x") },
+                    modifier = Modifier.countsAsTouch().testTag("dialog"),
+                )
+            }
+        }
+        compose.waitForIdle()
+        assertTrue("none at the start", !OpenWindows.any)
+        open = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("dialog").assertExists()
+        assertTrue("one while its card is there", OpenWindows.any)
+        open = false
+        compose.waitForIdle()
+        assertTrue("none once it is gone", !OpenWindows.any)
     }
 }

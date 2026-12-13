@@ -102,10 +102,16 @@ class PodAndroidAutoScreenTest {
         compose.activityRule.scenario.onActivity { it.requestedOrientation = PodOrientation.DEG_0.activityOrientation }
         show(PodOrientation.DEG_0)
         compose.waitForIdle()
-        compose.activityRule.scenario.onActivity { assertEquals(PodOrientation.DEG_0.activityOrientation, it.requestedOrientation) }
+        compose.activityRule.scenario.onActivity {
+            assertEquals(PodOrientation.DEG_0.activityOrientation, it.requestedOrientation)
+            assertEquals("the activity draws into the cutout of a short edge while the screen is open", ACTIVITY_CUTOUT_WHILE_OPEN, it.window.attributes.layoutInDisplayCutoutMode)
+        }
         open = false
         compose.waitForIdle()
-        compose.activityRule.scenario.onActivity { assertEquals("the fixed value, not the lock it found", PodOrientation.RESTORED, it.requestedOrientation) }
+        compose.activityRule.scenario.onActivity {
+            assertEquals("the fixed value, not the lock it found", PodOrientation.RESTORED, it.requestedOrientation)
+            assertEquals("and the cutout mode the default", ACTIVITY_CUTOUT_RESTORED, it.window.attributes.layoutInDisplayCutoutMode)
+        }
     }
 
     @Test

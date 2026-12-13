@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
+import android.os.Build
 import android.os.SystemClock
 import android.view.WindowManager
 import androidx.compose.foundation.layout.height
@@ -54,34 +55,62 @@ internal fun PodDialogWindow() {
 @Composable
 internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.View): PodOrientation.BarEdge {
     val requestedAt = remember(orientation) { SystemClock.elapsedRealtime() }
-    var rotation by remember(orientation) { mutableStateOf(view.display?.rotation) }
+    var rotation by remember(orientation) { mutableStateOf(readRotation(view)) }
     var changedAt by remember(orientation) { mutableStateOf<Long?>(null) }
     var tick by remember(orientation) { mutableStateOf(0) }
+    // The rotation as the display has it now, said by the display service or read again: a change is noted with its time. A view of a dialog has no display until its window is up, so the first read of all
+    // may be nothing; every later one is the display's own (the context's, when the view's is not there yet).
+    val refresh = {
+        readRotation(view)?.let { now ->
+            if (now != rotation) {
+                rotation = now
+                changedAt = SystemClock.elapsedRealtime()
+            }
+        }
+    }
     DisposableEffect(view, orientation) {
         val displays = view.context.getSystemService(DisplayManager::class.java)
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                val now = view.display?.takeIf { it.displayId == displayId }?.rotation ?: return
-                if (now != rotation) {
-                    rotation = now
-                    changedAt = SystemClock.elapsedRealtime()
-                }
+                refresh()
             }
         }
         displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        // A change between the read in `remember` and the registration would be missed: read again once registered.
+        refresh()
         onDispose { displays?.unregisterDisplayListener(listener) }
     }
     val now = SystemClock.elapsedRealtime()
     val sinceChange = changedAt?.let { now - it }
-    // The answer may change with no event: when the wait is over. [tick] makes it asked again then.
+    // The answer may change with no event: when the wait is over (a maker that ignores a position says nothing). [tick] makes it asked again then, after the display is read once more.
     LaunchedEffect(orientation, rotation, changedAt) {
         PodOrientation.barEdgeWaitMs(orientation, rotation, SystemClock.elapsedRealtime() - requestedAt, changedAt?.let { SystemClock.elapsedRealtime() - it })
-            ?.let { delay(it); tick++ }
+            ?.let {
+                delay(it)
+                refresh()
+                tick++
+            }
     }
     return remember(orientation, rotation, tick, changedAt) { PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange) }
 }
+
+/**
+ * The rotation the display REALLY has, from the display service through the application's own context (no adjustment of an activity applies to it: an activity may be told another rotation than the display's,
+ * as when the system lays it out for the position it asked), or, where that gives nothing, the view's own display and then its context's (a dialog's view has no display until its window is up). Null when none says.
+ */
+@Suppress("DEPRECATION") // the window service's default display, the only way before Android 11
+internal fun readRotation(view: android.view.View): Int? = runCatching {
+    val id = view.display?.displayId ?: android.view.Display.DEFAULT_DISPLAY
+    view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation
+}.getOrNull() ?: view.display?.rotation ?: runCatching {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+        view.context.display?.rotation
+    } else {
+        view.context.getSystemService(WindowManager::class.java)?.defaultDisplay?.rotation
+    }
+}.getOrNull()
 
 /**
  * The activity while the screen is open: held in the chosen position and given back as the fixed [PodOrientation.RESTORED] when the screen closes (the other screens are as they always were). The system may ignore a
@@ -91,13 +120,28 @@ internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.Vie
 internal fun PodWindowWhile(orientation: PodOrientation) {
     val view = LocalView.current
     val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
-    // Always the same fixed value when it closes, never what was read on the way in (see [PodOrientation.RESTORED]).
-    DisposableEffect(activity) { onDispose { activity?.requestedOrientation = PodOrientation.RESTORED } }
+    // The activity's own window may not draw under the display's cutout when the phone is on its side (its default mode): the system then puts a letterbox over the cutout's side, an input window that covers the
+    // bar and eats its touches (seen on a phone). While the screen is open the activity draws into the cutout of a short edge, like the screen's own window; given back as the fixed default when it closes (nothing
+    // in the app sets another: a test holds that), as the orientation is, never what was read on the way in. Only the cutout mode: the window's insets and decor are not touched.
+    DisposableEffect(activity) {
+        setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
+        onDispose {
+            setCutoutMode(activity, ACTIVITY_CUTOUT_RESTORED)
+            activity?.requestedOrientation = PodOrientation.RESTORED
+        }
+    }
     // Only when the position changes (not at every recomposition).
     LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }
     LaunchedEffect(orientation) {
-        delay(PodOrientation.SETTLE_MS)
-        PodRotationCheck.line(orientation, view.display?.rotation)?.let { RideDiagnostics.log("pod", it) }
+        // The position asked and what the display says of it, once, in the log (and the line of a position the system ignored, when it did).
+        delay(PodOrientation.IGNORED_MS)
+        val rotation = readRotation(view)
+        RideDiagnostics.log(
+            "pod",
+            "pod screen: position ${orientation.degrees} degrees asked (display rotation ${orientation.displayRotation}), " +
+                "the display service says rotation $rotation, the activity's view says ${view.display?.rotation}",
+        )
+        PodRotationCheck.line(orientation, rotation)?.let { RideDiagnostics.log("pod", it) }
     }
 }
 
@@ -124,3 +168,14 @@ internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean) {
 }
 
 private const val AREA_WAIT_MS = 800L
+
+/** The cutout mode of the activity's window while the screen is open: it draws into the cutout of a short edge, so no letterbox covers the bar. */
+internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+
+/** What the activity's cutout mode goes back to: the default, the one nothing in the app changes. */
+internal const val ACTIVITY_CUTOUT_RESTORED = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+
+private fun setCutoutMode(activity: Activity?, mode: Int) {
+    val window = activity?.window ?: return
+    if (window.attributes.layoutInDisplayCutoutMode != mode) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = mode }
+}

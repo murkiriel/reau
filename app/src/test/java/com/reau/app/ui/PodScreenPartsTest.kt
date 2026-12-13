@@ -71,4 +71,17 @@ class PodScreenPartsTest {
         assertTrue(ignored, "180 degrees" in ignored && "rotation 2" in ignored && "rotation 0" in ignored && "ignored" in ignored)
         assertTrue("not known" in PodRotationCheck.line(PodOrientation.DEG_90, null)!!)
     }
+
+    @Test
+    fun `no system bar shows only when every room is nothing, and the room at an edge is that edge's`() {
+        val zero = androidx.compose.ui.unit.Dp(0f)
+        val one = androidx.compose.ui.unit.Dp(1f)
+        assertTrue(BarPads(zero, zero, zero, zero).none)
+        assertFalse(BarPads(one, zero, zero, zero).none)
+        assertFalse(BarPads(zero, one, zero, zero).none)
+        assertFalse(BarPads(zero, zero, one, zero).none)
+        assertFalse(BarPads(zero, zero, zero, one).none)
+        val pads = BarPads(androidx.compose.ui.unit.Dp(1f), androidx.compose.ui.unit.Dp(2f), androidx.compose.ui.unit.Dp(3f), androidx.compose.ui.unit.Dp(4f))
+        assertEquals(listOf(1f, 3f, 2f, 4f), PodOrientation.BarEdge.entries.map { pads.at(it).value })
+    }
 }

@@ -49,8 +49,13 @@ class PodAndroidAutoScreenTurnedTest {
             if (rotation == position.displayRotation) break
             Thread.sleep(100)
         }
-        assertEquals("the system turned the display to $position", position.displayRotation, rotation)
-        Thread.sleep(PodOrientation.SETTLE_MS + 400)
+        if (position == PodOrientation.DEG_180) {
+            // Most phones do not turn upside down (the system's own setting): the display stays upright and the bar goes where the phone's top really is, which the test finds the way a rider does.
+            Thread.sleep(PodOrientation.IGNORED_MS + 600)
+        } else {
+            assertEquals("the system turned the display to $position", position.displayRotation, rotation)
+            Thread.sleep(PodOrientation.SETTLE_MS + 400)
+        }
         compose.waitForIdle()
     }
 
@@ -80,9 +85,34 @@ class PodAndroidAutoScreenTurnedTest {
         compose.waitForIdle()
     }
 
+    /** The input windows of the phone now, one line each (what `dumpsys input` says), for the ones that are REau's. */
+    private fun inputWindows(): String {
+        val pipe = instrumentation.uiAutomation.executeShellCommand("dumpsys input")
+        return java.io.FileInputStream(pipe.fileDescriptor).bufferedReader().readText()
+    }
+
     private fun check(position: PodOrientation) {
         open(position)
         compose.onNodeWithTag("pod_screen_bar").assertIsDisplayed()
+        // The activity draws into the cutout of a short edge while the screen is open, so the system has no letterbox of its own over the bar's side.
+        var mode = -1
+        scenario!!.onActivity { mode = it.window.attributes.layoutInDisplayCutoutMode }
+        assertEquals("the activity's cutout mode in $position", ACTIVITY_CUTOUT_WHILE_OPEN, mode)
+        // The bar is at the edge of the phone's top as the display REALLY is: with a position the system ignored (an upside-down one on most phones) that is the real rotation's edge, not the asked one's.
+        var real = -1
+        scenario!!.onActivity { real = readRotation(it.window.decorView) ?: -1 }
+        val expected = PodOrientation.barEdgeFor(position, real)
+        val screen = compose.onNodeWithTag("pod_screen").fetchSemanticsNode().boundsInWindow
+        val bar = compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInWindow
+        val at = when (expected) {
+            PodOrientation.BarEdge.TOP -> bar.top < screen.top + 4f
+            PodOrientation.BarEdge.BOTTOM -> bar.bottom > screen.bottom - 4f
+            PodOrientation.BarEdge.LEFT -> bar.left < screen.left + 4f
+            PodOrientation.BarEdge.RIGHT -> bar.right > screen.right - 4f
+        }
+        assertTrue("the bar is at the $expected edge for rotation $real asked $position: bar $bar in $screen", at)
+        val letterbox = inputWindows().lineSequence().filter { "Letterbox" in it && instrumentation.targetContext.packageName in it }.toList()
+        assertTrue("no letterbox window of REau over the screen in $position: ${letterbox.take(2)}", letterbox.isEmpty())
         // The "?" opens the help.
         val help = centreOf("pod_screen_help")
         tap(help.first, help.second)
@@ -100,6 +130,8 @@ class PodAndroidAutoScreenTurnedTest {
     }
 
     @Test fun uprightTheBarAnswers() = check(PodOrientation.DEG_0)
+
+    @Test fun upsideDownTheBarAnswers() = check(PodOrientation.DEG_180)
 
     @Test fun onItsSideToTheLeftTheBarAnswers() = check(PodOrientation.DEG_90)
 
