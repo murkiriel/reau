@@ -12,6 +12,7 @@ import java.util.concurrent.atomic.AtomicLong
  * hands the browser's touch to Android Auto, one stroke at a time, only while the touch switch is on. What the screen shows
  * goes to [WebAccess]. It never writes the PIN or an address to the log.
  */
+@Suppress("TooManyFunctions") // the server's switches, its events and its life (apply, restart, release), each a few lines
 internal class WebBridge(private val env: Env) {
     @Suppress("LongParameterList") // one parameter per hook of the service, each with its default where it has one
     class Env(
