@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # source file, and the next run puts it back first ([recover]). Under build/, which is not versioned.
 PENDING = ROOT / "build" / "mutacoes_pendentes"
 # The most one mutation's test run may take: a Gradle that hangs would otherwise take the whole job with it.
-TIMEOUT_S = 900
+TIMEOUT_S = int(os.environ.get("REAU_MUTATE_TIMEOUT_S", "900"))
 # Gradle needs a JDK 21: JAVA_HOME set, or java on the PATH. Python checks a .pyc against the source's size and its time in whole seconds, so a
 # mutation of the same size made in the same second as a .pyc of the other version is loaded as that version (11/11/2026: a mutated .pyc
 # outlived a restore, and an original .pyc hid three mutations). So no Python process of a run writes bytecode, and each run reads bytecode
