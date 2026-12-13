@@ -22,7 +22,8 @@ class PodWebIsWiredTest {
     @Test
     fun `the pod's sides make the server only when the picture has a compositor, and bring it up with the rider's switches`() {
         has(sides, "private val web: WebBridge? = if (picture.canServeWeb) makeWeb() else null")
-        has(sides, "web?.apply(settings.webView, settings.webTouch)")
+        has(sides, "PhonePreview.attachFingers(fingerTarget)\n        // The rider's switches of the start count at once")
+        has(sides, "\n        web?.apply(settings.webView, settings.webTouch)\n        if (web == null && settings.webView) note(")
         has(sides, "if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)")
         // The pod announces no sound: the switch of the sound is not given to the server (it stays on the phone).
         assertFalse("no sound for the browser", "webAudio" in sides.substringAfter("private fun makeWeb()").substringBefore("init {"))
@@ -46,6 +47,7 @@ class PodWebIsWiredTest {
         has(sides, "plan = { video }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },")
         has(sides, "send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },")
         has(sides, "sendTouch = ::webTouched,")
+        has(sides, "val sent = webTouch.touched(touch) ?: return\n        val down = sent.pressed ?: return")
         has(sides, "private fun webTouched(touch: PhoneTouch.Sent) {\n        if (!sessionUp) return")
         has(sides, "handler.post { fingers.reset() }\n            // The browser's finger is not either; and the browsers are told whether Android Auto is up.\n            webTouch.reset()\n            web?.androidAutoChanged(state == AaLinkState.ACTIVE)")
     }
@@ -59,7 +61,7 @@ class PodWebIsWiredTest {
     @Test
     fun `the plan B and the end of the run keep the server right`() {
         has(sides, "runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }")
-        has(sides, "bridge.apply(false, now.webTouch)\n        bridge.apply(true, now.webTouch)")
+        has(sides, "if (!now.webView) return\n        bridge.apply(false, now.webTouch)\n        bridge.apply(true, now.webTouch)")
         // The server goes before the compositor that draws its video.
         val release = sides.substringAfter("private fun releasePicture() {").substringBefore("\n    }\n")
         assertTrue(release.indexOf("web?.release()") in 0 until release.indexOf("picture.release()"))
@@ -105,6 +107,10 @@ class PodWebIsWiredTest {
         has(compositor, "handler.removeCallbacks(webIdle)\n        handler.removeCallbacks(webTrail)\n        webTrailPending = false")
         has(compositor, "webContent = content\n        if (gl.hasWeb && hasImage) drawWeb()")
         has(File("src/main/java/com/reau/app/web/WebVideoOutput.kt").readText(), "compositor.setWebOutput(surface, made.width, made.height, made.minGapMs)")
+        val encoder = File("src/main/java/com/reau/app/web/WebEncoder.kt").readText()
+        has(encoder, "MediaFormat.createVideoFormat(MIME, picture.width, picture.height)")
+        has(encoder, "setInteger(MediaFormat.KEY_BIT_RATE, picture.bitrate)")
+        has(encoder, "setInteger(MediaFormat.KEY_FRAME_RATE, picture.fps)")
     }
 
     @Test
