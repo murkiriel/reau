@@ -226,4 +226,32 @@ class PodTouchTest {
         AaInput(send = { many += it }, log = {}, touchClockUs = { 9L }).sendFingers(PodTouch.Action.DOWN, 0, listOf(PodFingers.Finger(0, 120, 340)))
         assertTrue(one.single().data.copyOfRange(one.single().dataOffset, one.single().size).contentEquals(many.single().data.copyOfRange(many.single().dataOffset, many.single().size)))
     }
+
+    @Test
+    fun `a frame that arrives in another size than the announced one gets the fingers in the announced frame's space`() {
+        val plan = PodVideoPlan.plan(PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0)).withSeen(1080, 1920)
+        val shown = CompositorMath.previewViewport(plan.content.w, plan.content.h, plan.areaW, plan.areaH)
+        val g = PodFingers()
+        // What PodSides does: the viewport of the real frame's rectangle, the conversion by the announced frame's.
+        val tl = g.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.x.toFloat(), shown.y.toFloat()))), shown, plan.touchContent, PodTouchOffset.NO_OFFSET)!!
+        assertEquals(PodFingers.Finger(0, 0, 0), tl.fingers.single())
+        val br = g.next(PodTouch(PodTouch.Action.MOVE, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.touchContent, PodTouchOffset.NO_OFFSET)!!
+        assertEquals("the corner of the announced 720x1280's usable rectangle (596x1280), not of the real frame's", PodFingers.Finger(0, 595, 1279), br.fingers.single())
+        val real = PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.content, PodTouchOffset.NO_OFFSET)!!
+        assertEquals("with the real frame it would have been another space", PodFingers.Finger(0, 893, 1919), real.fingers.single())
+    }
+
+    @Test
+    fun `a reset forgets every finger, so no move or lift of an old one goes to a new session`() {
+        next(PodTouch.Action.DOWN, 0, p(0, 500f, 600f))
+        next(PodTouch.Action.POINTER_DOWN, 1, p(0, 500f, 600f), p(1, 700f, 900f))
+        assertTrue(fingers.down)
+        fingers.reset()
+        assertFalse(fingers.down)
+        assertNull(next(PodTouch.Action.MOVE, 0, p(0, 510f, 610f), p(1, 710f, 910f)))
+        assertNull(next(PodTouch.Action.POINTER_UP, 1, p(0, 510f, 610f), p(1, 710f, 910f)))
+        assertNull(next(PodTouch.Action.UP, 0, p(0, 510f, 610f)))
+        assertNull(next(PodTouch.Action.CANCEL, 0, p(0, 510f, 610f)))
+        assertEquals("a new touch starts clean", PodTouch.Action.DOWN, next(PodTouch.Action.DOWN, 0, p(2, 500f, 600f))!!.action)
+    }
 }

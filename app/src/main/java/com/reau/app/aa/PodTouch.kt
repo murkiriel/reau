@@ -48,6 +48,11 @@ class PodFingers {
     /** The fingers taken (went down on the picture) and not yet up, with the last point of each sent. */
     private val live = LinkedHashMap<Int, Finger>()
 
+    /** Forgets every finger: a new session of Android Auto knows none of them, so no move or lift of an old finger must reach it. */
+    fun reset() {
+        live.clear()
+    }
+
     /** Whether a touch is on, as far as Android Auto knows. */
     val down: Boolean get() = live.isNotEmpty()
 

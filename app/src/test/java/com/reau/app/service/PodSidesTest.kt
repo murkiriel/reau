@@ -253,7 +253,7 @@ class PodSidesTest {
         has("if (!sessionUp) return")
         has("sessionUp = state == AaLinkState.ACTIVE")
         has("val offset = tuned.podTouchOffsetInUse()")
-        has("val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)")
+        has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
         has("sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }")
         has("val sent = fingers.next(touch, viewport, content, offset) ?: return")
         has("receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))")
@@ -265,5 +265,13 @@ class PodSidesTest {
     @Test
     fun `a stop that was asked is told to the fallback before the session ends`() {
         assertTrue(source.indexOf("handler.post { fallback.stopAsked() }") < source.indexOf("        receiver.stop()"))
+    }
+
+    @Test
+    fun `the fingers are forgotten when a session comes up or goes, and are measured in the announced frame`() {
+        has("sessionUp = state == AaLinkState.ACTIVE\n            // The fingers of a session are not the next one's: no move or lift of an old finger goes to a new session.\n            handler.post { fingers.reset() }")
+        has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
+        has("val content = plan.touchContent")
+        has("fingers.next(touch, viewport, content, offset)")
     }
 }

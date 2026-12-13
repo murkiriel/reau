@@ -164,6 +164,8 @@ internal class PodSides(
         { state: AaLinkState ->
             report(ProjectionEvent.AndroidAutoChanged(state))
             sessionUp = state == AaLinkState.ACTIVE
+            // The fingers of a session are not the next one's: no move or lift of an old finger goes to a new session.
+            handler.post { fingers.reset() }
             handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), "ended with no picture") }
         },
         AaReceiver.Options(
@@ -299,9 +301,10 @@ internal class PodSides(
     private fun fingerTouched(touch: PodTouch, shown: PhonePreview.Shown?) {
         if (!sessionUp) return
         val plan = video
-        val content = plan.content
+        // Shown where the real frame's usable rectangle is; measured in the announced frame's (the touch screen Android Auto was told), so a frame that arrives in another size changes nothing of what it gets.
+        val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)
+        val content = plan.touchContent
         val offset = tuned.podTouchOffsetInUse()
-        val viewport = PodFingers.viewport(content, shown?.width ?: 0, shown?.height ?: 0)
         val sent = fingers.next(touch, viewport, content, offset) ?: return
         receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))
         sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }
@@ -310,10 +313,10 @@ internal class PodSides(
     /** The line of the log for a finger that went down: where on the screen, and what was sent for it. */
     private fun noteDown(sent: PodFingers.Sent, down: PodTouch.Pointer, shown: PhonePreview.Shown?, plan: PodVideo, offset: PodTouchOffset) {
         val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
-        val content = plan.content
+        val content = plan.touchContent
         note(
             "touch ${sent.action.name.lowercase()}: screen ${down.x.toInt()},${down.y.toInt()} of ${shown?.width}x${shown?.height}, sent ${at.x},${at.y} " +
-                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.frameW}x${plan.frameH})",
+                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced, frame ${plan.frameW}x${plan.frameH})",
         )
     }
 
