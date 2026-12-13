@@ -38,7 +38,7 @@ class ExperimentalSectionTest {
         val order = listOf("ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)", "LanguageGroup(", "MapGroup(", "OnDashGroup(")
         val at = order.map { screen.indexOf(it) }
         assertTrue("$at", at.all { it >= 0 } && at == at.sorted())
-        assertTrue("the top of the list is the section", screen.indexOf("NowStrip()") < screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
+        assertTrue("the top of the list is the section", screen.indexOf("NowStrip(pod)") < screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
     }
 
     @Test

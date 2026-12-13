@@ -105,7 +105,7 @@ fun SettingsScreen(
                     for (section in SettingsSection.of(pod)) {
                         key(section) {
                             when (section) {
-                                SettingsSection.NOW_STRIP -> NowStrip()
+                                SettingsSection.NOW_STRIP -> NowStrip(pod)
                                 // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group, above the experimental ones; only the Dev build has it (PanelChoice).
                                 SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)
                                 // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
@@ -162,7 +162,7 @@ private fun LanguageGroup(onLanguage: (AppLanguage) -> Unit) {
 
 /** The strip on top: the NA HORA chip and what it means; a tap (or its (i)) opens the whole text. */
 @Composable
-private fun NowStrip() {
+private fun NowStrip(pod: Boolean) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shape = MaterialTheme.shapes.small
     Row(
@@ -181,7 +181,10 @@ private fun NowStrip() {
             contentAlignment = Alignment.Center,
         ) { MsIcon(R.drawable.ic_ms_info, 20.dp, MaterialTheme.colorScheme.onSurfaceVariant, description = stringResource(R.string.cd_info)) }
     }
-    if (open) InfoSheet(Info(stringResource(R.string.settings_now_title), stringResource(R.string.applies_next_time))) { open = false }
+    if (open) {
+        val text = if (pod) R.string.applies_next_time_pod else R.string.applies_next_time
+        InfoSheet(Info(stringResource(R.string.settings_now_title), stringResource(text))) { open = false }
+    }
 }
 
 /**
@@ -329,8 +332,9 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
 }
 
 /**
- * The voice of Android Auto in the pod mode (the owner's decision of 11/12/2026, D2): the same setting that the dash mode has in the joystick's group as "Gemini", which is what opens
- * the microphone of Android Auto's session (`gemini`), in a group of its own, with no "by the joystick" (the pod has none). The dash mode keeps its line where and as it was.
+ * The voice of Android Auto for the pod mode (the owner's decision of 11/12/2026, D2): the same setting that the dash mode has in the joystick's group as "Gemini" (`gemini`), in a group
+ * of its own, with no "by the joystick" (the pod has none). NOT DRAWN YET ([Serves.LATER], [SettingsSection.VOICE]): the pod's session does not pass the voice to Android Auto, so the switch would do
+ * nothing; the stage of the pod's sound and microphone turns it on by saying [Serves.POD] in these two places. The dash mode keeps its line where and as it was.
  */
 @Composable
 private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -339,7 +343,7 @@ private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
 
 /** The lines of [VoiceGroup]: one, the pod's. */
 internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit): List<ModeRow> = listOf(
-    ModeRow("gemini", Serves.POD) {
+    ModeRow("gemini", Serves.LATER) {
         SettingSwitch(R.string.voice_gemini_title, R.string.voice_gemini_sub, R.string.voice_gemini_info, s.gemini, "gemini") { change(s.copy(gemini = it)) }
     },
 )

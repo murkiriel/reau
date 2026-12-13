@@ -195,13 +195,14 @@ internal fun SettingSwitch(
     title: Int, sub: Int, long: Int, checked: Boolean, tag: String, now: Boolean = false,
     mode: ExperimentalMode = ExperimentalMode.PLAIN, onChange: (Boolean) -> Unit,
 ) {
+    // The dimmed line keeps its own line and adds "Only on the Tripper Dash" under it, and has no "NA HORA" chip (it counts for nothing in the pod mode).
     val line = when (mode) {
-        ExperimentalMode.PLAIN -> sub
-        ExperimentalMode.BOTH -> R.string.experimental_both
-        ExperimentalMode.DASH_ONLY -> R.string.experimental_only_dash
+        ExperimentalMode.PLAIN -> stringResource(sub)
+        ExperimentalMode.BOTH -> stringResource(R.string.experimental_both)
+        ExperimentalMode.DASH_ONLY -> stringResource(sub) + "\n" + stringResource(R.string.experimental_only_dash)
     }
     SwitchRow(
-        stringResource(title), checked, onChange, tag, sub = stringResource(line), now = now,
+        stringResource(title), checked, onChange, tag, sub = line, now = now && mode != ExperimentalMode.DASH_ONLY,
         info = Info(stringResource(title), stringResource(long)), enabled = mode != ExperimentalMode.DASH_ONLY,
     )
 }
@@ -239,7 +240,7 @@ private const val BYTES_PER_MB = 1024L * 1024
  * rows are shown (DebugRowsOrderTest).
  */
 internal fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean = false): List<ModeRow> {
-    // The video sent to the dash is the dash's alone (the pod has no stream to record); the Android Auto session is recorded in both modes.
+    // The video sent to the dash is the dash's alone (the pod has no stream to record); the Android Auto session's recording is the dash's for now (see below).
     return listOf(
         ModeRow("record_video", Serves.DASH) {
             SwitchRow(
@@ -248,7 +249,8 @@ internal fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit, pod:
                 info = Info(stringResource(R.string.record_video), stringResource(R.string.record_video_info)),
             )
         },
-        ModeRow("record_sessions", Serves.BOTH) {
+        // Not in the pod mode until its session records ([com.reau.app.service.PodSides] passes no `recording`): the switch would do nothing there. The stage that wires it says BOTH.
+        ModeRow("record_sessions", Serves.DASH) {
             SwitchRow(
                 stringResource(R.string.record_sessions_title), s.recordSessions, { change(s.copy(recordSessions = it)) }, "record_sessions",
                 sub = stringResource(R.string.record_sessions_sub),

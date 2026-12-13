@@ -69,7 +69,7 @@ fun HelpScreen(onBack: () -> Unit, pod: Boolean = false) {
                         Column(Modifier.testTag("help_group_${screen.tag}"), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             GroupLabel(null, stringResource(screen.title))
                             for (question in questions) {
-                                HelpItem(question, open == question.tag) { open = if (open == question.tag) null else question.tag }
+                                HelpItem(question, pod, open == question.tag) { open = if (open == question.tag) null else question.tag }
                             }
                         }
                     }
@@ -95,7 +95,7 @@ fun HelpScreen(onBack: () -> Unit, pod: Boolean = false) {
 
 /** A question of the page: its title in a card (the whole row taps), and under it, when open, the answer and the "Learn more" link of [HelpQuestionBlock]. */
 @Composable
-private fun HelpItem(question: HelpQuestion, expanded: Boolean, onTap: () -> Unit) {
+private fun HelpItem(question: HelpQuestion, pod: Boolean, expanded: Boolean, onTap: () -> Unit) {
     val shape = MaterialTheme.shapes.large
     Column(
         Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(BorderStroke(1.dp, hairline(0.18f)), shape)
@@ -107,7 +107,7 @@ private fun HelpItem(question: HelpQuestion, expanded: Boolean, onTap: () -> Uni
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(question.title), color = MaterialTheme.colorScheme.onSurface,
+                stringResource(question.titleFor(pod)), color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.weight(1f).testTag("help_item_${question.tag}_title"),
                 style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp),
             )
@@ -118,7 +118,7 @@ private fun HelpItem(question: HelpQuestion, expanded: Boolean, onTap: () -> Uni
         if (expanded) {
             Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp).testTag("help_item_${question.tag}_answer")) {
                 // The title is on the row above; the block gives the answer and the link (its own title tag is not on screen twice).
-                HelpAnswer(question)
+                HelpAnswer(question, pod)
             }
         }
     }

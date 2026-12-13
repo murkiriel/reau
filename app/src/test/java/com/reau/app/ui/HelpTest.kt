@@ -37,7 +37,7 @@ class HelpTest {
         }
         val tags = Help.ALL.values.flatten().map { it.tag }
         assertEquals("a tag is not repeated", tags.distinct(), tags)
-        assertEquals("the 24 approved questions and the 6 of the pod", 30, tags.size)
+        assertEquals("the 24 approved questions and the 7 of the pod", 31, tags.size)
         val declared = Regex("""HelpQuestion\("(\w+)", R\.string\.help_(\w+)_title, R\.string\.help_(\w+)_text""").findAll(source("ui/Help.kt")).toList()
         assertEquals("one line of the list for each question", tags.size, declared.size)
         for (d in declared) assertEquals("the title and the text of ${d.groupValues[1]} are named after it", listOf(d.groupValues[1], d.groupValues[1]), listOf(d.groupValues[2], d.groupValues[3]))
@@ -54,7 +54,9 @@ class HelpTest {
             val named = Regex("""name="help_(\w+)_(?:title|text)"""").findAll(strings(folder)).map { it.groupValues[1] }.toSet()
             // The names of the other help texts that are not a question's: the page's, the screens' and the sheet's.
             val others = setOf("screen", "learn_more")
-            assertEquals("$folder: strings of no question: ${named - tags}", emptySet<String>(), (named - tags).filterNot { it in others }.toSet())
+            // A common question may have words of its own for the pod mode: `help_<tag>_pod_title` / `help_<tag>_pod_text`, of a tag that is in the list.
+            val podWords = (named - tags).filter { it.endsWith("_pod") && it.removeSuffix("_pod") in tags }.toSet()
+            assertEquals("$folder: strings of no question: ${named - tags - podWords}", emptySet<String>(), (named - tags - podWords).filterNot { it in others }.toSet())
         }
     }
 
@@ -89,10 +91,11 @@ class HelpTest {
             "closed" to ("Celular fechou o REau" to "Os passos diminuem a chance, não garantem. Trave o REau nos apps recentes (cadeado) e não limpe os apps."),
             // The pod mode's own (13/12/2026), written from the numbers of the pod's session (3 PIN tries, 2 minutes for the PIN, 30 minutes of search).
             "pod_pairing" to ("Parear com o Pod" to "Ligue o Pod e o Bluetooth, e toque em “Ligar”. O REau acha o Pod, pede o PIN na primeira vez e depois o lembra."),
-            "pod_pin" to ("PIN do Pod" to "O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 minutos."),
-            "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 minutos e depois desiste."),
-            "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 sem achar o Pod. Desligue e ligue-o para tentar de novo."),
+            "pod_pin" to ("PIN do Pod" to "O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 min."),
+            "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 min e depois desiste."),
+            "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo."),
             "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
+            "offline_route_pod" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
             "destination_pod" to ("Digitar a busca na tela cheia" to "Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha."),
         )
         assertEquals(approved.keys, Help.ALL.values.flatten().map { it.tag }.toSet())
@@ -215,7 +218,7 @@ class HelpTest {
     @Test
     fun `the sheet lists the screen's questions with their links, and closes with Entendi`() {
         val sheet = source("ui/HelpSheet.kt")
-        assertTrue(sheet.contains("for (question in Help.of(screen, pod)) HelpQuestionBlock(question)"))
+        assertTrue(sheet.contains("for (question in Help.of(screen, pod)) HelpQuestionBlock(question, pod)"))
         assertTrue(sheet.contains("REauSheet(onDismiss, \"help_sheet\")"))
         assertTrue(sheet.contains("HelpLinks.faqUrl(language, anchor)"))
         assertTrue(sheet.contains("question.faq?.let"))

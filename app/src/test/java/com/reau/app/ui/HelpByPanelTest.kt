@@ -34,8 +34,8 @@ class HelpByPanelTest {
     @Test
     fun `the pod mode lists the common questions and the pod's own, and none of the dash's`() {
         assertEquals(listOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "helmet"), tags(HelpScreenId.HOME, true))
-        assertEquals(listOf("maps_not_waze", "destination_pod", "notifications"), tags(HelpScreenId.AA_SCREEN, true))
-        assertEquals("the only common one of the joystick's group", listOf("offline_route"), tags(HelpScreenId.JOYSTICK, true))
+        assertEquals(listOf("maps_not_waze", "destination_pod", "offline_route_pod", "notifications"), tags(HelpScreenId.AA_SCREEN, true))
+        assertEquals("the joystick is the dash's: its group is gone, and its offline-route advice is on the Android Auto screen", emptyList<String>(), tags(HelpScreenId.JOYSTICK, true))
         assertEquals("the lock screen is the dash's: nothing is left", emptyList<String>(), tags(HelpScreenId.LOCK, true))
         assertEquals("the lock mode and the dash's lines are the dash's: nothing is left", emptyList<String>(), tags(HelpScreenId.SETTINGS, true))
         assertEquals(listOf("why_each", "battery", "brand_steps", "closed", "pod_bluetooth"), tags(HelpScreenId.PERMISSIONS, true))
@@ -56,9 +56,9 @@ class HelpByPanelTest {
     @Test
     fun `every question is for one panel or for both, and the pod's are written for the pod`() {
         val all = Help.ALL.values.flatten()
-        assertEquals(setOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "pod_bluetooth", "destination_pod"), all.filter { it.serves == Serves.POD }.map { it.tag }.toSet())
-        assertEquals(setOf("helmet", "maps_not_waze", "notifications", "offline_route", "why_each", "battery", "brand_steps", "closed"), all.filter { it.serves == Serves.BOTH }.map { it.tag }.toSet())
-        assertEquals(30 - 6 - 8, all.count { it.serves == Serves.DASH })
+        assertEquals(setOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "pod_bluetooth", "destination_pod", "offline_route_pod"), all.filter { it.serves == Serves.POD }.map { it.tag }.toSet())
+        assertEquals(setOf("helmet", "maps_not_waze", "notifications", "why_each", "battery", "brand_steps", "closed"), all.filter { it.serves == Serves.BOTH }.map { it.tag }.toSet())
+        assertEquals(31 - 7 - 7, all.count { it.serves == Serves.DASH })
         assertFalse("a dash question is not in the pod mode", HelpScreenId.entries.any { s -> Help.of(s, true).any { it.serves == Serves.DASH } })
         assertFalse("a pod question is not in the dash mode", HelpScreenId.entries.any { s -> Help.of(s, false).any { it.serves == Serves.POD } })
     }
@@ -86,7 +86,7 @@ class HelpByPanelTest {
     @Test
     fun `the pod's questions have a title and a text in the four languages, none the English one, and say the numbers of the pod's session`() {
         val tags = Help.ALL.values.flatten().filter { it.serves == Serves.POD }.map { it.tag }
-        assertEquals(6, tags.size)
+        assertEquals(7, tags.size)
         for (tag in tags) {
             val english = text("values", "help_${tag}_text")!!
             for (folder in folders) {
@@ -101,12 +101,54 @@ class HelpByPanelTest {
             val pin = text(folder, "help_pod_pin_text")!!
             assertTrue("$folder: $pin", pin.contains("3") && pin.contains("2"))
             assertTrue("$folder: not found says 30", text(folder, "help_pod_not_found_text")!!.contains("30"))
-            val gaveUp = text(folder, "help_pod_gave_up_text")!!
-            assertTrue("$folder: gave up says 3, 2 and 30: $gaveUp", gaveUp.contains("3") && gaveUp.contains("2") && gaveUp.contains("30"))
+            // The way to try again is to switch REau off and on, in the same words as the card of the main screen (sub_pod_gave_up), never a loose "it".
+            val phrase = mapOf(
+                "values" to "Switch REau off and on to try again", "values-pt" to "Desligue e ligue o REau para tentar de novo",
+                "values-es" to "Apaga y vuelve a encender REau para intentar de nuevo", "values-hi" to "फिर कोशिश के लिए REau बंद करके चालू करें",
+            ).getValue(folder)
+            assertTrue("$folder: help says it", text(folder, "help_pod_gave_up_text")!!.endsWith(phrase) || text(folder, "help_pod_gave_up_text")!!.endsWith("$phrase."))
+            assertTrue("$folder: the card says it too", text(folder, "sub_pod_gave_up")!!.contains(phrase))
         }
         assertEquals(3, com.reau.app.pod.PodSession.MAX_PIN_TRIES)
         assertEquals(120_000L, com.reau.app.pod.PodSession.PIN_WAIT_MS)
         assertEquals(30 * 60_000L, com.reau.app.pod.PodSession.SEARCH_LIMIT_MS)
+    }
+
+    @Test
+    fun `the portuguese texts of the pod say min the same way everywhere`() {
+        for (tag in listOf("pod_pin", "pod_not_found", "pod_gave_up")) {
+            val body = text("values-pt", "help_${tag}_text")!!
+            assertFalse("$tag: $body", body.contains("minutos") || body.contains("minuto"))
+        }
+        assertTrue(text("values-pt", "help_pod_gave_up_text")!!.contains("Desligue e ligue o REau"))
+    }
+
+    @Test
+    fun `a common question with the dash in its words has the pod's own words for the pod mode, and the dash mode keeps its own`() {
+        val notifications = Help.ALL.getValue(HelpScreenId.AA_SCREEN).single { it.tag == "notifications" }
+        assertEquals(notifications.title, notifications.titleFor(false))
+        assertNotEquals(notifications.title, notifications.titleFor(true))
+        assertEquals(notifications.text, notifications.textFor(true))
+        val why = Help.ALL.getValue(HelpScreenId.PERMISSIONS).single { it.tag == "why_each" }
+        assertEquals(why.text, why.textFor(false))
+        assertNotEquals(why.text, why.textFor(true))
+        assertEquals(why.title, why.titleFor(true))
+        // The dash's words of these are what they were; the pod's say no "painel"/dash/joystick.
+        assertEquals("Notificações no painel", text("values-pt", "help_notifications_title"))
+        assertEquals("Cada linha diz o motivo. A internet só serve para clima e atualização; o resto fica entre celular e painel.", text("values-pt", "help_why_each_text"))
+        for (folder in folders) {
+            for (name in listOf("help_notifications_pod_title", "help_why_each_pod_text", "applies_next_time_pod")) {
+                val body = text(folder, name)!!.lowercase()
+                assertTrue("$folder/$name", body.isNotBlank())
+                for (word in listOf("painel", "dash", "tablero", "joystick", "dpi", "डैश", "जॉयस्टिक")) assertFalse("$folder/$name says $word: $body", body.contains(word))
+            }
+            if (folder != "values") assertNotEquals(text("values", "help_why_each_pod_text"), text(folder, "help_why_each_pod_text"))
+        }
+        // Each pod question of a screen draws the pod words: the sheet and the page hand the mode down.
+        val sheet = File(src, "java/com/reau/app/ui/HelpSheet.kt").readText()
+        assertTrue(sheet.contains("stringResource(question.titleFor(pod))") && sheet.contains("stringResource(question.textFor(pod))"))
+        assertTrue(File(src, "java/com/reau/app/ui/HelpScreen.kt").readText().contains("stringResource(question.titleFor(pod))"))
+        assertTrue(File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText().contains("val text = if (pod) R.string.applies_next_time_pod else R.string.applies_next_time"))
     }
 
     @Test

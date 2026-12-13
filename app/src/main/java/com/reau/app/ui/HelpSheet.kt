@@ -69,32 +69,32 @@ fun HelpSheet(screen: HelpScreenId, pod: Boolean = false, onDismiss: () -> Unit)
                     modifier = Modifier.testTag("help_sheet_screen"),
                 )
             }
-            for (question in Help.of(screen, pod)) HelpQuestionBlock(question)
+            for (question in Help.of(screen, pod)) HelpQuestionBlock(question, pod)
             SheetButton(stringResource(R.string.action_understood), "help_sheet_ok", onDismiss)
         }
     }
 }
 
-/** A question as the sheet shows it: its title, then [HelpAnswer]. */
+/** A question as the sheet shows it, in the words of the mode where the pod side is [pod]: its title, then [HelpAnswer]. */
 @Composable
-internal fun HelpQuestionBlock(question: HelpQuestion) {
+internal fun HelpQuestionBlock(question: HelpQuestion, pod: Boolean = false) {
     Column(Modifier.testTag("help_q_${question.tag}"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            stringResource(question.title), color = MaterialTheme.colorScheme.onSurface,
+            stringResource(question.titleFor(pod)), color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.5.sp), modifier = Modifier.testTag("help_q_${question.tag}_title"),
         )
-        HelpAnswer(question)
+        HelpAnswer(question, pod)
     }
 }
 
 /** The one-sentence answer of a question and, when the FAQ has the long answer, the "Learn more" link to that section of the site (in the app's language). */
 @Composable
-internal fun HelpAnswer(question: HelpQuestion) {
+internal fun HelpAnswer(question: HelpQuestion, pod: Boolean = false) {
     val uri = LocalUriHandler.current
     val language = displayLocale().language
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            stringResource(question.text), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+            stringResource(question.textFor(pod)), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
             style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp, lineHeight = 22.sp),
             modifier = Modifier.testTag("help_q_${question.tag}_text"),
         )

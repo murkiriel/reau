@@ -38,7 +38,7 @@ class PodModeAjustesAjudaTest {
             "group_experimental", "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "group_aa_head_unit", "debug",
         )
         there("lock_mode", "video_encoder", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card", "dash_call_card", "no_dash_stop", "spoken_alerts")
-        there("open_joystick", "answer_calls", "gemini", "actionEcho", "joystickLegend", "video_pace", "profile_a")
+        there("open_joystick", "answer_calls", "gemini", "actionEcho", "joystickLegend", "video_pace", "profile_a_locked")
         gone("group_voice", "group_on_pod", "experimental_dim_note")
         compose.onNodeWithTag("quiet_reaction").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("help_settings").assertIsDisplayed()
@@ -47,11 +47,12 @@ class PodModeAjustesAjudaTest {
     @Test
     fun thePodModeDrawsOnlyWhatServesIt() {
         settings(pod = true)
-        there("group_experimental", "group_language", "group_map", "group_on_pod", "group_voice", "group_aa_head_unit", "debug")
-        there("dash_caller", "driving_side", "spoken_alerts", "gemini", "announce_motorcycle", "use_location")
+        there("group_experimental", "group_language", "group_map", "group_on_pod", "group_aa_head_unit", "debug")
+        there("dash_caller", "driving_side", "spoken_alerts", "announce_motorcycle", "use_location")
         gone(
             "group_screen_keep", "lock_mode", "video_encoder", "group_on_dash", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card",
-            "dash_call_card", "no_dash_stop", "group_joystick", "open_joystick", "answer_calls", "actionEcho", "joystickLegend", "group_video_profiles", "video_pace", "profile_a",
+            "dash_call_card", "no_dash_stop", "group_joystick", "open_joystick", "answer_calls", "actionEcho", "joystickLegend", "group_video_profiles", "video_pace", "profile_a_locked",
+            "group_voice", "gemini",
             "group_card", "card_now",
         )
         // No question of the settings is for the pod: no "?" in the bar.
@@ -65,14 +66,17 @@ class PodModeAjustesAjudaTest {
         compose.onNodeWithTag("dhu_identity").performScrollTo().assertIsEnabled()
         for (tag in listOf("quiet_reaction", "stronger_video", "fast_nav_entry", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")
+        // The dimmed ones have no "NA HORA" chip (they count for nothing in the pod mode); the one that serves both keeps its own.
+        gone("stronger_video_now_chip", "quiet_reaction_now_chip")
+        there("resume_after_kill_now_chip")
     }
 
     @Test
     fun theDebugToolsOfThePodModeHaveNoDashButton() {
         settings(pod = true)
         compose.openDebug()
-        there("record_sessions", "debug_fire_phone_hot", "debug_alert_channel", "debug_fault_decoder", "debug_fault_focus")
-        gone("record_video", "debug_fire_dash_stuck", "debug_fire_no_dash", "debug_arrow", "debug_arrow_off")
+        there("debug_fire_phone_hot", "debug_alert_channel", "debug_fault_decoder", "debug_fault_focus")
+        gone("record_video", "record_sessions", "debug_fire_dash_stuck", "debug_fire_no_dash", "debug_arrow", "debug_arrow_off")
     }
 
     @Test
@@ -85,9 +89,9 @@ class PodModeAjustesAjudaTest {
     @Test
     fun theHelpPageOfThePodListsTheCommonQuestionsAndThePodsOwn() {
         compose.setContent { HelpScreen(onBack = {}, pod = true) }
-        there("help_group_home", "help_group_aa", "help_group_joystick", "help_group_permissions")
-        gone("help_group_lock", "help_group_settings", "help_item_pocket", "help_item_mask", "help_item_destination", "help_item_waze_zoom")
-        there("help_item_pod_pairing", "help_item_pod_pin", "help_item_pod_not_found", "help_item_pod_gave_up", "help_item_helmet", "help_item_destination_pod", "help_item_pod_bluetooth")
+        there("help_group_home", "help_group_aa", "help_group_permissions")
+        gone("help_group_joystick", "help_item_offline_route", "help_group_lock", "help_group_settings", "help_item_pocket", "help_item_mask", "help_item_destination", "help_item_waze_zoom")
+        there("help_item_pod_pairing", "help_item_pod_pin", "help_item_pod_not_found", "help_item_pod_gave_up", "help_item_helmet", "help_item_destination_pod", "help_item_offline_route_pod", "help_item_pod_bluetooth")
         compose.onNodeWithTag("help_item_destination_pod_row").performScrollTo().performClick()
         there("help_item_destination_pod_answer")
     }
@@ -95,8 +99,8 @@ class PodModeAjustesAjudaTest {
     @Test
     fun theHelpPageOfTheDashHasNothingOfThePod() {
         compose.setContent { HelpScreen(onBack = {}) }
-        there("help_group_home", "help_group_aa", "help_group_joystick", "help_group_lock", "help_group_settings", "help_group_permissions", "help_item_pocket", "help_item_destination")
-        gone("help_item_pod_pin", "help_item_destination_pod", "help_item_pod_bluetooth")
+        there("help_group_home", "help_group_aa", "help_group_joystick", "help_group_lock", "help_group_settings", "help_group_permissions", "help_item_pocket", "help_item_destination", "help_item_offline_route")
+        gone("help_item_pod_pin", "help_item_destination_pod", "help_item_offline_route_pod", "help_item_pod_bluetooth")
     }
 
     @Test

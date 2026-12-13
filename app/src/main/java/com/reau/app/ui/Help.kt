@@ -16,8 +16,9 @@ enum class HelpScreenId(val tag: String, @param:StringRes val title: Int) {
 /**
  * One question of the help: a [tag] (its texts are `help_<tag>_title` and `help_<tag>_text`), a short [title] of about five words and a [text] of one sentence. [faq] is the
  * `id` of its section in the site's FAQ page (`docs/<language>/faq.html`), when the long answer is there: the "Learn more" link opens that section. [serves] is the panel it is for:
- * the dash mode lists the common questions and the dash's, the pod mode the common ones and the pod's ([Help.of]).
+ * the dash mode lists the common questions and the dash's, the pod mode the common ones and the pod's ([Help.of]). A common question may have words of its own for the pod mode ([podTitle], [podText]).
  */
+@Suppress("LongParameterList") // the tag, the two texts, the FAQ link, the panel and the pod mode's two words: one declaration, read in one place
 class HelpQuestion(
     val tag: String,
     @param:StringRes val title: Int,
@@ -25,7 +26,18 @@ class HelpQuestion(
     val faq: String? = null,
     /** The panel the question is for: both (a common one, the default), only the dash or only the pod. */
     val serves: Serves = Serves.BOTH,
-)
+    /** For a common question whose words name the dash: the title and the text the pod mode shows (the dash mode keeps [title] and [text]). */
+    @param:StringRes val podTitle: Int? = null,
+    @param:StringRes val podText: Int? = null,
+) {
+    /** The title for the mode where the pod side is [pod]. */
+    @StringRes
+    fun titleFor(pod: Boolean): Int = if (pod) podTitle ?: title else title
+
+    /** The text for the mode where the pod side is [pod]. */
+    @StringRes
+    fun textFor(pod: Boolean): Int = if (pod) podText ?: text else text
+}
 
 /**
  * The help of the app, declared in one place: the questions of each screen, each marked with the panel it is for ([HelpQuestion.serves]). The "?" of a screen opens the sheet with its
@@ -61,12 +73,15 @@ object Help {
             HelpQuestion("destination", R.string.help_destination_title, R.string.help_destination_text, faq = "s6-q11", serves = Serves.DASH),
             // 13/12/2026: on the pod's full screen the same search is typed on the phone's keyboard, which Android Auto's own keyboard opens by a key (measured on the owner's phone).
             HelpQuestion("destination_pod", R.string.help_destination_pod_title, R.string.help_destination_pod_text, serves = Serves.POD),
+            // The joystick's "Route first, offline map" is the dash's there; the pod has no joystick page, so the same advice is here, with the Android Auto screen.
+            HelpQuestion("offline_route_pod", R.string.help_offline_route_pod_title, R.string.help_offline_route_pod_text, serves = Serves.POD),
             HelpQuestion("mask", R.string.help_mask_title, R.string.help_mask_text, faq = "s7-q4", serves = Serves.DASH),
-            HelpQuestion("notifications", R.string.help_notifications_title, R.string.help_notifications_text),
+            HelpQuestion("notifications", R.string.help_notifications_title, R.string.help_notifications_text,
+                podTitle = R.string.help_notifications_pod_title),
         ),
         HelpScreenId.JOYSTICK to listOf(
             HelpQuestion("waze_zoom", R.string.help_waze_zoom_title, R.string.help_waze_zoom_text, faq = "s9-q8", serves = Serves.DASH),
-            HelpQuestion("offline_route", R.string.help_offline_route_title, R.string.help_offline_route_text),
+            HelpQuestion("offline_route", R.string.help_offline_route_title, R.string.help_offline_route_text, serves = Serves.DASH),
             HelpQuestion("fixed_buttons", R.string.help_fixed_buttons_title, R.string.help_fixed_buttons_text, faq = "s8-q1", serves = Serves.DASH),
             HelpQuestion("music", R.string.help_music_title, R.string.help_music_text, faq = "s8-q11", serves = Serves.DASH),
         ),
@@ -83,7 +98,7 @@ object Help {
             HelpQuestion("lock_mode", R.string.help_lock_mode_title, R.string.help_lock_mode_text, faq = "s6-q7", serves = Serves.DASH),
         ),
         HelpScreenId.PERMISSIONS to listOf(
-            HelpQuestion("why_each", R.string.help_why_each_title, R.string.help_why_each_text, faq = "s3-q3"),
+            HelpQuestion("why_each", R.string.help_why_each_title, R.string.help_why_each_text, faq = "s3-q3", podText = R.string.help_why_each_pod_text),
             HelpQuestion("battery", R.string.help_battery_title, R.string.help_battery_text, faq = "s10-q2"),
             HelpQuestion("brand_steps", R.string.help_brand_steps_title, R.string.help_brand_steps_text),
             HelpQuestion("closed", R.string.help_closed_title, R.string.help_closed_text, faq = "s6-q8"),

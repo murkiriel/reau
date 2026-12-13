@@ -86,7 +86,7 @@ class LockModeDefaultTest {
 
     @Test
     fun `it is the first setting of the screen, after the section Experimental of the debug build`() {
-        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip()").substringBefore("SnackbarHost(")
+        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip(pod)").substringBefore("SnackbarHost(")
         val groups = Regex("""->\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
         // 03/12/2026: the section Experimental is above it, and it draws nothing in a release (ExperimentalSectionTest); in every build the lock mode is the first setting.
         // 11/12/2026: the selector of the panel's type (the Dev build's, nothing in a release) is above the section Experimental, so it is the first group.

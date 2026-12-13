@@ -1135,7 +1135,12 @@
     <string name="help_pod_not_found_title">Pod not found</string>
     <string name="help_pod_not_found_text">Switch the Pod on, keep the phone’s Bluetooth on and stay close to it. REau searches for 30 minutes and then gives up.</string>
     <string name="help_pod_gave_up_title">Pod did not connect</string>
-    <string name="help_pod_gave_up_text">REau gives up after 3 refused PINs, 2 minutes with no PIN or 30 without finding the Pod. Switch it off and on to try again.</string>
+    <string name="help_notifications_pod_title">Notifications on the screen</string>
+    <string name="help_why_each_pod_text">Each line gives the reason. The internet is only for the weather and updates; the rest stays between phone and Pod.</string>
+    <string name="applies_next_time_pod">With the projection on, settings tagged LIVE apply right away, and so do the Weather screen and the Android Auto screen. Every other setting applies the next time you turn on.</string>
+    <string name="help_offline_route_pod_title">Route first, offline map</string>
+    <string name="help_offline_route_pod_text">No signal on the way? Set the route before leaving and download the offline map in Google Maps.</string>
+    <string name="help_pod_gave_up_text">REau gives up after 3 refused PINs, 2 minutes with no PIN or 30 minutes without finding the Pod. Switch REau off and on to try again.</string>
     <string name="help_pod_bluetooth_title">Bluetooth permission</string>
     <string name="help_pod_bluetooth_text">Allow Nearby devices (Android 12 or newer) or, on Android 10 and 11, the precise location. Without it REau cannot find the Pod.</string>
     <string name="help_destination_pod_title">Typing a search in full screen</string>

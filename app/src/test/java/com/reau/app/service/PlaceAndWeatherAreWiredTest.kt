@@ -51,8 +51,8 @@ class PlaceAndWeatherAreWiredTest {
         val refresh = keeper.substringAfter("suspend fun refreshIfStale(").substringBefore("internal fun url(")
         assertTrue(refresh.contains("placeStep.resolve("))
         assertTrue(step.contains("PlaceNow.refresh(app, SettingsStore.open(app).load().useLocation) {"))
-        assertTrue("still wanted is read again, with the weather and the location", step.contains("it.weatherWanted && it.useLocation"))
-        assertTrue(step.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted },"))
+        assertTrue("still wanted is read again, with the weather and the location", step.contains("(it.weatherWanted || extraWanted()) && it.useLocation"))
+        assertTrue(step.contains("stillWanted = { SettingsStore.open(app).load().weatherWanted || extraWanted() },"))
         assertTrue("switched off while the location was on its way: nothing goes on", refresh.contains(") ?: return@withLock"))
         assertTrue("the place is asked before the request goes out", refresh.indexOf("placeStep.resolve(") < refresh.indexOf("if (networks.isEmpty()) {"))
         assertTrue("the network is looked at once, and only when the step wants it",

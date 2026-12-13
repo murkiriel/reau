@@ -1079,7 +1079,12 @@
     <string name="help_pod_not_found_title">Pod नहीं मिला</string>
     <string name="help_pod_not_found_text">Pod चालू करें, फ़ोन का Bluetooth चालू रखें और उसके पास रहें। REau 30 मिनट खोजता है और फिर हार मान लेता है।</string>
     <string name="help_pod_gave_up_title">Pod जुड़ा नहीं</string>
-    <string name="help_pod_gave_up_text">REau 3 PIN नकारे जाने, 2 मिनट बिना PIN या 30 मिनट Pod न मिलने पर हार मान लेता है। फिर कोशिश के लिए उसे बंद करके चालू करें।</string>
+    <string name="help_notifications_pod_title">स्क्रीन पर नोटिफ़िकेशन</string>
+    <string name="help_why_each_pod_text">हर पंक्ति कारण बताती है। इंटरनेट सिर्फ़ मौसम और अपडेट के लिए है; बाकी सब फ़ोन और Pod के बीच रहता है।</string>
+    <string name="applies_next_time_pod">प्रोजेक्शन चालू होने पर, लाइव वाली सेटिंग्स तुरंत लागू होती हैं, और मौसम स्क्रीन तथा Android Auto स्क्रीन भी। बाकी सभी सेटिंग्स अगली बार चालू करने पर लागू होती हैं।</string>
+    <string name="help_offline_route_pod_title">पहले रूट, ऑफ़लाइन नक्शा</string>
+    <string name="help_offline_route_pod_text">रास्ते में सिग्नल नहीं? निकलने से पहले रूट लगाएँ और Google Maps में ऑफ़लाइन नक्शा डाउनलोड करें।</string>
+    <string name="help_pod_gave_up_text">REau 3 PIN नकारे जाने, 2 मिनट बिना PIN या 30 मिनट Pod न मिलने पर हार मान लेता है। फिर कोशिश के लिए REau बंद करके चालू करें</string>
     <string name="help_pod_bluetooth_title">Bluetooth की अनुमति</string>
     <string name="help_pod_bluetooth_text">आस-पास के डिवाइस की अनुमति दें (Android 12 या नया); Android 10 और 11 में सटीक लोकेशन। इसके बिना REau को Pod नहीं मिलता।</string>
     <string name="help_destination_pod_title">फ़ुल स्क्रीन में खोज टाइप करना</string>

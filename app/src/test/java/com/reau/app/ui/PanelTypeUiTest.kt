@@ -107,7 +107,7 @@ class PanelTypeUiTest {
     fun `the selector is the group above the experimental section, shown only in the Dev build, and the projection locks it`() {
         val screen = main("ui/SettingsScreen.kt")
         val group = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
-        assertTrue(screen.indexOf("NowStrip()") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn)"))
+        assertTrue(screen.indexOf("NowStrip(pod)") < screen.indexOf("PanelTypeGroup(settings, change, projectionOn)"))
         assertTrue(screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") < screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
         assertTrue("a build without the choice draws nothing, not even a title", group.indexOf("if (!PanelChoice.enabled(debugBuild)) return") in 0 until group.indexOf("SettingsGroup("))
         assertTrue(group, "val enabled = PanelChoice.selectorEnabled(projectionOn)" in group)

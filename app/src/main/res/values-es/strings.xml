@@ -1123,7 +1123,12 @@
     <string name="help_pod_not_found_title">Pod no encontrado</string>
     <string name="help_pod_not_found_text">Enciende el Pod, deja el Bluetooth del celular encendido y acércate a él. REau busca durante 30 minutos y luego se rinde.</string>
     <string name="help_pod_gave_up_title">El Pod no se conectó</string>
-    <string name="help_pod_gave_up_text">REau se rinde tras 3 PIN rechazados, 2 minutos sin PIN o 30 sin encontrar el Pod. Apágalo y enciéndelo para intentar de nuevo.</string>
+    <string name="help_notifications_pod_title">Notificaciones en la pantalla</string>
+    <string name="help_why_each_pod_text">Cada línea dice el motivo. Internet solo sirve para el clima y las actualizaciones; el resto queda entre celular y Pod.</string>
+    <string name="applies_next_time_pod">Con la proyección encendida, los ajustes marcados con EN VIVO se aplican de inmediato, y también la pantalla del Clima y la Pantalla de Android Auto. Todos los demás se aplican la próxima vez que enciendas.</string>
+    <string name="help_offline_route_pod_title">Ruta antes, mapa sin conexión</string>
+    <string name="help_offline_route_pod_text">¿Sin señal en el camino? Pon la ruta antes de salir y descarga el mapa sin conexión en Google Maps.</string>
+    <string name="help_pod_gave_up_text">REau se rinde tras 3 PIN rechazados, 2 minutos sin PIN o 30 minutos sin encontrar el Pod. Apaga y vuelve a encender REau para intentar de nuevo.</string>
     <string name="help_pod_bluetooth_title">Permiso de Bluetooth</string>
     <string name="help_pod_bluetooth_text">Concede Dispositivos cercanos (Android 12 o más nuevo) o, en Android 10 y 11, la ubicación precisa. Sin eso REau no encuentra el Pod.</string>
     <string name="help_destination_pod_title">Escribir la búsqueda en pantalla completa</string>

@@ -35,17 +35,20 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the pod mode has no lock mode and encoder, no joystick, no video profiles and no wallpaper, and has the voice where the joystick was`() {
+    fun `the pod mode has no lock mode and encoder, no joystick, no video profiles, no wallpaper and, until it is wired, no voice`() {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
-                SettingsSection.VOICE, SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG, SettingsSection.UPDATE,
+                SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
         )
-        // The order of the groups both modes have is the same: the pod's list is the dash's with some groups out and the voice's in.
-        val common = SettingsSection.of(true).filter { it != SettingsSection.VOICE }
+        // The order of the groups both modes have is the same: the pod's list is the dash's with some groups out.
+        val common = SettingsSection.of(true)
         assertEquals(SettingsSection.of(false).filter { it in common }, common)
+        // The voice's group is declared but in no mode (the pod's session passes no voice to Android Auto yet: the switch would do nothing).
+        assertFalse(SettingsSection.VOICE in SettingsSection.of(true) || SettingsSection.VOICE in SettingsSection.of(false))
+        assertEquals(Serves.LATER, SettingsSection.VOICE.serves)
     }
 
     @Test
@@ -53,7 +56,7 @@ class SettingsByPanelTest {
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("for (section in SettingsSection.of(pod)) {"))
         val calls = listOf(
-            "NowStrip()", "PanelTypeGroup(settings, change, projectionOn)", "ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)",
+            "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
             "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)", "AndroidAutoGroup(settings, change)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
@@ -84,7 +87,11 @@ class SettingsByPanelTest {
     @Test
     fun `the voice group has the one line, the same setting the joystick's group calls Gemini`() {
         assertEquals(listOf("gemini"), voiceRows(s, {}).map { it.tag })
-        assertTrue(voiceRows(s, {}).all { it.serves == Serves.POD })
+        assertTrue("declared, drawn in no mode until the pod's sound and microphone are wired", voiceRows(s, {}).all { it.serves == Serves.LATER })
+        assertTrue(voiceRows(s, {}).none { it.serves.shownIn(true) || it.serves.shownIn(false) })
+        assertTrue(Serves.BOTH.shownIn(true) && Serves.BOTH.shownIn(false))
+        assertTrue(Serves.DASH.shownIn(false) && !Serves.DASH.shownIn(true))
+        assertTrue(Serves.POD.shownIn(true) && !Serves.POD.shownIn(false))
         // The dash mode keeps its line where and as it was: in the joystick's group, with "by the joystick" (the voice group is not drawn there).
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("{ SettingSwitch(R.string.gemini_title, R.string.by_joystick_sub, R.string.gemini, s.gemini, \"gemini\") { change(s.copy(gemini = it)) } },"))
@@ -109,9 +116,11 @@ class SettingsByPanelTest {
         val code = File(src, "java/com/reau/app/ui/ExperimentalSection.kt").readText()
         assertTrue(code.contains("fun mode(serves: Serves) = if (!pod) ExperimentalMode.PLAIN else if (serves == Serves.DASH) ExperimentalMode.DASH_ONLY else ExperimentalMode.BOTH"))
         val switch = File(src, "java/com/reau/app/ui/SettingsDebug.kt").readText()
-        assertTrue(switch.contains("ExperimentalMode.PLAIN -> sub"))
-        assertTrue(switch.contains("ExperimentalMode.BOTH -> R.string.experimental_both"))
-        assertTrue(switch.contains("ExperimentalMode.DASH_ONLY -> R.string.experimental_only_dash"))
+        assertTrue(switch.contains("ExperimentalMode.PLAIN -> stringResource(sub)"))
+        assertTrue(switch.contains("ExperimentalMode.BOTH -> stringResource(R.string.experimental_both)"))
+        // The dimmed line keeps its own line, with "Only on the Tripper Dash" under it, and drops the chip.
+        assertTrue(switch.contains("ExperimentalMode.DASH_ONLY -> stringResource(sub) + \"\\n\" + stringResource(R.string.experimental_only_dash)"))
+        assertTrue(switch.contains("now = now && mode != ExperimentalMode.DASH_ONLY"))
         assertTrue(switch.contains("enabled = mode != ExperimentalMode.DASH_ONLY"))
         val rows = File(src, "java/com/reau/app/ui/components/SettingsRows.kt").readText()
         assertTrue(rows.contains("Modifier.alpha(DISABLED_ALPHA)") && rows.contains("toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)"))
@@ -120,9 +129,9 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the recordings of the debug group are both in the dash mode, and only the session's in the pod mode`() {
+    fun `the recordings of the debug group are both in the dash mode, and none in the pod mode until the pod's session records`() {
         assertEquals(listOf("record_video", "record_sessions"), recordingRows(s, {}, pod = false).map { it.tag })
-        assertEquals(listOf("record_sessions"), recordingRows(s, {}, pod = true).map { it.tag })
+        assertEquals("the session's recording does nothing in the pod mode yet: hidden there", emptyList<String>(), recordingRows(s, {}, pod = true).map { it.tag })
     }
 
     @Test
@@ -151,7 +160,7 @@ class SettingsByPanelTest {
         assertTrue("the dash mode waits for the switch", !WeatherLook.reading(enabled = false, pod = false) && WeatherLook.reading(enabled = true, pod = false))
         assertTrue("the pod mode has none to wait for", WeatherLook.reading(enabled = false, pod = true))
         val code = File(src, "java/com/reau/app/ui/WeatherScreen.kt").readText()
-        assertTrue(code.contains("if (WeatherLook.switchShown(pod)) add {") && code.contains("if (WeatherLook.sentShown(pod)) add {"))
+        assertTrue(code.contains("if (WeatherLook.switchShown(pod)) add { WeatherSwitch(enabled, onToggle) }") && code.contains("if (WeatherLook.sentShown(pod)) add { SentRow("))
         assertTrue(code.contains("val reading = WeatherLook.reading(enabled, pod)") && code.contains("if (reading && snapshot != null && now != null) {"))
     }
 
@@ -166,11 +175,16 @@ class SettingsByPanelTest {
 
     @Test
     fun `the network server is left as it was, in both modes`() {
-        // The pod mode gets the network server back in another branch: neither the badge's rule nor the settings of the server may be touched here.
-        val look = File(src, "java/com/reau/app/ui/PodLook.kt").readText()
-        assertTrue(look.contains("fun serverBadgeShown(p: Projection, podInUse: Boolean): Boolean = !p.card && !podSide(p, podInUse)"))
-        val settingsScreens = File(src, "java/com/reau/app/ui").listFiles { f -> f.name.startsWith("Settings") && f.extension == "kt" }!!.joinToString { it.readText() }
-        assertFalse("the settings do not hide the server", settingsScreens.contains("WebSection") || settingsScreens.contains("webView"))
+        // The pod mode gets the network server back in another branch (pod-rede, which changes the badge's rule): this branch adds no rule of the server, so the files it created or changed
+        // never name the badge's rule or the server's screen and switch.
+        val touched = listOf(
+            "Serves.kt", "ExperimentalMode.kt", "ExperimentalSection.kt", "ModeButtonsLook.kt", "WeatherLook.kt", "WeatherScreen.kt", "Help.kt", "HelpScreen.kt", "HelpSheet.kt",
+            "SettingsScreen.kt", "SettingsDebug.kt", "SettingsNoDashStop.kt", "MainModeButtons.kt", "PermissionsScreen.kt", "PodAndroidAutoScreen.kt",
+        )
+        for (name in touched) {
+            val body = File(src, "java/com/reau/app/ui/$name").readText()
+            for (word in listOf("serverBadgeShown", "ServerBadge", "ServerScreen", "WebSection", "networkServer", "webView")) assertFalse("$name names $word", body.contains(word))
+        }
     }
 
     @Test
