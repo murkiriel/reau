@@ -124,28 +124,29 @@ class PodFullScreenGuardsTest {
         assertFalse("the activity's decor is not touched", "setDecorFitsSystemWindows" in screen)
         assertFalse("nor its immersive mode", "ImmersiveWhile" in screen)
         // The one thing of the activity's window that is touched is its cutout mode ([PodWindowWhile]), through one function.
-        assertEquals("the activity's window is named once, in setCutoutMode", 1, Regex("""activity\??\.window""").findAll(screen).count())
+        assertEquals("the activity's window is named twice: its cutout mode read on the way in, and set by setCutoutMode", 2, Regex("""activity\??\.window""").findAll(screen).count())
     }
 
     @Test
     fun `whether the system's bars show is told by the dialog's own window, from the very insets the bar and the picture keep out from under`() {
         val screen = src("ui/PodAndroidAutoScreen.kt")
         val inside = screen.substringAfter("Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {")
-        assertTrue("var barsHidden by remember { mutableStateOf(true) }" in screen.substringBefore("Dialog(onDismissRequest"))
+        assertTrue("val barsHidden = remember { mutableStateOf(true) }" in screen.substringBefore("Dialog(onDismissRequest"))
         assertTrue("val pads = rememberBarPads(WindowInsets.systemBars)" in inside)
-        assertTrue("SideEffect { barsHidden = pads.none }" in inside)
+        assertTrue("ReportBarsHidden(pads, barsHidden)" in inside)
         assertTrue("BarLayout(\n                    edge, barDp, pads," in inside)
         assertFalse("the activity's insets are not read", "WindowInsets.systemBars" in screen.substringBefore("Dialog(onDismissRequest"))
     }
 
     @Test
-    fun `the activity draws into the cutout while the screen is open and the default is given back, and nothing else in the app sets a cutout mode`() {
+    fun `the activity draws into the cutout while the screen is open and gets back the mode it had, and nothing else in the app sets a cutout mode`() {
         val window = src("ui/PodScreenWindow.kt")
         assertEquals(1, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
         assertEquals(0, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
         assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)" in window)
-        assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_RESTORED)" in window)
-        assertTrue("internal const val ACTIVITY_CUTOUT_RESTORED = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT" in window)
+        assertTrue("val original = activity?.window?.attributes?.layoutInDisplayCutoutMode" in window)
+        assertTrue("the mode the activity had on the way in is what it gets back", "if (original != null) setCutoutMode(activity, original)" in window)
+        assertFalse("no fixed mode is given back any more", "ACTIVITY_CUTOUT_RESTORED" in window)
         assertTrue("internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in window)
         // The default given back is the one the activity had: nothing else of the app sets a cutout mode, in code, in the manifest or in a theme.
         val setters = File(main).walkTopDown().filter { it.extension == "kt" && "layoutInDisplayCutoutMode" in it.readText() }.map { it.name }.toSet()
@@ -157,10 +158,19 @@ class PodFullScreenGuardsTest {
     @Test
     fun `the rotation the bar goes by is the display service's own, read again when the display changes, once registered and when the wait is over`() {
         val window = src("ui/PodScreenWindow.kt")
-        assertTrue("view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation" in window)
+        assertTrue("view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(displayIdOf(view))?.rotation" in window)
+        assertTrue("the turn of another display is none of the bar's business", "if (displayId != displayIdOf(view)) return\n                refresh()" in window)
         assertTrue("}.getOrNull() ?: view.display?.rotation ?: runCatching {" in window)
         assertEquals("read again: at each change of the display, once registered, and when the wait is over", 3, Regex("""\brefresh\(\)""").findAll(window).count())
         assertTrue("once registered", "displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))\n        // A change between the read in `remember` and the registration would be missed: read again once registered.\n        refresh()" in window)
         assertTrue("the position asked and what the display says are in the log, always", "the display service says rotation" in window)
+    }
+
+    @Test
+    fun `the surface's area is kept only when no system bar shows, and the state is told by one small composable`() {
+        val window = src("ui/PodScreenWindow.kt")
+        assertTrue("val current = plan?.takeIf { barsHidden } ?: return@LaunchedEffect" in window)
+        assertTrue("LaunchedEffect(surface, plan, barsHidden) {" in window)
+        assertTrue("SideEffect { hidden.value = pads.none }" in window)
     }
 }

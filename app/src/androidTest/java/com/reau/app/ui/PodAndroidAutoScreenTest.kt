@@ -35,6 +35,7 @@ class PodAndroidAutoScreenTest {
 
     private var left = 0
     private var open by mutableStateOf(true)
+    private var cutoutBefore = -1
     private var phase by mutableStateOf(0)
     private val fingers = mutableListOf<PodTouch>()
     private val listener: (PodTouch, PhonePreview.Shown?) -> Unit = { t, _ -> fingers += t }
@@ -99,7 +100,10 @@ class PodAndroidAutoScreenTest {
     fun theWindowIsHeldInTheChosenPositionAndGoesBackToTheFixedValueWhenTheScreenCloses() {
         // The upright position, which the phone is already in: a test activity that does not handle the turn would be rebuilt by another one (the app's own activity handles it; the turn is for the phone test).
         // The activity is locked upright BEFORE the screen opens, as after a process that died with the screen open: what closes the screen puts back the fixed value, not what it found.
-        compose.activityRule.scenario.onActivity { it.requestedOrientation = PodOrientation.DEG_0.activityOrientation }
+        compose.activityRule.scenario.onActivity {
+            it.requestedOrientation = PodOrientation.DEG_0.activityOrientation
+            cutoutBefore = it.window.attributes.layoutInDisplayCutoutMode
+        }
         show(PodOrientation.DEG_0)
         compose.waitForIdle()
         compose.activityRule.scenario.onActivity {
@@ -110,7 +114,7 @@ class PodAndroidAutoScreenTest {
         compose.waitForIdle()
         compose.activityRule.scenario.onActivity {
             assertEquals("the fixed value, not the lock it found", PodOrientation.RESTORED, it.requestedOrientation)
-            assertEquals("and the cutout mode the default", ACTIVITY_CUTOUT_RESTORED, it.window.attributes.layoutInDisplayCutoutMode)
+            assertEquals("and the cutout mode the one it had on the way in", cutoutBefore, it.window.attributes.layoutInDisplayCutoutMode)
         }
     }
 
@@ -154,5 +158,21 @@ class PodAndroidAutoScreenTest {
         compose.waitForIdle()
         val after = compose.onNodeWithTag("probe").fetchSemanticsNode().boundsInWindow.top
         assertEquals("the inset at the top is the same after the screen closed (a band over every screen otherwise)", before, after, 0.5f)
+    }
+
+    @Test
+    fun theActivityGetsBackTheCutoutModeItHadWhateverItWas() {
+        // A mode other than the default on the way in: it is that one that comes back, not a fixed one.
+        compose.activityRule.scenario.onActivity {
+            it.window.attributes = it.window.attributes.also { a -> a.layoutInDisplayCutoutMode = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER }
+        }
+        show(PodOrientation.DEG_0)
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity { assertEquals(ACTIVITY_CUTOUT_WHILE_OPEN, it.window.attributes.layoutInDisplayCutoutMode) }
+        open = false
+        compose.waitForIdle()
+        compose.activityRule.scenario.onActivity {
+            assertEquals(android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER, it.window.attributes.layoutInDisplayCutoutMode)
+        }
     }
 }

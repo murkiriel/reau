@@ -23,7 +23,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,8 +77,8 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     var surface by remember { mutableStateOf(0 to 0) }
     // Whether the system's bars are out of the window, told by the Dialog's own window (its insets, the very ones the bar and the picture keep out from under): the activity's window may not be edge to edge
     // and its insets are not the dialog's. With a bar showing, the surface is smaller than the area the margin was made for: it is not kept as one.
-    var barsHidden by remember { mutableStateOf(true) }
-    PodAreaWatch(surface, barsHidden)
+    val barsHidden = remember { mutableStateOf(true) }
+    PodAreaWatch(surface, barsHidden.value)
     // A window of its own, edge to edge and immersive: nothing of the activity's window (its insets, its decor, its bars) is touched, so there is nothing to give back when it closes. The system's Back
     // asks "Back to REau?" ([PodScreenBack]); the window is taken away only when the composition leaves it.
     Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {
@@ -89,7 +88,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                 val view = LocalView.current
                 val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
                 val pads = rememberBarPads(WindowInsets.systemBars)
-                SideEffect { barsHidden = pads.none }
+                ReportBarsHidden(pads, barsHidden)
                 // The bar is where the position asked puts it until the display's rotation has stood still on another one (a maker may have ignored the position); the picture's view stays where it is in
                 // the tree, whatever the edge, so a change of side only moves the room left for the bar and never makes a new surface.
                 val edge = rememberBarEdge(orientation, view)

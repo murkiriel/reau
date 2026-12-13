@@ -111,7 +111,7 @@ class PodAndroidAutoScreenTurnedTest {
             PodOrientation.BarEdge.RIGHT -> bar.right > screen.right - 4f
         }
         assertTrue("the bar is at the $expected edge for rotation $real asked $position: bar $bar in $screen", at)
-        val letterbox = inputWindows().lineSequence().filter { "Letterbox" in it && instrumentation.targetContext.packageName in it }.toList()
+        val letterbox = LetterboxDump.linesOf(inputWindows(), instrumentation.targetContext.packageName)
         assertTrue("no letterbox window of REau over the screen in $position: ${letterbox.take(2)}", letterbox.isEmpty())
         // The "?" opens the help.
         val help = centreOf("pod_screen_help")

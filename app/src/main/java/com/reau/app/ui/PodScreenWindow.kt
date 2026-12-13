@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,6 +75,8 @@ internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.Vie
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
+                // Only the display this window is on: another one (Android Auto's virtual screens) turning is none of the bar's business.
+                if (displayId != displayIdOf(view)) return
                 refresh()
             }
         }
@@ -96,14 +99,16 @@ internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.Vie
     return remember(orientation, rotation, tick, changedAt) { PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange) }
 }
 
+/** The display the view's window is on (the default one before its window is up). */
+internal fun displayIdOf(view: android.view.View): Int = view.display?.displayId ?: android.view.Display.DEFAULT_DISPLAY
+
 /**
  * The rotation the display REALLY has, from the display service through the application's own context (no adjustment of an activity applies to it: an activity may be told another rotation than the display's,
  * as when the system lays it out for the position it asked), or, where that gives nothing, the view's own display and then its context's (a dialog's view has no display until its window is up). Null when none says.
  */
 @Suppress("DEPRECATION") // the window service's default display, the only way before Android 11
 internal fun readRotation(view: android.view.View): Int? = runCatching {
-    val id = view.display?.displayId ?: android.view.Display.DEFAULT_DISPLAY
-    view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation
+    view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(displayIdOf(view))?.rotation
 }.getOrNull() ?: view.display?.rotation ?: runCatching {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
         view.context.display?.rotation
@@ -121,12 +126,14 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     val view = LocalView.current
     val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
     // The activity's own window may not draw under the display's cutout when the phone is on its side (its default mode): the system then puts a letterbox over the cutout's side, an input window that covers the
-    // bar and eats its touches (seen on a phone). While the screen is open the activity draws into the cutout of a short edge, like the screen's own window; given back as the fixed default when it closes (nothing
-    // in the app sets another: a test holds that), as the orientation is, never what was read on the way in. Only the cutout mode: the window's insets and decor are not touched.
+    // bar and eats its touches (seen on a phone). While the screen is open the activity draws into the cutout of a short edge, like the screen's own window; the mode it had on the way in is what it gets back
+    // when it closes (the window's attributes are not kept by the system across a process that died, so this is never a mode this screen set; nothing else in the app sets one, a test holds that). The
+    // orientation, which the system does keep, goes back to a fixed value instead. Only the cutout mode: the window's insets and decor are not touched.
     DisposableEffect(activity) {
+        val original = activity?.window?.attributes?.layoutInDisplayCutoutMode
         setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
         onDispose {
-            setCutoutMode(activity, ACTIVITY_CUTOUT_RESTORED)
+            if (original != null) setCutoutMode(activity, original)
             activity?.requestedOrientation = PodOrientation.RESTORED
         }
     }
@@ -172,10 +179,13 @@ private const val AREA_WAIT_MS = 800L
 /** The cutout mode of the activity's window while the screen is open: it draws into the cutout of a short edge, so no letterbox covers the bar. */
 internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 
-/** What the activity's cutout mode goes back to: the default, the one nothing in the app changes. */
-internal const val ACTIVITY_CUTOUT_RESTORED = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
-
 private fun setCutoutMode(activity: Activity?, mode: Int) {
     val window = activity?.window ?: return
     if (window.attributes.layoutInDisplayCutoutMode != mode) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = mode }
+}
+
+/** Says to [hidden] whether no system bar shows over this window, from the room [pads] it was read as: after each composition, so a bar that comes or goes is told at once. */
+@Composable
+internal fun ReportBarsHidden(pads: BarPads, hidden: androidx.compose.runtime.MutableState<Boolean>) {
+    SideEffect { hidden.value = pads.none }
 }

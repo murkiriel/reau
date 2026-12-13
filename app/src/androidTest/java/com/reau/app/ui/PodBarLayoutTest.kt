@@ -167,4 +167,46 @@ class PodBarLayoutTest {
         compose.waitForIdle()
         assertTrue("none once it is gone", !OpenWindows.any)
     }
+
+    @Test
+    fun theBarsHiddenStateFollowsTheRoomOfTheSystemBars() {
+        val hidden = mutableStateOf(true)
+        var pads by mutableStateOf(BarPads(0.dp, 0.dp, 0.dp, 0.dp))
+        compose.setContent { ReportBarsHidden(pads, hidden) }
+        compose.waitForIdle()
+        assertTrue("no bar: hidden", hidden.value)
+        pads = BarPads(0.dp, 24.dp, 0.dp, 0.dp)
+        compose.waitForIdle()
+        assertTrue("a bar at the bottom: not hidden", !hidden.value)
+        pads = BarPads(0.dp, 0.dp, 0.dp, 0.dp)
+        compose.waitForIdle()
+        assertTrue("gone again: hidden", hidden.value)
+    }
+
+    @Test
+    fun theAreaIsKeptOnlyWhenNoSystemBarShows() {
+        val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val store = com.reau.app.service.PodAreaStore.open(context)
+        context.getSharedPreferences("pod_area", Context.MODE_PRIVATE).edit().clear().commit()
+        val plan = com.reau.app.video.PodVideoPlan.plan(com.reau.app.video.PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0), resolution = 720)
+        val token = com.reau.app.video.PodVideoNow.set(plan)
+        try {
+            var hidden by mutableStateOf(false)
+            val smaller = (plan.areaW - 100) to (plan.areaH - 150)
+            compose.setContent { PodAreaWatch(smaller, hidden) }
+            compose.mainClock.advanceTimeBy(2_000)
+            compose.waitForIdle()
+            Thread.sleep(300)
+            assertEquals("a bar shows: the smaller surface is not the screen's area, nothing is kept", null, store.get(false))
+            hidden = true
+            compose.waitForIdle()
+            compose.mainClock.advanceTimeBy(2_000)
+            compose.waitForIdle()
+            Thread.sleep(300)
+            assertEquals("no bar: the surface is the area, kept for the next Ligar", smaller, store.get(false))
+        } finally {
+            com.reau.app.video.PodVideoNow.clear(token)
+            context.getSharedPreferences("pod_area", Context.MODE_PRIVATE).edit().clear().commit()
+        }
+    }
 }
