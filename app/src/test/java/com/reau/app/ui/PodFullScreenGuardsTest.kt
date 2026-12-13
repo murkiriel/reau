@@ -105,10 +105,11 @@ class PodFullScreenGuardsTest {
         assertFalse("what was read on the way in is never put back", "savedOrientation" in screen)
         assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
         assertFalse("not at every recomposition", "SideEffect" in screen)
-        assertTrue("PodOrientation.barEdgeNow(orientation, rememberSettled(orientation), rememberDisplayRotation(view).value)" in screen)
-        assertTrue("a change of the bar's side keeps the picture's view", "val picture = remember { movableContentOf<Modifier>" in screen)
+        assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
+        assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
+        assertTrue("picture(Modifier.fillMaxSize().padding(gap))" in screen)
         assertTrue("the display's turns are followed through the display service", "DisplayManager.DisplayListener" in screen && "registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in screen)
-        assertTrue("PodOrientation.SETTLE_MS" in screen)
+        assertTrue("PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange)" in screen)
     }
 
     @Test

@@ -422,7 +422,11 @@ class MainActivity : ComponentActivity() {
             onToggle = { toggle(live.projection) },
             onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
             onOpenSettings = { live.reload(); nav.inSettings = true },
-            mainExtras { nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") } }.copy(
+            mainExtras {
+                nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") }
+                // By hand while a run of the pod goes on: the screen never opens again by itself in this run after he leaves it.
+                com.reau.app.ui.PodAutoOpen.openedByHand(live.projection.podMode, live.projection.phase)
+            }.copy(
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
                 onOpenWeather = { nav.page = SettingsPage.WEATHER },

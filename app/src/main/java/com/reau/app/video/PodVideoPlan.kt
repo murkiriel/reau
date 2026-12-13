@@ -90,6 +90,12 @@ data class PodDecoderLimits(val sustains1080p30: Boolean?) {
     companion object {
         val CAPABLE = PodDecoderLimits(true)
         val UNKNOWN = PodDecoderLimits(null)
+
+        /**
+         * The limits from the best H.264 decoder found: [hardware] says whether it is a hardware one (null: there is none) and [takes1080p30] what it says of 1080p at 30 frames a second, asked only of a hardware
+         * one. A software decoder's own claim is not relied on, and no decoder is no reading: both are [UNKNOWN] (the size stays at 720).
+         */
+        fun of(hardware: Boolean?, takes1080p30: () -> Boolean): PodDecoderLimits = if (hardware == true) PodDecoderLimits(takes1080p30()) else UNKNOWN
     }
 }
 

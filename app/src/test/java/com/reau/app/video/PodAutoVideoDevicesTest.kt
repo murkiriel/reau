@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The automatic choice of the Tripper Pod's resolution and density on a table of real phones and tablets (the owner's decision of 13/12/2026: as the open-source head units do it, and right on any screen), and the
+ * The automatic choice of the Tripper Pod's resolution and density on a table of phone and tablet sizes of the market (the owner's decision of 13/12/2026: as the open-source head units do it, and right on any screen), and the
  * check that Android Auto's app bar fits: the usable width in dp is never less than the one those head units give the same screen. The reference below is their rule as read in their code (ideas, not code): the
  * ladder by the screen's short side (above 720 px a 1080 frame, else 720; no H.265 here, so no more than 1080), the density from the frame's diagonal over the screen's diagonal snapped to the sizes 6, 7.5, 10
  * and 12.5 inches, times 1.1, kept from 110 to 190 upright (240 on its side), and no bar and no cutout taken off the screen.
@@ -17,22 +17,22 @@ class PodAutoVideoDevicesTest {
     private data class Device(val name: String, val w: Int, val h: Int, val inches: Double, val dpi: Int, val notch: Int = 80)
 
     private val devices = listOf(
-        Device("Motorola edge 30", 1080, 2400, 6.5, 405),
-        Device("Pixel 8", 1080, 2400, 6.2, 420),
-        Device("Galaxy S23", 1080, 2340, 6.1, 425),
-        Device("Galaxy S23 Ultra", 1440, 3088, 6.8, 500),
-        Device("Pixel 8 Pro", 1344, 2992, 6.7, 489),
-        Device("Moto G (HD+)", 720, 1600, 6.5, 280),
-        Device("Galaxy A14", 1080, 2408, 6.6, 400),
-        Device("Phone 5 inches HD", 720, 1280, 5.0, 294),
-        Device("Redmi Note 12", 1080, 2400, 6.67, 395),
-        Device("Xperia 1 V (21:9, 4K)", 1644, 3840, 6.5, 643),
-        Device("Galaxy Tab A8 (10.5)", 1200, 1920, 10.5, 224, notch = 0),
-        Device("Galaxy Tab S9 (11)", 1600, 2560, 11.0, 274, notch = 0),
-        Device("Galaxy Z Fold5 cover", 904, 2316, 6.2, 402),
-        Device("Pixel Fold inside", 1840, 2208, 7.6, 380, notch = 0),
-        Device("Small phone 480x854", 480, 854, 4.0, 240, notch = 0),
-        Device("Galaxy Tab S9 Ultra (14.6)", 1848, 2960, 14.6, 239, notch = 0),
+        Device("Phone 1080x2400, 6.5 in", 1080, 2400, 6.5, 405),
+        Device("Phone 1080x2400, 6.2 in", 1080, 2400, 6.2, 420),
+        Device("Phone 1080x2340, 6.1 in", 1080, 2340, 6.1, 425),
+        Device("Phone 1440x3088, 6.8 in", 1440, 3088, 6.8, 500),
+        Device("Phone 1344x2992, 6.7 in", 1344, 2992, 6.7, 489),
+        Device("Phone 720x1600, 6.5 in", 720, 1600, 6.5, 280),
+        Device("Phone 1080x2408, 6.6 in", 1080, 2408, 6.6, 400),
+        Device("Phone 720x1280, 5.0 in", 720, 1280, 5.0, 294),
+        Device("Phone 1080x2400, 6.67 in", 1080, 2400, 6.67, 395),
+        Device("Phone 1644x3840, 6.5 in (21:9)", 1644, 3840, 6.5, 643),
+        Device("Tablet 1200x1920, 10.5 in", 1200, 1920, 10.5, 224, notch = 0),
+        Device("Tablet 1600x2560, 11 in", 1600, 2560, 11.0, 274, notch = 0),
+        Device("Foldable cover 904x2316, 6.2 in", 904, 2316, 6.2, 402),
+        Device("Foldable inside 1840x2208, 7.6 in", 1840, 2208, 7.6, 380, notch = 0),
+        Device("Phone 480x854, 4.0 in", 480, 854, 4.0, 240, notch = 0),
+        Device("Tablet 1848x2960, 14.6 in", 1848, 2960, 14.6, 239, notch = 0),
     )
 
     private fun spec(d: Device): PodScreenSpec {
@@ -83,7 +83,7 @@ class PodAutoVideoDevicesTest {
 
     @Test
     fun `the measured case - the 1080x2400 phone of 6,6 inches gets the 1080 frame at 190, as the head unit installed on it, and 720 at 127 fits too`() {
-        val moto = Device("moto", 1080, 2400, 6.6, 405)
+        val moto = Device("Phone 1080x2400, 6.6 in", 1080, 2400, 6.6, 405)
         val auto = PodVideoPlan.plan(spec(moto), PodVideoPlan.RESOLUTION_AUTO)
         assertEquals(AaVideoSize.PORTRAIT_1080X1920, auto.size)
         assertEquals(190, auto.density)
@@ -104,7 +104,7 @@ class PodAutoVideoDevicesTest {
 
     @Test
     fun `the rider's own density and resolution are used as they are`() {
-        val moto = Device("moto", 1080, 2400, 6.6, 405)
+        val moto = Device("Phone 1080x2400, 6.6 in", 1080, 2400, 6.6, 405)
         val own = PodVideoPlan.plan(spec(moto), PodVideoPlan.RESOLUTION_720, chosenDensity = 190)
         assertEquals(190, own.density)
         assertEquals(AaVideoSize.PORTRAIT_720X1280, own.size)
@@ -128,5 +128,18 @@ class PodAutoVideoDevicesTest {
         assertEquals(110, floor.first)
         assertTrue(floor.second, "lowered from 190 to 110" in floor.second)
         assertEquals(190, PodVideoPlan.autoDensity(AaVideoSize.PORTRAIT_1080X1920, 6.6, 894).first)
+    }
+
+    @Test
+    fun `only a hardware decoder's word is believed - a software one or none is no reading, and its claim is never asked`() {
+        var asked = 0
+        assertEquals(PodDecoderLimits(true), PodDecoderLimits.of(hardware = true) { asked++; true })
+        assertEquals(PodDecoderLimits(false), PodDecoderLimits.of(hardware = true) { asked++; false })
+        assertEquals(2, asked)
+        assertEquals("a software decoder that claims 1080p", PodDecoderLimits.UNKNOWN, PodDecoderLimits.of(hardware = false) { asked++; true })
+        assertEquals("no decoder at all", PodDecoderLimits.UNKNOWN, PodDecoderLimits.of(hardware = null) { asked++; true })
+        assertEquals("a claim is asked of a hardware decoder only", 2, asked)
+        val auto = PodVideoPlan.chooseSize(1080, false, PodVideoPlan.RESOLUTION_AUTO, PodDecoderLimits.of(hardware = false) { true })
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, auto.size)
     }
 }

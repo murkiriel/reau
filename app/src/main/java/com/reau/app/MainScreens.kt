@@ -131,26 +131,28 @@ private fun PageScreen(nav: Nav, live: Live) {
 }
 
 /**
- * The Tripper Pod's screen opens by itself, once for each run, when the pod is ready and REau is free for it: the main screen on show with nothing over it, no question of the first Ligar, no notice of the
- * lock mode, and no dialog or sheet (the window has the focus, waited for a moment: [com.reau.app.ui.PodAutoOpen]).
+ * The Tripper Pod's screen opens by itself, once for each Ligar, when the pod is ready and REau is free for it: REau in front (its activity RESUMED), the main screen on show with nothing over it, no
+ * question of the first Ligar, no notice of the lock mode and no dialog or sheet of REau open ([com.reau.app.ui.PodAutoOpen.free]). Not by the window's focus: the phone may leave it to nobody with REau in front
+ * (Android Auto's virtual screen holds the top resumed activity of another display), and the screen would wait for a touch. What is not free is waited for, up to two minutes; the log says why when it does not open.
  */
 @androidx.compose.runtime.Composable
 internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Nav) {
-    val view = androidx.compose.ui.platform.LocalView.current
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     val main = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE }
+    val resumed = { lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
+    val overlay = { com.reau.app.ui.OpenWindows.any }
     val last = androidx.compose.runtime.remember { arrayOf("") }
     com.reau.app.ui.PodAutoOpenEffect(
         projection,
         free = {
-            // The wait for the focus comes first and the screens are read AFTER it: what the rider did meanwhile counts.
-            val focused = main() && com.reau.app.ui.PodAutoOpen.waitFor(
+            // REau in front and with no window of its own open is waited for first, and the screens are read AFTER the wait: what the rider did meanwhile counts.
+            com.reau.app.ui.PodAutoOpen.waitFor(
                 com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS, com.reau.app.ui.PodAutoOpen.FOCUS_STEP_MS,
-            ) { view.hasWindowFocus() }
+            ) { resumed() && !overlay() }
             val asking = com.reau.app.ui.PanelAsk.asking.value
             val notice = com.reau.app.data.LockModeNotice.pending.value != null
-            val now = main()
-            last[0] = com.reau.app.ui.PodAutoOpen.blockers(now, asking, notice, focused).joinToString(", ")
-            com.reau.app.ui.PodAutoOpen.free(now, asking, notice, focused)
+            last[0] = com.reau.app.ui.PodAutoOpen.blockers(main(), asking, notice, overlay(), resumed()).joinToString(", ")
+            com.reau.app.ui.PodAutoOpen.free(main(), asking, notice, overlay(), resumed())
         },
         whyNot = { last[0] },
     ) { nav.inAndroidAuto = true }

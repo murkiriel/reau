@@ -50,14 +50,29 @@ enum class PodOrientation(
          */
         const val RESTORED = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
-        /** How long the display is given to turn to the position asked before its rotation is believed (the request goes through the system, and the first rotation read is the old one). */
+        /** How long the display's rotation must have stood still, after its last change, to be believed when it is not the one asked (a slow turn passes through no other state than its end). */
         const val SETTLE_MS = 1_200L
 
+        /** How long, with no change at all of the display's rotation since the request, before a rotation that is not the one asked is believed to be a maker that ignored it. */
+        const val IGNORED_MS = 3_000L
+
         /**
-         * The edge for the bar from asked to real: with the display's [rotation] not yet [settled] (the wait after the request is not over) it is the asked position's own edge, whatever the rotation
-         * says (it is still the one from before the request); settled, it is the real one ([barEdgeFor]). A maker that obeys never changes the edge; one that ignores the position changes it once.
+         * The edge for the bar from asked to real: the asked position's own while the display shows the asked rotation, or shows another one that may still be moving; the real one ([barEdgeFor]) when
+         * the display shows another rotation than asked and it has stood still: [SETTLE_MS] after its last change ([sinceChangeMs]), or, with no change since the request, [IGNORED_MS] after it ([sinceRequestMs]).
+         * A maker that obeys never changes the edge, even if the turn is slow; one that ignores the position changes it once.
          */
-        fun barEdgeNow(asked: PodOrientation, settled: Boolean, rotation: Int?): BarEdge = if (settled) barEdgeFor(asked, rotation) else asked.barEdge
+        fun barEdgeNow(asked: PodOrientation, rotation: Int?, sinceRequestMs: Long, sinceChangeMs: Long?): BarEdge {
+            if (rotation == null || rotation == asked.displayRotation) return asked.barEdge
+            val steady = if (sinceChangeMs != null) sinceChangeMs >= SETTLE_MS else sinceRequestMs >= IGNORED_MS
+            return if (steady) barEdgeFor(asked, rotation) else asked.barEdge
+        }
+
+        /** How long from now until [barEdgeNow] may answer another edge with nothing changing: null when it never will (the rotation is the asked one, or unknown, or already believed). */
+        fun barEdgeWaitMs(asked: PodOrientation, rotation: Int?, sinceRequestMs: Long, sinceChangeMs: Long?): Long? {
+            if (rotation == null || rotation == asked.displayRotation) return null
+            val left = if (sinceChangeMs != null) SETTLE_MS - sinceChangeMs else IGNORED_MS - sinceRequestMs
+            return left.takeIf { it > 0 }
+        }
 
         /**
          * The edge for the bar: the phone's top edge as the display REALLY is ([rotation], `Display.getRotation()`), which is the asked position unless the maker ignored it; with no reading, the asked [asked]'s own.

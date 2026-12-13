@@ -164,18 +164,29 @@ class PodVideoPlanOrientationTest {
     }
 
     @Test
-    fun `the bar's edge goes from the one asked, through the wait, to the real one`() {
+    fun `the bar's edge goes from the one asked to the real one only when the display's rotation has stood still on another`() {
+        val settle = PodOrientation.SETTLE_MS
+        val ignored = PodOrientation.IGNORED_MS
         for (asked in PodOrientation.entries) {
-            for (rotation in listOf(null, 0, 1, 2, 3)) {
-                assertEquals("before the wait the rotation is not believed: $asked $rotation", asked.barEdge, PodOrientation.barEdgeNow(asked, settled = false, rotation = rotation))
-                assertEquals("after it, it is: $asked $rotation", PodOrientation.barEdgeFor(asked, rotation), PodOrientation.barEdgeNow(asked, settled = true, rotation = rotation))
-            }
-            // A maker that obeys: the real rotation is the asked one's and the edge never changes.
-            assertEquals(asked.barEdge, PodOrientation.barEdgeNow(asked, true, asked.displayRotation))
+            // The display shows the asked rotation, or none is known: the edge is the asked one's whatever the clocks say.
+            assertEquals(asked.barEdge, PodOrientation.barEdgeNow(asked, asked.displayRotation, 99_999L, 99_999L))
+            assertEquals(asked.barEdge, PodOrientation.barEdgeNow(asked, null, 99_999L, 99_999L))
+            assertEquals(null, PodOrientation.barEdgeWaitMs(asked, asked.displayRotation, 0L, null))
+            assertEquals(null, PodOrientation.barEdgeWaitMs(asked, null, 0L, null))
         }
-        // One that ignored 180 degrees: the edge is the bottom until the wait is over, and then the top, the once.
-        assertEquals(PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, false, 0))
-        assertEquals(PodOrientation.BarEdge.TOP, PodOrientation.barEdgeNow(PodOrientation.DEG_180, true, 0))
+        // One that ignored 180 degrees: the display stays at rotation 0 with no change since the request. The edge is the asked one's (the bottom) until IGNORED_MS, then the real one (the top), once.
+        assertEquals(PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 0, ignored - 1, null))
+        assertEquals(PodOrientation.BarEdge.TOP, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 0, ignored, null))
+        assertEquals(1L, PodOrientation.barEdgeWaitMs(PodOrientation.DEG_180, 0, ignored - 1, null))
+        assertEquals(null, PodOrientation.barEdgeWaitMs(PodOrientation.DEG_180, 0, ignored, null))
+        // A turn that moved (a change was seen) to a rotation that is not the asked one is believed SETTLE_MS after the last change, whatever the time since the request.
+        assertEquals(PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 1, 50_000L, settle - 1))
+        assertEquals(PodOrientation.BarEdge.LEFT, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 1, 50_000L, settle))
+        assertEquals(settle - 100, PodOrientation.barEdgeWaitMs(PodOrientation.DEG_180, 1, 50_000L, 100L))
+        // A slow turn that gets to the asked rotation never leaves the asked edge: no jump to the old one and back.
+        assertEquals(PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 2, 4_000L, 3_900L))
+        assertEquals("a rotation that is none of the four is not believed", PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, 7, 99_999L, 99_999L))
         assertEquals(1_200L, PodOrientation.SETTLE_MS)
+        assertEquals(3_000L, PodOrientation.IGNORED_MS)
     }
 }

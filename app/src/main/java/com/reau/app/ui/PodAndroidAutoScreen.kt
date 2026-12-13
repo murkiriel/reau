@@ -1,68 +1,56 @@
 package com.reau.app.ui
 
-import android.app.Activity
-import android.content.ContextWrapper
-import android.hardware.display.DisplayManager
-import android.os.Handler
-import android.os.Looper
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.aa.PodTouch
-import com.reau.app.data.RideDiagnostics
-import com.reau.app.service.PodAreaStore
 import com.reau.app.ui.components.MsIcon
 import com.reau.app.ui.theme.Grafite
 import com.reau.app.video.PhonePreview
-import com.reau.app.video.PodAreaCheck
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoNow
 import com.reau.app.video.PodVideoPlan
-import kotlinx.coroutines.delay
 
 /**
  * The "Tela do Android Auto" of the Tripper Pod mode (the owner's decisions of 12/12/2026): Android Auto's picture fills the whole phone, to its edges and under the camera's cutout, with only one thin bar
@@ -87,7 +75,13 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
         }
     }
     var surface by remember { mutableStateOf(0 to 0) }
-    PodAreaWatch(surface)
+    val density = LocalDensity.current
+    val bars = WindowInsets.systemBars
+    // The system's bars may be showing over the window (the phone does not always hold it in immersive mode: its window may have no focus): the bar and the picture stay out from under them, and the
+    // surface that is smaller then is not the area the margin was made for, so it is not kept as one.
+    val barsHidden = bars.getTop(density) + bars.getBottom(density) +
+        bars.getLeft(density, LayoutDirection.Ltr) + bars.getRight(density, LayoutDirection.Ltr) == 0
+    PodAreaWatch(surface, barsHidden)
     // A window of its own, edge to edge and immersive: nothing of the activity's window (its insets, its cutout mode, its bars) is touched, so there is nothing to give back when it closes. The system's Back
     // asks "Back to REau?" ([PodScreenBack]); the window is taken away only when the composition leaves it.
     Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {
@@ -96,62 +90,105 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
             Box(Modifier.fillMaxSize().background(Color.Black).countsAsTouch().testTag("pod_screen")) {
                 val view = LocalView.current
                 val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
-                // The bar is where the position asked puts it until the system has had time to turn the window; then it goes where the phone's top really is (the display's rotation: a maker may have ignored
-                // the position). The picture's view is one and moves with the bar, so a change of side does not make a new surface.
-                val edge = PodOrientation.barEdgeNow(orientation, rememberSettled(orientation), rememberDisplayRotation(view).value)
-                val picture = remember { movableContentOf<Modifier> { modifier -> PodSurface(modifier) { w, h -> surface = w to h } } }
-                BarLayout(edge, bar = { PodBar(edge, barDp, back) }, picture = picture)
+                // The bar is where the position asked puts it until the display's rotation has stood still on another one (a maker may have ignored the position); the picture's view stays where it is in
+                // the tree, whatever the edge, so a change of side only moves the room left for the bar and never makes a new surface.
+                val edge = rememberBarEdge(orientation, view)
+                BarLayout(
+                    edge, barDp, WindowInsets.systemBars,
+                    bar = { modifier, pads -> PodBar(modifier, edge, pads, back) },
+                    picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
+                )
                 if (back.asking) BackQuestion(back)
             }
         }
     }
 }
 
-/** The bar and the picture in the order of the bar's edge: the picture takes all that the bar does not. */
-@Composable
-private fun BarLayout(edge: PodOrientation.BarEdge, bar: @Composable () -> Unit, picture: @Composable (Modifier) -> Unit) {
-    when (edge) {
-        PodOrientation.BarEdge.TOP -> Column(Modifier.fillMaxSize()) { bar(); picture(Modifier.weight(1f).fillMaxWidth()) }
-        PodOrientation.BarEdge.BOTTOM -> Column(Modifier.fillMaxSize()) { picture(Modifier.weight(1f).fillMaxWidth()); bar() }
-        PodOrientation.BarEdge.LEFT -> Row(Modifier.fillMaxSize()) { bar(); picture(Modifier.weight(1f).fillMaxHeight()) }
-        PodOrientation.BarEdge.RIGHT -> Row(Modifier.fillMaxSize()) { picture(Modifier.weight(1f).fillMaxHeight()); bar() }
+/** The system bars' room at each edge of the window, in pixels, as the bar needs it. */
+internal data class BarPads(val top: Dp, val bottom: Dp, val left: Dp, val right: Dp) {
+    /** The room of the system bar at [edge]: what the bar's own thickness grows by, so that it keeps its thickness out from under that system bar. */
+    fun at(edge: PodOrientation.BarEdge): Dp = when (edge) {
+        PodOrientation.BarEdge.TOP -> top
+        PodOrientation.BarEdge.BOTTOM -> bottom
+        PodOrientation.BarEdge.LEFT -> left
+        PodOrientation.BarEdge.RIGHT -> right
     }
 }
 
-/** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. */
+/**
+ * The bar and the picture: the picture fills the window and leaves the bar's room at its edge (padding), the bar sits in that room. One tree whatever the edge, so the picture's view is never moved, detached or made
+ * again by a change of side. The bar is [thickness] thick and, where a system bar shows over the window ([insets]), as much thicker as that bar is, with its buttons kept out from under it.
+ */
 @Composable
-private fun PodBar(edge: PodOrientation.BarEdge, thickness: Dp, back: PodScreenBack) {
+internal fun BarLayout(
+    edge: PodOrientation.BarEdge, thickness: Dp, insets: WindowInsets,
+    bar: @Composable (Modifier, BarPads) -> Unit, picture: @Composable (Modifier) -> Unit,
+) {
+    val density = LocalDensity.current
+    val pads = with(density) {
+        BarPads(
+            insets.getTop(density).toDp(), insets.getBottom(density).toDp(),
+            insets.getLeft(density, LayoutDirection.Ltr).toDp(), insets.getRight(density, LayoutDirection.Ltr).toDp(),
+        )
+    }
+    val room = thickness + pads.at(edge)
+    val gap = PaddingValues(
+        start = if (edge == PodOrientation.BarEdge.LEFT) room else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) room else 0.dp,
+        top = if (edge == PodOrientation.BarEdge.TOP) room else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) room else 0.dp,
+    )
+    Box(Modifier.fillMaxSize()) {
+        picture(Modifier.fillMaxSize().padding(gap))
+        val place = when (edge) {
+            PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopStart).fillMaxWidth().height(room)
+            PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.BottomStart).fillMaxWidth().height(room)
+            PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopStart).fillMaxHeight().width(room)
+            PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopEnd).fillMaxHeight().width(room)
+        }
+        bar(place, pads)
+    }
+}
+
+/** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. [pads] keeps the buttons out from under the system's bars. */
+@Composable
+internal fun PodBar(place: Modifier, edge: PodOrientation.BarEdge, pads: BarPads, back: PodScreenBack) {
     var help by rememberSaveable { mutableStateOf(false) }
     val ink = Color(INK)
     val arrow = @Composable {
-        BarButton(edge.vertical, thickness, "pod_screen_back", { back.barBack() }) {
+        BarButton("pod_screen_back", { back.barBack() }) {
             MsIcon(R.drawable.ic_ms_arrow_back, ICON, ink, description = stringResource(R.string.action_back))
         }
     }
     val question = @Composable {
-        BarButton(edge.vertical, thickness, "pod_screen_help", { help = true }) {
+        BarButton("pod_screen_help", { help = true }) {
             MsIcon(R.drawable.ic_ms_help, ICON, ink, description = stringResource(R.string.help_open))
         }
     }
     if (edge.vertical) {
+        val inner = PaddingValues(
+            start = if (edge == PodOrientation.BarEdge.LEFT) pads.left else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) pads.right else 0.dp,
+            top = pads.top, bottom = pads.bottom,
+        )
         Column(
-            Modifier.fillMaxHeight().width(thickness).background(Grafite).testTag("pod_screen_bar"),
+            place.background(Grafite).padding(inner).testTag("pod_screen_bar"),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
         ) { arrow(); question() }
     } else {
+        val inner = PaddingValues(
+            start = pads.left, end = pads.right,
+            top = if (edge == PodOrientation.BarEdge.TOP) pads.top else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) pads.bottom else 0.dp,
+        )
         Row(
-            Modifier.fillMaxWidth().height(thickness).background(Grafite).testTag("pod_screen_bar"),
+            place.background(Grafite).padding(inner).testTag("pod_screen_bar"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) { arrow(); question() }
     }
     if (help) HelpSheet(HelpScreenId.AA_SCREEN) { help = false }
 }
 
-/** A button of the bar: as thick as the bar and 48 dp along it. */
+/** A button of the bar: 48 dp square (the bar's thickness is its own, and the icon is centred in the room it has). */
 @Composable
-private fun BarButton(vertical: Boolean, thickness: Dp, tag: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
-    val size = if (vertical) Modifier.width(thickness).height(TOUCH) else Modifier.width(TOUCH).height(thickness)
-    Box(size.clickable(role = Role.Button, onClick = onClick).testTag(tag), contentAlignment = Alignment.Center) { icon() }
+private fun BarButton(tag: String, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    Box(Modifier.size(TOUCH).clickable(role = Role.Button, onClick = onClick).testTag(tag), contentAlignment = Alignment.Center) { icon() }
 }
 
 /** "Back to REau?": the system's Back asks; "Stay" and Back on it keep the screen. */

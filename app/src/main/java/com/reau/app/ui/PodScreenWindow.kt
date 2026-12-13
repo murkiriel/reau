@@ -5,63 +5,28 @@ import android.content.ContextWrapper
 import android.hardware.display.DisplayManager
 import android.os.Handler
 import android.os.Looper
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.os.SystemClock
 import android.view.WindowManager
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.reau.app.R
-import com.reau.app.aa.PodTouch
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.PodAreaStore
-import com.reau.app.ui.components.MsIcon
-import com.reau.app.ui.theme.Grafite
-import com.reau.app.video.PhonePreview
 import com.reau.app.video.PodAreaCheck
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoNow
-import com.reau.app.video.PodVideoPlan
 import kotlinx.coroutines.delay
 
 /**
@@ -82,35 +47,40 @@ internal fun PodDialogWindow() {
     }
 }
 
-/** Whether [PodOrientation.SETTLE_MS] passed since [orientation] was asked: false again whenever the position changes. */
+/**
+ * The edge of the bar from the position asked, through the display's rotation, to the real one ([PodOrientation.barEdgeNow]): the asked edge at first, the display's own once its rotation has stood still on
+ * another one than asked. The display service says each change of the rotation (a turn of 0 to 180 degrees changes no configuration, so nothing else would say it).
+ */
 @Composable
-internal fun rememberSettled(orientation: PodOrientation): Boolean {
-    var settled by remember(orientation) { mutableStateOf(false) }
-    LaunchedEffect(orientation) {
-        delay(PodOrientation.SETTLE_MS)
-        settled = true
-    }
-    return settled
-}
-
-/** The display's rotation as it is now, followed through the display service (a turn of 0 to 180 degrees changes no configuration, so nothing else would say it). */
-@Composable
-internal fun rememberDisplayRotation(view: android.view.View): androidx.compose.runtime.State<Int?> {
-    val rotation = remember { mutableStateOf(view.display?.rotation) }
-    DisposableEffect(view) {
+internal fun rememberBarEdge(orientation: PodOrientation, view: android.view.View): PodOrientation.BarEdge {
+    val requestedAt = remember(orientation) { SystemClock.elapsedRealtime() }
+    var rotation by remember(orientation) { mutableStateOf(view.display?.rotation) }
+    var changedAt by remember(orientation) { mutableStateOf<Long?>(null) }
+    var tick by remember(orientation) { mutableStateOf(0) }
+    DisposableEffect(view, orientation) {
         val displays = view.context.getSystemService(DisplayManager::class.java)
         val listener = object : DisplayManager.DisplayListener {
             override fun onDisplayAdded(displayId: Int) = Unit
             override fun onDisplayRemoved(displayId: Int) = Unit
             override fun onDisplayChanged(displayId: Int) {
-                if (displayId == view.display?.displayId) rotation.value = view.display?.rotation
+                val now = view.display?.takeIf { it.displayId == displayId }?.rotation ?: return
+                if (now != rotation) {
+                    rotation = now
+                    changedAt = SystemClock.elapsedRealtime()
+                }
             }
         }
         displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
-        rotation.value = view.display?.rotation
         onDispose { displays?.unregisterDisplayListener(listener) }
     }
-    return rotation
+    val now = SystemClock.elapsedRealtime()
+    val sinceChange = changedAt?.let { now - it }
+    // The answer may change with no event: when the wait is over. [tick] makes it asked again then.
+    LaunchedEffect(orientation, rotation, changedAt) {
+        PodOrientation.barEdgeWaitMs(orientation, rotation, SystemClock.elapsedRealtime() - requestedAt, changedAt?.let { SystemClock.elapsedRealtime() - it })
+            ?.let { delay(it); tick++ }
+    }
+    return remember(orientation, rotation, tick, changedAt) { PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange) }
 }
 
 /**
@@ -133,11 +103,12 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
 
 /** When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). */
 @Composable
-internal fun PodAreaWatch(surface: Pair<Int, Int>) {
+internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean) {
     val context = LocalContext.current
     val plan by PodVideoNow.video.collectAsStateWithLifecycle()
-    LaunchedEffect(surface, plan) {
-        val current = plan ?: return@LaunchedEffect
+    LaunchedEffect(surface, plan, barsHidden) {
+        // With a system bar showing over the window the surface is smaller than the area the margin was made for: that is not the screen's area.
+        val current = plan?.takeIf { barsHidden } ?: return@LaunchedEffect
         delay(AREA_WAIT_MS)
         val verdict = PodAreaCheck.check(current, surface.first, surface.second)
         if (verdict is PodAreaCheck.Verdict.Different) {

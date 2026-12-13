@@ -24,6 +24,11 @@
             android:name=".debug.PodLabActivity"
             android:exported="false"
             android:configChanges="orientation|screenSize|keyboardHidden|uiMode|fontScale|density" />
+        <!-- A host of the Tripper Pod's full screen for the instrumented tests that turn the phone (PodAndroidAutoScreenTurnedTest); not exported, it has no filter. -->
+        <activity
+            android:name=".debug.PodScreenHostActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode|density|fontScale" />
         <activity
             android:name=".debug.CrashTestActivity"
             android:exported="false"
