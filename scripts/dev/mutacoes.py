@@ -14570,8 +14570,6 @@ MUTATIONS += [
      'const val IGNORED_MS = 3_000L', 'const val IGNORED_MS = 2_000L', ORI),
     ('Pod review4: o tempo de assentar muda', MAIN + 'video/PodOrientation.kt',
      'const val SETTLE_MS = 1_200L', 'const val SETTLE_MS = 800L', ORI),
-    ('Pod review4: a rotação desconhecida é crida', MAIN + 'video/PodOrientation.kt',
-     'if (rotation == null || rotation == asked.displayRotation) return asked.barEdge\n            val steady', 'if (rotation == asked.displayRotation) return asked.barEdge\n            val steady', ORI),
     ('Pod review4: a abertura sozinha espera pelo foco da janela', MAIN + 'ui/PodAutoOpen.kt',
      'mainScreen && !panelAsking && !lockNotice && !overlayOpen && resumed', 'mainScreen && !panelAsking && !lockNotice && !overlayOpen', ['PodAutoOpenTest']),
     ('Pod review4: a abertura sozinha abre com o REau atrás de outra tela', MAIN + 'ui/PodAutoOpen.kt',

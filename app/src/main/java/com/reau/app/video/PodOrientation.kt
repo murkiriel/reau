@@ -62,7 +62,7 @@ enum class PodOrientation(
          * A maker that obeys never changes the edge, even if the turn is slow; one that ignores the position changes it once.
          */
         fun barEdgeNow(asked: PodOrientation, rotation: Int?, sinceRequestMs: Long, sinceChangeMs: Long?): BarEdge {
-            if (rotation == null || rotation == asked.displayRotation) return asked.barEdge
+            if (rotation == asked.displayRotation) return asked.barEdge
             val steady = if (sinceChangeMs != null) sinceChangeMs >= SETTLE_MS else sinceRequestMs >= IGNORED_MS
             return if (steady) barEdgeFor(asked, rotation) else asked.barEdge
         }

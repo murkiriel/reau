@@ -227,4 +227,13 @@ class PodVideoPlanTest {
         assertEquals(plan.diagonalInches, b.diagonalInches, 0.0)
         assertEquals(RectPx(0, 0, 800, 480), b.content)
     }
+
+    @Test
+    fun `with no reason given the log line says worked out or chosen`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), resolution = 720)
+        assertTrue(plan.copy(densityReason = "").logLine(), "density 130 (worked out, phone diagonal" in plan.copy(densityReason = "").logLine())
+        val own = plan.copy(densityReason = "", densityAuto = false)
+        assertTrue(own.logLine(), "(chosen, phone diagonal" in own.logLine())
+        assertFalse("no reason, no words after the position", "; " in plan.copy(sizeReason = "").logLine().substringBefore("margins"))
+    }
 }
