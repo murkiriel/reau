@@ -161,4 +161,20 @@ class PodVideoPlanOrientationTest {
         val b = PodVideoPlan.landscapeFallback(seen, 180)
         assertEquals(RectPx(0, 0, 800, 480), b.touchContent)
     }
+
+    @Test
+    fun `the bar's edge goes from the one asked, through the wait, to the real one`() {
+        for (asked in PodOrientation.entries) {
+            for (rotation in listOf(null, 0, 1, 2, 3)) {
+                assertEquals("before the wait the rotation is not believed: $asked $rotation", asked.barEdge, PodOrientation.barEdgeNow(asked, settled = false, rotation = rotation))
+                assertEquals("after it, it is: $asked $rotation", PodOrientation.barEdgeFor(asked, rotation), PodOrientation.barEdgeNow(asked, settled = true, rotation = rotation))
+            }
+            // A maker that obeys: the real rotation is the asked one's and the edge never changes.
+            assertEquals(asked.barEdge, PodOrientation.barEdgeNow(asked, true, asked.displayRotation))
+        }
+        // One that ignored 180 degrees: the edge is the bottom until the wait is over, and then the top, the once.
+        assertEquals(PodOrientation.BarEdge.BOTTOM, PodOrientation.barEdgeNow(PodOrientation.DEG_180, false, 0))
+        assertEquals(PodOrientation.BarEdge.TOP, PodOrientation.barEdgeNow(PodOrientation.DEG_180, true, 0))
+        assertEquals(1_200L, PodOrientation.SETTLE_MS)
+    }
 }

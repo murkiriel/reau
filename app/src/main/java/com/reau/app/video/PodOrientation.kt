@@ -50,6 +50,15 @@ enum class PodOrientation(
          */
         const val RESTORED = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
 
+        /** How long the display is given to turn to the position asked before its rotation is believed (the request goes through the system, and the first rotation read is the old one). */
+        const val SETTLE_MS = 1_200L
+
+        /**
+         * The edge for the bar from asked to real: with the display's [rotation] not yet [settled] (the wait after the request is not over) it is the asked position's own edge, whatever the rotation
+         * says (it is still the one from before the request); settled, it is the real one ([barEdgeFor]). A maker that obeys never changes the edge; one that ignores the position changes it once.
+         */
+        fun barEdgeNow(asked: PodOrientation, settled: Boolean, rotation: Int?): BarEdge = if (settled) barEdgeFor(asked, rotation) else asked.barEdge
+
         /**
          * The edge for the bar: the phone's top edge as the display REALLY is ([rotation], `Display.getRotation()`), which is the asked position unless the maker ignored it; with no reading, the asked [asked]'s own.
          */

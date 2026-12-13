@@ -58,6 +58,19 @@ class PodAndroidAutoScreenTest {
     }
 
     @Test
+    fun theBarAndThePictureStayWhereTheyAreWhenTheWaitForTheRotationIsOver() {
+        show()
+        compose.onNodeWithTag("pod_screen_bar").assertIsDisplayed()
+        val bar = compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInRoot
+        val picture = compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInRoot
+        Thread.sleep(PodOrientation.SETTLE_MS + 600)
+        compose.waitForIdle()
+        // The phone is already in the asked position: the edge does not change after the wait and the picture's view is not made again.
+        assertEquals(bar, compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInRoot)
+        assertEquals(picture, compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
     fun theBarsArrowLeavesAtOnceAndTheSystemsBackOnlyAsks() {
         show()
         compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()

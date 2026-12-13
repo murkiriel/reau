@@ -2,6 +2,9 @@ package com.reau.app.ui
 
 import android.app.Activity
 import android.content.ContextWrapper
+import android.hardware.display.DisplayManager
+import android.os.Handler
+import android.os.Looper
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -88,17 +91,45 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     AppTheme {
         Box(Modifier.fillMaxSize().background(Color.Black).testTag("pod_screen")) {
             val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
-            // The bar goes where the phone's top really is: the display's rotation, not the position asked (a maker may ignore it).
-            val configuration = LocalConfiguration.current
-            val edge = PodOrientation.barEdgeFor(orientation, remember(configuration, orientation) { view.display?.rotation })
-            BarLayout(
-                edge,
-                bar = { PodBar(edge, barDp, back) },
-                picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
-            )
+            // The bar is where the position asked puts it until the system has had time to turn the window; then it goes where the phone's top really is (the display's rotation: a maker may have ignored
+            // the position). The picture's view is one and moves with the bar, so a change of side does not make a new surface.
+            val edge = PodOrientation.barEdgeNow(orientation, rememberSettled(orientation), rememberDisplayRotation(view).value)
+            val picture = remember { movableContentOf<Modifier> { modifier -> PodSurface(modifier) { w, h -> surface = w to h } } }
+            BarLayout(edge, bar = { PodBar(edge, barDp, back) }, picture = picture)
             if (back.asking) BackQuestion(back)
         }
     }
+}
+
+/** Whether [PodOrientation.SETTLE_MS] passed since [orientation] was asked: false again whenever the position changes. */
+@Composable
+private fun rememberSettled(orientation: PodOrientation): Boolean {
+    var settled by remember(orientation) { mutableStateOf(false) }
+    LaunchedEffect(orientation) {
+        delay(PodOrientation.SETTLE_MS)
+        settled = true
+    }
+    return settled
+}
+
+/** The display's rotation as it is now, followed through the display service (a turn of 0 to 180 degrees changes no configuration, so nothing else would say it). */
+@Composable
+private fun rememberDisplayRotation(view: android.view.View): androidx.compose.runtime.State<Int?> {
+    val rotation = remember { mutableStateOf(view.display?.rotation) }
+    DisposableEffect(view) {
+        val displays = view.context.getSystemService(DisplayManager::class.java)
+        val listener = object : DisplayManager.DisplayListener {
+            override fun onDisplayAdded(displayId: Int) = Unit
+            override fun onDisplayRemoved(displayId: Int) = Unit
+            override fun onDisplayChanged(displayId: Int) {
+                if (displayId == view.display?.displayId) rotation.value = view.display?.rotation
+            }
+        }
+        displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+        rotation.value = view.display?.rotation
+        onDispose { displays?.unregisterDisplayListener(listener) }
+    }
+    return rotation
 }
 
 /** The bar and the picture in the order of the bar's edge: the picture takes all that the bar does not. */
@@ -223,7 +254,7 @@ private fun PodWindowWhile(orientation: PodOrientation) {
     // Only when the position changes (not at every recomposition).
     LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }
     LaunchedEffect(orientation) {
-        delay(ROTATION_WAIT_MS)
+        delay(PodOrientation.SETTLE_MS)
         PodRotationCheck.line(orientation, view.display?.rotation)?.let { RideDiagnostics.log("pod", it) }
     }
 }
@@ -252,5 +283,4 @@ private fun PodAreaWatch(surface: Pair<Int, Int>) {
 private val ICON = 22.dp
 private val TOUCH = 48.dp
 private const val INK = 0xFFECE7DDL
-private const val ROTATION_WAIT_MS = 1_200L
 private const val AREA_WAIT_MS = 800L
