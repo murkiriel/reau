@@ -8,7 +8,7 @@ package com.reau.app.service
  * A session that ends because the pod was asked to stop ([stopAsked]: the rider stopped, the run ended) says nothing of the size. Nor does ONE that lived less than [MIN_SESSION_MS] with no picture
  * (an ignition's change of USB, a cable that is moved): isolated drops are left out. But [limit] of those, never stopped by the pod and with no picture between them, ending within
  * [QUICK_WINDOW_MS] of the first, are Android Auto refusing the size over and over (a refusal ends a session in a second or two, again and again): that is the plan B, with no 10 s of silence to wait.
- * A picture proves the size is taken and forgets them.
+ * A picture proves the size is taken for the whole run: no later quick end counts as one.
  */
 internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean = true) {
     /** One failure of the upright size: [count] in a row, and whether it is the last one that is borne ([fallBack]). */
@@ -21,6 +21,9 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
     private var counted = false
     private var openedAtMs = 0L
     private var stopAsked = false
+
+    /** A picture came in this run: the size is proven, and a quick end of a session can no longer be a refusal of it. */
+    private var provenInRun = false
 
     /** When the sessions that ended quickly with no picture and no stop asked ended, the last [QUICK_WINDOW_MS] of them. */
     private val quick = ArrayDeque<Long>()
@@ -55,7 +58,7 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
 
     /** A session that ended in [MIN_SESSION_MS] with no picture, nobody asking: [limit] of them within [QUICK_WINDOW_MS] are a refusal of the size, the last one the failure that falls back. */
     private fun quickRefusal(nowMs: Long): Failure? {
-        if (!asking) return null
+        if (!asking || provenInRun) return null
         quick.addLast(nowMs)
         while (quick.isNotEmpty() && nowMs - quick.first() > QUICK_WINDOW_MS) quick.removeFirst()
         if (quick.size < limit) return null
@@ -66,8 +69,8 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
     /** The decoder knows the size of a picture: the session has one. */
     fun picture() {
         pictured = true
+        provenInRun = true
         failures = 0
-        quick.clear()
     }
 
     /** The session open has had no picture for too long: one failure, counted once for the session. */

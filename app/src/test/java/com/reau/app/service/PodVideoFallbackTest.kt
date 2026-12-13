@@ -191,20 +191,33 @@ class PodVideoFallbackTest {
     }
 
     @Test
-    fun `a picture between quick sessions forgets them`() {
+    fun `quick sessions before the picture do not make a refusal with the ones after it`() {
         val f = PodVideoFallback()
         f.link(true, 0L); assertNull(f.link(false, 1_000L))
         f.link(true, 2_000L); assertNull(f.link(false, 3_000L))
-        // A session with a picture (its end is no failure) and then one more quick session: only one counts now.
         f.link(true, 4_000L)
         f.picture()
         assertNull(f.link(false, 20_000L))
         f.link(true, 21_000L)
-        assertNull("the two before the picture are forgotten: this one is the first", f.link(false, 22_000L))
+        assertNull("the size is proven: this is no third refusal", f.link(false, 22_000L))
         assertFalse(f.landscape)
-        f.link(true, 23_000L)
-        assertNull(f.link(false, 24_000L))
-        f.link(true, 25_000L)
-        assertEquals("three after the picture are a refusal", PodVideoFallback.Failure(3, true), f.link(false, 26_000L))
+    }
+
+    @Test
+    fun `once a picture came in the run, quick ends are never a refusal of the size`() {
+        val f = PodVideoFallback()
+        f.link(true, 0L)
+        f.picture()
+        assertNull(f.link(false, 20_000L))
+        // Later in the same run three quick sessions with no picture within a minute: the size is proven, so nothing falls back.
+        for (i in 0 until 6) {
+            val t = 30_000L + i * 4_000L
+            f.link(true, t)
+            assertNull("quick end $i", f.link(false, t + 1_000L))
+        }
+        assertFalse(f.landscape)
+        // A long one with no picture is still counted as before.
+        f.link(true, 100_000L)
+        assertEquals(PodVideoFallback.Failure(1, false), f.link(false, 110_000L))
     }
 }
