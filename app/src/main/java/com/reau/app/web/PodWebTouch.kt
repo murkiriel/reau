@@ -13,6 +13,10 @@ import com.reau.app.video.RectPx
  * usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]) with the offset the debug build's key says ([com.reau.app.aa.PodTouchOffset]: NO_OFFSET unless changed).
  * One finger, with an id of its own, and a [PodFingers] of its own: the browser's stroke and a finger on the full screen never share a touch. The browser's strokes come from several threads, one at a time
  * ([WebStrokes] holds the lock), and the end of a session comes from another one, so every call is under this object's lock.
+ *
+ * A known limit, accepted: the browser's finger and the full screen's are two separate sets, each sent to Android Auto as the whole list of ITS fingers. If both touch at the very same time, Android Auto sees the
+ * lists alternate, and the finger that is not in the last message is as if it had vanished with no UP. It happens only with someone at the phone and someone at the browser touching together, a rare case that
+ * is not worth joining the two sets for.
  */
 internal class PodWebTouch(
     /** The plan of the picture now: the usable rectangle that was announced. */

@@ -14264,7 +14264,7 @@ MUTATIONS += [
     ('PodPicture: o compositor é solto mesmo quando já foi', PODPICT,
      'if (picked.viaCompositor) runCatching { compositor.release() }', 'runCatching { compositor.release() }', PODSDT),
     ('PodPicture: o tamanho real não vai ao compositor', MAIN + 'service/PodPicture.kt',
-     '        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }\n', '', ['PodSidesTest']),
+     '        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(webContent) }\n', '', ['PodSidesTest']),
     ('PodPicture: o tamanho real não vai à linha da prévia', PODPICT,
      '        frameWidth = width\n        frameHeight = height\n', '', PODSDT),
     ('PodSides: o tamanho real do decodificador não chega ao Pod', MAIN + 'service/PodSides.kt',
@@ -14432,7 +14432,7 @@ MUTATIONS += [
     ('Pod review: o plano B termina a sessão na thread principal', MAIN + 'service/PodSides.kt',
      'runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }', 'receiver.reconfigure(config); restartWeb()', PODSIDESTEST),
     ('Pod review: o tamanho novo do compositor espera na thread principal', MAIN + 'service/PodPicture.kt',
-     'if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }', 'if (picked.viaCompositor) { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }', PODSIDESTEST),
+     'if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(webContent) }', 'if (picked.viaCompositor) { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(webContent) }', PODSIDESTEST),
     ('Pod review: o tamanho real do quadro não chega às telas', MAIN + 'service/PodSides.kt',
      '        video = video.withSeen(width, height)\n        PodVideoNow.replace(videoToken, video)\n', '', PODSIDESTEST),
     ('Pod review: o plano B não leva o retângulo útil à prévia', MAIN + 'service/PodSides.kt',
@@ -14826,11 +14826,12 @@ PODW = MAIN + 'web/PodWebTouch.kt'
 SIDES = MAIN + 'service/PodSides.kt'
 MUTATIONS += [
     # ---- the picture: its size, its pace and what it says ----
+    ('Pod rede: o intervalo da imagem do Pod arredonda para baixo', WEBP, 'minGapMs = (MS_PER_SECOND + POD_FPS - 1) / POD_FPS,', 'minGapMs = MS_PER_SECOND / POD_FPS,', WPIC),
     ('Pod rede: a caixa da imagem em pé tem outra largura', WEBP, 'const val POD_BOX_SHORT = 576', 'const val POD_BOX_SHORT = 640', WPIC),
     ('Pod rede: a caixa da imagem tem outra altura', WEBP, 'const val POD_BOX_LONG = 1024', 'const val POD_BOX_LONG = 1280', WPIC),
     ('Pod rede: a imagem do Pod roda a 30 por segundo', WEBP, 'const val POD_FPS = 15', 'const val POD_FPS = 30', WPIC),
     ('Pod rede: a imagem do Pod pesa outra taxa', WEBP, 'const val POD_BITRATE = 2_000_000', 'const val POD_BITRATE = 4_000_000', WPIC),
-    ('Pod rede: o intervalo da imagem do Pod some', WEBP, 'minGapMs = MS_PER_SECOND / POD_FPS,', 'minGapMs = 0L,', WPIC),
+    ('Pod rede: o intervalo da imagem do Pod some', WEBP, 'minGapMs = (MS_PER_SECOND + POD_FPS - 1) / POD_FPS,', 'minGapMs = 0L,', WPIC),
     ('Pod rede: a imagem do Pod não é de blocos inteiros', WEBP, 'private fun blocks(side: Int): Int = (side / BLOCK * BLOCK).coerceAtLeast(BLOCK)', 'private fun blocks(side: Int): Int = side.coerceAtLeast(BLOCK)', WPIC),
     ('Pod rede: a imagem do Pod pode ter menos de um bloco', WEBP, '(side / BLOCK * BLOCK).coerceAtLeast(BLOCK)', '(side / BLOCK * BLOCK)', WPIC),
     ('Pod rede: a imagem do Pod é aumentada além do retângulo', WEBP, 'val scale = min(1.0, min(boxW.toDouble() / contentW, boxH.toDouble() / contentH))', 'val scale = min(boxW.toDouble() / contentW, boxH.toDouble() / contentH)', WPIC),
@@ -14876,8 +14877,8 @@ MUTATIONS += [
     ('Pod rede: o servidor do Pod nasce sem a chave do início', SIDES, '        web?.apply(settings.webView, settings.webTouch)\n        if (web == null', '        if (web == null', WPODWIRED),
     ('Pod rede: o servidor do Pod não ouve as chaves ao vivo', SIDES, '        if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)\n', '', WPODWIRED),
     ('Pod rede: o servidor do Pod recebe a escolha do som', SIDES, '        if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)\n', '        if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch, settings.webAudio)\n', WPODWIRED),
-    ('Pod rede: o servidor do Pod mostra a imagem do painel', SIDES, 'private fun webPicture(): WebPicture = video.touchContent.let { WebPicture.forPod(it.w, it.h) }', 'private fun webPicture(): WebPicture = WebPicture.PANEL', WPODWIRED),
-    ('Pod rede: o servidor do Pod mede a imagem pelo quadro que chega', SIDES, 'video.touchContent.let { WebPicture.forPod(it.w, it.h) }', 'video.content.let { WebPicture.forPod(it.w, it.h) }', WPODWIRED),
+    ('Pod rede: o servidor do Pod mostra a imagem do painel', SIDES, 'private fun webPicture(): WebPicture = webPlan.picture', 'private fun webPicture(): WebPicture = WebPicture.PANEL', WPODWIRED),
+    ('Pod rede: o servidor do Pod mede a imagem pelo quadro que chega', SIDES, 'private fun webPicture(): WebPicture = webPlan.picture', 'private fun webPicture(): WebPicture = webPlan.plan.content.let { WebPicture.forPod(it.w, it.h) }', WPODWIRED),
     ('Pod rede: o toque do navegador não chega ao Android Auto', SIDES, '            sendTouch = ::webTouched,\n', '            sendTouch = {},\n', WPODWIRED),
     ('Pod rede: o toque do navegador vale sem sessão', SIDES, 'private fun webTouched(touch: PhoneTouch.Sent) {\n        if (!sessionUp) return\n', 'private fun webTouched(touch: PhoneTouch.Sent) {\n', WPODWIRED),
     ('Pod rede: o toque do navegador não passa pelo PodWebTouch', SIDES, '        val sent = webTouch.touched(touch) ?: return\n', '        val sent = PodFingers.Sent(PodTouch.Action.CANCEL, 0, emptyList())\n', WPODWIRED),
@@ -14887,14 +14888,12 @@ MUTATIONS += [
     ('Pod rede: o servidor do Pod sai depois do compositor', SIDES, '        runCatching { web?.release() }.onFailure { note("releasing the network server failed: ${com.reau.app.util.FailureText.of(it)}") }\n        webDelayer.shutdown()\n        picture.release()', '        picture.release()\n        runCatching { web?.release() }.onFailure { note("releasing the network server failed: ${com.reau.app.util.FailureText.of(it)}") }\n        webDelayer.shutdown()', WPODWIRED),
     ('Pod rede: o fio de atrasos do servidor do Pod não termina', SIDES, '        webDelayer.shutdown()\n        picture.release()', '        picture.release()', WPODWIRED),
     ('Pod rede: o plano B não refaz o servidor', SIDES, 'receiver.reconfigure(config); restartWeb() }', 'receiver.reconfigure(config) }', WPODWIRED),
-    ('Pod rede: o plano B refaz o servidor sem novo PIN', SIDES, '        bridge.apply(false, now.webTouch)\n        bridge.apply(true, now.webTouch)\n', '        bridge.apply(true, now.webTouch)\n', WPODWIRED),
-    ('Pod rede: o plano B liga o servidor que estava desligado', SIDES, '        if (!now.webView) return\n', '', WPODWIRED),
     ('Pod rede: o Pod não serve sem compositor', SIDES, 'if (web == null && settings.webView) note(', 'if (false) note(', WPODWIRED),
     # ---- the picture's compositor ----
     ('Pod rede: o compositor do Pod não dá o vídeo do servidor', MAIN + 'service/PodPicture.kt', 'if (picked.viaCompositor) WebVideoOutput(compositor, onOutput, picture, log) else null', 'null', WPODWIRED),
     ('Pod rede: o servidor do Pod começa sem o retângulo útil', MAIN + 'service/PodPicture.kt', '        if (picked.viaCompositor) compositor.setWebContent(video.content)\n', '', WPODWIRED),
-    ('Pod rede: o servidor do Pod não segue o tamanho real do quadro', MAIN + 'service/PodPicture.kt', 'compositor.setPreviewContent(content); compositor.setWebContent(content) }\n    }\n\n    /** The plan B', 'compositor.setPreviewContent(content) }\n    }\n\n    /** The plan B', WPODWIRED),
-    ('Pod rede: o servidor do Pod não segue o plano B', MAIN + 'service/PodPicture.kt', 'later { compositor.setPreviewContent(content); compositor.setWebContent(content) }', 'later { compositor.setPreviewContent(content) }', WPODWIRED),
+    ('Pod rede: o servidor do Pod não segue o tamanho real do quadro', MAIN + 'service/PodPicture.kt', 'compositor.setPreviewContent(content); compositor.setWebContent(webContent) }\n    }\n\n    /** The plan B', 'compositor.setPreviewContent(content) }\n    }\n\n    /** The plan B', WPODWIRED),
+    ('Pod rede: o servidor do Pod não segue o plano B', MAIN + 'service/PodPicture.kt', '        if (picked.viaCompositor) compositor.setWebContent(content)\n', '', WPODWIRED),
     ('Pod rede: a saída web do compositor ignora o intervalo', MAIN + 'video/DashCompositor.kt', '        if (waitMs > 0) {\n            if (!webTrailPending) {', '        if (false) {\n            if (!webTrailPending) {', WPODWIRED),
     ('Pod rede: o quadro que esperou nunca é desenhado', MAIN + 'video/DashCompositor.kt', '                handler.postDelayed(webTrail, waitMs)\n', '', WPODWIRED),
     ('Pod rede: o quadro que esperou é pedido mais de uma vez', MAIN + 'video/DashCompositor.kt', '            if (!webTrailPending) {\n                webTrailPending = true\n', '            if (true) {\n                webTrailPending = true\n', WPODWIRED),
@@ -14908,6 +14907,41 @@ MUTATIONS += [
     ('Pod rede: o intervalo não vale sem limite nem no primeiro quadro', MAIN + 'video/DashCompositor.kt', 'if (minGapMs <= 0L || lastDrawNs <= 0L) return 0L', 'if (minGapMs <= 0L) return 0L', WPODRULES),
     ('Pod rede: a janela da web ignora o retângulo', MAIN + 'video/CompositorMath.kt', 'if (content == null || minOf(sourceW, sourceH, content.w, content.h) <= 0) WHOLE_WINDOW else texWindow(content, sourceW, sourceH)', 'WHOLE_WINDOW', WPODRULES),
     ('Pod rede: a janela da web aceita um retângulo vazio', MAIN + 'video/CompositorMath.kt', 'if (content == null || minOf(sourceW, sourceH, content.w, content.h) <= 0) WHOLE_WINDOW else', 'if (content == null) WHOLE_WINDOW else', WPODRULES),
+]
+
+# Pod rede, review (13/12/2026): the plan B's restart is one step under the bridge's lock, a bridge let go stays let go, and the server's picture changes only inside that step.
+WPODRESTART = ['WebBridgeRestartTest']
+WPODPLAN = ['PodWebPlanTest']
+BRIDGE = MAIN + 'web/WebBridge.kt'
+PODPIC = MAIN + 'service/PodPicture.kt'
+MUTATIONS += [
+    ('Pod rede: o servidor solto sobe de novo com um apply', BRIDGE, '        if (released) return@synchronized\n        val touchChanged', '        val touchChanged', WPODRESTART),
+    ('Pod rede: soltar o servidor não o encerra para sempre', BRIDGE, '        released = true\n        stop()\n', '        stop()\n', WPODRESTART),
+    ('Pod rede: o servidor solto sobe de novo com o reinício', BRIDGE, '        if (released) return@synchronized false\n', '', WPODRESTART),
+    ('Pod rede: o reinício sobe um servidor que estava desligado', BRIDGE, '        if (wasUp) start()\n', '        start()\n', WPODRESTART),
+    ('Pod rede: o reinício não derruba o servidor que estava de pé', BRIDGE, '        if (wasUp) stop()\n        between()\n', '        between()\n', WPODRESTART),
+    ('Pod rede: o reinício não faz o passo do intervalo', BRIDGE, '        between()\n        if (wasUp) start()\n', '        if (wasUp) start()\n', WPODRESTART),
+    ('Pod rede: o passo do intervalo roda antes de o servidor cair', BRIDGE, '        if (wasUp) stop()\n        between()\n', '        between()\n        if (wasUp) stop()\n', WPODRESTART),
+    ('Pod rede: o reinício não segura a trava do servidor', BRIDGE, 'fun restart(between: () -> Unit = {}): Boolean = synchronized(lock) {', 'fun restart(between: () -> Unit = {}): Boolean = run {', WPODRESTART),
+    ('Pod rede: o reinício diz que reiniciou sem servidor', BRIDGE, '        wasUp && running != null\n', '        true\n', WPODRESTART),
+    ('Pod rede: o plano do servidor não segue o tamanho real do quadro', MAIN + 'web/PodWebPlan.kt', '        plan = plan.withSeen(width, height)\n', '', WPODPLAN),
+    ('Pod rede: o plano do servidor não adota o plano B', MAIN + 'web/PodWebPlan.kt', '        plan = video\n', '', WPODPLAN),
+    ('Pod rede: a imagem do servidor é medida pelo quadro que chega', MAIN + 'web/PodWebPlan.kt', 'val picture: WebPicture get() = plan.touchContent.let', 'val picture: WebPicture get() = plan.content.let', WPODPLAN),
+    ('Pod rede: o plano do servidor muda sem o reinício', MAIN + 'web/PodWebPlan.kt', '    @Volatile var plan: PodVideo = first\n        private set', '    @Volatile var plan: PodVideo = first', WPODPLAN),
+    ('Pod rede: a imagem do servidor segue o plano das telas', SIDES, 'private fun webPicture(): WebPicture = webPlan.picture', 'private fun webPicture(): WebPicture = video.touchContent.let { WebPicture.forPod(it.w, it.h) }', WPODWIRED),
+    ('Pod rede: o dedo do navegador é medido pelo plano das telas', SIDES, 'plan = { webPlan.plan }, picture = ::webPicture,', 'plan = { video }, picture = ::webPicture,', WPODWIRED),
+    ('Pod rede: o plano do servidor não vê o tamanho real do quadro', SIDES, '        webPlan.seen(width, height)\n', '', WPODWIRED + ['PodSidesTest']),
+    ('Pod rede: o plano B muda o retângulo do servidor na hora', PODPIC, 'if (picked.viaCompositor) later { compositor.setPreviewContent(content) }', 'if (picked.viaCompositor) later { compositor.setPreviewContent(content); compositor.setWebContent(content) }', WPODWIRED + ['PodSidesTest']),
+    ('Pod rede: o reinício não muda o retângulo do servidor', SIDES, '            picture.setWebContent(webPlan.plan.content)\n', '', WPODWIRED),
+    ('Pod rede: o reinício não adota o plano B', SIDES, '            webPlan.adopt(video)\n', '', WPODWIRED),
+    ('Pod rede: o reinício vale depois de soltar o Pod', SIDES, '        if (released) return\n        val restarted', '        val restarted', WPODWIRED),
+    ('Pod rede: soltar o Pod não marca o fim', SIDES, '        podOn = false\n        released = true\n', '        podOn = false\n', WPODWIRED),
+    ('Pod rede: o plano B religa o servidor com um apply', SIDES, '        val restarted = bridge.restart {', '        bridge.apply(true, tuned.webTouch)\n        val restarted = bridge.restart {', WPODWIRED),
+    ('Pod rede: o início de cada corrida não desliga a chave do servidor', SIDES, '            com.reau.app.web.WebSwitch.atStart(store) { RideDiagnostics.log("projection", it) }\n', '', WPODWIRED),
+    ('Pod rede: o Pod lê os ajustes sem a chave do servidor desligada', SIDES, '    settings: REauSettings = startSettings(context),', '    settings: REauSettings = SettingsStore.open(context).load(),', WPODWIRED),
+    ('Pod rede: soltar a imagem deixa a saída web presa ao compositor', PODPIC, '        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }\n', '', WPODWIRED),
+    ('Pod rede: a saída web é solta depois do compositor', PODPIC, '        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }\n        if (picked.viaCompositor) runCatching { compositor.release() }', '        if (picked.viaCompositor) runCatching { compositor.release() }\n        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }', WPODWIRED),
+    ('Pod rede: o intervalo do Pod é de 66 ms', WEBP, 'minGapMs = (MS_PER_SECOND + POD_FPS - 1) / POD_FPS,', 'minGapMs = 66L,', WPIC),
 ]
 
 

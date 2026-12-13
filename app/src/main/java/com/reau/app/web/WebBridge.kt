@@ -51,6 +51,9 @@ internal class WebBridge(private val env: Env) {
     // for and do nothing once it is not this one: a telling of a server already stopped (the viewers' count goes to the events on a
     // thread of its own, after the fact) must not reach the screen's count, the touch stroke or the PIN of the server that replaced it.
     @Volatile private var live = NONE
+
+    // Set by release() and never cleared: a bridge that was let go starts nothing again (a step queued before the end of the projection may come after it).
+    @Volatile private var released = false
     @Volatile private var touchOn = false
     @Volatile private var audioOn = false
     @Volatile private var androidAutoOn = false
@@ -61,6 +64,7 @@ internal class WebBridge(private val env: Env) {
      * in BROWSER and BOTH). Each change is told to the viewers.
      */
     fun apply(webView: Boolean, webTouch: Boolean, webAudio: WebAudioMode = WebAudioMode.PHONE) = synchronized(lock) {
+        if (released) return@synchronized
         val touchChanged = touchOn != webTouch
         touchOn = webTouch
         if (!webTouch) strokes.cancel()
@@ -85,7 +89,25 @@ internal class WebBridge(private val env: Env) {
         server?.publish(WebFrames.audio(pcm), sound = true)
     }
 
-    fun release() = synchronized(lock) { stop() }
+    /**
+     * The server up is brought down and up again, as one step under the lock ([apply] and [release] wait for it): a new PIN, the browsers out. [between] runs in the gap, with nothing up, for what the new server
+     * has to find changed (the pod's picture, when its shape changes). Only if a server is up: with none (the rider switched it off, or it never started) nothing is started, and [between] still runs so that what
+     * it changes is in place for the next start; after [release] neither happens. Returns whether a server was restarted.
+     */
+    fun restart(between: () -> Unit = {}): Boolean = synchronized(lock) {
+        if (released) return@synchronized false
+        val wasUp = running != null
+        if (wasUp) stop()
+        between()
+        if (wasUp) start()
+        wasUp && running != null
+    }
+
+    /** Ends the bridge for good: the server is brought down and nothing ([apply], [restart]) brings it up again. */
+    fun release() = synchronized(lock) {
+        released = true
+        stop()
+    }
 
     private fun status(): String =
         WebProtocol.status(if (androidAutoOn) WebProtocol.State.LIVE else WebProtocol.State.OFF, touchOn, env.picture())

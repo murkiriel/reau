@@ -35,8 +35,9 @@ class PodWebIsWiredTest {
         has(sides, "video = { out -> checkNotNull(picture.webVideo(out, { RideDiagnostics.log(\"web\", it) }, ::webPicture)) },")
         has(picture, "if (picked.viaCompositor) WebVideoOutput(compositor, onOutput, picture, log) else null")
         has(picture, "if (picked.viaCompositor) compositor.setWebContent(video.content)")
-        has(picture, "compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content)")
-        has(picture, "later { compositor.setPreviewContent(content); compositor.setWebContent(content) }")
+        has(picture, "compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(webContent)")
+        has(picture, "fun setContent(content: RectPx) {\n        if (picked.viaCompositor) later { compositor.setPreviewContent(content) }")
+        has(picture, "fun setWebContent(content: RectPx) {\n        if (picked.viaCompositor) compositor.setWebContent(content)")
         assertFalse("no second decoder", "MediaCodec" in picture)
         assertFalse("none of the dash's picture", Regex("DashGlass|DashConfig|DashMask|setMapping|setOutput").containsMatchIn(sides.substringAfter("private fun makeWeb()").substringBefore("init {")))
     }
@@ -44,7 +45,7 @@ class PodWebIsWiredTest {
     @Test
     fun `the browser's finger is converted by the pod's conversion, with a finger set and an offset reader of its own, and ends with the session`() {
         has(sides, "private val webTouch = PodWebTouch(")
-        has(sides, "plan = { video }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },")
+        has(sides, "plan = { webPlan.plan }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },")
         has(sides, "send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },")
         has(sides, "sendTouch = ::webTouched,")
         has(sides, "val sent = webTouch.touched(touch) ?: return\n        val down = sent.pressed\n")
@@ -54,14 +55,21 @@ class PodWebIsWiredTest {
 
     @Test
     fun `the picture is the announced rectangle fitted, and the server says it to the page and to the log`() {
-        has(sides, "private fun webPicture(): WebPicture = video.touchContent.let { WebPicture.forPod(it.w, it.h) }")
+        has(sides, "private fun webPicture(): WebPicture = webPlan.picture")
         has(sides, "picture = ::webPicture,")
     }
 
     @Test
     fun `the plan B and the end of the run keep the server right`() {
         has(sides, "runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }")
-        has(sides, "if (!now.webView) return\n        bridge.apply(false, now.webTouch)\n        bridge.apply(true, now.webTouch)")
+        has(sides, "if (released) return\n        val restarted = bridge.restart {\n            webPlan.adopt(video)\n            picture.setWebContent(webPlan.plan.content)\n        }")
+        has(sides, "@Volatile private var released = false\n\n    override fun release() {\n        podOn = false\n        released = true")
+        assertFalse("the server is never brought up by apply in the plan B", "bridge.apply(true" in sides)
+        has(picture, "if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }\n        if (picked.viaCompositor) runCatching { compositor.release() }")
+        has(sides, "fun startSettings(context: Context): REauSettings {\n            val store = SettingsStore.open(context)\n            com.reau.app.web.WebSwitch.atStart(store)")
+        has(sides, "settings: REauSettings = startSettings(context),")
+        has(sides, "import com.reau.app.aa.FirstOfProcess\nimport com.reau.app.aa.PhoneTouch\nimport com.reau.app.aa.PodFingers")
+        has(sides, "val plan = webPlan.plan\n        val sent = webTouch.touched(touch) ?: return")
         // The server goes before the compositor that draws its video.
         val release = sides.substringAfter("private fun releasePicture() {").substringBefore("\n    }\n")
         assertTrue(release.indexOf("web?.release()") in 0 until release.indexOf("picture.release()"))

@@ -69,8 +69,8 @@ class PodFullScreenGuardsTest {
         assertTrue("drawQuad(window, RectPx(0, 0, canvasW, canvasH))\n        EGLExt.eglPresentationTimeANDROID(eglDisplay, webSurface, stampNs)" in gl)
         assertTrue("private var webContent: RectPx? = null" in compositor)
         assertTrue("val window = CompositorMath.webWindow(sourceW, sourceH, webContent)" in compositor)
-        val callers = File(main).walkTopDown().filter { it.extension == "kt" && "setWebContent" in it.readText() }.map { it.name }.toSet()
-        assertEquals("the web content is set by the pod's picture alone", setOf("DashCompositor.kt", "PodPicture.kt"), callers)
+        val callers = File(main).walkTopDown().filter { it.extension == "kt" && "compositor.setWebContent(" in it.readText() }.map { it.name }.toSet()
+        assertEquals("the web content is set by the pod's picture alone", setOf("PodPicture.kt"), callers)
     }
 
     @Test

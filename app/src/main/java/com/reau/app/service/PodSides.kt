@@ -17,11 +17,11 @@ import com.reau.app.aa.AaLog
 import com.reau.app.aa.AaReceiver
 import com.reau.app.aa.AndroidAuto
 import com.reau.app.aa.FirstOfProcess
+import com.reau.app.aa.PhoneTouch
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
 import com.reau.app.aa.PodTouchOffset
 import com.reau.app.aa.PodTouchOffsetReader
-import com.reau.app.aa.PhoneTouch
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -47,6 +47,7 @@ import com.reau.app.video.PodVideo
 import com.reau.app.video.PodVideoNow
 import com.reau.app.video.PodVideoPlan
 import com.reau.app.web.ExecutorDelayer
+import com.reau.app.web.PodWebPlan
 import com.reau.app.web.PodWebTouch
 import com.reau.app.web.WebBridge
 import com.reau.app.web.WebPage
@@ -72,7 +73,7 @@ import java.util.concurrent.Executors
 internal class PodSides(
     context: Context,
     private val report: (ProjectionEvent) -> Unit,
-    settings: REauSettings = SettingsStore.open(context).load(),
+    settings: REauSettings = startSettings(context),
     private val store: PodStore = PodStore.open(context),
     private val desk: PodPinDesk = PodPinDesk.shared,
 ) : ProjectionSides {
@@ -139,6 +140,12 @@ internal class PodSides(
     private val webDelayer = ExecutorDelayer()
     private val webPage by lazy { WebPage.load(appContext) }
 
+    /**
+     * The plan of the picture the network server serves ([PodWebPlan]): the same as [video] at the start and again after the plan B's restart of the server, never in between, so what the browsers are told, the
+     * strokes they send and the encoder's shape agree.
+     */
+    private val webPlan = PodWebPlan(video)
+
     /** The token of this run's picture in [PodVideoNow] (a later session's own is not taken away by the end of this one). */
     private var videoToken = PodVideoNow.NONE
     private val stats = PodStats()
@@ -167,7 +174,7 @@ internal class PodSides(
 
     /** The browser's finger, converted as the full screen's is ([PodWebTouch]) with a [PodFingers] and an offset reader of its own. */
     private val webTouch = PodWebTouch(
-        plan = { video }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },
+        plan = { webPlan.plan }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },
         send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },
     )
 
@@ -237,7 +244,7 @@ internal class PodSides(
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
         drivingSide.refresh()
         PhonePreview.attachFingers(fingerTarget)
-        // The rider's switches of the start count at once (a stored one is off at each start, [com.reau.app.web.WebSwitch.atStart]); with no compositor there is no server, and the log says why.
+        // The rider's switches of the start count at once (a stored one was put off before the settings were read, [startSettings]); with no compositor there is no server, and the log says why.
         web?.apply(settings.webView, settings.webTouch)
         if (web == null && settings.webView) note("web: the network server is not on, the picture has no compositor to draw its video from")
     }
@@ -303,8 +310,12 @@ internal class PodSides(
         if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)
     }
 
+    /** Set by [release] and never cleared: a step the worker had queued (the plan B's) does not bring the server up again after it. */
+    @Volatile private var released = false
+
     override fun release() {
         podOn = false
+        released = true
         // Each step on its own (PodRelease): the link ends on the handler, after what it was asked before, whatever an earlier step did.
         PodRelease(
             closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseVideo = ::releasePicture, endLink = ::endPodLink,
@@ -328,7 +339,8 @@ internal class PodSides(
         // What the full screen cuts out and what a finger is measured by is the frame that really arrives: the plan the screens find follows it.
         video = video.withSeen(width, height)
         PodVideoNow.replace(videoToken, video)
-        picture.sizeSeen(width, height, video.content)
+        webPlan.seen(width, height)
+        picture.sizeSeen(width, height, video.content, webPlan.plan.content)
         fallback.picture()
         PodVideoSize.warning(video.size, width, height)?.let(::note)
     }
@@ -351,30 +363,35 @@ internal class PodSides(
     }
 
     /**
-     * The picture the browsers see: the usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]), fitted ([WebPicture.forPod]). It is the same for the whole run (the real size of the frame, when it
-     * differs, only changes what is cut from the picture), until the plan B, when [restartWeb] makes the server again.
+     * The picture the browsers see: the usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]) of the server's own plan ([webPlan]), fitted ([WebPicture.forPod]). It is the same for the
+     * whole run (the real size of the frame, when it differs, only changes what is cut from the picture), until the plan B, when [restartWeb] makes the server again.
      */
-    private fun webPicture(): WebPicture = video.touchContent.let { WebPicture.forPod(it.w, it.h) }
+    private fun webPicture(): WebPicture = webPlan.picture
 
-    /** The plan B changed the frame's shape: a server that is on is brought up again (a new PIN, the browsers out), since its encoder was made for the old size. */
+    /**
+     * The plan B changed the frame's shape: a server that is on is brought down and up again as one step ([WebBridge.restart]: a new PIN, the browsers out), since its encoder was made for the old size, and only in
+     * that step does the server's plan, the picture the browsers are told and the rectangle the compositor cuts for it become the plan B's. It is never brought up here when it was off, so a switch the rider turned
+     * off in the meantime stays off, and a release that came first is not undone.
+     */
     private fun restartWeb() {
         val bridge = web ?: return
-        val now = tuned
-        if (!now.webView) return
-        bridge.apply(false, now.webTouch)
-        bridge.apply(true, now.webTouch)
-        note("web: the picture changed shape (the plan B), the server was started again, with a new PIN")
+        if (released) return
+        val restarted = bridge.restart {
+            webPlan.adopt(video)
+            picture.setWebContent(webPlan.plan.content)
+        }
+        if (restarted) note("web: the picture changed shape (the plan B), the server was started again, with a new PIN")
     }
 
     /** On a thread of the server: a stroke of a browser, in the pixels of [webPicture], to Android Auto like a finger of the full screen; one line of the log for each that goes down. */
     private fun webTouched(touch: PhoneTouch.Sent) {
         if (!sessionUp) return
         val shown = webPicture()
+        val plan = webPlan.plan
         val sent = webTouch.touched(touch) ?: return
         val down = sent.pressed
         val at = sent.fingers.firstOrNull { it.id == down?.id }
         if (at != null) {
-            val plan = video
             val content = plan.touchContent
             note(
                 "web touch ${sent.action.name.lowercase()}: browser ${touch.x},${touch.y} of ${shown.width}x${shown.height}, sent ${at.x},${at.y} " +
@@ -457,6 +474,16 @@ internal class PodSides(
     }.getOrNull()
 
     companion object {
+        /**
+         * The rider's settings at the start of a run: the browser switch is always off at the start whatever the last run left (as in the dash's mode, [com.reau.app.web.WebSwitch.atStart]), written to the store
+         * before it is read.
+         */
+        fun startSettings(context: Context): REauSettings {
+            val store = SettingsStore.open(context)
+            com.reau.app.web.WebSwitch.atStart(store) { RideDiagnostics.log("projection", it) }
+            return store.load()
+        }
+
         private const val NEVER = -1L
         private const val NIGHT_EVERY_MS = 60_000L
 

@@ -75,10 +75,11 @@ class WebPictureTest {
     }
 
     @Test
-    fun `the pod's pace is 15 a second with a gap of 66 ms, and its pixels a second are not more than the dash's at its fastest`() {
+    fun `the pod's pace is 15 a second with a gap of 67 ms (rounded up, so never more than 15), and its pixels a second are not more than the dash's at its fastest`() {
         val shown = WebPicture.forPod(720, 1228)
         assertEquals(15, shown.fps)
-        assertEquals(66L, shown.minGapMs)
+        assertEquals(67L, shown.minGapMs)
+        assertTrue("never more frames a second than said", 1000.0 / shown.minGapMs <= shown.fps)
         assertEquals(2_000_000, shown.bitrate)
         val podRate = shown.width.toLong() * shown.height * shown.fps
         val panelRate = WebPicture.PANEL.width.toLong() * WebPicture.PANEL.height * WebPicture.PANEL.fps

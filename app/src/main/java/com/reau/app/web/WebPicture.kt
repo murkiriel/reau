@@ -42,7 +42,7 @@ data class WebPicture(
         const val POD_BOX_LONG = 1024
         const val POD_BOX_SHORT = 576
 
-        /** The most frames a second the pod's picture is drawn at: half of Android Auto's own 30, so 0.59 million pixels at 15 a second are about the dash's 0.38 at 30. */
+        /** The most frames a second the pod's picture is drawn at: half of Android Auto's own 30, so 0.59 million pixels at 15 a second are about the dash's 0.38 at 30. The gap between two is rounded up (67 ms), so it is never more than this. */
         const val POD_FPS = 15
         const val POD_BITRATE = 2_000_000
 
@@ -66,7 +66,7 @@ data class WebPicture(
                 blocks((contentW * scale).toInt()) to blocks((contentH * scale).toInt())
             }
             return WebPicture(
-                picture.first, picture.second, POD_FPS, POD_BITRATE, minGapMs = MS_PER_SECOND / POD_FPS,
+                picture.first, picture.second, POD_FPS, POD_BITRATE, minGapMs = (MS_PER_SECOND + POD_FPS - 1) / POD_FPS,
                 note = "the pod's usable ${contentW}x$contentH, shrunk to fit ${boxW}x$boxH",
             )
         }

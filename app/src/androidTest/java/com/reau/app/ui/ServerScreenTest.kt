@@ -124,7 +124,7 @@ class ServerScreenTest {
         showPod(networkOn = false)
         compose.onNodeWithTag("server_info").performClick()
         val inSheet = hasAnyAncestor(hasTestTag("info_sheet"))
-        compose.onNode(hasText("imagem do Android Auto do pod", substring = true) and inSheet).assertExists()
+        compose.onNode(hasText("imagem do Android Auto do Pod", substring = true) and inSheet).assertExists()
         compose.onNode(hasText("não procura o painel", substring = true) and inSheet).assertDoesNotExist()
     }
 

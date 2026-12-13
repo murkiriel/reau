@@ -80,20 +80,29 @@ internal class PodPicture(
      * The decoder knows the real size of the picture: the line says it at once, and the compositor takes it and the usable rectangle [content] of that frame (off the caller's thread: the GL thread may take
      * its time, and the two steps keep their order).
      */
-    fun sizeSeen(width: Int, height: Int, content: RectPx) {
+    fun sizeSeen(width: Int, height: Int, content: RectPx, webContent: RectPx) {
         frameWidth = width
         frameHeight = height
-        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }
+        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(webContent) }
     }
 
-    /** The plan B changed the frame: the preview shows [content] of it (after what was asked before). */
+    /** The plan B changed the frame: the preview shows [content] of it (after what was asked before). The network server's picture does not change with it, but in [setWebContent]. */
     fun setContent(content: RectPx) {
-        if (picked.viaCompositor) later { compositor.setPreviewContent(content); compositor.setWebContent(content) }
+        if (picked.viaCompositor) later { compositor.setPreviewContent(content) }
     }
 
-    /** Lets the preview, the compositor and its thread go (and the drain, if it was needed). */
+    /**
+     * The network server's picture is cut from [content] of the frame from now on: only when the server is down (it is told to the compositor at once, which only posts it to its thread), so that an encoder
+     * that is running is never drawn from a rectangle of another shape.
+     */
+    fun setWebContent(content: RectPx) {
+        if (picked.viaCompositor) compositor.setWebContent(content)
+    }
+
+    /** Lets the preview, the compositor and its thread go (and the drain, if it was needed). The web output is let go first whatever became of the server, so no encoder's surface is left attached to the compositor. */
     fun release() {
         runCatching { PhonePreview.detach(target) }
+        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }
         if (picked.viaCompositor) runCatching { compositor.release() }
         runCatching { drain?.release() }
     }
