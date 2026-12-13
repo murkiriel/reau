@@ -25,7 +25,6 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +34,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -72,6 +72,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     // The picture's own position while a session runs (the choice of the settings counts from the next Ligar); the settings' choice with none.
     val orientation = plan?.orientation ?: chosen
     val back = remember { PodScreenBack(onBack) }
+    val view = LocalView.current
     BackHandler { back.systemBack() }
     PodWindowWhile(orientation)
     ImmersiveWhile(true)
@@ -87,9 +88,12 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     AppTheme {
         Box(Modifier.fillMaxSize().background(Color.Black).testTag("pod_screen")) {
             val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
+            // The bar goes where the phone's top really is: the display's rotation, not the position asked (a maker may ignore it).
+            val configuration = LocalConfiguration.current
+            val edge = PodOrientation.barEdgeFor(orientation, remember(configuration, orientation) { view.display?.rotation })
             BarLayout(
-                orientation,
-                bar = { PodBar(orientation, barDp, back) },
+                edge,
+                bar = { PodBar(edge, barDp, back) },
                 picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
             )
             if (back.asking) BackQuestion(back)
@@ -99,8 +103,8 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
 
 /** The bar and the picture in the order of the bar's edge: the picture takes all that the bar does not. */
 @Composable
-private fun BarLayout(orientation: PodOrientation, bar: @Composable () -> Unit, picture: @Composable (Modifier) -> Unit) {
-    when (orientation.barEdge) {
+private fun BarLayout(edge: PodOrientation.BarEdge, bar: @Composable () -> Unit, picture: @Composable (Modifier) -> Unit) {
+    when (edge) {
         PodOrientation.BarEdge.TOP -> Column(Modifier.fillMaxSize()) { bar(); picture(Modifier.weight(1f).fillMaxWidth()) }
         PodOrientation.BarEdge.BOTTOM -> Column(Modifier.fillMaxSize()) { picture(Modifier.weight(1f).fillMaxWidth()); bar() }
         PodOrientation.BarEdge.LEFT -> Row(Modifier.fillMaxSize()) { bar(); picture(Modifier.weight(1f).fillMaxHeight()) }
@@ -110,20 +114,20 @@ private fun BarLayout(orientation: PodOrientation, bar: @Composable () -> Unit, 
 
 /** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. */
 @Composable
-private fun PodBar(orientation: PodOrientation, thickness: Dp, back: PodScreenBack) {
+private fun PodBar(edge: PodOrientation.BarEdge, thickness: Dp, back: PodScreenBack) {
     var help by rememberSaveable { mutableStateOf(false) }
     val ink = Color(INK)
     val arrow = @Composable {
-        BarButton(orientation.barVertical, thickness, "pod_screen_back", { back.barBack() }) {
+        BarButton(edge.vertical, thickness, "pod_screen_back", { back.barBack() }) {
             MsIcon(R.drawable.ic_ms_arrow_back, ICON, ink, description = stringResource(R.string.action_back))
         }
     }
     val question = @Composable {
-        BarButton(orientation.barVertical, thickness, "pod_screen_help", { help = true }) {
+        BarButton(edge.vertical, thickness, "pod_screen_help", { help = true }) {
             MsIcon(R.drawable.ic_ms_help, ICON, ink, description = stringResource(R.string.help_open))
         }
     }
-    if (orientation.barVertical) {
+    if (edge.vertical) {
         Column(
             Modifier.fillMaxHeight().width(thickness).background(Grafite).testTag("pod_screen_bar"),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
@@ -202,7 +206,6 @@ private fun PodWindowWhile(orientation: PodOrientation) {
     val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
     DisposableEffect(activity) {
         val window = activity?.window
-        val savedOrientation = activity?.requestedOrientation
         val savedCutout = window?.attributes?.layoutInDisplayCutoutMode
         if (window != null) {
             window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
@@ -213,10 +216,12 @@ private fun PodWindowWhile(orientation: PodOrientation) {
                 if (savedCutout != null) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = savedCutout }
                 WindowCompat.setDecorFitsSystemWindows(window, true)
             }
-            if (activity != null && savedOrientation != null) activity.requestedOrientation = savedOrientation
+            // Always the same fixed value, never what was read on the way in (see [PodOrientation.RESTORED]).
+            activity?.requestedOrientation = PodOrientation.RESTORED
         }
     }
-    SideEffect { activity?.requestedOrientation = orientation.activityOrientation }
+    // Only when the position changes (not at every recomposition).
+    LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }
     LaunchedEffect(orientation) {
         delay(ROTATION_WAIT_MS)
         PodRotationCheck.line(orientation, view.display?.rotation)?.let { RideDiagnostics.log("pod", it) }

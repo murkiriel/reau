@@ -97,4 +97,14 @@ class PodFullScreenGuardsTest {
         val screen = src("ui/SettingsScreen.kt")
         assertFalse("podOrientation" in screen)
     }
+
+    @Test
+    fun `the pod's screen gives the orientation back as a fixed value, sets it only when it changes, and puts the bar by the real rotation`() {
+        val screen = src("ui/PodAndroidAutoScreen.kt")
+        assertTrue("activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
+        assertFalse("what was read on the way in is never put back", "savedOrientation" in screen)
+        assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
+        assertFalse("not at every recomposition", "SideEffect" in screen)
+        assertTrue("PodOrientation.barEdgeFor(orientation, remember(configuration, orientation) { view.display?.rotation })" in screen)
+    }
 }

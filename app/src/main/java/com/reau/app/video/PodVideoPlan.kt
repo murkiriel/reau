@@ -62,6 +62,12 @@ data class PodVideo(
         return RectPx(x, y, (asked.w * sx).roundToInt().coerceAtLeast(1), (asked.h * sy).roundToInt().coerceAtLeast(1))
     }
 
+    /**
+     * The usable rectangle in the frame that was ANNOUNCED (the size asked): the space of the touch screen Android Auto was told, whatever frame arrives. A finger is converted to this one, so the
+     * coordinates are the ones Android Auto expects even when the frame that comes is another size; [content] is what is drawn from the frame that really comes.
+     */
+    val touchContent: RectPx get() = margins.contentRect(size.width, size.height, anchor)
+
     /** This plan once the decoder said the real size of the frame ([width]×[height]); the same size as asked is the plan itself. */
     fun withSeen(width: Int, height: Int): PodVideo =
         if (width == size.width && height == size.height) copy(seenW = 0, seenH = 0) else copy(seenW = width, seenH = height)

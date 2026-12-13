@@ -31,13 +31,29 @@ enum class PodOrientation(
     ;
 
     /** The edge of the window the thin bar is on. */
-    enum class BarEdge { TOP, LEFT, BOTTOM, RIGHT }
+    enum class BarEdge {
+        TOP, LEFT, BOTTOM, RIGHT;
+
+        /** Whether the bar is a column at the side (the phone on its side) and not a row. */
+        val vertical: Boolean get() = this == LEFT || this == RIGHT
+    }
 
     /** Whether the bar is a column at the side (the phone on its side) and not a row. */
-    val barVertical: Boolean get() = barEdge == BarEdge.LEFT || barEdge == BarEdge.RIGHT
+    val barVertical: Boolean get() = barEdge.vertical
 
     companion object {
         val DEFAULT = DEG_0
+
+        /**
+         * What the activity's orientation goes back to when the full screen closes: always this fixed value, the one the manifest gives REau's activity (none: unspecified), and never what was read on the way
+         * in (a screen opened again after the process died would read its own lock and leave the whole app on its side).
+         */
+        const val RESTORED = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+        /**
+         * The edge for the bar: the phone's top edge as the display REALLY is ([rotation], `Display.getRotation()`), which is the asked position unless the maker ignored it; with no reading, the asked [asked]'s own.
+         */
+        fun barEdgeFor(asked: PodOrientation, rotation: Int?): BarEdge = entries.firstOrNull { it.displayRotation == rotation }?.barEdge ?: asked.barEdge
 
         /** The position for [degrees]; anything that is not one of the four is the default. */
         fun ofDegrees(degrees: Int): PodOrientation = entries.firstOrNull { it.degrees == degrees } ?: DEFAULT

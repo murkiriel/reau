@@ -77,16 +77,16 @@ class PodAndroidAutoScreenTest {
     }
 
     @Test
-    fun theWindowIsHeldInTheChosenPositionAndGivenBackWhenTheScreenCloses() {
+    fun theWindowIsHeldInTheChosenPositionAndGoesBackToTheFixedValueWhenTheScreenCloses() {
         // The upright position, which the phone is already in: a test activity that does not handle the turn would be rebuilt by another one (the app's own activity handles it; the turn is for the phone test).
-        var before = Int.MIN_VALUE
-        compose.activityRule.scenario.onActivity { before = it.requestedOrientation }
+        // The activity is locked upright BEFORE the screen opens, as after a process that died with the screen open: what closes the screen puts back the fixed value, not what it found.
+        compose.activityRule.scenario.onActivity { it.requestedOrientation = PodOrientation.DEG_0.activityOrientation }
         show(PodOrientation.DEG_0)
         compose.waitForIdle()
         compose.activityRule.scenario.onActivity { assertEquals(PodOrientation.DEG_0.activityOrientation, it.requestedOrientation) }
         open = false
         compose.waitForIdle()
-        compose.activityRule.scenario.onActivity { assertEquals("given back", before, it.requestedOrientation) }
+        compose.activityRule.scenario.onActivity { assertEquals("the fixed value, not the lock it found", PodOrientation.RESTORED, it.requestedOrientation) }
     }
 
     @Test

@@ -126,4 +126,39 @@ class PodVideoPlanOrientationTest {
         assertTrue(b.size.dash)
         assertFalse(AaVideoSize.LANDSCAPE_1280X720.dash)
     }
+
+    @Test
+    fun `the bar goes where the phone's top really is - the display's rotation, not the position asked`() {
+        for (asked in PodOrientation.entries) {
+            for (real in PodOrientation.entries) {
+                assertEquals("asked ${asked.degrees}, real ${real.degrees}", real.barEdge, PodOrientation.barEdgeFor(asked, real.displayRotation))
+            }
+            assertEquals("no reading: the asked one's", asked.barEdge, PodOrientation.barEdgeFor(asked, null))
+            assertEquals("a rotation that is none of the four: the asked one's", asked.barEdge, PodOrientation.barEdgeFor(asked, 7))
+        }
+        // The maker ignored 180 degrees and the display stays at rotation 0: the bar is at the top.
+        assertEquals(PodOrientation.BarEdge.TOP, PodOrientation.barEdgeFor(PodOrientation.DEG_180, 0))
+        assertTrue(PodOrientation.BarEdge.LEFT.vertical && PodOrientation.BarEdge.RIGHT.vertical)
+        assertFalse(PodOrientation.BarEdge.TOP.vertical || PodOrientation.BarEdge.BOTTOM.vertical)
+    }
+
+    @Test
+    fun `the orientation goes back to one fixed value, the manifest's unspecified, never to what was read`() {
+        assertEquals(-1, PodOrientation.RESTORED)
+        assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, PodOrientation.RESTORED)
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        val activity = manifest.substringAfter("android:name=\".MainActivity\"").substringBefore("</activity>")
+        assertFalse("REau's activity has no fixed orientation of its own", "screenOrientation" in activity)
+    }
+
+    @Test
+    fun `the announced frame's usable rectangle does not move with the frame that really arrives`() {
+        val plan = PodVideoPlan.plan(phone)
+        val seen = plan.withSeen(1080, 1920)
+        assertEquals(RectPx(62, 0, 596, 1280), seen.touchContent)
+        assertEquals(plan.touchContent, seen.touchContent)
+        assertEquals(RectPx(93, 0, 894, 1920), seen.content)
+        val b = PodVideoPlan.landscapeFallback(seen, 180)
+        assertEquals(RectPx(0, 0, 800, 480), b.touchContent)
+    }
 }
