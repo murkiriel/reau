@@ -37,13 +37,13 @@ class PodSidesTest {
     }
 
     @Test
-    fun `Android Auto is asked for an upright 720x1280, with the margins, the anchor and the density of the plan`() {
-        val plan = PodVideoPlan.plan(PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0))
+    fun `Android Auto is asked for the frame, the margins, the anchor and the density of the plan`() {
+        val plan = PodVideoPlan.plan(PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0), resolution = 720)
         val config = PodSides.aaConfigOf(REauSettings(), plan)
         assertEquals(AaVideoSize.PORTRAIT_720X1280, config.video)
         assertEquals(AaMargins(124, 0), config.margins)
         assertEquals(AaAnchor.CENTER, config.anchor)
-        assertEquals(190, config.density)
+        assertEquals(130, config.density)
         assertTrue("the touch screen has the frame's size", config.touch)
     }
 
@@ -56,24 +56,24 @@ class PodSidesTest {
 
     @Test
     fun `the dash's density and margins are the dash's alone`() {
-        val rider = REauSettings(density = 220, marginW = 40, marginH = 30)
+        val rider = REauSettings(density = 220, marginW = 40, marginH = 30, podResolution = 720)
         val config = PodSides.aaConfigOf(rider)
         assertEquals(AaVideoSize.PORTRAIT_720X1280, config.video)
-        assertEquals(190, config.density)
+        assertEquals(130, config.density)
         assertEquals("the margins are the plan's for the area, not the rider's 40x30", AaMargins(124, 0), config.margins)
     }
 
     @Test
     fun `the pod's own density and the internal larger size are read from the settings`() {
         assertEquals(140, PodSides.aaConfigOf(REauSettings(podDensity = 140)).density)
-        assertEquals(190, PodSides.aaConfigOf(REauSettings(podDensity = 0)).density)
-        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodSides.aaConfigOf(REauSettings(podHighRes = true)).video)
-        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodSides.aaConfigOf(REauSettings(podHighRes = false)).video)
+        assertEquals(190, PodSides.aaConfigOf(REauSettings(podDensity = 0, podResolution = 1080)).density)
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodSides.aaConfigOf(REauSettings(podResolution = 1080)).video)
+        assertEquals(AaVideoSize.PORTRAIT_720X1280, PodSides.aaConfigOf(REauSettings(podResolution = 720)).video)
     }
 
     @Test
     fun `the dash's mode is not changed by the pod's keys - 800x480, its density, its margins, the centred rule`() {
-        val dash = REauSettings(density = 220, marginW = 26, marginH = 4, podDensity = 130, podHighRes = true)
+        val dash = REauSettings(density = 220, marginW = 26, marginH = 4, podDensity = 130, podResolution = 1080)
         val config = dash.aaConfig
         assertEquals(AaVideoSize.LANDSCAPE_800X480, config.video)
         assertEquals(220, config.density)
@@ -156,7 +156,7 @@ class PodSidesTest {
     @Test
     fun `the video asked of Android Auto is told in the log at each start, and the screens are told of it until the picture goes`() {
         has("override fun startAndroidAuto() {\n        note(video.logLine())\n        videoToken = PodVideoNow.set(video)")
-        has("PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity,\n        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),")
+        has("PodScreenProbe.read(appContext), settings.podResolution, settings.podDensity,\n        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),\n        decoder = PodDecoderProbe.read(),")
         has("previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)")
         assertTrue("the preview line is written before the next tick is asked for", source.indexOf("previewStats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
     }

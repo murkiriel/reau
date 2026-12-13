@@ -9,7 +9,7 @@ import org.junit.Test
 class PodVideoNowTest {
     private val phone = PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0)
     private val first = PodVideoPlan.plan(phone)
-    private val second = PodVideoPlan.plan(phone, highRes = true)
+    private val second = PodVideoPlan.plan(phone, resolution = 1080)
 
     @Test
     fun `it holds what the session set, and clearing it leaves nothing`() {

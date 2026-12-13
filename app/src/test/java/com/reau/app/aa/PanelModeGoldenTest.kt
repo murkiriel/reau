@@ -27,8 +27,8 @@ class PanelModeGoldenTest {
 
     @Test
     fun `the pod's own settings change nothing of the dash's announcement or cut`() {
-        assertSame(PanelModeGolden.lines { it.copy(podDensity = 126, podHighRes = true, tripperPod = false) })
-        assertSame(PanelModeGolden.lines { it.copy(podDensity = 190, podHighRes = false) })
+        assertSame(PanelModeGolden.lines { it.copy(podDensity = 126, podResolution = 1080, tripperPod = false) })
+        assertSame(PanelModeGolden.lines { it.copy(podDensity = 190, podResolution = 0) })
         // The full screen's own keys of the pod (the position of the phone, the finger's offset) change nothing of it either.
         assertSame(PanelModeGolden.lines { it.copy(podOrientation = com.reau.app.video.PodOrientation.DEG_270, podTouchOffset = PodTouchOffset.CENTER_OFFSET) })
         assertSame(PanelModeGolden.lines { it.copy(podOrientation = com.reau.app.video.PodOrientation.DEG_90, tripperPod = true) })

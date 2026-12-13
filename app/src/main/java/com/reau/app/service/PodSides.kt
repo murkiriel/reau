@@ -104,8 +104,9 @@ internal class PodSides(
 
     /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
     @Volatile private var video: PodVideo = PodVideoPlan.plan(
-        PodScreenProbe.read(appContext), settings.podHighRes, settings.podDensity,
+        PodScreenProbe.read(appContext), settings.podResolution, settings.podDensity,
         orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),
+        decoder = PodDecoderProbe.read(),
     )
 
     /**
@@ -382,7 +383,9 @@ internal class PodSides(
          */
         fun aaConfigOf(
             settings: REauSettings,
-            video: PodVideo = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN, settings.podHighRes, settings.podDensity, orientation = settings.podOrientation),
+            video: PodVideo = PodVideoPlan.plan(
+                PodVideoPlan.REFERENCE_SCREEN, settings.podResolution, settings.podDensity, orientation = settings.podOrientation,
+            ),
         ): AaConfig {
             val upright = settings.aaConfig.copy(video = video.size, margins = video.margins, anchor = video.anchor, density = video.density)
             return upright.copy(navigation = true, touch = true, audio = false, media = false)

@@ -33,10 +33,10 @@ class PodVideoPlanOrientationTest {
     }
 
     @Test
-    fun `the internal option picks the larger size of the position`() {
-        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.plan(phone, highRes = true, orientation = PodOrientation.DEG_180).size)
-        assertEquals(AaVideoSize.LANDSCAPE_1920X1080, PodVideoPlan.plan(phone, highRes = true, orientation = PodOrientation.DEG_270).size)
-        assertEquals(AaVideoSize.LANDSCAPE_1280X720, PodVideoPlan.sizeFor(480, highRes = true, landscape = true))
+    fun `the rider's own 1080 picks the larger size of the position`() {
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.plan(phone, resolution = 1080, orientation = PodOrientation.DEG_180).size)
+        assertEquals(AaVideoSize.LANDSCAPE_1920X1080, PodVideoPlan.plan(phone, resolution = 1080, orientation = PodOrientation.DEG_270).size)
+        assertEquals(AaVideoSize.LANDSCAPE_1280X720, PodVideoPlan.chooseSize(480, landscape = true, resolution = 720, decoder = PodDecoderLimits.CAPABLE).size)
     }
 
     @Test
@@ -83,7 +83,8 @@ class PodVideoPlanOrientationTest {
         assertEquals(110, PodVideoPlan.densityFor(AaVideoSize.LANDSCAPE_1280X720, 15.0))
         assertEquals(190, PodVideoPlan.densityFor(AaVideoSize.PORTRAIT_720X1280, 6.7))
         assertEquals(240, PodVideoPlan.plan(phone, orientation = PodOrientation.DEG_270).density)
-        assertEquals(190, PodVideoPlan.plan(phone, orientation = PodOrientation.DEG_180).density)
+        assertEquals("upright 720: lowered to keep 730 dp of usable width", 130, PodVideoPlan.plan(phone, orientation = PodOrientation.DEG_180).density)
+        assertEquals(190, PodVideoPlan.plan(phone, resolution = 1080, orientation = PodOrientation.DEG_180).density)
         assertEquals("the rider's own density is not held to the ceiling", 250, PodVideoPlan.plan(phone, chosenDensity = 250, orientation = PodOrientation.DEG_90).density)
     }
 
@@ -105,7 +106,7 @@ class PodVideoPlanOrientationTest {
 
     @Test
     fun `the real size of the frame moves the usable rectangle with it, and the size asked brings the plan back`() {
-        val plan = PodVideoPlan.plan(phone)
+        val plan = PodVideoPlan.plan(phone, resolution = 720)
         assertEquals(RectPx(62, 0, 596, 1280), plan.content)
         assertEquals(720 to 1280, plan.frameW to plan.frameH)
         val seen = plan.withSeen(1080, 1920)
@@ -114,7 +115,7 @@ class PodVideoPlanOrientationTest {
         assertEquals(plan, seen.withSeen(720, 1280))
         assertEquals(plan.content, plan.withSeen(720, 1280).content)
         assertFalse(plan.logLine().isEmpty())
-        assertTrue("the log says the position", "(0 degrees)" in plan.logLine())
+        assertTrue("the log says the position", "(0 degrees; chosen: 720)" in plan.logLine())
     }
 
     @Test

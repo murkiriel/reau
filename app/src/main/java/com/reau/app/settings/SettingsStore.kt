@@ -247,7 +247,7 @@ class SettingsStore(
         return REauSettings(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
             podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
-            podHighRes = prefs.getBoolean(KEY_POD_HIGH_RES, defaults.podHighRes),
+            podResolution = prefs.getInt(KEY_POD_RESOLUTION, defaults.podResolution),
             podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
             podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), defaults.podTouchOffset),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
@@ -379,7 +379,7 @@ class SettingsStore(
             remove(OLD_KEY_FAST_NAV_ENTRY)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_POD_DENSITY, s.podDensity)
-            putBoolean(KEY_POD_HIGH_RES, s.podHighRes)
+            putInt(KEY_POD_RESOLUTION, s.podResolution)
             putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
             putString(KEY_POD_TOUCH_OFFSET, s.podTouchOffset.name)
             putInt(KEY_MARGIN_W, s.marginW)
@@ -500,7 +500,7 @@ class SettingsStore(
         private const val OLD_KEY_RESOLUTION = "resolution"
         private const val KEY_DENSITY = "density"
         private const val KEY_POD_DENSITY = "pod_density"
-        private const val KEY_POD_HIGH_RES = "pod_high_res"
+        private const val KEY_POD_RESOLUTION = "pod_resolution"
         private const val KEY_POD_ORIENTATION = "pod_orientation"
         private const val KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
         private const val KEY_VIDEO_PACE = "video_pace_mode"

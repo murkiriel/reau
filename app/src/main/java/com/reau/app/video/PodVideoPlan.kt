@@ -41,6 +41,10 @@ data class PodVideo(
     /** The size of the frame the decoder says Android Auto really sends, when it is not the one asked (0: as asked). The margins scale with it. */
     val seenW: Int = 0,
     val seenH: Int = 0,
+    /** Why the size is the one asked, in words for the log ("auto: ..." or "chosen: ..."). */
+    val sizeReason: String = "",
+    /** Why the density is the one announced, in words for the log. */
+    val densityReason: String = "",
 ) {
     /** The width of the frame that arrives. */
     val frameW: Int get() = if (seenW > 0 && seenH > 0) seenW else size.width
@@ -74,9 +78,19 @@ data class PodVideo(
 
     /** The line of the ride log: all that Android Auto is told about the picture, and where the numbers came from. No identifier of the phone is in it. */
     fun logLine(): String =
-        "pod video asked of Android Auto: ${size.label} (${orientation.degrees} degrees), margins ${margins.marginW}x${margins.marginH}, anchor $anchor " +
-            "(usable ${content.w}x${content.h} at ${content.x},${content.y}), density $density (${if (densityAuto) "worked out" else "chosen"}, " +
+        "pod video asked of Android Auto: ${size.label} (${orientation.degrees} degrees${sizeReason.takeIf { it.isNotEmpty() }?.let { "; $it" }.orEmpty()}), " +
+            "margins ${margins.marginW}x${margins.marginH}, anchor $anchor " +
+            "(usable ${content.w}x${content.h} at ${content.x},${content.y}), density $density " +
+            "(${densityReason.ifEmpty { if (densityAuto) "worked out" else "chosen" }}, " +
             "phone diagonal ${"%.1f".format(java.util.Locale.ROOT, diagonalInches)} in), area given ${areaW}x$areaH"
+}
+
+/** What the phone's H.264 decoder says it can do, for the choice of the size ([PodDecoderProbe] reads it): `true` it sustains 1080p at 30 frames a second, `false` it does not, null it could not be read. */
+data class PodDecoderLimits(val sustains1080p30: Boolean?) {
+    companion object {
+        val CAPABLE = PodDecoderLimits(true)
+        val UNKNOWN = PodDecoderLimits(null)
+    }
 }
 
 /**
@@ -98,13 +112,22 @@ object PodVideoPlan {
     /** ...nor above this: a phone's own screen is read by Android Auto at about this many dots per inch when upright. */
     const val MAX_DENSITY = 190
 
+    /**
+     * The least width of Android Auto's usable picture, in dp, that the worked out density may leave: below it the app bar's icons are cut (measured on a phone at 720x1280 and 190 dpi, 502 dp wide) and the
+     * map takes no touch (the head units' rule for an upright picture, about 730 dp). The density is lowered to keep this width, down to [MIN_DENSITY].
+     */
+    const val MIN_USABLE_DP = 730
+
     /** The 10 % that makes the text a little larger than the phone's own. */
     private const val LEGIBILITY = 1.1
 
     /** A phone's diagonal when nothing says it. */
     private const val PHONE_INCHES = 6.0
     private const val SANE_INCHES_MIN = 3.0
-    private const val SANE_INCHES_MAX = 13.0
+    private const val SANE_INCHES_MAX = 20.0
+
+    /** Android's density base: a dp is a pixel at this many dots per inch. */
+    private const val DP_BASE = 160
 
     /** Where Android Auto draws inside the margin: centred, measured on a test phone on 12/12/2026 (the bands on the two sides were 86 and 87 px). */
     val DEFAULT_ANCHOR = AaAnchor.CENTER
@@ -112,13 +135,44 @@ object PodVideoPlan {
     /** The density's ceiling for a phone on its side (a wide frame has room to be read at a lower density: 240, against 190 upright). */
     const val MAX_DENSITY_LANDSCAPE = 240
 
-    /** The size for a phone whose short side is [shortSidePx] pixels: upright, or, with [landscape], the phone on its side. */
-    fun sizeFor(shortSidePx: Int, highRes: Boolean, landscape: Boolean = false): AaVideoSize {
+    /** The resolution is worked out from the screen (the default). */
+    const val RESOLUTION_AUTO = 0
+
+    /** The rider's own override: always the 720 frame. */
+    const val RESOLUTION_720 = 720
+
+    /** The rider's own override: always the 1080 frame. */
+    const val RESOLUTION_1080 = 1080
+
+    /** The values [chooseSize] takes for a resolution. */
+    val RESOLUTIONS = setOf(RESOLUTION_AUTO, RESOLUTION_720, RESOLUTION_1080)
+
+    /** A screen whose short side is not more than this many pixels is shown by a 720 frame (a bigger one would be scaled down at every frame); a larger one warrants the 1080 frame. */
+    const val FRAME_720_UP_TO_PX = 720
+
+    /** The size asked and why (the words go to the log). */
+    data class SizeChoice(val size: AaVideoSize, val reason: String)
+
+    /**
+     * The frame to ask of Android Auto, by the screen's short side in pixels ([shortSidePx]) and the position ([landscape]): the ladder of the open-source head units, which looks at the screen's short side
+     * (above 720 px a 1080 frame, else 720) and is capped by what the decoder takes. REau asks H.264 only, so the 1440 and the 4K of the ladder (H.265 there) are the 1080 frame here. With the rider's own
+     * [resolution] (720 or 1080) that is the answer; auto (0) is the ladder, and a decoder that does not sustain 1080p at 30 frames a second, or that could not be read, keeps it at 720.
+     */
+    fun chooseSize(shortSidePx: Int, landscape: Boolean, resolution: Int, decoder: PodDecoderLimits): SizeChoice {
         val small = if (landscape) AaVideoSize.LANDSCAPE_1280X720 else AaVideoSize.PORTRAIT_720X1280
-        if (!highRes) return small
         val large = if (landscape) AaVideoSize.LANDSCAPE_1920X1080 else AaVideoSize.PORTRAIT_1080X1920
-        val shortOf = { size: AaVideoSize -> minOf(size.width, size.height) }
-        return if (kotlin.math.abs(shortSidePx - shortOf(large)) < kotlin.math.abs(shortSidePx - shortOf(small))) large else small
+        return when {
+            resolution == RESOLUTION_720 -> SizeChoice(small, "chosen: 720")
+            resolution == RESOLUTION_1080 -> SizeChoice(large, "chosen: 1080")
+            shortSidePx <= FRAME_720_UP_TO_PX -> SizeChoice(small, "auto: the screen's short side is $shortSidePx px, 720 is all it shows")
+            decoder.sustains1080p30 == true -> SizeChoice(
+                large, "auto: the screen's short side is $shortSidePx px (more than $FRAME_720_UP_TO_PX), the decoder sustains 1080p",
+            )
+            decoder.sustains1080p30 == false -> SizeChoice(
+                small, "auto: the screen's short side is $shortSidePx px but the decoder does not sustain 1080p at 30 frames a second: 720",
+            )
+            else -> SizeChoice(small, "auto: the screen's short side is $shortSidePx px but the decoder could not be read: 720")
+        }
     }
 
     /** The ceiling of the worked out density for a frame of [size]: [MAX_DENSITY] upright, [MAX_DENSITY_LANDSCAPE] on its side. */
@@ -144,7 +198,7 @@ object PodVideoPlan {
      */
     fun cutoutDepth(top: Int, bottom: Int, left: Int, right: Int): Int = maxOf(maxOf(top, bottom), maxOf(left, right)).coerceAtLeast(0)
 
-    /** The phone's diagonal in inches from its real dots per inch, or, when that is not a phone's (3 to 13 inches), from the density the system calls its own, or a phone's usual 6 inches. */
+    /** The phone's diagonal in inches from its real dots per inch, or, when that is not a phone's or a tablet's (3 to 20 inches), from the density the system calls its own, or a phone's usual 6 inches. */
     fun diagonalInches(screen: PodScreenSpec): Double {
         val w = screen.widthPx.toDouble()
         val h = screen.heightPx.toDouble()
@@ -159,23 +213,41 @@ object PodVideoPlan {
         (hypot(size.width.toDouble(), size.height.toDouble()) / diagonalInches * LEGIBILITY).roundToInt().coerceIn(MIN_DENSITY, maxDensityFor(size))
 
     /**
+     * The density for the worked out case: [densityFor] the frame, then lowered, not below [MIN_DENSITY], so that Android Auto's usable width ([usableWidthPx], what the margin leaves) is at least [MIN_USABLE_DP] dp.
+     * The words say which of the two decided.
+     */
+    fun autoDensity(size: AaVideoSize, diagonalInches: Double, usableWidthPx: Int): Pair<Int, String> {
+        val worked = densityFor(size, diagonalInches)
+        val most = (usableWidthPx * DP_BASE / MIN_USABLE_DP).coerceAtLeast(MIN_DENSITY)
+        val diag = "%.1f".format(java.util.Locale.ROOT, diagonalInches)
+        return if (worked <= most) {
+            worked to "auto: frame diagonal over the phone's $diag in, x1.1, kept from $MIN_DENSITY to ${maxDensityFor(size)}; " +
+                "${usableWidthPx * DP_BASE / worked} dp wide"
+        } else {
+            most to "auto: lowered from $worked to $most so that the usable $usableWidthPx px are $MIN_USABLE_DP dp wide, the app bar's icons fit"
+        }
+    }
+
+    /**
      * The whole decision for [screen]. [chosenDensity] is the rider's own density (0: worked out); it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
-     * limits of the worked out one only (the legibility test needs values like 126 or 250). [highRes] the internal option of the larger size.
+     * limits of the worked out one only (the legibility test needs values like 126 or 250). [resolution] is [RESOLUTION_AUTO] (the ladder by the screen and [decoder]: [chooseSize]) or the rider's own 720 or 1080.
      * The area given to Android Auto is the whole screen in the position of [orientation] less the bar ([barThickness], which covers the cutout): the full screen is the picture and one thin bar, the
      * picture going to the screen's other edges. [measured] is the area the full screen really gave the last time ([plausibleMeasured]), width and height in that position: the margin is then for that.
      */
-    @Suppress("LongParameterList") // the screen and the five things that shape the plan, each with a default
+    @Suppress("LongParameterList") // the screen and the things that shape the plan, each with a default
     fun plan(
         screen: PodScreenSpec,
-        highRes: Boolean = false,
+        resolution: Int = RESOLUTION_720,
         chosenDensity: Int = 0,
         anchor: AaAnchor = DEFAULT_ANCHOR,
         orientation: PodOrientation = PodOrientation.DEFAULT,
         measured: Pair<Int, Int>? = null,
+        decoder: PodDecoderLimits = PodDecoderLimits.CAPABLE,
     ): PodVideo {
         val short = minOf(screen.widthPx, screen.heightPx)
         val long = maxOf(screen.widthPx, screen.heightPx)
-        val size = sizeFor(short, highRes, orientation.landscape)
+        val sized = chooseSize(short, orientation.landscape, resolution, decoder)
+        val size = sized.size
         val bar = barThickness(screen)
         // The bar takes its thickness off the screen's long side: a row at the top or the bottom of the upright screen, a column at the left or the right of the one on its side.
         val computedW = if (orientation.landscape) (long - bar).coerceAtLeast(0) else short
@@ -184,18 +256,22 @@ object PodVideoPlan {
         val areaW = used?.first ?: computedW
         val areaH = used?.second ?: computedH
         val diagonal = diagonalInches(screen)
+        val margins = AaMargins.forAspect(size.width, size.height, areaW, areaH)
         val auto = chosenDensity <= 0
+        val worked = autoDensity(size, diagonal, size.width - margins.marginW)
         return PodVideo(
             size = size,
-            margins = AaMargins.forAspect(size.width, size.height, areaW, areaH),
+            margins = margins,
             anchor = anchor,
-            density = if (auto) densityFor(size, diagonal) else chosenDensity,
+            density = if (auto) worked.first else chosenDensity,
             densityAuto = auto,
             areaW = areaW,
             areaH = areaH,
             diagonalInches = diagonal,
             orientation = orientation,
             barPx = bar,
+            sizeReason = sized.reason,
+            densityReason = if (auto) worked.second else "chosen",
         )
     }
 

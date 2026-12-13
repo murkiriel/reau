@@ -11,6 +11,7 @@ import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
 import com.reau.app.video.FrameFit
 import com.reau.app.video.PodOrientation
+import com.reau.app.video.PodVideoPlan
 import com.reau.app.video.RectPx
 import com.reau.app.video.StatsOverlay
 
@@ -32,12 +33,16 @@ data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
     /**
      * The density announced to Android Auto in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]), in dots per inch: 0 (the default), the one that the phone's own size gives
-     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test: it is used as it is, and ignores the 110 to 190 limits of the automatic one.
+     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190 upright and 240 on its side, lowered so that the usable picture is 730 dp wide); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test: it is used as it is, and ignores the 110 to 190 limits of the automatic one.
      * Apart from [density], which is the dash's and which this one never touches. A change counts from the next connection. The pod mode is a debug build's, so there is no row for it yet: it is read from the file.
      */
     val podDensity: Int = POD_DENSITY_AUTO,
-    /** An internal option of the Tripper Pod mode: ask Android Auto for 1080x1920 where the phone's width is near it, instead of the 720x1280 of the default (less heat). No row. */
-    val podHighRes: Boolean = false,
+    /**
+     * The picture's resolution in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]): 0 (the default), worked out from the phone's screen and its decoder (the ladder of the open-source head units: a 1080
+     * frame for a screen whose short side is above 720 pixels, else 720; a decoder that does not sustain 1080p keeps it at 720); 720 or 1080, the rider's own override, used as it is. Like [podDensity] a manual override with no row
+     * in the settings: it is read from the file. A change counts from the next connection.
+     */
+    val podResolution: Int = PodVideoPlan.RESOLUTION_AUTO,
     /**
      * Where the phone is held for the Tripper Pod's full-screen picture of Android Auto ([PodOrientation]): upright (the default), on its side, upright upside down or on its other side. A fixed
      * choice (the owner's decision of 12/12/2026) that counts from the next Ligar and is this screen's alone.
@@ -574,6 +579,7 @@ data class REauSettings(
             phoneTouch = true,
             density = allowedDensity(density),
             podDensity = allowedPodDensity(podDensity),
+            podResolution = podResolution.takeIf { it in PodVideoPlan.RESOLUTIONS } ?: PodVideoPlan.RESOLUTION_AUTO,
             podTouchOffset = podTouchOffsetInUse(debugBuild),
             marginW = marginW.coerceIn(0, AaVideo.WIDTH - MIN_PICTURE),
             marginH = marginH.coerceIn(0, AaVideo.HEIGHT - MIN_PICTURE),
