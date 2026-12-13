@@ -297,15 +297,15 @@ class MainActivity : ComponentActivity() {
         val homeUi = rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)
         FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() }) { store.load().also { settings = it } }
         val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+        val podFacts = com.reau.app.ui.rememberPodFacts(this, settings.tripperPodInUse())
         val live = Live(
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
             reload = { settings = store.load(); pairing = pairingStore.toUi() },
-            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn).withPod(settings.tripperPodInUse(), podPinTriesLeft) },
-            scanAllowed = { scanAllowed },
-            wifiRadioOff = { wifiRadioOff },
-            permissionRows = { permissionRows },
-            activity = this,
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)
+                .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },
+            scanAllowed = { scanAllowed }, wifiRadioOff = { wifiRadioOff },
+            permissionRows = { permissionRows }, activity = this,
         )
         // Nothing of the app is reachable until the rider has accepted the current terms of use.
         val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
@@ -467,7 +467,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         },
-        onBack = onBack,
+        // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
+        onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) },
         onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onCardReset = wallpaperIntake::reset,
         onAdjustCard = { open(SettingsPage.WALLPAPER) },

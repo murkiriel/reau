@@ -8,9 +8,14 @@ import com.reau.app.data.KeystoreBackedPrefs
 /**
  * What the app keeps of the pod it was last connected to: its Bluetooth address, and whether the pod took the app's PIN (so the next connection resumes instead of
  * asking for it). The pod's clock is set in the phone's own format ([PodClockFormat.ofPhone]): there is no other source of it. The address identifies one pod, so it is kept in the encrypted preferences (as the dash's
- * Wi-Fi name is), never leaves the phone and never goes to a log, a registry or a shared file: [describe] is what a line may say.
+ * Wi-Fi name is), never leaves the phone and never goes to a log, a registry or a shared file: [describe] is what a line may say. [onKept] is told whether a pod is kept, when the store opens
+ * and at each change (the screen "Dados da moto" follows it). The PIN is not kept: the pod shows it again at each new pairing.
  */
-class PodStore(private val prefs: SharedPreferences) {
+class PodStore(private val prefs: SharedPreferences, private val onKept: (Boolean) -> Unit = {}) {
+    init {
+        onKept(hasPod)
+    }
+
     /** The address of the last pod found, or null when there is none (or what is kept is not an address). */
     val address: String?
         get() = prefs.getString(KEY_ADDRESS, null)?.takeIf { isAddress(it) }
@@ -30,6 +35,7 @@ class PodStore(private val prefs: SharedPreferences) {
             putString(KEY_ADDRESS, clean)
             putBoolean(KEY_PAIRED, false)
         }
+        onKept(true)
     }
 
     /** The pod took the PIN. */
@@ -43,6 +49,7 @@ class PodStore(private val prefs: SharedPreferences) {
             remove(KEY_ADDRESS)
             remove(KEY_PAIRED)
         }
+        onKept(false)
     }
 
     /** What a log line or a screen may say of the pod: never the address. */
@@ -64,6 +71,6 @@ class PodStore(private val prefs: SharedPreferences) {
         private val shared = com.reau.app.util.Once<PodStore>()
 
         /** The store of this install, in a preferences file whose values are encrypted under an Android Keystore key. */
-        fun open(context: Context): PodStore = shared.get { PodStore(KeystoreBackedPrefs.open(context.applicationContext, FILE)) }
+        fun open(context: Context): PodStore = shared.get { PodStore(KeystoreBackedPrefs.open(context.applicationContext, FILE), PodReadings.shared::setSaved) }
     }
 }

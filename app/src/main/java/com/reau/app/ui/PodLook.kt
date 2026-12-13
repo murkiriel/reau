@@ -1,5 +1,6 @@
 package com.reau.app.ui
 
+import com.reau.app.pod.PodFacts
 import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
@@ -29,5 +30,24 @@ object PodLook {
             PodLink.PIN_NEEDED, PodLink.GAVE_UP -> StatusKind.ERROR
             PodLink.READY -> StatusKind.OK
         }
+    }
+
+    /** What the shortcut "Dados da moto" says in the pod mode ([dataTile]). */
+    enum class DataTile {
+        /** The pod answered nothing and none is kept: the shortcut is dimmed and says so. */
+        SILENT,
+
+        /** On, with no version to say yet: a pod is kept (it can be forgotten), or only its serial came. */
+        NO_VERSION,
+
+        /** On, and the subtitle is the version the pod said. */
+        VERSION,
+    }
+
+    /** The state of the pod mode's shortcut "Dados da moto" for what the pod [facts] say; the dash mode's is not drawn from this (it keeps its own, the dash's name). */
+    fun dataTile(facts: PodFacts): DataTile = when {
+        facts.version != null -> DataTile.VERSION
+        facts.active -> DataTile.NO_VERSION
+        else -> DataTile.SILENT
     }
 }

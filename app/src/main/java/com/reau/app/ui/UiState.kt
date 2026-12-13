@@ -47,6 +47,8 @@ data class MainUiState(
     val podInUse: Boolean = false,
     /** While the pod waits for its PIN: how many refusals remain before the session gives up (fewer than [com.reau.app.pod.PodSession.MAX_PIN_TRIES] says the last one was refused); null when it does not ask. */
     val podPinTriesLeft: Int? = null,
+    /** What the pod said (its version and serial) and whether one is kept, for the screen "Dados da moto" of the pod mode; nothing in the dash mode. */
+    val podFacts: com.reau.app.pod.PodFacts = com.reau.app.pod.PodFacts(),
 ) {
     /** Whether Android Auto is installed; when not, its buttons lead to the store instead of to its settings. */
     val androidAutoInstalled: Boolean get() = androidAutoVersion != null
@@ -66,8 +68,12 @@ enum class BatteryNotice { NOT_EXEMPT, SAVER_ON }
 /** The state with the network server's flag set (the icon of the main screen and the server screen read it). */
 fun MainUiState.withNetwork(on: Boolean): MainUiState = copy(server = server.copy(networkOn = on))
 
-/** The state with the Tripper Pod's: whether the debug build's switch is in force, and how many PIN tries remain while the pod waits for one (null otherwise). */
-fun MainUiState.withPod(inUse: Boolean, triesLeft: Int?): MainUiState = copy(podInUse = inUse, podPinTriesLeft = triesLeft)
+/**
+ * The state with the Tripper Pod's: whether the debug build's switch is in force, how many PIN tries remain while the pod waits for one (null otherwise), and what the pod said
+ * ([facts], for the screen "Dados da moto").
+ */
+fun MainUiState.withPod(inUse: Boolean, triesLeft: Int?, facts: com.reau.app.pod.PodFacts = com.reau.app.pod.PodFacts()): MainUiState =
+    copy(podInUse = inUse, podPinTriesLeft = triesLeft, podFacts = facts)
 
 /** The state with the time of the exit the system caused, for the notice on the main screen. */
 fun MainUiState.withSystemClosed(atMs: Long?): MainUiState = copy(systemClosedAtMs = atMs)
@@ -172,6 +178,8 @@ class SettingsActions(
     val onDeleteLogs: (withRecordings: Boolean, done: (files: Int, kb: Long) -> Unit) -> Unit = { _, _ -> },
     /** Ask Android for the location, only for the Wi-Fi list (the dash's name). */
     val onAskWifiList: () -> Unit = {},
+    /** "Esquecer o Pod" of the screen "Dados da moto" in the pod mode (after its confirmation): the pod kept and what it said go; the dash's pairing stays. */
+    val onForgetPod: () -> Unit = {},
 )
 
 /** Where the permissions page sends the rider. */

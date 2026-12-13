@@ -110,8 +110,8 @@ class PanelPairingsKeptTest {
         // Any file that holds one of the two stores (it names the type) is looked at by the receiver of each forget(): only these are known. A new caller on anything else fails here.
         val holders = sources.filter { (name, text) -> name != "PodStore.kt" && name != "DashPairing.kt" && Regex("""\b(PodStore|DashPairing)\b""").containsMatchIn(code(text)) }
         val receivers = holders.associate { (name, text) -> name to Regex("""(\w+)\.forget\(\)""").findAll(code(text)).map { it.groupValues[1] }.toList().sorted() }.filterValues { it.isNotEmpty() }
-        // MainActivity: the rider's own Esquecer (forgetDash). The lab: its own button. LiveSides: three clocks of the dash's video that have nothing to do with the pairing.
-        assertEquals(receivers.toString(), mapOf("MainActivity.kt" to listOf("pairingStore"), "PodLabModel.kt" to listOf("store"), "LiveSides.kt" to listOf("clock", "focusReturn", "marks")).toSortedMap(), receivers.toSortedMap())
+        // MainActivity: the rider's own Esquecer (forgetDash). PodForget: the rider's own "Esquecer o Pod" (the store it is given, with nothing of the dash). The lab: its own button. LiveSides: three clocks of the dash's video that have nothing to do with the pairing.
+        assertEquals(receivers.toString(), mapOf("MainActivity.kt" to listOf("pairingStore"), "PodLabModel.kt" to listOf("store"), "LiveSides.kt" to listOf("clock", "focusReturn", "marks"), "PodForget.kt" to listOf("store")).toSortedMap(), receivers.toSortedMap())
         // And by the receiver's name, whatever the file says of types: a call on a pairing or on a pod's store, or on an opened store.
         val byName = sources.filter { (name, text) -> name != "PodStore.kt" && name != "DashPairing.kt" && Regex("""(?i)\b(pairing\w*|pod\w*)\.forget\(\)|(?:PodStore|DashPairing)\.open\([^)]*\)\.forget\(\)""").containsMatchIn(code(text)) }.map { it.first }.sorted()
         assertEquals(byName.toString(), listOf("MainActivity.kt"), byName)

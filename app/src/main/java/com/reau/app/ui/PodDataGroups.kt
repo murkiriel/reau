@@ -1,0 +1,83 @@
+package com.reau.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.reau.app.R
+import com.reau.app.pod.PodFacts
+import com.reau.app.ui.components.ActionsRow
+import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.RowAction
+import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.components.ValueRow
+import com.reau.app.ui.theme.REauSpace
+
+/**
+ * "Dados da moto" in the Tripper Pod mode, in place of the dash's groups: the version and the serial number the pod said (what it did not say is "Ainda não disse"), and "Esquecer o Pod" with
+ * its confirmation. The serial is for this screen alone: it is not in a log, in the shared records or in the saved state of the screen ([facts] is read as it comes, nothing is kept here).
+ */
+@Composable
+fun PodDataGroups(facts: PodFacts, onForget: () -> Unit) {
+    var confirm by rememberSaveable { mutableStateOf(false) }
+    if (confirm) ForgetPodDialog({ confirm = false }) { confirm = false; onForget() }
+    val notSaid = stringResource(R.string.bike_not_said)
+    SettingsGroup(
+        R.drawable.ic_ms_two_wheeler, stringResource(R.string.pod_data_group),
+        listOf(
+            { ValueRow(stringResource(R.string.pod_data_version), facts.version ?: notSaid, "pod_version", mono = facts.version != null) },
+            {
+                ValueRow(
+                    stringResource(R.string.pod_data_serial), facts.serial ?: notSaid, "pod_serial", mono = facts.serial != null,
+                    info = Info(stringResource(R.string.pod_data_serial), stringResource(R.string.pod_data_serial_info)),
+                )
+            },
+            {
+                val forget = RowAction(stringResource(R.string.pod_data_forget_action), "forget_pod") { confirm = true }
+                ActionsRow(
+                    stringResource(R.string.pod_data_forget_title), listOf(forget), sub = stringResource(R.string.pod_data_forget_sub), tag = "pod_forget_row",
+                )
+            },
+        ),
+        tag = "group_pod",
+    )
+}
+
+/** Asks before forgetting the pod, whether or not the projection runs (it is switched off first): the next connection pairs again. */
+@Composable
+private fun ForgetPodDialog(onCancel: () -> Unit, onForget: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    AlertDialog(
+        onDismissRequest = onCancel,
+        modifier = Modifier.countsAsTouch(),
+        title = { Text(stringResource(R.string.forget_pod_title), style = MaterialTheme.typography.titleLarge) },
+        text = { Text(stringResource(R.string.forget_pod_text)) },
+        confirmButton = {
+            OutlinedButton(
+                onForget, Modifier.heightIn(min = REauSpace.touch).testTag("forget_pod_confirm"), shape = MaterialTheme.shapes.small,
+                border = BorderStroke(1.dp, colors.error), colors = ButtonDefaults.outlinedButtonColors(contentColor = colors.error),
+            ) { Text(stringResource(R.string.action_forget)) }
+        },
+        dismissButton = {
+            TextButton(onCancel, Modifier.heightIn(min = REauSpace.touch).testTag("forget_pod_cancel")) {
+                Text(stringResource(R.string.action_cancel), color = colors.onSurfaceVariant)
+            }
+        },
+        containerColor = colors.surfaceContainer,
+        shape = RoundedCornerShape(24.dp),
+    )
+}

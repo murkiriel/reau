@@ -1,6 +1,8 @@
 package com.reau.app.service
 
 import com.reau.app.pod.PodPinDesk
+import com.reau.app.pod.PodFacts
+import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodRig
 import com.reau.app.pod.PodState
 import org.junit.Assert.assertEquals
@@ -18,8 +20,9 @@ class PodSideEventsTest {
         var kept = 0
         var wakes = 0
         val lines = ArrayList<String>()
+        val readings = PodReadings()
         val events = PodSideEvents(
-            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it }, rig.clock::read, { rig.session.failure },
+            { reported += it }, desk, rig.session::submitPin, { kept++ }, { wakes++ }, { lines += it }, rig.clock::read, { rig.session.failure }, readings,
         ).also { rig.session.events = it }
         val links get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().map { it.link }
         val lastChange get() = reported.filterIsInstance<ProjectionEvent.PodChanged>().last()
@@ -223,5 +226,39 @@ class PodSideEventsTest {
         assertTrue("ready for 15 s" in s.events.summary(frames = 0))
         s.events.reset()
         assertTrue(s.events.summary(frames = 0), "ready for 0 s" in s.events.summary(frames = 0))
+    }
+
+    @Test
+    fun `the version and the serial the pod says go to the readings, and the serial is in no line`() {
+        val s = Setup(paired = true)
+        s.rig.pod.serial = "ZQ7K4XW9P"
+        assertTrue(s.rig.connect())
+        s.rig.run(500)
+        assertEquals("01.02.01", s.readings.state.value.version)
+        assertEquals("ZQ7K4XW9P", s.readings.state.value.serial)
+        assertTrue("the version is a line", s.lines.any { it == "the pod's version is 01.02.01" })
+        assertTrue("the serial is in no line of the events, nor that it came", (s.lines + s.events.summary(0)).none { "ZQ7K4XW9P" in it || "serial" in it.lowercase() })
+        assertTrue("nor in the session's", s.rig.log.none { "ZQ7K4XW9P" in it })
+    }
+
+    @Test
+    fun `a pod that does not answer the serial leaves it unsaid, and the version still comes`() {
+        val s = Setup(paired = true)
+        s.rig.pod.answerSerial = false
+        assertTrue(s.rig.connect())
+        s.rig.run(500)
+        assertNull(s.readings.state.value.serial)
+        assertTrue(s.readings.state.value.answered)
+    }
+
+    @Test
+    fun `a new run begins with no answers, the pod kept staying kept`() {
+        val s = Setup(paired = true)
+        assertTrue(s.rig.connect())
+        s.rig.run(500)
+        s.readings.setSaved(true)
+        assertTrue(s.readings.state.value.answered)
+        s.events.reset()
+        assertEquals(PodFacts(saved = true), s.readings.state.value)
     }
 }

@@ -117,6 +117,7 @@ private fun PageScreen(nav: Nav, live: Live) {
             settings, live.pairing, live.actions, live.scanAllowed(),
             projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
             wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
+            pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }

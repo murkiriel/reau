@@ -141,7 +141,9 @@ object DiagnosticsExport {
         val app = "app ${com.reau.app.BuildConfig.VERSION_NAME} (${com.reau.app.BuildConfig.VERSION_CODE}, ${com.reau.app.BuildConfig.GIT_COMMIT})"
         // The paired dash's own Wi-Fi name is hidden wherever it stands, even if it does not start the way a dash's does.
         val dashName = runCatching { com.reau.app.dash.DashPairing.open(context).ssid }.getOrNull().orEmpty()
-        val extras = ExportExtras(reportHeader(app), listOf(dashName))
+        // The pod's serial, if the pod said it in this run, is hidden wherever it stands too: nothing writes it to a log, and this is the second lock on that door.
+        val podSerial = com.reau.app.pod.PodReadings.shared.state.value.serial.orEmpty()
+        val extras = ExportExtras(reportHeader(app), listOf(dashName, podSerial))
         return export(sources, dir, extras = extras)
     }
 

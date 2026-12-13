@@ -140,7 +140,7 @@ object PodProtocol {
     /** The version ping: the pod answers with its version. */
     fun pingVersion(): ByteArray = seal(body(OP_PING_VERSION))
 
-    /** `30 00`: asks for the pod's serial (nine characters; it is never logged or kept). */
+    /** `30 00`: asks for the pod's serial (nine characters; kept in memory for the rider's screen only, never logged). */
     fun serialRequest(): ByteArray = seal(body(OP_SERIAL, 0))
 
     /** The PIN the pod shows ([digits], 1 to [PIN_MAX] digits) as ASCII in bytes 1 to 6. */

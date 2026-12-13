@@ -101,6 +101,9 @@ class PodSession(
          */
         fun onPaired(confirmed: Boolean) {}
 
+        /** The pod said its serial ([text], never empty). It identifies the pod: the listener keeps it for the rider's screen and never writes it anywhere else. */
+        fun onSerial(text: String) {}
+
         /** The pod's version ("01.02"). */
         fun onVersion(text: String) {}
     }
@@ -378,7 +381,10 @@ class PodSession(
             }
             is PodReply.Serial -> {
                 nackStreak = 0
-                if (reply.text.isNotEmpty()) podSerial = reply.text
+                if (reply.text.isNotEmpty()) {
+                    podSerial = reply.text
+                    events?.onSerial(reply.text)
+                }
             }
             PodReply.NavAck, PodReply.TimeAck -> nackStreak = 0
             PodReply.Corrupt -> log("pod: a reply with a bad CRC was ignored")

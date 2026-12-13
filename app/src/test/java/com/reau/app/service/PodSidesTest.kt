@@ -135,7 +135,7 @@ class PodSidesTest {
 
     @Test
     fun `the pairing is kept only through the store's markPaired, which the events call when the pod confirms`() {
-        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }")
+        has("PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs, { session.failure }, PodReadings.shared)")
         assertEquals("markPaired is passed once and called nowhere else", 1, Regex("""markPaired""").findAll(source).count())
     }
 

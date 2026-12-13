@@ -14,7 +14,7 @@ class PodMainWiredTest {
 
     @Test
     fun `the main screen knows the switch and the PIN desk, and hands the PIN to the desk`() {
-        assertTrue(".withPod(settings.tripperPodInUse(), podPinTriesLeft)" in activity)
+        assertTrue(".withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts)" in activity)
         assertTrue("com.reau.app.pod.PodPinDesk.shared.asking.collectAsStateWithLifecycle().value" in activity)
         assertTrue("val onPodPin: (String) -> Boolean = com.reau.app.pod.PodPinDesk.shared::submit," in File("src/main/java/com/reau/app/ui/UiState.kt").readText())
     }

@@ -35,6 +35,7 @@ import com.reau.app.pod.PodPermissions
 import com.reau.app.pod.PodPreviewStats
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
+import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
@@ -100,7 +101,7 @@ internal class PodSides(
         clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(appContext)) }, log = ::note,
     )
     private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
-    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs) { session.failure }
+    private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs, { session.failure }, PodReadings.shared)
 
     /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
     @Volatile private var video: PodVideo = PodVideoPlan.plan(

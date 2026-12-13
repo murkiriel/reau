@@ -149,7 +149,9 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     } else {
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
-    val wifi = SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
+    // In the Tripper Pod mode the shortcut "Dados da moto" is the pod's (its version, or dimmed while the pod has said nothing); in the dash mode it is the dash's name, as it always was.
+    val podData = if (PodLook.podSide(state.projection, state.podInUse)) podDataTile(state.podFacts) else null
+    val wifi = podData?.sub ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
     val aaSub = stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing)
     val weather = weatherSub(state.weatherOn)
     val titles = listOf(
@@ -167,7 +169,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             ShortcutWords.longestPx(titles, subtitles), (MainLook.twoColumnTextDp(maxWidth.value) * density.density).toInt(),
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather)
+            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather, podData)
         }
     }
 }

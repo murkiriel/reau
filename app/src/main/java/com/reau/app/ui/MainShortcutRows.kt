@@ -18,7 +18,7 @@ import com.reau.app.ui.components.ShortcutTile
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
     single: Boolean, extras: MainExtras, say: (String) -> Unit, onOpenAndroidAutoSettings: () -> Unit, onOpenSettings: () -> Unit,
-    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String,
+    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String, podData: PodDataTile? = null,
 ) {
     TileRow(single, {
         ShortcutTile(
@@ -27,10 +27,19 @@ internal fun ShortcutRows(
             tag = "show_aa_screen",
         )
     }, {
-        ShortcutTile(
-            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-            extras.onOpenWifi, it, tag = "tile_wifi",
-        )
+        if (podData == null) {
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
+                extras.onOpenWifi, it, tag = "tile_wifi",
+            )
+        } else {
+            // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
+            val title = stringResource(R.string.tile_wifi)
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, it,
+                enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+            )
+        }
     })
     TileRow(single, {
         ShortcutTile(

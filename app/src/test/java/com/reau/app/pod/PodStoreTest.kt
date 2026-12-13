@@ -100,4 +100,25 @@ class PodStoreTest {
         assertTrue(source, "KeystoreBackedPrefs.open(context.applicationContext, FILE)" in source)
         assertTrue(source, "private const val FILE = \"pod_link\"" in source)
     }
+
+    @Test
+    fun `the readings are told whether a pod is kept, when the store opens and at each change`() {
+        val told = ArrayList<Boolean>()
+        val watched = PodStore(KeystoreBackedPrefsTest.FakePrefs(), told::add)
+        assertEquals("told at the opening", listOf(false), told)
+        watched.remember(mac)
+        watched.forget()
+        assertEquals(listOf(false, true, false), told)
+        // A store that opens on a pod already kept says so at once.
+        val kept = ArrayList<Boolean>()
+        PodStore(prefs.also { PodStore(it).remember(mac) }, kept::add)
+        assertEquals(listOf(true), kept)
+    }
+
+    @Test
+    fun `the PIN is not kept, only the address and that it was taken`() {
+        store.remember(mac)
+        store.markPaired()
+        assertEquals(setOf("address", "paired"), prefs.map.keys)
+    }
 }

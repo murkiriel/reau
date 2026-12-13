@@ -2,6 +2,7 @@ package com.reau.app.service
 
 import com.reau.app.pod.PodFailure
 import com.reau.app.pod.PodPinDesk
+import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodState
 
@@ -9,7 +10,7 @@ import com.reau.app.pod.PodState
  * What the pod mode's sides do with what the [PodSession] says: the link goes to the machine ([ProjectionEvent.PodChanged]), the PIN the pod asks for goes to the
  * [PodPinDesk] (and the desk is closed when the pod is not asking), the pairing is kept only when the pod confirmed it, and the ride log gets a line for each thing worth reading. No
  * Android in it. It runs inside the session's lock, so it only posts: [report] hands the event to the service's worker, the desk is a state flow and [wake] posts to the handler.
- * The pod's address, its serial and the PIN are never in a line.
+ * The pod's address, its serial and the PIN are never in a line (the serial goes to [PodReadings], for the rider's screen).
  */
 @Suppress("LongParameterList") // the machine, the desk, the store and the log, each as a function: a holder would only move them
 internal class PodSideEvents(
@@ -26,6 +27,8 @@ internal class PodSideEvents(
     private val clockMs: () -> Long = { 0L },
     /** Why the session gave up, asked when it does ([PodSession.failure]). */
     private val failure: () -> PodFailure? = { null },
+    /** Where the pod's version and serial wait for the screen "Dados da moto"; the serial goes there and nowhere else. */
+    private val readings: PodReadings = PodReadings(),
 ) : PodSession.Events {
     private var readyTimes = 0
     private var lostTimes = 0
@@ -68,10 +71,18 @@ internal class PodSideEvents(
     }
 
     /** The session says it once a link (and when it changes): one line each time. */
-    override fun onVersion(text: String) = log("the pod's version is $text")
+    override fun onVersion(text: String) {
+        readings.setVersion(text)
+        log("the pod's version is $text")
+    }
+
+    /** The serial goes to the screen's readings and to no line at all: not even that it came. */
+    override fun onSerial(text: String) = readings.setSerial(text)
 
     /** A new run of the mode begins: nothing of the last one is counted in this one. */
     fun reset() {
+        // What the last link's pod said is not this one's: the answers come again once the link is ready.
+        readings.clearAnswers()
         readyTimes = 0
         lostTimes = 0
         last = PodState.IDLE
