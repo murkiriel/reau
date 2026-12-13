@@ -14609,7 +14609,7 @@ MUTATIONS += [
     ('Pod review5: a rotação lida de novo depois de registrar não vale', MAIN + 'ui/PodScreenWindow.kt',
      '        // A change between the read in `remember` and the registration would be missed: read again once registered.\n', '        // A change between the read in `remember` and the registration would be missed: read again once registered.\n        if (false)\n', ['PodFullScreenGuardsTest']),
     ('Pod review5: a rotação vem só da vista que ainda pode não ter tela', MAIN + 'ui/PodScreenWindow.kt',
-     'internal fun readRotation(view: android.view.View): Int? = runCatching {', 'internal fun readRotation(view: android.view.View): Int? = null ?: runCatching { if (true) throw IllegalStateException()', ['PodFullScreenGuardsTest']),
+     'view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(id)?.rotation', 'view.display?.rotation', ['PodFullScreenGuardsTest']),
     ('Pod review5: a rotação não é lida de novo ao fim da espera', MAIN + 'ui/PodScreenWindow.kt',
      '                delay(it)\n                refresh()\n', '                delay(it)\n', ['PodFullScreenGuardsTest']),
 ]
