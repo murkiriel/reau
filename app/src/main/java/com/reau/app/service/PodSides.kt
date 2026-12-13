@@ -316,7 +316,8 @@ internal class PodSides(
         val content = plan.touchContent
         note(
             "touch ${sent.action.name.lowercase()}: screen ${down.x.toInt()},${down.y.toInt()} of ${shown?.width}x${shown?.height}, sent ${at.x},${at.y} " +
-                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced, frame ${plan.frameW}x${plan.frameH})",
+                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced, " +
+                "frame ${plan.frameW}x${plan.frameH})",
         )
     }
 
