@@ -67,8 +67,9 @@ class PodModeAjustesAjudaTest {
         for (tag in listOf("quiet_reaction", "stronger_video", "fast_nav_entry", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")
         // The dimmed ones have no "NA HORA" chip (they count for nothing in the pod mode); the one that serves both keeps its own.
-        gone("stronger_video_now_chip", "quiet_reaction_now_chip")
-        there("resume_after_kill_now_chip")
+        // The chip is inside the row (merged into it), so it is looked for in the unmerged tree.
+        for (tag in listOf("stronger_video_now_chip", "quiet_reaction_now_chip", "fast_nav_entry_now_chip")) compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithTag("resume_after_kill_now_chip", useUnmergedTree = true).assertExists()
     }
 
     @Test
