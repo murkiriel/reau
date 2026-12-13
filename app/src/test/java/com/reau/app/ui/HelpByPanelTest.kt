@@ -43,6 +43,8 @@ class HelpByPanelTest {
 
     @Test
     fun `the ceiling is four a screen in the dash mode and five in the pod mode, and the pod mode needs the five on two screens`() {
+        assertEquals("the dash mode keeps its four", 4, Help.maxPerScreen(pod = false))
+        assertEquals("the pod mode has five", 5, Help.maxPerScreen(pod = true))
         for (screen in HelpScreenId.entries) {
             assertTrue("$screen dash", Help.of(screen, false).size <= Help.maxPerScreen(false))
             assertTrue("$screen pod", Help.of(screen, true).size <= Help.maxPerScreen(true))

@@ -74,6 +74,11 @@ class SettingsByPanelTest {
             onDashRows(s, {}, pod = false).map { it.tag },
         )
         assertEquals(listOf("dash_caller", "driving_side", "spoken_alerts"), onDashRows(s, {}, pod = true).map { it.tag })
+        // The two lines the pod shares have the words that fit it (not "on the dash", not the alerts of a dash that goes), and the dash mode keeps the old words.
+        val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
+        assertTrue(screen.contains("sub = stringResource(if (pod) R.string.caller_sub_pod else R.string.caller_sub),"))
+        assertTrue(screen.contains("if (pod) R.string.spoken_alerts_pod else R.string.spoken_alerts, s.spokenAlerts,"))
+        assertTrue(screen.contains("val title = if (pod) R.string.group_on_pod else R.string.group_on_dash"))
     }
 
     @Test
