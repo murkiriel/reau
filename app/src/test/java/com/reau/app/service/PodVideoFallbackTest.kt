@@ -173,15 +173,6 @@ class PodVideoFallbackTest {
             assertNull(b.link(false, seconds = 1))
         }
         assertFalse(b.landscape)
-        // A picture between forgets them.
-        fallback.link(true)
-        fallback.picture()
-        fallback.link(false)
-        fallback.link(true, seconds = 5)
-        assertNull(fallback.link(false, seconds = 2))
-        fallback.link(true, seconds = 5)
-        assertNull(fallback.link(false, seconds = 2))
-        assertFalse(fallback.landscape)
         assertEquals(60_000L, PodVideoFallback.QUICK_WINDOW_MS)
     }
 
@@ -197,5 +188,23 @@ class PodVideoFallbackTest {
         b.link(true, 2_000L); b.link(false, 3_000L)
         b.link(true, 60_001L)
         assertNull(b.link(false, 61_001L))
+    }
+
+    @Test
+    fun `a picture between quick sessions forgets them`() {
+        val f = PodVideoFallback()
+        f.link(true, 0L); assertNull(f.link(false, 1_000L))
+        f.link(true, 2_000L); assertNull(f.link(false, 3_000L))
+        // A session with a picture (its end is no failure) and then one more quick session: only one counts now.
+        f.link(true, 4_000L)
+        f.picture()
+        assertNull(f.link(false, 20_000L))
+        f.link(true, 21_000L)
+        assertNull("the two before the picture are forgotten: this one is the first", f.link(false, 22_000L))
+        assertFalse(f.landscape)
+        f.link(true, 23_000L)
+        assertNull(f.link(false, 24_000L))
+        f.link(true, 25_000L)
+        assertEquals("three after the picture are a refusal", PodVideoFallback.Failure(3, true), f.link(false, 26_000L))
     }
 }

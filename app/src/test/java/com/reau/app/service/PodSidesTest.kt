@@ -271,7 +271,7 @@ class PodSidesTest {
     fun `the fingers are forgotten when a session comes up or goes, and are measured in the announced frame`() {
         has("sessionUp = state == AaLinkState.ACTIVE\n            // The fingers of a session are not the next one's: no move or lift of an old finger goes to a new session.\n            handler.post { fingers.reset() }")
         has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
-        has("val content = plan.touchContent")
+        has("val content = plan.touchContent\n        val offset = tuned.podTouchOffsetInUse()")
         has("fingers.next(touch, viewport, content, offset)")
     }
 }

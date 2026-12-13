@@ -14471,7 +14471,7 @@ MUTATIONS += [
     ('Pod review2: sem leitura da rotação a barra vai ao topo', MAIN + 'video/PodOrientation.kt',
      '?.barEdge ?: asked.barEdge', '?.barEdge ?: BarEdge.TOP', ORI),
     ('Pod review2: a orientação é pedida a cada recomposição', MAIN + 'ui/PodAndroidAutoScreen.kt',
-     'LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }', 'SideEffect { activity?.requestedOrientation = orientation.activityOrientation }', ['PodFullScreenGuardsTest']),
+     'LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }', 'LaunchedEffect(activity) { activity?.requestedOrientation = orientation.activityOrientation }', ['PodFullScreenGuardsTest']),
     ('Pod review2: os dedos de uma sessão vão à seguinte', MAIN + 'service/PodSides.kt',
      '            handler.post { fingers.reset() }\n', '', PODSIDESTEST),
     ('Pod review2: o reset deixa os dedos', MAIN + 'aa/PodTouch.kt',
