@@ -130,11 +130,33 @@ private fun PageScreen(nav: Nav, live: Live) {
     }
 }
 
-/** The Tripper Pod's screen opens by itself, once for each run, when the pod is ready and the main screen is the one on show ([com.reau.app.ui.PodAutoOpen]). */
+/**
+ * The Tripper Pod's screen opens by itself, once for each run, when the pod is ready and REau is free for it: the main screen on show with nothing over it, no question of the first Ligar, no notice of the
+ * lock mode, and no dialog or sheet (the window has the focus, waited for a moment: [com.reau.app.ui.PodAutoOpen]).
+ */
 @androidx.compose.runtime.Composable
 internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, startedAt: Long?, nav: Nav) {
+    val view = androidx.compose.ui.platform.LocalView.current
     com.reau.app.ui.PodAutoOpenEffect(
         projection, startedAt,
-        free = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE },
+        free = {
+            val main = !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE
+            val focused = main && waitForFocus(view)
+            com.reau.app.ui.PodAutoOpen.free(
+                main, com.reau.app.ui.PanelAsk.asking.value, com.reau.app.data.LockModeNotice.pending.value != null, focused,
+            )
+        },
     ) { nav.inAndroidAuto = true }
 }
+
+/** Whether the window has the focus, waited for up to [com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS]. */
+private suspend fun waitForFocus(view: android.view.View): Boolean {
+    var waited = 0L
+    while (!view.hasWindowFocus() && waited < com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS) {
+        kotlinx.coroutines.delay(FOCUS_STEP_MS)
+        waited += FOCUS_STEP_MS
+    }
+    return view.hasWindowFocus()
+}
+
+private const val FOCUS_STEP_MS = 100L

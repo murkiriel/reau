@@ -35,13 +35,23 @@ internal object PodAutoOpen {
         else -> Decision.SKIP
     }
 
+    /**
+     * Whether REau is free for the screen to open over it: the main screen is the one on show with nothing open over it ([mainScreen]), the question of the first Ligar is not up ([panelAsking]), no notice of
+     * the lock mode is waiting ([lockNotice]) and the window has the focus ([windowFocused]), which a dialog or a sheet of the main screen (a window of its own) takes away from it.
+     */
+    fun free(mainScreen: Boolean, panelAsking: Boolean, lockNotice: Boolean, windowFocused: Boolean): Boolean =
+        mainScreen && !panelAsking && !lockNotice && windowFocused
+
+    /** How long the window is waited for to have the focus before the screen is taken as covered (coming back from another app, the focus comes a moment after the screen). */
+    const val FOCUS_WAIT_MS = 1_500L
+
     /** The run that was decided last in this process. */
     @Volatile internal var doneFor: Long? = null
 }
 
 /** The decision, taken as the pod becomes ready (the effect starts again with the projection's pod state and run). [free] is read at that moment. */
 @Composable
-internal fun PodAutoOpenEffect(projection: Projection, startedAt: Long?, free: () -> Boolean, open: () -> Unit) {
+internal fun PodAutoOpenEffect(projection: Projection, startedAt: Long?, free: suspend () -> Boolean, open: () -> Unit) {
     LaunchedEffect(projection.podMode, projection.pod, startedAt) {
         val decision = PodAutoOpen.decide(projection.podMode, projection.pod == PodLink.READY, startedAt, PodAutoOpen.doneFor, free())
         if (decision == PodAutoOpen.Decision.NONE) return@LaunchedEffect
