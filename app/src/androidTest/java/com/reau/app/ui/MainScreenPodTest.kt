@@ -64,4 +64,12 @@ class MainScreenPodTest {
         compose.onNodeWithTag("pod_pin_send").performScrollTo().performClick()
         compose.onNodeWithTag("pod_pin_field").assertTextEquals("PIN", "12", includeEditableText = true)
     }
+
+    @Test
+    fun theNetworkServerIconIsOnThePodSideAndOpensTheServerScreen() {
+        var opened = 0
+        compose.setContent { MainScreen(MainUiState(pod(PodLink.READY), podInUse = true), {}, {}, {}, MainExtras(onOpenServer = { opened++ })) }
+        compose.onNodeWithTag("server_badge", useUnmergedTree = true).assertIsDisplayed().performClick()
+        assertEquals(1, opened)
+    }
 }

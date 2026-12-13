@@ -635,6 +635,8 @@
     <string name="web_on_dialog_title">The dash will stop being used</string>
     <string name="web_on_dialog_text">With the network server on, REau stops using the dash and shows the picture only in the browser. Turn it on anyway?</string>
     <string name="web_view_long">With the projection running, REau opens a server on the local network: a computer or car display with a browser, on the same network, opens the address, enters the 4-digit PIN and sees Android Auto. When on, REau doesn’t look for the dash; the PIN changes every time, and after 5 wrong attempts the device waits 5 minutes. The picture is sent unencrypted, to two browsers at most, and the server turns itself off when the projection ends.</string>
+    <string name="web_view_sub_pod">On, a browser on the network sees the pod’s screen</string>
+    <string name="web_view_long_pod">With the projection running, REau opens a server on the local network: a computer with a browser, on the same network, opens the address, enters the 4-digit PIN and sees the same Android Auto picture as the phone’s full screen. The pod keeps working as usual. The PIN changes every time, and after 5 wrong attempts the device waits 5 minutes. The picture is sent unencrypted, to two browsers at most, and the server turns itself off when the projection ends.</string>
     <string name="web_touch_title">Allow touch from the browser</string>
     <string name="web_touch_sub">Without this, the browser can only watch</string>
     <string name="web_touch_long">With the switch on, the browser can also tap the Android Auto screen: open apps, make and answer calls, change the route. Turn it on only on a network you trust.</string>
@@ -966,6 +968,7 @@
     <string name="server_badge_off">Network server off. Tap to see the data.</string>
     <string name="server_screen_title">Android Auto on the network</string>
     <string name="server_screen_info">Shows Android Auto away from the dash: with the network server on, a computer or an old car stereo with a browser, on the same network, opens the address, enters the PIN, and sees and taps Android Auto. While it’s on, REau doesn’t look for the dash, because the goal is to run on something other than the dash; when it’s off, REau looks for the dash again. You also choose here where the sound goes.</string>
+    <string name="server_screen_info_pod">Shows the pod’s Android Auto picture in a browser: with the network server on, a computer with a browser, on the same network, opens the address, enters the PIN and sees Android Auto, and taps it if you allow touch. Nothing changes for the pod. The picture is the phone’s full screen one (the position, size and density of the pod), at a lower rate, and there is no sound in the browser in this mode.</string>
     <string name="server_group_sound">Sound</string>
     <string name="server_group_network">Network server</string>
     <string name="server_network_on">On the network</string>

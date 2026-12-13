@@ -64,7 +64,13 @@ class PodFullScreenGuardsTest {
         val gl = src("video/CompositorGl.kt")
         assertTrue("fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {" in gl)
         assertTrue("drawQuad(window, viewport)\n        return EGL14.eglSwapBuffers(eglDisplay, previewSurface)" in gl)
-        assertTrue("the web output still draws the whole picture", "drawQuad(WHOLE_PICTURE, RectPx(0, 0, canvasW, canvasH))" in gl)
+        // The web output draws the whole picture unless a window is given: the dash's never gives one (the web content is null from the start, and then the window is the whole picture).
+        assertTrue("the web output still draws the whole picture by default", "fun drawWeb(canvasW: Int, canvasH: Int, stampNs: Long, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {" in gl)
+        assertTrue("drawQuad(window, RectPx(0, 0, canvasW, canvasH))\n        EGLExt.eglPresentationTimeANDROID(eglDisplay, webSurface, stampNs)" in gl)
+        assertTrue("private var webContent: RectPx? = null" in compositor)
+        assertTrue("val window = CompositorMath.webWindow(sourceW, sourceH, webContent)" in compositor)
+        val callers = File(main).walkTopDown().filter { it.extension == "kt" && "setWebContent" in it.readText() }.map { it.name }.toSet()
+        assertEquals("the web content is set by the pod's picture alone", setOf("DashCompositor.kt", "PodPicture.kt"), callers)
     }
 
     @Test

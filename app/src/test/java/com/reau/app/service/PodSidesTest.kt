@@ -113,7 +113,8 @@ class PodSidesTest {
         has("clearTransport = { transport.listener = null; transport.observer = null }, post = { handler.post(it) },")
         has("        picture.release()\n        throw e")
         has("private val receiver = receiverOrFreeThePicture(settings)")
-        has("    private fun releasePicture() {\n        PhonePreview.detachFingers(fingerTarget)\n        PodVideoNow.clear(videoToken)\n        picture.release()\n        worker.shutdown()\n    }")
+        has("    private fun releasePicture() {\n        PhonePreview.detachFingers(fingerTarget)\n        PodVideoNow.clear(videoToken)\n")
+        has("        webDelayer.shutdown()\n        picture.release()\n        worker.shutdown()\n    }")
     }
 
     @Test
@@ -181,7 +182,7 @@ class PodSidesTest {
         assertTrue("makeDrain = { PodVideoDrain(video.size.width, video.size.height).also { drain = it }.surface }," in picture)
         assertTrue("if (picked.viaCompositor) runCatching { compositor.release() }" in picture)
         assertTrue("runCatching { drain?.release() }" in picture)
-        assertTrue("if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content) }" in picture)
+        assertTrue("if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }" in picture)
         assertTrue("frameWidth = width\n        frameHeight = height\n" in picture)
     }
 
@@ -193,7 +194,7 @@ class PodSidesTest {
         has("override fun stopAndroidAuto() {\n        // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).\n        handler.post { fallback.stopAsked() }\n        receiver.stop()")
         has("video = video.withSeen(width, height)\n        PodVideoNow.replace(videoToken, video)\n        picture.sizeSeen(width, height, video.content)\n        fallback.picture()\n        PodVideoSize.warning(video.size, width, height)?.let(::note)")
         has("        if (!failure.fallBack) return\n        val plan = PodVideoPlan.landscapeFallback(video, dashDensity)\n        video = plan\n        PodVideoNow.replace(videoToken, plan)")
-        has("runCatching { worker.execute { receiver.reconfigure(config) } }")
+        has("runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }")
         assertEquals("the end of a session waits for it: never on the main thread", 1, Regex("""receiver\.reconfigure""").findAll(source).count())
         has("PodVideoNow.replace(videoToken, plan)\n        picture.setContent(plan.content)")
         has("PodVideoFallback(upright = !video.size.dash)")
@@ -236,7 +237,7 @@ class PodSidesTest {
         has("private val worker: ExecutorService = Executors.newSingleThreadExecutor")
         val picture = File("src/main/java/com/reau/app/service/PodPicture.kt").readText()
         assertEquals("the compositor's size is asked only through the worker", 1, Regex("""compositor\.setSource""").findAll(picture).count())
-        assertTrue("if (picked.viaCompositor) later { compositor.setPreviewContent(content) }" in picture)
+        assertTrue("if (picked.viaCompositor) later { compositor.setPreviewContent(content); compositor.setWebContent(content) }" in picture)
         has("        picture.release()\n        worker.shutdown()")
     }
 

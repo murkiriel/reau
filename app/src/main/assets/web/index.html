@@ -137,7 +137,8 @@
   }
   translate();
 
-  // The video's own size: the touch is sent in these pixels (the server reads 0..799 by 0..479).
+  // The video's own size: the touch is sent in these pixels (the server reads 0..799 by 0..479). The server says another size in its state message ("w" and "h") when the
+  // picture is not the dash's: the pod's, upright or on its side; without them these 800x480 stay.
   var VIDEO_W = 800;
   var VIDEO_H = 480;
   var video = document.getElementById("v");
@@ -207,6 +208,10 @@
       return;
     }
     touchAllowed = message.touch === true;
+    if (Number.isInteger(message.w) && Number.isInteger(message.h) && message.w > 0 && message.h > 0 && message.w <= 4096 && message.h <= 4096) {
+      VIDEO_W = message.w;
+      VIDEO_H = message.h;
+    }
     if (message.state === "live") say("");
     else if (message.state === "off") say(t("state_off"));
   }

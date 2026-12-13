@@ -21,6 +21,7 @@ import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
 import com.reau.app.aa.PodTouchOffset
 import com.reau.app.aa.PodTouchOffsetReader
+import com.reau.app.aa.PhoneTouch
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -45,6 +46,11 @@ import com.reau.app.video.PhonePreview
 import com.reau.app.video.PodVideo
 import com.reau.app.video.PodVideoNow
 import com.reau.app.video.PodVideoPlan
+import com.reau.app.web.ExecutorDelayer
+import com.reau.app.web.PodWebTouch
+import com.reau.app.web.WebBridge
+import com.reau.app.web.WebPage
+import com.reau.app.web.WebPicture
 import java.time.LocalTime
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -54,6 +60,11 @@ import java.util.concurrent.Executors
  * place of the dash. Nothing of the dash is built (no Wi-Fi, no session, no encoder, no pace of 6 frames a second). Android Auto is asked for an upright picture sized for the phone ([PodVideo]) and its video is
  * decoded onto [PodPicture]'s surface: the screen "Tela do Android Auto" shows it at Android Auto's own pace, and with nobody looking it is only latched. The navigation channel is announced whatever the rider's settings say (it is what the pod lives
  * on), and the guidance goes through the [PodNavAdapter] to the [PodSession], which a periodic tick on the transport's handler drives ([PodDrive]). A ringing call is told to the pod.
+ *
+ * The network server ("Android Auto na rede") is the dash mode's feature that the pod keeps: a browser on the local network sees the pod's own picture (the usable rectangle of the upright or landscape frame, at the
+ * pod's size and density, none of the dash's mask, fit or 800x480) and touches it through the same conversion as the full screen ([PodWebTouch]). Its video is drawn by the picture's compositor, from the
+ * picture that is decoded already, into an encoder that runs only while a browser watches ([WebPicture.forPod] says its size and pace). No sound goes to the browser: the pod announces no sound channel to Android Auto, which plays
+ * its own on the phone, and that is the pod's way.
  *
  * It is built for one projection and let go with [release]. The pod's address, its serial and the PIN never reach the ride log: the lines say "the pod".
  */
@@ -121,6 +132,13 @@ internal class PodSides(
     private val fallback = PodVideoFallback(upright = !video.size.dash)
     private val dashDensity = settings.density
 
+    /**
+     * The network server: the switch and the touch switch of the rider's settings bring it up and down ([retune]), and it serves [webPicture]. None when the picture has no compositor to draw its video from.
+     * Its delayer is one thread of the server's own, ended with the run.
+     */
+    private val webDelayer = ExecutorDelayer()
+    private val webPage by lazy { WebPage.load(appContext) }
+
     /** The token of this run's picture in [PodVideoNow] (a later session's own is not taken away by the end of this one). */
     private var videoToken = PodVideoNow.NONE
     private val stats = PodStats()
@@ -147,6 +165,14 @@ internal class PodSides(
     private val offsetReader = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() }
     private val fingerTarget: (PodTouch, PhonePreview.Shown?) -> Unit = ::fingerTouched
 
+    /** The browser's finger, converted as the full screen's is ([PodWebTouch]) with a [PodFingers] and an offset reader of its own. */
+    private val webTouch = PodWebTouch(
+        plan = { video }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },
+        send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },
+    )
+
+    private val web: WebBridge? = if (picture.canServeWeb) makeWeb() else null
+
     /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */
     private var linkOpen = false
     private var dialNumber = 0
@@ -172,6 +198,9 @@ internal class PodSides(
             sessionUp = state == AaLinkState.ACTIVE
             // The fingers of a session are not the next one's: no move or lift of an old finger goes to a new session.
             handler.post { fingers.reset() }
+            // The browser's finger is not either; and the browsers are told whether Android Auto is up.
+            webTouch.reset()
+            web?.androidAutoChanged(state == AaLinkState.ACTIVE)
             handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), "ended with no picture") }
         },
         AaReceiver.Options(
@@ -190,12 +219,27 @@ internal class PodSides(
         ),
     )
 
+    /** The network server, with the pod's picture and touch. */
+    private fun makeWeb(): WebBridge = WebBridge(
+        WebBridge.Env(
+            page = { webPage },
+            video = { out -> checkNotNull(picture.webVideo(out, { RideDiagnostics.log("web", it) }, ::webPicture)) },
+            sendTouch = ::webTouched,
+            delayer = webDelayer,
+            log = { RideDiagnostics.log("web", it) },
+            picture = ::webPicture,
+        ),
+    )
+
     init {
         session.events = events
         AaLog.sink = { RideDiagnostics.log("aa", it) }
         AaLog.phoneNow = { com.reau.app.data.PhoneNow.text() }
         drivingSide.refresh()
         PhonePreview.attachFingers(fingerTarget)
+        // The rider's switches of the start count at once (a stored one is off at each start, [com.reau.app.web.WebSwitch.atStart]); with no compositor there is no server, and the log says why.
+        web?.apply(settings.webView, settings.webTouch)
+        if (web == null && settings.webView) note("web: the network server is not on, the picture has no compositor to draw its video from")
     }
 
     override fun startAndroidAuto() {
@@ -253,7 +297,10 @@ internal class PodSides(
     }
 
     override fun retune(settings: REauSettings) {
+        val before = tuned
         tuned = settings
+        // The network server's switches count at once, as in the dash's mode; its sound switch is not the pod's (no sound goes to the browser).
+        if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)
     }
 
     override fun release() {
@@ -300,7 +347,38 @@ internal class PodSides(
         note("pod video: ${PodVideoFallback.LIMIT} sessions in a row with no picture: $ask")
         val config = aaConfigOf(tuned, plan)
         // Off the main thread: ending the session in use waits for it to answer ([AaReceiver.reconfigure]), after the picture's own steps.
-        runCatching { worker.execute { receiver.reconfigure(config) } }
+        runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }
+    }
+
+    /**
+     * The picture the browsers see: the usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]), fitted ([WebPicture.forPod]). It is the same for the whole run (the real size of the frame, when it
+     * differs, only changes what is cut from the picture), until the plan B, when [restartWeb] makes the server again.
+     */
+    private fun webPicture(): WebPicture = video.touchContent.let { WebPicture.forPod(it.w, it.h) }
+
+    /** The plan B changed the frame's shape: a server that is on is brought up again (a new PIN, the browsers out), since its encoder was made for the old size. */
+    private fun restartWeb() {
+        val bridge = web ?: return
+        val now = tuned
+        if (!now.webView) return
+        bridge.apply(false, now.webTouch)
+        bridge.apply(true, now.webTouch)
+        note("web: the picture changed shape (the plan B), the server was started again, with a new PIN")
+    }
+
+    /** On a thread of the server: a stroke of a browser, in the pixels of [webPicture], to Android Auto like a finger of the full screen; one line of the log for each that goes down. */
+    private fun webTouched(touch: PhoneTouch.Sent) {
+        if (!sessionUp) return
+        val plan = video
+        val shown = webPicture()
+        val sent = webTouch.touched(touch) ?: return
+        val down = sent.pressed ?: return
+        val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
+        val content = plan.touchContent
+        note(
+            "web touch ${sent.action.name.lowercase()}: browser ${touch.x},${touch.y} of ${shown.width}x${shown.height}, sent ${at.x},${at.y} " +
+                "(usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced)",
+        )
     }
 
     /** On the screen's thread: a touch of the full screen, to Android Auto's frame ([PodFingers]); one line of the log for each finger that goes down. */
@@ -331,6 +409,9 @@ internal class PodSides(
     private fun releasePicture() {
         PhonePreview.detachFingers(fingerTarget)
         PodVideoNow.clear(videoToken)
+        // The server first: its encoder is drawn by the compositor, which goes next.
+        runCatching { web?.release() }.onFailure { note("releasing the network server failed: ${com.reau.app.util.FailureText.of(it)}") }
+        webDelayer.shutdown()
         picture.release()
         worker.shutdown()
     }

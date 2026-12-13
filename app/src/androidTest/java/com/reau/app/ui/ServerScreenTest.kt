@@ -100,4 +100,38 @@ class ServerScreenTest {
         compose.onNodeWithTag("back").performClick()
         assertEquals(1, back)
     }
+
+    private val podRunning = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, podMode = true)
+
+    private fun showPod(networkOn: Boolean, projection: Projection = podRunning) {
+        val state = MainUiState(projection, podInUse = true, server = ServerUi(networkOn = networkOn))
+        compose.setContent { ServerScreen(state, settings, { settings = it }) { back++ } }
+    }
+
+    @Test
+    fun onThePodSideTheSwitchTurnsTheServerOnAtOnceAndTheScreenHasNoRuleAboutTheDashNorTheSound() {
+        showPod(networkOn = false)
+        compose.onNodeWithTag("server_rule").assertDoesNotExist()
+        compose.onNodeWithTag("web_audio").assertDoesNotExist()
+        compose.onNodeWithTag("web_view").performScrollTo().assertIsOff().tapSwitch()
+        // The pod mode has no dash for the server to stop: no question.
+        compose.onNodeWithTag("web_on_confirm").assertDoesNotExist()
+        assertEquals(true, settings.webView)
+    }
+
+    @Test
+    fun onThePodSideTheInfoSpeaksOfThePodsPictureAndNotOfTheDash() {
+        showPod(networkOn = false)
+        compose.onNodeWithTag("server_info").performClick()
+        val inSheet = hasAnyAncestor(hasTestTag("info_sheet"))
+        compose.onNode(hasText("imagem do Android Auto do pod", substring = true) and inSheet).assertExists()
+        compose.onNode(hasText("não procura o painel", substring = true) and inSheet).assertDoesNotExist()
+    }
+
+    @Test
+    fun onThePodSideBeforeLigarTheSwitchWaitsLikeTheDashs() {
+        showPod(networkOn = false, projection = Projection())
+        compose.onNodeWithTag("web_view_locked").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("web_view").assertDoesNotExist()
+    }
 }

@@ -6,6 +6,9 @@ import com.reau.app.video.DashCompositor
 import com.reau.app.video.PhonePreview
 import com.reau.app.video.PodVideo
 import com.reau.app.video.RectPx
+import com.reau.app.web.WebPicture
+import com.reau.app.web.WebVideoOutput
+import com.reau.app.web.WebVideoSource
 
 /**
  * Where Android Auto's upright video goes in the Tripper Pod mode: a [DashCompositor] with no dash behind it (no output, no clock, no encoder), whose input surface is the decoder's. The picture
@@ -16,6 +19,8 @@ import com.reau.app.video.RectPx
  * cannot be started (OpenGL refused) it is let go at once and the picture goes to a [PodVideoDrain] instead, as it did before there was a preview ([PodVideoSurface]), and says so.
  * The size of the picture is the one asked until the decoder tells the real one ([sizeSeen]). The preview shows only the usable rectangle of the frame ([PodVideo.content]), the margin Android Auto
  * left cut off equally on all sides, so its screen fills the surface of the full screen; the rectangle follows the real size and the plan B ([setContent]).
+ *
+ * The network server's video ([webVideo]) is drawn by the same compositor, from the same picture and the same usable rectangle, into its own encoder: no second decoder. The browser shows what the full screen shows.
  */
 internal class PodPicture(
     private val video: PodVideo,
@@ -55,10 +60,21 @@ internal class PodPicture(
     @Volatile var frameHeight: Int = video.size.height
         private set
 
+    /** Whether the picture has a compositor to draw the network server's video from (it has not when OpenGL refused: the picture is thrown away). */
+    val canServeWeb: Boolean get() = picked.viaCompositor
+
     init {
         if (picked.viaCompositor) compositor.setPreviewContent(video.content)
+        if (picked.viaCompositor) compositor.setWebContent(video.content)
         if (picked.viaCompositor) PhonePreview.attach(target)
     }
+
+    /**
+     * The network server's video: this picture's compositor drawing the usable rectangle into an encoder of [picture]'s size and pace, which is made when the first browser comes and let go after the last. Null when
+     * the picture has no compositor ([canServeWeb]).
+     */
+    fun webVideo(onOutput: (ByteArray, Boolean, Boolean) -> Unit, log: (String) -> Unit, picture: () -> WebPicture): WebVideoSource? =
+        if (picked.viaCompositor) WebVideoOutput(compositor, onOutput, picture, log) else null
 
     /**
      * The decoder knows the real size of the picture: the line says it at once, and the compositor takes it and the usable rectangle [content] of that frame (off the caller's thread: the GL thread may take
@@ -67,12 +83,12 @@ internal class PodPicture(
     fun sizeSeen(width: Int, height: Int, content: RectPx) {
         frameWidth = width
         frameHeight = height
-        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content) }
+        if (picked.viaCompositor) later { compositor.setSource(width, height); compositor.setPreviewContent(content); compositor.setWebContent(content) }
     }
 
     /** The plan B changed the frame: the preview shows [content] of it (after what was asked before). */
     fun setContent(content: RectPx) {
-        if (picked.viaCompositor) later { compositor.setPreviewContent(content) }
+        if (picked.viaCompositor) later { compositor.setPreviewContent(content); compositor.setWebContent(content) }
     }
 
     /** Lets the preview, the compositor and its thread go (and the drain, if it was needed). */

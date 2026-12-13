@@ -22,6 +22,11 @@ internal class WebBridge(private val env: Env) {
         val delayer: Delayer,
         val log: (String) -> Unit = {},
         val network: Network = Network(),
+        /**
+         * The picture the viewers get when it is not the dash's own 800x480 (the Tripper Pod mode's): the page is told its size, the browser's touch is read in its pixels and the server says it
+         * in the log when it starts. Null (the default, the dash mode): none of that, as it always was.
+         */
+        val picture: (() -> WebPicture?) = { null },
     )
 
     /** Where the server may listen, who may reach it and how many wrong PINs it bears. */
@@ -48,7 +53,7 @@ internal class WebBridge(private val env: Env) {
     @Volatile private var touchOn = false
     @Volatile private var audioOn = false
     @Volatile private var androidAutoOn = false
-    private val strokes = WebStrokes(env.sendTouch)
+    private val strokes = WebStrokes(env.picture, env.sendTouch)
 
     /**
      * The rider's switches: the server up or down, the touch allowed or not, and where the sound goes ([webAudio]: the browser gets it
@@ -82,7 +87,7 @@ internal class WebBridge(private val env: Env) {
     fun release() = synchronized(lock) { stop() }
 
     private fun status(): String =
-        WebProtocol.status(if (androidAutoOn) WebProtocol.State.LIVE else WebProtocol.State.OFF, touchOn)
+        WebProtocol.status(if (androidAutoOn) WebProtocol.State.LIVE else WebProtocol.State.OFF, touchOn, env.picture())
 
     private fun tell() {
         running?.server?.sendText(status())
@@ -105,6 +110,7 @@ internal class WebBridge(private val env: Env) {
             return
         }
         running = Running(server, stream)
+        env.picture()?.let { env.log(it.serverLine()) }
         // "Derrubar todos": a new PIN first, so the browsers put out cannot come straight back with the old one.
         WebAccess.publish(WebAccess.Access(port, guard.pin, 0)) {
             WebAccess.pin(guard.renew())

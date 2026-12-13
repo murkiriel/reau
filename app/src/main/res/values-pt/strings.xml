@@ -621,6 +621,8 @@
     <string name="web_on_dialog_title">O painel deixa de ser usado</string>
     <string name="web_on_dialog_text">Com o servidor de rede ligado, o REau para de usar o painel e mostra a imagem só no navegador. Ligar mesmo assim?</string>
     <string name="web_view_long">Com a projeção rodando, o REau abre um servidor na rede local: um computador ou uma multimídia com navegador, na mesma rede, abre o endereço, digita o PIN de 4 dígitos e vê o Android Auto. Ligado, o REau não procura o painel; o PIN muda a cada vez, e depois de 5 erros o aparelho espera 5 minutos. A imagem vai sem criptografia, a no máximo dois navegadores, e o servidor desliga sozinho quando a projeção termina.</string>
+    <string name="web_view_sub_pod">Ligado, um navegador da rede vê a tela do pod</string>
+    <string name="web_view_long_pod">Com a projeção rodando, o REau abre um servidor na rede local: um computador com navegador, na mesma rede, abre o endereço, digita o PIN de 4 dígitos e vê a mesma imagem do Android Auto da tela cheia do celular. O pod segue funcionando como sempre. O PIN muda a cada vez, e depois de 5 erros o aparelho espera 5 minutos. A imagem vai sem criptografia, a no máximo dois navegadores, e o servidor desliga sozinho quando a projeção termina.</string>
     <string name="web_touch_title">Deixar tocar pelo navegador</string>
     <string name="web_touch_sub">Sem isso, o navegador só olha</string>
     <string name="web_touch_long">Com a chave ligada, o navegador também toca na tela do Android Auto: abre apps, liga e atende chamadas, muda a rota. Ligue só em rede de confiança.</string>
@@ -953,6 +955,7 @@
     <string name="server_badge_off">Servidor de rede desligado. Toque para ver os dados.</string>
     <string name="server_screen_title">Android Auto na rede</string>
     <string name="server_screen_info">Mostra o Android Auto fora do painel da moto: ligando o servidor de rede, um computador ou uma multimídia antiga com navegador, na mesma rede, abre o endereço, digita o PIN e vê e toca no Android Auto. Com ele ligado o REau não procura o painel, porque o objetivo é rodar em outra coisa que não seja o painel; desligado, o painel volta a ser procurado. Aqui também se escolhe para onde vai o som.</string>
+    <string name="server_screen_info_pod">Mostra a imagem do Android Auto do pod num navegador: ligando o servidor de rede, um computador com navegador, na mesma rede, abre o endereço, digita o PIN e vê o Android Auto, e toca nele se você permitir o toque. Nada muda para o pod. A imagem é a da tela cheia do celular (a posição, o tamanho e a densidade do pod), em ritmo menor, e neste modo não há som no navegador.</string>
     <string name="server_group_sound">Som</string>
     <string name="server_group_network">Servidor de rede</string>
     <string name="server_network_on">Ligado na rede</string>

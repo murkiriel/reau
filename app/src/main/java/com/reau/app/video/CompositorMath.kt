@@ -129,6 +129,13 @@ object CompositorMath {
         return PreviewDraw(texWindow(content, sourceW, sourceH), previewViewport(content.w, content.h, canvasW, canvasH))
     }
 
+    /**
+     * What the web viewers' encoder is drawn from: the whole picture (the dash mode, as it always was) or, with a [content] (the usable rectangle of the frame, in the frame's pixels: the Tripper
+     * Pod's picture), only that rectangle, so the browser shows what the full screen shows.
+     */
+    fun webWindow(sourceW: Int, sourceH: Int, content: RectPx?): TexWindow =
+        if (content == null || minOf(sourceW, sourceH, content.w, content.h) <= 0) WHOLE_WINDOW else texWindow(content, sourceW, sourceH)
+
     /** [dest] (rows counted from the top of the dash's frame) as an OpenGL viewport: rows counted from the bottom. */
     fun viewport(dest: RectPx, frameH: Int = DashGlass.FRAME_H): RectPx = RectPx(dest.x, frameH - dest.bottom, dest.w, dest.h)
 

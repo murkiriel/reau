@@ -561,16 +561,16 @@ internal class CompositorGl {
     }
 
     /**
-     * Draws the whole latched picture over the [canvasW]×[canvasH] web surface and posts it to its encoder with [stampNs].
+     * Draws the [window] (the whole latched picture by default) over the [canvasW]×[canvasH] web surface and posts it to its encoder with [stampNs].
      * The swap does not wait for any vsync. False if the surface refused it (the encoder is gone).
      */
-    fun drawWeb(canvasW: Int, canvasH: Int, stampNs: Long): Boolean {
+    fun drawWeb(canvasW: Int, canvasH: Int, stampNs: Long, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {
         if (!EGL14.eglMakeCurrent(eglDisplay, webSurface, webSurface, eglContext)) return false
         EGL14.eglSwapInterval(eglDisplay, 0)
         GLES20.glViewport(0, 0, canvasW, canvasH)
         GLES20.glClearColor(0f, 0f, 0f, 1f)
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
-        drawQuad(WHOLE_PICTURE, RectPx(0, 0, canvasW, canvasH))
+        drawQuad(window, RectPx(0, 0, canvasW, canvasH))
         EGLExt.eglPresentationTimeANDROID(eglDisplay, webSurface, stampNs)
         return EGL14.eglSwapBuffers(eglDisplay, webSurface)
     }

@@ -59,10 +59,10 @@ internal val LocalWebAddresses = staticCompositionLocalOf<() -> List<InetAddress
  * The browser section, on the network server's screen: the switch that makes REau serve Android Auto on the local
  * network, the one that lets the browser touch, and, with the server up, the address, the PIN, how many browsers are
  * in and the way to drop them. Spaced as the fit's and the stats' cards (the screen's own constants). Turning the server on while the projection
- * runs or the dash is in use asks first ([WebOnDialog]), since it stops the dash.
+ * runs or the dash is in use asks first ([WebOnDialog]), since it stops the dash; with [pod] (the pod side) it stops nothing, so it does not ask, and the texts say the pod's.
  */
 @Composable
-internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse: Boolean = false, change: (REauSettings) -> Unit) {
+internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse: Boolean = false, pod: Boolean = false, change: (REauSettings) -> Unit) {
     // Turning the server on stops the dash: with the projection running (or the dash in use) the rider is asked first, and Cancelar leaves it off.
     var asking by rememberSaveable { mutableStateOf(false) }
     // Review of the plan 34, A4 (26/11/2026): the question belongs to a projection that runs. When it ends with the dialog open, the dialog goes with it (Ligar would write
@@ -83,7 +83,10 @@ internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse
             )
         }
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
-            if (projectionOn) {
+            if (projectionOn && pod) {
+                // The pod mode has no dash for the server to stop: no question, and the words are the pod's.
+                SettingSwitch(R.string.web_view_title, R.string.web_view_sub_pod, R.string.web_view_long_pod, s.webView, "web_view") { change(s.copy(webView = it)) }
+            } else if (projectionOn) {
                 SettingSwitch(R.string.web_view_title, R.string.web_view_sub, R.string.web_view_long, s.webView, "web_view") {
                     if (WebSwitch.needsConfirmation(it, projectionOn, dashInUse)) asking = true else change(s.copy(webView = it))
                 }
@@ -92,7 +95,7 @@ internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse
                 LockedRow(
                     stringResource(R.string.web_view_title), stringResource(R.string.web_view_wait_value), "web_view",
                     stringResource(R.string.web_view_wait_sub),
-                    Info(stringResource(R.string.web_view_title), stringResource(R.string.web_view_long)),
+                    Info(stringResource(R.string.web_view_title), stringResource(if (pod) R.string.web_view_long_pod else R.string.web_view_long)),
                 )
             }
             // Under the switch, on or off and while it waits for Ligar: it is to be read before the server is switched on.

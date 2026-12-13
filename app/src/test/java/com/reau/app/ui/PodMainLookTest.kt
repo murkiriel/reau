@@ -51,30 +51,28 @@ class PodMainLookTest {
     }
 
     @Test
-    fun `the network server's badge is hidden where the pod has the dash's place, and nowhere else`() {
+    fun `the network server's badge is drawn in every mode but the card's, the pod's included`() {
         for (phase in Phase.entries) {
             for (card in listOf(false, true)) {
-                // The switch off: the badge is drawn unless it is the card mode, in every phase, as it always was.
-                val plain = Projection(phase = phase, card = card)
-                assertEquals("$phase card=$card, switch off", !card, PodLook.serverBadgeShown(plain, podInUse = false))
+                for (podMode in listOf(false, true)) {
+                    val p = Projection(phase = phase, card = card, podMode = podMode)
+                    assertEquals("$phase card=$card pod=$podMode", !card, PodLook.serverBadgeShown(p))
+                }
             }
         }
-        // Stopped with the switch on: the next start is the pod's, so no badge.
-        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.STOPPED), podInUse = true))
-        // Running in the pod mode: no badge, whatever the switch says now.
-        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, podMode = true), podInUse = true))
-        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, podMode = true), podInUse = false))
-        // Running the plain mode with the switch turned on meanwhile: the run is the dash's, and keeps its badge.
-        assertTrue(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING), podInUse = true))
-        // The card mode has none, with the switch on or off.
-        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, card = true), podInUse = true))
+        // Running in the pod mode: the badge is there, and it opens the server's screen.
+        assertTrue(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, podMode = true)))
+        assertTrue(PodLook.serverBadgeShown(Projection(phase = Phase.STOPPED)))
+        // The card mode has none.
+        assertFalse(PodLook.serverBadgeShown(Projection(phase = Phase.RUNNING, card = true)))
     }
 
     @Test
     fun `the main screen draws the badge only by that rule`() {
         val screen = java.io.File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
-        assertTrue("if (PodLook.serverBadgeShown(p, state.podInUse)) {\n                                ServerBadge(" in screen)
+        assertTrue("if (PodLook.serverBadgeShown(p)) {\n                                ServerBadge(" in screen)
         assertFalse("the old test is gone", "if (!p.card) {\n                                ServerBadge" in screen)
+        assertFalse("the pod no longer hides it", "serverBadgeShown(p, state.podInUse)" in screen)
     }
 
     @Test
