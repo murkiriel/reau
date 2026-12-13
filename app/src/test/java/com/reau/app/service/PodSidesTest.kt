@@ -252,12 +252,13 @@ class PodSidesTest {
     fun `the fingers are for a session that is up, are converted by the plan and the offset in force, and one line of the log is written for each that goes down`() {
         has("if (!sessionUp) return")
         has("sessionUp = state == AaLinkState.ACTIVE")
-        has("val offset = tuned.podTouchOffsetInUse()")
+        has("val offset = offsetReader.forEvent(newTouch = touch.action == PodTouch.Action.DOWN && !fingers.down)")
         has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
         has("sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }")
         has("val sent = fingers.next(touch, viewport, content, offset) ?: return")
         has("receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))")
         has("note(\n            \"touch \${sent.action.name.lowercase()}: screen \${down.x.toInt()},\${down.y.toInt()} of \${shown?.width}x\${shown?.height}, sent \${at.x},\${at.y} \" +")
+        has("private val offsetReader = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() }")
         has("PhonePreview.attachFingers(fingerTarget)")
         has("PhonePreview.detachFingers(fingerTarget)")
     }
@@ -271,7 +272,7 @@ class PodSidesTest {
     fun `the fingers are forgotten when a session comes up or goes, and are measured in the announced frame`() {
         has("sessionUp = state == AaLinkState.ACTIVE\n            // The fingers of a session are not the next one's: no move or lift of an old finger goes to a new session.\n            handler.post { fingers.reset() }")
         has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
-        has("val content = plan.touchContent\n        val offset = tuned.podTouchOffsetInUse()")
+        has("val content = plan.touchContent\n        val offset = offsetReader.forEvent(newTouch = touch.action == PodTouch.Action.DOWN && !fingers.down)")
         has("fingers.next(touch, viewport, content, offset)")
     }
 }

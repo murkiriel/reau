@@ -336,7 +336,7 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
-                PodAutoOpenFor(projection, startedAt, nav)
+                PodAutoOpenFor(projection, nav)
             }
             // The question of the first Ligar of a clean install (Dev build only), over whatever is on screen, never before the terms are accepted.
             com.reau.app.ui.PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }

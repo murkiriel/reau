@@ -135,19 +135,23 @@ private fun PageScreen(nav: Nav, live: Live) {
  * lock mode, and no dialog or sheet (the window has the focus, waited for a moment: [com.reau.app.ui.PodAutoOpen]).
  */
 @androidx.compose.runtime.Composable
-internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, startedAt: Long?, nav: Nav) {
+internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Nav) {
     val view = androidx.compose.ui.platform.LocalView.current
     val main = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE }
+    val last = androidx.compose.runtime.remember { arrayOf("") }
     com.reau.app.ui.PodAutoOpenEffect(
-        projection, startedAt,
+        projection,
         free = {
             // The wait for the focus comes first and the screens are read AFTER it: what the rider did meanwhile counts.
             val focused = main() && com.reau.app.ui.PodAutoOpen.waitFor(
                 com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS, com.reau.app.ui.PodAutoOpen.FOCUS_STEP_MS,
             ) { view.hasWindowFocus() }
-            com.reau.app.ui.PodAutoOpen.free(
-                main(), com.reau.app.ui.PanelAsk.asking.value, com.reau.app.data.LockModeNotice.pending.value != null, focused,
-            )
+            val asking = com.reau.app.ui.PanelAsk.asking.value
+            val notice = com.reau.app.data.LockModeNotice.pending.value != null
+            val now = main()
+            last[0] = com.reau.app.ui.PodAutoOpen.blockers(now, asking, notice, focused).joinToString(", ")
+            com.reau.app.ui.PodAutoOpen.free(now, asking, notice, focused)
         },
+        whyNot = { last[0] },
     ) { nav.inAndroidAuto = true }
 }

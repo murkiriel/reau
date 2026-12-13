@@ -128,3 +128,17 @@ class PodFingers {
         }
     }
 }
+
+/**
+ * The finger's offset for each touch, read when a NEW touch begins and held to its end: the test key of the debug build ([com.reau.app.settings.REauSettings.podTouchOffset]) counts at once, with no Desligar and
+ * Ligar, and a touch never changes its way of measuring in the middle. [read] gives the offset as it is saved now.
+ */
+class PodTouchOffsetReader(private val read: () -> PodTouchOffset) {
+    private var held = PodTouchOffset.DEFAULT
+
+    /** The offset for an event of the screen: [newTouch] (a DOWN with no finger down) reads it again, the others keep the one the touch began with. */
+    fun forEvent(newTouch: Boolean): PodTouchOffset {
+        if (newTouch) held = read()
+        return held
+    }
+}

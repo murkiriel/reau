@@ -3,6 +3,7 @@ package com.reau.app.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
 import com.reau.app.video.PodOrientation
@@ -24,6 +25,13 @@ class SettingsStore(
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
 ) {
+
+    /**
+     * Only the Tripper Pod's finger offset ([REauSettings.podTouchOffset]) as it is saved NOW, in the debug build's reading ([REauSettings.podTouchOffsetInUse]): what the pod's touch asks at each new
+     * touch, so the test key counts at once, with no Desligar and Ligar and without loading all the settings.
+     */
+    fun podTouchOffsetNow(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PodTouchOffset =
+        REauSettings(podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), PodTouchOffset.DEFAULT)).podTouchOffsetInUse(debugBuild)
 
     fun load(): REauSettings {
         conservativeVideoOnce()

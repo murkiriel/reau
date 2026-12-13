@@ -8,7 +8,6 @@ import android.os.Looper
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import android.view.WindowManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,7 +45,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.R
 import com.reau.app.aa.PodTouch
@@ -75,10 +78,7 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     // The picture's own position while a session runs (the choice of the settings counts from the next Ligar); the settings' choice with none.
     val orientation = plan?.orientation ?: chosen
     val back = remember { PodScreenBack(onBack) }
-    val view = LocalView.current
-    BackHandler { back.systemBack() }
     PodWindowWhile(orientation)
-    ImmersiveWhile(true)
     DisposableEffect(Unit) {
         onDispose {
             // A finger that was down when the screen went is taken back at once, and the preview is switched off (the decoder is not touched).
@@ -88,48 +88,23 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     }
     var surface by remember { mutableStateOf(0 to 0) }
     PodAreaWatch(surface)
-    AppTheme {
-        Box(Modifier.fillMaxSize().background(Color.Black).testTag("pod_screen")) {
-            val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
-            // The bar is where the position asked puts it until the system has had time to turn the window; then it goes where the phone's top really is (the display's rotation: a maker may have ignored
-            // the position). The picture's view is one and moves with the bar, so a change of side does not make a new surface.
-            val edge = PodOrientation.barEdgeNow(orientation, rememberSettled(orientation), rememberDisplayRotation(view).value)
-            val picture = remember { movableContentOf<Modifier> { modifier -> PodSurface(modifier) { w, h -> surface = w to h } } }
-            BarLayout(edge, bar = { PodBar(edge, barDp, back) }, picture = picture)
-            if (back.asking) BackQuestion(back)
-        }
-    }
-}
-
-/** Whether [PodOrientation.SETTLE_MS] passed since [orientation] was asked: false again whenever the position changes. */
-@Composable
-private fun rememberSettled(orientation: PodOrientation): Boolean {
-    var settled by remember(orientation) { mutableStateOf(false) }
-    LaunchedEffect(orientation) {
-        delay(PodOrientation.SETTLE_MS)
-        settled = true
-    }
-    return settled
-}
-
-/** The display's rotation as it is now, followed through the display service (a turn of 0 to 180 degrees changes no configuration, so nothing else would say it). */
-@Composable
-private fun rememberDisplayRotation(view: android.view.View): androidx.compose.runtime.State<Int?> {
-    val rotation = remember { mutableStateOf(view.display?.rotation) }
-    DisposableEffect(view) {
-        val displays = view.context.getSystemService(DisplayManager::class.java)
-        val listener = object : DisplayManager.DisplayListener {
-            override fun onDisplayAdded(displayId: Int) = Unit
-            override fun onDisplayRemoved(displayId: Int) = Unit
-            override fun onDisplayChanged(displayId: Int) {
-                if (displayId == view.display?.displayId) rotation.value = view.display?.rotation
+    // A window of its own, edge to edge and immersive: nothing of the activity's window (its insets, its cutout mode, its bars) is touched, so there is nothing to give back when it closes. The system's Back
+    // asks "Back to REau?" ([PodScreenBack]); the window is taken away only when the composition leaves it.
+    Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {
+        PodDialogWindow()
+        AppTheme {
+            Box(Modifier.fillMaxSize().background(Color.Black).countsAsTouch().testTag("pod_screen")) {
+                val view = LocalView.current
+                val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
+                // The bar is where the position asked puts it until the system has had time to turn the window; then it goes where the phone's top really is (the display's rotation: a maker may have ignored
+                // the position). The picture's view is one and moves with the bar, so a change of side does not make a new surface.
+                val edge = PodOrientation.barEdgeNow(orientation, rememberSettled(orientation), rememberDisplayRotation(view).value)
+                val picture = remember { movableContentOf<Modifier> { modifier -> PodSurface(modifier) { w, h -> surface = w to h } } }
+                BarLayout(edge, bar = { PodBar(edge, barDp, back) }, picture = picture)
+                if (back.asking) BackQuestion(back)
             }
         }
-        displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
-        rotation.value = view.display?.rotation
-        onDispose { displays?.unregisterDisplayListener(listener) }
     }
-    return rotation
 }
 
 /** The bar and the picture in the order of the bar's edge: the picture takes all that the bar does not. */
@@ -227,60 +202,11 @@ private class PodPictureView(context: android.content.Context) : SurfaceView(con
     override fun performClick(): Boolean = super.performClick()
 }
 
-/**
- * The window while the screen is open: held in the chosen position, drawn into the cutout of a short edge and not fitted to the system bars; all of it given back when the screen closes (the
- * other screens are as they always were). The system may ignore a position (some makers do with the upside-down ones): the display's rotation is looked at and the ride log says it.
- */
-@Composable
-private fun PodWindowWhile(orientation: PodOrientation) {
-    val view = LocalView.current
-    val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<Activity>().firstOrNull()
-    DisposableEffect(activity) {
-        val window = activity?.window
-        val savedCutout = window?.attributes?.layoutInDisplayCutoutMode
-        if (window != null) {
-            window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
-            WindowCompat.setDecorFitsSystemWindows(window, false)
-        }
-        onDispose {
-            if (window != null) {
-                if (savedCutout != null) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = savedCutout }
-                WindowCompat.setDecorFitsSystemWindows(window, true)
-            }
-            // Always the same fixed value, never what was read on the way in (see [PodOrientation.RESTORED]).
-            activity?.requestedOrientation = PodOrientation.RESTORED
-        }
-    }
-    // Only when the position changes (not at every recomposition).
-    LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }
-    LaunchedEffect(orientation) {
-        delay(PodOrientation.SETTLE_MS)
-        PodRotationCheck.line(orientation, view.display?.rotation)?.let { RideDiagnostics.log("pod", it) }
-    }
-}
-
-/** When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). */
-@Composable
-private fun PodAreaWatch(surface: Pair<Int, Int>) {
-    val context = LocalContext.current
-    val plan by PodVideoNow.video.collectAsStateWithLifecycle()
-    LaunchedEffect(surface, plan) {
-        val current = plan ?: return@LaunchedEffect
-        delay(AREA_WAIT_MS)
-        val verdict = PodAreaCheck.check(current, surface.first, surface.second)
-        if (verdict is PodAreaCheck.Verdict.Different) {
-            PodAreaStore.open(context).put(current.orientation.landscape, verdict.width, verdict.height)
-            RideDiagnostics.log(
-                "pod",
-                "the full screen's surface is ${verdict.width}x${verdict.height}, not the ${current.areaW}x${current.areaH} the margin was made for: " +
-                    "the picture is shown as big as it fits and the margin of the next Ligar is for the real one " +
-                    "(Android Auto is told the margin once, when a session begins)",
-            )
-        }
-    }
-}
+/** Edge to edge in a window of its own: the full width and height, the system's Back asked about and a touch outside never dismissing. */
+private val PodDialogProperties = DialogProperties(
+    dismissOnBackPress = true, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
+)
 
 private val ICON = 22.dp
 private val TOUCH = 48.dp
 private const val INK = 0xFFECE7DDL
-private const val AREA_WAIT_MS = 800L

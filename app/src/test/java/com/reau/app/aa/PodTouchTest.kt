@@ -254,4 +254,21 @@ class PodTouchTest {
         assertNull(next(PodTouch.Action.CANCEL, 0, p(0, 510f, 610f)))
         assertEquals("a new touch starts clean", PodTouch.Action.DOWN, next(PodTouch.Action.DOWN, 0, p(2, 500f, 600f))!!.action)
     }
+
+    @Test
+    fun `the offset is read when a new touch begins and held to its end, so the test key counts at once and never in the middle of a touch`() {
+        var saved = PodTouchOffset.NO_OFFSET
+        var reads = 0
+        val reader = PodTouchOffsetReader { reads++; saved }
+        assertEquals(PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = true))
+        saved = PodTouchOffset.CENTER_OFFSET
+        assertEquals("a move of the same touch keeps its offset", PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = false))
+        assertEquals("the lift too", PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = false))
+        assertEquals("the next touch reads what is saved now", PodTouchOffset.CENTER_OFFSET, reader.forEvent(newTouch = true))
+        saved = PodTouchOffset.NO_OFFSET
+        assertEquals(PodTouchOffset.CENTER_OFFSET, reader.forEvent(newTouch = false))
+        assertEquals(PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = true))
+        assertEquals("only a new touch reads", 3, reads)
+        assertEquals("before any touch it is the default", PodTouchOffset.DEFAULT, PodTouchOffsetReader { PodTouchOffset.CENTER_OFFSET }.forEvent(newTouch = false))
+    }
 }

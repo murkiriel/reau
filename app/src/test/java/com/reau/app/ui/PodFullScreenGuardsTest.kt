@@ -100,7 +100,7 @@ class PodFullScreenGuardsTest {
 
     @Test
     fun `the pod's screen gives the orientation back as a fixed value, sets it only when it changes, and puts the bar by the real rotation`() {
-        val screen = src("ui/PodAndroidAutoScreen.kt")
+        val screen = src("ui/PodAndroidAutoScreen.kt") + src("ui/PodScreenWindow.kt")
         assertTrue("activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
         assertFalse("what was read on the way in is never put back", "savedOrientation" in screen)
         assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
@@ -109,5 +109,19 @@ class PodFullScreenGuardsTest {
         assertTrue("a change of the bar's side keeps the picture's view", "val picture = remember { movableContentOf<Modifier>" in screen)
         assertTrue("the display's turns are followed through the display service", "DisplayManager.DisplayListener" in screen && "registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in screen)
         assertTrue("PodOrientation.SETTLE_MS" in screen)
+    }
+
+    @Test
+    fun `the pod's screen is a window of its own and never touches the activity's window - no fit, no cutout mode, no bars to give back`() {
+        val screen = src("ui/PodAndroidAutoScreen.kt") + src("ui/PodScreenWindow.kt")
+        assertTrue("Dialog(" in screen)
+        assertTrue("dismissOnBackPress = true, dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false,\n)" in screen)
+        assertTrue("Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {" in screen)
+        // The one place that touches a window is the dialog's own, got from the dialog's view.
+        assertEquals(1, Regex("""layoutInDisplayCutoutMode""").findAll(screen.replace("savedCutout", "")).count())
+        assertTrue("(view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window" in screen)
+        assertFalse("the activity's decor is not touched", "setDecorFitsSystemWindows" in screen)
+        assertFalse("nor its immersive mode", "ImmersiveWhile" in screen)
+        assertFalse("nor its window", "activity?.window" in screen || "activity.window" in screen)
     }
 }

@@ -20,6 +20,7 @@ import com.reau.app.aa.FirstOfProcess
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
 import com.reau.app.aa.PodTouchOffset
+import com.reau.app.aa.PodTouchOffsetReader
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -139,6 +140,9 @@ internal class PodSides(
 
     /** The fingers of the full screen, converted and sent; only the screen's thread (the main one) uses them. */
     private val fingers = PodFingers()
+    /** The finger's offset, read from the saved settings at each new touch: the test key of the debug build counts at once ([PodTouchOffsetReader]). */
+    private val offsetStore by lazy { SettingsStore.open(appContext) }
+    private val offsetReader = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() }
     private val fingerTarget: (PodTouch, PhonePreview.Shown?) -> Unit = ::fingerTouched
 
     /** Whether the session was started and not yet ended; only the handler's thread reads and writes it. */
@@ -304,7 +308,7 @@ internal class PodSides(
         // Shown where the real frame's usable rectangle is; measured in the announced frame's (the touch screen Android Auto was told), so a frame that arrives in another size changes nothing of what it gets.
         val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)
         val content = plan.touchContent
-        val offset = tuned.podTouchOffsetInUse()
+        val offset = offsetReader.forEvent(newTouch = touch.action == PodTouch.Action.DOWN && !fingers.down)
         val sent = fingers.next(touch, viewport, content, offset) ?: return
         receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))
         sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }

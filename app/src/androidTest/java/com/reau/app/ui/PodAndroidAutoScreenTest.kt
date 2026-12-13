@@ -4,7 +4,12 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -30,6 +35,7 @@ class PodAndroidAutoScreenTest {
 
     private var left = 0
     private var open by mutableStateOf(true)
+    private var phase by mutableStateOf(0)
     private val fingers = mutableListOf<PodTouch>()
     private val listener: (PodTouch, PhonePreview.Shown?) -> Unit = { t, _ -> fingers += t }
 
@@ -74,14 +80,14 @@ class PodAndroidAutoScreenTest {
     fun theBarsArrowLeavesAtOnceAndTheSystemsBackOnlyAsks() {
         show()
         compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
         compose.onNodeWithTag("pod_screen_back_question").assertIsDisplayed()
         assertEquals(0, left)
         compose.onNodeWithTag("pod_screen_back_no").performClick()
         compose.onNodeWithTag("pod_screen_back_question").assertDoesNotExist()
         assertEquals(0, left)
-        compose.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
         compose.waitForIdle()
         compose.onNodeWithTag("pod_screen_back_yes").performClick()
         assertEquals(1, left)
@@ -114,5 +120,33 @@ class PodAndroidAutoScreenTest {
         open = false
         compose.waitForIdle()
         assertTrue("a cancel of the fingers when the screen is gone", fingers.last().action == PodTouch.Action.CANCEL)
+    }
+
+    @Test
+    fun leavingTheScreenLeavesTheTopOfTheOtherScreensAsItWas() {
+        // A screen that places itself by the status bar's inset, as REau's own do: its top before the Pod's screen, and after it closed.
+        compose.setContent {
+            if (phase == 1) {
+                PodAndroidAutoScreen(onBack = {}, chosen = PodOrientation.DEG_0)
+            } else {
+                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize()) {
+                    androidx.compose.foundation.layout.Box(
+                        androidx.compose.ui.Modifier.statusBarsPadding().size(10.dp).testTag("probe"),
+                    )
+                }
+            }
+        }
+        compose.waitForIdle()
+        val before = compose.onNodeWithTag("probe").fetchSemanticsNode().boundsInWindow.top
+        phase = 1
+        compose.waitForIdle()
+        compose.onNodeWithTag("pod_screen_bar").assertIsDisplayed()
+        Thread.sleep(1_500)
+        phase = 2
+        compose.waitForIdle()
+        Thread.sleep(1_500)
+        compose.waitForIdle()
+        val after = compose.onNodeWithTag("probe").fetchSemanticsNode().boundsInWindow.top
+        assertEquals("the inset at the top is the same after the screen closed (a band over every screen otherwise)", before, after, 0.5f)
     }
 }

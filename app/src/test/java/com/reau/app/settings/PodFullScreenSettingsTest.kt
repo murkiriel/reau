@@ -54,4 +54,18 @@ class PodFullScreenSettingsTest {
         val line = SettingsInUse.line(REauSettings(podOrientation = PodOrientation.DEG_90, podTouchOffset = PodTouchOffset.CENTER_OFFSET))
         assertFalse(line, "podOrientation" in line || "podTouchOffset" in line)
     }
+
+    @Test
+    fun `the offset as it is saved now is read alone, with no load of the rest, in the debug build's reading`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        val store = SettingsStore(prefs)
+        assertEquals(PodTouchOffset.NO_OFFSET, store.podTouchOffsetNow(debugBuild = true))
+        store.save(REauSettings(podTouchOffset = PodTouchOffset.CENTER_OFFSET))
+        assertEquals("what was saved a moment ago counts now", PodTouchOffset.CENTER_OFFSET, store.podTouchOffsetNow(debugBuild = true))
+        assertEquals("a release has the default", PodTouchOffset.NO_OFFSET, store.podTouchOffsetNow(debugBuild = false))
+        store.save(REauSettings(podTouchOffset = PodTouchOffset.NO_OFFSET))
+        assertEquals(PodTouchOffset.NO_OFFSET, store.podTouchOffsetNow(debugBuild = true))
+        prefs.edit().putString("pod_touch_offset", "SOMEWHERE").apply()
+        assertEquals(PodTouchOffset.DEFAULT, store.podTouchOffsetNow(debugBuild = true))
+    }
 }
