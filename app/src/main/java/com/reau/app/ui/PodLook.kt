@@ -37,8 +37,11 @@ object PodLook {
         /** The pod answered nothing and none is kept: the shortcut is dimmed and says so. */
         SILENT,
 
-        /** On, with no version to say yet: a pod is kept (it can be forgotten), or only its serial came. */
-        NO_VERSION,
+        /** On, with no version to say yet: a pod is kept (it can be forgotten). */
+        KEPT,
+
+        /** On, with no pod kept and no version, only its serial came: the pod answered. */
+        ANSWERED,
 
         /** On, and the subtitle is the version the pod said. */
         VERSION,
@@ -47,7 +50,8 @@ object PodLook {
     /** The state of the pod mode's shortcut "Dados da moto" for what the pod [facts] say; the dash mode's is not drawn from this (it keeps its own, the dash's name). */
     fun dataTile(facts: PodFacts): DataTile = when {
         facts.version != null -> DataTile.VERSION
-        facts.active -> DataTile.NO_VERSION
+        facts.saved -> DataTile.KEPT
+        facts.answered -> DataTile.ANSWERED
         else -> DataTile.SILENT
     }
 }

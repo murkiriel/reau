@@ -115,6 +115,14 @@ class PodDataScreenTest {
     }
 
     @Test
+    fun withOnlyTheSerialAnsweredTheShortcutSaysTheAnswerAndNotThatAPodIsKept() {
+        showMain(MainUiState(Projection(), podInUse = true, podFacts = PodFacts(serial = "ZQ7K4XW9P")))
+        compose.onNodeWithTag("tile_wifi_sub", useUnmergedTree = true).performScrollTo().assertTextContains("O Pod respondeu")
+        compose.onNodeWithTag("tile_wifi").performScrollTo().performClick()
+        assertEquals(1, opened)
+    }
+
+    @Test
     fun inTheDashModeTheShortcutIsTheDashsWhateverThePodSaid() {
         val said = PodFacts(version = "07.05.01", serial = "ZQ7K4XW9P", saved = true)
         showMain(MainUiState(running, podInUse = false, dashName = "RE_AB12_345678", podFacts = said))

@@ -82,4 +82,40 @@ class PodReadingsTest {
     fun `the readings of the process are one`() {
         assertTrue(PodReadings.shared === PodReadings.shared)
     }
+
+    @Test
+    fun `changes from several threads are not lost, and a pod forgotten stays forgotten`() {
+        repeat(200) {
+            val r = PodReadings()
+            r.setSaved(true)
+            val start = java.util.concurrent.CountDownLatch(1)
+            val writers = listOf(
+                Thread { start.await(); r.setVersion("07.05.01") },
+                Thread { start.await(); r.setSerial(serial) },
+                Thread { start.await(); r.setSaved(false) },
+            ).onEach { it.start() }
+            start.countDown()
+            writers.forEach { it.join() }
+            val facts = r.state.value
+            assertEquals("07.05.01", facts.version)
+            assertEquals(serial, facts.serial)
+            assertFalse("the forgetting is not written over by another field's write", facts.saved)
+        }
+    }
+
+    @Test
+    fun `clearing the answers while the other threads write keeps what was saved last`() {
+        repeat(200) {
+            val r = PodReadings()
+            val start = java.util.concurrent.CountDownLatch(1)
+            val writers = listOf(
+                Thread { start.await(); repeat(20) { r.setVersion("07.05.01") } },
+                Thread { start.await(); r.setSaved(true) },
+                Thread { start.await(); repeat(20) { r.clearAnswers() } },
+            ).onEach { it.start() }
+            start.countDown()
+            writers.forEach { it.join() }
+            assertTrue("saved is never lost by a clear", r.state.value.saved)
+        }
+    }
 }

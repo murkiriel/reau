@@ -773,6 +773,8 @@
     <string name="bike_never">अभी तक नहीं</string>
     <string name="pod_data_tile_silent">Pod ने अभी जवाब नहीं दिया</string>
     <string name="pod_data_tile_kept">Pod सहेजा गया</string>
+    <string name="pod_data_tile_answered">Pod ने जवाब दिया</string>
+    <string name="pod_forget_not_stopped">समय पर बंद नहीं हो सका। फिर कोशिश करें।</string>
     <string name="pod_data_tile_version">संस्करण %1$s</string>
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Pod का संस्करण</string>

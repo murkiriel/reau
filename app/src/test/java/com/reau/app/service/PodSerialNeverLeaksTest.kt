@@ -97,18 +97,18 @@ class PodSerialNeverLeaksTest {
     }
 
     @Test
-    fun `the second lock, the export's own masking, hides the serial if a line ever said it, and does not touch a log that does not have it`() {
+    fun `the second lock, the export's own path for secrets, hides the serial if a line ever said it, and does not touch a log that does not have it`() {
         RideDiagnostics.startProcess("app")
         RideDiagnostics.logAndWait("pod", "a line that says $serial by mistake", timeoutMs = 20_000)
         val out = tmp.newFolder("out")
         val bare = checkNotNull(DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, extras = DiagnosticsExport.ExportExtras()))
         assertTrue("without the mask the mistake would show", zipTexts(bare).any { serial in it })
         val masked = checkNotNull(
-            DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, extras = DiagnosticsExport.ExportExtras(maskNames = listOf("", serial))),
+            DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, extras = DiagnosticsExport.ExportExtras().withSecrets(listOf("", serial))),
         )
         assertTrue("with the mask it does not", zipTexts(masked).none { serial in it })
         val source = File("src/main/java/com/reau/app/util/DiagnosticsExport.kt").readText()
-        assertTrue("the share passes the pod's serial to the mask", "ExportExtras(reportHeader(app), listOf(dashName, podSerial))" in source)
+        assertTrue("the share passes the pod's serial to the mask", "ExportExtras(reportHeader(app), listOf(dashName)).withSecrets(listOf(podSerial))" in source)
         assertTrue(source, "val podSerial = com.reau.app.pod.PodReadings.shared.state.value.serial.orEmpty()" in source)
     }
 
@@ -154,5 +154,83 @@ class PodSerialNeverLeaksTest {
             // PodSideEvents hands it to the readings; the store and the sides never read it.
             if (name != "service/PodSideEvents.kt") assertFalse(name, text.any { Regex("""(?i)serial""").containsMatchIn(it) })
         }
+    }
+
+    private fun codeLines(file: File) = file.readLines().filterNot { it.trimStart().let { l -> l.startsWith("*") || l.startsWith("/**") || l.startsWith("//") } }
+
+    private fun mainFiles(): List<Pair<String, List<String>>> {
+        val root = File("src/main/java/com/reau/app")
+        return root.walkTopDown().filter { it.isFile && it.extension == "kt" }.map { it.relativeTo(root).path to codeLines(it) }.toList()
+    }
+
+    @Test
+    fun `the pod's facts and readings are used only by the pod's own screens, the activity and the few that wire them, and none of them writes them anywhere`() {
+        val uses = Regex("""\b(PodFacts|podFacts|PodReadings)\b""")
+        val outside = mainFiles().filter { (name, lines) -> lines.any { uses.containsMatchIn(it) } && !name.startsWith("ui/") && !name.startsWith("pod/") && name != "MainActivity.kt" }
+        assertEquals(
+            "the screens' route, the sides that hand the readings over, the export's second lock and the forgetting",
+            setOf("MainScreens.kt", "service/PodSides.kt", "service/PodSideEvents.kt", "service/PodForgetAction.kt", "util/DiagnosticsExport.kt"),
+            outside.map { it.first }.toSet(),
+        )
+        val sink = Regex("""(?i)\b(log|note|logAndWait|println|print|Log\.\w|Timber|writeText|append|putString|putExtra|edit)\b""")
+        for ((name, lines) in mainFiles()) for (line in lines) {
+            if (uses.containsMatchIn(line) && !line.contains("override fun toString") && !line.contains("fun ") && !line.contains("PodSideEvents(") && !line.contains("PodForget.forget(")) assertFalse("$name writes the facts: $line", sink.containsMatchIn(line))
+        }
+    }
+
+    @Test
+    fun `no Intent extra, Bundle, saved state or Parcelable in the app holds the serial, the facts or the readings`() {
+        val carrier = Regex("""(?i)putExtra|putString|putParcelable|putSerializable|Bundle|onSaveInstanceState|rememberSaveable|\bSaver\b|Parcelable|Parcelize|Serializable|SavedState|mapSaver|listSaver""")
+        val secret = Regex("""(?i)serial|\bPodFacts\b|\bpodFacts\b|\bPodReadings\b""")
+        for ((name, lines) in mainFiles()) {
+            for (line in lines) {
+                // The dash's refusal counter and the card's wallpaper parameters have a "serialized" and a "refusalSerial": not the pod's.
+                val clean = line.replace(Regex("""(?i)serializ\w*|refusalSerial|\bserial\b\s*(:|=)\s*(\+\+|Int)""") , "")
+                if (carrier.containsMatchIn(clean) && secret.containsMatchIn(clean)) assertFalse("$name: $line", true)
+            }
+            // What a file saves in onSaveInstanceState (its body, to the closing brace) never names the facts, whatever else the file names.
+            val text = lines.joinToString("\n")
+            if ("onSaveInstanceState" in text) {
+                val body = text.substringAfter("onSaveInstanceState").substringBefore("\n    }\n")
+                assertFalse("$name saves the pod's facts: $body", secret.containsMatchIn(body))
+            }
+            assertFalse("$name is a Parcelize next to the pod's facts", "Parcelize" in text && secret.containsMatchIn(text))
+        }
+    }
+
+    @Test
+    fun `the facts, the readings, the reply and the screen's state are never Parcelable or Serializable`() {
+        val types = listOf(
+            com.reau.app.pod.PodFacts::class.java, com.reau.app.pod.PodReadings::class.java, com.reau.app.pod.PodReply.Serial::class.java,
+            com.reau.app.ui.MainUiState::class.java,
+        )
+        for (type in types) {
+            var c: Class<*>? = type
+            while (c != null) {
+                for (i in c.interfaces) {
+                    assertFalse("${type.simpleName} is ${i.name}", i.name.endsWith("Parcelable") || i.name == "java.io.Serializable")
+                }
+                c = c.superclass
+            }
+            assertFalse(type.simpleName, java.io.Serializable::class.java.isAssignableFrom(type))
+        }
+    }
+
+    @Test
+    fun `the export's second lock hides a serial of any length, even one shorter than a name`() {
+        assertEquals("a <serial> b", com.reau.app.util.LogMask.hideSecrets("a Q7 b", listOf("Q7")))
+        assertEquals("x<serial>y", com.reau.app.util.LogMask.hideSecrets("xZQ7K4XW9Py", listOf(serial)))
+        assertEquals("keeps the rest", com.reau.app.util.LogMask.hideSecrets("keeps the rest", listOf("")))
+        // The networks' names keep their own rule: a name of fewer than 3 characters is not hidden by the names' path.
+        assertEquals("a Q7 b", com.reau.app.util.LogMask.mask("a Q7 b", listOf("Q7")))
+        RideDiagnostics.startProcess("app")
+        RideDiagnostics.logAndWait("pod", "short serial Q7 in a line", timeoutMs = 20_000)
+        val out = tmp.newFolder("out")
+        val zip = checkNotNull(
+            DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, extras = DiagnosticsExport.ExportExtras().withSecrets(listOf("Q7"))),
+        )
+        val texts = zipTexts(zip)
+        assertTrue(texts.any { "short serial <serial> in a line" in it })
+        assertTrue(texts.none { "Q7" in it })
     }
 }

@@ -2,6 +2,7 @@ package com.reau.app.pod
 
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
 
 /**
  * What the screen "Dados da moto" knows of the Tripper Pod: the version it said ([version], `07.05.01`), its serial number ([serial]) and whether a pod is kept ([saved]).
@@ -20,6 +21,7 @@ data class PodFacts(val version: String? = null, val serial: String? = null, val
 /**
  * Where the pod's answers wait for the screen, in memory only (it is read by the main screen and written by the pod mode's sides, as the [PodPinDesk] is): the version and the serial
  * the session heard, and whether a pod is kept. A new run starts with no answers ([clearAnswers]): they are the next link's to say. Forgetting the pod clears them too.
+ * Written from several threads (the session's, the store's, the screen's forgetting): each change is one atomic [update], never a read and a write apart.
  */
 class PodReadings {
     private val facts = MutableStateFlow(PodFacts())
@@ -30,23 +32,23 @@ class PodReadings {
     /** The pod said its version. */
     fun setVersion(text: String) {
         val clean = text.trim()
-        if (clean.isNotEmpty()) facts.value = facts.value.copy(version = clean)
+        if (clean.isNotEmpty()) facts.update { it.copy(version = clean) }
     }
 
     /** The pod said its serial; only printable ASCII is kept, and a serial with nothing readable is none. */
     fun setSerial(text: String) {
         val clean = text.filter { it in PRINTABLE }.trim()
-        if (clean.isNotEmpty()) facts.value = facts.value.copy(serial = clean)
+        if (clean.isNotEmpty()) facts.update { it.copy(serial = clean) }
     }
 
     /** A pod is kept or not. */
     fun setSaved(saved: Boolean) {
-        facts.value = facts.value.copy(saved = saved)
+        facts.update { it.copy(saved = saved) }
     }
 
     /** What the pod said is let go (a new run, or the pod forgotten); whether one is kept stays as it is. */
     fun clearAnswers() {
-        facts.value = PodFacts(saved = facts.value.saved)
+        facts.update { PodFacts(saved = it.saved) }
     }
 
     companion object {

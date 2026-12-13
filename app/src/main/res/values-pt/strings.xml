@@ -807,6 +807,8 @@
     <string name="bike_never">Nenhuma ainda</string>
     <string name="pod_data_tile_silent">O Pod ainda não respondeu</string>
     <string name="pod_data_tile_kept">Pod guardado</string>
+    <string name="pod_data_tile_answered">O Pod respondeu</string>
+    <string name="pod_forget_not_stopped">Não deu para desligar a tempo. Tente de novo.</string>
     <string name="pod_data_tile_version">Versão %1$s</string>
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Versão do Pod</string>

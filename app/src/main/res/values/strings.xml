@@ -820,6 +820,8 @@
     <string name="bike_never">None yet</string>
     <string name="pod_data_tile_silent">The Pod has not answered yet</string>
     <string name="pod_data_tile_kept">Pod kept</string>
+    <string name="pod_data_tile_answered">The Pod answered</string>
+    <string name="pod_forget_not_stopped">Could not switch off in time. Try again.</string>
     <string name="pod_data_tile_version">Version %1$s</string>
     <string name="pod_data_group">Tripper Pod</string>
     <string name="pod_data_version">Pod version</string>

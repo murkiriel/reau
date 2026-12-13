@@ -21,8 +21,9 @@ class PodDataTest {
     @Test
     fun `the shortcut is off while the pod has said nothing and none is kept, on once it answered or when one is kept`() {
         assertEquals(PodLook.DataTile.SILENT, PodLook.dataTile(PodFacts()))
-        assertEquals(PodLook.DataTile.NO_VERSION, PodLook.dataTile(PodFacts(saved = true)))
-        assertEquals(PodLook.DataTile.NO_VERSION, PodLook.dataTile(PodFacts(serial = "X1")))
+        assertEquals(PodLook.DataTile.KEPT, PodLook.dataTile(PodFacts(saved = true)))
+        assertEquals("only its serial came: it answered, it is not kept", PodLook.DataTile.ANSWERED, PodLook.dataTile(PodFacts(serial = "X1")))
+        assertEquals(PodLook.DataTile.KEPT, PodLook.dataTile(PodFacts(serial = "X1", saved = true)))
         assertEquals(PodLook.DataTile.VERSION, PodLook.dataTile(PodFacts(version = "07.05.01")))
         assertEquals(PodLook.DataTile.VERSION, PodLook.dataTile(PodFacts(version = "07.05.01", serial = "X1", saved = true)))
     }
@@ -78,7 +79,7 @@ class PodDataTest {
     @Test
     fun `the strings of the pod's data are in the four languages and the serial's note says it stays on the screen`() {
         val names = listOf(
-            "pod_data_tile_silent", "pod_data_tile_kept", "pod_data_tile_version", "pod_data_group", "pod_data_version", "pod_data_serial", "pod_data_serial_info",
+            "pod_data_tile_silent", "pod_data_tile_kept", "pod_data_tile_answered", "pod_forget_not_stopped", "pod_data_tile_version", "pod_data_group", "pod_data_version", "pod_data_serial", "pod_data_serial_info",
             "pod_data_forget_title", "pod_data_forget_sub", "pod_data_forget_action", "forget_pod_title", "forget_pod_text",
         )
         for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
@@ -96,7 +97,9 @@ class PodDataTest {
         val action = File("src/main/java/com/reau/app/service/PodForgetAction.kt").readText()
         assertTrue(action, "if (ProjectionService.projection.value.phase != Phase.STOPPED) ProjectionService.stop(context)" in action)
         assertTrue(action, "scope.launch {" in action)
-        assertTrue(action, "withTimeoutOrNull(STOP_WAIT_MS) { ProjectionService.projection.first { it.phase == Phase.STOPPED } }" in action)
+        assertTrue(action, "if (stoppedIn(ProjectionService.projection.map { it.phase }, STOP_WAIT_MS)) {" in action)
+        assertTrue("it is told to try again when the stop is late", "Toast.makeText(app, R.string.pod_forget_not_stopped, Toast.LENGTH_LONG).show()" in action)
+        assertTrue("the forgetting is in the branch of the stop that came", action.indexOf("PodForget.forget(") in action.indexOf("if (stoppedIn(")..action.indexOf("} else {"))
         assertTrue(action, "PodForget.forget(PodStore.open(app), PodReadings.shared)" in action)
         assertFalse("the dash's pairing is not in it", "pairingStore" in action || "forgetDash" in action || "DashReadings" in action)
         assertTrue("onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }," in activity)
@@ -112,7 +115,8 @@ class PodDataTest {
         assertTrue("enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say(\"\$title: \${why.lowercase()}.\") }, tag = \"tile_wifi\"," in rows)
         val parts = File("src/main/java/com/reau/app/ui/PodDataTile.kt").readText()
         assertTrue("PodLook.DataTile.SILENT -> PodDataTile(false, stringResource(R.string.pod_data_tile_silent))" in parts)
-        assertTrue("PodLook.DataTile.NO_VERSION -> PodDataTile(true, stringResource(R.string.pod_data_tile_kept))" in parts)
+        assertTrue("PodLook.DataTile.KEPT -> PodDataTile(true, stringResource(R.string.pod_data_tile_kept))" in parts)
+        assertTrue("PodLook.DataTile.ANSWERED -> PodDataTile(true, stringResource(R.string.pod_data_tile_answered))" in parts)
         assertTrue("PodLook.DataTile.VERSION -> PodDataTile(true, stringResource(R.string.pod_data_tile_version, facts.version.orEmpty()))" in parts)
     }
 }

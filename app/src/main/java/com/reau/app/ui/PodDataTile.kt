@@ -12,6 +12,7 @@ internal data class PodDataTile(val on: Boolean, val sub: String)
 @Composable
 internal fun podDataTile(facts: PodFacts): PodDataTile = when (PodLook.dataTile(facts)) {
     PodLook.DataTile.SILENT -> PodDataTile(false, stringResource(R.string.pod_data_tile_silent))
-    PodLook.DataTile.NO_VERSION -> PodDataTile(true, stringResource(R.string.pod_data_tile_kept))
+    PodLook.DataTile.KEPT -> PodDataTile(true, stringResource(R.string.pod_data_tile_kept))
+    PodLook.DataTile.ANSWERED -> PodDataTile(true, stringResource(R.string.pod_data_tile_answered))
     PodLook.DataTile.VERSION -> PodDataTile(true, stringResource(R.string.pod_data_tile_version, facts.version.orEmpty()))
 }
