@@ -150,7 +150,7 @@ internal fun BarLayout(
 
 /** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. [pads] keeps the buttons out from under the system's bars. */
 @Composable
-internal fun PodBar(place: Modifier, edge: PodOrientation.BarEdge, pads: BarPads, back: PodScreenBack) {
+internal fun PodBar(modifier: Modifier, edge: PodOrientation.BarEdge, pads: BarPads, back: PodScreenBack) {
     var help by rememberSaveable { mutableStateOf(false) }
     val ink = Color(INK)
     val arrow = @Composable {
@@ -169,7 +169,7 @@ internal fun PodBar(place: Modifier, edge: PodOrientation.BarEdge, pads: BarPads
             top = pads.top, bottom = pads.bottom,
         )
         Column(
-            place.background(Grafite).padding(inner).testTag("pod_screen_bar"),
+            modifier.background(Grafite).padding(inner).testTag("pod_screen_bar"),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
         ) { arrow(); question() }
     } else {
@@ -178,7 +178,7 @@ internal fun PodBar(place: Modifier, edge: PodOrientation.BarEdge, pads: BarPads
             top = if (edge == PodOrientation.BarEdge.TOP) pads.top else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) pads.bottom else 0.dp,
         )
         Row(
-            place.background(Grafite).padding(inner).testTag("pod_screen_bar"),
+            modifier.background(Grafite).padding(inner).testTag("pod_screen_bar"),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) { arrow(); question() }
     }
