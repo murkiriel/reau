@@ -111,4 +111,22 @@ class PodAutoVideoDevicesTest {
         assertTrue(own.logLine(), "chosen" in own.logLine())
         assertEquals(AaVideoSize.PORTRAIT_1080X1920, PodVideoPlan.plan(spec(moto), PodVideoPlan.RESOLUTION_1080).size)
     }
+
+    @Test
+    fun `the density is lowered only when the worked out one leaves less than 730 dp, never below 110, and the words say which decided`() {
+        val frame = AaVideoSize.PORTRAIT_720X1280
+        // Exactly 730 dp at 160: the worked out density of a 10.1 inch screen is 160 and is kept as it is.
+        val equal = PodVideoPlan.autoDensity(frame, 10.1, 730)
+        assertEquals(160, equal.first)
+        assertTrue(equal.second, equal.second.startsWith("auto: frame diagonal") && "lowered" !in equal.second)
+        // One pixel less of usable width: lowered to the most that keeps the 730 dp.
+        val lowered = PodVideoPlan.autoDensity(frame, 10.1, 729)
+        assertEquals(159, lowered.first)
+        assertTrue(lowered.second, "lowered from 160 to 159" in lowered.second)
+        // A very narrow usable picture would ask for less than the floor: the floor holds.
+        val floor = PodVideoPlan.autoDensity(frame, 6.0, 400)
+        assertEquals(110, floor.first)
+        assertTrue(floor.second, "lowered from 190 to 110" in floor.second)
+        assertEquals(190, PodVideoPlan.autoDensity(AaVideoSize.PORTRAIT_1080X1920, 6.6, 894).first)
+    }
 }
