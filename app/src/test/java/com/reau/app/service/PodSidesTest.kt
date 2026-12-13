@@ -251,13 +251,13 @@ class PodSidesTest {
 
     @Test
     fun `the fingers are for a session that is up, are converted by the plan and the offset in force, and one line of the log is written for each that goes down`() {
-        has("if (!sessionUp) return")
+        has("private fun fingerTouched(touch: PodTouch, shown: PhonePreview.Shown?) {\n        if (!sessionUp) return\n        val plan = video")
         has("sessionUp = state == AaLinkState.ACTIVE")
         has("val offset = offsetReader.forEvent(newTouch = touch.action == PodTouch.Action.DOWN && !fingers.down)")
         has("val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)")
         has("sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }")
         has("val sent = fingers.next(touch, viewport, content, offset) ?: return")
-        has("receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))")
+        has("        receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))\n        sent.pressed?.let { noteDown(")
         has("note(\n            \"touch \${sent.action.name.lowercase()}: screen \${down.x.toInt()},\${down.y.toInt()} of \${shown?.width}x\${shown?.height}, sent \${at.x},\${at.y} \" +")
         has("private val offsetReader = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() }")
         has("PhonePreview.attachFingers(fingerTarget)")
