@@ -1128,6 +1128,18 @@
     <string name="help_brand_steps_text">Tap “Keep REau from being closed: steps for your phone”: it has Xiaomi, realme, OnePlus, Honor and vivo.</string>
     <string name="help_closed_title">Phone closed REau</string>
     <string name="help_closed_text">The steps lower the chance, they do not guarantee it. Lock REau in the recent apps (padlock) and do not clear the apps.</string>
+    <string name="help_pod_pairing_title">Pairing with the Pod</string>
+    <string name="help_pod_pairing_text">Switch on the Pod and Bluetooth and tap “Turn on”. REau finds the Pod, asks for the PIN the first time and remembers it after.</string>
+    <string name="help_pod_pin_title">The Pod’s PIN</string>
+    <string name="help_pod_pin_text">The Pod shows a PIN on its screen. Type it in the “Pod’s PIN” card on the home screen: 3 tries, 2 minutes.</string>
+    <string name="help_pod_not_found_title">Pod not found</string>
+    <string name="help_pod_not_found_text">Switch the Pod on, keep the phone’s Bluetooth on and stay close to it. REau searches for 30 minutes and then gives up.</string>
+    <string name="help_pod_gave_up_title">Pod did not connect</string>
+    <string name="help_pod_gave_up_text">REau gives up after 3 refused PINs, 2 minutes with no PIN or 30 without finding the Pod. Switch it off and on to try again.</string>
+    <string name="help_pod_bluetooth_title">Bluetooth permission</string>
+    <string name="help_pod_bluetooth_text">Allow Nearby devices (Android 12 or newer) or, on Android 10 and 11, the precise location. Without it REau cannot find the Pod.</string>
+    <string name="help_destination_pod_title">Typing a search in full screen</string>
+    <string name="help_destination_pod_text">Tap the key with a box and an arrow, at the top right of the keyboard: it opens the phone’s keyboard. Type and search; the full screen comes back by itself.</string>
     <string name="keepalive_title">Keep REau running</string>
     <string name="keepalive_intro">Some phones close apps running in the background to save battery, even while REau is projecting on the dash, and the ride is left without the dash. These are the steps for your phone to lower the chance of that happening.</string>
     <string name="keepalive_honest">These steps lower the chance but do not guarantee it: each phone maker has its own rules, and an update can change them.</string>
@@ -1164,6 +1176,16 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Phone compatibility</string>
     <string name="group_experimental">Experimental</string>
+    <string name="group_on_pod">On the Pod</string>
+    <string name="group_voice">Voice</string>
+    <string name="voice_gemini_title">Android Auto voice (Gemini)</string>
+    <string name="voice_gemini_sub">Talk to the assistant through the helmet headset or the phone</string>
+    <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
+    <string name="caller_sub_pod">Caller’s name (or number) on the Pod</string>
+    <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot and the battery low. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
+    <string name="experimental_only_dash">Tripper Dash only</string>
+    <string name="experimental_both">Works on both panels</string>
+    <string name="experimental_dim_note">The dimmed ones do not apply to the Tripper Pod.</string>
     <string name="lock_mode_title">REau lock mode</string>
     <string name="lock_mode_sub">Some phone brands close REau when the screen is off, and the projection drops. This mode keeps the screen on without unlocking the phone. May use more battery</string>
     <string name="lock_mode_info">Some phone brands close REau when the screen goes off, and the projection drops; this mode keeps the screen on so that does not happen. On, the “Lock the screen” button appears on the main screen (with the dash ready) and, with REau in front, the screen goes into REau’s lock instead of turning off, with no PIN asked; if it goes off anyway (power button), REau lights it again over the lock screen; in a pocket the screen goes off or black without locking the phone. It may use more battery and only works with the projection on.</string>

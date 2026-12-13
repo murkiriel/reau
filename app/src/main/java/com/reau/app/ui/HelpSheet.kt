@@ -31,14 +31,16 @@ import com.reau.app.ui.components.SupportButton
 import com.reau.app.ui.components.CardAction
 
 /**
- * The "?" in the bar of a screen: a button that opens the sheet with that screen's questions ([HelpSheet]). Tag `help_<screen>` (`help_home`, `help_aa`, `help_joystick`, `help_lock`,
+ * The "?" in the bar of a screen: a button that opens the sheet with that screen's questions ([HelpSheet]), for the mode where the pod side is [pod] ([PodLook.podSide]). Tag `help_<screen>` (`help_home`, `help_aa`, `help_joystick`, `help_lock`,
  * `help_settings`, `help_permissions`). Put it in the [com.reau.app.ui.components.REauTopBar]'s actions.
  */
 @Composable
-fun HelpAction(screen: HelpScreenId) {
+fun HelpAction(screen: HelpScreenId, pod: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
+    // A screen that has no question for this mode (the settings, in the pod mode) has no "?" either.
+    if (Help.of(screen, pod).isEmpty()) return
     HelpButton(screen, { open = true })
-    if (open) HelpSheet(screen) { open = false }
+    if (open) HelpSheet(screen, pod) { open = false }
 }
 
 /** Only the button of [HelpAction], for a screen that keeps the sheet's state itself (the lock screen: its texts come and go, and the sheet must not go with them). */
@@ -50,11 +52,11 @@ fun HelpButton(screen: HelpScreenId, onClick: () -> Unit, modifier: Modifier = M
 }
 
 /**
- * The sheet of a screen's help: "Ajuda" and the screen's name, then each of its questions with its one-sentence answer and, when the FAQ has the long answer, a "Learn more" link to
+ * The sheet of a screen's help for the mode where the pod side is [pod] ([PodLook.podSide]): "Ajuda" and the screen's name, then each of its questions with its one-sentence answer and, when the FAQ has the long answer, a "Learn more" link to
  * that section of the site. Tags `help_sheet`, `help_q_<tag>`, `help_q_<tag>_title`, `help_q_<tag>_text`, `help_q_<tag>_more` and `help_sheet_ok`.
  */
 @Composable
-fun HelpSheet(screen: HelpScreenId, onDismiss: () -> Unit) {
+fun HelpSheet(screen: HelpScreenId, pod: Boolean = false, onDismiss: () -> Unit) {
     REauSheet(onDismiss, "help_sheet") {
         Column(
             Modifier.padding(start = 24.dp, end = 24.dp, bottom = 40.dp).verticalScroll(rememberScrollState()),
@@ -67,7 +69,7 @@ fun HelpSheet(screen: HelpScreenId, onDismiss: () -> Unit) {
                     modifier = Modifier.testTag("help_sheet_screen"),
                 )
             }
-            for (question in Help.of(screen)) HelpQuestionBlock(question)
+            for (question in Help.of(screen, pod)) HelpQuestionBlock(question)
             SheetButton(stringResource(R.string.action_understood), "help_sheet_ok", onDismiss)
         }
     }

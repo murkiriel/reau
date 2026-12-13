@@ -49,12 +49,12 @@ import com.reau.app.ui.components.hairline
 import com.reau.app.ui.theme.REauSpace
 
 /**
- * "Depuração": folded for the session until tapped; the ride log and the recordings, the detailed log, seeing,
+ * "Depuração": folded for the session until tapped (in the pod mode, [pod], without the line that records the video sent to the dash and with the tools that serve the pod); the ride log and the recordings, the detailed log, seeing,
  * sharing and deleting the logs (each deletion asked first; a Snackbar says how much went, [say]) and the days they
  * are kept.
  */
 @Composable
-internal fun DebugGroup(s: REauSettings, change: (REauSettings) -> Unit, actions: SettingsActions, say: (String) -> Unit) {
+internal fun DebugGroup(s: REauSettings, change: (REauSettings) -> Unit, actions: SettingsActions, say: (String) -> Unit, pod: Boolean = false) {
     var open by rememberSaveable { mutableStateOf(false) }
     val shape = MaterialTheme.shapes.large
     Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
@@ -74,7 +74,7 @@ internal fun DebugGroup(s: REauSettings, change: (REauSettings) -> Unit, actions
             )
         }
         if (open) {
-            for (row in debugRows(s, change, actions, say)) {
+            for (row in debugRows(s, change, actions, say, pod)) {
                 HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
                 row()
             }
@@ -83,7 +83,9 @@ internal fun DebugGroup(s: REauSettings, change: (REauSettings) -> Unit, actions
 }
 
 @Composable
-private fun debugRows(s: REauSettings, change: (REauSettings) -> Unit, actions: SettingsActions, say: (String) -> Unit): List<@Composable () -> Unit> {
+private fun debugRows(
+    s: REauSettings, change: (REauSettings) -> Unit, actions: SettingsActions, say: (String) -> Unit, pod: Boolean,
+): List<@Composable () -> Unit> {
     val deleted = deletedText()
     var asking by rememberSaveable { mutableStateOf<Boolean?>(null) }
     asking?.let { withRecordings ->
@@ -101,12 +103,12 @@ private fun debugRows(s: REauSettings, change: (REauSettings) -> Unit, actions: 
                 change(s.copy(detailedLog = it))
             }
         },
-    ) + recordingRows(s, change) + listOf<@Composable () -> Unit>(
+    ) + recordingRows(s, change, pod).map { it.content } + listOf<@Composable () -> Unit>(
         { NavRow(stringResource(R.string.action_view_logs), actions.onViewLogs, "view_logs") },
         { ShareRow(actions) },
         { DeleteRow { asking = it } },
         { LogKeepDays(s, change) },
-    ) + com.reau.app.devtools.DebugTriggers.rows()
+    ) + com.reau.app.devtools.DebugTriggers.rows(pod)
 }
 
 /** Sharing the logs, with or without the recordings: nothing leaves the phone otherwise. */
@@ -183,13 +185,24 @@ private fun DeleteDialog(withRecordings: Boolean, onCancel: () -> Unit, onDelete
     )
 }
 
-/** A switch with its short [title] and [sub], and the whole old text [long] behind its (i). */
-@Suppress("LongParameterList") // the three texts, the value and its tag, the chip, and what a tap hands over
+/**
+ * A switch with its short [title] and [sub], and the whole old text [long] behind its (i). [mode] is how an experimental line stands in the pod mode ([ExperimentalMode]): by default
+ * [ExperimentalMode.PLAIN], the line as it always was.
+ */
+@Suppress("LongParameterList") // the three texts, the value and its tag, the chip, how it stands, and what a tap hands over
 @Composable
-internal fun SettingSwitch(title: Int, sub: Int, long: Int, checked: Boolean, tag: String, now: Boolean = false, onChange: (Boolean) -> Unit) {
+internal fun SettingSwitch(
+    title: Int, sub: Int, long: Int, checked: Boolean, tag: String, now: Boolean = false,
+    mode: ExperimentalMode = ExperimentalMode.PLAIN, onChange: (Boolean) -> Unit,
+) {
+    val line = when (mode) {
+        ExperimentalMode.PLAIN -> sub
+        ExperimentalMode.BOTH -> R.string.experimental_both
+        ExperimentalMode.DASH_ONLY -> R.string.experimental_only_dash
+    }
     SwitchRow(
-        stringResource(title), checked, onChange, tag, sub = stringResource(sub), now = now,
-        info = Info(stringResource(title), stringResource(long)),
+        stringResource(title), checked, onChange, tag, sub = stringResource(line), now = now,
+        info = Info(stringResource(title), stringResource(long)), enabled = mode != ExperimentalMode.DASH_ONLY,
     )
 }
 
@@ -225,21 +238,22 @@ private const val BYTES_PER_MB = 1024L * 1024
  * they exist in a release too, off by default there and on in a debug build ([REauSettings.recordVideo]); no build type decides whether the
  * rows are shown (DebugRowsOrderTest).
  */
-private fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit): List<@Composable () -> Unit> {
-    return listOf<@Composable () -> Unit>(
-        {
+internal fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean = false): List<ModeRow> {
+    // The video sent to the dash is the dash's alone (the pod has no stream to record); the Android Auto session is recorded in both modes.
+    return listOf(
+        ModeRow("record_video", Serves.DASH) {
             SwitchRow(
                 stringResource(R.string.record_video), s.recordVideo, { change(s.copy(recordVideo = it)) }, "record_video",
                 sub = stringResource(R.string.record_video_sub),
                 info = Info(stringResource(R.string.record_video), stringResource(R.string.record_video_info)),
             )
         },
-        {
+        ModeRow("record_sessions", Serves.BOTH) {
             SwitchRow(
                 stringResource(R.string.record_sessions_title), s.recordSessions, { change(s.copy(recordSessions = it)) }, "record_sessions",
                 sub = stringResource(R.string.record_sessions_sub),
                 info = Info(stringResource(R.string.record_sessions_title), stringResource(R.string.record_sessions_info)),
             )
         },
-    )
+    ).forMode(pod)
 }

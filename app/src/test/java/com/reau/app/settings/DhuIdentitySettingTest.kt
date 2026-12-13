@@ -96,7 +96,7 @@ class DhuIdentitySettingTest {
         assertTrue(experimentalRows(REauSettings(), {}, debugBuild = true).size >= 5)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
         val sources = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(sources, "{ DhuIdentity(s, change) }" in sources)
+        assertTrue(sources, "ModeRow(\"dhu_identity\", Serves.BOTH) { DhuIdentity(s, change, mode(Serves.BOTH)) }" in sources)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun DhuIdentity(").substringBefore("\n}\n")
         assertTrue(row, "R.string.dhu_identity_title, R.string.dhu_identity_sub, R.string.dhu_identity, s.dhuIdentity, \"dhu_identity\"" in row)
         assertFalse("it counts from the next connection: no chip", "now = true" in row)

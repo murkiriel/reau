@@ -99,7 +99,7 @@ class RiderNoticesTextTest {
         val source = File(src, "main/java/com/reau/app/ui/SettingsDebug.kt").readText()
         assertFalse("the card is still there", source.contains("RecordingsNotice"))
         assertFalse(source.contains("recordings_notice"))
-        val rows = source.substringAfter("private fun recordingRows").substringBefore("\n}\n")
+        val rows = source.substringAfter("internal fun recordingRows").substringBefore("\n}\n")
         assertTrue("the first row of the recordings is the video switch", rows.indexOf("\"record_video\"") in 0 until rows.indexOf("\"record_sessions\""))
         val group = source.substringAfter("return listOf<@Composable () -> Unit>(\n        { RideLog").substringBefore("{ LogKeepDays")
         val lines = group.lines().map { it.trim() }

@@ -85,10 +85,11 @@ import java.time.format.TextStyle
  * shows, and nothing is fetched or kept unless the info ring (on by default since 21/11/2026) needs it.
  *
  * [enabled] is the switch as the settings say it; [onToggle] saves it; [onBack] leaves the screen. The keeper fetches when the
- * screen is shown with the switch on (and when REau is opened, and while the projection runs).
+ * screen is shown with the switch on (and when REau is opened, and while the projection runs). In the pod mode ([pod], [PodLook.podSide]) the screen is a reading of the phone's own: the
+ * switch "Clima no painel" and the line of what was sent to the dash are not there (the pod gets no weather: D5 of 11/12/2026) and what the forecast shows does not wait for the switch.
  */
 @Composable
-fun WeatherScreen(enabled: Boolean, onToggle: (Boolean) -> Unit, onBack: () -> Unit) {
+fun WeatherScreen(enabled: Boolean, onToggle: (Boolean) -> Unit, pod: Boolean = false, onBack: () -> Unit) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
             REauTopBar(stringResource(R.string.tile_weather), onBack, titleTag = "weather_title")
@@ -97,14 +98,14 @@ fun WeatherScreen(enabled: Boolean, onToggle: (Boolean) -> Unit, onBack: () -> U
                     .padding(start = ForecastLayout.SCREEN_PADDING.dp, end = ForecastLayout.SCREEN_PADDING.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                WeatherContent(enabled, onToggle)
+                WeatherContent(enabled, onToggle, pod)
             }
         }
     }
 }
 
 @Composable
-private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
+private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit, pod: Boolean) {
     val context = LocalContext.current
     val kept by WeatherKeeper.snapshot.collectAsStateWithLifecycle()
     val why by WeatherKeeper.why.collectAsStateWithLifecycle()
@@ -112,12 +113,14 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     val dashSettings by DashReadings.settings.collectAsStateWithLifecycle()
     val u = WeatherUnits.of(dashSettings)
     // Showing the screen, or switching the weather on, looks at once (the keeper waits between fetches by itself).
-    LaunchedEffect(enabled) {
-        if (enabled) runCatching { WeatherKeeper.refreshIfStale(context) }
+    // In the pod mode there is no switch to wait for: the reading is always on (the keeper still fetches only when the settings want the weather).
+    val reading = WeatherLook.reading(enabled, pod)
+    LaunchedEffect(reading) {
+        if (reading) runCatching { WeatherKeeper.refreshIfStale(context) }
     }
-    val place = if (enabled) SunPlace.saved(context, SettingsStore.open(context).load().useLocation) else null
+    val place = if (reading) SunPlace.saved(context, SettingsStore.open(context).load().useLocation) else null
     SettingsGroup(null, null, buildList<@Composable () -> Unit> {
-        add {
+        if (WeatherLook.switchShown(pod)) add {
             SwitchRow(
                 stringResource(R.string.weather_title), enabled,
                 {
@@ -130,18 +133,11 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
                 info = Info(stringResource(R.string.weather_title), stringResource(R.string.weather_info)),
             )
         }
-        if (enabled) {
-            val locale = displayLocale()
-            val state = when {
-                place == null -> stringResource(R.string.weather_state_no_place)
-                why == WeatherKeeper.Why.NO_NETWORK -> stringResource(R.string.weather_state_no_network)
-                why == WeatherKeeper.Why.FAILED -> stringResource(R.string.weather_state_failed)
-                kept == null -> stringResource(R.string.weather_state_waiting)
-                else -> stringResource(R.string.weather_state_ok, dayAndTime(kept!!.fetchedAtMs, locale))
-            }
+        if (reading) {
+            val state = stateText(place != null, why, kept?.fetchedAtMs)
             add { ValueRow(stringResource(R.string.weather_state_title), state, "weather_state", mono = false) }
             val sent = WeatherKeeper.forDash()
-            add {
+            if (WeatherLook.sentShown(pod)) add {
                 ValueRow(
                     stringResource(R.string.weather_sent_title),
                     if (sent == null) stringResource(R.string.weather_sent_none)
@@ -153,7 +149,7 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
     }, tag = "group_weather")
     val snapshot = kept
     val now = snapshot?.forecast?.current
-    if (enabled && snapshot != null && now != null) {
+    if (reading && snapshot != null && now != null) {
         // The moon of the night lines: the sunrise and the sunset of the forecast, or the sun at the saved place ([WeatherNight]).
         val offset = snapshot.forecast.utcOffsetSeconds
         val nowAtNight = WeatherNight.isNight(WeatherNight.placeNow(offset), snapshot.forecast.daily, place, offset)
@@ -167,6 +163,16 @@ private fun WeatherContent(enabled: Boolean, onToggle: (Boolean) -> Unit) {
         SunMoonGroup(snapshot.forecast.daily.firstOrNull())
         OpenMeteoCredit()
     }
+}
+
+/** The line "Situação": why there is no forecast yet, or when the last one was fetched. */
+@Composable
+private fun stateText(hasPlace: Boolean, why: WeatherKeeper.Why?, fetchedAtMs: Long?): String = when {
+    !hasPlace -> stringResource(R.string.weather_state_no_place)
+    why == WeatherKeeper.Why.NO_NETWORK -> stringResource(R.string.weather_state_no_network)
+    why == WeatherKeeper.Why.FAILED -> stringResource(R.string.weather_state_failed)
+    fetchedAtMs == null -> stringResource(R.string.weather_state_waiting)
+    else -> stringResource(R.string.weather_state_ok, dayAndTime(fetchedAtMs, displayLocale()))
 }
 
 /** CC BY 4.0 asks for the credit where the data shows (REau opens no browser, so the address is written out). */

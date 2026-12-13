@@ -190,7 +190,8 @@ internal fun PodBar(modifier: Modifier, edge: PodOrientation.BarEdge, pads: BarP
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) { arrow(); question() }
     }
-    if (help) HelpSheet(HelpScreenId.AA_SCREEN) { help = false }
+    // The pod mode's help: the search is typed on the phone's keyboard, which the key of Android Auto's own keyboard opens (the question that replaces the dash's "Search does not work").
+    if (help) HelpSheet(HelpScreenId.AA_SCREEN, pod = true) { help = false }
 }
 
 /** A button of the bar: 48 dp square (the bar's thickness is its own, and the icon is centred in the room it has). */

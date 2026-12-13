@@ -1115,6 +1115,18 @@
     <string name="help_brand_steps_text">Toque em “Não deixar o REau ser fechado: passos para o seu celular”: tem Xiaomi, realme, OnePlus, Honor e vivo.</string>
     <string name="help_closed_title">Celular fechou o REau</string>
     <string name="help_closed_text">Os passos diminuem a chance, não garantem. Trave o REau nos apps recentes (cadeado) e não limpe os apps.</string>
+    <string name="help_pod_pairing_title">Parear com o Pod</string>
+    <string name="help_pod_pairing_text">Ligue o Pod e o Bluetooth, e toque em “Ligar”. O REau acha o Pod, pede o PIN na primeira vez e depois o lembra.</string>
+    <string name="help_pod_pin_title">PIN do Pod</string>
+    <string name="help_pod_pin_text">O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 minutos.</string>
+    <string name="help_pod_not_found_title">Pod não encontrado</string>
+    <string name="help_pod_not_found_text">Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 minutos e depois desiste.</string>
+    <string name="help_pod_gave_up_title">Pod não conectou</string>
+    <string name="help_pod_gave_up_text">O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 sem achar o Pod. Desligue e ligue-o para tentar de novo.</string>
+    <string name="help_pod_bluetooth_title">Permissão de Bluetooth</string>
+    <string name="help_pod_bluetooth_text">Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod.</string>
+    <string name="help_destination_pod_title">Digitar a busca na tela cheia</string>
+    <string name="help_destination_pod_text">Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha.</string>
     <string name="keepalive_title">Manter o REau vivo</string>
     <string name="keepalive_intro">Alguns celulares fecham os apps que rodam em segundo plano para economizar bateria, até com o REau projetando no painel, e a viagem fica sem o painel. Estes são os passos para o seu celular diminuir a chance de isso acontecer.</string>
     <string name="keepalive_honest">Estes passos diminuem a chance, mas não garantem: cada fabricante de celular tem as suas regras, e uma atualização pode mudá-las.</string>
@@ -1151,6 +1163,16 @@
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Compatibilidade do celular</string>
     <string name="group_experimental">Experimental</string>
+    <string name="group_on_pod">No Pod</string>
+    <string name="group_voice">Voz</string>
+    <string name="voice_gemini_title">Voz do Android Auto (Gemini)</string>
+    <string name="voice_gemini_sub">Fale com o assistente pelo fone do capacete ou pelo celular</string>
+    <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
+    <string name="caller_sub_pod">Nome (ou número) de quem liga, no Pod</string>
+    <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente e a bateria baixa. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
+    <string name="experimental_only_dash">Só no Tripper Dash</string>
+    <string name="experimental_both">Vale nos dois painéis</string>
+    <string name="experimental_dim_note">As apagadas não valem para o Tripper Pod.</string>
     <string name="lock_mode_title">Modo de bloqueio do REau</string>
     <string name="lock_mode_sub">Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria</string>
     <string name="lock_mode_info">Algumas marcas de celular fecham o REau quando a tela apaga, e a projeção cai; este modo mantém a tela ligada para evitar isso. Ligado, o botão “Bloquear a tela” aparece na tela principal (com o painel pronto) e, com o REau na frente, a tela entra no bloqueio do REau em vez de apagar, sem pedir o PIN; se ela apagar mesmo assim (botão de energia), o REau a acende de novo sobre o bloqueio; no bolso, a tela apaga ou fica preta sem trancar o celular. Pode gastar mais bateria e só vale com a projeção ligada.</string>

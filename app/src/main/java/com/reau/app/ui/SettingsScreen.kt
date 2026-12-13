@@ -1,3 +1,4 @@
+@file:Suppress("TooManyFunctions") // one small function per group of the screen; splitting them would only scatter the same thing
 package com.reau.app.ui
 
 import androidx.compose.foundation.Image
@@ -23,6 +24,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -75,7 +77,8 @@ import kotlinx.coroutines.launch
 /**
  * The settings: the "NA HORA" strip, the groups of every day (the dash, Waze's map, what the dash shows, the joystick,
  * the card, Android Auto), "Depuração" folded, and the credits at the end. Each switch's long text of before is whole
- * behind its (i); the titles and lines are short.
+ * behind its (i); the titles and lines are short. [pod] is the pod side ([PodLook.podSide]): the pod mode draws the groups and lines that serve the Tripper Pod ([Serves], [SettingsSection]),
+ * the dash mode (the default) exactly what it always drew.
  */
 @Composable
 fun SettingsScreen(
@@ -83,6 +86,7 @@ fun SettingsScreen(
     actions: SettingsActions,
     onOpenJoystick: () -> Unit = {},
     projectionOn: Boolean = false,
+    pod: Boolean = false,
 ) {
     val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }
     val snackbar = remember { SnackbarHostState() }
@@ -90,29 +94,37 @@ fun SettingsScreen(
     val say: (String) -> Unit = { scope.launch { snackbar.showSnackbar(it) } }
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(stringResource(R.string.settings_title), actions.onBack, titleTag = "settings_title") { HelpAction(HelpScreenId.SETTINGS) }
+            REauTopBar(stringResource(R.string.settings_title), actions.onBack, titleTag = "settings_title") { HelpAction(HelpScreenId.SETTINGS, pod) }
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
                     Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding()
                         .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    NowStrip()
-                    // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group, above the experimental ones; only the Dev build has it (PanelChoice).
-                    PanelTypeGroup(settings, change, projectionOn)
-                    // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
-                    ExperimentalGroup(settings, change)
-                    // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
-                    ScreenKeepGroup(settings, change)
-                    LanguageGroup(actions.onLanguage)
-                    MapGroup(settings, change)
-                    OnDashGroup(settings, change)
-                    JoystickGroup(settings, change, onOpenJoystick)
-                    VideoProfilesGroup(settings, change)
-                    CardGroup(settings, change, actions)
-                    AndroidAutoGroup(settings, change)
-                    DebugGroup(settings, change, actions, say)
-                    UpdateGroup(settings, change)
+                    // The groups of the mode (the dash's, as they always were, or the pod's): [SettingsSection.of].
+                    for (section in SettingsSection.of(pod)) {
+                        key(section) {
+                            when (section) {
+                                SettingsSection.NOW_STRIP -> NowStrip()
+                                // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group, above the experimental ones; only the Dev build has it (PanelChoice).
+                                SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)
+                                // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
+                                SettingsSection.EXPERIMENTAL -> ExperimentalGroup(settings, change, pod = pod)
+                                // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
+                                SettingsSection.SCREEN_KEEP -> ScreenKeepGroup(settings, change)
+                                SettingsSection.LANGUAGE -> LanguageGroup(actions.onLanguage)
+                                SettingsSection.MAP -> MapGroup(settings, change)
+                                SettingsSection.ON_DASH -> OnDashGroup(settings, change, pod)
+                                SettingsSection.JOYSTICK -> JoystickGroup(settings, change, onOpenJoystick)
+                                SettingsSection.VOICE -> VoiceGroup(settings, change)
+                                SettingsSection.VIDEO_PROFILES -> VideoProfilesGroup(settings, change)
+                                SettingsSection.CARD -> CardGroup(settings, change, actions)
+                                SettingsSection.ANDROID_AUTO -> AndroidAutoGroup(settings, change)
+                                SettingsSection.DEBUG -> DebugGroup(settings, change, actions, say, pod)
+                                SettingsSection.UPDATE -> UpdateGroup(settings, change)
+                            }
+                        }
+                    }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()) {
                     Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
@@ -211,67 +223,81 @@ private fun MapGroup(s: REauSettings, change: (REauSettings) -> Unit) {
 /**
  * What the dash shows besides the picture: the phone's state, who calls, the song and the album's picture. The
  * manoeuvre, the distance and the real route (time left, the turn after the next) are not here: they are always on.
+ * In the pod mode ([pod]) the group is "No Pod" and keeps the three lines that serve the pod ([onDashRows]): who is calling, the side of the road and the spoken alerts.
  */
 @Composable
-private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingsGroup(R.drawable.ic_ms_speed, stringResource(R.string.group_on_dash), listOf<@Composable () -> Unit>(
-        // The phone's real battery, GPS and signal.
-        {
-            SettingSwitch(
-                R.string.phone_status_title, R.string.phone_status_sub, R.string.dash_phone_status, s.dashPhoneStatus, "dash_phone_status",
-                now = true,
-            ) {
-                change(s.copy(dashPhoneStatus = it))
-            }
-        },
-        // Android Auto is told at the next start. No (i) on "Quem está ligando": its line says all there is to say.
-        {
-            SwitchRow(
-                stringResource(R.string.caller_title), s.dashCaller, { change(s.copy(dashCaller = it)) }, "dash_caller",
-                sub = stringResource(R.string.caller_sub),
-            )
-        },
-        {
-            SwitchRow(
-                stringResource(R.string.music_title), s.dashMusic, { change(s.copy(dashMusic = it)) }, "dash_music",
-                sub = stringResource(R.string.music_sub),
-                info = Info(stringResource(R.string.music_title), stringResource(R.string.dash_music)),
-            )
-        },
-        {
-            SettingSwitch(R.string.album_art_title, R.string.album_art_sub, R.string.dash_album_art, s.dashAlbumArt, "dash_album_art", now = true) {
-                change(s.copy(dashAlbumArt = it))
-            }
-        },
-        // The dash's own ring: hidden, the dash stops sending the map mode's buttons, but it is cleaner; off by default.
-        {
-            SettingSwitch(R.string.ring_title, R.string.ring_sub, R.string.dash_ring, s.maneuverRing, "dash_maneuver_ring", now = true) {
-                change(s.copy(maneuverRing = it))
-            }
-        },
-        // The volume card at the top of the dash's video: read at each volume change (LiveSides.volumeCard), the switch off takes the card away at once.
-        {
-            SettingSwitch(R.string.volume_card_title, R.string.volume_card_sub, R.string.volume_card, s.volumeCard, "dash_volume_card", now = true) {
-                change(s.copy(volumeCard = it))
-            }
-        },
-        // The call card at the top of the dash's video, in the place of the dash's own call screen: read at each change of the call (LiveSides), applied at once.
-        {
-            SettingSwitch(R.string.call_card_title, R.string.call_card_sub, R.string.call_card, s.callCard, "dash_call_card", now = true) {
-                change(s.copy(callCard = it))
-            }
-        },
-        // The side of the road, for the arrows Android Auto gives no direction or side to (a roundabout without one, a U-turn): automatic or chosen.
-        { DrivingSideChoice(s, change) },
-        { NoDashStop(s, change) },
-        // The notices said in the headset: off by default; read at each phrase, so it counts at once.
-        {
-            SettingSwitch(R.string.spoken_alerts_title, R.string.spoken_alerts_sub, R.string.spoken_alerts, s.spokenAlerts, "spoken_alerts", now = true) {
-                change(s.copy(spokenAlerts = it))
-            }
-        },
-    ), tag = "group_on_dash")
+private fun OnDashGroup(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean) {
+    val title = if (pod) R.string.group_on_pod else R.string.group_on_dash
+    SettingsGroup(
+        R.drawable.ic_ms_speed, stringResource(title), onDashRows(s, change, pod).map { it.content }, tag = if (pod) "group_on_pod" else "group_on_dash",
+    )
 }
+
+/**
+ * The lines of [OnDashGroup], each marked with the panel it is for, in the order they always had; [pod] picks the pod mode's (the others are not drawn there, [forMode]). Who is calling
+ * feeds the pod's call notice too, so its line is the pod's as well, with a line of its own that does not say "on the dash"; the spoken alerts are the pod's with the words of the
+ * two that happen without a dash. Tested on the JVM: [SettingsByPanelTest].
+ */
+internal fun onDashRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean): List<ModeRow> = listOf(
+    // The phone's real battery, GPS and signal.
+    ModeRow("dash_phone_status", Serves.DASH) {
+        SettingSwitch(
+            R.string.phone_status_title, R.string.phone_status_sub, R.string.dash_phone_status, s.dashPhoneStatus, "dash_phone_status",
+            now = true,
+        ) {
+            change(s.copy(dashPhoneStatus = it))
+        }
+    },
+    // Android Auto is told at the next start. No (i) on "Quem está ligando": its line says all there is to say.
+    ModeRow("dash_caller", Serves.BOTH) {
+        SwitchRow(
+            stringResource(R.string.caller_title), s.dashCaller, { change(s.copy(dashCaller = it)) }, "dash_caller",
+            sub = stringResource(if (pod) R.string.caller_sub_pod else R.string.caller_sub),
+        )
+    },
+    ModeRow("dash_music", Serves.DASH) {
+        SwitchRow(
+            stringResource(R.string.music_title), s.dashMusic, { change(s.copy(dashMusic = it)) }, "dash_music",
+            sub = stringResource(R.string.music_sub),
+            info = Info(stringResource(R.string.music_title), stringResource(R.string.dash_music)),
+        )
+    },
+    ModeRow("dash_album_art", Serves.DASH) {
+        SettingSwitch(R.string.album_art_title, R.string.album_art_sub, R.string.dash_album_art, s.dashAlbumArt, "dash_album_art", now = true) {
+            change(s.copy(dashAlbumArt = it))
+        }
+    },
+    // The dash's own ring: hidden, the dash stops sending the map mode's buttons, but it is cleaner; off by default.
+    ModeRow("dash_maneuver_ring", Serves.DASH) {
+        SettingSwitch(R.string.ring_title, R.string.ring_sub, R.string.dash_ring, s.maneuverRing, "dash_maneuver_ring", now = true) {
+            change(s.copy(maneuverRing = it))
+        }
+    },
+    // The volume card at the top of the dash's video: read at each volume change (LiveSides.volumeCard), the switch off takes the card away at once.
+    ModeRow("dash_volume_card", Serves.DASH) {
+        SettingSwitch(R.string.volume_card_title, R.string.volume_card_sub, R.string.volume_card, s.volumeCard, "dash_volume_card", now = true) {
+            change(s.copy(volumeCard = it))
+        }
+    },
+    // The call card at the top of the dash's video, in the place of the dash's own call screen: read at each change of the call (LiveSides), applied at once.
+    ModeRow("dash_call_card", Serves.DASH) {
+        SettingSwitch(R.string.call_card_title, R.string.call_card_sub, R.string.call_card, s.callCard, "dash_call_card", now = true) {
+            change(s.copy(callCard = it))
+        }
+    },
+    // The side of the road, for the arrows Android Auto gives no direction or side to (a roundabout without one, a U-turn): automatic or chosen.
+    ModeRow("driving_side", Serves.BOTH) { DrivingSideChoice(s, change) },
+    ModeRow("no_dash_stop", Serves.DASH) { NoDashStop(s, change) },
+    // The notices said in the headset: off by default; read at each phrase, so it counts at once.
+    ModeRow("spoken_alerts", Serves.BOTH) {
+        SettingSwitch(
+            R.string.spoken_alerts_title, R.string.spoken_alerts_sub, if (pod) R.string.spoken_alerts_pod else R.string.spoken_alerts, s.spokenAlerts,
+            "spoken_alerts", now = true,
+        ) {
+            change(s.copy(spokenAlerts = it))
+        }
+    },
+).forMode(pod)
 
 /** The joystick: its page, answering calls and Gemini. */
 @Composable
@@ -301,6 +327,22 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
         },
     ), tag = "group_joystick")
 }
+
+/**
+ * The voice of Android Auto in the pod mode (the owner's decision of 11/12/2026, D2): the same setting that the dash mode has in the joystick's group as "Gemini", which is what opens
+ * the microphone of Android Auto's session (`gemini`), in a group of its own, with no "by the joystick" (the pod has none). The dash mode keeps its line where and as it was.
+ */
+@Composable
+private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingsGroup(R.drawable.ic_ms_smartphone, stringResource(R.string.group_voice), voiceRows(s, change).map { it.content }, tag = "group_voice")
+}
+
+/** The lines of [VoiceGroup]: one, the pod's. */
+internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit): List<ModeRow> = listOf(
+    ModeRow("gemini", Serves.POD) {
+        SettingSwitch(R.string.voice_gemini_title, R.string.voice_gemini_sub, R.string.voice_gemini_info, s.gemini, "gemini") { change(s.copy(gemini = it)) }
+    },
+)
 
 /**
  * The video's pace first (REau or Original, [VideoPaceChoice]: the one choice), then the two profiles, each by its name and one short line, the navigation

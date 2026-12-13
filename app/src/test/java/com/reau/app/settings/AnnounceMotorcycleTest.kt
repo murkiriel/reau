@@ -138,7 +138,7 @@ class AnnounceMotorcycleTest {
         assertTrue(group.contains("tag = \"group_aa_head_unit\""))
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertEquals(1, Regex("""AndroidAutoGroup\(settings, change\)""").findAll(screen).count())
-        assertTrue("before the debug group", screen.indexOf("AndroidAutoGroup(settings, change)") < screen.indexOf("DebugGroup(settings, change, actions, say)"))
+        assertTrue("before the debug group", screen.indexOf("AndroidAutoGroup(settings, change)") < screen.indexOf("DebugGroup(settings, change, actions, say, pod)"))
     }
 
     @Test

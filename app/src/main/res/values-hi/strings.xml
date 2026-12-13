@@ -1072,6 +1072,18 @@
     <string name="help_brand_steps_text">“REau को बंद होने से बचाएँ: आपके फ़ोन के लिए क़दम” दबाएँ: इसमें Xiaomi, realme, OnePlus, Honor और vivo हैं।</string>
     <string name="help_closed_title">फ़ोन ने REau बंद किया</string>
     <string name="help_closed_text">ये क़दम संभावना घटाते हैं, पक्का नहीं करते। REau को हाल के ऐप्स में लॉक (ताला) करें और ऐप्स साफ़ न करें।</string>
+    <string name="help_pod_pairing_title">Pod से जोड़ना</string>
+    <string name="help_pod_pairing_text">Pod और Bluetooth चालू करें और “चालू करें” दबाएँ। REau Pod ढूँढता है, पहली बार PIN माँगता है और फिर उसे याद रखता है।</string>
+    <string name="help_pod_pin_title">Pod का PIN</string>
+    <string name="help_pod_pin_text">Pod अपनी स्क्रीन पर एक PIN दिखाता है। उसे होम स्क्रीन के “Pod का PIN” कार्ड में लिखें: 3 कोशिशें, 2 मिनट।</string>
+    <string name="help_pod_not_found_title">Pod नहीं मिला</string>
+    <string name="help_pod_not_found_text">Pod चालू करें, फ़ोन का Bluetooth चालू रखें और उसके पास रहें। REau 30 मिनट खोजता है और फिर हार मान लेता है।</string>
+    <string name="help_pod_gave_up_title">Pod जुड़ा नहीं</string>
+    <string name="help_pod_gave_up_text">REau 3 PIN नकारे जाने, 2 मिनट बिना PIN या 30 मिनट Pod न मिलने पर हार मान लेता है। फिर कोशिश के लिए उसे बंद करके चालू करें।</string>
+    <string name="help_pod_bluetooth_title">Bluetooth की अनुमति</string>
+    <string name="help_pod_bluetooth_text">आस-पास के डिवाइस की अनुमति दें (Android 12 या नया); Android 10 और 11 में सटीक लोकेशन। इसके बिना REau को Pod नहीं मिलता।</string>
+    <string name="help_destination_pod_title">फ़ुल स्क्रीन में खोज टाइप करना</string>
+    <string name="help_destination_pod_text">कीबोर्ड के ऊपर दाएँ कोने में बॉक्स और तीर वाली कुंजी दबाएँ: इससे फ़ोन का कीबोर्ड खुलता है। टाइप करके खोजें; फ़ुल स्क्रीन अपने आप लौट आती है।</string>
     <string name="keepalive_title">REau को चालू रखें</string>
     <string name="keepalive_intro">कुछ फ़ोन बैटरी बचाने के लिए बैकग्राउंड में चल रहे ऐप बंद कर देते हैं, तब भी जब REau डैश पर प्रोजेक्ट कर रहा हो, और सफ़र बिना डैश के रह जाता है। आपके फ़ोन के लिए ये वे क़दम हैं जो ऐसा होने की संभावना घटाते हैं।</string>
     <string name="keepalive_honest">ये क़दम संभावना घटाते हैं, पक्का नहीं करते: हर फ़ोन निर्माता के अपने नियम होते हैं, और अपडेट उन्हें बदल सकता है।</string>
@@ -1108,6 +1120,16 @@
     <!-- 0.4.1: o modo de bloqueio do REau e a tela de bloqueio, vindos da 0.3.100; o selo “reconectando” e os textos da opção, de 30/11/2026 (tradução sem revisão de falante nativo, 28/11/2026). -->
     <string name="group_screen_keep">फ़ोन संगतता</string>
     <string name="group_experimental">प्रायोगिक</string>
+    <string name="group_on_pod">Pod पर</string>
+    <string name="group_voice">आवाज़</string>
+    <string name="voice_gemini_title">Android Auto की आवाज़ (Gemini)</string>
+    <string name="voice_gemini_sub">हेलमेट के हेडसेट या फ़ोन से असिस्टेंट से बात करें</string>
+    <string name="voice_gemini_info">Android Auto के असिस्टेंट (Gemini) से बात करने देता है: यह हेलमेट के ब्लूटूथ हेडसेट से सुनता है, या हेडसेट न हो तो फ़ोन के माइक्रोफ़ोन से। डिफ़ॉल्ट रूप से चालू है, पर अनुमति मिलने तक माइक्रोफ़ोन बंद रहता है (अनुमतियाँ शॉर्टकट)। बदलाव अगली बार चालू करने पर लागू होता है।</string>
+    <string name="caller_sub_pod">Pod पर कॉल करने वाले का नाम (या नंबर)</string>
+    <string name="spoken_alerts_pod">ज़रूरी अलर्ट Android की आवाज़ में, हेलमेट के हेडसेट में, नेविगेशन की आवाज़ की तरह बोलता है: फ़ोन का गर्म होना और बैटरी कम होना। बोलते समय यह कुछ देर के लिए संगीत धीमा करता है और एक ही वाक्य एक मिनट में दोबारा नहीं बोलता। डिफ़ॉल्ट रूप से बंद; आप जो भी चुनें, सूचनाएँ दिखती रहती हैं, और आवाज़ फ़ोन के टेक्स्ट-टू-स्पीच इंजन और उसकी आवाज़ों पर निर्भर है।</string>
+    <string name="experimental_only_dash">सिर्फ़ Tripper Dash पर</string>
+    <string name="experimental_both">दोनों पैनल पर लागू</string>
+    <string name="experimental_dim_note">धुंधली पंक्तियाँ Tripper Pod पर लागू नहीं होतीं।</string>
     <string name="lock_mode_title">REau लॉक मोड</string>
     <string name="lock_mode_sub">कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन टूट जाता है। यह मोड फ़ोन को अनलॉक किए बिना स्क्रीन चालू रखता है। बैटरी ज़्यादा लग सकती है</string>
     <string name="lock_mode_info">कुछ फ़ोन ब्रांड स्क्रीन बंद होने पर REau को बंद कर देते हैं और प्रोजेक्शन टूट जाता है; यह मोड स्क्रीन को चालू रखता है ताकि ऐसा न हो। चालू होने पर, मुख्य स्क्रीन पर “स्क्रीन लॉक करें” बटन दिखता है (डैश तैयार होने पर) और, REau सामने होने पर, स्क्रीन बंद होने की जगह REau के लॉक में जाती है, बिना PIN माँगे; अगर फिर भी बंद हो जाए (पावर बटन), तो REau उसे लॉक स्क्रीन के ऊपर फिर जलाता है, और जेब में स्क्रीन फ़ोन लॉक किए बिना बंद या काली हो जाती है। बैटरी ज़्यादा लग सकती है और यह सिर्फ़ प्रोजेक्शन चालू रहने पर काम करता है।</string>

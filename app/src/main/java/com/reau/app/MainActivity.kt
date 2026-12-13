@@ -997,7 +997,7 @@ internal fun SettingsPageFromSettings(
         SettingsPage.LOGS -> com.reau.app.ui.LogViewerScreen(RideDiagnostics.logDir(), onBack) {
             DiagnosticsExport.shareFrom(activity, withRecordings = false)
         }
-        else -> PermissionsPage(activity, rows, locationAllowed, functions, goTo, onBack)
+        else -> PermissionsPage(activity, rows, locationAllowed, functions, pod, goTo, onBack)
     }
 }
 
@@ -1007,6 +1007,7 @@ private fun PermissionsPage(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -1026,6 +1027,7 @@ private fun PermissionsPage(
         ),
         locationAllowed = locationAllowed,
         functions = functions,
+        pod = pod,
     )
 }
 

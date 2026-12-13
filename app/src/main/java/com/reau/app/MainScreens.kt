@@ -96,7 +96,10 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
     } else if (nav.inSettings) {
         BackHandler(onBack = nav::leaveSettings)
         nav.kept.SaveableStateProvider(SETTINGS_SCREEN) {
-            SettingsScreen(live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED)
+            SettingsScreen(
+                live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED,
+                pod = com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+            )
         }
     } else {
         nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }
@@ -117,7 +120,10 @@ private fun PageScreen(nav: Nav, live: Live) {
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }
-        com.reau.app.ui.WeatherScreen(settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) }) { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.WeatherScreen(
+            settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) },
+            com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+        ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.SERVER) {
         // The server's screen, from its icon on the main screen.
         BackHandler { nav.page = SettingsPage.NONE }

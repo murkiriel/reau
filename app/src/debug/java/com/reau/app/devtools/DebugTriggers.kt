@@ -34,23 +34,38 @@ object DebugTriggers {
     /** The notice fired by each action of the first row; the log says which, so a check on the phone can be matched to it. */
     internal fun firedLine(what: String) = "debug trigger fired: $what (debug build only)"
 
+    /**
+     * The buttons of "Test the warnings" for the mode where the pod side is [pod] (the owner's decision of 11/12/2026: the ones that are only the dash's are not drawn in the pod mode),
+     * by tag, in order: the dash mode has the four it always had; the pod mode keeps "phone hot" and the alerts channel (what the pod can have: the dash being stuck or gone is the dash's).
+     */
+    internal fun warningTags(pod: Boolean): List<String> =
+        if (pod) listOf("debug_fire_phone_hot", "debug_alert_channel")
+        else listOf("debug_fire_dash_stuck", "debug_fire_phone_hot", "debug_fire_no_dash", "debug_alert_channel")
+
+    /** Whether the dash arrows' test is drawn: in the dash mode only (it sends arrows to the dash's maneuver bubble; the pod's own test is for later). */
+    internal fun arrowTestShown(pod: Boolean): Boolean = !pod
+
+    /**
+     * The rows of the tools, for the mode where the pod side is [pod] ([com.reau.app.ui.PodLook.podSide]): the dash mode has every row it always had; the pod mode has no dash arrows test
+     * ([arrowTestShown]) and only the warnings of [warningTags]. "Simulate failures" stays in both: its two failures (the video decoder that stalls and the keyframe asked by the focus cycle)
+     * are Android Auto's own, which the pod's full screen runs as the dash's picture does ([com.reau.app.aa.AaVideoSink], [com.reau.app.aa.AapTransport]). The pod's own cases are not here yet.
+     */
     @Composable
-    fun rows(): List<@Composable () -> Unit> {
+    fun rows(pod: Boolean = false): List<@Composable () -> Unit> {
         val context = LocalContext.current
         val faultLines = listOf(R.string.debug_fault_sub, R.string.debug_fault_decoder_what, R.string.debug_fault_keyframe_what)
             .map { stringResource(it) }.joinToString("\n")
-        return listOf<@Composable () -> Unit>(
+        return listOfNotNull<@Composable () -> Unit>(
             {
-                ActionsRow(
-                    stringResource(R.string.debug_warn_title), listOf(
-                        button(R.string.debug_warn_dash_stuck, "debug_fire_dash_stuck") { fire(context, "dash stuck") },
-                        button(R.string.debug_warn_phone_hot, "debug_fire_phone_hot") { fire(context, "phone hot") },
-                        button(R.string.debug_warn_no_dash, "debug_fire_no_dash") { fire(context, "no dash stop") },
-                        button(R.string.debug_warn_channel, "debug_alert_channel") { openAlertChannel(context) },
-                    ),
-                    sub = stringResource(R.string.debug_warn_sub),
-                    tag = "debug_fire",
-                )
+                val buttons = warningTags(pod).map { tag ->
+                    when (tag) {
+                        "debug_fire_dash_stuck" -> button(R.string.debug_warn_dash_stuck, tag) { fire(context, "dash stuck") }
+                        "debug_fire_phone_hot" -> button(R.string.debug_warn_phone_hot, tag) { fire(context, "phone hot") }
+                        "debug_fire_no_dash" -> button(R.string.debug_warn_no_dash, tag) { fire(context, "no dash stop") }
+                        else -> button(R.string.debug_warn_channel, tag) { openAlertChannel(context) }
+                    }
+                }
+                ActionsRow(stringResource(R.string.debug_warn_title), buttons, sub = stringResource(R.string.debug_warn_sub), tag = "debug_fire")
             },
             {
                 ActionsRow(
@@ -63,7 +78,7 @@ object DebugTriggers {
                     tag = "debug_fault",
                 )
             },
-            { ArrowTestRow() },
+            if (arrowTestShown(pod)) { { ArrowTestRow() } } else null,
             { BrandFakeRows.ChoiceRow() },
             { BrandFakeRows.CardAgainRow() },
         )

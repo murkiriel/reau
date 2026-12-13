@@ -87,7 +87,7 @@ fun MainScreen(
         Column(Modifier.fillMaxSize()) {
             REauTopBar(actions = {
                 // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
-                HelpAction(HelpScreenId.HOME)
+                HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))
                 IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {
                     MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.help_title))
                 }
@@ -120,7 +120,7 @@ fun MainScreen(
                         },
                         stopping = p.stopping,
                     )
-                    ModeButtons(p, state.lockModeOn, extras)
+                    ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
                     GroupLabel(null, stringResource(R.string.shortcuts_label))
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
                     FootLines(state)
