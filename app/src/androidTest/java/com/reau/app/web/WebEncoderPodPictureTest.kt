@@ -26,7 +26,7 @@ class WebEncoderPodPictureTest {
     }
 
     private fun feedsAKeyFrame(picture: WebPicture) {
-        val enc = WebEncoder({ bytes, key, config -> if (key && !config) keyFrames += bytes.size }, picture).also { encoder = it }
+        val enc = WebEncoder(picture) { bytes, key, config -> if (key && !config) keyFrames += bytes.size }.also { encoder = it }
         assertTrue("prepare failed for ${picture.width}x${picture.height}: ${enc.lastError}", enc.prepare())
         painter = EglPainter(checkNotNull(enc.inputSurface))
         val colors = listOf(Color.RED, Color.GREEN, Color.BLUE, Color.WHITE)

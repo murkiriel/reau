@@ -18,7 +18,7 @@ internal class WebVideoOutput(
 
     override fun start(): Boolean {
         val made = picture()
-        val e = WebEncoder(onOutput, made)
+        val e = WebEncoder(made, onOutput)
         val surface = if (e.prepare()) e.inputSurface else null
         if (surface == null) {
             log("web: encoder did not start (${e.lastError ?: "no input surface"})")

@@ -369,16 +369,18 @@ internal class PodSides(
     /** On a thread of the server: a stroke of a browser, in the pixels of [webPicture], to Android Auto like a finger of the full screen; one line of the log for each that goes down. */
     private fun webTouched(touch: PhoneTouch.Sent) {
         if (!sessionUp) return
-        val plan = video
         val shown = webPicture()
         val sent = webTouch.touched(touch) ?: return
-        val down = sent.pressed ?: return
-        val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
-        val content = plan.touchContent
-        note(
-            "web touch ${sent.action.name.lowercase()}: browser ${touch.x},${touch.y} of ${shown.width}x${shown.height}, sent ${at.x},${at.y} " +
-                "(usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced)",
-        )
+        val down = sent.pressed
+        val at = sent.fingers.firstOrNull { it.id == down?.id }
+        if (at != null) {
+            val plan = video
+            val content = plan.touchContent
+            note(
+                "web touch ${sent.action.name.lowercase()}: browser ${touch.x},${touch.y} of ${shown.width}x${shown.height}, sent ${at.x},${at.y} " +
+                    "(usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced)",
+            )
+        }
     }
 
     /** On the screen's thread: a touch of the full screen, to Android Auto's frame ([PodFingers]); one line of the log for each finger that goes down. */

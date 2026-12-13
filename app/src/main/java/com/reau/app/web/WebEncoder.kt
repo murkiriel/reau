@@ -21,9 +21,9 @@ import com.reau.app.util.CodecNames
  * Only compiled by the build: what the hardware does with it can only be proved on a device.
  */
 internal class WebEncoder(
-    private val onOutput: (ByteArray, Boolean, Boolean) -> Unit,
     /** The size, rate and bitrate it makes: the dash mode's [WebPicture.PANEL] unless the caller (the pod's) says another. */
     private val picture: WebPicture = WebPicture.PANEL,
+    private val onOutput: (ByteArray, Boolean, Boolean) -> Unit,
 ) {
     companion object {
         const val WIDTH = WebPicture.PANEL_WIDTH
@@ -61,7 +61,9 @@ internal class WebEncoder(
             .isSuccess
     }
 
-    private fun format(lowLatency: Boolean, constantRate: Boolean, prependHeader: Boolean = true) = MediaFormat.createVideoFormat(MIME, picture.width, picture.height).apply {
+    private fun format(
+        lowLatency: Boolean, constantRate: Boolean, prependHeader: Boolean = true,
+    ) = MediaFormat.createVideoFormat(MIME, picture.width, picture.height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
         setInteger(MediaFormat.KEY_BIT_RATE, picture.bitrate)
         setInteger(MediaFormat.KEY_FRAME_RATE, picture.fps)

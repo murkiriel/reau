@@ -77,7 +77,8 @@ fun ServerScreen(state: MainUiState, settings: REauSettings, change: (REauSettin
             ) {
                 NetworkCard(state, pod)
                 WebSection(
-                    settings, projectionOn = state.projection.phase != Phase.STOPPED, dashInUse = state.projection.dash != DashLink.OFF, pod = pod, change = change,
+                    settings, projectionOn = state.projection.phase != Phase.STOPPED, dashInUse = state.projection.dash != DashLink.OFF,
+                    pod = pod, change = change,
                 )
                 // The pod announces no sound to Android Auto, so there is no sound to choose a place for.
                 if (!pod) AudioSection(settings, change)

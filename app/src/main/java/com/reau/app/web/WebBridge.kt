@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicLong
  * goes to [WebAccess]. It never writes the PIN or an address to the log.
  */
 internal class WebBridge(private val env: Env) {
+    @Suppress("LongParameterList") // one parameter per hook of the service, each with its default where it has one
     class Env(
         val page: () -> ByteArray,
         /** The video source for the stream; [onOutput] is where it gives what the encoder produces. */

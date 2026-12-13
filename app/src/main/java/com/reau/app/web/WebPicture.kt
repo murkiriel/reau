@@ -20,7 +20,11 @@ data class WebPicture(
 ) {
     /** The line of the log for an encoder that is on with this picture: the dash's is the one it always was. */
     fun encoderLine(): String =
-        if (note.isEmpty()) "web: encoder on, ${width}x$height" else "web: encoder on, ${width}x$height, at most $fps frames a second, ${bitrate / KILO} kbps ($note)"
+        if (note.isEmpty()) {
+            "web: encoder on, ${width}x$height"
+        } else {
+            "web: encoder on, ${width}x$height, at most $fps frames a second, ${bitrate / KILO} kbps ($note)"
+        }
 
     /** The line of the log for a server that serves this picture, said when it starts. */
     fun serverLine(): String = "web: the server serves ${width}x$height, at most $fps frames a second, ${bitrate / KILO} kbps ($note)"

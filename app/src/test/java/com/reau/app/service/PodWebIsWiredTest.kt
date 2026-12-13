@@ -47,7 +47,7 @@ class PodWebIsWiredTest {
         has(sides, "plan = { video }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },")
         has(sides, "send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },")
         has(sides, "sendTouch = ::webTouched,")
-        has(sides, "val sent = webTouch.touched(touch) ?: return\n        val down = sent.pressed ?: return")
+        has(sides, "val sent = webTouch.touched(touch) ?: return\n        val down = sent.pressed\n")
         has(sides, "private fun webTouched(touch: PhoneTouch.Sent) {\n        if (!sessionUp) return")
         has(sides, "handler.post { fingers.reset() }\n            // The browser's finger is not either; and the browsers are told whether Android Auto is up.\n            webTouch.reset()\n            web?.androidAutoChanged(state == AaLinkState.ACTIVE)")
     }
@@ -75,7 +75,7 @@ class PodWebIsWiredTest {
         has(serverScreen, "if (!pod) {\n                Text(\n                    stringResource(R.string.server_rule)")
         has(serverScreen, "if (pod) R.string.server_screen_info_pod else R.string.server_screen_info")
         has(webSection, "if (projectionOn && pod) {")
-        has(webSection, "SettingSwitch(R.string.web_view_title, R.string.web_view_sub_pod, R.string.web_view_long_pod, s.webView, \"web_view\") { change(s.copy(webView = it)) }")
+        has(webSection, "R.string.web_view_title, R.string.web_view_sub_pod, R.string.web_view_long_pod, s.webView, \"web_view\",\n                ) { change(s.copy(webView = it)) }")
         // The pod's branch is before the dash's, which is the one that asks.
         assertTrue(webSection.indexOf("projectionOn && pod") < webSection.indexOf("WebSwitch.needsConfirmation(it, projectionOn, dashInUse)"))
         has(webSection, "stringResource(if (pod) R.string.web_view_long_pod else R.string.web_view_long)")

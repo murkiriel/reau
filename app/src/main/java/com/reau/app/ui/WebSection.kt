@@ -85,7 +85,9 @@ internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse
         Column(Modifier.fillMaxWidth().clip(shape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, hairline(0.18f), shape)) {
             if (projectionOn && pod) {
                 // The pod mode has no dash for the server to stop: no question, and the words are the pod's.
-                SettingSwitch(R.string.web_view_title, R.string.web_view_sub_pod, R.string.web_view_long_pod, s.webView, "web_view") { change(s.copy(webView = it)) }
+                SettingSwitch(
+                    R.string.web_view_title, R.string.web_view_sub_pod, R.string.web_view_long_pod, s.webView, "web_view",
+                ) { change(s.copy(webView = it)) }
             } else if (projectionOn) {
                 SettingSwitch(R.string.web_view_title, R.string.web_view_sub, R.string.web_view_long, s.webView, "web_view") {
                     if (WebSwitch.needsConfirmation(it, projectionOn, dashInUse)) asking = true else change(s.copy(webView = it))
