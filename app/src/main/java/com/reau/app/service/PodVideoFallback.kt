@@ -5,8 +5,10 @@ package com.reau.app.service
  * a picture, or that stays open and silent), the failures are counted, and after [limit] in a row in the same run the pod asks for the dash's landscape 800x480 from the next session on.
  * A session that sends a picture proves the size is taken and starts the count again. Called from one thread (the pod's handler).
  *
- * A session that ends because the pod was asked to stop ([stopAsked]: the rider stopped, the run ended), or that lived less than [MIN_SESSION_MS] (an ignition's change of USB, a cable that
- * is moved), says nothing of the size: it is no failure, so three short ones in a row never take the run to the landscape size.
+ * A session that ends because the pod was asked to stop ([stopAsked]: the rider stopped, the run ended) says nothing of the size. Nor does ONE that lived less than [MIN_SESSION_MS] with no picture
+ * (an ignition's change of USB, a cable that is moved): isolated drops are left out. But [limit] of those, never stopped by the pod and with no picture between them, ending within
+ * [QUICK_WINDOW_MS] of the first, are Android Auto refusing the size over and over (a refusal ends a session in a second or two, again and again): that is the plan B, with no 10 s of silence to wait.
+ * A picture proves the size is taken and forgets them.
  */
 internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean = true) {
     /** One failure of the upright size: [count] in a row, and whether it is the last one that is borne ([fallBack]). */
@@ -19,6 +21,9 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
     private var counted = false
     private var openedAtMs = 0L
     private var stopAsked = false
+
+    /** When the sessions that ended quickly with no picture and no stop asked ended, the last [QUICK_WINDOW_MS] of them. */
+    private val quick = ArrayDeque<Long>()
 
     /** Whether the landscape size is the one asked for now (the plan B is in force, or the upright size was never asked). */
     val landscape: Boolean get() = !asking
@@ -41,14 +46,28 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
         }
         val short = nowMs - openedAtMs < MIN_SESSION_MS
         val settled = pictured || counted
-        val noTest = stopAsked || short
-        return if (settled || noTest) null else failed()
+        return when {
+            settled || stopAsked -> null
+            short -> quickRefusal(nowMs)
+            else -> failed()
+        }
+    }
+
+    /** A session that ended in [MIN_SESSION_MS] with no picture, nobody asking: [limit] of them within [QUICK_WINDOW_MS] are a refusal of the size, the last one the failure that falls back. */
+    private fun quickRefusal(nowMs: Long): Failure? {
+        if (!asking) return null
+        quick.addLast(nowMs)
+        while (quick.isNotEmpty() && nowMs - quick.first() > QUICK_WINDOW_MS) quick.removeFirst()
+        if (quick.size < limit) return null
+        asking = false
+        return Failure(quick.size, true)
     }
 
     /** The decoder knows the size of a picture: the session has one. */
     fun picture() {
         pictured = true
         failures = 0
+        quick.clear()
     }
 
     /** The session open has had no picture for too long: one failure, counted once for the session. */
@@ -72,5 +91,8 @@ internal class PodVideoFallback(private val limit: Int = LIMIT, upright: Boolean
 
         /** A session shorter than this (5 s) is no test of the size. */
         const val MIN_SESSION_MS = 5_000L
+
+        /** Short sessions with no picture that count together as a refusal: [LIMIT] of them within a minute. */
+        const val QUICK_WINDOW_MS = 60_000L
     }
 }

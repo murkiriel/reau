@@ -119,10 +119,12 @@ class PodVideoFallbackTest {
     }
 
     @Test
-    fun `a session shorter than five seconds is no failure and one of five seconds is`() {
+    fun `a session shorter than five seconds is no failure of its own and one of five seconds is`() {
+        // Isolated short ones, a minute and more apart (an ignition's change of USB): left out, however many.
         repeat(5) {
             fallback.link(true)
             assertNull(fallback.link(false, seconds = 4))
+            now += 70_000L
         }
         assertFalse(fallback.landscape)
         fallback.link(true)
@@ -131,11 +133,69 @@ class PodVideoFallbackTest {
     }
 
     @Test
-    fun `three quick drops in a row never take the run to the landscape size`() {
+    fun `three quick drops far apart never take the run to the landscape size`() {
         repeat(3) {
             fallback.link(true)
             fallback.link(false, seconds = 2)
+            now += 90_000L
         }
         assertFalse(fallback.landscape)
+    }
+
+    @Test
+    fun `three sessions that end in a second or two within a minute are a refusal of the size, and the third falls back`() {
+        fallback.link(true)
+        assertNull(fallback.link(false, seconds = 2))
+        fallback.link(true, seconds = 5)
+        assertNull(fallback.link(false, seconds = 2))
+        fallback.link(true, seconds = 5)
+        assertEquals(PodVideoFallback.Failure(3, true), fallback.link(false, seconds = 2))
+        assertTrue(fallback.landscape)
+        fallback.link(true)
+        assertNull("after the plan B nothing more is counted", fallback.link(false, seconds = 2))
+    }
+
+    @Test
+    fun `quick sessions spread over more than a minute, with a stop asked, or with a picture between them are no refusal`() {
+        // The first one falls out of the window of a minute before the third ends.
+        fallback.link(true)
+        fallback.link(false, seconds = 2)
+        fallback.link(true, seconds = 40)
+        fallback.link(false, seconds = 2)
+        fallback.link(true, seconds = 30)
+        assertNull(fallback.link(false, seconds = 2))
+        assertFalse(fallback.landscape)
+        // A stop asked is not counted among them.
+        val b = PodVideoFallback()
+        repeat(5) {
+            b.link(true)
+            b.stopAsked()
+            assertNull(b.link(false, seconds = 1))
+        }
+        assertFalse(b.landscape)
+        // A picture between forgets them.
+        fallback.link(true)
+        fallback.picture()
+        fallback.link(false)
+        fallback.link(true, seconds = 5)
+        assertNull(fallback.link(false, seconds = 2))
+        fallback.link(true, seconds = 5)
+        assertNull(fallback.link(false, seconds = 2))
+        assertFalse(fallback.landscape)
+        assertEquals(60_000L, PodVideoFallback.QUICK_WINDOW_MS)
+    }
+
+    @Test
+    fun `the window of a minute is exact - the third at exactly sixty seconds from the first counts, one millisecond more does not`() {
+        val a = PodVideoFallback()
+        a.link(true, 0L); a.link(false, 1_000L)
+        a.link(true, 2_000L); a.link(false, 3_000L)
+        a.link(true, 60_000L)
+        assertEquals(PodVideoFallback.Failure(3, true), a.link(false, 61_000L)) // 60 s after the first's end at 1 s
+        val b = PodVideoFallback()
+        b.link(true, 0L); b.link(false, 1_000L)
+        b.link(true, 2_000L); b.link(false, 3_000L)
+        b.link(true, 60_001L)
+        assertNull(b.link(false, 61_001L))
     }
 }
