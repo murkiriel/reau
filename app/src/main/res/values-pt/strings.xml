@@ -437,12 +437,14 @@
     <string name="shortcuts_label">Atalhos</string>
     <string name="tile_aa_screen">Tela do Android Auto</string>
     <string name="tile_aa_screen_sub">Ver e encaixar a imagem</string>
+    <string name="tile_aa_screen_sub_pod">Abrir em tela cheia</string>
     <string name="tile_wifi">Dados da moto</string>
     <string name="tile_wifi_none">Nenhum painel conhecido</string>
     <string name="tile_aa">Android Auto</string>
     <string name="tile_aa_sub">Abrir as configurações</string>
     <string name="tile_aa_sub_missing">Não instalado · instalar</string>
     <string name="tile_settings_sub">Painel, imagem, mapa</string>
+    <string name="tile_settings_sub_pod">Pod, tela cheia, mapa</string>
     <string name="tile_permissions">Permissões</string>
     <string name="tile_permissions_all">Todas liberadas</string>
     <plurals name="tile_permissions_missing">
@@ -626,6 +628,7 @@
     <string name="web_view_long_pod">Com a projeção rodando, o REau abre um servidor na rede local: um computador com navegador, na mesma rede, abre o endereço, digita o PIN de 4 dígitos e vê a mesma imagem do Android Auto da tela cheia do celular. O Pod segue funcionando como sempre; o PIN muda a cada vez, e depois de 5 erros o aparelho espera 5 minutos. A imagem vai sem criptografia, a no máximo dois navegadores, e o servidor desliga sozinho quando a projeção termina.</string>
     <string name="web_touch_title">Deixar tocar pelo navegador</string>
     <string name="web_touch_sub">Sem isso, o navegador só olha</string>
+    <string name="web_touch_sub_pod">Sem isso, o navegador só olha. Fica guardado para as próximas vezes.</string>
     <string name="web_touch_long">Com a chave ligada, o navegador também toca na tela do Android Auto: abre apps, liga e atende chamadas, muda a rota. Ligue só em rede de confiança.</string>
     <string name="web_audio_title">Som do Android Auto</string>
     <string name="web_audio_phone">Celular</string>

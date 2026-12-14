@@ -104,9 +104,10 @@ internal fun WebSection(s: REauSettings, projectionOn: Boolean = true, dashInUse
             WebNetworkNotice()
             if (s.webView) {
                 HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
-                SettingSwitch(R.string.web_touch_title, R.string.web_touch_sub, R.string.web_touch_long, s.webTouch, "web_touch") {
-                    change(s.copy(webTouch = it))
-                }
+                // The touch switch stays as the rider left it from one run to the next in both modes (only the server's own switch goes off at each start): the pod's words say it.
+                SettingSwitch(
+                    R.string.web_touch_title, if (pod) R.string.web_touch_sub_pod else R.string.web_touch_sub, R.string.web_touch_long, s.webTouch, "web_touch",
+                ) { change(s.copy(webTouch = it)) }
                 HorizontalDivider(thickness = 1.dp, color = hairline(0.14f, 0.6f))
                 WebAccessBlock()
             }

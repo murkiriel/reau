@@ -14998,6 +14998,22 @@ MUTATIONS += [
      '1_200L, 2_500L', '1_200L, 25_000L', ['PodImmersionTest']),
     ('Pod detalhes: as esperas não somam os momentos', MAIN + 'video/PodImmersion.kt',
      'zipWithNext { a, b -> b - a }', 'zipWithNext { _, b -> b }', ['PodImmersionTest']),
+    ('Pod detalhes: o atalho da tela diz o do painel no Pod', MAIN + 'ui/MainShortcutRows.kt',
+     'stringResource(if (pod) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub)', 'stringResource(R.string.tile_aa_screen_sub)', ['PodHomeTextsTest']),
+    ('Pod detalhes: o atalho dos ajustes diz o do painel no Pod', MAIN + 'ui/MainShortcutRows.kt',
+     'stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub)', 'stringResource(R.string.tile_settings_sub)', ['PodHomeTextsTest']),
+    ('Pod detalhes: a medida dos atalhos usa o texto do painel', MAIN + 'ui/MainParts.kt',
+     'stringResource(if (podData != null) R.string.tile_settings_sub_pod else R.string.tile_settings_sub)', 'stringResource(R.string.tile_settings_sub)', ['PodHomeTextsTest']),
+    ('Pod detalhes: o texto do toque no Pod não diz que fica guardado', MAIN + 'ui/WebSection.kt',
+     'if (pod) R.string.web_touch_sub_pod else R.string.web_touch_sub', 'R.string.web_touch_sub', ['PodHomeTextsTest']),
+    ('Pod detalhes: o painel também diz que o toque fica guardado', MAIN + 'ui/WebSection.kt',
+     'if (pod) R.string.web_touch_sub_pod else R.string.web_touch_sub', 'R.string.web_touch_sub_pod', ['PodHomeTextsTest']),
+    ('Pod detalhes: o subtítulo da tela cheia do Pod volta a falar de encaixar', 'app/src/main/res/values-pt/strings.xml',
+     '<string name="tile_aa_screen_sub_pod">Abrir em tela cheia</string>', '<string name="tile_aa_screen_sub_pod">Ver e encaixar a imagem</string>', ['PodHomeTextsTest']),
+    ('Pod detalhes: o texto do toque no Pod em espanhol perde o guardado', 'app/src/main/res/values-es/strings.xml',
+     'Sin esto, el navegador solo puede mirar. Queda guardado para las próximas veces.', 'Sin esto, el navegador solo puede mirar.', ['PodHomeTextsTest']),
+    ('Pod detalhes: o fim da corrida apaga também o toque do navegador', MAIN + 'web/WebSwitch.kt',
+     'if (settings.webView) settings.copy(webView = false) else settings', 'if (settings.webView) settings.copy(webView = false, webTouch = false) else settings', ['PodHomeTextsTest']),
 ]
 
 
