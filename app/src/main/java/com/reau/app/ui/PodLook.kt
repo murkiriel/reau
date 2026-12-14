@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import com.reau.app.pod.PodFacts
+import com.reau.app.settings.PanelType
 import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
@@ -13,6 +14,9 @@ object PodLook {
      * debug build's switch is on ([podInUse]), so the rider sees what the next start will use.
      */
     fun podSide(p: Projection, podInUse: Boolean): Boolean = if (p.phase == Phase.STOPPED) podInUse else p.podMode
+
+    /** The panel whose approved drawing stands on the bridge's panel side: the Pod's on the pod side, the Dash's on the other ([podSide]). */
+    fun panelType(p: Projection, podInUse: Boolean): PanelType = if (podSide(p, podInUse)) PanelType.POD else PanelType.DASH
 
     /**
      * Whether the network server's badge (the corner of the Android Auto side, which opens the server's screen) is drawn: everywhere but the card mode, which has no server. The pod mode has the server

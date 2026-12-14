@@ -172,12 +172,13 @@ private fun androidAutoSide(state: MainUiState): BridgeSide {
 private fun dashSide(state: MainUiState): BridgeSide {
     val p = state.projection
     val value = if (p.phase == Phase.PREPARING) R.string.link_connecting else ScreenText.dash(p)
+    val art = PodLook.panelType(p, state.podInUse)
     // In the Tripper Pod mode the dash's place is the pod's: its name and its colour (stopped, the switch says which one the next start will use).
     if (PodLook.podSide(p, state.podInUse)) {
         val podValue = if (p.phase == Phase.STOPPED) R.string.link_off else value
-        return BridgeSide(stringResource(R.string.side_label_pod), stringResource(podValue), PodLook.podKind(p), "side_pod")
+        return BridgeSide(stringResource(R.string.side_label_pod), stringResource(podValue), PodLook.podKind(p), "side_pod", art)
     }
-    return BridgeSide(stringResource(R.string.side_label_dash), stringResource(value), MainLook.dashKind(p), "side_dash")
+    return BridgeSide(stringResource(R.string.side_label_dash), stringResource(value), MainLook.dashKind(p), "side_dash", art)
 }
 
 /**

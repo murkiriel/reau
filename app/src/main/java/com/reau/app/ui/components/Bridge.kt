@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -27,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
@@ -45,6 +47,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -57,6 +60,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
+import com.reau.app.settings.PanelType
+import com.reau.app.ui.PanelArt
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.LocalREauStatus
 import com.reau.app.ui.theme.REauMono
@@ -104,7 +109,7 @@ fun BridgeCard(
                 aaOverlay()
             }
             BridgeLine(ComponentLogic.bridgeKind(aa.kind, panel.kind), Modifier.width(26.dp).padding(horizontal = 2.dp))
-            StatusSide(panel.label, panel.value, panel.kind, R.drawable.ic_ms_two_wheeler, Modifier.weight(1f).fillMaxHeight(), panel.tag)
+            StatusSide(panel.label, panel.value, panel.kind, R.drawable.ic_ms_two_wheeler, Modifier.weight(1f).fillMaxHeight(), panel.tag, panel.art)
         }
         if (withButton) PrimaryPowerButton(on, elapsed, onToggle, stopping = stopping)
     }
@@ -124,7 +129,9 @@ private fun SubLine(sub: () -> String) {
  * the state's icon; the state's colour is on the icon and the border, always with the text.
  */
 @Composable
-fun StatusSide(label: String, value: String, kind: StatusKind, @DrawableRes device: Int, modifier: Modifier = Modifier, tag: String = "") {
+fun StatusSide(
+    label: String, value: String, kind: StatusKind, @DrawableRes device: Int, modifier: Modifier = Modifier, tag: String = "", art: PanelType? = null,
+) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
     val status = LocalREauStatus.current
@@ -140,8 +147,19 @@ fun StatusSide(label: String, value: String, kind: StatusKind, @DrawableRes devi
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        Box(Modifier.size(46.dp).background(status.chrome, CircleShape), contentAlignment = Alignment.Center) {
-            MsIcon(device, 26.dp, status.onChrome)
+        if (art != null) {
+            // The panel's own approved drawing (strokes only, no disc behind it), in the variant of the theme in force. The slot is the disc's own (46 dp), so the card's size and the
+            // sides' alignment stay as they were; the drawing's rings leave margin inside its square, so what is drawn fits the slot.
+            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                Image(
+                    painterResource(PanelArt.drawable(art, dark)), contentDescription = null,
+                    modifier = Modifier.requiredSize(ART_DP.dp).testTag(artTag(art)),
+                )
+            }
+        } else {
+            Box(Modifier.size(46.dp).background(status.chrome, CircleShape), contentAlignment = Alignment.Center) {
+                MsIcon(device, 26.dp, status.onChrome)
+            }
         }
         Text(
             label.uppercase(), color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
@@ -239,6 +257,10 @@ fun GoldBigButton(
 }
 
 private const val DASH_PERIOD_DP = 10f
+private const val ART_DP = 60
+
+/** The test tag of the panel's drawing on the bridge's panel side. */
+internal fun artTag(art: PanelType): String = if (art == PanelType.POD) "side_art_pod" else "side_art_dash"
 private const val SLIDE_MS = 500
 
 /** The time on Desligar, with its space before it; [elapsed] is read here, so it is this text that the clock's tick recomposes. */

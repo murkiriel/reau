@@ -1,9 +1,13 @@
 package com.reau.app.ui.components
 
 import androidx.annotation.DrawableRes
+import com.reau.app.settings.PanelType
 
-/** One side of the bridge: its label (ANDROID AUTO, IMAGEM, PAINEL), what it says now, its state and the test's tag. */
-data class BridgeSide(val label: String, val value: String, val kind: StatusKind, val tag: String)
+/**
+ * One side of the bridge: its label (ANDROID AUTO, IMAGEM, PAINEL), what it says now, its state and the test's tag. [art] is the panel whose approved drawing stands in the place of the
+ * device icon (the panel's side: the Tripper Dash's or the Tripper Pod's); null keeps the circle with the icon.
+ */
+data class BridgeSide(val label: String, val value: String, val kind: StatusKind, val tag: String, val art: PanelType? = null)
 
 /** A button of a card or a row: what it says, its test tag and what it does. */
 data class CardAction(val label: String, val tag: String, val onClick: () -> Unit)

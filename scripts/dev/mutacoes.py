@@ -13293,6 +13293,7 @@ PODSTATST = ['PodStatsTest']
 PODDESK = ['PodPinDeskTest']
 PODOPTIONS = ['PodOptionsSourceTest']
 PODUI = ['PodMainLookTest']
+PODVISUAL = ['PodVisualTest']
 PODWIRED = ['PodMainWiredTest']
 PODPERM = ['AppPermissionsPodTest']
 MUTATIONS += [
@@ -14941,6 +14942,17 @@ MUTATIONS += [
     ('Pod rede: soltar a imagem deixa a saída web presa ao compositor', PODPIC, '        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }\n', '', WPODWIRED),
     ('Pod rede: a saída web é solta depois do compositor', PODPIC, '        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }\n        if (picked.viaCompositor) runCatching { compositor.release() }', '        if (picked.viaCompositor) runCatching { compositor.release() }\n        if (picked.viaCompositor) runCatching { compositor.clearWebOutput() }', WPODWIRED),
     ('Pod rede: o intervalo do Pod é de 66 ms', WEBP, 'minGapMs = (MS_PER_SECOND + POD_FPS - 1) / POD_FPS,', 'minGapMs = 66L,', WPIC),
+    ('Pod visual: a ponte desenha o Dash no lado do Pod', MAIN + 'ui/PodLook.kt', 'if (podSide(p, podInUse)) PanelType.POD else PanelType.DASH', 'if (podSide(p, podInUse)) PanelType.DASH else PanelType.POD', PODVISUAL),
+    ('Pod visual: a ponte desenha o Pod no modo cartão', MAIN + 'ui/PodLook.kt', 'fun panelType(p: Projection, podInUse: Boolean): PanelType = if (podSide(p, podInUse))', 'fun panelType(p: Projection, podInUse: Boolean): PanelType = if (p.card || podSide(p, podInUse))', PODVISUAL),
+    ('Pod visual: o desenho da ponte não segue o tema', MAIN + 'ui/components/Bridge.kt', 'painterResource(PanelArt.drawable(art, dark))', 'painterResource(PanelArt.drawable(art, true))', PODVISUAL),
+    ('Pod visual: o lado do painel da ponte volta ao ícone da moto', MAIN + 'ui/components/Bridge.kt', 'Modifier.weight(1f).fillMaxHeight(), panel.tag, panel.art)', 'Modifier.weight(1f).fillMaxHeight(), panel.tag)', PODVISUAL),
+    ('Pod visual: o desenho da ponte volta com a bolinha atrás', MAIN + 'ui/components/Bridge.kt', 'Modifier.requiredSize(ART_DP.dp).testTag(artTag(art))', 'Modifier.size(ART_DP.dp).background(status.chrome, CircleShape).testTag(artTag(art))', PODVISUAL),
+    ('Pod visual: o lado do Pod da tela inicial não leva o desenho', MAIN + 'ui/MainScreen.kt', '"side_pod", art)', '"side_pod")', PODVISUAL),
+    ('Pod visual: o lado do painel da tela inicial não leva o desenho', MAIN + 'ui/MainScreen.kt', '"side_dash", art)', '"side_dash")', PODVISUAL),
+    ('Pod visual: o lado do Android Auto também leva o desenho do painel', MAIN + 'ui/components/Bridge.kt', 'R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag)', 'R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag, panel.art)', PODVISUAL),
+    ('Pod visual: a loja do Pod abre também no modo painel', MAIN + 'REauApp.kt', 'if (com.reau.app.service.SidesChoice.podMode(card = false) { settings }) {\n            kotlin.concurrent.thread(name = "pod-store")', 'if (true) {\n            kotlin.concurrent.thread(name = "pod-store")', PODVISUAL),
+    ('Pod visual: a loja do Pod abre na thread principal', MAIN + 'REauApp.kt', 'kotlin.concurrent.thread(name = "pod-store") { runCatching { com.reau.app.pod.PodStore.open(this) } }', 'runCatching { com.reau.app.pod.PodStore.open(this) }', PODVISUAL),
+    ('Pod visual: a loja do Pod não abre no início do app', MAIN + 'REauApp.kt', '            kotlin.concurrent.thread(name = "pod-store") { runCatching { com.reau.app.pod.PodStore.open(this) } }\n', '', PODVISUAL),
 ]
 
 
