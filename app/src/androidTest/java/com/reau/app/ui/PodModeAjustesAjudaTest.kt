@@ -52,9 +52,10 @@ class PodModeAjustesAjudaTest {
         gone(
             "group_screen_keep", "lock_mode", "video_encoder", "group_on_dash", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card",
             "dash_call_card", "no_dash_stop", "group_joystick", "open_joystick", "answer_calls", "actionEcho", "joystickLegend", "group_video_profiles", "video_pace", "profile_a_locked",
-            "group_voice", "gemini",
             "group_card", "card_now",
         )
+        // The voice's line is the pod's: its session passes the voice to Android Auto behind the switch.
+        there("group_voice", "gemini")
         // No question of the settings is for the pod: no "?" in the bar.
         gone("help_settings")
     }

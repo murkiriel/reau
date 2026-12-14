@@ -40,6 +40,7 @@ import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodSession
 import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
+import com.reau.app.phone.PhoneVoice
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.video.PhonePreview
@@ -60,7 +61,7 @@ import java.util.concurrent.Executors
  * The sides of the Tripper Pod mode (a debug build's experiment, [REauSettings.tripperPodInUse]): Android Auto's receiver, as always, and the Bluetooth link to the pod in the
  * place of the dash. Nothing of the dash is built (no Wi-Fi, no session, no encoder, no pace of 6 frames a second). Android Auto is asked for an upright picture sized for the phone ([PodVideo]) and its video is
  * decoded onto [PodPicture]'s surface: the screen "Tela do Android Auto" shows it at Android Auto's own pace, and with nobody looking it is only latched. The navigation channel is announced whatever the rider's settings say (it is what the pod lives
- * on), and the guidance goes through the [PodNavAdapter] to the [PodSession], which a periodic tick on the transport's handler drives ([PodDrive]). A ringing call is told to the pod.
+ * on), and the guidance goes through the [PodNavAdapter] to the [PodSession], which a periodic tick on the transport's handler drives ([PodDrive]). A ringing call is told to the pod. The assistant's microphone is the dash mode's own ([PhoneVoice], behind the same switch "Gemini"): the sound itself stays on the phone.
  *
  * The network server ("Android Auto na rede") is the dash mode's feature that the pod keeps: a browser on the local network sees the pod's own picture (the usable rectangle of the upright or landscape frame, at the
  * pod's size and density, none of the dash's mask, fit or 800x480) and touches it through the same conversion as the full screen ([PodWebTouch]). Its video is drawn by the picture's compositor, from the
@@ -187,6 +188,9 @@ internal class PodSides(
     /** The screen frames written before this run began (the session outlives a run): the summary counts from here. */
     private var runFramesBase = 0
 
+    /** The Bluetooth sound's lines for the ride log ([AudioDeviceWatch]), while Android Auto runs: started with it and given back when it stops. Only observes. */
+    private val audioDeviceWatch = AudioDeviceWatch(appContext)
+
     private val receiver = receiverOrFreeThePicture(settings)
 
     /** The receiver, or, when it cannot be made, the picture's compositor and thread let go before the failure goes on (the service says it to the rider). */
@@ -223,6 +227,9 @@ internal class PodSides(
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
             onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },
             onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), "sent no picture for 10 s") } },
+            // The assistant's voice (behind its switch, as in the dash's mode: [REauSettings.gemini], read at the start of the run): the helmet's headset or the phone's own microphone. Without
+            // it Android Auto's request to open the microphone is answered with an error. What is announced to Android Auto is the same either way (the microphone is always announced).
+            voice = { PhoneVoice(appContext) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
         ),
     )
 
@@ -253,6 +260,8 @@ internal class PodSides(
         note(video.logLine())
         videoToken = PodVideoNow.set(video)
         dialNumber = AaDialNow.started { receiver.dialSoon() }
+        // The Bluetooth sound for the ride log (where the music and the voice go, a helmet's link coming and going): it only observes, kinds and numbers, never a device's name or address.
+        audioDeviceWatch.start()
         receiver.start()
     }
 
@@ -261,6 +270,7 @@ internal class PodSides(
         handler.post { fallback.stopAsked() }
         receiver.stop()
         AaDialNow.stopped(dialNumber)
+        audioDeviceWatch.stop()
     }
 
     // The dash and its video are not part of this mode: the machine never asks for them, and if it did there is nothing to start.

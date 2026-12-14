@@ -333,8 +333,8 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
 
 /**
  * The voice of Android Auto for the pod mode (the owner's decision of 11/12/2026, D2): the same setting that the dash mode has in the joystick's group as "Gemini" (`gemini`), in a group
- * of its own, with no "by the joystick" (the pod has none). NOT DRAWN YET ([Serves.LATER], [SettingsSection.VOICE]): the pod's session does not pass the voice to Android Auto, so the switch would do
- * nothing; the stage of the pod's sound and microphone turns it on by saying [Serves.POD] in these two places. The dash mode keeps its line where and as it was.
+ * of its own, with no "by the joystick" (the pod has none). Drawn in the pod mode only ([Serves.POD], [SettingsSection.VOICE]): the pod's session passes the voice to Android Auto behind this switch
+ * (PodSides), as the dash's session does. The dash mode keeps its line where and as it was.
  */
 @Composable
 private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
@@ -343,7 +343,7 @@ private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
 
 /** The lines of [VoiceGroup]: one, the pod's. */
 internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit): List<ModeRow> = listOf(
-    ModeRow("gemini", Serves.LATER) {
+    ModeRow("gemini", Serves.POD) {
         SettingSwitch(R.string.voice_gemini_title, R.string.voice_gemini_sub, R.string.voice_gemini_info, s.gemini, "gemini") { change(s.copy(gemini = it)) }
     },
 )

@@ -35,20 +35,24 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the pod mode has no lock mode and encoder, no joystick, no video profiles, no wallpaper and, until it is wired, no voice`() {
+    fun `the pod mode has no lock mode and encoder, no joystick, no video profiles and no wallpaper, and has the voice`() {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
-                SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG, SettingsSection.UPDATE,
+                SettingsSection.VOICE, SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
         )
         // The order of the groups both modes have is the same: the pod's list is the dash's with some groups out.
-        val common = SettingsSection.of(true)
+        // The voice's group is the pod's alone, in the place the joystick's group has in the dash's list.
+        val common = SettingsSection.of(true).filter { it != SettingsSection.VOICE }
         assertEquals(SettingsSection.of(false).filter { it in common }, common)
-        // The voice's group is declared but in no mode (the pod's session passes no voice to Android Auto yet: the switch would do nothing).
-        assertFalse(SettingsSection.VOICE in SettingsSection.of(true) || SettingsSection.VOICE in SettingsSection.of(false))
-        assertEquals(Serves.LATER, SettingsSection.VOICE.serves)
+        val pod = SettingsSection.of(true)
+        assertEquals("right after the lines of the panel and before Android Auto's", SettingsSection.ON_DASH to SettingsSection.ANDROID_AUTO, pod[pod.indexOf(SettingsSection.VOICE) - 1] to pod[pod.indexOf(SettingsSection.VOICE) + 1])
+        // The voice's group is the pod's (its session passes the voice to Android Auto behind the switch): in the dash mode the same switch is in the joystick's group.
+        assertTrue(SettingsSection.VOICE in SettingsSection.of(true))
+        assertFalse(SettingsSection.VOICE in SettingsSection.of(false))
+        assertEquals(Serves.POD, SettingsSection.VOICE.serves)
     }
 
     @Test
@@ -87,8 +91,9 @@ class SettingsByPanelTest {
     @Test
     fun `the voice group has the one line, the same setting the joystick's group calls Gemini`() {
         assertEquals(listOf("gemini"), voiceRows(s, {}).map { it.tag })
-        assertTrue("declared, drawn in no mode until the pod's sound and microphone are wired", voiceRows(s, {}).all { it.serves == Serves.LATER })
-        assertTrue(voiceRows(s, {}).none { it.serves.shownIn(true) || it.serves.shownIn(false) })
+        assertTrue("the pod's line: its session passes the voice to Android Auto", voiceRows(s, {}).all { it.serves == Serves.POD })
+        assertTrue(voiceRows(s, {}).all { it.serves.shownIn(true) && !it.serves.shownIn(false) })
+        assertFalse("a line not wired is drawn in no mode", Serves.LATER.shownIn(true) || Serves.LATER.shownIn(false))
         assertTrue(Serves.BOTH.shownIn(true) && Serves.BOTH.shownIn(false))
         assertTrue(Serves.DASH.shownIn(false) && !Serves.DASH.shownIn(true))
         assertTrue(Serves.POD.shownIn(true) && !Serves.POD.shownIn(false))

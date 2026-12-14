@@ -16,6 +16,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
 
@@ -23,10 +24,15 @@ import com.reau.app.aa.VoiceSource
  * The rider's voice for Gemini: the Bluetooth headset's microphone (the helmet's intercom) when one is connected, else
  * the phone's own.
  */
-class PhoneVoice(private val context: Context, private val log: (String) -> Unit) : VoiceSource {
+class PhoneVoice(
+    private val context: Context,
+    private val clockMs: () -> Long = SystemClock::elapsedRealtime,
+    private val log: (String) -> Unit,
+) : VoiceSource {
     private val audio = context.getSystemService(AudioManager::class.java)
     @Volatile private var recorder: AudioRecord? = null
     private var routed = false
+    private var routedAtMs = 0L
 
     fun permitted(): Boolean = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -37,6 +43,7 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
             log("microphone: no permission to record, Gemini cannot hear")
             return false
         }
+        val beganMs = clockMs()
         val headset = preferHeadset()
         val started = newRecorder()?.let { start(it, headset) }
         if (started == null) {
@@ -44,6 +51,7 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
         } else {
             recorder = started
             log(CallAudioRoute.microphoneLine(headset?.type))
+            log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs))
         }
         return started != null
     }
@@ -88,11 +96,13 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
             val headset = audio.availableCommunicationDevices.firstOrNull {
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
             }
+            routedAtMs = clockMs()
             if (headset != null) routed = audio.setCommunicationDevice(headset)
             headset?.takeIf { routed }
         } else {
             @Suppress("DEPRECATION")
             if (audio.isBluetoothScoAvailableOffCall) {
+                routedAtMs = clockMs()
                 audio.startBluetoothSco()
                 routed = true
             }
@@ -107,6 +117,7 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
     private fun releaseHeadset() {
         if (!routed) return
         routed = false
+        log(CallAudioRoute.headsetHeldLine(clockMs() - routedAtMs))
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 audio.clearCommunicationDevice()

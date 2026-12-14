@@ -14956,5 +14956,43 @@ MUTATIONS += [
 ]
 
 
+# A voz e a medição do som no Pod (estudo de 14/12/2026, E0 e E1): a voz do assistente atrás da chave Gemini, o grupo Voz dos Ajustes do Pod e as linhas do registro.
+PODVOZ = ['PodVoiceIsWiredTest']
+PODVOZ_MIC = ['MicrophoneStatsTest']
+MUTATIONS += [
+    ('Pod voz: o Pod não passa a voz ao Android Auto', SIDES, '            voice = { PhoneVoice(appContext) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },\n', '', PODVOZ),
+    ('Pod voz: a voz do Pod vale sem a chave Gemini', SIDES, '}.takeIf { settings.gemini },', '}.takeIf { true },', PODVOZ),
+    ('Pod voz: a voz do Pod segue a chave ao contrário', SIDES, '}.takeIf { settings.gemini },', '}.takeIf { !settings.gemini },', PODVOZ),
+    ('Pod voz: o Pod não registra o som Bluetooth', SIDES, '        audioDeviceWatch.start()\n', '', PODVOZ),
+    ('Pod voz: o Pod não solta o registro do som Bluetooth', SIDES, '        AaDialNow.stopped(dialNumber)\n        audioDeviceWatch.stop()\n', '        AaDialNow.stopped(dialNumber)\n', PODVOZ),
+    ('Pod voz: o registro do som começa depois do Android Auto', SIDES, '        audioDeviceWatch.start()\n        receiver.start()\n', '        receiver.start()\n        audioDeviceWatch.start()\n', PODVOZ),
+    ('Pod voz: o grupo Voz some dos Ajustes do Pod', MAIN + 'ui/Serves.kt', 'VOICE(Serves.POD),', 'VOICE(Serves.LATER),', ['SettingsByPanelTest']),
+    ('Pod voz: o grupo Voz aparece também no modo painel', MAIN + 'ui/Serves.kt', 'VOICE(Serves.POD),', 'VOICE(Serves.BOTH),', ['SettingsByPanelTest']),
+    ('Pod voz: a linha Gemini do grupo Voz some do Pod', MAIN + 'ui/SettingsScreen.kt', 'ModeRow("gemini", Serves.POD) {', 'ModeRow("gemini", Serves.LATER) {', ['SettingsByPanelTest']),
+    ('Pod voz: a linha Gemini do grupo Voz é do painel', MAIN + 'ui/SettingsScreen.kt', 'ModeRow("gemini", Serves.POD) {', 'ModeRow("gemini", Serves.DASH) {', ['SettingsByPanelTest']),
+    ('Pod voz: o microfone não é pedido ao ligar a chave', MAIN + 'MainActivity.kt', 'if (after.gemini && !before.gemini && checkSelfPermission', 'if (after.gemini && before.gemini && checkSelfPermission', PODVOZ),
+    ('Pod voz: o microfone sem a chave conta como faltando', MAIN + 'settings/AppPermissions.kt', 'MICROPHONE -> !functions.gemini', 'MICROPHONE -> false', PODVOZ),
+    ('Pod voz: o silêncio é só o zero exato', MAIN + 'aa/MicrophoneStats.kt', 'if (peak <= SILENT_PEAK) {', 'if (peak < SILENT_PEAK) {', PODVOZ_MIC),
+    ('Pod voz: o limite do silêncio sobe', MAIN + 'aa/MicrophoneStats.kt', 'const val SILENT_PEAK = 3', 'const val SILENT_PEAK = 30', PODVOZ_MIC),
+    ('Pod voz: o primeiro som é o último', MAIN + 'aa/MicrophoneStats.kt', '} else if (firstSoundAfterMs == NONE) {', '} else if (true) {', PODVOZ_MIC),
+    ('Pod voz: o pico ignora o lado negativo', MAIN + 'aa/MicrophoneStats.kt', 'peak = maxOf(peak, abs(samples[i].toInt()))', 'peak = maxOf(peak, samples[i].toInt())', PODVOZ_MIC),
+    ('Pod voz: o pico lê além dos pedaços contados', MAIN + 'aa/MicrophoneStats.kt', 'for (i in 0 until count) peak', 'for (i in samples.indices) peak', PODVOZ_MIC),
+    ('Pod voz: o aviso de tudo mudo sai com qualquer silêncio', MAIN + 'aa/MicrophoneStats.kt', 'if (silent == chunks) " - ALL SILENT', 'if (silent > 0) " - ALL SILENT', PODVOZ_MIC),
+    ('Pod voz: o tempo da abertura conta do relógio e não do pedido', MAIN + 'aa/MicrophoneStats.kt', 'openedAfterMs = nowMs() - startedMs', 'openedAfterMs = nowMs()', PODVOZ_MIC),
+    ('Pod voz: o primeiro som conta do relógio e não do pedido', MAIN + 'aa/MicrophoneStats.kt', 'firstSoundAfterMs = nowMs() - startedMs', 'firstSoundAfterMs = nowMs()', PODVOZ_MIC),
+    ('Pod voz: o tempo de escuta conta do relógio e não do pedido', MAIN + 'aa/MicrophoneStats.kt', 'val total = nowMs() - startedMs', 'val total = nowMs()', PODVOZ_MIC),
+    ('Pod voz: o microfone não conta os pedaços que manda', MAIN + 'aa/AaMicrophone.kt', '                    stats.add(buffer, n)\n', '', ['AaMicrophoneTest']),
+    ('Pod voz: o microfone não diz a linha da escuta', MAIN + 'aa/AaMicrophone.kt', '            runCatching { log(stats.line()) }\n', '', ['AaMicrophoneTest']),
+    ('Pod voz: o microfone não mede a abertura', MAIN + 'aa/AaMicrophone.kt', '        stats.opened()\n', '', ['AaMicrophoneTest']),
+    ('Pod voz: o relógio do microfone é o de microssegundos', MAIN + 'aa/AaMicrophone.kt', 'MicrophoneStats { clockUs() / US_PER_MS }', 'MicrophoneStats { clockUs() }', ['AaMicrophoneTest']),
+    ('Pod voz: a linha da escuta sai também quando a voz não abre', MAIN + 'aa/AaMicrophone.kt', '        if (!opened) {\n            log("microphone: could not open, Android Auto is told so")\n            return false', '        if (!opened) {\n            log(stats.line())\n            log("microphone: could not open, Android Auto is told so")\n            return false', ['AaMicrophoneTest']),
+    ('Pod voz: a voz não diz o tempo que levou para abrir', MAIN + 'phone/PhoneVoice.kt', '            log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs))\n', '', ['MicrophoneLineTest']),
+    ('Pod voz: a voz não diz o tempo do fone seguro', MAIN + 'phone/PhoneVoice.kt', '        log(CallAudioRoute.headsetHeldLine(clockMs() - routedAtMs))\n', '', ['MicrophoneLineTest']),
+    ('Pod voz: o tempo do fone conta do início da corrida', MAIN + 'phone/PhoneVoice.kt', '                routedAtMs = clockMs()\n                audio.startBluetoothSco()', '                audio.startBluetoothSco()', ['MicrophoneLineTest']),
+    ('Pod voz: a linha da abertura troca a unidade', MAIN + 'phone/CallAudioRoute.kt', '"microphone: up in $ms ms (headset choice and recorder start)"', '"microphone: up in $ms s (headset choice and recorder start)"', ['MicrophoneLineTest']),
+    ('Pod voz: a linha do fone seguro troca a unidade', MAIN + 'phone/CallAudioRoute.kt', '"microphone: headset link held $ms ms"', '"microphone: headset link held $ms s"', ['MicrophoneLineTest']),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
