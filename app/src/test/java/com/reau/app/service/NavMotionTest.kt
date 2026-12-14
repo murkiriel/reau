@@ -70,6 +70,15 @@ class NavMotionTest {
     }
 
     @Test
+    fun `a bike that was fast a minute ago and rolls slowly now, its route still going down, is not moving`() {
+        ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
+        assertTrue(motion.movingRecently())
+        // 10 m every 6 s is 6 km/h: the readings keep coming, and none is a fast one.
+        ride(from = 1_690, metersPerStep = 10, stepMs = 6_000, steps = 6)
+        assertFalse(motion.movingRecently())
+    }
+
+    @Test
     fun `a distance that does not change, the bike at a light, is not moving`() {
         repeat(10) {
             motion.onGuidance(route(500))

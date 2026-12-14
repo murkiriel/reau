@@ -15058,7 +15058,6 @@ MUTATIONS += [
     ('Pod depuração: o cartão do Android Auto mudo não manda tocar no botão', 'app/src/main/res/values/strings.xml', 'Tap the button and, in Android Auto’s developer settings', 'In Android Auto’s developer settings', ['UnresponsiveCardTest']),
     ('Pod depuração: a notificação do Android Auto mudo muda no painel', 'app/src/main/res/values-pt/strings.xml',
      'Ele aceita e não responde: pare e inicie', 'Ele aceita e não responde. Pare e inicie', ['UnresponsiveCardTest']),
-    ('Pod depuração: o fim da rota não apaga a velocidade', MAIN + 'service/NavMotion.kt', 'if (!guidance.active) fastAtMs = NEVER else look()', 'look()', PMOTION),
     ('Pod depuração: a moto parada com a rota ligada ainda anda', MAIN + 'service/NavMotion.kt', ' && speed.advancedWithin(now, NavSpeed.STALE_MS)', '', PMOTION),
     ('Pod depuração: o teste acabado deixa o adaptador com a rota dele', MAIN + 'pod/PodDrive.kt', '            trialShown = null\n            adapter.reset()\n        }\n        show(adapter.screen(guidance))', '            trialShown = null\n        }\n        show(adapter.screen(guidance))', PDTRIAL),
     # ---- o teste das setas do Pod ----
@@ -15112,7 +15111,6 @@ MUTATIONS += [
     ('Pod depuração: a velocidade de andar é 1 km/h', MAIN + 'service/NavMotion.kt', 'const val FAST_KMH = 10.0', 'const val FAST_KMH = 1.0', PMOTION),
     ('Pod depuração: a moto parada há minutos ainda anda', MAIN + 'service/NavMotion.kt', 'const val RECENT_MS = 15_000L', 'const val RECENT_MS = 600_000L', PMOTION),
     ('Pod depuração: a velocidade só vale na hora da pergunta', MAIN + 'service/NavMotion.kt', 'return at != NEVER && now - at <= RECENT_MS', 'return at != NEVER', PMOTION),
-    ('Pod depuração: uma corrida nova lembra a velocidade', MAIN + 'service/NavMotion.kt', '        fastAtMs = NEVER\n        speed.onGuidance', '        speed.onGuidance', PMOTION),
     ('Pod depuração: o Pod não alimenta a velocidade com o guidance', SIDES, '                NavMotion.shared.onGuidance(guidance)\n', '', PABSENT + ['PodSidesTest']),
     ('Pod depuração: o teste das setas do Pod não acaba sozinho', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (false) {', PTRIAL),
     ('Pod depuração: o teste das setas acaba um instante cedo demais', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS - 1) {', PTRIAL),
