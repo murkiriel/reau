@@ -119,6 +119,14 @@ class DebugTriggersTextsTest {
     }
 
     @Test
+    fun `the warnings' group is given its line, the pod's or the dash's, and the faults' group its own`() {
+        val text = File(root, "debug/java/com/reau/app/devtools/DebugTriggers.kt").readText()
+        assertTrue("the line is chosen by the mode", "val sub = stringResource(if (pod) R.string.debug_warn_pod_sub else R.string.debug_warn_sub)" in text)
+        assertTrue("and it is the group's line", "ActionsRow(stringResource(R.string.debug_warn_title), buttons, sub = sub, tag = \"debug_fire\")" in text)
+        assertTrue("the faults' group has its own", "ActionsRow(stringResource(R.string.debug_fault_title), buttons, sub = faultLines, tag = \"debug_fault\")" in text)
+    }
+
+    @Test
     fun `the groups come in this order, warnings then faults then arrows then the brand`() {
         val text = File(root, "debug/java/com/reau/app/devtools/DebugTriggers.kt").readText()
         val order = listOf("debug_warn_title", "debug_fault_title", "ArrowTestRow() }", "PodArrowTestRow() }", "BrandFakeRows.ChoiceRow() }", "BrandFakeRows.CardAgainRow() }")
