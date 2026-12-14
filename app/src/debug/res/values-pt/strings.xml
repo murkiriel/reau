@@ -13,6 +13,15 @@
     <string name="debug_fault_keyframe">Pedir um quadro completo</string>
     <string name="debug_fault_decoder_what">Travar o decodificador: o vigia o reinicia em 3 s.</string>
     <string name="debug_fault_keyframe_what">Pedir um quadro completo: pede um quadro-chave ao Android Auto.</string>
+    <string name="debug_warn_pod_sub">Cada botão dispara o aviso daquele caso no canal de alertas, com as palavras do app; \"Pod perdido\" também fala a frase dele se os avisos falados estiverem ligados. Confira o som, a vibração com a tela apagada e no bolso, e o canal.</string>
+    <string name="debug_pod_lost">Pod perdido</string>
+    <string name="debug_pod_pin_refused">PIN do Pod recusado</string>
+    <string name="debug_pod_pin_timeout">PIN do Pod não digitado</string>
+    <string name="debug_pod_not_found">Pod sem resposta</string>
+    <string name="debug_fault_pod_what">Os botões do Pod: por 45 s o REau fica sabendo que o Pod se perdeu, que o PIN foi recusado, que nenhum PIN foi digitado ou que o Pod não foi achado, e mostra como mostraria de verdade (tela, notificação, voz); depois volta o estado real. A conexão em si não é mexida.</string>
+    <string name="debug_pod_arrow_title">Testar as setas do Pod</string>
+    <string name="debug_pod_arrow_sub_off">Só com o Pod pronto. Inicie a projeção e espere o Pod. Percorra as manobras, cada uma com a sua distância, e fotografe o Pod com a moto parada; Parar devolve a orientação real.</string>
+    <string name="debug_pod_arrow_sub_idle">Só com o Pod pronto. Percorra as manobras, cada uma com a sua distância, e fotografe o Pod com a moto parada; Parar devolve a orientação real.</string>
     <string name="debug_arrow_title">Testar as setas do painel</string>
     <string name="debug_arrow_sub_off">Só com o painel conectado. Inicie a projeção e espere o painel. Percorra as setas de manobra e fotografe o painel com a moto parada; Parar devolve a seta real.</string>
     <string name="debug_arrow_sub_idle">Só com o painel conectado. Percorra as setas de manobra e fotografe o painel com a moto parada; Parar devolve a seta real.</string>

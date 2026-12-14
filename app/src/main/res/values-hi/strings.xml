@@ -12,7 +12,7 @@
     <string name="notif_title_server_off">Android Auto सर्वर बंद है</string>
     <string name="notif_text_server_off">Android Auto की डेवलपर सेटिंग्स में \"Start head unit server\" चालू करें</string>
     <string name="notif_title_unresponsive">Android Auto अटक गया</string>
-    <string name="notif_text_unresponsive">यह कनेक्शन तो लेता है, पर जवाब नहीं देता: Android Auto के ⋮ मेनू में इसका हेड यूनिट सर्वर रोकें और फिर शुरू करें</string>
+    <string name="notif_text_unresponsive">यह कनेक्शन तो लेता है, पर जवाब नहीं देता। Android Auto की सेटिंग्स में ⋮ से हेड यूनिट सर्वर रोकें, फिर ⋮ से शुरू करें</string>
     <string name="notif_title_closing_previous">Android Auto पिछला सत्र बंद कर रहा है</string>
     <string name="notif_text_closing_previous">इसमें एक मिनट तक लग सकता है; REau अपने आप फिर कोशिश करता है</string>
     <string name="notif_title_no_video">Android Auto में तस्वीर नहीं है</string>
@@ -161,7 +161,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: तस्वीर अटकी है</string>
     <string name="headline_android_auto_no_video">Android Auto: तस्वीर नहीं है</string>
     <string name="aa_no_video_warning">Android Auto जुड़ा है, पर तस्वीर नहीं भेज रहा, और डैश काला रहता है। उसे ज़बरदस्ती रोकें (सेटिंग्स › ऐप्स › Android Auto › ज़बरदस्ती रोकें), फिर REau को बंद करके दोबारा चालू करें। Android Auto 17.4 या नए वर्शन में यह भी देखें कि उसका हेड यूनिट सर्वर चालू है।</string>
-    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\"; REau अपने आप फिर कोशिश करता है।</string>
+    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। बटन दबाकर उसकी सेटिंग्स खोलें। फिर ⋮ पर टैप करके \"Stop head unit server\" चुनें; ⋮ पर फिर टैप करके \"Start head unit server\" चुनें। REau अपने आप फिर कोशिश करता है।</string>
     <string name="joystick_title">डैश जॉयस्टिक</string>
     <string name="joystick_intro">चुनें कि जॉयस्टिक का हर टैप क्या करे। तुरंत लागू होता है, प्रोजेक्शन चालू होने पर भी।</string>
     <string name="joystick_music_on">डैश चल रहा गाना दिखाता है (संगीत कार्ड): किसी बटन पर संगीत नियंत्रण है।</string>
@@ -383,7 +383,7 @@
     <string name="sub_card">स्थिर तस्वीर, Android Auto नहीं</string>
     <string name="sub_server_off">हेड यूनिट सर्वर नहीं है</string>
     <string name="sub_closing_previous">एक मिनट तक लग सकता है; REau अपने आप फिर कोशिश करता है</string>
-    <string name="sub_unresponsive">⋮ मेनू में इसका सर्वर रोकें और फिर शुरू करें; REau अपने आप फिर कोशिश करता है</string>
+    <string name="sub_unresponsive">इसकी सेटिंग्स में ⋮ मेनू से सर्वर रोकें और फिर शुरू करें; REau अपने आप फिर कोशिश करता है</string>
     <string name="sub_image_stale">बाइक चलने पर भी डैश आखिरी तस्वीर दिखाता है</string>
     <string name="stale_badge">तस्वीर अटकी</string>
     <string name="waiting_badge">Android Auto का इंतज़ार</string>
@@ -966,6 +966,7 @@
     <string name="voice_wifi_off">फ़ोन का वाई-फ़ाई बंद है।</string>
     <string name="voice_app_back">REau वापस आ गया।</string>
     <string name="voice_battery_low">बैटरी कम है। चार्जर लगाएँ।</string>
+    <string name="voice_pod_lost">Pod खो गया। देखें कि वह चालू है।</string>
     <string name="echo_wheel_previous">पिछला आइटम</string>
     <string name="echo_wheel_next">अगला आइटम</string>
     <string name="echo_confirm">पुष्टि करें</string>
@@ -1148,7 +1149,7 @@
     <string name="voice_gemini_sub">हेलमेट के हेडसेट या फ़ोन से असिस्टेंट से बात करें</string>
     <string name="voice_gemini_info">Android Auto के असिस्टेंट (Gemini) से बात करने देता है: यह हेलमेट के ब्लूटूथ हेडसेट से सुनता है, या हेडसेट न हो तो फ़ोन के माइक्रोफ़ोन से। डिफ़ॉल्ट रूप से चालू है, पर अनुमति मिलने तक माइक्रोफ़ोन बंद रहता है (अनुमतियाँ शॉर्टकट)। बदलाव अगली बार चालू करने पर लागू होता है।</string>
     <string name="caller_sub_pod">Pod पर कॉल करने वाले का नाम (या नंबर)</string>
-    <string name="spoken_alerts_pod">ज़रूरी अलर्ट Android की आवाज़ में, हेलमेट के हेडसेट में, नेविगेशन की आवाज़ की तरह बोलता है: फ़ोन का गर्म होना और बैटरी कम होना। बोलते समय यह कुछ देर के लिए संगीत धीमा करता है और एक ही वाक्य एक मिनट में दोबारा नहीं बोलता। डिफ़ॉल्ट रूप से बंद; आप जो भी चुनें, सूचनाएँ दिखती रहती हैं, और आवाज़ फ़ोन के टेक्स्ट-टू-स्पीच इंजन और उसकी आवाज़ों पर निर्भर है।</string>
+    <string name="spoken_alerts_pod">ज़रूरी अलर्ट Android की आवाज़ में, हेलमेट के हेडसेट में, नेविगेशन की आवाज़ की तरह बोलता है: फ़ोन का गर्म होना, बैटरी कम होना और Pod का खो जाना। बोलते समय यह कुछ देर के लिए संगीत धीमा करता है और एक ही वाक्य एक मिनट में दोबारा नहीं बोलता। डिफ़ॉल्ट रूप से बंद; आप जो भी चुनें, सूचनाएँ दिखती रहती हैं, और आवाज़ फ़ोन के टेक्स्ट-टू-स्पीच इंजन और उसकी आवाज़ों पर निर्भर है।</string>
     <string name="experimental_only_dash">सिर्फ़ Tripper Dash पर</string>
     <string name="experimental_both">दोनों पैनल पर लागू</string>
     <string name="experimental_dim_note">धुंधली पंक्तियाँ Tripper Pod पर लागू नहीं होतीं।</string>

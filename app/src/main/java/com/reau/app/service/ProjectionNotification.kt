@@ -437,7 +437,7 @@ object ProjectionNotification {
     }
 
     /** One notice in the alert channel (sound and vibration), in the colour of a warning; its tap opens the app. */
-    private fun showAlert(context: Context, id: Int, title: Int, text: Int) {
+    internal fun showAlert(context: Context, id: Int, title: Int, text: Int) {
         createAlertChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,

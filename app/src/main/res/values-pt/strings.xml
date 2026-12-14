@@ -13,7 +13,7 @@
     <string name="notif_title_server_off">Android Auto sem servidor</string>
     <string name="notif_text_server_off">Ligue \"Iniciar servidor da unidade principal\" nas opções de desenvolvedor do Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto parado</string>
-    <string name="notif_text_unresponsive">Ele aceita e não responde: pare e inicie o servidor da unidade principal no menu ⋮ do Android Auto</string>
+    <string name="notif_text_unresponsive">Ele aceita a conexão e não responde. Nas configurações do Android Auto, toque em ⋮ e em Parar servidor da unid. princ.; depois em ⋮ de novo e em Iniciar servidor da unidade principal</string>
     <string name="notif_title_closing_previous">Android Auto fechando a sessão anterior</string>
     <string name="notif_text_closing_previous">Leva até um minuto; o REau tenta de novo sozinho</string>
     <string name="notif_title_no_video">Android Auto sem imagem</string>
@@ -170,7 +170,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: imagem parada</string>
     <string name="headline_android_auto_no_video">Android Auto sem imagem</string>
     <string name="aa_no_video_warning">O Android Auto está conectado mas não manda imagem, e o painel fica preto. Force a parada dele (Configurações › Apps › Android Auto › Forçar parada), depois desligue e ligue o REau. Com o Android Auto 17.4 ou mais novo, confira também se o servidor da unidade principal dele está ligado.</string>
-    <string name="aa_unresponsive_warning">O Android Auto aceita a conexão e não responde. Nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unidade principal\", depois em ⋮ e \"Iniciar servidor da unidade principal\"; o REau tenta de novo sozinho.</string>
+    <string name="aa_unresponsive_warning">O Android Auto aceita a conexão e não responde. Toque no botão para abrir as configurações dele. Depois toque em ⋮ e escolha \"Parar servidor da unid. princ.\"; toque em ⋮ de novo e escolha \"Iniciar servidor da unidade principal\". O REau tenta de novo sozinho.</string>
     <string name="joystick_title">Joystick do painel</string>
     <string name="joystick_intro">Escolha o que cada toque do joystick faz. Vale na hora, também com a projeção ligada.</string>
     <string name="joystick_music_on">O painel mostra a música que toca (cartão de música): algum botão tem um controle de música.</string>
@@ -397,7 +397,7 @@
     <string name="sub_card">Imagem parada, sem Android Auto</string>
     <string name="sub_server_off">Falta o servidor do Android Auto</string>
     <string name="sub_closing_previous">Leva até um minuto; o REau tenta de novo sozinho</string>
-    <string name="sub_unresponsive">Pare e inicie o servidor no menu ⋮; o REau tenta de novo sozinho</string>
+    <string name="sub_unresponsive">Nas configurações dele, pare e inicie o servidor no menu ⋮; o REau tenta de novo sozinho</string>
     <string name="sub_image_stale">O painel mostra a última imagem enquanto a moto anda</string>
     <string name="stale_badge">IMAGEM PARADA</string>
     <string name="waiting_badge">Aguardando o Android Auto</string>
@@ -1005,6 +1005,7 @@
     <string name="voice_wifi_off">Wi-Fi do celular desligado.</string>
     <string name="voice_app_back">O REau voltou.</string>
     <string name="voice_battery_low">Bateria baixa. Ligue o carregador.</string>
+    <string name="voice_pod_lost">Pod perdido. Confira se ele está ligado.</string>
     <!-- O eco da ação e a legenda do joystick: os mesmos nomes curtos (até 19 caracteres, Latin-1, como o painel lê o nome da rua) na faixa dourada e no vídeo do painel -->
     <string name="echo_wheel_previous">Item anterior</string>
     <string name="echo_wheel_next">Próximo item</string>
@@ -1191,7 +1192,7 @@
     <string name="voice_gemini_sub">Fale com o assistente pelo fone do capacete ou pelo celular</string>
     <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
     <string name="caller_sub_pod">Nome (ou número) de quem liga, no Pod</string>
-    <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente e a bateria baixa. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
+    <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente, a bateria baixa e o Pod perdido. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
     <string name="experimental_only_dash">Só no Tripper Dash</string>
     <string name="experimental_both">Vale nos dois painéis</string>
     <string name="experimental_dim_note">As apagadas não valem para o Tripper Pod.</string>

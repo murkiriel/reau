@@ -15,8 +15,19 @@ class PodDrive(
     private val session: PodSession,
     private val adapter: PodNavAdapter,
     private val clockMs: () -> Long,
+    /**
+     * The guidance of a debug build's arrow test ([com.reau.app.devtools.PodArrowTrial]), shown in the place of Android Auto's while it is not null; a release's answers none, always, so nothing
+     * of the test is in its path.
+     */
+    private val trial: () -> NavGuidance? = com.reau.app.devtools.PodArrowTrial::guidance,
 ) {
     private var shown: PodScreen? = null
+
+    /** The last guidance Android Auto really sent, kept while a test holds the screen: the Pod gets it back when the test ends. */
+    private var real: NavGuidance = NavGuidance.INACTIVE
+
+    /** The guidance of the test that was last given to the adapter; null when no test is going. */
+    private var trialShown: NavGuidance? = null
 
     /** The last maneuver screen the pod was asked for (the stats line says its icon and distance), null before any in this run. */
     @get:Synchronized
@@ -31,11 +42,16 @@ class PodDrive(
         session.show(PodScreen.Clock)
         shown = null
         lastNav = null
+        real = NavGuidance.INACTIVE
+        trialShown = null
     }
 
     /** Android Auto's guidance, as the screen of the pod: the session is asked to show it at once. */
     @Synchronized
     fun onGuidance(guidance: NavGuidance) {
+        real = guidance
+        // A debug build's arrow test holds the screen: Android Auto's guidance waits behind it, and is the Pod's again when the test ends.
+        if (trial() != null) return
         show(adapter.screen(guidance))
     }
 
@@ -51,11 +67,27 @@ class PodDrive(
      */
     @Synchronized
     fun tick(): Long {
-        show(adapter.refresh())
+        show(next())
         session.tick()
         val wakeAt = session.nextWakeMs()
         val wait = if (wakeAt == Long.MAX_VALUE) MAX_WAIT_MS else wakeAt - clockMs()
         return wait.coerceIn(MIN_WAIT_MS, MAX_WAIT_MS)
+    }
+
+    /** The screen of this tick: the adapter's own holds, or, around a debug build's arrow test, the test's step and then Android Auto's guidance again. */
+    private fun next(): PodScreen {
+        val test = trial()
+        return when {
+            test != null && test != trialShown -> adapter.screen(test).also { trialShown = test }
+            test != null -> adapter.refresh()
+            trialShown != null -> {
+                // The test's route is not Android Auto's: the adapter forgets it before the real guidance comes in again.
+                trialShown = null
+                adapter.reset()
+                adapter.screen(real)
+            }
+            else -> adapter.refresh()
+        }
     }
 
     /** A screen the pod was already asked for is not asked for again (the session repeats it by itself every second). */

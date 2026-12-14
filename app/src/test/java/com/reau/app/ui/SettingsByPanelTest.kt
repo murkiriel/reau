@@ -134,9 +134,13 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the recordings of the debug group are both in the dash mode, and none in the pod mode until the pod's session records`() {
+    fun `the recordings of the debug group are both in the dash mode, and in the pod mode only the session's, which the pod's sides record`() {
         assertEquals(listOf("record_video", "record_sessions"), recordingRows(s, {}, pod = false).map { it.tag })
-        assertEquals("the session's recording does nothing in the pod mode yet: hidden there", emptyList<String>(), recordingRows(s, {}, pod = true).map { it.tag })
+        assertEquals("the video sent to the dash is the dash's; the session's recording is both panels'", listOf("record_sessions"), recordingRows(s, {}, pod = true).map { it.tag })
+        assertEquals(
+            mapOf("record_video" to Serves.DASH, "record_sessions" to Serves.BOTH),
+            recordingRows(s, {}, pod = false).associate { it.tag to it.serves },
+        )
     }
 
     @Test
@@ -218,6 +222,6 @@ class SettingsByPanelTest {
             assertFalse("$folder: $spoken", listOf("wi-fi", "wi‑fi", "वाई-फ़ाई").any { spoken.contains(it) })
         }
         val pt = text("values-pt", "spoken_alerts_pod")!!
-        assertTrue(pt.contains("celular quente") && pt.contains("bateria baixa") && !pt.contains("painel"))
+        assertTrue(pt.contains("celular quente") && pt.contains("bateria baixa") && pt.contains("Pod perdido") && !pt.contains("painel"))
     }
 }

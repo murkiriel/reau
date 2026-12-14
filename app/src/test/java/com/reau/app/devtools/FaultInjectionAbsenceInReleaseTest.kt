@@ -21,18 +21,18 @@ class FaultInjectionAbsenceInReleaseTest {
     private fun mainSources(): List<File> = File(root, "main").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
 
     @Test
-    fun `the release source set has the four stubs and nothing else`() {
+    fun `the release source set has the six stubs and nothing else`() {
         val names = File(root, releaseDir).list()!!.sorted()
-        assertEquals(listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt"), names)
+        assertEquals(listOf("ArrowTrial.kt", "BrandFake.kt", "DebugTriggers.kt", "FaultInjection.kt", "PodArrowTrial.kt", "PodFaultInjection.kt"), names)
         val all = File(root, "release").walkTopDown().filter { it.isFile }.map { it.relativeTo(root).path }.sorted().toList()
-        assertEquals(all.toString(), 4, all.size)
+        assertEquals(all.toString(), 6, all.size)
     }
 
     @Test
     fun `the release stubs are in the devtools package, not in the debug one that the APK audit refuses`() {
         // The first CI run failed here: the stubs were in com.reau.app.debug, and apk_audit.py refuses every class of that package in a release.
-        // The four classes sit in com.reau.app.devtools (empty stubs in a release; the audit lets through those four names and no other class of it).
-        for (name in listOf("ArrowTrial", "BrandFake", "DebugTriggers", "FaultInjection")) {
+        // The six classes sit in com.reau.app.devtools (empty stubs in a release; the audit lets through those six names and no other class of it; the Pod's two joined the four on 13/12/2026).
+        for (name in listOf("ArrowTrial", "BrandFake", "DebugTriggers", "FaultInjection", "PodArrowTrial", "PodFaultInjection")) {
             val stub = text("$releaseDir/$name.kt")
             assertTrue("$name: ${stub.lines().first()}", stub.lines().first() == "package com.reau.app.devtools")
             assertTrue(text("$debugDir/$name.kt").lines().first() == "package com.reau.app.devtools")
@@ -69,13 +69,15 @@ class FaultInjectionAbsenceInReleaseTest {
         assertTrue(members("$debugDir/DebugTriggers.kt").containsAll(members("$releaseDir/DebugTriggers.kt")))
         assertTrue(members("$debugDir/ArrowTrial.kt").containsAll(members("$releaseDir/ArrowTrial.kt")))
         assertTrue(members("$debugDir/BrandFake.kt").containsAll(members("$releaseDir/BrandFake.kt")))
+        assertTrue(members("$debugDir/PodArrowTrial.kt").containsAll(members("$releaseDir/PodArrowTrial.kt")))
+        assertTrue(members("$debugDir/PodFaultInjection.kt").containsAll(members("$releaseDir/PodFaultInjection.kt")))
     }
 
     @Test
     fun `the main source asks the faults and never arms them`() {
         val allowed = setOf("swallowDecoderOutput", "decoderRestarted", "takeFocusCycle")
         val used = mainSources().flatMap { f ->
-            Regex("""FaultInjection\.(\w+)\(""").findAll(f.readText()).map { it.groupValues[1] to f.name }.toList()
+            Regex("""(?<![A-Za-z])FaultInjection\.(\w+)\(""").findAll(f.readText()).map { it.groupValues[1] to f.name }.toList()
         }.filterNot { (member, _) -> member == "Fault" && false }
         val notAllowed = used.filter { (member, _) -> member !in allowed }
         assertEquals("main arms or lists a fault: $notAllowed", emptyList<Pair<String, String>>(), notAllowed)

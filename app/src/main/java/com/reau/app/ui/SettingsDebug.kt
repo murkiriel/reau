@@ -240,7 +240,7 @@ private const val BYTES_PER_MB = 1024L * 1024
  * rows are shown (DebugRowsOrderTest).
  */
 internal fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Boolean = false): List<ModeRow> {
-    // The video sent to the dash is the dash's alone (the pod has no stream to record); the Android Auto session's recording is the dash's for now (see below).
+    // The video sent to the dash is the dash's alone (the pod has no stream to record); the Android Auto session's recording is both panels' (the pod's sides pass it to the receiver, [com.reau.app.service.PodSides.recordingOf]).
     return listOf(
         ModeRow("record_video", Serves.DASH) {
             SwitchRow(
@@ -249,8 +249,7 @@ internal fun recordingRows(s: REauSettings, change: (REauSettings) -> Unit, pod:
                 info = Info(stringResource(R.string.record_video), stringResource(R.string.record_video_info)),
             )
         },
-        // Not in the pod mode until its session records ([com.reau.app.service.PodSides] passes no `recording`): the switch would do nothing there. The stage that wires it says BOTH.
-        ModeRow("record_sessions", Serves.DASH) {
+        ModeRow("record_sessions", Serves.BOTH) {
             SwitchRow(
                 stringResource(R.string.record_sessions_title), s.recordSessions, { change(s.copy(recordSessions = it)) }, "record_sessions",
                 sub = stringResource(R.string.record_sessions_sub),

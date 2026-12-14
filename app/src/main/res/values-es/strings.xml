@@ -13,7 +13,7 @@
     <string name="notif_title_server_off">Servidor de Android Auto apagado</string>
     <string name="notif_text_server_off">Activa \"Iniciar servidor de unidad principal\" en la configuración para desarrolladores de Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto bloqueado</string>
-    <string name="notif_text_unresponsive">Acepta conexiones pero no responde: detén e inicia su servidor de unidad principal en el menú ⋮ de Android Auto</string>
+    <string name="notif_text_unresponsive">Acepta conexiones pero no responde. En los ajustes de Android Auto, toca ⋮ y Detener servidor de unidad principal; luego ⋮ otra vez e Iniciar servidor de unidad principal</string>
     <string name="notif_title_closing_previous">Android Auto está cerrando la sesión anterior</string>
     <string name="notif_text_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo sola</string>
     <string name="notif_title_no_video">Android Auto no tiene imagen</string>
@@ -170,7 +170,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: imagen congelada</string>
     <string name="headline_android_auto_no_video">Android Auto: sin imagen</string>
     <string name="aa_no_video_warning">Android Auto está conectado pero no envía imagen, y el tablero sigue negro. Fuerza su detención (Ajustes › Apps › Android Auto › Forzar detención) y luego apaga y vuelve a encender REau. Con Android Auto 17.4 o más nuevo, revisa también que su servidor de unidad principal esté encendido.</string>
-    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. En la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Detener servidor de unidad principal\", luego ⋮ y \"Iniciar servidor de unidad principal\"; REau lo intenta de nuevo sola.</string>
+    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. Toca el botón para abrir sus ajustes. Luego toca ⋮ y elige \"Detener servidor de unidad principal\"; toca ⋮ otra vez y elige \"Iniciar servidor de unidad principal\". REau lo intenta de nuevo sola.</string>
     <string name="joystick_title">Joystick del tablero</string>
     <string name="joystick_intro">Elige qué hace cada toque del joystick. Se aplica de inmediato, incluso con la proyección encendida.</string>
     <string name="joystick_music_on">El tablero muestra la canción que suena (tarjeta de música): algún botón tiene un control de música.</string>
@@ -398,7 +398,7 @@
     <string name="sub_card">Imagen fija, sin Android Auto</string>
     <string name="sub_server_off">Falta el servidor de unidad principal</string>
     <string name="sub_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo sola</string>
-    <string name="sub_unresponsive">Detén e inicia su servidor en el menú ⋮; REau lo intenta de nuevo sola</string>
+    <string name="sub_unresponsive">En sus ajustes, detén e inicia su servidor en el menú ⋮; REau lo intenta de nuevo sola</string>
     <string name="sub_image_stale">El tablero muestra la última imagen mientras la moto se mueve</string>
     <string name="stale_badge">IMAGEN CONGELADA</string>
     <string name="waiting_badge">Esperando Android Auto</string>
@@ -1006,6 +1006,7 @@
     <string name="voice_wifi_off">Wi-Fi del teléfono apagado.</string>
     <string name="voice_app_back">REau volvió.</string>
     <string name="voice_battery_low">Batería baja. Conecta el cargador.</string>
+    <string name="voice_pod_lost">Pod perdido. Revisa que esté encendido.</string>
     <!-- El eco de la acción y la leyenda del joystick: los mismos nombres cortos (hasta 19 caracteres, Latin-1, como el tablero lee el nombre de la calle) en la franja dorada y en el video del tablero -->
     <string name="echo_wheel_previous">Elemento anterior</string>
     <string name="echo_wheel_next">Elemento siguiente</string>
@@ -1192,7 +1193,7 @@
     <string name="voice_gemini_sub">Habla con el asistente por el auricular del casco o por el teléfono</string>
     <string name="voice_gemini_info">Permite hablar con el asistente de Android Auto (Gemini): escucha por el auricular Bluetooth del casco o, sin uno, por el micrófono del teléfono. Viene activado, pero el micrófono sigue cerrado hasta que se conceda el permiso (acceso Permisos). Un cambio se aplica la próxima vez que enciendas.</string>
     <string name="caller_sub_pod">Nombre (o número) de quien llama, en el Pod</string>
-    <string name="spoken_alerts_pod">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el teléfono caliente y la batería baja. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
+    <string name="spoken_alerts_pod">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el teléfono caliente, la batería baja y el Pod perdido. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
     <string name="experimental_only_dash">Solo en el Tripper Dash</string>
     <string name="experimental_both">Vale para los dos paneles</string>
     <string name="experimental_dim_note">Las atenuadas no valen para el Tripper Pod.</string>

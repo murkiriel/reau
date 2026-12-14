@@ -27,7 +27,7 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
     when (warning) {
         Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, state.aaUpdatedServerOff, onOpenAndroidAutoSettings)
         Warning.REPAIR -> RepairWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
-        Warning.UNRESPONSIVE -> UnresponsiveWarning()
+        Warning.UNRESPONSIVE -> UnresponsiveWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
         Warning.CLOSING_PREVIOUS -> WarningCard(
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_closing_previous_title),
             stringResource(R.string.aa_closing_previous_warning), null, null, tag = "aa_closing_previous_warning",
@@ -117,12 +117,16 @@ private fun RepairWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () ->
     )
 }
 
-/** The "Android Auto does not answer" card: how to restart its server, in Android Auto's own menu. */
+/**
+ * The "Android Auto does not answer" card (both panels' modes, as the state is Android Auto's own): how to restart its server, in Android Auto's own menu, with the way to its settings
+ * (the button of the guided repair's card and the server's, [aaButtonLabel]).
+ */
 @Composable
-private fun UnresponsiveWarning() {
+private fun UnresponsiveWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
     WarningCard(
         StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_unresponsive_title),
-        stringResource(R.string.aa_unresponsive_warning), null, null, tag = "aa_unresponsive_warning",
+        stringResource(R.string.aa_unresponsive_warning), null, CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings),
+        tag = "aa_unresponsive_warning",
     )
 }
 

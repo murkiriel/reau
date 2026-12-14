@@ -16,7 +16,7 @@
     <string name="notif_title_server_off">Android Auto server off</string>
     <string name="notif_text_server_off">Turn on \"Start head unit server\" in Android Auto’s developer settings</string>
     <string name="notif_title_unresponsive">Android Auto stuck</string>
-    <string name="notif_text_unresponsive">It accepts connections but doesn’t respond: stop and start its head unit server in Android Auto’s ⋮ menu</string>
+    <string name="notif_text_unresponsive">It accepts connections but doesn’t respond. In Android Auto’s settings, tap ⋮ and Stop head unit server, then ⋮ again and Start head unit server</string>
     <string name="notif_title_closing_previous">Android Auto closing the previous session</string>
     <string name="notif_text_closing_previous">It takes up to a minute; REau tries again on its own</string>
     <string name="notif_title_no_video">Android Auto has no picture</string>
@@ -172,7 +172,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: picture stuck</string>
     <string name="headline_android_auto_no_video">Android Auto: no picture</string>
     <string name="aa_no_video_warning">Android Auto is connected but isn’t sending a picture, and the dash stays black. Force stop it (Settings › Apps › Android Auto › Force stop), then turn REau off and on again. With Android Auto 17.4 or newer, also check that its head unit server is on.</string>
-    <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. In Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\"; REau tries again by itself.</string>
+    <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. Tap the button to open its settings. Then tap ⋮ and choose \"Stop head unit server\"; tap ⋮ again and choose \"Start head unit server\". REau tries again by itself.</string>
     <string name="joystick_title">Dash joystick</string>
     <string name="joystick_intro">Choose what each joystick tap does. Applies right away, even while the projection is on.</string>
     <string name="joystick_music_on">The dash shows the song that plays (music card): a button has a music control.</string>
@@ -411,7 +411,7 @@
     <string name="sub_card">Still image, no Android Auto</string>
     <string name="sub_server_off">The head unit server is missing</string>
     <string name="sub_closing_previous">It takes up to a minute; REau tries again on its own</string>
-    <string name="sub_unresponsive">Stop and start its server in the ⋮ menu; REau tries again on its own</string>
+    <string name="sub_unresponsive">In its settings, stop and start its server in the ⋮ menu; REau tries again on its own</string>
     <string name="sub_image_stale">The dash shows the last picture while the bike moves</string>
     <string name="stale_badge">PICTURE STUCK</string>
     <string name="waiting_badge">Waiting for Android Auto</string>
@@ -1018,6 +1018,7 @@
     <string name="voice_wifi_off">Phone Wi-Fi is off.</string>
     <string name="voice_app_back">REau is back.</string>
     <string name="voice_battery_low">Battery low. Plug in the charger.</string>
+    <string name="voice_pod_lost">Pod lost. Check that it is on.</string>
     <!-- The action echo and the joystick legend: the same short names (at most 19 characters, Latin-1, as the dash reads the street name) in the dash’s gold band and on its video -->
     <string name="echo_wheel_previous">Previous item</string>
     <string name="echo_wheel_next">Next item</string>
@@ -1204,7 +1205,7 @@
     <string name="voice_gemini_sub">Talk to the assistant through the helmet headset or the phone</string>
     <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
     <string name="caller_sub_pod">Caller’s name (or number) on the Pod</string>
-    <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot and the battery low. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
+    <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot, the battery low and the Pod lost. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
     <string name="experimental_only_dash">Tripper Dash only</string>
     <string name="experimental_both">Works on both panels</string>
     <string name="experimental_dim_note">The dimmed ones do not apply to the Tripper Pod.</string>

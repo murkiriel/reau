@@ -77,8 +77,11 @@ class PodModeAjustesAjudaTest {
     fun theDebugToolsOfThePodModeHaveNoDashButton() {
         settings(pod = true)
         compose.openDebug()
-        there("debug_fire_phone_hot", "debug_alert_channel", "debug_fault_decoder", "debug_fault_focus")
-        gone("record_video", "record_sessions", "debug_fire_dash_stuck", "debug_fire_no_dash", "debug_arrow", "debug_arrow_off")
+        there("debug_fire_phone_hot", "debug_alert_channel", "debug_fault_decoder", "debug_fault_focus", "record_sessions")
+        // The Pod's own cases (13/12/2026), in the warnings and in the failures, and the Pod's arrow test (off: no Pod ready here) in the place of the dash's.
+        there("debug_fire_pod_lost", "debug_fire_pod_pin_refused", "debug_fire_pod_pin_timeout", "debug_fire_pod_not_found")
+        there("debug_fault_pod_lost", "debug_fault_pod_pin_refused", "debug_fault_pod_pin_timeout", "debug_fault_pod_not_found", "debug_pod_arrow_off")
+        gone("record_video", "debug_fire_dash_stuck", "debug_fire_no_dash", "debug_arrow", "debug_arrow_off")
     }
 
     @Test
@@ -86,6 +89,10 @@ class PodModeAjustesAjudaTest {
         settings(pod = false)
         compose.openDebug()
         there("record_video", "record_sessions", "debug_fire_dash_stuck", "debug_fire_phone_hot", "debug_fire_no_dash", "debug_alert_channel", "debug_fault_decoder", "debug_arrow_off")
+        gone(
+            "debug_fire_pod_lost", "debug_fire_pod_pin_refused", "debug_fire_pod_pin_timeout", "debug_fire_pod_not_found", "debug_fault_pod_lost", "debug_fault_pod_not_found",
+            "debug_pod_arrow", "debug_pod_arrow_off",
+        )
     }
 
     @Test

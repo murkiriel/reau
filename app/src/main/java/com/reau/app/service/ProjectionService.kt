@@ -350,6 +350,9 @@ class ProjectionService : Service() {
     // The voice in the rider's headset (RiderVoice: off unless the rider asked for it); made with the service, its engine only at the first phrase.
     private lateinit var voice: RiderVoice
 
+    // The Tripper Pod mode's "Pod lost" phrase, said when the link stays gone past the session's own tries (PodLostWatch); it only counts in the pod mode.
+    private lateinit var podLost: PodLostWatch
+
     // The state the machine was in before the one it reports now, to tell what changed (StateAlerts); only the thread that reports reads and writes it.
     private var lastReported = Projection()
 
@@ -471,6 +474,7 @@ class ProjectionService : Service() {
             log = { RideDiagnostics.log("audio", it) },
         )
         RiderVoice.install(voice)
+        podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }) { log(it) }
         // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
         val silentNotice: (Boolean) -> Unit = { tell ->
             if (tell) {
@@ -706,6 +710,7 @@ class ProjectionService : Service() {
                     // Only this instance's own: a service going away late does not take the next one's (as with the voice).
                     if (com.reau.app.dash.SilentDash.shared.notice === silentNoticeMine) com.reau.app.dash.SilentDash.shared.notice = null
                     RiderVoice.uninstall(voice)
+                    podLost.release()
                     voice.release()
                 },
                 "worker" to { worker.shutdownNow() },
@@ -1158,11 +1163,20 @@ class ProjectionService : Service() {
         RideDiagnostics.log("battery", line)
     }
 
+    /** Runs [action] on the worker once, [delayMs] from now; returns what calls it off (nothing, once the worker is gone). */
+    private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit {
+        if (worker.isShutdown) return {}
+        val pending = worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        return { pending.cancel(false) }
+    }
+
     /**
      * The notices a change of state asks for ([StateAlerts]): the phone's Wi-Fi being off is shown in the alert channel with a button to Android's Wi-Fi
      * panel, and said by the voice when the rider asked for it; the dash being back is said too (only after its going was, [VoiceRules]).
      */
     private fun tellTheRider(before: Projection, after: Projection) {
+        // The pod's link gone past the session's own tries: said once by the voice (nothing in the dash mode, where no state is a lost pod).
+        podLost.changed(after)
         for (alert in StateAlerts.between(before, after)) {
             when (alert) {
                 StateAlerts.Alert.WIFI_OFF_SHOW -> {

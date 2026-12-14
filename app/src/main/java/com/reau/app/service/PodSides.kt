@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.StatFs
 import android.os.SystemClock
 import android.text.format.DateFormat
 import com.reau.app.aa.AaCallsIn
@@ -38,6 +39,7 @@ import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodSession
+import com.reau.app.pod.PodState
 import com.reau.app.pod.PodStats
 import com.reau.app.pod.PodStore
 import com.reau.app.phone.PhoneVoice
@@ -53,6 +55,7 @@ import com.reau.app.web.PodWebTouch
 import com.reau.app.web.WebBridge
 import com.reau.app.web.WebPage
 import com.reau.app.web.WebPicture
+import java.io.File
 import java.time.LocalTime
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -155,6 +158,8 @@ internal class PodSides(
         override fun run() {
             handler.removeCallbacks(this)
             if (!podOn) return
+            // A debug build's "Simulate failures": a pod case taken from the row is told to the machine, and the real state is told again after its time. A release's answers none.
+            com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)
             stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)
             previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)
             handler.postDelayed(this, drive.tick())
@@ -162,6 +167,20 @@ internal class PodSides(
     }
 
     @Volatile private var podOn = false
+
+    /** On the handler: the real link of the session, told to the machine again at the end of a simulated case. */
+    private val tellTheRealLink = Runnable {
+        if (podOn) report(ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }))
+    }
+
+    /** A debug build's simulated case ([com.reau.app.devtools.PodFaultInjection]): the machine is told [fake], and the session's real state after [com.reau.app.devtools.PodFaultInjection.HOLD_MS]. */
+    private fun simulate(fake: ProjectionEvent.PodChanged) {
+        val why = fake.failure?.let { " ($it)" }.orEmpty()
+        note("debug: simulating the pod's link as ${fake.link}$why for ${com.reau.app.devtools.PodFaultInjection.HOLD_MS / MS_PER_S} s (debug build only)")
+        report(fake)
+        handler.removeCallbacks(tellTheRealLink)
+        handler.postDelayed(tellTheRealLink, com.reau.app.devtools.PodFaultInjection.HOLD_MS)
+    }
 
     /** Whether a session of Android Auto is up: a finger is for it only then. */
     @Volatile private var sessionUp = false
@@ -230,6 +249,8 @@ internal class PodSides(
             // The assistant's voice (behind its switch, as in the dash's mode: [REauSettings.gemini], read at the start of the run): the helmet's headset or the phone's own microphone. Without
             // it Android Auto's request to open the microphone is answered with an error. What is announced to Android Auto is the same either way (the microphone is always announced).
             voice = { PhoneVoice(appContext) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
+            // The rider's recording of the session, as in the dash's mode (LiveSides.forPhone): the same folder, ring and switch.
+            recording = recordingOf(settings, appContext.filesDir) { runCatching { StatFs(appContext.filesDir.path).availableBytes }.getOrDefault(0L) },
         ),
     )
 
@@ -265,6 +286,9 @@ internal class PodSides(
         receiver.start()
     }
 
+    /** The rider's mark keeps a copy of the session's recording, as in the dash's mode. */
+    override fun freezeRecording(mark: Int): Boolean = receiver.freezeRecording(mark)
+
     override fun stopAndroidAuto() {
         // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).
         handler.post { fallback.stopAsked() }
@@ -285,6 +309,7 @@ internal class PodSides(
     override fun startPod() {
         if (podOn) return
         podOn = true
+        com.reau.app.devtools.PodFaultInjection.reset()
         val missing = PodPermissions.missing(Build.VERSION.SDK_INT) { appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
         if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
@@ -312,6 +337,7 @@ internal class PodSides(
         if (!linkOpen) return
         linkOpen = false
         handler.removeCallbacks(ticker)
+        handler.removeCallbacks(tellTheRealLink)
         session.stop()
         note(events.summary(session.counters().frames - runFramesBase))
     }
@@ -329,6 +355,8 @@ internal class PodSides(
     override fun release() {
         podOn = false
         released = true
+        // A debug build's arrow test does not outlive the run.
+        com.reau.app.devtools.PodArrowTrial.stop()
         // Each step on its own (PodRelease): the link ends on the handler, after what it was asked before, whatever an earlier step did.
         PodRelease(
             closeDesk = desk::close, stopAndroidAuto = ::stopAndroidAuto, releaseVideo = ::releasePicture, endLink = ::endPodLink,
@@ -497,7 +525,17 @@ internal class PodSides(
             return store.load()
         }
 
+        /**
+         * The recording of Android Auto's session for a run: none unless the rider's switch is on ([REauSettings.recordSessions]) and there is a [folder]; else the `sessions` folder of the app's
+         * own internal storage with the ring the build allows ([com.reau.app.data.RecordingsSpace.ringBytes], less when the phone has little room). The same as the dash's mode ([LiveSides.Setup.forPhone]).
+         */
+        internal fun recordingOf(settings: REauSettings, folder: File?, freeBytes: () -> Long): AaReceiver.Recording? =
+            folder?.takeIf { settings.recordSessions }?.let {
+                AaReceiver.Recording(File(it, "sessions"), com.reau.app.data.RecordingsSpace.ringBytes(freeBytes()))
+            }
+
         private const val NEVER = -1L
+        private const val MS_PER_S = 1_000L
         private const val NIGHT_EVERY_MS = 60_000L
 
         /**
