@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 
 /**
  * The Tripper Pod's full screen with a real compositor and a picture made like Android Auto's upright one (1088x1920 frame, the usable 904x1920 at x 88): the row of icons at the bottom of Android Auto's
- * picture must be on the phone's screen, down to its last row, and not cut off or left under a black band (the owner's report of 13/12/2026).
+ * picture must be on the phone's screen, down to its last row, and not cut off or left under a black band (seen on a phone).
  */
 @RunWith(AndroidJUnit4::class)
 class PodFullScreenPictureTest {
@@ -105,7 +105,7 @@ class PodFullScreenPictureTest {
         compose.setContent { PodAndroidAutoScreen(onBack = {}, chosen = PodOrientation.DEG_0) }
         val input = checkNotNull(compositor.inputSurface)
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
-            // As on the owner's phone, where the window had no focus to hide the bars: the navigation bar is up when the picture is drawn.
+            // As on a phone where the window had no focus to hide the bars: the navigation bar is up when the picture is drawn.
             dialogRoot()?.windowInsetsController?.show(android.view.WindowInsets.Type.navigationBars())
         }
         val deadline = System.currentTimeMillis() + 3_000

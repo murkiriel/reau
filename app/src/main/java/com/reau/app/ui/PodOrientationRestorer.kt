@@ -67,6 +67,8 @@ internal class PodOrientationRestore(private val later: Later) {
      */
     fun close(host: OrientationHost, saved: PodOrientation.Saved?, hold: Boolean = true) {
         cancel()
+        // An activity that is finishing or gone is written to by nobody.
+        if (host.gone) return
         val plan = PodOrientation.restorePlan(saved ?: PodOrientation.Saved(PodOrientation.RESTORED, null), host.rotation())
         if (saved == null || plan.hold == null || !hold) {
             host.requestedOrientation = plan.finally
@@ -122,7 +124,7 @@ internal object PodOrientationRestorer {
 internal class PodScreenHold(
     private val host: OrientationHost,
     private val restore: PodOrientationRestore,
-    private val lock: Int,
+    private var lock: Int,
     private val enter: () -> Unit = {},
     private val leave: () -> Unit = {},
 ) {
@@ -132,6 +134,16 @@ internal class PodScreenHold(
     /** Whether the lock is on the activity now. */
     var held = false
         private set
+
+    /**
+     * The position changed with the screen open: the new lock is asked at once when it is on the activity, and only kept (for the next [engage]) when REau is behind another screen. What the activity had on the way in
+     * is not read again.
+     */
+    fun relock(newLock: Int) {
+        if (newLock == lock) return
+        lock = newLock
+        if (held) host.requestedOrientation = newLock
+    }
 
     /** REau is in front: the lock is put (and the position the activity had is read, the first time only). */
     fun engage() {

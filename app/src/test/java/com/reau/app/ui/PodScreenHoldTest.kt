@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * What the pod's full screen does to the activity's orientation as REau goes behind other screens and comes back, and when it closes, with a fake activity and a fake clock: the display only turns when a
- * FIXED orientation is asked (an unspecified one leaves it where it is, which is what the owner's phone did), and a screen that comes over REau turns it only when the test says so.
+ * FIXED orientation is asked (an unspecified one leaves it where it is, which is what a phone did), and a screen that comes over REau turns it only when the test says so.
  */
 class PodScreenHoldTest {
     private val unspecified = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
@@ -201,5 +201,76 @@ class PodScreenHoldTest {
         assertEquals(listOf(landscape), host.writes)
         assertEquals(1, hooks.entered)
         assertTrue(screen.held)
+    }
+
+    @Test
+    fun `an activity that is finishing or gone is not written to by the close, and nothing is left waiting`() {
+        val later = FakeLater()
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, later, landscape)
+        screen.engage()
+        host.gone = true
+        screen.end()
+        assertEquals("only the lock was ever written", listOf(landscape), host.writes)
+        assertEquals(0, later.waiting)
+        // And the same for the activity that is paused and goes (a close with REau behind another screen).
+        val paused = FakeHost(Surface.ROTATION_0, unspecified)
+        val other = hold(paused, later, landscape)
+        other.engage()
+        other.pause()
+        paused.gone = true
+        other.end()
+        assertEquals(listOf(landscape, unspecified), paused.writes)
+    }
+
+    @Test
+    fun `the position changes with the screen open and with REau behind another screen, and the close gives back what the activity had`() {
+        val later = FakeLater()
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, later, landscape)
+        screen.engage()
+        // The rider changes the position while the screen is open: the new lock is asked at once.
+        val reverseLandscape = PodOrientation.DEG_270.activityOrientation
+        screen.relock(reverseLandscape)
+        assertEquals(reverseLandscape, host.requestedOrientation)
+        assertEquals(Surface.ROTATION_270, host.rotationNow)
+        // Another screen that does not turn the display comes over REau, and the position changes behind it: nothing is written, the new lock is kept.
+        screen.pause()
+        val written = host.writes.size
+        screen.relock(portrait)
+        assertEquals("nothing is asked of the activity behind another screen", written, host.writes.size)
+        assertEquals(unspecified, host.requestedOrientation)
+        assertEquals("the display stays where the old lock left it", Surface.ROTATION_270, host.rotationNow)
+        screen.engage()
+        assertEquals("back in front the lock that is current is asked", portrait, host.requestedOrientation)
+        screen.relock(landscape)
+        assertEquals(Surface.ROTATION_90, host.rotationNow)
+        screen.end()
+        later.advance(100)
+        assertEquals("the home screen is upright again, as before the screen opened", Surface.ROTATION_0, host.rotationNow)
+        assertEquals(unspecified, host.requestedOrientation)
+    }
+
+    @Test
+    fun `the position changes behind another screen and the screen closes there - the activity has what it had`() {
+        val later = FakeLater()
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, later, landscape)
+        screen.engage()
+        screen.pause()
+        screen.relock(PodOrientation.DEG_180.activityOrientation)
+        screen.end()
+        later.advance(5_000)
+        assertEquals(unspecified, host.requestedOrientation)
+        assertEquals(0, later.waiting)
+    }
+
+    @Test
+    fun `asking the lock that is already the current one writes nothing`() {
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, FakeLater(), landscape)
+        screen.engage()
+        screen.relock(landscape)
+        assertEquals(listOf(landscape), host.writes)
     }
 }

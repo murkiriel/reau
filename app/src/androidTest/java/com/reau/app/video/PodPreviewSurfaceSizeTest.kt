@@ -14,7 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The pod's full screen with a real compositor on a surface that is not the size it was told (the owner's phone, 13/12/2026: at each opening the screen's surface went 1080x2295, 1080x2190, 1080x2295 within 100 ms and
+ * The pod's full screen with a real compositor on a surface that is not the size it was told (seen on a phone: at each opening the screen's surface went 1080x2295, 1080x2190, 1080x2295 within 100 ms and
  * the picture, laid out for the size it was told, was cut at the bottom, where Android Auto's row of icons is). The surface here is an image reader's of the REAL size, so the pixels of the picture can be read.
  */
 @RunWith(AndroidJUnit4::class)

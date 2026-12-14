@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The pod's full screen never cuts Android Auto's usable rectangle (the owner's phone, 13/12/2026: at each opening the surface went 1080x2295, 1080x2190, 1080x2295 within 100 ms, and at 90 degrees 2295x1080,
+ * The pod's full screen never cuts Android Auto's usable rectangle (seen on a phone: at each opening the surface went 1080x2295, 1080x2190, 1080x2295 within 100 ms, and at 90 degrees 2295x1080,
  * 2295x975, 2295x1080; the picture stayed laid out for the size it was told and was cut at the bottom, where Android Auto's row of icons is). The cases are the log's: upright, the frame 1088x1920 with the usable
  * 904x1920 at x 88; and at 90 degrees, 1920x1088 with the usable 1920x904 at y 88.
  */
@@ -83,12 +83,41 @@ class PodPreviewCanvasTest {
     }
 
     @Test
-    fun `the compositor lays the picture out for the buffer at each drawing, only with a usable rectangle, and says the real size once after each change`() {
+    fun `the dash's preview never asks the surface for its size, and is what it always was`() {
+        var asked = 0
+        val probe = { asked++; 1054 to 2150 }
+        val dash = CompositorMath.previewLayout(800, 480, 800, 480, null, probe)
+        assertEquals("the probe was never asked", 0, asked)
+        assertEquals(800 to 480, dash.canvasW to dash.canvasH)
+        assertEquals(CompositorMath.previewDraw(800, 480, 800, 480, null), dash.draw)
+        // The dash's preview is the same whatever the buffer says.
+        assertEquals(dash, CompositorMath.previewLayout(800, 480, 800, 480, null) { 1 to 1 })
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `a picture with a usable rectangle asks the surface once at each layout and is drawn for what it answers`() {
+        var asked = 0
+        val layout = CompositorMath.previewLayout(1088, 1920, 1080, 2295, upright) { asked++; 1080 to 2190 }
+        assertEquals(1, asked)
+        assertEquals(1080 to 2190, layout.canvasW to layout.canvasH)
+        assertTrue(within(layout.draw.viewport, 1080 to 2190))
+        // An answer that is none: the told size.
+        val told = CompositorMath.previewLayout(1088, 1920, 1080, 2295, upright) { null }
+        assertEquals(1080 to 2295, told.canvasW to told.canvasH)
+    }
+
+    @Test
+    fun `the compositor keeps the dash's drawing to the letter and gives the rest to the layout, saying the real size once after each change`() {
         val compositor = File("src/main/java/com/reau/app/video/DashCompositor.kt").readText()
-        assertTrue("val real = if (previewContent != null) gl.previewSize() else null" in compositor)
-        assertTrue("val canvas = CompositorMath.previewCanvas(previewW, previewH, real, previewContent != null)" in compositor)
-        assertTrue("gl.drawPreview(canvas.first, canvas.second, draw.viewport, draw.window)" in compositor)
-        assertTrue("if (real != null && real != lastReal) {" in compositor && "the preview's surface is really" in compositor)
+        assertTrue("val content = previewContent\n            if (content == null) {" in compositor)
+        assertTrue(
+            "the dash's drawing is the code of before",
+            "val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)\n                gl.drawPreview(previewW, previewH, draw.viewport, draw.window)\n            } else {" in compositor,
+        )
+        assertTrue("CompositorMath.previewLayout(sourceW, sourceH, previewW, previewH, content) { gl.previewSize().also { real = it } }" in compositor)
+        assertTrue("gl.drawPreview(layout.canvasW, layout.canvasH, layout.draw.viewport, layout.draw.window)" in compositor)
+        assertTrue("if (it != lastReal) {" in compositor && "the preview's surface is really" in compositor)
         assertTrue("a change is said at the first drawing after a new surface", "previewActive = true\n            lastReal = null" in compositor)
         assertEquals("nothing of the pod is named in the compositor", 0, Regex("(?i)pod").findAll(compositor.replace("podcast", "")).count())
         val gl = File("src/main/java/com/reau/app/video/CompositorGl.kt").readText()

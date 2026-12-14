@@ -1,7 +1,7 @@
 package com.reau.app.video
 
 /**
- * When the full screen asks the system again to hide its bars (the owner's report of 13/12/2026: a black band the height of the navigation bar under the picture, which hid Android Auto's row of icons, until
+ * When the full screen asks the system again to hide its bars (seen on a phone: a black band the height of the navigation bar under the picture, which hid Android Auto's row of icons, until
  * the screen was left and come back to). A request made while the window is not up or has no focus yet may be lost, so the one made at the opening is made again after the times in [REASSERT_AT_MS] (counted from
  * the opening) and at every gain of the window's focus ([PodScreenWindow]'s listener); a bar the rider brings with a swipe later is not fought.
  */

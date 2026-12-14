@@ -59,7 +59,11 @@ enum class PodOrientation(
         /** The most the display is given, after the full screen closes, to come back to the rotation it had before, while the activity is held there; then the activity is let go of anyway. */
         const val HOLD_MAX_MS = 1_500L
 
-        /** Whether [value] is one of the fixed orientations this screen puts on the activity (found on the way in, it is a lock left by a screen that died, not the activity's own request). */
+        /**
+         * Whether [value] is one of the four fixed orientations this screen puts on the activity: `SCREEN_ORIENTATION_PORTRAIT` (the 0 degrees position), `LANDSCAPE` (90), `REVERSE_PORTRAIT` (180) and
+         * `REVERSE_LANDSCAPE` (270), the [activityOrientation] of each [PodOrientation]. REau's activity asks none of them of its own (the manifest gives it none and nothing else in the app sets one), so one found
+         * on the way in is a lock left by a screen that died with the process (the system keeps the request), not the activity's own request.
+         */
         fun isOurLock(value: Int): Boolean = entries.any { it.activityOrientation == value }
 
         /** The fixed orientation that takes the display to [rotation] (`Display.getRotation()`), or null when [rotation] is none of the four. */

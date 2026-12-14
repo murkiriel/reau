@@ -17,6 +17,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -80,7 +81,7 @@ internal fun PodDialogWindow() {
 
 /**
  * The window's bars drawn clear: no colour of the status bar or the navigation bar, and no contrast scrim the system adds behind them, so a bar that is up (the window may not have the focus that hides it) lets
- * the picture show through and Android Auto's row of icons at the bottom is never covered by a flat grey of the bar (the owner's phone, 13/12/2026: the row came back after the keyboard, when the window got its focus).
+ * the picture show through and Android Auto's row of icons at the bottom is never covered by a flat grey of the bar (seen on a phone: the row came back after the keyboard, when the window got its focus).
  */
 @Suppress("DEPRECATION") // the bar colours: the only way before Android 15, and harmless after it
 private fun clearBarColors(window: android.view.Window) {
@@ -184,26 +185,31 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     // is let go as REau goes behind and put again as it comes back, straight from the lifecycle's events (a composition that is not drawn while REau is behind would not run it); the screen's own window stays
     // as it is, so the surface is never made again. Everything the screen puts on the activity goes back the same way: the cutout mode it had and, by [PodOrientationRestorer], what it asked and the rotation it had.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    DisposableEffect(activity, lifecycle, orientation) {
-        val original = activity?.window?.attributes?.layoutInDisplayCutoutMode
-        val hold = activity?.let {
+    // The position may change with the screen open: the hold lives as long as the activity does and takes the new lock ([PodScreenHold.relock]); it is never made again for it, or what the activity had on the way
+    // in would be read again (behind another screen, on its side) and the home screen would stay on its side.
+    val orientationNow by rememberUpdatedState(orientation)
+    val original = remember(activity) { activity?.window?.attributes?.layoutInDisplayCutoutMode }
+    val hold = remember(activity) {
+        activity?.let {
             PodScreenHold(
                 ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation,
                 enter = { setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN) },
                 leave = { original?.let { setCutoutMode(activity, it) } },
             )
         }
+    }
+    DisposableEffect(hold, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE && hold?.held == true) {
                 hold.pause()
                 RideDiagnostics.log(
                     "pod",
-                    "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go and the activity's own request is back " +
+                    "pod screen: another screen came in front of REau, the position ${orientationNow.degrees} is let go and the activity's own request is back " +
                         "(${barsReading(view)})",
                 )
             } else if (event == Lifecycle.Event.ON_RESUME && hold?.held == false) {
                 hold.engage()
-                RideDiagnostics.log("pod", "pod screen: REau is in front, the position ${orientation.degrees} is asked")
+                RideDiagnostics.log("pod", "pod screen: REau is in front, the position ${orientationNow.degrees} is asked")
             }
         }
         lifecycle.addObserver(observer)
@@ -212,6 +218,7 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
             hold?.end()
         }
     }
+    LaunchedEffect(hold, orientation) { hold?.relock(orientation.activityOrientation) }
     LaunchedEffect(orientation) {
         // The position asked and what the display says of it, once, in the log (and the line of a position the system ignored, when it did).
         delay(PodOrientation.IGNORED_MS)

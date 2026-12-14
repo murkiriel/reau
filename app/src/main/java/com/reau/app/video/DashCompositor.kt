@@ -950,15 +950,23 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** The phone's preview, after the dash's frame; a failure switches the preview off, never the dash. */
     private fun drawPreview() {
         val shown = runCatching {
-            // A picture with a usable rectangle of its own is laid out for the buffer the surface really has now, not for a size it was told and has since left (CompositorMath.previewCanvas); the dash's is as it was.
-            val real = if (previewContent != null) gl.previewSize() else null
-            if (real != null && real != lastReal) {
-                lastReal = real
-                log("compositor: the preview's surface is really ${real.first}x${real.second} (told ${previewW}x$previewH)")
+            val content = previewContent
+            if (content == null) {
+                // The dash's preview: the code of before, to the letter (nothing is asked of the surface).
+                val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)
+                gl.drawPreview(previewW, previewH, draw.viewport, draw.window)
+            } else {
+                // A picture with a usable rectangle of its own is laid out for the buffer the surface really has now, not for a size it was told and has since left (CompositorMath.previewLayout).
+                var real: Pair<Int, Int>? = null
+                val layout = CompositorMath.previewLayout(sourceW, sourceH, previewW, previewH, content) { gl.previewSize().also { real = it } }
+                real?.let {
+                    if (it != lastReal) {
+                        lastReal = it
+                        log("compositor: the preview's surface is really ${it.first}x${it.second} (told ${previewW}x$previewH)")
+                    }
+                }
+                gl.drawPreview(layout.canvasW, layout.canvasH, layout.draw.viewport, layout.draw.window)
             }
-            val canvas = CompositorMath.previewCanvas(previewW, previewH, real, previewContent != null)
-            val draw = CompositorMath.previewDraw(sourceW, sourceH, canvas.first, canvas.second, previewContent)
-            gl.drawPreview(canvas.first, canvas.second, draw.viewport, draw.window)
         }
         if (shown.getOrDefault(false)) {
             previewShown.incrementAndGet()
