@@ -14970,8 +14970,6 @@ MUTATIONS += [
      'rotationNow != saved.rotation && it != saved.requested', 'it != saved.requested', RESTORE),
     ('Pod detalhes: segura sempre em pé e não na rotação de antes', PORI,
      'lockFor(saved.rotation)?.takeIf', 'ActivityInfo.SCREEN_ORIENTATION_PORTRAIT.takeIf', RESTORE),
-    ('Pod detalhes: segura mesmo sem ler a rotação de antes', PORI,
-     'saved.rotation != null && rotationNow', 'rotationNow', RESTORE),
     ('Pod detalhes: segura quando o pedido já é o fixo', PORI,
      ' && it != saved.requested', '', RESTORE),
     ('Pod detalhes: o pedido final não é o de antes', PORI,

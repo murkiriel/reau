@@ -77,7 +77,7 @@ enum class PodOrientation(
          * bring a display that was turned by the lock back: the system waits for the sensor, and the home screen stayed on its side until the phone was turned (seen on a phone, position 90).
          */
         fun restorePlan(saved: Saved, rotationNow: Int?): Restore {
-            val hold = lockFor(saved.rotation)?.takeIf { saved.rotation != null && rotationNow != saved.rotation && it != saved.requested }
+            val hold = lockFor(saved.rotation)?.takeIf { rotationNow != saved.rotation && it != saved.requested }
             return Restore(hold, saved.requested)
         }
 

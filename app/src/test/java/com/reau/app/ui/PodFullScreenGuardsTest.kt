@@ -111,7 +111,7 @@ class PodFullScreenGuardsTest {
         assertTrue("every way the screen closes goes through the dispose, which gives the orientation back", "onDispose {\n            if (original != null) setCutoutMode(activity, original)\n            PodOrientationRestorer.close(activity, saved)" in screen)
         assertFalse("the orientation is not put back by the screen's own line any more", "activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
         val restorer = src("ui/PodOrientationRestorer.kt")
-        assertTrue("PodOrientation.restorePlan(" in restorer && "PodOrientation.holdOver(" in restorer && "PodOrientation.saved(activity.requestedOrientation" in restorer)
+        assertTrue("PodOrientation.restorePlan(" in restorer && "PodOrientation.holdOver(" in restorer && "PodOrientation.saved(activity.requestedOrientation, readRotation(activity.window.decorView))" in restorer)
         assertTrue("a destroyed activity is let go of", "activity.isFinishing || activity.isDestroyed" in restorer)
         assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
         assertFalse("not at every recomposition", "SideEffect { activity" in screen)
