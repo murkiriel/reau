@@ -17,7 +17,8 @@ internal class NavMotion(private val clockMs: () -> Long = SystemClock::elapsedR
     /** A guidance of Android Auto: the route's speed takes it. */
     fun onGuidance(guidance: NavGuidance) {
         speed.onGuidance(guidance, clockMs())
-        look()
+        // The end of the route is the end of the ride, as far as this knows: nothing of the speed before it counts.
+        if (!guidance.active) fastAtMs = NEVER else look()
     }
 
     /** Looks at the speed now (the pod's loop calls it each tick): remembers the last time it was [FAST_KMH] or more. */
@@ -27,11 +28,15 @@ internal class NavMotion(private val clockMs: () -> Long = SystemClock::elapsedR
         if (kmh >= FAST_KMH) fastAtMs = now
     }
 
-    /** Whether a speed of [FAST_KMH] or more was seen within [RECENT_MS]. */
+    /**
+     * Whether a speed of [FAST_KMH] or more was seen within [RECENT_MS] and the route's distance is still going down (a reading within [NavSpeed.STALE_MS]): a bike that stopped
+     * with the route still on, and then switched the ignition off, is not moving, whatever it did a few seconds before.
+     */
     fun movingRecently(): Boolean {
         look()
         val at = fastAtMs
-        return at != NEVER && clockMs() - at <= RECENT_MS
+        val now = clockMs()
+        return at != NEVER && now - at <= RECENT_MS && speed.advancedWithin(now, NavSpeed.STALE_MS)
     }
 
     /** A new run: nothing of the last one's speed counts. */

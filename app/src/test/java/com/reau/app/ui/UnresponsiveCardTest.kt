@@ -24,42 +24,45 @@ class UnresponsiveCardTest {
     private fun text(folder: String, name: String): String =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File(res, "$folder/strings.xml").readText())?.groupValues?.get(1) ?: error("$folder $name")
 
+    private val item = mapOf(
+        "values" to listOf("Stop head unit server", "Start head unit server"),
+        "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal"),
+        "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
+        "values-hi" to listOf("Stop head unit server", "Start head unit server"),
+    )
+
     @Test
-    fun `the card names the menu, the two items and the way to the settings, in the four languages`() {
-        val item = mapOf(
-            "values" to listOf("Stop head unit server", "Start head unit server"),
-            "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal"),
-            "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
-            "values-hi" to listOf("Stop head unit server", "Start head unit server"),
-        )
-        for (folder in folders) {
-            val card = text(folder, "aa_unresponsive_warning")
-            assertTrue("$folder names the menu: $card", "⋮" in card)
+    fun `both cards name the menu and the two items in this order, in the four languages, as the repair card does`() {
+        for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod")) for (folder in folders) {
+            val card = text(folder, key)
+            assertTrue("$folder $key names the menu: $card", "⋮" in card)
             for (words in item.getValue(folder)) assertTrue("$folder: $words in $card", words in card)
-            // The stop comes before the start, as the rider does them.
             assertTrue(card, card.indexOf(item.getValue(folder)[0]) < card.indexOf(item.getValue(folder)[1]))
-        }
-        // The same way as the guided repair's card: the button, then the developer settings, ⋮, the same names of the two items, and the warning against the one below them.
-        for (folder in folders) {
             val repair = text(folder, "aa_repair_warning")
             for (words in item.getValue(folder)) assertTrue("$folder: $words is in the repair card too", words in repair)
         }
-        assertTrue(text("values-pt", "aa_unresponsive_warning").contains("Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮"))
-        assertTrue(text("values", "aa_unresponsive_warning").contains("Tap the button and, in Android Auto’s developer settings, tap ⋮"))
-        // The names as the rider saw them on the phone's screen, in Portuguese.
-        for (key in listOf("aa_unresponsive_warning", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
+        // The names as the rider saw them on the phone's screen, in Portuguese, quoted.
+        for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
         assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
     }
 
     @Test
-    fun `the notification and the line under the headline teach the same step`() {
+    fun `the dash mode's card says nothing of a button, and the pod mode's says to tap it`() {
+        val panelWords = mapOf("values" to "button", "values-pt" to "botão", "values-es" to "botón", "values-hi" to "बटन")
         for (folder in folders) {
-            for (key in listOf("notif_text_unresponsive", "sub_unresponsive")) assertTrue("$folder $key", "⋮" in text(folder, key))
+            assertFalse("$folder: the dash's card has no button to tap", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning"))
+            assertTrue("$folder: the pod's card says to tap it", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning_pod"))
         }
-        assertTrue(text("values-pt", "notif_text_unresponsive").contains("Parar servidor da unid. princ.") && text("values-pt", "notif_text_unresponsive").contains("Iniciar servidor da unidade principal"))
-        assertTrue(text("values", "notif_text_unresponsive").contains("Stop head unit server") && text("values", "notif_text_unresponsive").contains("Start head unit server"))
-        assertTrue(text("values-es", "notif_text_unresponsive").contains("Detener servidor de unidad principal"))
-        // The states and the resources they point to are the ones they always were.
+        assertTrue(text("values-pt", "aa_unresponsive_warning").startsWith("O Android Auto aceita a conexão e não responde. Nas opções de desenvolvedor do Android Auto, toque em ⋮"))
+        assertTrue(text("values-pt", "aa_unresponsive_warning_pod").contains("Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮"))
+        assertTrue(text("values", "aa_unresponsive_warning_pod").contains("Tap the button and, in Android Auto’s developer settings, tap ⋮"))
+    }
+
+    @Test
+    fun `the notification and the line under the headline are the dash mode's own words, for both modes`() {
+        assertEquals("Ele aceita e não responde: pare e inicie o servidor da unidade principal no menu ⋮ do Android Auto", text("values-pt", "notif_text_unresponsive"))
+        assertEquals("Pare e inicie o servidor no menu ⋮; o REau tenta de novo sozinho", text("values-pt", "sub_unresponsive"))
+        for (folder in folders) for (key in listOf("notif_text_unresponsive", "sub_unresponsive")) assertTrue("$folder $key", "⋮" in text(folder, key))
         assertEquals(R.string.notif_title_unresponsive to R.string.notif_text_unresponsive, ProjectionNotification.contentFor(Headline.ANDROID_AUTO_UNRESPONSIVE))
         val running = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.UNRESPONSIVE)
         assertEquals(R.string.sub_unresponsive, MainLook.sub(running))
@@ -67,16 +70,16 @@ class UnresponsiveCardTest {
     }
 
     @Test
-    fun `the warning is the same state in both modes, and its card has the button to Android Auto's settings`() {
+    fun `the warning is the same state in both modes, and only the pod mode's card is given the button`() {
         val running = Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.UNRESPONSIVE)
         val fine = BatteryUi(saverOn = false, exempt = true)
         assertEquals(listOf(MainLook.Warning.UNRESPONSIVE), MainLook.warnings(running, fine))
         assertEquals(listOf(MainLook.Warning.UNRESPONSIVE), MainLook.warnings(running.copy(podMode = true), fine, podInUse = true))
         val parts = File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
-        assertTrue(parts.contains("Warning.UNRESPONSIVE -> UnresponsiveWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)"))
+        assertTrue(parts.contains("Warning.UNRESPONSIVE -> UnresponsiveWarning(PodLook.podSide(state.projection, state.podInUse), state.androidAutoInstalled, onOpenAndroidAutoSettings)"))
         val card = parts.substringAfter("private fun UnresponsiveWarning(").substringBefore("/** While Android Auto's head unit server is off")
-        assertTrue(card, card.contains("CardAction(aaButtonLabel(aaInstalled), \"open_aa_settings\", onOpenAndroidAutoSettings)"))
-        assertTrue(card, card.contains("tag = \"aa_unresponsive_warning\""))
-        assertFalse("not a card of one mode", card.contains("pod", ignoreCase = true))
+        assertTrue(card, card.contains("if (pod) CardAction(aaButtonLabel(aaInstalled), \"open_aa_settings\", onOpenAndroidAutoSettings) else null,"))
+        assertTrue(card, card.contains("stringResource(if (pod) R.string.aa_unresponsive_warning_pod else R.string.aa_unresponsive_warning)"))
+        // Its on-screen behaviour, for both modes, is proved by MainScreenServerTest (instrumented).
     }
 }

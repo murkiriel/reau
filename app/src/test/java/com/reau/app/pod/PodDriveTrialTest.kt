@@ -106,6 +106,21 @@ class PodDriveTrialTest {
     }
 
     @Test
+    fun `a real guidance that comes after the test ended, before the tick, finds an adapter that forgot the test's route`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.test = guidance(type = 8, meters = 200)
+        rig.run(1_500)
+        rig.test = null
+        // A maneuver with no distance: with the test's route still in the adapter it would keep the test's 200 m; with none it shows nothing.
+        rig.drive.onGuidance(NavGuidance(active = true, maneuverType = 8))
+        rig.run(3_000)
+        val later = rig.pod.clock.nowMs
+        rig.run(3_000)
+        assertTrue("no frame of the test's turn goes on after it ended: ${rig.nav(later).map { it.bytes[4] }}", rig.nav(later).isEmpty())
+    }
+
+    @Test
     fun `with no test the drive does what it always did`() {
         val rig = ready()
         val at = rig.pod.clock.nowMs

@@ -62,8 +62,10 @@ object PodArrowTrial {
     fun guidance(): NavGuidance? {
         val step = current.value ?: return null
         if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {
-            RideDiagnostics.log("debug", "pod arrow test: no touch for ${IDLE_LIMIT_MS / 1_000} s, the real guidance goes back (debug build only)")
-            current.value = null
+            // Only the one that ends it says so: a touch that came in the same moment keeps its own step.
+            if (current.compareAndSet(step, null)) {
+                RideDiagnostics.log("debug", "pod arrow test: no touch for ${IDLE_LIMIT_MS / 1_000} s, the real guidance goes back (debug build only)")
+            }
             return null
         }
         return step.guidance

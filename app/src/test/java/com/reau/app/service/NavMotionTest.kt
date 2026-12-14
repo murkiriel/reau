@@ -36,7 +36,7 @@ class NavMotionTest {
         // 100 m every 6 s is 60 km/h.
         ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
         assertTrue(motion.movingRecently())
-        now += 7_000
+        now += 1_000
         assertTrue(motion.movingRecently())
     }
 
@@ -45,6 +45,27 @@ class NavMotionTest {
         ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
         // Parked: the same distance said again is no new reading; the link goes, and the window runs out.
         now += 30_000
+        assertFalse(motion.movingRecently())
+    }
+
+    @Test
+    fun `the end of the route ends the ride at once, whatever the speed was a second before`() {
+        ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
+        assertTrue(motion.movingRecently())
+        motion.onGuidance(NavGuidance.INACTIVE)
+        assertFalse(motion.movingRecently())
+    }
+
+    @Test
+    fun `a bike stopped with the route still on is not moving once its distance has not gone down for 8 seconds, though it was fast a few seconds before`() {
+        ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
+        assertTrue(motion.movingRecently())
+        // The same distance said again and again: no new reading.
+        val stopped = 1_700
+        repeat(2) {
+            now += 2_500
+            motion.onGuidance(route(stopped))
+        }
         assertFalse(motion.movingRecently())
     }
 

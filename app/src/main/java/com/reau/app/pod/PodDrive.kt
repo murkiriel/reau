@@ -60,6 +60,11 @@ class PodDrive(
             return
         }
         realHeld = false
+        if (trialShown != null) {
+            // The test ended since the last tick: the adapter forgets its route before this guidance comes in.
+            trialShown = null
+            adapter.reset()
+        }
         show(adapter.screen(guidance))
     }
 
