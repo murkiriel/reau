@@ -14959,7 +14959,7 @@ RESTORE = ['PodOrientationRestoreTest']
 PORI = MAIN + 'video/PodOrientation.kt'
 MUTATIONS += [
     ('Pod detalhes: a tela cheia não guarda a orientação ao entrar', MAIN + 'ui/PodScreenWindow.kt',
-     '        val saved = PodOrientationRestorer.open(activity)\n', '        val saved: PodOrientation.Saved? = null\n', ['PodFullScreenGuardsTest']),
+     '            saved = PodOrientationRestorer.open(activity)\n', '            saved = null\n', ['PodFullScreenGuardsTest']),
     ('Pod detalhes: ao sair a orientação não é devolvida', MAIN + 'ui/PodScreenWindow.kt',
      '            PodOrientationRestorer.close(activity, saved)\n', '', ['PodFullScreenGuardsTest']),
     ('Pod detalhes: a espera não solta a atividade destruída', MAIN + 'ui/PodOrientationRestorer.kt',
