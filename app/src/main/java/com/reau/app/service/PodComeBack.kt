@@ -11,7 +11,7 @@ import com.reau.app.aa.WakeAround
  *   another app, and does not start a new activity from nothing.
  * - [after] asks REau's own activity to the front, from the process that has just launched Android Auto's screen (Android lets a process that launched an activity a few seconds ago start another
  *   from the background: the grace period of about 10 s), and [CHECK_MS] later the ride log says whether it is in front or Android kept it behind, so the phone test shows if the way works.
- *   [cancel] drops that line when the run ends first.
+ *   [cancel] drops that line when the run ends first, and a wake that is still in its wait then asks nothing ([after] after [cancel] does nothing, until the next [before]).
  *
  * Not a way that is known to work: Android 10 and later refuse an activity started from the service in the other cases ([com.reau.app.ui.PodAutoOpen]). If the test shows the return is refused,
  * [WAKE_BY_SCREEN] is turned to false: the pod then does not open the settings at all ([com.reau.app.aa.AaWake.NOT_WAKING_FOR_POD]), and the dash mode is not touched by either.
@@ -27,17 +27,21 @@ internal class PodComeBack(
 ) : WakeAround {
     private var wasInFront = false
     private var dropCheck: (() -> Unit)? = null
+    private var ended = false
 
-    /** Just before the settings are opened: where REau is. A line still waiting from an earlier wake is dropped. */
+    /** Just before the settings are opened: where REau is. A line still waiting from an earlier wake is dropped, and a run that ended before is over no more: this wake belongs to the run that begins. */
     @Synchronized
     override fun before() {
         cancel()
+        ended = false
         wasInFront = inFront()
     }
 
     /** The wake is done, its wait is over and the settings opened: asks REau to the front (if it was there) and, [CHECK_MS] later, says where it is. Nothing here may stop the dial that follows. */
     @Synchronized
     override fun after() {
+        // The run ended while the receiver was in the wait of this wake ([cancel]): nothing is asked of a screen nobody is looking at, and no line is scheduled.
+        if (ended) return
         if (!wasInFront) return say(NOT_IN_FRONT)
         say(ASKED)
         val refused = runCatching { ask() }.exceptionOrNull()
@@ -45,9 +49,10 @@ internal class PodComeBack(
         dropCheck = later(CHECK_MS) { say(if (inFront()) IN_FRONT else BEHIND) }
     }
 
-    /** The run is over: the line that was to say where REau is is not written. */
+    /** The run is over: the line that was to say where REau is is not written, and a wake whose wait is still going on ([after] to come) asks and schedules nothing. The next [before] begins anew. */
     @Synchronized
     fun cancel() {
+        ended = true
         dropCheck?.invoke()
         dropCheck = null
     }

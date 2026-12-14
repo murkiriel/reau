@@ -317,6 +317,24 @@ class PodScreenHoldTest {
     }
 
     @Test
+    fun `the cutout is not given back to an activity that is gone, by the close or by the pause`() {
+        val closing = FakeHost(Surface.ROTATION_0, unspecified)
+        val closed = hold(closing, FakeLater(), landscape)
+        closed.engage()
+        closing.gone = true
+        closed.end()
+        assertEquals("only the window's mode of the lock was ever written", listOf<Int?>(whileOpen), closing.cutoutWrites)
+        val pausing = FakeHost(Surface.ROTATION_0, unspecified)
+        val paused = hold(pausing, FakeLater(), landscape)
+        paused.engage()
+        pausing.gone = true
+        paused.pause()
+        assertEquals(listOf<Int?>(whileOpen), pausing.cutoutWrites)
+        assertEquals("nor the request", listOf(landscape), pausing.writes)
+        assertFalse(paused.held)
+    }
+
+    @Test
     fun `the position that changes on an activity that is gone is not asked`() {
         val host = FakeHost(Surface.ROTATION_0, unspecified)
         val screen = hold(host, FakeLater(), landscape)

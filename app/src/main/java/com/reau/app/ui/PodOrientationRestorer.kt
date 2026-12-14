@@ -175,7 +175,8 @@ internal class PodScreenHold(
     /** Another screen came in front of REau: the lock is let go at once and the activity's own request is back, with no hold (REau is not the top screen). */
     fun pause() {
         if (!held) return
-        cutoutBefore?.let { host.cutoutMode = it }
+        // An activity that is finishing or gone is written to by nobody (as in [relock] and [PodOrientationRestore.close]).
+        if (!host.gone) cutoutBefore?.let { host.cutoutMode = it }
         restore.close(host, saved, hold = false)
         held = false
     }
@@ -183,7 +184,7 @@ internal class PodScreenHold(
     /** The screen closes: the activity goes back as it was, holding the old rotation first if the display is not there. With the activity behind another screen ([pause] was called) it is already back. */
     fun end() {
         if (!held) return
-        cutoutBefore?.let { host.cutoutMode = it }
+        if (!host.gone) cutoutBefore?.let { host.cutoutMode = it }
         restore.close(host, saved, hold = true)
         held = false
     }

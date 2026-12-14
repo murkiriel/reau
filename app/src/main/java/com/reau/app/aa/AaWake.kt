@@ -1,5 +1,14 @@
 package com.reau.app.aa
 
+/** What a mode does around the wake that opens Android Auto's settings: [before] they are opened, and [after] the wait, when they were opened. The dash mode does nothing ([None]). */
+internal interface WakeAround {
+    fun before() = Unit
+
+    fun after() = Unit
+
+    object None : WakeAround
+}
+
 /**
  * Waking Android Auto before dialling it. Always on (a switch until 20/11/2026): the first negotiation of a projection failed in 10 of 62
  * projections without it and in none of 48 with it (ride logs of 11 to 20/11/2026).
@@ -27,15 +36,6 @@ package com.reau.app.aa
  *
  * [enabled] is read at each decision (a call-in Android Auto, 17.3 and older, is not dialled, so it is not woken). [wake] opens Android Auto's settings and says whether it did, [pause] waits [waitMs] and [say] writes the ride log.
  */
-/** What a mode does around the wake that opens Android Auto's settings: [before] they are opened, and [after] the wait, when they were opened. The dash mode does nothing ([None]). */
-internal interface WakeAround {
-    fun before() = Unit
-
-    fun after() = Unit
-
-    object None : WakeAround
-}
-
 @Suppress("LongParameterList") // the switch, the wake, the pause, the log, the wait, the USB's question and the pod's choice: each is a fake in the tests
 internal class AaWake(
     private val enabled: () -> Boolean,

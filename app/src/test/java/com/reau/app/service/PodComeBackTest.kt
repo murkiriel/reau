@@ -136,6 +136,28 @@ class PodComeBackTest {
         assertEquals(1, dropped)
     }
 
+    @Test
+    fun `the run ending while the wake waits - the after that follows asks nothing and schedules nothing`() {
+        val comeBack = back()
+        comeBack.before()
+        // The link ends (endPodLink) in the receiver's 0,7 s wait: cancel, then the wake's own after().
+        comeBack.cancel()
+        comeBack.after()
+        assertTrue("nothing is asked and nothing is written", events.isEmpty())
+        assertNull("no line of 1,5 s is scheduled", scheduled)
+    }
+
+    @Test
+    fun `the next wake after a run that ended asks again`() {
+        val comeBack = back()
+        comeBack.before()
+        comeBack.cancel()
+        comeBack.after()
+        comeBack.wake()
+        assertEquals(listOf("say: ${PodComeBack.ASKED}", "ask"), events)
+        assertEquals(1_500L, scheduled?.first)
+    }
+
     // ── the options and the lines ───────────────────────────────────────────────────────────────────────────
 
     @Test
