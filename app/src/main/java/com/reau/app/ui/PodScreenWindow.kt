@@ -204,8 +204,8 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
                 hold.pause()
                 RideDiagnostics.log(
                     "pod",
-                    "pod screen: another screen came in front of REau, the position ${orientationNow.degrees} is let go and the activity's own request is back " +
-                        "(${barsReading(view)})",
+                    "pod screen: another screen came in front of REau, the position ${orientationNow.degrees} is let go " +
+                        "and the activity's own request is back (${barsReading(view)})",
                 )
             } else if (event == Lifecycle.Event.ON_RESUME && hold?.held == false) {
                 hold.engage()

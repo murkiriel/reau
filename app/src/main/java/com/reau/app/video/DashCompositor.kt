@@ -69,6 +69,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val thread = HandlerThread("dash-compositor").apply { start() }
     private val handler = Handler(thread.looper)
     private val gl = CompositorGl()
+    private val contentPreview = ContentPreview(gl, log)
 
     /**
      * The least time between two frames drawn at once on a new picture while the rider's input is fresh
@@ -128,9 +129,6 @@ class DashCompositor(private val log: (String) -> Unit) {
     private var fitInUse: FrameFit.Mapping? = null
     private var previewW = 0
     private var previewH = 0
-
-    /** The real size of the preview's surface the log last said (a change is said once, at the first drawing after it). */
-    private var lastReal: Pair<Int, Int>? = null
 
     /** The usable rectangle of the frame the preview shows instead of the whole picture (a full screen with a margin to cut off); null, the whole picture, as always. Only the GL thread reads it. */
     private var previewContent: RectPx? = null
@@ -359,7 +357,7 @@ class DashCompositor(private val log: (String) -> Unit) {
             previewW = width
             previewH = height
             previewActive = true
-            lastReal = null
+            contentPreview.newSurface()
             log("compositor: phone preview on, ${width}x$height")
             if (!gl.hasOutput && hasImage) drawPreview() // no dash ticking: show the picture already there
         } catch (e: IllegalStateException) {
@@ -956,16 +954,7 @@ class DashCompositor(private val log: (String) -> Unit) {
                 val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)
                 gl.drawPreview(previewW, previewH, draw.viewport, draw.window)
             } else {
-                // A picture with a usable rectangle of its own is laid out for the buffer the surface really has now, not for a size it was told and has since left (CompositorMath.previewLayout).
-                var real: Pair<Int, Int>? = null
-                val layout = CompositorMath.previewLayout(sourceW, sourceH, previewW, previewH, content) { gl.previewSize().also { real = it } }
-                real?.let {
-                    if (it != lastReal) {
-                        lastReal = it
-                        log("compositor: the preview's surface is really ${it.first}x${it.second} (told ${previewW}x$previewH)")
-                    }
-                }
-                gl.drawPreview(layout.canvasW, layout.canvasH, layout.draw.viewport, layout.draw.window)
+                contentPreview.draw(sourceW to sourceH, previewW to previewH, content)
             }
         }
         if (shown.getOrDefault(false)) {

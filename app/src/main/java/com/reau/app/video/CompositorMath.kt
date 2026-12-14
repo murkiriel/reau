@@ -125,13 +125,13 @@ object CompositorMath {
     }
 
     /**
-     * What the preview draws and on what canvas, for a picture of [sourceW]x[sourceH] on a surface told to be [toldW]x[toldH]. With no [content] (the dash's preview) it is what it always was, the told size and
+     * What the preview draws and on what canvas, for a picture of the [source] size on a surface told to be the [told] size. With no [content] (the dash's preview) it is what it always was, the told size and
      * the whole picture, and [probe] (the surface's own buffer size) is NEVER asked; with a [content] the canvas is the buffer's when [probe] knows it ([previewCanvas]).
      */
-    fun previewLayout(sourceW: Int, sourceH: Int, toldW: Int, toldH: Int, content: RectPx?, probe: () -> Pair<Int, Int>?): PreviewLayout {
-        if (content == null) return PreviewLayout(toldW, toldH, previewDraw(sourceW, sourceH, toldW, toldH, null))
-        val canvas = previewCanvas(toldW, toldH, probe(), withContent = true)
-        return PreviewLayout(canvas.first, canvas.second, previewDraw(sourceW, sourceH, canvas.first, canvas.second, content))
+    fun previewLayout(source: Pair<Int, Int>, told: Pair<Int, Int>, content: RectPx?, probe: () -> Pair<Int, Int>?): PreviewLayout {
+        if (content == null) return PreviewLayout(told.first, told.second, previewDraw(source.first, source.second, told.first, told.second, null))
+        val canvas = previewCanvas(told.first, told.second, probe(), withContent = true)
+        return PreviewLayout(canvas.first, canvas.second, previewDraw(source.first, source.second, canvas.first, canvas.second, content))
     }
 
     /** The canvas the preview is drawn for and what is drawn on it ([previewLayout]). */

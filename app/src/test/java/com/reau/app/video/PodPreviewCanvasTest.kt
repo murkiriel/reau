@@ -86,24 +86,24 @@ class PodPreviewCanvasTest {
     fun `the dash's preview never asks the surface for its size, and is what it always was`() {
         var asked = 0
         val probe = { asked++; 1054 to 2150 }
-        val dash = CompositorMath.previewLayout(800, 480, 800, 480, null, probe)
+        val dash = CompositorMath.previewLayout(800 to 480, 800 to 480, null, probe)
         assertEquals("the probe was never asked", 0, asked)
         assertEquals(800 to 480, dash.canvasW to dash.canvasH)
         assertEquals(CompositorMath.previewDraw(800, 480, 800, 480, null), dash.draw)
         // The dash's preview is the same whatever the buffer says.
-        assertEquals(dash, CompositorMath.previewLayout(800, 480, 800, 480, null) { 1 to 1 })
+        assertEquals(dash, CompositorMath.previewLayout(800 to 480, 800 to 480, null) { 1 to 1 })
         assertEquals(0, asked)
     }
 
     @Test
     fun `a picture with a usable rectangle asks the surface once at each layout and is drawn for what it answers`() {
         var asked = 0
-        val layout = CompositorMath.previewLayout(1088, 1920, 1080, 2295, upright) { asked++; 1080 to 2190 }
+        val layout = CompositorMath.previewLayout(1088 to 1920, 1080 to 2295, upright) { asked++; 1080 to 2190 }
         assertEquals(1, asked)
         assertEquals(1080 to 2190, layout.canvasW to layout.canvasH)
         assertTrue(within(layout.draw.viewport, 1080 to 2190))
         // An answer that is none: the told size.
-        val told = CompositorMath.previewLayout(1088, 1920, 1080, 2295, upright) { null }
+        val told = CompositorMath.previewLayout(1088 to 1920, 1080 to 2295, upright) { null }
         assertEquals(1080 to 2295, told.canvasW to told.canvasH)
     }
 
@@ -115,10 +115,12 @@ class PodPreviewCanvasTest {
             "the dash's drawing is the code of before",
             "val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)\n                gl.drawPreview(previewW, previewH, draw.viewport, draw.window)\n            } else {" in compositor,
         )
-        assertTrue("CompositorMath.previewLayout(sourceW, sourceH, previewW, previewH, content) { gl.previewSize().also { real = it } }" in compositor)
-        assertTrue("gl.drawPreview(layout.canvasW, layout.canvasH, layout.draw.viewport, layout.draw.window)" in compositor)
-        assertTrue("if (it != lastReal) {" in compositor && "the preview's surface is really" in compositor)
-        assertTrue("a change is said at the first drawing after a new surface", "previewActive = true\n            lastReal = null" in compositor)
+        assertTrue("contentPreview.draw(sourceW to sourceH, previewW to previewH, content)" in compositor)
+        assertTrue("a new surface says its real size again", "previewActive = true\n            contentPreview.newSurface()" in compositor)
+        val preview = File("src/main/java/com/reau/app/video/ContentPreview.kt").readText()
+        assertTrue("CompositorMath.previewLayout(source, told, content) { gl.previewSize().also { real = it } }" in preview)
+        assertTrue("gl.drawPreview(layout.canvasW, layout.canvasH, layout.draw.viewport, layout.draw.window)" in preview)
+        assertTrue("if (it != lastReal) {" in preview && "the preview's surface is really" in preview)
         assertEquals("nothing of the pod is named in the compositor", 0, Regex("(?i)pod").findAll(compositor.replace("podcast", "")).count())
         val gl = File("src/main/java/com/reau/app/video/CompositorGl.kt").readText()
         assertTrue("EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_WIDTH, w, 0)" in gl && "EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_HEIGHT, h, 0)" in gl)

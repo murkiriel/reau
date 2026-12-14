@@ -15213,14 +15213,14 @@ MUTATIONS += [
      '                if (PodOrientation.holdOver(saved, host.rotation(), later.nowMs() - start)) {', '                if (host.rotation() == saved.rotation) {', PODHOLD),
     ('Pod detalhes: a trava da posição não é posta ao ficar à frente', MAIN + 'ui/PodOrientationRestorer.kt',
      '        host.requestedOrientation = lock\n        held = true', '        held = true', PODHOLD),
-    ('Pod detalhes: o preview do Pod volta a ser feito para o tamanho dito', MAIN + 'video/DashCompositor.kt',
+    ('Pod detalhes: o preview do Pod volta a ser feito para o tamanho dito', MAIN + 'video/ContentPreview.kt',
      '{ gl.previewSize().also { real = it } }', '{ null }', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o preview do painel passa a pedir o buffer', MAIN + 'video/CompositorMath.kt',
-     'if (content == null) return PreviewLayout(toldW, toldH, previewDraw(sourceW, sourceH, toldW, toldH, null))', 'if (content == null && false) return PreviewLayout(toldW, toldH, previewDraw(sourceW, sourceH, toldW, toldH, null))', ['PodPreviewCanvasTest']),
+     'if (content == null) return PreviewLayout(told.first, told.second, previewDraw(source.first, source.second, told.first, told.second, null))', 'if (content == null && false) return PreviewLayout(told.first, told.second, previewDraw(source.first, source.second, told.first, told.second, null))', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o preview do painel muda o desenho de sempre', MAIN + 'video/DashCompositor.kt',
      'gl.drawPreview(previewW, previewH, draw.viewport, draw.window)\n            } else {', 'gl.drawPreview(previewW + 1, previewH, draw.viewport, draw.window)\n            } else {', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o layout do Pod não pede o buffer', MAIN + 'video/CompositorMath.kt',
-     'val canvas = previewCanvas(toldW, toldH, probe(), withContent = true)', 'val canvas = previewCanvas(toldW, toldH, null, withContent = true)', ['PodPreviewCanvasTest']),
+     'val canvas = previewCanvas(told.first, told.second, probe(), withContent = true)', 'val canvas = previewCanvas(told.first, told.second, null, withContent = true)', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o canvas ignora o buffer real', MAIN + 'video/CompositorMath.kt',
      'return if (withContent && known != null) known else toldW to toldH', 'return toldW to toldH', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o canvas segue o buffer também sem retângulo útil', MAIN + 'video/CompositorMath.kt',
@@ -15232,7 +15232,7 @@ MUTATIONS += [
     ('Pod detalhes: o buffer é lido sem a superfície corrente', MAIN + 'video/CompositorGl.kt',
      'if (!hasPreview || !EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return null', 'if (!hasPreview) return null', ['PodPreviewCanvasTest']),
     ('Pod detalhes: o log não diz o tamanho real depois de cada mudança', MAIN + 'video/DashCompositor.kt',
-     'previewActive = true\n            lastReal = null', 'previewActive = true', ['PodPreviewCanvasTest']),
+     'previewActive = true\n            contentPreview.newSurface()', 'previewActive = true', ['PodPreviewCanvasTest']),
 ]
 
 
