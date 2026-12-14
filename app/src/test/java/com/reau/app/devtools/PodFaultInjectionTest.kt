@@ -80,7 +80,9 @@ class PodFaultInjectionTest {
         assertTrue(sides.contains("report(fake)"))
         assertTrue(sides.contains("handler.postDelayed(tellTheRealLink, com.reau.app.devtools.PodFaultInjection.HOLD_MS)"))
         assertTrue(sides.contains("if (podOn) report(ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }))"))
-        assertTrue(sides.contains("handler.removeCallbacks(tellTheRealLink)"))
+        assertTrue(sides.contains("handler.removeCallbacks(tellTheRealLink)\n        handler.postDelayed(tellTheRealLink,"))
+        // The end of the run drops the call that was waiting, before it ends the session.
+        assertTrue(sides.contains("handler.removeCallbacks(ticker)\n        handler.removeCallbacks(tellTheRealLink)\n        session.stop()"))
         assertTrue(sides.contains("com.reau.app.devtools.PodFaultInjection.reset()"))
         // The session itself is not touched by a case: no drop, no stop, no give-up from here.
         val simulate = sides.substringAfter("private fun simulate(").substringBefore("/** Whether a session of Android Auto is up")

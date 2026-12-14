@@ -97,14 +97,23 @@ class PodLostWatchTest {
     }
 
     @Test
-    fun `a pod that never was ready, the dash mode, a stopped run and the stop of the mode are not a loss`() {
-        watch.changed(link(PodLink.SCANNING, was = false))
-        watch.changed(link(PodLink.GAVE_UP, was = false))
-        watch.changed(Projection(phase = Phase.RUNNING, dash = DashLink.DROPPED, dashWasReady = true))
-        watch.changed(link(PodLink.OFF))
-        watch.changed(link(PodLink.DROPPED).copy(phase = Phase.STOPPED))
-        timer.advance(10 * 60_000)
-        assertEquals(0, said)
+    fun `a pod that never was ready, the dash mode, a stopped run and the stop of the mode are not a loss, each on its own`() {
+        val cases = mapOf(
+            "scanning, never ready" to link(PodLink.SCANNING, was = false),
+            "gave up, never ready" to link(PodLink.GAVE_UP, was = false),
+            "the dash mode, even with a pod that was ready once" to Projection(phase = Phase.RUNNING, dash = DashLink.DROPPED, dashWasReady = true, pod = PodLink.DROPPED, podWasReady = true),
+            "the stop of the mode" to link(PodLink.OFF),
+            "a stopped run" to link(PodLink.DROPPED).copy(phase = Phase.STOPPED),
+            "a run being prepared" to link(PodLink.DROPPED).copy(phase = Phase.PREPARING),
+        )
+        for ((what, state) in cases) {
+            val own = Timer()
+            var told = 0
+            PodLostWatch(own::schedule, { told++ }).changed(state)
+            own.advance(10 * 60_000)
+            assertEquals(what, 0, told)
+            assertFalse(what, PodLostWatch.lost(state))
+        }
         assertFalse(PodLostWatch.lost(running))
         assertTrue(PodLostWatch.lost(link(PodLink.DROPPED)))
     }
