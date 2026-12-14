@@ -76,7 +76,7 @@ class PodVoiceIsWiredTest {
     @Test
     fun `the pod's Ligar asks for the microphone with its other questions, and a refusal puts the voice back off before the projection starts`() {
         val activity = source("MainActivity.kt").replace(Regex("\\s+"), " ")
-        assertTrue("podVoice = MicrophoneAsk.podVoiceWanted(SettingsStore.open(this).load()), microphoneGranted = granted(StartAsks.MICROPHONE)," in activity)
+        assertTrue("podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE)," in activity)
         val answered = activity.substringAfter("private val askBeforeStart").substringBefore("// When Ligar's window was launched")
         assertTrue(answered, answered.indexOf("answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }") in 0 until answered.indexOf("ProjectionService.start(this)"))
         assertTrue("store.save(afterStartAnswer(store.load(), granted))" in source("settings/MicrophoneAsk.kt").replace(Regex("\\s+"), " "))

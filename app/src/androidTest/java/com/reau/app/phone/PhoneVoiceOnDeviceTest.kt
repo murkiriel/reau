@@ -1,6 +1,7 @@
 package com.reau.app.phone
 
 import android.Manifest
+import android.os.Build
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.aa.AaMicrophone
@@ -47,8 +48,9 @@ class PhoneVoiceOnDeviceTest {
             assertEquals(25 * AaMicrophone.CHUNK_SAMPLES, samples)
             assertTrue("about real time, took $seconds s", seconds in 0.25..2.0)
             assertTrue("it says where it listens: $log", log.any { "listening on the phone's own microphone" in it })
-            // The emulator has no helmet: the wind's notice is in the log, once, and the phone does not list a headset (E2 of the pod's voice, windNotice on).
-            assertEquals("the notice, once: $log", 1, log.count { it == HelmetMic.NO_HELMET_LINE })
+            // The emulator has no helmet: from Android 12 (where the devices of a call are listed) the wind's notice is in the log, once; before it nothing is known, so nothing is said.
+            val windLines = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) 1 else 0
+            assertEquals("the notice, $windLines time(s): $log", windLines, log.count { it == HelmetMic.NO_HELMET_LINE })
             assertTrue("no headset on the emulator: ${HelmetMic.readTypes(context)}", HelmetMic.read(context) != HelmetMic.Presence.HERE)
         } finally {
             voice.close()

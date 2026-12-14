@@ -17,6 +17,13 @@ object MicrophoneAsk {
     fun podVoiceWanted(settings: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
         settings.tripperPodInUse(debugBuild) && settings.gemini
 
+    /**
+     * [podVoiceWanted] for Ligar, which reads the settings ([load]) only where the Tripper Pod can be the panel ([PanelChoice.enabled]: a debug build): the dash mode and a release read nothing more
+     * than they always did.
+     */
+    fun podVoiceWantedBy(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, load: () -> REauSettings): Boolean =
+        PanelChoice.enabled(debugBuild) && podVoiceWanted(load(), debugBuild)
+
     /** [needed] with the permission as [context] has it now. */
     fun needed(before: REauSettings, after: REauSettings, context: Context): Boolean =
         needed(before, after, context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)

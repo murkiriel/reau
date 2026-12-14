@@ -866,7 +866,7 @@ class MainActivity : ComponentActivity() {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val needed = StartAsks.permissions(
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
-            podVoice = MicrophoneAsk.podVoiceWanted(SettingsStore.open(this).load()), microphoneGranted = granted(StartAsks.MICROPHONE),
+            podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),
         )
         // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
         val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)

@@ -78,6 +78,18 @@ class MicrophoneAskTest {
     }
 
     @Test
+    fun `Ligar reads the settings only where the pod can be the panel, so the dash mode and a release read nothing more`() {
+        var reads = 0
+        val load = { reads++; on.copy(tripperPod = true) }
+        assertFalse("a release", MicrophoneAsk.podVoiceWantedBy(debugBuild = false, load = load))
+        assertEquals("a release reads nothing", 0, reads)
+        assertTrue("a build with the choice of the panel", MicrophoneAsk.podVoiceWantedBy(debugBuild = true, load = load))
+        assertEquals(1, reads)
+        assertFalse("the dash chosen in that build", MicrophoneAsk.podVoiceWantedBy(debugBuild = true) { on.copy(tripperPod = false) })
+        assertFalse("the voice off", MicrophoneAsk.podVoiceWantedBy(debugBuild = true) { off.copy(tripperPod = true) })
+    }
+
+    @Test
     fun `a refusal at Ligar puts the voice back off so the projection starts without it, and the next Ligar asks no more`() {
         val rider = on.copy(tripperPod = true)
         assertTrue(MicrophoneAsk.podVoiceWanted(rider, debugBuild = true))
