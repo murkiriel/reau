@@ -122,7 +122,7 @@ class HelpScreenTest {
             MainScreen(MainUiState(Projection(), podInUse = true), {}, {}, {}, MainExtras(firstStepsShown = true, onDismissFirstSteps = { dismissed++ }))
         }
         compose.onNodeWithTag("first_steps_card").assertIsDisplayed()
-        compose.onNodeWithTag("first_steps_card_text").assertTextContains("Bluetooth", substring = true)
+        compose.onNodeWithTag("first_steps_card_text", useUnmergedTree = true).assertTextContains("Bluetooth", substring = true)
         compose.onNodeWithTag("first_steps_video").assertDoesNotExist()
         compose.onNodeWithTag("first_steps_dismiss").performClick()
         assertEquals(1, dismissed)
