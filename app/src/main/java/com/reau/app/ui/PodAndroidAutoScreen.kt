@@ -75,10 +75,8 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
         }
     }
     var surface by remember { mutableStateOf(0 to 0) }
-    // Whether the system's bars are out of the window, told by the Dialog's own window (its insets, the very ones the bar and the picture keep out from under): the activity's window may not be edge to edge
-    // and its insets are not the dialog's. With a bar showing, the surface is smaller than the area the margin was made for: it is not kept as one.
-    val barsHidden = remember { mutableStateOf(true) }
-    PodAreaWatch(surface, barsHidden.value)
+    // The picture's area is the window less the bar's own thickness, whatever the system's bars do (they lie over it when they show), so the surface is always the area the margin was made for.
+    PodAreaWatch(surface)
     // A window of its own, edge to edge and immersive: nothing of the activity's window (its insets, its decor, its bars) is touched, so there is nothing to give back when it closes. The system's Back
     // asks "Back to REau?" ([PodScreenBack]); the window is taken away only when the composition leaves it.
     Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {
@@ -88,7 +86,6 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                 val view = LocalView.current
                 val barDp = with(LocalDensity.current) { (plan?.barPx ?: 0).toDp() }.coerceAtLeast(PodVideoPlan.BAR_DP.dp)
                 val pads = rememberBarPads(WindowInsets.systemBars)
-                ReportBarsHidden(pads, barsHidden)
                 // The bar is where the position asked puts it until the display's rotation has stood still on another one (a maker may have ignored the position); the picture's view stays where it is in
                 // the tree, whatever the edge, so a change of side only moves the room left for the bar and never makes a new surface.
                 val edge = rememberBarEdge(orientation, view)
@@ -103,12 +100,9 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
     }
 }
 
-/** The system bars' room at each edge of the window, in pixels, as the bar needs it. */
+/** The system bars' room at each edge of the window, as the bar's buttons need it. The picture never reads it. */
 internal data class BarPads(val top: Dp, val bottom: Dp, val left: Dp, val right: Dp) {
-    /** Whether no system bar shows over the window. */
-    val none: Boolean get() = top.value + bottom.value + left.value + right.value == 0f
-
-    /** The room of the system bar at [edge]: what the bar's own thickness grows by, so that it keeps its thickness out from under that system bar. */
+    /** The room of the system bar at [edge]: what the bar's own box grows by, so that its buttons stay out from under that system bar. */
     fun at(edge: PodOrientation.BarEdge): Dp = when (edge) {
         PodOrientation.BarEdge.TOP -> top
         PodOrientation.BarEdge.BOTTOM -> bottom
@@ -130,22 +124,31 @@ internal fun rememberBarPads(insets: WindowInsets): BarPads {
 }
 
 /**
- * The bar and the picture: the picture fills the window and leaves room at every edge (padding) - at the bar's edge the bar's own, at the others the system's bar's, so a bar that shows (a persistent
- * navigation one) never lies over the picture's edge and takes its touch - and the bar sits in its room. One tree whatever the edge, so the picture's view is never moved, detached or made again by a change of
- * side. The bar is [thickness] thick and, where a system bar shows ([pads]), as much thicker as that bar is, with its buttons kept out from under it.
+ * The room the picture leaves: the bar's own [thickness] at the bar's edge and nothing at the others. It never reads the system's bars: in the immersive mode they come and go (the navigation bar is
+ * there for an instant when the window opens), and a picture that follows them changes the size of its surface, which the system does not always take the crop back from (a strip of background was left
+ * under the picture on a phone).
+ */
+internal fun pictureGap(edge: PodOrientation.BarEdge, thickness: Dp): PaddingValues = PaddingValues(
+    start = if (edge == PodOrientation.BarEdge.LEFT) thickness else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) thickness else 0.dp,
+    top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp,
+)
+
+/** The box of the bar: its [thickness] and, where a system bar shows ([pads]), as much more as that bar is, so the buttons (which keep out from under it) have their thickness. */
+internal fun barRoom(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads): Dp = thickness + pads.at(edge)
+
+/**
+ * The bar and the picture: the picture fills the window less the bar's [thickness] at the bar's edge ([pictureGap]), and the system's bars, when they show, lie over it. The bar sits at its edge, in a box
+ * that grows by the system bar's room there ([barRoom]) with its buttons kept out from under the system's bars ([pads]); that growth lies over the picture only where a system bar is over it anyway. One
+ * tree whatever the edge, so the picture's view is never moved, detached or made again by a change of side, and its size changes only with the window's (a rotation), never with a system bar.
  */
 @Composable
 internal fun BarLayout(
     edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads,
     bar: @Composable (Modifier) -> Unit, picture: @Composable (Modifier) -> Unit,
 ) {
-    val room = thickness + pads.at(edge)
-    val gap = PaddingValues(
-        start = if (edge == PodOrientation.BarEdge.LEFT) room else pads.left, end = if (edge == PodOrientation.BarEdge.RIGHT) room else pads.right,
-        top = if (edge == PodOrientation.BarEdge.TOP) room else pads.top, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) room else pads.bottom,
-    )
+    val room = barRoom(edge, thickness, pads)
     Box(Modifier.fillMaxSize()) {
-        picture(Modifier.fillMaxSize().padding(gap))
+        picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))
         val place = when (edge) {
             PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopStart).fillMaxWidth().height(room)
             PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.BottomStart).fillMaxWidth().height(room)

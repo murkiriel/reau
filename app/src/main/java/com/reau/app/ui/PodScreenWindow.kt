@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -225,14 +224,16 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     }
 }
 
-/** When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). */
+/**
+ * When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). The surface is the window less the bar's own thickness, whatever
+ * system bar shows (they lie over the picture), so any size it has is the screen's area.
+ */
 @Composable
-internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean) {
+internal fun PodAreaWatch(surface: Pair<Int, Int>) {
     val context = LocalContext.current
     val plan by PodVideoNow.video.collectAsStateWithLifecycle()
-    LaunchedEffect(surface, plan, barsHidden) {
-        // With a system bar showing over the window the surface is smaller than the area the margin was made for: that is not the screen's area.
-        val current = plan?.takeIf { barsHidden } ?: return@LaunchedEffect
+    LaunchedEffect(surface, plan) {
+        val current = plan ?: return@LaunchedEffect
         delay(AREA_WAIT_MS)
         val verdict = PodAreaCheck.check(current, surface.first, surface.second)
         if (verdict is PodAreaCheck.Verdict.Different) {
@@ -248,9 +249,3 @@ internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean) {
 }
 
 private const val AREA_WAIT_MS = 800L
-
-/** Says to [hidden] whether no system bar shows over this window, from the room [pads] it was read as: after each composition, so a bar that comes or goes is told at once. */
-@Composable
-internal fun ReportBarsHidden(pads: BarPads, hidden: androidx.compose.runtime.MutableState<Boolean>) {
-    SideEffect { hidden.value = pads.none }
-}

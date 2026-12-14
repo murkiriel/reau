@@ -120,9 +120,12 @@ class PodFullScreenGuardsTest {
         assertFalse("not at every recomposition", "SideEffect { activity" in screen)
         assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
-        assertTrue("picture(Modifier.fillMaxSize().padding(gap))" in screen)
-        assertTrue("the picture keeps out from under a system bar at every edge, not only the bar's", "start = if (edge == PodOrientation.BarEdge.LEFT) room else pads.left, end = if (edge == PodOrientation.BarEdge.RIGHT) room else pads.right," in screen)
-        assertTrue("top = if (edge == PodOrientation.BarEdge.TOP) room else pads.top, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) room else pads.bottom," in screen)
+        assertTrue("picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))" in screen)
+        assertFalse("the picture's room never reads the system's bars, a bar that shows for an instant changes the size of its surface", "padding(gap)" in screen)
+        val gap = screen.substringAfter("internal fun pictureGap(").substringBefore("\n)\n")
+        assertTrue("the picture leaves the bar's thickness at the bar's edge and nothing at the others", "start = if (edge == PodOrientation.BarEdge.LEFT) thickness else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) thickness else 0.dp," in gap)
+        assertTrue("top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp," in gap)
+        assertFalse("the gap has no system bar in it", "pads" in gap)
         assertTrue("the display's turns are followed through the display service", "DisplayManager.DisplayListener" in screen && "registerDisplayListener(listener, Handler(Looper.getMainLooper()))" in screen)
         assertTrue("PodOrientation.barEdgeNow(orientation, rotation, now - requestedAt, sinceChange)" in screen)
     }
@@ -142,14 +145,15 @@ class PodFullScreenGuardsTest {
     }
 
     @Test
-    fun `whether the system's bars show is told by the dialog's own window, from the very insets the bar and the picture keep out from under`() {
+    fun `the system's bars are read from the dialog's own window and only the bar's buttons keep out from under them, the picture's area never follows them`() {
         val screen = src("ui/PodAndroidAutoScreen.kt")
         val inside = screen.substringAfter("Dialog(onDismissRequest = back::systemBack, properties = PodDialogProperties) {")
-        assertTrue("val barsHidden = remember { mutableStateOf(true) }" in screen.substringBefore("Dialog(onDismissRequest"))
         assertTrue("val pads = rememberBarPads(WindowInsets.systemBars)" in inside)
-        assertTrue("ReportBarsHidden(pads, barsHidden)" in inside)
         assertTrue("BarLayout(\n                    edge, barDp, pads," in inside)
+        assertTrue("val room = barRoom(edge, thickness, pads)" in screen)
+        assertTrue("PodAreaWatch(surface)" in screen.substringBefore("Dialog(onDismissRequest"))
         assertFalse("the activity's insets are not read", "WindowInsets.systemBars" in screen.substringBefore("Dialog(onDismissRequest"))
+        assertFalse("the picture's area does not depend on whether a system bar shows", "barsHidden" in screen || "ReportBarsHidden" in screen)
     }
 
     @Test
@@ -179,10 +183,11 @@ class PodFullScreenGuardsTest {
     }
 
     @Test
-    fun `the surface's area is kept only when no system bar shows, and the state is told by one small composable`() {
+    fun `the surface's area is kept whatever system bar shows, because the picture's area does not depend on one`() {
         val window = src("ui/PodScreenWindow.kt")
-        assertTrue("val current = plan?.takeIf { barsHidden } ?: return@LaunchedEffect" in window)
-        assertTrue("LaunchedEffect(surface, plan, barsHidden) {" in window)
-        assertTrue("SideEffect { hidden.value = pads.none }" in window)
+        assertTrue("fun PodAreaWatch(surface: Pair<Int, Int>) {" in window)
+        assertTrue("LaunchedEffect(surface, plan) {" in window)
+        assertTrue("val current = plan ?: return@LaunchedEffect" in window)
+        assertFalse("barsHidden" in window || "ReportBarsHidden" in window || "pads.none" in window)
     }
 }

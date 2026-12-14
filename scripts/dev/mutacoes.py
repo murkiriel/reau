@@ -14598,12 +14598,6 @@ MUTATIONS += [
      '        if (!host.gone) cutoutBefore?.let { host.cutoutMode = it }\n        restore.close(host, saved, hold = true)', '        restore.close(host, saved, hold = true)', ['PodScreenHoldTest']),
     ('Pod review5: a atividade usa o modo de entalhe sempre', MAIN + 'ui/PodOrientationRestorer.kt',
      'internal const val ACTIVITY_CUTOUT_WHILE_OPEN = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES', 'internal const val ACTIVITY_CUTOUT_WHILE_OPEN = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT', ['PodFullScreenGuardsTest']),
-    ('Pod review5: a imagem não deixa lugar às barras do sistema dos outros lados', MAIN + 'ui/PodAndroidAutoScreen.kt',
-     'start = if (edge == PodOrientation.BarEdge.LEFT) room else pads.left, end = if (edge == PodOrientation.BarEdge.RIGHT) room else pads.right,', 'start = if (edge == PodOrientation.BarEdge.LEFT) room else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) room else 0.dp,', ['PodFullScreenGuardsTest']),
-    ('Pod review5: a área de barras escondidas vem da atividade e não da janela do diálogo', MAIN + 'ui/PodAndroidAutoScreen.kt',
-     'ReportBarsHidden(pads, barsHidden)\n', '', ['PodFullScreenGuardsTest']),
-    ('Pod review5: há barra do sistema com todas as folgas zero', MAIN + 'ui/PodAndroidAutoScreen.kt',
-     'val none: Boolean get() = top.value + bottom.value + left.value + right.value == 0f', 'val none: Boolean get() = top.value + bottom.value + left.value == 0f', ['PodScreenPartsTest']),
     ('Pod review5: a folga de uma borda é a de outra', MAIN + 'ui/PodAndroidAutoScreen.kt',
      '        PodOrientation.BarEdge.LEFT -> left\n        PodOrientation.BarEdge.RIGHT -> right', '        PodOrientation.BarEdge.LEFT -> right\n        PodOrientation.BarEdge.RIGHT -> left', ['PodScreenPartsTest']),
     ('Pod review5: a rotação lida de novo depois de registrar não vale', MAIN + 'ui/PodScreenWindow.kt',
@@ -14618,10 +14612,6 @@ MUTATIONS += [
      '            cutoutBefore = host.cutoutMode\n', '', ['PodScreenHoldTest']),
     ('Pod review6: a barra olha a rotação de outra tela', MAIN + 'ui/PodScreenWindow.kt',
      '                if (displayId != displayIdOf(view)) return\n', '', ['PodFullScreenGuardsTest']),
-    ('Pod review6: a área é guardada com barra do sistema à mostra', MAIN + 'ui/PodScreenWindow.kt',
-     'val current = plan?.takeIf { barsHidden } ?: return@LaunchedEffect', 'val current = plan ?: return@LaunchedEffect', ['PodFullScreenGuardsTest']),
-    ('Pod review6: o estado das barras escondidas não é dito', MAIN + 'ui/PodScreenWindow.kt',
-     'SideEffect { hidden.value = pads.none }', 'SideEffect { hidden.value = true }', ['PodFullScreenGuardsTest']),
     # Ajustes e Ajuda por painel (13/12/2026): o modo painel não muda; o modo Pod mostra os comuns e os seus.
     ('Ajuda por painel: uma linha do painel aparece no Pod e a do Pod no painel', MAIN + 'ui/Serves.kt',
      'fun shownIn(pod: Boolean): Boolean = this != LATER && (this == BOTH || (this == POD) == pod)', 'fun shownIn(pod: Boolean): Boolean = this != LATER && (this == BOTH || (this == POD) != pod)',
@@ -15486,6 +15476,40 @@ MUTATIONS += [
     ('Pod voz E2: com as duas listas lidas e sem fone a resposta é desconhecida', HELMET, '        else -> Presence.NONE\n', '        else -> Presence.UNKNOWN\n', PODVOZ2_MIC),
     ('Pod voz E2: o aviso do vento sai quando não se sabe', HELMET, 'geminiOn && helmet == Presence.NONE', 'geminiOn && helmet != Presence.HERE', PODVOZ2_MIC),
     ('Pod voz E2: a linha do vento sai quando não se sabe', HELMET, 'NO_HELMET_LINE.takeIf { headsetType == null && helmet == Presence.NONE }', 'NO_HELMET_LINE.takeIf { headsetType == null && helmet != Presence.HERE }', PODVOZ2_MIC),
+]
+
+
+# A faixa 2 do Pod (14/12/2026): a área da imagem é a janela menos a espessura da barra própria; as barras do sistema ficam por cima e não a encolhem (a camada do SurfaceView ficava cortada em 975 de 1080).
+FAIXA2 = ['PodScreenPartsTest', 'PodFullScreenGuardsTest']
+PAS = MAIN + 'ui/PodAndroidAutoScreen.kt'
+PSW = MAIN + 'ui/PodScreenWindow.kt'
+MUTATIONS += [
+    ('Pod faixa 2: a imagem deixa lugar à barra do sistema', PAS,
+     'picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))', 'picture(Modifier.fillMaxSize().padding(pictureGap(edge, barRoom(edge, thickness, pads))))', FAIXA2),
+    ('Pod faixa 2: a imagem sai de baixo das barras do sistema de cima e de baixo', PAS,
+     'picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))', 'picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)).padding(top = pads.top, bottom = pads.bottom))', FAIXA2),
+    ('Pod faixa 2: a imagem não deixa a espessura da barra à esquerda', PAS,
+     'start = if (edge == PodOrientation.BarEdge.LEFT) thickness else 0.dp,', 'start = 0.dp,', FAIXA2),
+    ('Pod faixa 2: a imagem deixa a espessura da barra também no outro lado', PAS,
+     'end = if (edge == PodOrientation.BarEdge.RIGHT) thickness else 0.dp,', 'end = thickness,', FAIXA2),
+    ('Pod faixa 2: a imagem não deixa a espessura da barra em cima', PAS,
+     'top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom', 'top = 0.dp, bottom', FAIXA2),
+    ('Pod faixa 2: a imagem deixa a espessura da barra embaixo mesmo com a barra em cima', PAS,
+     'bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp,\n)', 'bottom = thickness,\n)', FAIXA2),
+    ('Pod faixa 2: a caixa da barra não cresce com a barra do sistema', PAS,
+     'Dp = thickness + pads.at(edge)', 'Dp = thickness', FAIXA2),
+    ('Pod faixa 2: a caixa da barra cresce com a barra do sistema de cima', PAS,
+     'Dp = thickness + pads.at(edge)', 'Dp = thickness + pads.top', FAIXA2),
+    ('Pod faixa 2: a barra não usa a sua caixa', PAS,
+     'val room = barRoom(edge, thickness, pads)', 'val room = thickness', FAIXA2),
+    ('Pod faixa 2: a área guardada não olha a imagem de agora', PSW,
+     'LaunchedEffect(surface, plan) {', 'LaunchedEffect(plan) {', FAIXA2),
+    ('Pod faixa 2: a área guardada some quando o plano some', PSW,
+     'val current = plan ?: return@LaunchedEffect', 'val current = plan ?: error("no plan")', FAIXA2),
+    ('Pod faixa 2: a tela não vigia a área', PAS,
+     '    PodAreaWatch(surface)\n', '', FAIXA2),
+    ('Pod faixa 2: a vigia da área volta a depender das barras', PSW,
+     'internal fun PodAreaWatch(surface: Pair<Int, Int>) {', 'internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean = true) {', FAIXA2),
 ]
 
 

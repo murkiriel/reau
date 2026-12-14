@@ -1,6 +1,8 @@
 package com.reau.app.ui
 
 import android.view.MotionEvent
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import com.reau.app.aa.PodTouch
 import com.reau.app.video.PodOrientation
 import org.junit.Assert.assertEquals
@@ -73,15 +75,37 @@ class PodScreenPartsTest {
     }
 
     @Test
-    fun `no system bar shows only when every room is nothing, and the room at an edge is that edge's`() {
-        val zero = androidx.compose.ui.unit.Dp(0f)
-        val one = androidx.compose.ui.unit.Dp(1f)
-        assertTrue(BarPads(zero, zero, zero, zero).none)
-        assertFalse(BarPads(one, zero, zero, zero).none)
-        assertFalse(BarPads(zero, one, zero, zero).none)
-        assertFalse(BarPads(zero, zero, one, zero).none)
-        assertFalse(BarPads(zero, zero, zero, one).none)
-        val pads = BarPads(androidx.compose.ui.unit.Dp(1f), androidx.compose.ui.unit.Dp(2f), androidx.compose.ui.unit.Dp(3f), androidx.compose.ui.unit.Dp(4f))
+    fun `the room of a system bar at an edge is that edge's`() {
+        val pads = BarPads(Dp(1f), Dp(2f), Dp(3f), Dp(4f))
         assertEquals(listOf(1f, 3f, 2f, 4f), PodOrientation.BarEdge.entries.map { pads.at(it).value })
+    }
+
+    private val ldr = LayoutDirection.Ltr
+
+    @Test
+    fun `the picture leaves only the bar's thickness at the bar's edge, whatever the system's bars`() {
+        val thick = Dp(32f)
+        for (e in PodOrientation.BarEdge.entries) {
+            val gap = pictureGap(e, thick)
+            val sides = mapOf(
+                PodOrientation.BarEdge.TOP to gap.calculateTopPadding(),
+                PodOrientation.BarEdge.BOTTOM to gap.calculateBottomPadding(),
+                PodOrientation.BarEdge.LEFT to gap.calculateLeftPadding(ldr),
+                PodOrientation.BarEdge.RIGHT to gap.calculateRightPadding(ldr),
+            )
+            for ((side, room) in sides) assertEquals("$e bar, the picture's $side", if (side == e) 32f else 0f, room.value, 0f)
+        }
+    }
+
+    @Test
+    fun `the bar's box grows by the system bar's room at its edge only, and the picture's gap does not follow it`() {
+        val thick = Dp(32f)
+        val pads = BarPads(Dp(40f), Dp(105f), Dp(20f), Dp(25f))
+        val none = BarPads(Dp(0f), Dp(0f), Dp(0f), Dp(0f))
+        for (e in PodOrientation.BarEdge.entries) {
+            assertEquals("$e: the box with no system bar", 32f, barRoom(e, thick, none).value, 0f)
+            assertEquals("$e: the box with the bars", 32f + pads.at(e).value, barRoom(e, thick, pads).value, 0f)
+        }
+        assertEquals("the very bug: a navigation bar that shows for an instant at the bottom must not change the picture", 0f, pictureGap(PodOrientation.BarEdge.TOP, thick).calculateBottomPadding().value, 0f)
     }
 }

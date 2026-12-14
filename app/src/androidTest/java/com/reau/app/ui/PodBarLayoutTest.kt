@@ -27,7 +27,8 @@ import org.junit.runner.RunWith
 
 /**
  * The bar and the picture of the Tripper Pod's full screen, in each edge: the buttons stay out from under the system's bars when they show over the window (they ate the touches of a bar at the top and the bottom
- * of a column, seen on a phone), the picture leaves the bar's room and never touches it, and a change of the bar's side keeps the picture's one view (no detach, no new surface).
+ * of a column, seen on a phone), the picture is the window less the bar's thickness and never follows a system bar that comes or goes (its surface changing size left a strip of background under it on a phone),
+ * and a change of the bar's side keeps the picture's one view (no detach, no new surface).
  */
 @RunWith(AndroidJUnit4::class)
 class PodBarLayoutTest {
@@ -105,18 +106,46 @@ class PodBarLayoutTest {
                 }
             }
             val picture = bounds("picture")
-            // Every edge of the picture keeps out from under the system bar there too: the bar's own side by the bar's room, the others by the system bar's.
-            assertTrue("$e: the picture's left", picture.left >= leftPx - 1f)
-            assertTrue("$e: the picture's right", picture.right <= screen.right - rightPx + 1f)
-            assertTrue("$e: the picture's top", picture.top >= topPx - 1f)
-            assertTrue("$e: the picture's bottom", picture.bottom <= screen.bottom - bottomPx + 1f)
             val thick = with(d) { 32.dp.toPx() }
-            // The room the bar takes: its thickness and the system bar's room at its edge; the picture takes all the rest.
+            // The picture is the window less the bar's own thickness at the bar's edge: the system bars lie over it, they do not take room from it.
+            assertEquals("$e: the picture's left", if (e == PodOrientation.BarEdge.LEFT) thick else 0f, picture.left, 1.5f)
+            assertEquals("$e: the picture's right", if (e == PodOrientation.BarEdge.RIGHT) thick else 0f, screen.right - picture.right, 1.5f)
+            assertEquals("$e: the picture's top", if (e == PodOrientation.BarEdge.TOP) thick else 0f, picture.top, 1.5f)
+            assertEquals("$e: the picture's bottom", if (e == PodOrientation.BarEdge.BOTTOM) thick else 0f, screen.bottom - picture.bottom, 1.5f)
+            // The bar's box grows by the system bar's room at its edge, and its buttons (the tagged area, inside that room) are as thick as the bar and sit out from under that system bar.
             when (e) {
-                PodOrientation.BarEdge.TOP -> assertEquals("the bar grows by the status bar's room", thick + topPx, picture.top, 1.5f)
-                PodOrientation.BarEdge.BOTTOM -> assertEquals(thick + bottomPx, screen.bottom - picture.bottom, 1.5f)
-                PodOrientation.BarEdge.LEFT -> assertEquals(thick + leftPx, picture.left, 1.5f)
-                PodOrientation.BarEdge.RIGHT -> assertEquals(thick + rightPx, screen.right - picture.right, 1.5f)
+                PodOrientation.BarEdge.TOP -> { assertEquals(thick, root.height, 1.5f); assertEquals(topPx, root.top, 1.5f) }
+                PodOrientation.BarEdge.BOTTOM -> { assertEquals(thick, root.height, 1.5f); assertEquals(bottomPx, screen.bottom - root.bottom, 1.5f) }
+                PodOrientation.BarEdge.LEFT -> { assertEquals(thick, root.width, 1.5f); assertEquals(leftPx, root.left, 1.5f) }
+                PodOrientation.BarEdge.RIGHT -> { assertEquals(thick, root.width, 1.5f); assertEquals(rightPx, screen.right - root.right, 1.5f) }
+            }
+        }
+    }
+
+    @Test
+    fun thePicturesAreaDoesNotChangeWhenTheSystemBarsComeAndGo() {
+        var bars by mutableStateOf(WindowInsets(0.dp, 0.dp, 0.dp, 0.dp))
+        compose.setContent {
+            val pads = rememberBarPads(bars)
+            BarLayout(
+                edge, 32.dp, pads,
+                bar = { place -> PodBar(place, edge, pads, PodScreenBack {}) },
+                picture = { modifier -> AndroidView(factory = { View(it) }, modifier = modifier.testTag("picture")) },
+            )
+        }
+        val shown = listOf(
+            WindowInsets(0.dp, 0.dp, 0.dp, 0.dp), WindowInsets(0.dp, 0.dp, 0.dp, 105.dp), WindowInsets(0.dp, 40.dp, 0.dp, 0.dp),
+            WindowInsets(48.dp, 40.dp, 48.dp, 105.dp), WindowInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        )
+        for (e in PodOrientation.BarEdge.entries) {
+            edge = e
+            bars = shown.first()
+            compose.waitForIdle()
+            val area = bounds("picture")
+            for (insets in shown) {
+                bars = insets
+                compose.waitForIdle()
+                assertEquals("$e: the picture is where it was with no bar", area, bounds("picture"))
             }
         }
     }
@@ -169,41 +198,19 @@ class PodBarLayoutTest {
     }
 
     @Test
-    fun theBarsHiddenStateFollowsTheRoomOfTheSystemBars() {
-        val hidden = mutableStateOf(true)
-        var pads by mutableStateOf(BarPads(0.dp, 0.dp, 0.dp, 0.dp))
-        compose.setContent { ReportBarsHidden(pads, hidden) }
-        compose.waitForIdle()
-        assertTrue("no bar: hidden", hidden.value)
-        pads = BarPads(0.dp, 24.dp, 0.dp, 0.dp)
-        compose.waitForIdle()
-        assertTrue("a bar at the bottom: not hidden", !hidden.value)
-        pads = BarPads(0.dp, 0.dp, 0.dp, 0.dp)
-        compose.waitForIdle()
-        assertTrue("gone again: hidden", hidden.value)
-    }
-
-    @Test
-    fun theAreaIsKeptOnlyWhenNoSystemBarShows() {
+    fun theAreaIsKeptWhateverSystemBarShows() {
         val context = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
         val store = com.reau.app.service.PodAreaStore.open(context)
         context.getSharedPreferences("pod_area", Context.MODE_PRIVATE).edit().clear().commit()
         val plan = com.reau.app.video.PodVideoPlan.plan(com.reau.app.video.PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0), resolution = 720)
         val token = com.reau.app.video.PodVideoNow.set(plan)
         try {
-            var hidden by mutableStateOf(false)
             val smaller = (plan.areaW - 100) to (plan.areaH - 150)
-            compose.setContent { PodAreaWatch(smaller, hidden) }
+            compose.setContent { PodAreaWatch(smaller) }
             compose.mainClock.advanceTimeBy(2_000)
             compose.waitForIdle()
             Thread.sleep(300)
-            assertEquals("a bar shows: the smaller surface is not the screen's area, nothing is kept", null, store.get(false))
-            hidden = true
-            compose.waitForIdle()
-            compose.mainClock.advanceTimeBy(2_000)
-            compose.waitForIdle()
-            Thread.sleep(300)
-            assertEquals("no bar: the surface is the area, kept for the next Ligar", smaller, store.get(false))
+            assertEquals("the surface is the area: kept for the next Ligar", smaller, store.get(false))
         } finally {
             com.reau.app.video.PodVideoNow.clear(token)
             context.getSharedPreferences("pod_area", Context.MODE_PRIVATE).edit().clear().commit()
