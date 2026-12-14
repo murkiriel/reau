@@ -65,6 +65,22 @@ class PodAndroidAutoScreenTest {
     }
 
     @Test
+    fun thePictureReachesTheEdgesOfTheWholeScreenFromTheFirstOpening() {
+        show()
+        compose.onNodeWithTag("pod_screen_picture").assertIsDisplayed()
+        // Not after a relayout, not after a wait: the system's bars are out of the window and the picture is the whole window less the thin bar.
+        val window = compose.onNodeWithTag("pod_screen").fetchSemanticsNode().boundsInRoot
+        val bar = compose.onNodeWithTag("pod_screen_bar").fetchSemanticsNode().boundsInRoot
+        val picture = compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInRoot
+        val real = compose.activity.getSystemService(android.view.WindowManager::class.java).maximumWindowMetrics.bounds
+        android.util.Log.i("PodDetalhes", "window $window bar $bar picture $picture real $real")
+        assertEquals("the window is the whole display", real.height().toFloat(), window.height, 1f)
+        assertEquals("the picture reaches the bottom edge", window.bottom, picture.bottom, 1f)
+        assertEquals("and the side edges", window.width, picture.width, 1f)
+        assertEquals(bar.bottom, picture.top, 1f)
+    }
+
+    @Test
     fun theBarAndThePictureStayWhereTheyAreWhenTheWaitForTheRotationIsOver() {
         show()
         compose.onNodeWithTag("pod_screen_bar").assertIsDisplayed()

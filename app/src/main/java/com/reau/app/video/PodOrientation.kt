@@ -30,6 +30,12 @@ enum class PodOrientation(
     DEG_270(270, ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE, Surface.ROTATION_270, true, BarEdge.RIGHT),
     ;
 
+    /** What the activity had on the way in: its own orientation request and the display's rotation (null when it was not read). */
+    data class Saved(val requested: Int, val rotation: Int?)
+
+    /** What closing the screen does to the activity's orientation: [hold] first, when there is one, and [finally] at the end. */
+    data class Restore(val hold: Int?, val finally: Int)
+
     /** The edge of the window the thin bar is on. */
     enum class BarEdge {
         TOP, LEFT, BOTTOM, RIGHT;
@@ -45,10 +51,38 @@ enum class PodOrientation(
         val DEFAULT = DEG_0
 
         /**
-         * What the activity's orientation goes back to when the full screen closes: always this fixed value, the one the manifest gives REau's activity (none: unspecified), and never what was read on the way
-         * in (a screen opened again after the process died would read its own lock and leave the whole app on its side).
+         * The request the activity ends with when the full screen closes, when it had none of its own on the way in (the manifest gives REau's activity none: unspecified). What was read on the way in is given back
+         * ([saved], [PodOrientationRestorer]) except a lock of this screen's own, which is this value instead (a screen opened again after the process died would read its own lock and leave the whole app on its side).
          */
         const val RESTORED = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+
+        /** The most the display is given, after the full screen closes, to come back to the rotation it had before, while the activity is held there; then the activity is let go of anyway. */
+        const val HOLD_MAX_MS = 1_500L
+
+        /** Whether [value] is one of the fixed orientations this screen puts on the activity (found on the way in, it is a lock left by a screen that died, not the activity's own request). */
+        fun isOurLock(value: Int): Boolean = entries.any { it.activityOrientation == value }
+
+        /** The fixed orientation that takes the display to [rotation] (`Display.getRotation()`), or null when [rotation] is none of the four. */
+        fun lockFor(rotation: Int?): Int? = entries.firstOrNull { it.displayRotation == rotation }?.activityOrientation
+
+        /**
+         * What the activity had on the way in, kept to be given back: its own request ([found], `Activity.requestedOrientation`) and the rotation the display had ([rotation]). A [found] that is one of this screen's
+         * own locks (the system keeps it across a process that died) is not the activity's request: it gives back the fixed [RESTORED] and the upright rotation, never what was found.
+         */
+        fun saved(found: Int, rotation: Int?): Saved = if (isOurLock(found)) Saved(RESTORED, Surface.ROTATION_0) else Saved(found, rotation)
+
+        /**
+         * How the activity goes back when the screen closes ([rotationNow] is the display's): its own request ([Saved.requested]) at the end; before that, when the display is not at the rotation it had on the way in
+         * and that request would not itself take it there, the activity is held at the fixed orientation of that rotation ([Restore.hold]) until the display is there ([holdOver]). An unspecified request alone does not
+         * bring a display that was turned by the lock back: the system waits for the sensor, and the home screen stayed on its side until the phone was turned (seen on a phone, position 90).
+         */
+        fun restorePlan(saved: Saved, rotationNow: Int?): Restore {
+            val hold = lockFor(saved.rotation)?.takeIf { saved.rotation != null && rotationNow != saved.rotation && it != saved.requested }
+            return Restore(hold, saved.requested)
+        }
+
+        /** Whether the hold at the end of the screen is over: the display is at the rotation it had ([rotationNow] is [Saved.rotation]), or [waitedMs] reached [HOLD_MAX_MS]. */
+        fun holdOver(saved: Saved, rotationNow: Int?, waitedMs: Long): Boolean = rotationNow == saved.rotation || waitedMs >= HOLD_MAX_MS
 
         /** How long the display's rotation must have stood still, after its last change, to be believed when it is not the one asked (a slow turn passes through no other state than its end). */
         const val SETTLE_MS = 1_200L

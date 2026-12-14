@@ -27,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.PodAreaStore
 import com.reau.app.video.PodAreaCheck
+import com.reau.app.video.PodImmersion
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoNow
 import kotlinx.coroutines.delay
@@ -37,15 +38,30 @@ import kotlinx.coroutines.delay
 @Composable
 internal fun PodDialogWindow() {
     val view = LocalView.current
+    val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+    val hideBars = remember(view, window) {
+        {
+            if (window != null) WindowCompat.getInsetsController(window, view).hide(WindowInsetsCompat.Type.systemBars())
+        }
+    }
     DisposableEffect(view) {
-        val window = (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window
+        // The bars asked out as soon as the window exists, and again at each gain of its focus: the system may show them again when the window gets focus (the very first time it opens, or back from another
+        // activity), and a request made before it could be heard is lost.
+        val onFocus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused -> if (focused) hideBars() }
         if (window != null) {
             window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
-            val controller = WindowCompat.getInsetsController(window, view)
-            controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller.hide(WindowInsetsCompat.Type.systemBars())
+            WindowCompat.getInsetsController(window, view).systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hideBars()
         }
-        onDispose { }
+        view.viewTreeObserver.addOnWindowFocusChangeListener(onFocus)
+        onDispose { if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(onFocus) }
+    }
+    // The opening's request made again a few times while the window settles ([PodImmersion]); after that only the rider's swipe brings a bar.
+    LaunchedEffect(view) {
+        for (wait in PodImmersion.gaps()) {
+            delay(wait)
+            hideBars()
+        }
     }
 }
 
@@ -118,7 +134,7 @@ internal fun readRotation(view: android.view.View): Int? = runCatching {
 }.getOrNull()
 
 /**
- * The activity while the screen is open: held in the chosen position and given back as the fixed [PodOrientation.RESTORED] when the screen closes (the other screens are as they always were). The system may ignore a
+ * The activity while the screen is open: held in the chosen position and given back as it was on the way in when the screen closes ([PodOrientationRestorer]; the other screens are as they always were). The system may ignore a
  * position (some makers do with the upside-down ones): the display's rotation is looked at and the ride log says it.
  */
 @Composable
@@ -128,13 +144,14 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     // The activity's own window may not draw under the display's cutout when the phone is on its side (its default mode): the system then puts a letterbox over the cutout's side, an input window that covers the
     // bar and eats its touches (seen on a phone). While the screen is open the activity draws into the cutout of a short edge, like the screen's own window; the mode it had on the way in is what it gets back
     // when it closes (the window's attributes are not kept by the system across a process that died, so this is never a mode this screen set; nothing else in the app sets one, a test holds that). The
-    // orientation, which the system does keep, goes back to a fixed value instead. Only the cutout mode: the window's insets and decor are not touched.
+    // orientation, which the system does keep, goes back by [PodOrientationRestorer] (what it asked, and the display's rotation it had). Only the cutout mode: the window's insets and decor are not touched.
     DisposableEffect(activity) {
         val original = activity?.window?.attributes?.layoutInDisplayCutoutMode
+        val saved = PodOrientationRestorer.open(activity)
         setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
         onDispose {
             if (original != null) setCutoutMode(activity, original)
-            activity?.requestedOrientation = PodOrientation.RESTORED
+            PodOrientationRestorer.close(activity, saved)
         }
     }
     // Only when the position changes (not at every recomposition).
