@@ -1154,6 +1154,8 @@
     <string name="help_pod_bluetooth_text">Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod.</string>
     <string name="help_destination_pod_title">Digitar a busca na tela cheia</string>
     <string name="help_destination_pod_text">Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha.</string>
+    <string name="help_pod_sound_title">Som e microfone</string>
+    <string name="help_pod_sound_text">Música e voz da navegação tocam no celular e chegam ao capacete por Bluetooth. Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar.</string>
     <string name="keepalive_title">Manter o REau vivo</string>
     <string name="keepalive_intro">Alguns celulares fecham os apps que rodam em segundo plano para economizar bateria, até com o REau projetando no painel, e a viagem fica sem o painel. Estes são os passos para o seu celular diminuir a chance de isso acontecer.</string>
     <string name="keepalive_honest">Estes passos diminuem a chance, mas não garantem: cada fabricante de celular tem as suas regras, e uma atualização pode mudá-las.</string>
@@ -1194,7 +1196,8 @@
     <string name="group_voice">Voz</string>
     <string name="voice_gemini_title">Voz do Android Auto (Gemini)</string>
     <string name="voice_gemini_sub">Fale com o assistente pelo fone do capacete ou pelo celular</string>
-    <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
+    <string name="voice_gemini_sub_no_helmet">Sem capacete conectado: vale o microfone do celular e o vento pode atrapalhar</string>
+    <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular, e aí o vento pode atrapalhar. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
     <string name="caller_sub_pod">Nome (ou número) de quem liga, no Pod</string>
     <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente, a bateria baixa e o Pod perdido. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
     <string name="experimental_only_dash">Só no Tripper Dash</string>

@@ -1167,6 +1167,8 @@
     <string name="help_pod_bluetooth_text">Allow Nearby devices (Android 12 or newer) or, on Android 10 and 11, the precise location. Without it REau cannot find the Pod.</string>
     <string name="help_destination_pod_title">Typing a search in full screen</string>
     <string name="help_destination_pod_text">Tap the key with a box and an arrow, at the top right of the keyboard: it opens the phone’s keyboard. Type and search; the full screen comes back by itself.</string>
+    <string name="help_pod_sound_title">Sound and microphone</string>
+    <string name="help_pod_sound_text">Music and the navigation voice play on the phone and reach the helmet by Bluetooth. Talk with the microphone button; without a helmet, the wind may disturb it.</string>
     <string name="keepalive_title">Keep REau running</string>
     <string name="keepalive_intro">Some phones close apps running in the background to save battery, even while REau is projecting on the dash, and the ride is left without the dash. These are the steps for your phone to lower the chance of that happening.</string>
     <string name="keepalive_honest">These steps lower the chance but do not guarantee it: each phone maker has its own rules, and an update can change them.</string>
@@ -1207,7 +1209,8 @@
     <string name="group_voice">Voice</string>
     <string name="voice_gemini_title">Android Auto voice (Gemini)</string>
     <string name="voice_gemini_sub">Talk to the assistant through the helmet headset or the phone</string>
-    <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
+    <string name="voice_gemini_sub_no_helmet">No helmet connected: the phone’s microphone listens and the wind may disturb it</string>
+    <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone, and then the wind may disturb it. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
     <string name="caller_sub_pod">Caller’s name (or number) on the Pod</string>
     <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot, the battery low and the Pod lost. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
     <string name="experimental_only_dash">Tripper Dash only</string>

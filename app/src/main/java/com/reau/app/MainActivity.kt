@@ -36,6 +36,7 @@ import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.service.QuickStart
 import com.reau.app.service.SidesChoice
+import com.reau.app.settings.MicrophoneAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -200,12 +201,12 @@ class MainActivity : ComponentActivity() {
         settingsVersion++
     }
 
-    // Gemini by the joystick: without the microphone the switch goes back off.
+    // The assistant's voice (the joystick's switch or the pod's Voice group): without the microphone the switch goes back off.
     private val askForMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) return@registerForActivityResult
         val store = SettingsStore.open(this)
-        store.save(store.load().copy(gemini = false))
-        RideDiagnostics.log("ui", "the microphone permission was refused: Gemini by the joystick stays off")
+        store.save(MicrophoneAsk.afterRefusal(store.load()))
+        RideDiagnostics.log("ui", "the microphone permission was refused: the assistant's voice stays off")
         settingsVersion++
     }
 
@@ -645,9 +646,8 @@ class MainActivity : ComponentActivity() {
         // Back to the Tripper Dash from the Pod (the Pod mode leaves the suggestion alone): it is put in step again.
         if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)
         if (after.answerCalls && !before.answerCalls && !PhoneCalls(this).permitted()) askForCalls.launch(PhoneCalls.PERMISSIONS)
-        if (after.gemini && !before.gemini && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+        if (MicrophoneAsk.needed(before, after, microphoneGranted)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
         // The detailed log follows its switch at once.
         DetailedLog.enabled = after.detailedLog
         // So do the ride log and the logcat copy.

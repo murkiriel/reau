@@ -53,6 +53,8 @@ class PhoneVoice(
             log(CallAudioRoute.microphoneLine(headset?.type))
             // The measuring line comes after what was always said, and can never keep the voice from opening.
             runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
+            // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
+            runCatching { HelmetMic.noticeLine(headset?.type, HelmetMic.read(context))?.let(log) }
         }
         return started != null
     }

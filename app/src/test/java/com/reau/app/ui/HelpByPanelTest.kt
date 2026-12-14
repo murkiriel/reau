@@ -34,7 +34,7 @@ class HelpByPanelTest {
     @Test
     fun `the pod mode lists the common questions and the pod's own, and none of the dash's`() {
         assertEquals(listOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "helmet"), tags(HelpScreenId.HOME, true))
-        assertEquals(listOf("maps_not_waze", "destination_pod", "offline_route_pod", "notifications"), tags(HelpScreenId.AA_SCREEN, true))
+        assertEquals(listOf("maps_not_waze", "destination_pod", "offline_route_pod", "pod_sound", "notifications"), tags(HelpScreenId.AA_SCREEN, true))
         assertEquals("the joystick is the dash's: its group is gone, and its offline-route advice is on the Android Auto screen", emptyList<String>(), tags(HelpScreenId.JOYSTICK, true))
         assertEquals("the lock screen is the dash's: nothing is left", emptyList<String>(), tags(HelpScreenId.LOCK, true))
         assertEquals("the lock mode and the dash's lines are the dash's: nothing is left", emptyList<String>(), tags(HelpScreenId.SETTINGS, true))
@@ -42,21 +42,21 @@ class HelpByPanelTest {
     }
 
     @Test
-    fun `the ceiling is four a screen in the dash mode and five in the pod mode, and the pod mode needs the five on two screens`() {
+    fun `the ceiling is four a screen in the dash mode and five in the pod mode, and the pod mode needs the five on three screens`() {
         assertEquals("the dash mode keeps its four", 4, Help.maxPerScreen(pod = false))
         assertEquals("the pod mode has five", 5, Help.maxPerScreen(pod = true))
         for (screen in HelpScreenId.entries) {
             assertTrue("$screen dash", Help.of(screen, false).size <= Help.maxPerScreen(false))
             assertTrue("$screen pod", Help.of(screen, true).size <= Help.maxPerScreen(true))
         }
-        assertEquals(setOf(HelpScreenId.HOME, HelpScreenId.PERMISSIONS), HelpScreenId.entries.filter { Help.of(it, true).size == 5 }.toSet())
+        assertEquals(setOf(HelpScreenId.HOME, HelpScreenId.AA_SCREEN, HelpScreenId.PERMISSIONS), HelpScreenId.entries.filter { Help.of(it, true).size == 5 }.toSet())
         assertTrue("the dash mode never has the fifth", HelpScreenId.entries.all { Help.of(it, false).size <= 4 })
     }
 
     @Test
     fun `every question is for one panel or for both, and the pod's are written for the pod`() {
         val all = Help.ALL.values.flatten()
-        assertEquals(setOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "pod_bluetooth", "destination_pod", "offline_route_pod"), all.filter { it.serves == Serves.POD }.map { it.tag }.toSet())
+        assertEquals(setOf("pod_pairing", "pod_pin", "pod_not_found", "pod_gave_up", "pod_bluetooth", "destination_pod", "offline_route_pod", "pod_sound"), all.filter { it.serves == Serves.POD }.map { it.tag }.toSet())
         assertEquals(setOf("helmet", "maps_not_waze", "notifications", "why_each", "battery", "brand_steps", "closed"), all.filter { it.serves == Serves.BOTH }.map { it.tag }.toSet())
         assertEquals(31 - 7 - 7, all.count { it.serves == Serves.DASH })
         assertFalse("a dash question is not in the pod mode", HelpScreenId.entries.any { s -> Help.of(s, true).any { it.serves == Serves.DASH } })
@@ -86,7 +86,7 @@ class HelpByPanelTest {
     @Test
     fun `the pod's questions have a title and a text in the four languages, none the English one, and say the numbers of the pod's session`() {
         val tags = Help.ALL.values.flatten().filter { it.serves == Serves.POD }.map { it.tag }
-        assertEquals(7, tags.size)
+        assertEquals(8, tags.size)
         for (tag in tags) {
             val english = text("values", "help_${tag}_text")!!
             for (folder in folders) {

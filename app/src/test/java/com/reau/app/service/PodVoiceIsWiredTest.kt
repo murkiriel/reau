@@ -58,14 +58,15 @@ class PodVoiceIsWiredTest {
     }
 
     @Test
-    fun `the microphone permission is asked when the switch is turned on, in the dash and in the pod mode alike`() {
+    fun `the microphone permission is asked through the one decision, when the switch is turned on, in the dash and in the pod mode alike`() {
         val activity = source("MainActivity.kt")
         val hook = activity.substringAfter("private fun settingsChanged(before: REauSettings, after: REauSettings) {").substringBefore("// The detailed log follows its switch at once.")
-        assertTrue(hook, "if (after.gemini && !before.gemini && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {" in hook)
-        val asks = hook.substringAfter("if (after.gemini && !before.gemini").substringBefore("// The detailed log")
+        assertTrue(hook, "val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED" in hook)
+        assertTrue(hook, "if (MicrophoneAsk.needed(before, after, microphoneGranted)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)" in hook)
+        val asks = hook.substringAfter("val microphoneGranted").substringBefore("// The detailed log")
         assertFalse("no mode in the way: the same hook serves both panels", "tripperPod" in asks || "podSide" in asks || "pod" in asks.lowercase())
-        // Refused, the switch goes back off for both.
-        assertTrue("store.save(store.load().copy(gemini = false))" in activity.substringAfter("private val askForMicrophone"))
+        // Refused, the switch goes back off for both, by the same decision the JVM tests hold (MicrophoneAskTest).
+        assertTrue("store.save(MicrophoneAsk.afterRefusal(store.load()))" in activity.substringAfter("private val askForMicrophone"))
         // Every settings change of the screens goes through the hook.
         assertTrue("val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }" in activity)
     }
@@ -87,7 +88,7 @@ class PodVoiceIsWiredTest {
         val banned = listOf("oficial", "official", "fabricante", "manufacturer", "maker", "fabricant", "निर्माता", "आधिकारिक")
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val text = File("src/main/res/$folder/strings.xml").readText()
-            for (name in listOf("perm_microphone_why", "voice_gemini_info", "voice_gemini_sub", "group_voice")) {
+            for (name in listOf("perm_microphone_why", "voice_gemini_info", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "help_pod_sound_title", "help_pod_sound_text", "group_voice")) {
                 val body = Regex("""<string name="$name">([^<]+)</string>""").find(text)?.groupValues?.get(1)
                 assertTrue("$folder has $name", body != null)
                 for (word in banned) assertFalse("$folder/$name says $word", body!!.lowercase().contains(word))

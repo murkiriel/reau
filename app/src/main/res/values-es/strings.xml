@@ -1155,6 +1155,8 @@
     <string name="help_pod_bluetooth_text">Concede Dispositivos cercanos (Android 12 o más nuevo) o, en Android 10 y 11, la ubicación precisa. Sin eso REau no encuentra el Pod.</string>
     <string name="help_destination_pod_title">Escribir la búsqueda en pantalla completa</string>
     <string name="help_destination_pod_text">Toca la tecla con una caja y una flecha, arriba a la derecha del teclado: abre el teclado del celular. Escribe y busca; la pantalla completa vuelve sola.</string>
+    <string name="help_pod_sound_title">Sonido y micrófono</string>
+    <string name="help_pod_sound_text">La música y la voz de la navegación suenan en el teléfono y llegan al casco por Bluetooth. Habla con el botón del micrófono; sin casco, el viento puede molestar.</string>
     <string name="keepalive_title">Mantener REau vivo</string>
     <string name="keepalive_intro">Algunos teléfonos cierran las apps que corren en segundo plano para ahorrar batería, incluso con REau proyectando en el tablero, y el viaje se queda sin tablero. Estos son los pasos para que tu teléfono reduzca la probabilidad de que pase.</string>
     <string name="keepalive_honest">Estos pasos reducen la probabilidad, pero no la eliminan: cada fabricante de teléfonos tiene sus propias reglas, y una actualización puede cambiarlas.</string>
@@ -1195,7 +1197,8 @@
     <string name="group_voice">Voz</string>
     <string name="voice_gemini_title">Voz de Android Auto (Gemini)</string>
     <string name="voice_gemini_sub">Habla con el asistente por el auricular del casco o por el teléfono</string>
-    <string name="voice_gemini_info">Permite hablar con el asistente de Android Auto (Gemini): escucha por el auricular Bluetooth del casco o, sin uno, por el micrófono del teléfono. Viene activado, pero el micrófono sigue cerrado hasta que se conceda el permiso (acceso Permisos). Un cambio se aplica la próxima vez que enciendas.</string>
+    <string name="voice_gemini_sub_no_helmet">Sin casco conectado: se usa el micrófono del teléfono y el viento puede molestar</string>
+    <string name="voice_gemini_info">Permite hablar con el asistente de Android Auto (Gemini): escucha por el auricular Bluetooth del casco o, sin uno, por el micrófono del teléfono, y entonces el viento puede molestar. Viene activado, pero el micrófono sigue cerrado hasta que se conceda el permiso (acceso Permisos). Un cambio se aplica la próxima vez que enciendas.</string>
     <string name="caller_sub_pod">Nombre (o número) de quien llama, en el Pod</string>
     <string name="spoken_alerts_pod">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el teléfono caliente, la batería baja y el Pod perdido. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
     <string name="experimental_only_dash">Solo en el Tripper Dash</string>

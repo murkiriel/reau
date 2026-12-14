@@ -75,6 +75,8 @@ object Help {
             HelpQuestion("destination_pod", R.string.help_destination_pod_title, R.string.help_destination_pod_text, serves = Serves.POD),
             // The joystick's "Route first, offline map" is the dash's there; the pod has no joystick page, so the same advice is here, with the Android Auto screen.
             HelpQuestion("offline_route_pod", R.string.help_offline_route_pod_title, R.string.help_offline_route_pod_text, serves = Serves.POD),
+            // 14/12/2026: the pod's sound is the phone's own (the helmet by Bluetooth); the assistant listens through the helmet's headset or, without one, the phone, where the wind may disturb it.
+            HelpQuestion("pod_sound", R.string.help_pod_sound_title, R.string.help_pod_sound_text, serves = Serves.POD),
             HelpQuestion("mask", R.string.help_mask_title, R.string.help_mask_text, faq = "s7-q4", serves = Serves.DASH),
             HelpQuestion("notifications", R.string.help_notifications_title, R.string.help_notifications_text,
                 podTitle = R.string.help_notifications_pod_title),

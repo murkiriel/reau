@@ -37,7 +37,7 @@ class HelpTest {
         }
         val tags = Help.ALL.values.flatten().map { it.tag }
         assertEquals("a tag is not repeated", tags.distinct(), tags)
-        assertEquals("the 24 approved questions and the 7 of the pod", 31, tags.size)
+        assertEquals("the 24 approved questions and the 8 of the pod", 32, tags.size)
         val declared = Regex("""HelpQuestion\("(\w+)", R\.string\.help_(\w+)_title, R\.string\.help_(\w+)_text""").findAll(source("ui/Help.kt")).toList()
         assertEquals("one line of the list for each question", tags.size, declared.size)
         for (d in declared) assertEquals("the title and the text of ${d.groupValues[1]} are named after it", listOf(d.groupValues[1], d.groupValues[1]), listOf(d.groupValues[2], d.groupValues[3]))
@@ -96,6 +96,8 @@ class HelpTest {
             "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo."),
             "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
             "offline_route_pod" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
+            // 14/12/2026 (the pod's voice, E2): the sound is the phone's own, the assistant listens through the helmet's headset or the phone's microphone.
+            "pod_sound" to ("Som e microfone" to "Música e voz da navegação tocam no celular e chegam ao capacete por Bluetooth. Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar."),
             "destination_pod" to ("Digitar a busca na tela cheia" to "Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha."),
         )
         assertEquals(approved.keys, Help.ALL.values.flatten().map { it.tag }.toSet())

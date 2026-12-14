@@ -14972,7 +14972,7 @@ MUTATIONS += [
     ('Pod voz: o grupo Voz aparece também no modo painel', MAIN + 'ui/Serves.kt', 'VOICE(Serves.POD),', 'VOICE(Serves.BOTH),', ['SettingsByPanelTest']),
     ('Pod voz: a linha Gemini do grupo Voz some do Pod', MAIN + 'ui/SettingsScreen.kt', 'ModeRow("gemini", Serves.POD) {', 'ModeRow("gemini", Serves.LATER) {', ['SettingsByPanelTest']),
     ('Pod voz: a linha Gemini do grupo Voz é do painel', MAIN + 'ui/SettingsScreen.kt', 'ModeRow("gemini", Serves.POD) {', 'ModeRow("gemini", Serves.DASH) {', ['SettingsByPanelTest']),
-    ('Pod voz: o microfone não é pedido ao ligar a chave', MAIN + 'MainActivity.kt', 'if (after.gemini && !before.gemini && checkSelfPermission', 'if (after.gemini && before.gemini && checkSelfPermission', PODVOZ),
+    ('Pod voz: o microfone não é pedido ao ligar a chave', MAIN + 'MainActivity.kt', 'if (MicrophoneAsk.needed(before, after, microphoneGranted)) askForMicrophone', 'if (false) askForMicrophone', PODVOZ),
     ('Pod voz: o microfone sem a chave conta como faltando', MAIN + 'settings/AppPermissions.kt', 'MICROPHONE -> !functions.gemini', 'MICROPHONE -> false', PODVOZ),
     ('Pod voz: o silêncio é só o zero exato', MAIN + 'aa/MicrophoneStats.kt', 'if (peak <= SILENT_PEAK) {', 'if (peak < SILENT_PEAK) {', PODVOZ_MIC),
     ('Pod voz: o limite do silêncio sobe', MAIN + 'aa/MicrophoneStats.kt', 'const val SILENT_PEAK = 3', 'const val SILENT_PEAK = 30', PODVOZ_MIC),
@@ -15399,6 +15399,59 @@ MUTATIONS += [
     ('Pod volta: a vigia conta qualquer atividade como a do REau', COME,
      'com.reau.app.MainActivity::class.java.isAssignableFrom(type)', 'android.app.Activity::class.java.isAssignableFrom(type)', PODVOLTA),
 ]
+
+# A voz do Pod, etapa E2 (14/12/2026): o capacete serve para tudo, sem capacete vale o microfone do celular com o aviso do vento, o pedido do microfone ao ligar a chave e a recusa.
+ASK = MAIN + 'settings/MicrophoneAsk.kt'
+HELMET = MAIN + 'phone/HelmetMic.kt'
+PODVOZ2_ASK = ['MicrophoneAskTest']
+PODVOZ2_MIC = ['HelmetMicTest']
+PODVOZ2_UI = ['PodVoiceScreenTest']
+MUTATIONS += [
+    ('Pod voz E2: o microfone é pedido também quando a chave já estava ligada', ASK, 'after.gemini && !before.gemini && !granted', 'after.gemini && !granted', PODVOZ2_ASK),
+    ('Pod voz E2: o microfone é pedido ao desligar a chave', ASK, 'after.gemini && !before.gemini && !granted', 'before.gemini && !after.gemini && !granted', PODVOZ2_ASK),
+    ('Pod voz E2: o microfone é pedido mesmo com a permissão', ASK, 'after.gemini && !before.gemini && !granted', 'after.gemini && !before.gemini', PODVOZ2_ASK),
+    ('Pod voz E2: o microfone nunca é pedido com a permissão faltando', ASK, 'after.gemini && !before.gemini && !granted', 'after.gemini && !before.gemini && granted', PODVOZ2_ASK),
+    ('Pod voz E2: a recusa deixa a chave ligada', ASK, 'settings.copy(gemini = false)', 'settings.copy(gemini = true)', PODVOZ2_ASK),
+    ('Pod voz E2: a recusa não desliga nada', ASK, 'settings.copy(gemini = false)', 'settings.copy()', PODVOZ2_ASK),
+    ('Pod voz E2: a recusa desliga também o Pod', ASK, 'settings.copy(gemini = false)', 'settings.copy(gemini = false, tripperPod = false)', PODVOZ2_ASK),
+    ('Pod voz E2: o Pod pede o microfone de outro jeito que o painel', MAIN + 'MainActivity.kt', 'val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED', 'val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED', PODVOZ),
+    ('Pod voz E2: a recusa não é guardada', MAIN + 'MainActivity.kt', 'store.save(MicrophoneAsk.afterRefusal(store.load()))', 'store.load()', PODVOZ),
+    ('Pod voz E2: o fone Bluetooth de chamada não é o capacete', HELMET, 'it == TYPE_BLUETOOTH_SCO || it == TYPE_BLE_HEADSET', 'it == TYPE_BLE_HEADSET', PODVOZ2_MIC),
+    ('Pod voz E2: o fone BLE não é o capacete', HELMET, 'it == TYPE_BLUETOOTH_SCO || it == TYPE_BLE_HEADSET', 'it == TYPE_BLUETOOTH_SCO', PODVOZ2_MIC),
+    ('Pod voz E2: todo áudio Bluetooth é o capacete', HELMET, 'it == TYPE_BLUETOOTH_SCO || it == TYPE_BLE_HEADSET', 'it == TYPE_BLUETOOTH_SCO || it == TYPE_BLE_HEADSET || it == 8', PODVOZ2_MIC),
+    ('Pod voz E2: o número do fone de chamada muda', HELMET, 'private const val TYPE_BLUETOOTH_SCO = 7', 'private const val TYPE_BLUETOOTH_SCO = 8', PODVOZ2_MIC),
+    ('Pod voz E2: o número do fone BLE muda', HELMET, 'private const val TYPE_BLE_HEADSET = 26', 'private const val TYPE_BLE_HEADSET = 27', PODVOZ2_MIC),
+    ('Pod voz E2: o aviso do vento sai com a chave desligada', HELMET, 'geminiOn && !helmetMic', '!helmetMic', PODVOZ2_MIC),
+    ('Pod voz E2: o aviso do vento sai com o capacete', HELMET, 'geminiOn && !helmetMic', 'geminiOn', PODVOZ2_MIC),
+    ('Pod voz E2: o aviso do vento nunca sai', HELMET, 'geminiOn && !helmetMic', 'false', PODVOZ2_MIC),
+    ('Pod voz E2: o aviso do vento sai só com o capacete', HELMET, 'geminiOn && !helmetMic', 'geminiOn && helmetMic', PODVOZ2_MIC),
+    ('Pod voz E2: o registro avisa o vento também com o fone', HELMET, 'NO_HELMET_LINE.takeIf { headsetType == null && !helmetMic }', 'NO_HELMET_LINE.takeIf { !helmetMic }', PODVOZ2_MIC),
+    ('Pod voz E2: o registro avisa o vento com o fone na lista mas não escolhido', HELMET, 'NO_HELMET_LINE.takeIf { headsetType == null && !helmetMic }', 'NO_HELMET_LINE.takeIf { headsetType == null }', PODVOZ2_MIC),
+    ('Pod voz E2: o registro nunca avisa o vento', HELMET, 'NO_HELMET_LINE.takeIf { headsetType == null && !helmetMic }', 'null', PODVOZ2_MIC),
+    ('Pod voz E2: a linha do vento perde o vento', HELMET, "(the wind may disturb it)", "(it may be noisy)", PODVOZ2_MIC),
+    ('Pod voz E2: a voz não diz o aviso do vento', MAIN + 'phone/PhoneVoice.kt', '            runCatching { HelmetMic.noticeLine(headset?.type, HelmetMic.read(context))?.let(log) }\n', '', PODVOZ2_MIC),
+    ('Pod voz E2: a voz lê o capacete sem proteção', MAIN + 'phone/PhoneVoice.kt', 'runCatching { HelmetMic.noticeLine(headset?.type, HelmetMic.read(context))?.let(log) }', 'HelmetMic.noticeLine(headset?.type, HelmetMic.read(context))?.let(log)', PODVOZ2_MIC),
+    ('Pod voz E2: a linha de baixo da chave ignora o capacete', MAIN + 'ui/HelmetMicState.kt', 'if (HelmetMic.windWarning(geminiOn, helmetMic))', 'if (HelmetMic.windWarning(geminiOn, true))', PODVOZ2_UI),
+    ('Pod voz E2: a linha de baixo da chave ignora a chave', MAIN + 'ui/HelmetMicState.kt', 'if (HelmetMic.windWarning(geminiOn, helmetMic))', 'if (HelmetMic.windWarning(true, helmetMic))', PODVOZ2_UI),
+    ('Pod voz E2: as palavras do aviso trocam de lugar', MAIN + 'ui/HelmetMicState.kt', 'R.string.voice_gemini_sub_no_helmet else R.string.voice_gemini_sub', 'R.string.voice_gemini_sub else R.string.voice_gemini_sub_no_helmet', PODVOZ2_UI),
+    ('Pod voz E2: o grupo Voz não pergunta pelo capacete', MAIN + 'ui/SettingsScreen.kt', 'val rows = voiceRows(s, change, rememberHelmetMic())', 'val rows = voiceRows(s, change)', PODVOZ2_UI),
+    ('Pod voz E2: a linha Gemini do Pod não usa as palavras do aviso', MAIN + 'ui/SettingsScreen.kt', 'R.string.voice_gemini_title, voiceSub(s.gemini, helmetMic),', 'R.string.voice_gemini_title, R.string.voice_gemini_sub,', PODVOZ2_UI),
+    ('Pod voz E2: o capacete conectado não é seguido', MAIN + 'ui/HelmetMicState.kt', 'registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))', 'getDevices(AudioManager.GET_DEVICES_INPUTS)', PODVOZ2_UI),
+    ('Pod voz E2: o capacete seguido não é solto ao sair', MAIN + 'ui/HelmetMicState.kt', 'unregisterAudioDeviceCallback(callback)', 'getDevices(AudioManager.GET_DEVICES_INPUTS)', PODVOZ2_UI),
+    ('Pod voz E2: a pergunta Som e microfone some da Ajuda do Pod', MAIN + 'ui/Help.kt', 'R.string.help_pod_sound_text, serves = Serves.POD)', 'R.string.help_pod_sound_text, serves = Serves.LATER)', PODVOZ2_UI),
+    ('Pod voz E2: a pergunta Som e microfone aparece também no painel', MAIN + 'ui/Help.kt', 'R.string.help_pod_sound_text, serves = Serves.POD)', 'R.string.help_pod_sound_text, serves = Serves.BOTH)', PODVOZ2_UI),
+    ('Pod voz E2: a pergunta Som e microfone é só do painel', MAIN + 'ui/Help.kt', 'R.string.help_pod_sound_text, serves = Serves.POD)', 'R.string.help_pod_sound_text, serves = Serves.DASH)', PODVOZ2_UI),
+    ('Pod voz E2: o aviso em português perde o vento', MAIN.replace('java/com/reau/app/', 'res/values-pt/strings.xml'), 'vale o microfone do celular e o vento pode atrapalhar', 'vale o microfone do celular', PODVOZ2_UI),
+    ('Pod voz E2: o aviso em espanhol perde o viento', MAIN.replace('java/com/reau/app/', 'res/values-es/strings.xml'), 'se usa el micrófono del teléfono y el viento puede molestar', 'se usa el micrófono del teléfono', PODVOZ2_UI),
+    ('Pod voz E2: o aviso em inglês perde o wind', MAIN.replace('java/com/reau/app/', 'res/values/strings.xml'), 'the phone’s microphone listens and the wind may disturb it', 'the phone’s microphone listens', PODVOZ2_UI),
+    ('Pod voz E2: o aviso em hindi perde o vento', MAIN.replace('java/com/reau/app/', 'res/values-hi/strings.xml'), 'फ़ोन का माइक्रोफ़ोन सुनेगा और हवा से आवाज़ बिगड़ सकती है', 'फ़ोन का माइक्रोफ़ोन सुनेगा', PODVOZ2_UI),
+    ('Pod voz E2: a ajuda em português perde o vento', MAIN.replace('java/com/reau/app/', 'res/values-pt/strings.xml'), 'Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar.', 'Fale pelo botão do microfone.', PODVOZ2_UI),
+    ('Pod voz E2: a ajuda em espanhol perde o viento', MAIN.replace('java/com/reau/app/', 'res/values-es/strings.xml'), 'Habla con el botón del micrófono; sin casco, el viento puede molestar.', 'Habla con el botón del micrófono.', PODVOZ2_UI),
+    ('Pod voz E2: a ajuda em inglês perde o wind', MAIN.replace('java/com/reau/app/', 'res/values/strings.xml'), 'Talk with the microphone button; without a helmet, the wind may disturb it.', 'Talk with the microphone button.', PODVOZ2_UI),
+    ('Pod voz E2: a ajuda em hindi perde o vento', MAIN.replace('java/com/reau/app/', 'res/values-hi/strings.xml'), 'हेलमेट के बिना हवा से आवाज़ बिगड़ सकती है।', 'हेलमेट के बिना।', PODVOZ2_UI),
+    ('Pod voz E2: o Pod passa a anunciar o som da música', SIDES, 'audio = false', 'audio = true', ['PodSidesTest', 'PodVoiceIsWiredTest']),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

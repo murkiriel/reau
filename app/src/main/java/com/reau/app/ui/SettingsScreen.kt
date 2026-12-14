@@ -338,13 +338,18 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
  */
 @Composable
 private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    SettingsGroup(R.drawable.ic_ms_smartphone, stringResource(R.string.group_voice), voiceRows(s, change).map { it.content }, tag = "group_voice")
+    val rows = voiceRows(s, change, rememberHelmetMic())
+    SettingsGroup(R.drawable.ic_ms_smartphone, stringResource(R.string.group_voice), rows.map { it.content }, tag = "group_voice")
 }
 
-/** The lines of [VoiceGroup]: one, the pod's. */
-internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit): List<ModeRow> = listOf(
+/**
+ * The lines of [VoiceGroup]: one, the pod's. With the switch on and no helmet headset ([helmetMic] false) its words are the wind's notice (the phone's microphone listens), not a card or a
+ * sound: the rider reads it at the bench, and the ride log says the same at each listening. [helmetMic] is true by default: no notice where nothing is known.
+ */
+internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit, helmetMic: Boolean = true): List<ModeRow> = listOf(
     ModeRow("gemini", Serves.POD) {
-        SettingSwitch(R.string.voice_gemini_title, R.string.voice_gemini_sub, R.string.voice_gemini_info, s.gemini, "gemini") { change(s.copy(gemini = it)) }
+        SettingSwitch(R.string.voice_gemini_title, voiceSub(s.gemini, helmetMic), R.string.voice_gemini_info,
+            s.gemini, "gemini") { change(s.copy(gemini = it)) }
     },
 )
 
