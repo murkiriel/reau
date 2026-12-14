@@ -185,38 +185,31 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     // as it is, so the surface is never made again. Everything the screen puts on the activity goes back the same way: the cutout mode it had and, by [PodOrientationRestorer], what it asked and the rotation it had.
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(activity, lifecycle, orientation) {
-        var original: Int? = null
-        var saved: PodOrientation.Saved? = null
-        var held = false
-        val engage = {
-            original = activity?.window?.attributes?.layoutInDisplayCutoutMode
-            saved = PodOrientationRestorer.open(activity)
-            setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
-            activity?.requestedOrientation = orientation.activityOrientation
-            held = true
-        }
-        val release = {
-            if (held) {
-                original?.let { setCutoutMode(activity, it) }
-                PodOrientationRestorer.close(activity, saved)
-                held = false
-            }
+        val original = activity?.window?.attributes?.layoutInDisplayCutoutMode
+        val hold = activity?.let {
+            PodScreenHold(
+                ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation,
+                enter = { setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN) },
+                leave = { original?.let { setCutoutMode(activity, it) } },
+            )
         }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_PAUSE && held) {
-                release()
+            if (event == Lifecycle.Event.ON_PAUSE && hold?.held == true) {
+                hold.pause()
                 RideDiagnostics.log(
-                    "pod", "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go (${barsReading(view)})",
+                    "pod",
+                    "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go and the activity's own request is back " +
+                        "(${barsReading(view)})",
                 )
-            } else if (event == Lifecycle.Event.ON_RESUME && !held) {
-                engage()
+            } else if (event == Lifecycle.Event.ON_RESUME && hold?.held == false) {
+                hold.engage()
                 RideDiagnostics.log("pod", "pod screen: REau is in front, the position ${orientation.degrees} is asked")
             }
         }
         lifecycle.addObserver(observer)
         onDispose {
             lifecycle.removeObserver(observer)
-            release()
+            hold?.end()
         }
     }
     LaunchedEffect(orientation) {

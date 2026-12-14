@@ -40,7 +40,7 @@ class PodHomeTextsTest {
 
     @Test
     fun `the pod's touch row says the choice is kept, in the four languages`() {
-        assertEquals("Without this, the browser can only watch. It stays saved for next times.", string("values", "web_touch_sub_pod"))
+        assertEquals("Without this, the browser can only watch. It stays saved for next time.", string("values", "web_touch_sub_pod"))
         assertEquals("Sem isso, o navegador só olha. Fica guardado para as próximas vezes.", string("values-pt", "web_touch_sub_pod"))
         assertEquals("Sin esto, el navegador solo puede mirar. Queda guardado para las próximas veces.", string("values-es", "web_touch_sub_pod"))
         assertEquals("इसके बिना ब्राउज़र सिर्फ़ देख सकता है। यह अगली बार के लिए सहेजा रहता है।", string("values-hi", "web_touch_sub_pod"))

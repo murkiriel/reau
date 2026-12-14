@@ -36,12 +36,12 @@ class PodOrientationRestorerTest {
         var saved: PodOrientation.Saved? = null
         compose.activityRule.scenario.onActivity {
             assertEquals("the activity asks nothing of its own", ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, it.requestedOrientation)
-            saved = PodOrientationRestorer.open(it)
+            saved = PodOrientationRestorer.engine.open(ActivityHost(it))
             it.requestedOrientation = PodOrientation.DEG_90.activityOrientation
         }
         assertEquals(PodOrientation.Saved(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED, Surface.ROTATION_0), saved)
         waitFor("the display is on its side") { rotation() == Surface.ROTATION_90 }
-        compose.activityRule.scenario.onActivity { PodOrientationRestorer.close(it, saved) }
+        compose.activityRule.scenario.onActivity { PodOrientationRestorer.engine.close(ActivityHost(it), saved) }
         waitFor("the display is upright again") { rotation() == Surface.ROTATION_0 }
         waitFor("and the activity asks what it asked before") {
             var r = Int.MIN_VALUE
@@ -55,14 +55,14 @@ class PodOrientationRestorerTest {
         var first: PodOrientation.Saved? = null
         var second: PodOrientation.Saved? = null
         compose.activityRule.scenario.onActivity {
-            first = PodOrientationRestorer.open(it)
+            first = PodOrientationRestorer.engine.open(ActivityHost(it))
             it.requestedOrientation = PodOrientation.DEG_90.activityOrientation
         }
         waitFor("on its side") { rotation() == Surface.ROTATION_90 }
         compose.activityRule.scenario.onActivity {
-            PodOrientationRestorer.close(it, first)
-            second = PodOrientationRestorer.open(it)
-            PodOrientationRestorer.close(it, second)
+            PodOrientationRestorer.engine.close(ActivityHost(it), first)
+            second = PodOrientationRestorer.engine.open(ActivityHost(it))
+            PodOrientationRestorer.engine.close(ActivityHost(it), second)
         }
         assertEquals(first, second)
         waitFor("upright") { rotation() == Surface.ROTATION_0 }

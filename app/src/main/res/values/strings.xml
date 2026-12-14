@@ -642,7 +642,7 @@
     <string name="web_view_long_pod">With the projection running, REau opens a server on the local network: a computer with a browser, on the same network, opens the address, enters the 4-digit PIN and sees the same Android Auto picture as the phone’s full screen. The Pod keeps working as usual; the PIN changes every time, and after 5 wrong attempts the device waits 5 minutes. The picture is sent unencrypted, to two browsers at most, and the server turns itself off when the projection ends.</string>
     <string name="web_touch_title">Allow touch from the browser</string>
     <string name="web_touch_sub">Without this, the browser can only watch</string>
-    <string name="web_touch_sub_pod">Without this, the browser can only watch. It stays saved for next times.</string>
+    <string name="web_touch_sub_pod">Without this, the browser can only watch. It stays saved for next time.</string>
     <string name="web_touch_long">With the switch on, the browser can also tap the Android Auto screen: open apps, make and answer calls, change the route. Turn it on only on a network you trust.</string>
     <string name="web_audio_title">Android Auto sound</string>
     <string name="web_audio_phone">Phone</string>

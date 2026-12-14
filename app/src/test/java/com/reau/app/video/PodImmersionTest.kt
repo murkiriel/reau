@@ -53,8 +53,8 @@ class PodImmersionTest {
     @Test
     fun `the position's lock is let go while another screen is in front of REau and asked again when it is back, and the log says so`() {
         val src = File("src/main/java/com/reau/app/ui/PodScreenWindow.kt").readText()
-        assertTrue("if (event == Lifecycle.Event.ON_PAUSE && held) {\n                release()" in src)
-        assertTrue("} else if (event == Lifecycle.Event.ON_RESUME && !held) {\n                engage()" in src)
+        assertTrue("if (event == Lifecycle.Event.ON_PAUSE && hold?.held == true) {\n                hold.pause()" in src)
+        assertTrue("} else if (event == Lifecycle.Event.ON_RESUME && hold?.held == false) {\n                hold.engage()" in src)
         assertTrue("the lifecycle's own events, not a composition that is not drawn behind another screen", "lifecycle.addObserver(observer)" in src)
         assertTrue("another screen came in front of REau, the position" in src && "REau is in front, the position" in src)
     }
