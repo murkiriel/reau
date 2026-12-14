@@ -86,10 +86,8 @@ internal fun PodDialogWindow() {
 private fun clearBarColors(window: android.view.Window) {
     window.statusBarColor = android.graphics.Color.TRANSPARENT
     window.navigationBarColor = android.graphics.Color.TRANSPARENT
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        window.isStatusBarContrastEnforced = false
-        window.isNavigationBarContrastEnforced = false
-    }
+    window.isStatusBarContrastEnforced = false
+    window.isNavigationBarContrastEnforced = false
 }
 
 /** What the log says of the window's bars: its focus, and the room the system's bars take and the part of it that can be tapped (bottom and top, in pixels). */
@@ -98,8 +96,8 @@ internal fun barsReading(view: android.view.View): String {
     val bars = insets?.getInsets(WindowInsetsCompat.Type.systemBars())
     val tappable = insets?.getInsets(WindowInsetsCompat.Type.tappableElement())
     val navShown = insets?.isVisible(WindowInsetsCompat.Type.navigationBars())
-    return "focus ${view.hasWindowFocus()}, system bars top ${bars?.top} bottom ${bars?.bottom}, tappable top ${tappable?.top} bottom ${tappable?.bottom}, navigation bar shown $navShown, " +
-        "view ${view.width}x${view.height}"
+    return "focus ${view.hasWindowFocus()}, system bars top ${bars?.top} bottom ${bars?.bottom}, " +
+        "tappable top ${tappable?.top} bottom ${tappable?.bottom}, navigation bar shown $navShown, view ${view.width}x${view.height}"
 }
 
 /**
@@ -207,7 +205,9 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE && held) {
                 release()
-                RideDiagnostics.log("pod", "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go (${barsReading(view)})")
+                RideDiagnostics.log(
+                    "pod", "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go (${barsReading(view)})",
+                )
             } else if (event == Lifecycle.Event.ON_RESUME && !held) {
                 engage()
                 RideDiagnostics.log("pod", "pod screen: REau is in front, the position ${orientation.degrees} is asked")
