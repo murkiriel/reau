@@ -137,6 +137,13 @@ internal class AaReceiver(
         /** What waking Android Auto does ([AaWake]); null: its settings are opened, as when the head unit server is off. */
         val wake: (() -> Unit)? = null,
         /**
+         * Whether the wake of Android Auto may open its settings screen ([AaWake.byScreen]): true for the dash mode, and for the Tripper Pod while [wakeAround] brings REau back; the pod's
+         * other way, false, does not open it.
+         */
+        val wakeByScreen: Boolean = true,
+        /** What the pod does around the wake ([WakeAround]): looks whether REau is in front and, after the wait, asks it back. Null: nothing (the dash mode). */
+        val wakeAround: WakeAround? = null,
+        /**
          * The rider is asked to stop and start Android Auto's head unit server by hand (true), or no longer (false): two negotiations in a row that Android Auto
          * never answered after a change of the USB ([GuidedRepair]). null: nobody is told.
          */
@@ -160,8 +167,8 @@ internal class AaReceiver(
     private val downstreamBusyMs = options.downstreamBusyMs
     private val usb = options.usb
     private val musicResume = MusicResume({ SystemClock.elapsedRealtime() })
-    private val wake = options.wake ?: ::openAndroidAutoSettings
     private val onRepair = options.onRepair
+    private val wakeOptions = options
     private val onVideoSize = options.onVideoSize
 
     // The dialling thread's own: where the last mutes came from (the USB or not), how far apart the next dials are, and whether the rider is asked for a repair.
@@ -458,9 +465,8 @@ internal class AaReceiver(
         // and does not clear by itself) nor for the old Android Auto, which dials in and has no such server.
         if (callIn == null && !quickUnresponsive) AaRestartGap.dialBegun(android.os.SystemClock.elapsedRealtime())
         // The wake of Android Auto before a dial that may find it frozen by Android; the Android Auto of 17.3 and older is not dialled.
-        val waking = AaWake(
-            enabled = { callIn == null }, wake = wake, pause = { Thread.sleep(it) }, say = ::logReceiver,
-            waitMs = timing.wakeWaitMs,
+        val waking = AaWake.forReceiver(
+            wakeOptions, openSettings = ::openAndroidAutoSettings, enabled = { callIn == null }, pause = { Thread.sleep(it) }, say = ::logReceiver,
             // Not for what a change of the USB explains: opening Android Auto's settings cured none of the two mutes of 28/11/2026 that it was tried on.
             usbExplains = mutes::usbExplains,
         )
@@ -565,9 +571,13 @@ internal class AaReceiver(
     }
 
     /** The default wake: what the app does when the head unit server is off, Android Auto's settings screen. */
-    private fun openAndroidAutoSettings() {
-        if (AndroidAuto.installedVersion(context) == null) return logReceiver("Android Auto is not installed: nothing to wake")
-        logReceiver("Android Auto's settings: ${AndroidAuto.openSettings(context, say = ::logReceiver)}")
+    private fun openAndroidAutoSettings(): Boolean {
+        val installed = AndroidAuto.installedVersion(context) != null
+        if (!installed) logReceiver("Android Auto is not installed: nothing to wake")
+        // Whether a screen of Android Auto was left in front: what the wake tells the gate ([AaWake]).
+        return AaWake.leftAScreen(installed) {
+            AndroidAuto.openSettings(context, say = ::logReceiver).also { logReceiver("Android Auto's settings: $it") }
+        }
     }
 
     /**

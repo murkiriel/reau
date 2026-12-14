@@ -10,6 +10,7 @@ import android.os.Looper
 import android.os.StatFs
 import android.os.SystemClock
 import android.text.format.DateFormat
+import com.reau.app.MainActivity
 import com.reau.app.aa.AaCallsIn
 import com.reau.app.aa.AaCommand
 import com.reau.app.aa.AaConfig
@@ -217,6 +218,14 @@ internal class PodSides(
     /** The Bluetooth sound's lines for the ride log ([AudioDeviceWatch]), while Android Auto runs: started with it and given back when it stops. Only observes. */
     private val audioDeviceWatch = AudioDeviceWatch(appContext)
 
+    /** REau asked back to the front after the wake of Android Auto, and where it is [PodComeBack.CHECK_MS] later: the ride log. */
+    private val comeBack = PodComeBack(
+        ask = { appContext.startActivity(Intent(appContext, MainActivity::class.java).addFlags(PodComeBack.FLAGS)) },
+        inFront = { FrontNow.resumed },
+        later = { ms, step -> Runnable(step).let { run -> handler.postDelayed(run, ms); { handler.removeCallbacks(run) } } },
+        say = ::note,
+    )
+
     private val receiver = receiverOrFreeThePicture(settings)
 
     /** The receiver, or, when it cannot be made, the picture's compositor and thread let go before the failure goes on (the service says it to the rider). */
@@ -240,6 +249,7 @@ internal class PodSides(
             web?.androidAutoChanged(state == AaLinkState.ACTIVE)
             handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), "ended with no picture") }
         },
+        // The wake opens Android Auto's settings, and REau is asked back to the front right after its wait ([PodComeBack]); WAKE_BY_SCREEN false is the way without the settings.
         AaReceiver.Options(
             callIn = if (AndroidAuto.dialsIn(AndroidAuto.installedVersion(appContext))) {
                 AaReceiver.CallIn { AaCallsIn.poke(appContext) { RideDiagnostics.log("aa", it) } }
@@ -262,7 +272,7 @@ internal class PodSides(
             voice = { PhoneVoice(appContext) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
             // The rider's recording of the session, as in the dash's mode (LiveSides.forPhone): the same folder, ring and switch.
             recording = recordingOf(settings, appContext.filesDir) { runCatching { StatFs(appContext.filesDir.path).availableBytes }.getOrDefault(0L) },
-        ),
+        ).let { PodComeBack.optionsOf(it, comeBack) },
     )
 
     /** The network server, with the pod's picture and touch. */
@@ -346,6 +356,8 @@ internal class PodSides(
 
     /** On the handler: the loop stops, the session ends its link and the line of the end is written. */
     private fun endPodLink() {
+        // The line that says where REau is after the ask back is not written once the run is over.
+        comeBack.cancel()
         if (!linkOpen) return
         linkOpen = false
         handler.removeCallbacks(ticker)

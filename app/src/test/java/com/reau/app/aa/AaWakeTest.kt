@@ -4,7 +4,6 @@ import com.reau.app.data.KeystoreBackedPrefsTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -47,7 +46,7 @@ class AaWakeTest {
     }
 
     private fun gate(wake: () -> Unit = { events += "wake" }) =
-        AaWake(enabled = { enabled }, wake = wake, pause = { events += "pause $it" }, say = { events += "say: $it" })
+        AaWake(enabled = { enabled }, wake = { wake(); true }, pause = { events += "pause $it" }, say = { events += "say: $it" })
 
     private val dialled = Collections.synchronizedList(mutableListOf<Socket>())
 
@@ -314,7 +313,7 @@ class AaWakeTest {
         assertTrue("an answered session leaves its end", receiver.contains("if (answered) AaRestartGap.sessionEnded(context, SystemClock.elapsedRealtime(), System.currentTimeMillis())"))
         assertTrue(receiver.contains("return Handshake.failed(transport.versionAnswered)"))
         assertTrue("an answered session leaves its end, whichever way it ends", receiver.contains("            keepEnd(answered)\n"))
-        assertNotNull(Regex("""val wake = options\.wake \?: ::openAndroidAutoSettings""").find(receiver))
+        assertTrue("the gate is built from the options and the default wake", receiver.contains("AaWake.forReceiver(\n            wakeOptions, openSettings = ::openAndroidAutoSettings,"))
     }
 
     @Test

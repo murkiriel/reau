@@ -56,6 +56,8 @@ class REauApp : Application() {
         OwnLogcat.start(this)
         // The phone's events (screen, doze, saver, charger, networks, background) to the log.
         SystemEvents.start(this)
+        // Which of its activities is RESUMED, for the pod's ask back to the front after the wake of Android Auto (it only observes, in every mode).
+        com.reau.app.service.FrontNow.start(this)
         CrashHandler.install(this)
         // The debug build tells the Closeable and the receiver that a screen leaves to the garbage collector (`Cleared Reference was only
         // reachable from finalizer`, 10:59:56 and 12:00:30 on 20/10/2026), to find which one.

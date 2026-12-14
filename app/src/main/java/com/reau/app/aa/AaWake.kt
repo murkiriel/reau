@@ -20,15 +20,32 @@ package com.reau.app.aa
  * mutes it was tried on (the rider's stop and start of the head unit server cured four of four), so for those the receiver waits for the USB to settle
  * ([UsbSessionEnd]) and asks the rider for that repair ([GuidedRepair]). The wake stays for what no USB change explains: the freeze by Android above.
  *
- * [enabled] is read at each decision (a call-in Android Auto, 17.3 and older, is not dialled, so it is not woken). [wake] opens Android Auto's settings, [pause] waits [waitMs] and [say] writes the ride log.
+ * The Tripper Pod (14/12/2026): opening Android Auto's settings puts them in front of the rider's own full screen, and the rider had to tap back. [around] is what the pod does there: it looks
+ * whether REau is in front ([WakeAround.before]) and, after the wait and only if [wake] really opened the settings (it returns whether it did), asks REau's activity back to the front
+ * ([WakeAround.after], [com.reau.app.service.PodComeBack]); the dial follows at once. The dash mode passes [WakeAround.None] and nothing of its wake changes (the phone is in a pocket). [byScreen] false is the pod's other way, kept
+ * as a switch inside the app: the wake that is due is not made, [NOT_WAKING_FOR_POD] says so in the ride log (once for each reason, as the other lines), and the dial goes on at once.
+ *
+ * [enabled] is read at each decision (a call-in Android Auto, 17.3 and older, is not dialled, so it is not woken). [wake] opens Android Auto's settings and says whether it did, [pause] waits [waitMs] and [say] writes the ride log.
  */
+/** What a mode does around the wake that opens Android Auto's settings: [before] they are opened, and [after] the wait, when they were opened. The dash mode does nothing ([None]). */
+internal interface WakeAround {
+    fun before() = Unit
+
+    fun after() = Unit
+
+    object None : WakeAround
+}
+
+@Suppress("LongParameterList") // the switch, the wake, the pause, the log, the wait, the USB's question and the pod's choice: each is a fake in the tests
 internal class AaWake(
     private val enabled: () -> Boolean,
-    private val wake: () -> Unit,
+    private val wake: () -> Boolean,
     private val pause: (Long) -> Unit,
     private val say: (String) -> Unit,
     private val waitMs: Long = WAIT_MS,
     private val usbExplains: (endedAtMs: Long?) -> Boolean = { false },
+    private val byScreen: Boolean = true,
+    private val around: WakeAround = WakeAround.None,
 ) {
     private var firstDial = true
     private var muteLeft = true
@@ -55,7 +72,7 @@ internal class AaWake(
         when (val why = reasonToWake(first, nowMs, endedAtMs)) {
             null -> Unit
             USB_EXPLAINS -> say(NOT_WAKING_FOR_USB)
-            else -> wakeFor(why)
+            else -> if (byScreen) wakeFor(why) else say("$NOT_WAKING_FOR_POD ($why)")
         }
     }
 
@@ -80,9 +97,27 @@ internal class AaWake(
 
     private fun wakeFor(why: String) {
         say("waking Android Auto $why; its settings open and the dial waits $waitMs ms")
-        // A wake that fails is no reason not to dial: the dial is what the projection is for.
-        runCatching { wake() }.onFailure { say("the wake failed (${it.javaClass.simpleName}); the dial goes on") }
+        lookBefore()
+        val opened = openSettings()
         pause(waitMs)
+        askBack(opened)
+    }
+
+    /** The pod looks where REau is before the settings open ([WakeAround.before]); nothing it does stops the wake. */
+    private fun lookBefore() {
+        runCatching { around.before() }.onFailure { say("what comes before the wake failed (${it.javaClass.simpleName}); the wake goes on") }
+    }
+
+    /**
+     * Opens the settings: whether they opened. A wake that fails is no reason not to dial (the dial is what the projection is for) and counts as not opened, like one that says it opened nothing
+     * (Android Auto is not there, or nothing took the intent).
+     */
+    private fun openSettings(): Boolean =
+        runCatching { wake() }.onFailure { say("the wake failed (${it.javaClass.simpleName}); the dial goes on") }.getOrDefault(false)
+
+    /** The pod asks REau back to the front here, after the wait and before the dial, and only if the settings opened (they are in front of REau only then). Nothing it does stops the dial. */
+    private fun askBack(opened: Boolean) {
+        if (opened) runCatching { around.after() }.onFailure { say("what follows the wake failed (${it.javaClass.simpleName}); the dial goes on") }
     }
 
     private fun ago(nowMs: Long, endedAtMs: Long?) = "${((nowMs - (endedAtMs ?: nowMs)) / MS_PER_SECOND)} s"
@@ -90,6 +125,29 @@ internal class AaWake(
     private fun endedAgo(nowMs: Long, endedAtMs: Long?) = if (endedAtMs == null) "not known" else "${ago(nowMs, endedAtMs)} ago"
 
     companion object {
+        /**
+         * Whether opening Android Auto's settings left one of its screens in front of the app: not when it is not installed ([installed] false, [open] is not called) and not when [open] found nothing
+         * to open ([AndroidAuto.Opened.NOTHING]); the system's page of the app (the second way) is a screen in front too.
+         */
+        fun leftAScreen(installed: Boolean, open: () -> AndroidAuto.Opened): Boolean = installed && open() != AndroidAuto.Opened.NOTHING
+
+        /**
+         * The gate the receiver builds from its [options]: the wake the options carry (a test's; it is taken as having opened the settings) or [openSettings], the wake by screen and what the mode does
+         * around it. Apart from the receiver so the tests can walk it without a phone.
+         */
+        @Suppress("LongParameterList") // what the receiver hands over: its options and the four things it does itself
+        fun forReceiver(
+            options: AaReceiver.Options,
+            openSettings: () -> Boolean,
+            enabled: () -> Boolean,
+            pause: (Long) -> Unit,
+            say: (String) -> Unit,
+            usbExplains: (endedAtMs: Long?) -> Boolean,
+        ): AaWake = AaWake(
+            enabled = enabled, wake = options.wake?.let { custom -> { custom(); true } } ?: openSettings, pause = pause, say = say,
+            waitMs = options.timing.wakeWaitMs, usbExplains = usbExplains, byScreen = options.wakeByScreen, around = options.wakeAround ?: WakeAround.None,
+        )
+
         /** A session that ended no longer ago than this has not been frozen yet (Android freezes it about 10 s after). */
         const val SETTLE_MS = 8_000L
 
@@ -106,6 +164,10 @@ internal class AaWake(
         const val NOT_WAKING_FOR_USB =
             "not waking Android Auto: the USB changed around the end of its session, and opening its settings has not cured a mute that follows that " +
                 "(the repair is the rider's: stop and start its head unit server)"
+
+        /** What the log says when the wake is held back in the pod's mode: its settings would cover the full screen, and REau cannot come back in front of them by itself. */
+        const val NOT_WAKING_FOR_POD =
+            "not waking Android Auto: the pod's full screen would be covered by its settings, and REau cannot come back in front of them"
 
         /**
          * Whether a dial at [nowMs] is inside the window after the end at [endedAtMs]: more than [SETTLE_MS] and less than [WINDOW_MS] since
