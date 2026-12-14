@@ -838,6 +838,14 @@
     <string name="pod_data_forget_action">Forget the Pod</string>
     <string name="forget_pod_title">Forget the Pod?</string>
     <string name="forget_pod_text">REau forgets this Pod and asks for a PIN again next time. The projection is switched off first. The dash’s pairing stays.</string>
+    <string name="pod_back_title">Come back to REau by itself</string>
+    <string name="pod_back_offer_sub">After starting, Android may leave REau behind and you would have to tap Back. If you allow it, REau comes back to the front by itself. Turn the bike on and tap here before you tap Ligar: the Pod has to be showing.</string>
+    <string name="pod_back_allow">Allow</string>
+    <string name="pod_back_try_again">Try again</string>
+    <string name="pod_back_retry_sub">Without the permission you may have to tap Back after starting. Turn the bike on and tap here before you tap Ligar.</string>
+    <string name="pod_back_not_found_sub">Could not find the Pod. Turn the bike on and tap again right away, before you tap Ligar.</string>
+    <string name="pod_back_done">Allowed</string>
+    <string name="pod_back_done_sub">REau comes back to the front by itself after starting.</string>
     <string name="bike_group_version">Dash version</string>
     <string name="bike_firmware">Firmware</string>
     <string name="bike_parts">Firmware parts</string>

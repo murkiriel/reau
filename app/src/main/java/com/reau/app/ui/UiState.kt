@@ -180,6 +180,8 @@ class SettingsActions(
     val onAskWifiList: () -> Unit = {},
     /** "Esquecer o Pod" of the screen "Dados da moto" in the pod mode (after its confirmation): the pod kept and what it said go; the dash's pairing stays. */
     val onForgetPod: () -> Unit = {},
+    /** "Permitir" of the row "Voltar sozinho ao REau" (Dados da moto, pod mode): opens the system's window that associates REau with the pod, so Android lets it come back to the front by itself. */
+    val onAllowPodBack: () -> Unit = {},
 )
 
 /** Where the permissions page sends the rider. */

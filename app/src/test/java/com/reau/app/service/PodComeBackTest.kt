@@ -28,6 +28,34 @@ class PodComeBackTest {
         say = { events += "say: $it" },
     )
 
+    @Test
+    fun `before the wake the ride log says whether REau has the companion association, and says nothing when it is not given`() {
+        var has: Boolean? = true
+        fun withAssociation() = PodComeBack(
+            ask = { events += "ask" }, inFront = { front }, later = { _, _ -> {} }, say = { events += "say: $it" }, association = { has },
+        )
+        withAssociation().before()
+        assertEquals(listOf("say: ${PodComeBack.COMPANION_YES}"), events)
+        events.clear()
+        has = false
+        withAssociation().before()
+        assertEquals(listOf("say: ${PodComeBack.COMPANION_NO}"), events)
+        events.clear()
+        has = null
+        withAssociation().before()
+        assertEquals(listOf("say: ${PodComeBack.COMPANION_UNKNOWN}"), events)
+        events.clear()
+        back().before()
+        assertTrue("with no reader nothing is said", events.isEmpty())
+    }
+
+    @Test
+    fun `the association's line comes before the ask and carries no device`() {
+        val comeBack = PodComeBack(ask = { events += "ask" }, inFront = { front }, later = { _, _ -> {} }, say = { events += "say: $it" }, association = { false })
+        comeBack.wake()
+        assertEquals(listOf("say: ${PodComeBack.COMPANION_NO}", "say: ${PodComeBack.ASKED}", "ask"), events)
+    }
+
     private fun PodComeBack.wake() {
         before()
         after()

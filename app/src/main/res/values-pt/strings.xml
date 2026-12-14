@@ -825,6 +825,14 @@
     <string name="pod_data_forget_action">Esquecer o Pod</string>
     <string name="forget_pod_title">Esquecer o Pod?</string>
     <string name="forget_pod_text">O REau esquece este Pod e pede o PIN de novo na próxima vez. A projeção é desligada antes. O pareamento do painel continua.</string>
+    <string name="pod_back_title">Voltar sozinho ao REau</string>
+    <string name="pod_back_offer_sub">Depois de ligar, o Android pode deixar o REau para trás e você teria de tocar em Voltar. Permitindo, o REau volta à frente sozinho. Ligue a moto e toque aqui antes de tocar em Ligar: o Pod precisa estar aparecendo.</string>
+    <string name="pod_back_allow">Permitir</string>
+    <string name="pod_back_try_again">Tentar de novo</string>
+    <string name="pod_back_retry_sub">Sem a permissão, pode ser preciso tocar em Voltar depois de ligar. Ligue a moto e toque aqui antes de tocar em Ligar.</string>
+    <string name="pod_back_not_found_sub">Não achei o Pod. Ligue a moto e toque de novo logo em seguida, antes de tocar em Ligar.</string>
+    <string name="pod_back_done">Permitido</string>
+    <string name="pod_back_done_sub">O REau volta à frente sozinho depois de ligar.</string>
     <string name="bike_group_version">Versão do painel</string>
     <string name="bike_firmware">Firmware</string>
     <string name="bike_parts">Partes do firmware</string>

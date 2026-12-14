@@ -16,6 +16,9 @@ import com.reau.app.aa.WakeAround
  * Not a way that is known to work: Android 10 and later refuse an activity started from the service in the other cases ([com.reau.app.ui.PodAutoOpen]). If the test shows the return is refused,
  * [WAKE_BY_SCREEN] is turned to false: the pod then does not open the settings at all ([com.reau.app.aa.AaWake.NOT_WAKING_FOR_POD]), and the dash mode is not touched by either.
  *
+ * [association] (none: nothing is said) tells whether REau has the companion association with the Pod ([com.reau.app.pod.PodBack]: the thing that lets Android start REau's screen from the background), null when it could not be read;
+ * [before] writes it in the ride log, so the phone test shows the cause when the return is refused.
+ *
  * [ask] starts the activity, [inFront] says whether it is RESUMED, [later] runs a step after a time and gives back what drops it, and [say] writes the ride log; each is a function so the tests
  * need no phone. [before] and [after] come from the receiver's thread, [cancel] from the handler's.
  */
@@ -24,6 +27,7 @@ internal class PodComeBack(
     private val inFront: () -> Boolean,
     private val later: (Long, () -> Unit) -> () -> Unit,
     private val say: (String) -> Unit,
+    private val association: (() -> Boolean?)? = null,
 ) : WakeAround {
     private var wasInFront = false
     private var dropCheck: (() -> Unit)? = null
@@ -35,6 +39,13 @@ internal class PodComeBack(
         cancel()
         ended = false
         wasInFront = inFront()
+        if (association != null) say(companionLine(association.invoke()))
+    }
+
+    private fun companionLine(has: Boolean?) = when (has) {
+        true -> COMPANION_YES
+        false -> COMPANION_NO
+        null -> COMPANION_UNKNOWN
     }
 
     /** The wake is done, its wait is over and the settings opened: asks REau to the front (if it was there) and, [CHECK_MS] later, says where it is. Nothing here may stop the dial that follows. */
@@ -77,6 +88,9 @@ internal class PodComeBack(
         const val IN_FRONT = "pod: REau asked back in front after the wake: it is in front"
         const val BEHIND = "pod: REau asked back in front after the wake: Android kept it behind"
         const val REFUSED = "pod: REau asked back in front after the wake: Android refused the ask"
+        const val COMPANION_YES = "pod: REau has a companion association: yes"
+        const val COMPANION_NO = "pod: REau has a companion association: no"
+        const val COMPANION_UNKNOWN = "pod: REau has a companion association: could not be read"
         const val NOT_IN_FRONT = "pod: REau was not in front before the wake, not asking it back"
     }
 }

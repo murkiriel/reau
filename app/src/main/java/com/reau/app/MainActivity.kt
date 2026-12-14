@@ -180,10 +180,7 @@ class MainActivity : ComponentActivity() {
         DashSearch.Offload(lifecycleScope, kotlinx.coroutines.Dispatchers.IO),
         known = { DashPairing.open(this).ssid.isNotBlank() },
         decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
-        ask = {
-            wifiListAsked = true
-            askWifiList.launch(StartAsks.LOCATION.toTypedArray())
-        },
+        ask = { wifiListAsked = true; askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         learn = { learnDashName() },
     ).also { it.searchOff = { SidesChoice.podModeOf(this) } }
 
@@ -210,6 +207,9 @@ class MainActivity : ComponentActivity() {
         RideDiagnostics.log("ui", "the microphone permission was refused: Gemini by the joystick stays off")
         settingsVersion++
     }
+
+    // The association with the Tripper Pod ("Voltar sozinho ao REau" of Dados da moto, pod mode): the system's window is started from here ([PodBackHost]).
+    internal val podBackHost = com.reau.app.ui.PodBackHost(this)
 
     // The system's own picker. What it answers is only good for as long as the app lives (the access it grants is temporary), so the picture is copied at once, off the main
     // thread, into the app's own folder (WallpaperIntake): nothing that follows depends on the address, the permission or the provider.
@@ -470,7 +470,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
-        onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) },
+        onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }, onAllowPodBack = podBackHost::allow,
         onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onCardReset = wallpaperIntake::reset,
         onAdjustCard = { open(SettingsPage.WALLPAPER) },

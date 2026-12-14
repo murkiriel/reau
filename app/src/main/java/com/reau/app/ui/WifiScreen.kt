@@ -49,7 +49,8 @@ import com.reau.app.ui.theme.REauSpace
 @Composable
 fun WifiScreen(
     settings: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean = true, projectionRunning: Boolean = false,
-    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, pod: com.reau.app.pod.PodFacts? = null, onBack: () -> Unit,
+    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, pod: com.reau.app.pod.PodFacts? = null,
+    podBack: com.reau.app.pod.PodBackRow = com.reau.app.pod.PodBackRow.HIDDEN, onBack: () -> Unit,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -61,7 +62,7 @@ fun WifiScreen(
             ) {
                 if (pod != null) {
                     // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
-                    PodDataGroups(pod, actions.onForgetPod)
+                    PodDataGroups(pod, actions.onForgetPod, podBack, actions.onAllowPodBack)
                 } else {
                     WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
                     // Everything the dash says goes on this screen.

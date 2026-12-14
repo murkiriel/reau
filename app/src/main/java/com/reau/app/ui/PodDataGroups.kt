@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
+import com.reau.app.pod.PodBackRow
 import com.reau.app.pod.PodFacts
 import com.reau.app.ui.components.ActionsRow
 import com.reau.app.ui.components.Info
@@ -29,16 +30,20 @@ import com.reau.app.ui.theme.REauSpace
 
 /**
  * "Dados da moto" in the Tripper Pod mode, in place of the dash's groups: the version and the serial number the pod said (what it did not say is "Ainda não disse"), and "Esquecer o Pod" with
- * its confirmation. The serial is for this screen alone: it is not in a log, in the shared records or in the saved state of the screen ([facts] is read as it comes, nothing is kept here).
+ * its confirmation. Between them the row that lets Android bring REau back to the front by itself ([back], from [PodBackRow]: hidden where the phone cannot). The serial is for this screen alone: it is not in a log, in the shared records or in the saved state of the screen ([facts] is read as it comes, nothing is kept here).
  */
 @Composable
-fun PodDataGroups(facts: PodFacts, onForget: () -> Unit) {
+fun PodDataGroups(facts: PodFacts, onForget: () -> Unit, back: PodBackRow = PodBackRow.HIDDEN, onAllowBack: () -> Unit = {}) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     if (confirm) ForgetPodDialog({ confirm = false }) { confirm = false; onForget() }
     val notSaid = stringResource(R.string.bike_not_said)
+    val forgetRow: @Composable () -> Unit = {
+        val forget = RowAction(stringResource(R.string.pod_data_forget_action), "forget_pod") { confirm = true }
+        ActionsRow(stringResource(R.string.pod_data_forget_title), listOf(forget), sub = stringResource(R.string.pod_data_forget_sub), tag = "pod_forget_row")
+    }
     SettingsGroup(
         R.drawable.ic_ms_two_wheeler, stringResource(R.string.pod_data_group),
-        listOf(
+        listOfNotNull(
             { ValueRow(stringResource(R.string.pod_data_version), facts.version ?: notSaid, "pod_version", mono = facts.version != null) },
             {
                 ValueRow(
@@ -46,12 +51,8 @@ fun PodDataGroups(facts: PodFacts, onForget: () -> Unit) {
                     info = Info(stringResource(R.string.pod_data_serial), stringResource(R.string.pod_data_serial_info)),
                 )
             },
-            {
-                val forget = RowAction(stringResource(R.string.pod_data_forget_action), "forget_pod") { confirm = true }
-                ActionsRow(
-                    stringResource(R.string.pod_data_forget_title), listOf(forget), sub = stringResource(R.string.pod_data_forget_sub), tag = "pod_forget_row",
-                )
-            },
+            if (back == PodBackRow.HIDDEN) null else ({ PodBackRowView(back, onAllowBack) }),
+            forgetRow,
         ),
         tag = "group_pod",
     )
@@ -80,4 +81,23 @@ private fun ForgetPodDialog(onCancel: () -> Unit, onForget: () -> Unit) {
         containerColor = colors.surfaceContainer,
         shape = RoundedCornerShape(24.dp),
     )
+}
+
+/** The row "Voltar sozinho ao REau": what it is for, what to do (the Pod must be advertising: the moto on, REau still off), and, once allowed, that it is. */
+@Composable
+private fun PodBackRowView(row: PodBackRow, onAllow: () -> Unit) {
+    val title = stringResource(R.string.pod_back_title)
+    if (row == PodBackRow.DONE) {
+        ValueRow(title, stringResource(R.string.pod_back_done), "pod_back_row", sub = stringResource(R.string.pod_back_done_sub), mono = false)
+        return
+    }
+    val sub = stringResource(
+        when (row) {
+            PodBackRow.RETRY -> R.string.pod_back_retry_sub
+            PodBackRow.NOT_FOUND -> R.string.pod_back_not_found_sub
+            else -> R.string.pod_back_offer_sub
+        },
+    )
+    val label = stringResource(if (row == PodBackRow.OFFER) R.string.pod_back_allow else R.string.pod_back_try_again)
+    ActionsRow(title, listOf(RowAction(label, "pod_back_allow", onClick = onAllow)), sub = sub, tag = "pod_back_row")
 }

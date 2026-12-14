@@ -118,6 +118,7 @@ private fun PageScreen(nav: Nav, live: Live) {
             projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
             wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
             pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
+            podBack = live.state().let { podBackOf(live.activity, it) },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }
@@ -164,3 +165,8 @@ internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Na
         whyNot = { last[0] },
     ) { nav.inAndroidAuto = true }
 }
+
+/** The row "Voltar sozinho ao REau" of the pod's data screen for [state]: nothing in the dash mode ([com.reau.app.ui.rememberPodBack]). */
+@androidx.compose.runtime.Composable
+private fun podBackOf(activity: MainActivity, state: com.reau.app.ui.MainUiState): com.reau.app.pod.PodBackRow =
+    com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse), state.podFacts.saved)

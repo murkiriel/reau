@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.reau.app.aa.AaLinkState
+import com.reau.app.pod.PodBackRow
 import com.reau.app.pod.PodFacts
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
@@ -32,13 +33,15 @@ class PodDataScreenTest {
     private var dashForgot = 0
     private var opened = 0
     private var facts by mutableStateOf<PodFacts?>(null)
+    private var back by mutableStateOf(PodBackRow.HIDDEN)
+    private var allowed = 0
 
     private fun showScreen(pod: PodFacts?) {
         facts = pod
         compose.setContent {
             WifiScreen(
                 PlanSettings.PLAN, PairingUi(ssid = "RE_TEST_1234", ssidPrefix = "RE_", password = "12345678"),
-                SettingsActions({}, {}, { dashForgot++ }, {}, onForgetPod = { forgot++ }), pod = facts,
+                SettingsActions({}, {}, { dashForgot++ }, {}, onForgetPod = { forgot++ }, onAllowPodBack = { allowed++ }), pod = facts, podBack = back,
             ) {}
         }
     }
@@ -57,6 +60,29 @@ class PodDataScreenTest {
         compose.onNodeWithTag("ssid_known").assertDoesNotExist()
         compose.onNodeWithTag("group_bike_last").assertDoesNotExist()
         compose.onNodeWithTag("auto_join_wifi").assertDoesNotExist()
+    }
+
+    @Test
+    fun theRowOfComingBackByItselfIsHiddenOfferedAndDone() {
+        showScreen(PodFacts(version = "07.05.01", saved = true))
+        compose.onNodeWithTag("pod_back_row").assertDoesNotExist()
+        back = PodBackRow.OFFER
+        compose.onNodeWithTag("pod_back_row").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_back_allow").performScrollTo().performClick()
+        assertEquals("the button asks, once", 1, allowed)
+        back = PodBackRow.RETRY
+        compose.onNodeWithTag("pod_back_allow").performScrollTo().assertIsDisplayed()
+        back = PodBackRow.DONE
+        compose.onNodeWithTag("pod_back_row").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_back_allow").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDashModeHasNoRowOfComingBackByItself() {
+        back = PodBackRow.OFFER
+        showScreen(null)
+        compose.onNodeWithTag("pod_back_row").assertDoesNotExist()
+        compose.onNodeWithTag("pod_back_allow").assertDoesNotExist()
     }
 
     @Test

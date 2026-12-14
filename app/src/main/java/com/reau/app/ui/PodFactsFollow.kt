@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.reau.app.pod.PodBack
+import com.reau.app.pod.PodBackAsk
+import com.reau.app.pod.PodBackRow
 import com.reau.app.pod.PodFacts
 import com.reau.app.pod.PodReadings
 import com.reau.app.pod.PodStore
@@ -20,4 +23,17 @@ internal fun rememberPodFacts(context: Context, podMode: Boolean): PodFacts {
         if (podMode) withContext(Dispatchers.IO) { runCatching { PodStore.open(context.applicationContext) } }
     }
     return PodReadings.shared.state.collectAsStateWithLifecycle().value
+}
+
+/**
+ * The row "Voltar sozinho ao REau" of the pod's data screen ([PodBack.row]): reads the system's companion service off the main thread, and only with the pod mode in force ([podMode]);
+ * the dash mode never reads it. [podKept] is whether a pod is kept.
+ */
+@Composable
+internal fun rememberPodBack(back: PodBackAsk, podMode: Boolean, podKept: Boolean): PodBackRow {
+    LaunchedEffect(podMode) {
+        if (podMode) withContext(Dispatchers.IO) { runCatching { back.refresh() } }
+    }
+    val snapshot = back.snapshot.collectAsStateWithLifecycle().value
+    return PodBack.row(podMode, podKept, snapshot)
 }

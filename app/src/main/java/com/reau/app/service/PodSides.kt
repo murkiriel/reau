@@ -224,6 +224,7 @@ internal class PodSides(
         inFront = { FrontNow.resumed },
         later = { ms, step -> Runnable(step).let { run -> handler.postDelayed(run, ms); { handler.removeCallbacks(run) } } },
         say = ::note,
+        association = { runCatching { com.reau.app.pod.PodCompanionCheck.associated(appContext) }.getOrNull() },
     )
 
     private val receiver = receiverOrFreeThePicture(settings)

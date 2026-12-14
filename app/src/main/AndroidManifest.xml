@@ -19,6 +19,10 @@
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
 
+    <!-- The Tripper Pod mode (the Dev build) asks to be the companion app of the Pod (Android's associations of companion apps), so Android lets REau come back to the front by itself after the wake of
+         Android Auto. It needs no permission; a phone without the service just does not show the row. -->
+    <uses-feature android:name="android.software.companion_device_setup" android:required="false" />
+
     <!-- The projection's foreground service (ProjectionService): it keeps the CPU (wake lock) and the Wi-Fi (Wi-Fi
          lock) awake with the screen off. "Connected device" is its type: the dash is one. The notification shows
          where the projection stands and has the switch-off button; from Android 13 it needs the rider's consent. -->
