@@ -522,6 +522,19 @@ internal class CompositorGl {
         check(hasPreview) { "eglCreateWindowSurface (preview) failed: 0x${Integer.toHexString(EGL14.eglGetError())}" }
     }
 
+    /**
+     * The size the preview's EGL surface really has now: the window's buffer as the system gave it, read with the surface current (the buffer of a window whose size changed is taken then), or null with no preview
+     * or when the system says none.
+     */
+    fun previewSize(): Pair<Int, Int>? {
+        if (!hasPreview || !EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return null
+        val w = IntArray(1)
+        val h = IntArray(1)
+        val ok = EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_WIDTH, w, 0) &&
+            EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_HEIGHT, h, 0)
+        return if (ok && w[0] > 0 && h[0] > 0) w[0] to h[0] else null
+    }
+
     fun detachPreview() {
         if (!hasPreview) return
         EGL14.eglMakeCurrent(eglDisplay, pbuffer, pbuffer, eglContext)

@@ -60,7 +60,7 @@ class PodFullScreenGuardsTest {
     fun `the dash's preview is drawn with the whole picture unless a content was set, and the content is null from the start`() {
         val compositor = src("video/DashCompositor.kt")
         assertTrue("private var previewContent: RectPx? = null" in compositor)
-        assertTrue("CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)" in compositor)
+        assertTrue("CompositorMath.previewDraw(sourceW, sourceH, canvas.first, canvas.second, previewContent)" in compositor)
         val gl = src("video/CompositorGl.kt")
         assertTrue("fun drawPreview(canvasW: Int, canvasH: Int, viewport: RectPx, window: CompositorMath.TexWindow = WHOLE_PICTURE): Boolean {" in gl)
         assertTrue("drawQuad(window, viewport)\n        return EGL14.eglSwapBuffers(eglDisplay, previewSurface)" in gl)

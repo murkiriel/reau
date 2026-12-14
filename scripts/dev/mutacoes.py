@@ -15055,6 +15055,22 @@ MUTATIONS += [
      '                if (PodOrientation.holdOver(saved, host.rotation(), later.nowMs() - start)) {', '                if (host.rotation() == saved.rotation) {', PODHOLD),
     ('Pod detalhes: a trava da posição não é posta ao ficar à frente', MAIN + 'ui/PodOrientationRestorer.kt',
      '        host.requestedOrientation = lock\n        held = true', '        held = true', PODHOLD),
+    ('Pod detalhes: o preview do Pod volta a ser feito para o tamanho dito', MAIN + 'video/DashCompositor.kt',
+     'val real = if (previewContent != null) gl.previewSize() else null', 'val real: Pair<Int, Int>? = null', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o preview do painel passa a seguir o buffer', MAIN + 'video/DashCompositor.kt',
+     'val real = if (previewContent != null) gl.previewSize() else null', 'val real = gl.previewSize()', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o canvas ignora o buffer real', MAIN + 'video/CompositorMath.kt',
+     'return if (withContent && known != null) known else toldW to toldH', 'return toldW to toldH', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o canvas segue o buffer também sem retângulo útil', MAIN + 'video/CompositorMath.kt',
+     'return if (withContent && known != null) known else toldW to toldH', 'return if (known != null) known else toldW to toldH', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o canvas aceita um buffer de tamanho zero', MAIN + 'video/CompositorMath.kt',
+     'minOf(it.first, it.second) > 0', 'minOf(it.first, it.second) >= 0', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o buffer não é lido do EGL', MAIN + 'video/CompositorGl.kt',
+     'EGL14.EGL_WIDTH, w, 0)', 'EGL14.EGL_HEIGHT, w, 0)', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o buffer é lido sem a superfície corrente', MAIN + 'video/CompositorGl.kt',
+     'if (!hasPreview || !EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return null', 'if (!hasPreview) return null', ['PodPreviewCanvasTest']),
+    ('Pod detalhes: o log não diz o tamanho real depois de cada mudança', MAIN + 'video/DashCompositor.kt',
+     'previewActive = true\n            lastReal = null', 'previewActive = true', ['PodPreviewCanvasTest']),
 ]
 
 

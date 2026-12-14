@@ -113,6 +113,17 @@ object CompositorMath {
         return RectPx((canvasW - w) / 2, (canvasH - h) / 2, w, h)
     }
 
+    /**
+     * The canvas the preview is drawn for: the size the surface was told to be ([toldW]x[toldH], what the screen reported at its last change), or, for a picture with a usable rectangle of its own
+     * ([withContent]: the full screen of the pod mode) and when the surface's own buffer says another size ([real]), that one. The screen's surface changes size in quick steps (a bar that comes and goes:
+     * 1080x2295, 1080x2190, 1080x2295) and a picture laid out for a size the buffer no longer has is cut at the bottom, where Android Auto's row of icons is; laid out for the buffer it is whole, and the last
+     * size always wins. The dash's preview (no usable rectangle) is as it always was.
+     */
+    fun previewCanvas(toldW: Int, toldH: Int, real: Pair<Int, Int>?, withContent: Boolean): Pair<Int, Int> {
+        val known = real?.takeIf { minOf(it.first, it.second) > 0 }
+        return if (withContent && known != null) known else toldW to toldH
+    }
+
     /** What the phone's preview draws: the [window] of the picture, into the [viewport] of the surface. */
     data class PreviewDraw(val window: TexWindow, val viewport: RectPx)
 
