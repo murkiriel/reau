@@ -172,7 +172,8 @@ class PodScreenHoldTest {
     fun `a screen opened again before the hold of the last one ends keeps the values of the first, and the hold's own lock is never kept`() {
         val later = FakeLater()
         val restore = PodOrientationRestore(later)
-        val host = FakeHost(Surface.ROTATION_0, unspecified, obeys = false)
+        val sensor = ActivityInfo.SCREEN_ORIENTATION_SENSOR
+        val host = FakeHost(Surface.ROTATION_0, sensor, obeys = false)
         val first = hold(host, later, landscape, restore = restore)
         first.engage()
         host.rotationNow = Surface.ROTATION_90
@@ -183,7 +184,7 @@ class PodScreenHoldTest {
         assertEquals("the pending hold is stopped", 0, later.waiting)
         second.end()
         later.advance(2_000)
-        assertEquals("what is given back is what the first one found, not the hold's portrait lock", unspecified, host.requestedOrientation)
+        assertEquals("what is given back is what the first one found, not the hold's portrait lock", sensor, host.requestedOrientation)
     }
 
     @Test

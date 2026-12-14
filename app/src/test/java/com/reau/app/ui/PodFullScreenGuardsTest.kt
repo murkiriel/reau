@@ -115,6 +115,7 @@ class PodFullScreenGuardsTest {
         assertTrue("a destroyed activity is let go of", "override val gone: Boolean get() = activity.isFinishing || activity.isDestroyed" in restorer && "if (host.gone) {" in restorer)
         assertTrue("the position the activity had is read once", "if (!entered) {\n            saved = restore.open(host)" in restorer)
         assertTrue("host.requestedOrientation = lock" in restorer)
+        assertTrue("the rotation read is the display's own", "override fun rotation(): Int? = readRotation(activity.window.decorView)" in restorer)
         assertFalse("not at every recomposition", "SideEffect { activity" in screen)
         assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)

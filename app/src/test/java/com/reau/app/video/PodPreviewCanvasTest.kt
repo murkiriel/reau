@@ -92,7 +92,7 @@ class PodPreviewCanvasTest {
         assertTrue("a change is said at the first drawing after a new surface", "previewActive = true\n            lastReal = null" in compositor)
         assertEquals("nothing of the pod is named in the compositor", 0, Regex("(?i)pod").findAll(compositor.replace("podcast", "")).count())
         val gl = File("src/main/java/com/reau/app/video/CompositorGl.kt").readText()
-        assertTrue("EGL14.EGL_WIDTH" in gl && "EGL14.EGL_HEIGHT" in gl)
+        assertTrue("EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_WIDTH, w, 0)" in gl && "EGL14.eglQuerySurface(eglDisplay, previewSurface, EGL14.EGL_HEIGHT, h, 0)" in gl)
         assertTrue("the buffer is read with the surface current", "if (!hasPreview || !EGL14.eglMakeCurrent(eglDisplay, previewSurface, previewSurface, eglContext)) return null" in gl)
     }
 }

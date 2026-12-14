@@ -139,8 +139,6 @@ internal class PodScreenHold(
         if (!entered) {
             saved = restore.open(host)
             entered = true
-        } else {
-            restore.cancel()
         }
         enter()
         host.requestedOrientation = lock
