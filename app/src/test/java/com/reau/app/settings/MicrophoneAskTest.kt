@@ -61,4 +61,28 @@ class MicrophoneAskTest {
         val back = MicrophoneAsk.afterRefusal(on)
         assertTrue(MicrophoneAsk.needed(back, on, granted = false))
     }
+
+    @Test
+    fun `Ligar wants the microphone only when the pod is the panel in use and the voice is on`() {
+        assertTrue(MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = true), debugBuild = true))
+        assertFalse("the dash", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = false), debugBuild = true))
+        assertFalse("the voice is off", MicrophoneAsk.podVoiceWanted(off.copy(tripperPod = true), debugBuild = true))
+        assertFalse("a release has no pod, whatever is stored", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = true), debugBuild = false))
+    }
+
+    @Test
+    fun `the answer of Ligar's question changes nothing when granted and puts the voice off when refused`() {
+        val rider = on.copy(tripperPod = true, detailedLog = true)
+        assertEquals(rider, MicrophoneAsk.afterStartAnswer(rider, granted = true))
+        assertEquals(rider.copy(gemini = false), MicrophoneAsk.afterStartAnswer(rider, granted = false))
+    }
+
+    @Test
+    fun `a refusal at Ligar puts the voice back off so the projection starts without it, and the next Ligar asks no more`() {
+        val rider = on.copy(tripperPod = true)
+        assertTrue(MicrophoneAsk.podVoiceWanted(rider, debugBuild = true))
+        val after = MicrophoneAsk.afterRefusal(rider)
+        assertFalse(after.gemini)
+        assertFalse("no more asking while the switch is off", MicrophoneAsk.podVoiceWanted(after, debugBuild = true))
+    }
 }

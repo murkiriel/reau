@@ -1198,6 +1198,7 @@
     <string name="voice_gemini_title">Voz de Android Auto (Gemini)</string>
     <string name="voice_gemini_sub">Habla con el asistente por el auricular del casco o por el teléfono</string>
     <string name="voice_gemini_sub_no_helmet">Sin casco conectado: se usa el micrófono del teléfono y el viento puede molestar</string>
+    <string name="voice_gemini_sub_no_permission">Falta el permiso del micrófono</string>
     <string name="voice_gemini_info">Permite hablar con el asistente de Android Auto (Gemini): escucha por el auricular Bluetooth del casco o, sin uno, por el micrófono del teléfono, y entonces el viento puede molestar. Viene activado, pero el micrófono sigue cerrado hasta que se conceda el permiso (acceso Permisos). Un cambio se aplica la próxima vez que enciendas.</string>
     <string name="caller_sub_pod">Nombre (o número) de quien llama, en el Pod</string>
     <string name="spoken_alerts_pod">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el teléfono caliente, la batería baja y el Pod perdido. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>

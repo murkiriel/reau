@@ -100,7 +100,7 @@ class SettingsByPanelTest {
         // The dash mode keeps its line where and as it was: in the joystick's group, with "by the joystick" (the voice group is not drawn there).
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("{ SettingSwitch(R.string.gemini_title, R.string.by_joystick_sub, R.string.gemini, s.gemini, \"gemini\") { change(s.copy(gemini = it)) } },"))
-        assertTrue(screen.contains("R.string.voice_gemini_title, voiceSub(s.gemini, helmetMic), R.string.voice_gemini_info,\n            s.gemini, \"gemini\""))
+        assertTrue(screen.replace(Regex("\\s+"), " ").contains("R.string.voice_gemini_title, voiceSub(s.gemini, helmet, microphoneGranted), R.string.voice_gemini_info, s.gemini, \"gemini\""))
     }
 
     @Test
@@ -199,7 +199,7 @@ class SettingsByPanelTest {
     @Test
     fun `the new texts of the settings are in the four languages and say the new words`() {
         val keys = listOf(
-            "group_on_pod", "group_voice", "voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_info", "caller_sub_pod", "spoken_alerts_pod", "experimental_only_dash",
+            "group_on_pod", "group_voice", "voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info", "caller_sub_pod", "spoken_alerts_pod", "experimental_only_dash",
             "experimental_both", "experimental_dim_note",
         )
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
@@ -216,7 +216,7 @@ class SettingsByPanelTest {
         assertEquals("Vale nos dois painéis", text("values-pt", "experimental_both"))
         assertEquals("As apagadas não valem para o Tripper Pod.", text("values-pt", "experimental_dim_note"))
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
-            assertFalse("$folder: no joystick in the voice's texts", listOf("voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_info").any { text(folder, it)!!.contains("joystick", ignoreCase = true) })
+            assertFalse("$folder: no joystick in the voice's texts", listOf("voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info").any { text(folder, it)!!.contains("joystick", ignoreCase = true) })
             // The pod's spoken alerts keep the two that happen with no dash: no dash gone or stuck, no Wi-Fi of the phone.
             val spoken = text(folder, "spoken_alerts_pod")!!.lowercase()
             assertFalse("$folder: $spoken", listOf("wi-fi", "wi‑fi", "वाई-फ़ाई").any { spoken.contains(it) })

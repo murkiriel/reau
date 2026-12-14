@@ -29,7 +29,7 @@ class PhoneVoiceOnDeviceTest {
 
     @Test
     fun itRecordsTwentyMillisecondChunksUntilClosed() {
-        val voice = PhoneVoice(context) { log += it }
+        val voice = PhoneVoice(context, windNotice = true) { log += it }
         assertTrue("permitted after the grant", voice.permitted())
         assertTrue("it opened: $log", voice.open())
         try {
@@ -47,13 +47,25 @@ class PhoneVoiceOnDeviceTest {
             assertEquals(25 * AaMicrophone.CHUNK_SAMPLES, samples)
             assertTrue("about real time, took $seconds s", seconds in 0.25..2.0)
             assertTrue("it says where it listens: $log", log.any { "listening on the phone's own microphone" in it })
-            // The emulator has no helmet: the wind's notice is in the log, once, and the phone does not list a headset (E2 of the pod's voice).
+            // The emulator has no helmet: the wind's notice is in the log, once, and the phone does not list a headset (E2 of the pod's voice, windNotice on).
             assertEquals("the notice, once: $log", 1, log.count { it == HelmetMic.NO_HELMET_LINE })
-            assertTrue("no headset on the emulator: ${HelmetMic.readTypes(context)}", !HelmetMic.read(context))
+            assertTrue("no headset on the emulator: ${HelmetMic.readTypes(context)}", HelmetMic.read(context) != HelmetMic.Presence.HERE)
         } finally {
             voice.close()
         }
         assertEquals("nothing once closed", -1, voice.read(ShortArray(10)))
         voice.close() // twice is fine
+    }
+
+    @Test
+    fun theDashModesVoiceWritesNoWindLine() {
+        val voice = PhoneVoice(context) { log += it }
+        assertTrue("it opened: $log", voice.open())
+        try {
+            assertTrue("it says where it listens: $log", log.any { "listening on the phone's own microphone" in it })
+            assertEquals("no wind line without the pod's switch: $log", 0, log.count { it == HelmetMic.NO_HELMET_LINE })
+        } finally {
+            voice.close()
+        }
     }
 }

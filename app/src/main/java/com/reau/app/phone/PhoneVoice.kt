@@ -27,6 +27,8 @@ import com.reau.app.aa.VoiceSource
 class PhoneVoice(
     private val context: Context,
     private val clockMs: () -> Long = SystemClock::elapsedRealtime,
+    /** The pod mode's wind notice ([HelmetMic.NO_HELMET_LINE]) in the ride log; off (the dash mode's voice writes what it always did and asks Android nothing more). */
+    private val windNotice: Boolean = false,
     private val log: (String) -> Unit,
 ) : VoiceSource {
     private val audio = context.getSystemService(AudioManager::class.java)
@@ -54,7 +56,7 @@ class PhoneVoice(
             // The measuring line comes after what was always said, and can never keep the voice from opening.
             runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
             // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
-            runCatching { HelmetMic.noticeLine(headset?.type, HelmetMic.read(context))?.let(log) }
+            runCatching { HelmetMic.afterOpen(windNotice, headset?.type) { HelmetMic.read(context) }?.let(log) }
         }
         return started != null
     }

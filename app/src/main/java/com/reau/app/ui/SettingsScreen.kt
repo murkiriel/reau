@@ -53,6 +53,7 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.video.DashGlass
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.reau.app.phone.HelmetMic
 import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.AppLanguages
 import com.reau.app.settings.MapTheme
@@ -338,17 +339,20 @@ private fun JoystickGroup(s: REauSettings, change: (REauSettings) -> Unit, onOpe
  */
 @Composable
 private fun VoiceGroup(s: REauSettings, change: (REauSettings) -> Unit) {
-    val rows = voiceRows(s, change, rememberHelmetMic())
+    val rows = voiceRows(s, change, rememberHelmetMic(), rememberMicrophoneGranted())
     SettingsGroup(R.drawable.ic_ms_smartphone, stringResource(R.string.group_voice), rows.map { it.content }, tag = "group_voice")
 }
 
 /**
- * The lines of [VoiceGroup]: one, the pod's. With the switch on and no helmet headset ([helmetMic] false) its words are the wind's notice (the phone's microphone listens), not a card or a
- * sound: the rider reads it at the bench, and the ride log says the same at each listening. [helmetMic] is true by default: no notice where nothing is known.
+ * The lines of [VoiceGroup]: one, the pod's. Its words under the switch say what is wrong, in this order: the microphone permission is missing ([microphoneGranted] false, with the switch on),
+ * or no helmet headset is known to be there ([helmet], the wind's notice: the phone's microphone listens). Words, not a card or a sound: the rider reads them at the bench, and the ride log says
+ * the wind at each listening. The defaults say nothing is known: no notice.
  */
-internal fun voiceRows(s: REauSettings, change: (REauSettings) -> Unit, helmetMic: Boolean = true): List<ModeRow> = listOf(
+internal fun voiceRows(
+    s: REauSettings, change: (REauSettings) -> Unit, helmet: HelmetMic.Presence = HelmetMic.Presence.UNKNOWN, microphoneGranted: Boolean = true,
+): List<ModeRow> = listOf(
     ModeRow("gemini", Serves.POD) {
-        SettingSwitch(R.string.voice_gemini_title, voiceSub(s.gemini, helmetMic), R.string.voice_gemini_info,
+        SettingSwitch(R.string.voice_gemini_title, voiceSub(s.gemini, helmet, microphoneGranted), R.string.voice_gemini_info,
             s.gemini, "gemini") { change(s.copy(gemini = it)) }
     },
 )

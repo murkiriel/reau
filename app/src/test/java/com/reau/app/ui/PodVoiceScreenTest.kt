@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import com.reau.app.R
+import com.reau.app.phone.HelmetMic
 import com.reau.app.settings.REauSettings
 import java.io.File
 import org.junit.Assert.assertEquals
@@ -26,22 +27,39 @@ class PodVoiceScreenTest {
         assertTrue("the dash draws no line of this group", rows.forMode(pod = false).isEmpty())
     }
 
+    private val here = HelmetMic.Presence.HERE
+    private val none = HelmetMic.Presence.NONE
+    private val unknown = HelmetMic.Presence.UNKNOWN
+
     @Test
-    fun `the line's words are the wind's notice only with the voice on and no headset`() {
-        assertEquals(R.string.voice_gemini_sub_no_helmet, voiceSub(geminiOn = true, helmetMic = false))
-        assertEquals(R.string.voice_gemini_sub, voiceSub(geminiOn = true, helmetMic = true))
-        assertEquals("off: nothing listens", R.string.voice_gemini_sub, voiceSub(geminiOn = false, helmetMic = false))
-        assertEquals(R.string.voice_gemini_sub, voiceSub(geminiOn = false, helmetMic = true))
+    fun `the line's words are the wind's notice only with the voice on and a headset known not to be there`() {
+        assertEquals(R.string.voice_gemini_sub_no_helmet, voiceSub(geminiOn = true, helmet = none))
+        assertEquals(R.string.voice_gemini_sub, voiceSub(geminiOn = true, helmet = here))
+        assertEquals("not known (Android 10 and 11): no notice", R.string.voice_gemini_sub, voiceSub(geminiOn = true, helmet = unknown))
+        assertEquals("off: nothing listens", R.string.voice_gemini_sub, voiceSub(geminiOn = false, helmet = none))
+        assertEquals(R.string.voice_gemini_sub, voiceSub(geminiOn = false, helmet = here))
     }
 
     @Test
-    fun `the group asks the headset of the phone and the rows take it as a plain answer`() {
-        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen.contains("val rows = voiceRows(s, change, rememberHelmetMic())"))
-        assertTrue("no notice where nothing is known", screen.contains("helmetMic: Boolean = true"))
-        val state = File("src/main/java/com/reau/app/ui/HelmetMicState.kt").readText()
+    fun `the missing permission comes first in the line, and only with the voice on`() {
+        for (helmet in listOf(here, none, unknown)) {
+            assertEquals("on, no permission: $helmet", R.string.voice_gemini_sub_no_permission, voiceSub(geminiOn = true, helmet = helmet, microphoneGranted = false))
+        }
+        assertEquals("off: nothing is wanted of the microphone", R.string.voice_gemini_sub, voiceSub(geminiOn = false, helmet = here, microphoneGranted = false))
+        assertEquals("the permission is there: the wind's notice", R.string.voice_gemini_sub_no_helmet, voiceSub(geminiOn = true, helmet = none, microphoneGranted = true))
+        assertEquals("the default is the permission given", voiceSub(true, none, true), voiceSub(true, none))
+    }
+
+    @Test
+    fun `the group asks the headset and the permission of the phone and the rows take them as plain answers`() {
+        fun flat(path: String) = File("src/main/java/com/reau/app/$path").readText().replace(Regex("\\s+"), " ")
+        val screen = flat("ui/SettingsScreen.kt")
+        assertTrue(screen.contains("val rows = voiceRows(s, change, rememberHelmetMic(), rememberMicrophoneGranted())"))
+        assertTrue("nothing is known by default: no notice", screen.contains("helmet: HelmetMic.Presence = HelmetMic.Presence.UNKNOWN, microphoneGranted: Boolean = true,"))
+        assertTrue("the line's words come from the one choice", screen.contains("R.string.voice_gemini_title, voiceSub(s.gemini, helmet, microphoneGranted), R.string.voice_gemini_info, s.gemini, \"gemini\""))
+        val state = flat("ui/HelmetMicState.kt")
         assertTrue("followed while the screen is on and given back", state.contains("audio.registerAudioDeviceCallback(callback, Handler(Looper.getMainLooper()))") && state.contains("audio.unregisterAudioDeviceCallback(callback)"))
-        assertTrue("the line's words come from the notice's choice", screen.contains("R.string.voice_gemini_title, voiceSub(s.gemini, helmetMic), R.string.voice_gemini_info"))
+        assertTrue("the permission is read again at each return to the screen", state.contains("if (event == Lifecycle.Event.ON_RESUME) granted = now()"))
         assertFalse("no permission, no name, no address", listOf("BLUETOOTH_CONNECT", ".productName", ".address").any { it in state })
     }
 
@@ -58,16 +76,17 @@ class PodVoiceScreenTest {
     fun `the notice and the help say the wind in every language and are not the English text`() {
         val wind = mapOf("values" to "wind", "values-pt" to "vento", "values-es" to "viento", "values-hi" to "हवा")
         for ((folder, word) in wind) {
-            for (name in listOf("voice_gemini_sub_no_helmet", "help_pod_sound_text", "voice_gemini_info")) {
+            for (name in listOf("voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "help_pod_sound_text", "voice_gemini_info")) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name exists", !body.isNullOrBlank())
-                assertTrue("$folder/$name says the wind: $body", body!!.contains(word))
+                if (name != "voice_gemini_sub_no_permission") assertTrue("$folder/$name says the wind: $body", body!!.contains(word))
                 if (folder != "values") assertNotEquals("$folder/$name is the English text", text("values", name), body)
             }
             assertTrue("$folder/help_pod_sound_title", !text(folder, "help_pod_sound_title").isNullOrBlank())
             // The line under the switch stays short: it is read at the bench, in one or two lines.
             assertTrue("$folder: ${text(folder, "voice_gemini_sub_no_helmet")}", text(folder, "voice_gemini_sub_no_helmet")!!.length <= 90)
         }
+        assertEquals("Falta a permissão do microfone", text("values-pt", "voice_gemini_sub_no_permission"))
         assertEquals("Sem capacete conectado: vale o microfone do celular e o vento pode atrapalhar", text("values-pt", "voice_gemini_sub_no_helmet"))
     }
 }

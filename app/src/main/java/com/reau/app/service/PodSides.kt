@@ -269,7 +269,7 @@ internal class PodSides(
             onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), "sent no picture for 10 s") } },
             // The assistant's voice (behind its switch, as in the dash's mode: [REauSettings.gemini], read at the start of the run): the helmet's headset or the phone's own microphone. Without
             // it Android Auto's request to open the microphone is answered with an error. What is announced to Android Auto is the same either way (the microphone is always announced).
-            voice = { PhoneVoice(appContext) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
+            voice = { PhoneVoice(appContext, windNotice = true) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
             // The rider's recording of the session, as in the dash's mode (LiveSides.forPhone): the same folder, ring and switch.
             recording = recordingOf(settings, appContext.filesDir) { runCatching { StatFs(appContext.filesDir.path).availableBytes }.getOrDefault(0L) },
         ).let { PodComeBack.optionsOf(it, comeBack) },

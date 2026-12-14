@@ -1210,6 +1210,7 @@
     <string name="voice_gemini_title">Android Auto voice (Gemini)</string>
     <string name="voice_gemini_sub">Talk to the assistant through the helmet headset or the phone</string>
     <string name="voice_gemini_sub_no_helmet">No helmet connected: the phone’s microphone listens and the wind may disturb it</string>
+    <string name="voice_gemini_sub_no_permission">Microphone permission missing</string>
     <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone, and then the wind may disturb it. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
     <string name="caller_sub_pod">Caller’s name (or number) on the Pod</string>
     <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot, the battery low and the Pod lost. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>

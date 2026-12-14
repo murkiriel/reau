@@ -117,6 +117,7 @@ class MainActivity : ComponentActivity() {
     private val askBeforeStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         notificationsAsked(answers)
         answers[StartAsks.FINE_LOCATION]?.let { wifiListAnswered(it) }
+        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }
         if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)
         startAnswered(answers)
     }
@@ -201,12 +202,12 @@ class MainActivity : ComponentActivity() {
         settingsVersion++
     }
 
-    // The assistant's voice (the joystick's switch or the pod's Voice group): without the microphone the switch goes back off.
+    // Gemini by the joystick (and the pod's Voice group, the same switch): without the microphone the switch goes back off.
     private val askForMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) return@registerForActivityResult
         val store = SettingsStore.open(this)
         store.save(MicrophoneAsk.afterRefusal(store.load()))
-        RideDiagnostics.log("ui", "the microphone permission was refused: the assistant's voice stays off")
+        RideDiagnostics.log("ui", "the microphone permission was refused: Gemini by the joystick stays off")
         settingsVersion++
     }
 
@@ -646,8 +647,7 @@ class MainActivity : ComponentActivity() {
         // Back to the Tripper Dash from the Pod (the Pod mode leaves the suggestion alone): it is put in step again.
         if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)
         if (after.answerCalls && !before.answerCalls && !PhoneCalls(this).permitted()) askForCalls.launch(PhoneCalls.PERMISSIONS)
-        val microphoneGranted = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
-        if (MicrophoneAsk.needed(before, after, microphoneGranted)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
+        if (MicrophoneAsk.needed(before, after, this)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
         // The detailed log follows its switch at once.
         DetailedLog.enabled = after.detailedLog
         // So do the ride log and the logcat copy.
@@ -866,6 +866,7 @@ class MainActivity : ComponentActivity() {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val needed = StartAsks.permissions(
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
+            podVoice = MicrophoneAsk.podVoiceWanted(SettingsStore.open(this).load()), microphoneGranted = granted(StartAsks.MICROPHONE),
         )
         // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
         val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)

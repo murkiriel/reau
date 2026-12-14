@@ -1197,6 +1197,7 @@
     <string name="voice_gemini_title">Voz do Android Auto (Gemini)</string>
     <string name="voice_gemini_sub">Fale com o assistente pelo fone do capacete ou pelo celular</string>
     <string name="voice_gemini_sub_no_helmet">Sem capacete conectado: vale o microfone do celular e o vento pode atrapalhar</string>
+    <string name="voice_gemini_sub_no_permission">Falta a permissão do microfone</string>
     <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular, e aí o vento pode atrapalhar. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
     <string name="caller_sub_pod">Nome (ou número) de quem liga, no Pod</string>
     <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente, a bateria baixa e o Pod perdido. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
