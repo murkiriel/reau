@@ -188,15 +188,8 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     // The position may change with the screen open: the hold lives as long as the activity does and takes the new lock ([PodScreenHold.relock]); it is never made again for it, or what the activity had on the way
     // in would be read again (behind another screen, on its side) and the home screen would stay on its side.
     val orientationNow by rememberUpdatedState(orientation)
-    val original = remember(activity) { activity?.window?.attributes?.layoutInDisplayCutoutMode }
     val hold = remember(activity) {
-        activity?.let {
-            PodScreenHold(
-                ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation,
-                enter = { setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN) },
-                leave = { original?.let { setCutoutMode(activity, it) } },
-            )
-        }
+        activity?.let { PodScreenHold(ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation) }
     }
     DisposableEffect(hold, lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
@@ -255,14 +248,6 @@ internal fun PodAreaWatch(surface: Pair<Int, Int>, barsHidden: Boolean) {
 }
 
 private const val AREA_WAIT_MS = 800L
-
-/** The cutout mode of the activity's window while the screen is open: it draws into the cutout of a short edge, so no letterbox covers the bar. */
-internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
-
-private fun setCutoutMode(activity: Activity?, mode: Int) {
-    val window = activity?.window ?: return
-    if (window.attributes.layoutInDisplayCutoutMode != mode) window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = mode }
-}
 
 /** Says to [hidden] whether no system bar shows over this window, from the room [pads] it was read as: after each composition, so a bar that comes or goes is told at once. */
 @Composable

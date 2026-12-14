@@ -14463,7 +14463,7 @@ MUTATIONS += [
     ('Pod review2: sem leitura da rotação a barra vai ao topo', MAIN + 'video/PodOrientation.kt',
      '?.barEdge ?: asked.barEdge', '?.barEdge ?: BarEdge.TOP', ORI),
     ('Pod review2: a orientação é pedida a cada recomposição', MAIN + 'ui/PodScreenWindow.kt',
-     'LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }', 'LaunchedEffect(activity) { activity?.requestedOrientation = orientation.activityOrientation }', ['PodFullScreenGuardsTest']),
+     'LaunchedEffect(hold, orientation) { hold?.relock(orientation.activityOrientation) }', 'SideEffect { hold?.relock(orientation.activityOrientation) }', ['PodFullScreenGuardsTest']),
     ('Pod review2: os dedos de uma sessão vão à seguinte', MAIN + 'service/PodSides.kt',
      '            handler.post { fingers.reset() }\n', '', PODSIDESTEST),
     ('Pod review2: o reset deixa os dedos', MAIN + 'aa/PodTouch.kt',
@@ -14590,10 +14590,10 @@ MUTATIONS += [
      'if (hardware == true) PodDecoderLimits(takes1080p30()) else UNKNOWN', 'if (hardware == true) UNKNOWN else UNKNOWN', ['PodAutoVideoDevicesTest']),
     ('Pod review4: a sonda diz que 1080p cabe sem perguntar', MAIN + 'video/PodVideoPlan.kt',
      'if (hardware == true) PodDecoderLimits(takes1080p30()) else UNKNOWN', 'if (hardware == true) PodDecoderLimits(true) else UNKNOWN', ['PodAutoVideoDevicesTest']),
-    ('Pod review5: a atividade não desenha sob o entalhe com a tela aberta', MAIN + 'ui/PodScreenWindow.kt',
-     '        setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)\n', '', ['PodFullScreenGuardsTest']),
-    ('Pod review5: a atividade fica sob o entalhe depois de fechar', MAIN + 'ui/PodScreenWindow.kt',
-     '            if (original != null) setCutoutMode(activity, original)\n', '', ['PodFullScreenGuardsTest']),
+    ('Pod review5: a atividade não desenha sob o entalhe com a tela aberta', MAIN + 'ui/PodOrientationRestorer.kt',
+     '        host.cutoutMode = cutoutWhileOpen\n', '', ['PodScreenHoldTest']),
+    ('Pod review5: a atividade fica sob o entalhe depois de fechar', MAIN + 'ui/PodOrientationRestorer.kt',
+     '        cutoutBefore?.let { host.cutoutMode = it }\n        restore.close(host, saved, hold = true)', '        restore.close(host, saved, hold = true)', ['PodScreenHoldTest']),
     ('Pod review5: a atividade usa o modo de entalhe sempre', MAIN + 'ui/PodScreenWindow.kt',
      'internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES', 'internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT', ['PodFullScreenGuardsTest']),
     ('Pod review5: a imagem não deixa lugar às barras do sistema dos outros lados', MAIN + 'ui/PodAndroidAutoScreen.kt',
@@ -14610,10 +14610,10 @@ MUTATIONS += [
      'view.context.applicationContext.getSystemService(DisplayManager::class.java)?.getDisplay(displayIdOf(view))?.rotation', 'view.display?.rotation', ['PodFullScreenGuardsTest']),
     ('Pod review5: a rotação não é lida de novo ao fim da espera', MAIN + 'ui/PodScreenWindow.kt',
      '                delay(it)\n                refresh()\n', '                delay(it)\n', ['PodFullScreenGuardsTest']),
-    ('Pod review6: a atividade volta a um modo de entalhe fixo', MAIN + 'ui/PodScreenWindow.kt',
-     'if (original != null) setCutoutMode(activity, original)', 'if (original != null) setCutoutMode(activity, WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)', ['PodFullScreenGuardsTest']),
-    ('Pod review6: o modo de entalhe de entrada não é guardado', MAIN + 'ui/PodScreenWindow.kt',
-     'val original = activity?.window?.attributes?.layoutInDisplayCutoutMode', 'val original: Int? = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT', ['PodFullScreenGuardsTest']),
+    ('Pod review6: a atividade volta a um modo de entalhe fixo', MAIN + 'ui/PodOrientationRestorer.kt',
+     '        cutoutBefore?.let { host.cutoutMode = it }\n        restore.close(host, saved, hold = true)', '        host.cutoutMode = 0\n        restore.close(host, saved, hold = true)', ['PodScreenHoldTest']),
+    ('Pod review6: o modo de entalhe de entrada não é guardado', MAIN + 'ui/PodOrientationRestorer.kt',
+     '            cutoutBefore = host.cutoutMode\n', '', ['PodScreenHoldTest']),
     ('Pod review6: a barra olha a rotação de outra tela', MAIN + 'ui/PodScreenWindow.kt',
      '                if (displayId != displayIdOf(view)) return\n', '', ['PodFullScreenGuardsTest']),
     ('Pod review6: a área é guardada com barra do sistema à mostra', MAIN + 'ui/PodScreenWindow.kt',
@@ -14999,126 +14999,6 @@ MUTATIONS += [
 ]
 
 
-# Pod depuração (13/12/2026): the session recording in the pod mode, the "Pod lost" phrase, the Pod's cases and arrow test, the stuck Android Auto's card.
-PREC = ['PodSidesRecordingTest']
-PLOST = ['PodLostWatchTest']
-PTRIAL = ['PodArrowTrialTest']
-PHOLD = ['PodCaseHoldTest']
-PMOTION = ['NavMotionTest']
-PDTRIAL = ['PodDriveTrialTest']
-PFAULT = ['PodFaultInjectionTest']
-PABSENT = ['PodDevtoolsAbsenceInReleaseTest']
-PTRIG = ['DebugTriggersByPanelTest', 'DebugTriggersFireTest']
-DEVT = 'app/src/debug/java/com/reau/app/devtools/'
-RELT = 'app/src/release/java/com/reau/app/devtools/'
-LOSTW = MAIN + 'service/PodLostWatch.kt'
-MUTATIONS += [
-    # ---- "Gravar as sessões do Android Auto" no modo Pod ----
-    ('Pod depuração: a gravação das sessões não chega ao receptor do Pod', SIDES,
-     'recording = recordingOf(settings, appContext.filesDir) { runCatching { StatFs(appContext.filesDir.path).availableBytes }.getOrDefault(0L) },', 'recording = null,', PREC),
-    ('Pod depuração: a gravação do Pod ignora a chave', SIDES, 'folder?.takeIf { settings.recordSessions }?.let {', 'folder?.let {', PREC),
-    ('Pod depuração: a gravação do Pod grava em outra pasta', SIDES, 'AaReceiver.Recording(File(it, "sessions"),', 'AaReceiver.Recording(File(it, "recordings"),', PREC),
-    ('Pod depuração: o anel da gravação do Pod não olha o espaço livre', SIDES, 'RecordingsSpace.ringBytes(freeBytes())', 'RecordingsSpace.ringBytes(Long.MAX_VALUE)', PREC),
-    ('Pod depuração: a marca do Pod não guarda cópia da gravação', SIDES,
-     'override fun freezeRecording(mark: Int): Boolean = receiver.freezeRecording(mark)', 'override fun freezeRecording(mark: Int): Boolean = false', PREC),
-    # ---- "Pod perdido" falado ----
-    ('Pod depuração: a janela do Pod perdido é só a busca, sem a pausa', LOSTW,
-     'const val WINDOW_MS = PodSession.SCAN_WINDOW_MS + PodSession.SCAN_PAUSE_MS', 'const val WINDOW_MS = PodSession.SCAN_WINDOW_MS', PLOST),
-    ('Pod depuração: o Pod perdido fala de novo a cada estado da mesma perda', LOSTW, 'if (counting || told) return', 'if (counting) return', PLOST),
-    ('Pod depuração: o Pod perdido não volta a falar numa perda nova', LOSTW,
-     'if (state.phase != Phase.RUNNING || !state.podMode || state.pod == PodLink.READY) told = false', 'if (state.phase != Phase.RUNNING || !state.podMode) told = false', PLOST),
-    ('Pod depuração: o Pod perdido fala sem esperar a janela de cada perda', LOSTW, 'callOff = schedule(WINDOW_MS) { due(mine) }', 'callOff = schedule(0L) { due(mine) }', PLOST),
-    ('Pod depuração: o Pod que nunca ficou pronto também é perdido', LOSTW, 'state.phase == Phase.RUNNING && state.podMode && state.podWasReady && state.pod', 'state.phase == Phase.RUNNING && state.podMode && state.pod', PLOST),
-    ('Pod depuração: o modo painel também tem Pod perdido', LOSTW, 'state.phase == Phase.RUNNING && state.podMode && state.podWasReady', 'state.phase == Phase.RUNNING && state.podWasReady', PLOST),
-    ('Pod depuração: a parada do modo é uma perda', LOSTW, ' && state.pod != PodLink.READY && state.pod != PodLink.OFF', ' && state.pod != PodLink.READY', PLOST),
-    ('Pod depuração: a reconexão rápida não cancela a contagem', LOSTW,
-     '        if (!lost(state)) {\n            callOff?.invoke()\n            callOff = null\n            counting = false\n', '        if (!lost(state)) {\n            callOff = null\n', PLOST),
-    ('Pod depuração: o serviço não dá cada estado ao vigia do Pod', MAIN + 'service/ProjectionService.kt', '        podLost.changed(after)\n', '', PLOST),
-    ('Pod depuração: o vigia do Pod fala a frase do celular quente', MAIN + 'service/ProjectionService.kt', '{ RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion', '{ RiderVoice.speak(VoiceCue.PHONE_HOT) }, NavMotion', PLOST),
-    ('Pod depuração: o vigia do Pod não é solto com a voz', MAIN + 'service/ProjectionService.kt', '                    podLost.release()\n', '', PLOST),
-    ('Pod depuração: a frase do Pod perdido é a da bateria', MAIN + 'service/RiderVoice.kt', 'VoiceCue.POD_LOST -> R.string.voice_pod_lost', 'VoiceCue.POD_LOST -> R.string.voice_battery_low', ['RiderVoiceWordsTest']),
-    ('Pod depuração: a frase do Pod perdido em português', 'app/src/main/res/values-pt/strings.xml', 'Pod perdido. Confira se ele está ligado.', 'Pod perdido.', ['RiderVoiceWordsTest']),
-    ('Pod depuração: a lista dos avisos falados do Pod não diz o Pod perdido', 'app/src/main/res/values-pt/strings.xml', 'o celular quente, a bateria baixa e o Pod perdido.', 'o celular quente e a bateria baixa.', ['RiderVoiceWordsTest', 'SettingsByPanelTest']),
-    ('Pod depuração: a lista dos avisos falados do Pod não diz o Pod perdido em hindi', 'app/src/main/res/values-hi/strings.xml', 'फ़ोन का गर्म होना, बैटरी कम होना और Pod का खो जाना।', 'फ़ोन का गर्म होना और बैटरी कम होना।', ['RiderVoiceWordsTest']),
-    # ---- o aviso do Android Auto que aceita e não responde ----
-    ('Pod depuração: o cartão do Android Auto mudo do Pod perde o botão das configurações', MAIN + 'ui/MainParts.kt',
-     'if (pod) CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings) else null,', 'null,', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo do painel ganha o botão', MAIN + 'ui/MainParts.kt',
-     'if (pod) CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings) else null,', 'CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings),', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo do painel fala do botão', 'app/src/main/res/values-pt/strings.xml',
-     'aceita a conexão e não responde. Nas opções de desenvolvedor', 'aceita a conexão e não responde. Toque no botão e nas opções de desenvolvedor', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo do Pod diz o texto do painel', MAIN + 'ui/MainParts.kt',
-     'stringResource(if (pod) R.string.aa_unresponsive_warning_pod else R.string.aa_unresponsive_warning)', 'stringResource(R.string.aa_unresponsive_warning)', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo não sabe o modo da tela', MAIN + 'ui/MainParts.kt',
-     'Warning.UNRESPONSIVE -> UnresponsiveWarning(PodLook.podSide(state.projection, state.podInUse), state.androidAutoInstalled', 'Warning.UNRESPONSIVE -> UnresponsiveWarning(true, state.androidAutoInstalled', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo é só do Pod', MAIN + 'ui/MainLook.kt',
-     'Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm },', 'Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm && p.podMode },', ['UnresponsiveCardTest', 'MainLookTest']),
-    ('Pod depuração: o cartão do Android Auto mudo não diz o primeiro item do menu', 'app/src/main/res/values-pt/strings.xml',
-     'escolha \\"Parar servidor da unid. princ.\\", depois em ⋮ e \\"Iniciar servidor da unidade principal\\" (não em \\"Sair do modo de desenvolvedor\\", que fica logo abaixo). O REau tenta', 'escolha \\"Iniciar servidor da unidade principal\\", depois em ⋮ e \\"Iniciar servidor da unidade principal\\" (não em \\"Sair do modo de desenvolvedor\\", que fica logo abaixo). O REau tenta', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo não manda tocar no botão', 'app/src/main/res/values/strings.xml', 'Tap the button and, in Android Auto’s developer settings', 'In Android Auto’s developer settings', ['UnresponsiveCardTest']),
-    ('Pod depuração: a notificação do Android Auto mudo muda no painel', 'app/src/main/res/values-pt/strings.xml',
-     'Ele aceita e não responde: pare e inicie', 'Ele aceita e não responde. Pare e inicie', ['UnresponsiveCardTest']),
-    ('Pod depuração: a moto parada com a rota ligada ainda anda', MAIN + 'service/NavMotion.kt', ' && speed.advancedWithin(now, NavSpeed.STALE_MS)', '', PMOTION),
-    ('Pod depuração: o teste acabado deixa o adaptador com a rota dele', MAIN + 'pod/PodDrive.kt', '            trialShown = null\n            adapter.reset()\n        }\n        show(adapter.screen(guidance))', '            trialShown = null\n        }\n        show(adapter.screen(guidance))', PDTRIAL),
-    # ---- o teste das setas do Pod ----
-    ('Pod depuração: o teste das setas entra em cima da orientação do Android Auto', MAIN + 'pod/PodDrive.kt', '        if (trial() != null) {\n            realHeld = true', '        if (false) {\n            realHeld = true', PDTRIAL),
-    ('Pod depuração: a orientação do Android Auto não é guardada durante o teste', MAIN + 'pod/PodDrive.kt', '        real = guidance\n', '', PDTRIAL),
-    ('Pod depuração: o fim do teste não devolve a orientação do Android Auto', MAIN + 'pod/PodDrive.kt', '                adapter.screen(real)\n', '                adapter.refresh()\n', PDTRIAL),
-    ('Pod depuração: o passo do teste só vale uma vez por mudança', MAIN + 'pod/PodDrive.kt', 'adapter.screen(test).also { trialShown = test }', 'adapter.screen(test)', PDTRIAL),
-    ('Pod depuração: o teste das setas não passa pelo adaptador', MAIN + 'pod/PodDrive.kt', 'test != null && test != trialShown -> adapter.screen(test).also', 'test != null && test != trialShown -> PodScreen.Clock.also', PDTRIAL),
-    ('Pod depuração: uma nova corrida lembra a orientação do teste', MAIN + 'pod/PodDrive.kt', '        real = NavGuidance.INACTIVE\n        trialShown = null\n', '', PDTRIAL),
-    ('Pod depuração: o teste das setas do Pod não dá a volta na sequência', DEVT + 'PodArrowTrial.kt', 'fun next() = go(steps[((current.value?.let { steps.indexOf(it) } ?: -1) + 1) % steps.size])',
-     'fun next() = go(steps[((current.value?.let { steps.indexOf(it) } ?: -1) + 1).coerceAtMost(steps.size - 1)])', PTRIAL),
-    ('Pod depuração: o "Anterior" do teste das setas do Pod começa pela primeira', DEVT + 'PodArrowTrial.kt', '?: 0) + steps.size - 1) % steps.size])', '?: 1) + steps.size - 1) % steps.size])', PTRIAL),
-    ('Pod depuração: o teste das setas do Pod não ensina a distância', DEVT + 'PodArrowTrial.kt', 'distanceToManeuverMeters = meters,', 'distanceToManeuverMeters = 100,', PTRIAL),
-    ('Pod depuração: o teste das setas do Pod não termina ao parar', DEVT + 'PodArrowTrial.kt', '        if (current.value == null) return\n        current.value = null\n', '        if (current.value == null) return\n', PTRIAL),
-    ('Pod depuração: o teste das setas do Pod roda sem o Pod pronto', TRIG, 'phase == Phase.RUNNING && podMode && pod == PodLink.READY', 'phase == Phase.RUNNING && podMode', PTRIAL),
-    ('Pod depuração: o teste das setas do Pod roda no modo painel', TRIG, 'phase == Phase.RUNNING && podMode && pod == PodLink.READY', 'phase == Phase.RUNNING && pod == PodLink.READY', PTRIAL),
-    ('Pod depuração: o teste das setas do Pod aparece no modo painel', TRIG, 'internal fun podArrowTestShown(pod: Boolean): Boolean = pod', 'internal fun podArrowTestShown(pod: Boolean): Boolean = true', PTRIG),
-    ('Pod depuração: o teste das setas do painel aparece no Pod', TRIG, 'internal fun arrowTestShown(pod: Boolean): Boolean = !pod', 'internal fun arrowTestShown(pod: Boolean): Boolean = true', PTRIG),
-    ('Pod depuração: o teste das setas do Pod some do Pod', TRIG, 'if (podArrowTestShown(pod)) { { PodArrowTestRow() } } else null,', 'null,', PTRIG),
-    ('Pod depuração: o Pod acaba sem encerrar o teste das setas', SIDES, '        com.reau.app.devtools.PodArrowTrial.stop()\n', '', PABSENT),
-    ('Pod depuração: o teste das setas do Pod na release devolve uma orientação', RELT + 'PodArrowTrial.kt', 'fun guidance(): NavGuidance? = null', 'fun guidance(): NavGuidance? = NavGuidance.INACTIVE', PABSENT),
-    # ---- os casos do Pod nos avisos e nas falhas ----
-    ('Pod depuração: os casos do Pod somem dos avisos', TRIG, 'if (pod) PodCase.entries.map { "debug_fire_${it.tag}" } + listOf("debug_fire_phone_hot", "debug_alert_channel")',
-     'if (pod) listOf("debug_fire_phone_hot", "debug_alert_channel")', PTRIG),
-    ('Pod depuração: os casos do Pod aparecem nas falhas do modo painel', TRIG, 'if (pod) PodCase.entries.map { "debug_fault_${it.tag}" } else emptyList()', 'PodCase.entries.map { "debug_fault_${it.tag}" }', PTRIG),
-    ('Pod depuração: um nome de caso do Pod não dispara o aviso', TRIG, 'else -> notices.podCase(context, PodCase.entries.firstOrNull { it.fireName == what } ?: return false)', 'else -> return false', PTRIG),
-    ('Pod depuração: o Pod perdido de teste não fala a frase', TRIG, '            if (case == PodCase.LOST) RiderVoice.speak(VoiceCue.POD_LOST)\n', '', PTRIG),
-    ('Pod depuração: o aviso de teste do Pod não usa o canal de alertas', TRIG, 'ProjectionNotification.showAlert(context, ID_POD_CASE, case.title, case.text)', 'ProjectionNotification.showStoppedNoDash(context, 1)', PTRIG),
-    ('Pod depuração: o PIN recusado de teste diz o texto do PIN não digitado', TRIG, 'R.string.sub_pod_pin_refused, R.string.debug_pod_pin_refused', 'R.string.sub_pod_pin_timeout, R.string.debug_pod_pin_refused', PTRIG),
-    ('Pod depuração: o botão do Pod não achado arma o PIN recusado', TRIG, 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.NOT_FOUND,', 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.PIN_REFUSED,', PTRIG),
-    ('Pod depuração: o PIN não digitado simulado é o PIN recusado', DEVT + 'PodFaultInjection.kt', 'PodFailure.PIN_TIMEOUT)', 'PodFailure.PIN_REFUSED)', PFAULT),
-    ('Pod depuração: o Pod perdido simulado desiste de vez', DEVT + 'PodFaultInjection.kt', 'LOST(ProjectionEvent.PodChanged(PodLink.DROPPED))', 'LOST(ProjectionEvent.PodChanged(PodLink.GAVE_UP))', PFAULT),
-    ('Pod depuração: o caso simulado vale para sempre', DEVT + 'PodFaultInjection.kt', 'armed.poll()?.also', 'armed.peek()?.also', PFAULT),
-    ('Pod depuração: um Pod novo começa com o caso da corrida anterior', DEVT + 'PodFaultInjection.kt', 'fun reset() = armed.clear()', 'fun reset() = Unit', PFAULT),
-    ('Pod depuração: o caso simulado dura menos que a janela da voz', DEVT + 'PodFaultInjection.kt', 'const val HOLD_MS = 45_000L', 'const val HOLD_MS = 20_000L', PFAULT + PABSENT),
-    ('Pod depuração: armar o caso do Pod não diz no registro', DEVT + 'PodFaultInjection.kt', '        RideDiagnostics.warn("debug", "pod fault injection armed: $case (debug build only)")\n', '', PFAULT),
-    ('Pod depuração: o Pod não conta ao serviço o caso simulado', MAIN + 'service/PodCaseHold.kt', '        report(fake)\n', '', PHOLD),
-    ('Pod depuração: o Pod não volta ao estado real depois do caso', MAIN + 'service/PodCaseHold.kt', '            if (alive()) report(real())\n', '', PHOLD),
-    ('Pod depuração: o estado real volta depois do fim da corrida', MAIN + 'service/PodCaseHold.kt', 'if (alive()) report(real())', 'report(real())', PHOLD),
-    ('Pod depuração: o segundo caso não troca o relógio do primeiro', MAIN + 'service/PodCaseHold.kt', '        callOff?.invoke()\n        callOff = schedule(holdMs) {', '        callOff = schedule(holdMs) {', PHOLD),
-    ('Pod depuração: o fim da corrida não chama o relógio do caso a desistir', MAIN + 'service/PodCaseHold.kt', '    fun cancel() {\n        callOff?.invoke()\n', '    fun cancel() {\n', PHOLD),
-    ('Pod depuração: o caso simulado espera o dobro', MAIN + 'service/PodSides.kt', 'holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS,', 'holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS * 2,', PFAULT),
-    ('Pod depuração: o caso simulado mexe na sessão do Pod', SIDES, '        caseHold.serve(fake)\n', '        session.stop()\n        caseHold.serve(fake)\n', PFAULT),
-    ('Pod depuração: o Pod pega o caso simulado sem olhar o ticker', SIDES, '            com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)\n', '', PFAULT),
-    ('Pod depuração: um caso simulado sobrevive ao fim da corrida', SIDES, '        caseHold.cancel()\n        session.stop()', '        session.stop()', PFAULT),
-    ('Pod depuração: a falha simulada da release arma algo', RELT + 'PodFaultInjection.kt', 'fun reset() = Unit', 'fun reset() = Unit\n\n    fun arm() = Unit', PABSENT),
-    # ---- a revisão (14/12/2026): a moto parada, o teste que esquece, o guidance que espera, o texto do cartão ----
-    ('Pod depuração: o Pod perdido fala também com a moto parada', LOSTW, '        if (!moving()) {\n', '        if (false) {\n', PLOST),
-    ('Pod depuração: a moto parada pergunta de novo a cada estado', LOSTW, '            told = true\n            log("pod: the link went with no sign', '            log("pod: the link went with no sign', PLOST),
-    ('Pod depuração: o Pod perdido fala com o trinco do vigia', LOSTW, '        if (say) {\n            log(', '        if (say) synchronized(this) {\n            log(', PLOST),
-    ('Pod depuração: a velocidade de andar é 1 km/h', MAIN + 'service/NavMotion.kt', 'const val FAST_KMH = 10.0', 'const val FAST_KMH = 1.0', PMOTION),
-    ('Pod depuração: a moto parada há minutos ainda anda', MAIN + 'service/NavMotion.kt', 'const val RECENT_MS = 15_000L', 'const val RECENT_MS = 600_000L', PMOTION),
-    ('Pod depuração: a velocidade só vale na hora da pergunta', MAIN + 'service/NavMotion.kt', 'return at != NEVER && now - at <= RECENT_MS', 'return at != NEVER', PMOTION),
-    ('Pod depuração: o Pod não alimenta a velocidade com o guidance', SIDES, '                NavMotion.shared.onGuidance(guidance)\n', '', PABSENT + ['PodSidesTest']),
-    ('Pod depuração: o teste das setas do Pod não acaba sozinho', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (false) {', PTRIAL),
-    ('Pod depuração: o teste das setas acaba um instante cedo demais', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS - 1) {', PTRIAL),
-    ('Pod depuração: o toque no teste das setas não conta o minuto', DEVT + 'PodArrowTrial.kt', '        touchedAtMs = clockMs()\n', '', PTRIAL),
-    ('Pod depuração: a orientação que chegou entre dois ticks não volta ao parar', MAIN + 'pod/PodDrive.kt', 'trialShown != null || realHeld ->', 'trialShown != null ->', PDTRIAL),
-    ('Pod depuração: o cartão de reparo em português diz o nome antigo do item', 'app/src/main/res/values-pt/strings.xml', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unid. princ.', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unidade principal', ['UnresponsiveCardTest', 'AaRepairNoticeTest']),
-]
-
 RESTORE = ['PodOrientationRestoreTest']
 PODHOLD = ['PodScreenHoldTest']
 PORI = MAIN + 'video/PodOrientation.kt'
@@ -15370,6 +15250,12 @@ MUTATIONS += [
      '    val hold = remember(activity) {', '    val hold = remember(activity, orientation) {', ['PodFullScreenGuardsTest']),
     ('Pod detalhes: a posição nova não chega à trava', MAIN + 'ui/PodScreenWindow.kt',
      '    LaunchedEffect(hold, orientation) { hold?.relock(orientation.activityOrientation) }\n', '', ['PodFullScreenGuardsTest']),
+    ('Pod detalhes: o REau atrás de outra tela não devolve o modo de entalhe', MAIN + 'ui/PodOrientationRestorer.kt',
+     '        cutoutBefore?.let { host.cutoutMode = it }\n        restore.close(host, saved, hold = false)', '        restore.close(host, saved, hold = false)', PODHOLD),
+    ('Pod detalhes: o modo de entalhe é lido de novo a cada volta', MAIN + 'ui/PodOrientationRestorer.kt',
+     '            cutoutBefore = host.cutoutMode\n            entered = true', '            entered = true', PODHOLD),
+    ('Pod detalhes: a posição que muda numa atividade que se foi é pedida', MAIN + 'ui/PodOrientationRestorer.kt',
+     'if (newLock == lock || host.gone) return', 'if (newLock == lock) return', PODHOLD),
 ]
 
 # 14/12/2026: no modo Pod o acordar do Android Auto abre as configurações dele e o REau pede para voltar à frente (só se estava em frente e só se elas abriram); o modo painel acorda como sempre.

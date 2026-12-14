@@ -13,7 +13,12 @@ import org.junit.Test
  * FIXED orientation is asked (an unspecified one leaves it where it is, which is what a phone did), and a screen that comes over REau turns it only when the test says so.
  */
 class PodScreenHoldTest {
+    private companion object {
+        const val DEFAULT_CUTOUT = 0
+    }
+
     private val unspecified = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    private val whileOpen = ACTIVITY_CUTOUT_WHILE_OPEN
     private val landscape = PodOrientation.DEG_90.activityOrientation
     private val portrait = PodOrientation.DEG_0.activityOrientation
 
@@ -51,15 +56,16 @@ class PodScreenHoldTest {
             }
         override fun rotation(): Int = rotationNow
         override var gone = false
+        val cutoutWrites = mutableListOf<Int?>()
+        override var cutoutMode: Int? = DEFAULT_CUTOUT
+            set(value) {
+                field = value
+                cutoutWrites += value
+            }
     }
 
-    private class Hooks {
-        var entered = 0
-        var left = 0
-    }
-
-    private fun hold(host: FakeHost, later: FakeLater, lock: Int, hooks: Hooks = Hooks(), restore: PodOrientationRestore = PodOrientationRestore(later)) =
-        PodScreenHold(host, restore, lock, enter = { hooks.entered++ }, leave = { hooks.left++ })
+    private fun hold(host: FakeHost, later: FakeLater, lock: Int, restore: PodOrientationRestore = PodOrientationRestore(later)) =
+        PodScreenHold(host, restore, lock)
 
     @Test
     fun `position 90, a screen that does not turn comes over REau and goes, the screen closes - the request and the upright rotation of before are given back`() {
@@ -88,8 +94,7 @@ class PodScreenHoldTest {
     fun `an upright screen over REau, as Android Auto's keyboard of the phone is - the lock goes while it is in front and comes back after, the close is as ever`() {
         val later = FakeLater()
         val host = FakeHost(Surface.ROTATION_0, unspecified)
-        val hooks = Hooks()
-        val screen = hold(host, later, landscape, hooks)
+        val screen = hold(host, later, landscape)
         screen.engage()
         screen.pause()
         // The keyboard is upright and turns the display to it.
@@ -103,15 +108,14 @@ class PodScreenHoldTest {
         later.advance(100)
         assertEquals(Surface.ROTATION_0, host.rotationNow)
         assertEquals(unspecified, host.requestedOrientation)
-        assertEquals("the cutout mode is taken on and let go with each stay in front", 2 to 2, hooks.entered to hooks.left)
+        assertEquals("the cutout mode is taken on and the one of before comes back, at each stay in front", listOf(whileOpen, DEFAULT_CUTOUT, whileOpen, DEFAULT_CUTOUT), host.cutoutWrites)
     }
 
     @Test
     fun `the screen closes while REau is behind another screen - the request is already back, nothing is written again and nothing waits`() {
         val later = FakeLater()
         val host = FakeHost(Surface.ROTATION_0, ActivityInfo.SCREEN_ORIENTATION_SENSOR)
-        val hooks = Hooks()
-        val screen = hold(host, later, landscape, hooks)
+        val screen = hold(host, later, landscape)
         screen.engage()
         screen.pause()
         assertEquals("the activity's own request, whatever it was", ActivityInfo.SCREEN_ORIENTATION_SENSOR, host.requestedOrientation)
@@ -119,7 +123,7 @@ class PodScreenHoldTest {
         later.advance(5_000)
         assertEquals(listOf(landscape, ActivityInfo.SCREEN_ORIENTATION_SENSOR), host.writes)
         assertEquals(0, later.waiting)
-        assertEquals(1, hooks.left)
+        assertEquals("the cutout mode of before was given back once, at the pause", listOf(whileOpen, DEFAULT_CUTOUT), host.cutoutWrites)
         assertFalse(screen.held)
     }
 
@@ -191,15 +195,14 @@ class PodScreenHoldTest {
     fun `engaging twice or pausing with no lock on does nothing, and the screen's own request is the one asked`() {
         val later = FakeLater()
         val host = FakeHost(Surface.ROTATION_0, unspecified)
-        val hooks = Hooks()
-        val screen = hold(host, later, landscape, hooks)
+        val screen = hold(host, later, landscape)
         screen.pause()
         screen.end()
         assertEquals(emptyList<Int>(), host.writes)
         screen.engage()
         screen.engage()
         assertEquals(listOf(landscape), host.writes)
-        assertEquals(1, hooks.entered)
+        assertEquals(listOf(whileOpen), host.cutoutWrites)
         assertTrue(screen.held)
     }
 
@@ -271,6 +274,55 @@ class PodScreenHoldTest {
         val screen = hold(host, FakeLater(), landscape)
         screen.engage()
         screen.relock(landscape)
+        assertEquals(listOf(landscape), host.writes)
+    }
+
+    @Test
+    fun `the cutout mode the window had is read once and given back from every way out, whatever it was`() {
+        val later = FakeLater()
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        host.cutoutMode = 3 // ALWAYS: not the default
+        host.cutoutWrites.clear()
+        val screen = hold(host, later, landscape)
+        screen.engage()
+        assertEquals("the window draws into the cutout while the screen is open", whileOpen, host.cutoutMode)
+        screen.pause()
+        assertEquals("the mode it had is back while REau is behind another screen", 3, host.cutoutMode)
+        screen.engage()
+        assertEquals(whileOpen, host.cutoutMode)
+        screen.end()
+        assertEquals("and back at the close", 3, host.cutoutMode)
+        assertEquals(listOf<Int?>(whileOpen, 3, whileOpen, 3), host.cutoutWrites)
+    }
+
+    @Test
+    fun `a close behind another screen gives the cutout mode back once only`() {
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, FakeLater(), landscape)
+        screen.engage()
+        screen.pause()
+        screen.end()
+        assertEquals(listOf<Int?>(whileOpen, DEFAULT_CUTOUT), host.cutoutWrites)
+    }
+
+    @Test
+    fun `a window that is not there has no cutout mode to take or give back, and the orientation goes on`() {
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        host.cutoutMode = null
+        host.cutoutWrites.clear()
+        val screen = hold(host, FakeLater(), landscape)
+        screen.engage()
+        screen.end()
+        assertEquals("the window's mode is taken on, and nothing was there to give back", listOf<Int?>(whileOpen), host.cutoutWrites)
+    }
+
+    @Test
+    fun `the position that changes on an activity that is gone is not asked`() {
+        val host = FakeHost(Surface.ROTATION_0, unspecified)
+        val screen = hold(host, FakeLater(), landscape)
+        screen.engage()
+        host.gone = true
+        screen.relock(PodOrientation.DEG_180.activityOrientation)
         assertEquals(listOf(landscape), host.writes)
     }
 }

@@ -15,6 +15,9 @@ internal interface OrientationHost {
 
     /** Whether the activity is finishing or destroyed: nothing is written to it then. */
     val gone: Boolean
+
+    /** The activity's window's cutout mode (`layoutInDisplayCutoutMode`), null when it has no window; set only when it differs. */
+    var cutoutMode: Int?
 }
 
 /** The activity as an [OrientationHost]. */
@@ -26,7 +29,18 @@ internal class ActivityHost(private val activity: Activity) : OrientationHost {
         }
     override fun rotation(): Int? = readRotation(activity.window.decorView)
     override val gone: Boolean get() = activity.isFinishing || activity.isDestroyed
+    override var cutoutMode: Int?
+        get() = activity.window?.attributes?.layoutInDisplayCutoutMode
+        set(value) {
+            val window = activity.window ?: return
+            if (value != null && window.attributes.layoutInDisplayCutoutMode != value) {
+                window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = value }
+            }
+        }
 }
+
+/** The cutout mode of the activity's window while the screen is open: it draws into the cutout of a short edge, so no letterbox covers the bar. */
+internal const val ACTIVITY_CUTOUT_WHILE_OPEN = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
 
 /** What the orientation's keeping needs of time: a step later, and the clock. The main thread's handler in the app, a fake clock in the JVM tests. */
 internal interface Later {
@@ -117,18 +131,18 @@ internal object PodOrientationRestorer {
 
 /**
  * The position's lock on the activity for one run of the pod's full screen, as the lifecycle moves it: [engage] when REau is in front, [pause] when another screen comes over it, [end] when the screen closes.
- * What the activity had on the way in (its request and the display's rotation) is read ONCE, at the first [engage], and given back from every way out: a screen that comes over REau without turning the display
- * (a permission dialog, another app) leaves it as the lock put it, and reading it again when REau is back would take that for the activity's own. [enter] and [leave] are what else the screen puts on the activity and
- * takes off with the lock. Pure but for its [host], so the JVM tests drive it with fakes.
+ * What the activity had on the way in (its request, the display's rotation and its window's cutout mode) is read ONCE, at the first [engage], and given back from every way out: a screen that comes over REau
+ * without turning the display (a permission dialog, another app) leaves it as the lock put it, and reading it again when REau is back would take that for the activity's own. While the lock is on, the window draws
+ * into the cutout of a short edge ([cutoutWhileOpen]), and the mode it had comes back with the lock. Pure but for its [host], so the JVM tests drive it with fakes.
  */
 internal class PodScreenHold(
     private val host: OrientationHost,
     private val restore: PodOrientationRestore,
     private var lock: Int,
-    private val enter: () -> Unit = {},
-    private val leave: () -> Unit = {},
+    private val cutoutWhileOpen: Int = ACTIVITY_CUTOUT_WHILE_OPEN,
 ) {
     private var saved: PodOrientation.Saved? = null
+    private var cutoutBefore: Int? = null
     private var entered = false
 
     /** Whether the lock is on the activity now. */
@@ -140,7 +154,7 @@ internal class PodScreenHold(
      * is not read again.
      */
     fun relock(newLock: Int) {
-        if (newLock == lock) return
+        if (newLock == lock || host.gone) return
         lock = newLock
         if (held) host.requestedOrientation = newLock
     }
@@ -150,9 +164,10 @@ internal class PodScreenHold(
         if (held) return
         if (!entered) {
             saved = restore.open(host)
+            cutoutBefore = host.cutoutMode
             entered = true
         }
-        enter()
+        host.cutoutMode = cutoutWhileOpen
         host.requestedOrientation = lock
         held = true
     }
@@ -160,7 +175,7 @@ internal class PodScreenHold(
     /** Another screen came in front of REau: the lock is let go at once and the activity's own request is back, with no hold (REau is not the top screen). */
     fun pause() {
         if (!held) return
-        leave()
+        cutoutBefore?.let { host.cutoutMode = it }
         restore.close(host, saved, hold = false)
         held = false
     }
@@ -168,7 +183,7 @@ internal class PodScreenHold(
     /** The screen closes: the activity goes back as it was, holding the old rotation first if the display is not there. With the activity behind another screen ([pause] was called) it is already back. */
     fun end() {
         if (!held) return
-        leave()
+        cutoutBefore?.let { host.cutoutMode = it }
         restore.close(host, saved, hold = true)
         held = false
     }

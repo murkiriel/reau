@@ -108,7 +108,7 @@ class PodFullScreenGuardsTest {
     fun `the pod's screen gives the orientation back as a fixed value, sets it only when it changes, and puts the bar by the real rotation`() {
         val screen = src("ui/PodAndroidAutoScreen.kt") + src("ui/PodScreenWindow.kt")
         assertTrue("every way the screen closes goes through the dispose, which gives the orientation back", "onDispose {\n            lifecycle.removeObserver(observer)\n            hold?.end()" in screen)
-        assertTrue("PodScreenHold(\n                ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation," in screen)
+        assertTrue("activity?.let { PodScreenHold(ActivityHost(it), PodOrientationRestorer.engine, orientation.activityOrientation) }" in screen)
         assertFalse("the orientation is not put back by the screen's own line any more", "activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
         val restorer = src("ui/PodOrientationRestorer.kt")
         assertTrue("PodOrientation.restorePlan(" in restorer && "PodOrientation.holdOver(" in restorer && "PodOrientation.saved(host.requestedOrientation, host.rotation())" in restorer)
@@ -136,8 +136,9 @@ class PodFullScreenGuardsTest {
         assertTrue("(view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window" in screen)
         assertFalse("the activity's decor is not touched", "setDecorFitsSystemWindows" in screen)
         assertFalse("nor its immersive mode", "ImmersiveWhile" in screen)
-        // The one thing of the activity's window that is touched is its cutout mode ([PodWindowWhile]), through one function.
-        assertEquals("the activity's window is named twice: its cutout mode read on the way in, and set by setCutoutMode", 2, Regex("""activity\??\.window""").findAll(screen).count())
+        // The one thing of the activity's window that is touched is its cutout mode, in the hold's host ([ActivityHost]): the screen's own files never name the activity's window.
+        assertEquals("the screen's files do not name the activity's window", 0, Regex("""activity\??\.window""").findAll(screen).count())
+        assertTrue("activity.window?.attributes?.layoutInDisplayCutoutMode" in src("ui/PodOrientationRestorer.kt"))
     }
 
     @Test
@@ -153,17 +154,15 @@ class PodFullScreenGuardsTest {
 
     @Test
     fun `the activity draws into the cutout while the screen is open and gets back the mode it had, and nothing else in the app sets a cutout mode`() {
-        val window = src("ui/PodScreenWindow.kt")
+        val host = src("ui/PodOrientationRestorer.kt")
         assertEquals(1, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
         assertEquals(0, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
-        assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)" in window)
-        assertTrue("val original = remember(activity) { activity?.window?.attributes?.layoutInDisplayCutoutMode }" in window)
-        assertTrue("the mode the activity had on the way in is what it gets back", "original?.let { setCutoutMode(activity, it) }" in window)
-        assertFalse("no fixed mode is given back any more", "ACTIVITY_CUTOUT_RESTORED" in window)
-        assertTrue("internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in window)
+        assertTrue("internal const val ACTIVITY_CUTOUT_WHILE_OPEN = android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in host)
+        assertFalse("no fixed mode is given back any more", "ACTIVITY_CUTOUT_RESTORED" in host)
+        assertTrue("the hold takes the mode it had, once, at its first engage", "cutoutBefore = host.cutoutMode" in host)
         // The default given back is the one the activity had: nothing else of the app sets a cutout mode, in code, in the manifest or in a theme.
         val setters = File(main).walkTopDown().filter { it.extension == "kt" && "layoutInDisplayCutoutMode" in it.readText() }.map { it.name }.toSet()
-        assertEquals(setOf("PodScreenWindow.kt"), setters)
+        assertEquals(setOf("PodScreenWindow.kt", "PodOrientationRestorer.kt"), setters)
         val res = File("src/main").walkTopDown().filter { it.extension == "xml" && "ayoutInDisplayCutout" in it.readText() }.map { it.name }.toList()
         assertEquals(emptyList<String>(), res)
     }
