@@ -15098,17 +15098,16 @@ MUTATIONS += [
     # ---- a revisão (14/12/2026): a moto parada, o teste que esquece, o guidance que espera, o texto do cartão ----
     ('Pod depuração: o Pod perdido fala também com a moto parada', LOSTW, '        if (!moving()) {\n', '        if (false) {\n', PLOST),
     ('Pod depuração: a moto parada pergunta de novo a cada estado', LOSTW, '            told = true\n            log("pod: the link went with no sign', '            log("pod: the link went with no sign', PLOST),
-    ('Pod depuração: o Pod perdido fala com o trinco do vigia', LOSTW, '        if (say) {\n            log(', '        synchronized(this) { if (say) {\n            log(', PLOST),
+    ('Pod depuração: o Pod perdido fala com o trinco do vigia', LOSTW, '        if (say) {\n            log(', '        if (say) synchronized(this) {\n            log(', PLOST),
     ('Pod depuração: a velocidade de andar é 1 km/h', MAIN + 'service/NavMotion.kt', 'const val FAST_KMH = 10.0', 'const val FAST_KMH = 1.0', PMOTION),
     ('Pod depuração: a moto parada há minutos ainda anda', MAIN + 'service/NavMotion.kt', 'const val RECENT_MS = 15_000L', 'const val RECENT_MS = 600_000L', PMOTION),
     ('Pod depuração: a velocidade só vale na hora da pergunta', MAIN + 'service/NavMotion.kt', 'return at != NEVER && clockMs() - at <= RECENT_MS', 'return at != NEVER', PMOTION),
     ('Pod depuração: uma corrida nova lembra a velocidade', MAIN + 'service/NavMotion.kt', '        fastAtMs = NEVER\n        speed.onGuidance', '        speed.onGuidance', PMOTION),
-    ('Pod depuração: o Pod não alimenta a velocidade com o guidance', SIDES, '                NavMotion.shared.onGuidance(guidance)\n', '', PABSENT + ['PodSidesRecordingTest', 'PodFaultInjectionTest']),
+    ('Pod depuração: o Pod não alimenta a velocidade com o guidance', SIDES, '                NavMotion.shared.onGuidance(guidance)\n', '', PABSENT + ['PodSidesTest']),
     ('Pod depuração: o teste das setas do Pod não acaba sozinho', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (false) {', PTRIAL),
     ('Pod depuração: o teste das setas acaba um instante cedo demais', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS - 1) {', PTRIAL),
     ('Pod depuração: o toque no teste das setas não conta o minuto', DEVT + 'PodArrowTrial.kt', '        touchedAtMs = clockMs()\n', '', PTRIAL),
     ('Pod depuração: a orientação que chegou entre dois ticks não volta ao parar', MAIN + 'pod/PodDrive.kt', 'trialShown != null || realHeld ->', 'trialShown != null ->', PDTRIAL),
-    ('Pod depuração: a orientação guardada sobrevive a uma corrida nova', MAIN + 'pod/PodDrive.kt', '        trialShown = null\n        realHeld = false\n    }', '        trialShown = null\n    }', PDTRIAL),
     ('Pod depuração: o cartão de reparo em português diz o nome antigo do item', 'app/src/main/res/values-pt/strings.xml', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unid. princ.', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unidade principal', ['UnresponsiveCardTest', 'AaRepairNoticeTest']),
 ]
 

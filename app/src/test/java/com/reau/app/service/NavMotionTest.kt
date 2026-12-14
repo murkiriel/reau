@@ -36,7 +36,7 @@ class NavMotionTest {
         // 100 m every 6 s is 60 km/h.
         ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
         assertTrue(motion.movingRecently())
-        now += NavMotion.RECENT_MS - 7_000
+        now += 7_000
         assertTrue(motion.movingRecently())
     }
 
@@ -44,7 +44,7 @@ class NavMotionTest {
     fun `a bike that stopped before the link went is not moving a moment later`() {
         ride(from = 2_000, metersPerStep = 100, stepMs = 6_000, steps = 4)
         // Parked: the same distance said again is no new reading; the link goes, and the window runs out.
-        now += NavMotion.RECENT_MS + 1_000
+        now += 30_000
         assertFalse(motion.movingRecently())
     }
 
