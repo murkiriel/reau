@@ -135,6 +135,35 @@ class PodAndroidAutoScreenTest {
     }
 
     @Test
+    fun anUprightScreenOverTheActivityLetsGoOfTheLockAndItIsAskedAgainWhenItGoesAway() {
+        // The upright position (the phone is already in it: a test activity that does not handle the turn would be rebuilt by another one).
+        show(PodOrientation.DEG_0)
+        compose.waitForIdle()
+        lateinit var first: androidx.activity.ComponentActivity
+        compose.activityRule.scenario.onActivity { first = it }
+        val instrumentation = androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+        fun requested(): Int { var r = Int.MIN_VALUE; instrumentation.runOnMainSync { r = first.requestedOrientation }; return r }
+        fun waitFor(what: String, ok: () -> Boolean) {
+            val end = System.currentTimeMillis() + 8_000
+            while (System.currentTimeMillis() < end && !ok()) Thread.sleep(100)
+            assertTrue(what, ok())
+        }
+        assertEquals("held while REau is in front", PodOrientation.DEG_0.activityOrientation, requested())
+        // Another screen over REau, in its own task as Android Auto's keyboard of the phone is: the lock is let go while it is in front...
+        var other: android.app.Activity? = null
+        val monitor = instrumentation.addMonitor(ComponentActivity::class.java.name, null, false)
+        instrumentation.runOnMainSync { first.startActivity(android.content.Intent(first, ComponentActivity::class.java)) }
+        other = monitor.waitForActivityWithTimeout(8_000)
+        assertTrue("the other screen came up", other != null)
+        waitFor("the lock is let go while another screen is in front") { requested() == PodOrientation.RESTORED }
+        // ...and asked again when it goes away.
+        instrumentation.runOnMainSync { other?.finish() }
+        waitFor("the lock is asked again when REau is back in front") { requested() == PodOrientation.DEG_0.activityOrientation }
+        compose.waitForIdle()
+        compose.onNodeWithTag("pod_screen_picture").assertIsDisplayed()
+    }
+
+    @Test
     fun aFingerOnThePictureReachesThePodsPictureAndTheScreenLeavingTakesItBack() {
         PhonePreview.attachFingers(listener)
         show()

@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.service.PodAreaStore
@@ -46,23 +49,57 @@ internal fun PodDialogWindow() {
     }
     DisposableEffect(view) {
         // The bars asked out as soon as the window exists, and again at each gain of its focus: the system may show them again when the window gets focus (the very first time it opens, or back from another
-        // activity), and a request made before it could be heard is lost.
-        val onFocus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused -> if (focused) hideBars() }
+        // activity), and a request made before it could be heard is lost. The window may have no focus at all for a while (Android Auto's own screen holds the top resumed activity of another display): the
+        // bars are then asked out, shown all the same, and the picture must not lie under a colour of theirs, so the window's bars are drawn clear ([clearBarColors]).
+        val onFocus = android.view.ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            RideDiagnostics.log("pod", "pod screen: the window ${if (focused) "got" else "lost"} the focus (${barsReading(view)})")
+            if (focused) hideBars()
+        }
         if (window != null) {
             window.attributes = window.attributes.also { it.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES }
             WindowCompat.getInsetsController(window, view).systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            clearBarColors(window)
             hideBars()
         }
+        RideDiagnostics.log("pod", "pod screen: opened (${barsReading(view)})")
         view.viewTreeObserver.addOnWindowFocusChangeListener(onFocus)
-        onDispose { if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(onFocus) }
+        onDispose {
+            if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(onFocus)
+            RideDiagnostics.log("pod", "pod screen: closed")
+        }
     }
-    // The opening's request made again a few times while the window settles ([PodImmersion]); after that only the rider's swipe brings a bar.
+    // The opening's request made again a few times while the window settles ([PodImmersion]); after that only the rider's swipe brings a bar. The log says what the window had at each look.
     LaunchedEffect(view) {
         for (wait in PodImmersion.gaps()) {
             delay(wait)
             hideBars()
         }
+        RideDiagnostics.log("pod", "pod screen: after the window settled (${barsReading(view)})")
     }
+}
+
+/**
+ * The window's bars drawn clear: no colour of the status bar or the navigation bar, and no contrast scrim the system adds behind them, so a bar that is up (the window may not have the focus that hides it) lets
+ * the picture show through and Android Auto's row of icons at the bottom is never covered by a flat grey of the bar (the owner's phone, 13/12/2026: the row came back after the keyboard, when the window got its focus).
+ */
+@Suppress("DEPRECATION") // the bar colours: the only way before Android 15, and harmless after it
+private fun clearBarColors(window: android.view.Window) {
+    window.statusBarColor = android.graphics.Color.TRANSPARENT
+    window.navigationBarColor = android.graphics.Color.TRANSPARENT
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        window.isStatusBarContrastEnforced = false
+        window.isNavigationBarContrastEnforced = false
+    }
+}
+
+/** What the log says of the window's bars: its focus, and the room the system's bars take and the part of it that can be tapped (bottom and top, in pixels). */
+internal fun barsReading(view: android.view.View): String {
+    val insets = androidx.core.view.ViewCompat.getRootWindowInsets(view)
+    val bars = insets?.getInsets(WindowInsetsCompat.Type.systemBars())
+    val tappable = insets?.getInsets(WindowInsetsCompat.Type.tappableElement())
+    val navShown = insets?.isVisible(WindowInsetsCompat.Type.navigationBars())
+    return "focus ${view.hasWindowFocus()}, system bars top ${bars?.top} bottom ${bars?.bottom}, tappable top ${tappable?.top} bottom ${tappable?.bottom}, navigation bar shown $navShown, " +
+        "view ${view.width}x${view.height}"
 }
 
 /**
@@ -145,17 +182,43 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
     // bar and eats its touches (seen on a phone). While the screen is open the activity draws into the cutout of a short edge, like the screen's own window; the mode it had on the way in is what it gets back
     // when it closes (the window's attributes are not kept by the system across a process that died, so this is never a mode this screen set; nothing else in the app sets one, a test holds that). The
     // orientation, which the system does keep, goes back by [PodOrientationRestorer] (what it asked, and the display's rotation it had). Only the cutout mode: the window's insets and decor are not touched.
-    DisposableEffect(activity) {
-        val original = activity?.window?.attributes?.layoutInDisplayCutoutMode
-        val saved = PodOrientationRestorer.open(activity)
-        setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
+    // Only while REau is in front: another screen over it (Android Auto's own keyboard of the phone, which is upright, opens over REau at the very touch of a search) is not to be fought with a lock. The lock
+    // is let go as REau goes behind and put again as it comes back, straight from the lifecycle's events (a composition that is not drawn while REau is behind would not run it); the screen's own window stays
+    // as it is, so the surface is never made again. Everything the screen puts on the activity goes back the same way: the cutout mode it had and, by [PodOrientationRestorer], what it asked and the rotation it had.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(activity, lifecycle, orientation) {
+        var original: Int? = null
+        var saved: PodOrientation.Saved? = null
+        var held = false
+        val engage = {
+            original = activity?.window?.attributes?.layoutInDisplayCutoutMode
+            saved = PodOrientationRestorer.open(activity)
+            setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)
+            activity?.requestedOrientation = orientation.activityOrientation
+            held = true
+        }
+        val release = {
+            if (held) {
+                original?.let { setCutoutMode(activity, it) }
+                PodOrientationRestorer.close(activity, saved)
+                held = false
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_PAUSE && held) {
+                release()
+                RideDiagnostics.log("pod", "pod screen: another screen came in front of REau, the position ${orientation.degrees} is let go (${barsReading(view)})")
+            } else if (event == Lifecycle.Event.ON_RESUME && !held) {
+                engage()
+                RideDiagnostics.log("pod", "pod screen: REau is in front, the position ${orientation.degrees} is asked")
+            }
+        }
+        lifecycle.addObserver(observer)
         onDispose {
-            if (original != null) setCutoutMode(activity, original)
-            PodOrientationRestorer.close(activity, saved)
+            lifecycle.removeObserver(observer)
+            release()
         }
     }
-    // Only when the position changes (not at every recomposition).
-    LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }
     LaunchedEffect(orientation) {
         // The position asked and what the display says of it, once, in the log (and the line of a position the system ignored, when it did).
         delay(PodOrientation.IGNORED_MS)

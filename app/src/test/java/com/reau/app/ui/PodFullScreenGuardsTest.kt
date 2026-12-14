@@ -107,13 +107,13 @@ class PodFullScreenGuardsTest {
     @Test
     fun `the pod's screen gives the orientation back as a fixed value, sets it only when it changes, and puts the bar by the real rotation`() {
         val screen = src("ui/PodAndroidAutoScreen.kt") + src("ui/PodScreenWindow.kt")
-        assertTrue("val saved = PodOrientationRestorer.open(activity)" in screen)
-        assertTrue("every way the screen closes goes through the dispose, which gives the orientation back", "onDispose {\n            if (original != null) setCutoutMode(activity, original)\n            PodOrientationRestorer.close(activity, saved)" in screen)
+        assertTrue("saved = PodOrientationRestorer.open(activity)" in screen)
+        assertTrue("every way the screen closes goes through the dispose, which gives the orientation back", "onDispose {\n            lifecycle.removeObserver(observer)\n            release()" in screen && "PodOrientationRestorer.close(activity, saved)" in screen)
         assertFalse("the orientation is not put back by the screen's own line any more", "activity?.requestedOrientation = PodOrientation.RESTORED" in screen)
         val restorer = src("ui/PodOrientationRestorer.kt")
         assertTrue("PodOrientation.restorePlan(" in restorer && "PodOrientation.holdOver(" in restorer && "PodOrientation.saved(activity.requestedOrientation, readRotation(activity.window.decorView))" in restorer)
         assertTrue("a destroyed activity is let go of", "activity.isFinishing || activity.isDestroyed" in restorer)
-        assertTrue("LaunchedEffect(activity, orientation) { activity?.requestedOrientation = orientation.activityOrientation }" in screen)
+        assertTrue("activity?.requestedOrientation = orientation.activityOrientation" in screen)
         assertFalse("not at every recomposition", "SideEffect { activity" in screen)
         assertTrue("val edge = rememberBarEdge(orientation, view)" in screen)
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
@@ -154,8 +154,8 @@ class PodFullScreenGuardsTest {
         assertEquals(1, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
         assertEquals(0, android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT)
         assertTrue("setCutoutMode(activity, ACTIVITY_CUTOUT_WHILE_OPEN)" in window)
-        assertTrue("val original = activity?.window?.attributes?.layoutInDisplayCutoutMode" in window)
-        assertTrue("the mode the activity had on the way in is what it gets back", "if (original != null) setCutoutMode(activity, original)" in window)
+        assertTrue("original = activity?.window?.attributes?.layoutInDisplayCutoutMode" in window)
+        assertTrue("the mode the activity had on the way in is what it gets back", "original?.let { setCutoutMode(activity, it) }" in window)
         assertFalse("no fixed mode is given back any more", "ACTIVITY_CUTOUT_RESTORED" in window)
         assertTrue("internal const val ACTIVITY_CUTOUT_WHILE_OPEN = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES" in window)
         // The default given back is the one the activity had: nothing else of the app sets a cutout mode, in code, in the manifest or in a theme.
