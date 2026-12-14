@@ -191,7 +191,7 @@ class PodSidesTest {
         has("onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },")
         has("onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), \"sent no picture for 10 s\") } },")
         has("handler.post { failed(fallback.link(state == AaLinkState.ACTIVE, clockMs()), \"ended with no picture\") }")
-        has("override fun stopAndroidAuto() {\n        // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).\n        handler.post { fallback.stopAsked() }\n        receiver.stop()")
+        has("override fun stopAndroidAuto() {\n        // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).\n        handler.post { fallback.stopAsked() }\n        try {\n            receiver.stop()")
         has("video = video.withSeen(width, height)\n        PodVideoNow.replace(videoToken, video)\n        webPlan.seen(width, height)\n        picture.sizeSeen(width, height, video.content, webPlan.plan.content)\n        fallback.picture()\n        PodVideoSize.warning(video.size, width, height)?.let(::note)")
         has("        if (!failure.fallBack) return\n        val plan = PodVideoPlan.landscapeFallback(video, dashDensity)\n        video = plan\n        PodVideoNow.replace(videoToken, plan)")
         has("runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }")

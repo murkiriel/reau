@@ -44,7 +44,7 @@ class PodVoiceIsWiredTest {
         val start = sides.substringAfter("override fun startAndroidAuto() {").substringBefore("    override fun stopAndroidAuto()")
         assertTrue(start, start.indexOf("audioDeviceWatch.start()") in 0 until start.indexOf("receiver.start()"))
         val stop = sides.substringAfter("override fun stopAndroidAuto() {").substringBefore("    // The dash and its video are not part")
-        assertTrue(stop, "receiver.stop()" in stop && "audioDeviceWatch.stop()" in stop)
+        assertTrue(stop, "try {\n            receiver.stop()\n            AaDialNow.stopped(dialNumber)\n        } finally {\n            audioDeviceWatch.stop()\n        }" in stop)
         // The pod's release runs the stop of Android Auto, so the watch is given back there too.
         assertTrue("stopAndroidAuto = ::stopAndroidAuto" in sides)
     }
@@ -83,11 +83,14 @@ class PodVoiceIsWiredTest {
     }
 
     @Test
-    fun `the explanation of the microphone is in the four languages and says what it is for, with no other app named`() {
+    fun `the texts of the microphone are in the four languages and none names the maker, an official thing or another app`() {
+        val banned = listOf("oficial", "official", "fabricante", "manufacturer", "maker", "fabricant", "निर्माता", "आधिकारिक")
         for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
             val text = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("perm_microphone_why", "voice_gemini_info", "voice_gemini_sub", "group_voice")) {
-                assertTrue("$folder has $name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(text))
+                val body = Regex("""<string name="$name">([^<]+)</string>""").find(text)?.groupValues?.get(1)
+                assertTrue("$folder has $name", body != null)
+                for (word in banned) assertFalse("$folder/$name says $word", body!!.lowercase().contains(word))
             }
         }
     }

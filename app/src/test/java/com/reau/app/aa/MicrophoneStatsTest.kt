@@ -37,7 +37,7 @@ class MicrophoneStatsTest {
         assertTrue(line, "opened after 700 ms" in line)
         assertTrue(line, "3 chunks, 1 silent" in line)
         assertTrue(line, "listened 1140 ms" in line)
-        assertFalse("not all silent: $line", "ALL SILENT" in line)
+        assertFalse("not all silent: $line", "all chunks were silent" in line)
     }
 
     @Test
@@ -48,13 +48,29 @@ class MicrophoneStatsTest {
     }
 
     @Test
-    fun `a listening of silence only says so, with the reasons to look at`() {
+    fun `a listening of half a second of silence says so as a hint, a shorter one does not`() {
+        repeat(MicrophoneStats.MIN_CHUNKS_FOR_HINT - 1) { chunk(0, 1, -1) }
+        val short = stats.line()
+        assertTrue(short, "no sound at all" in short && "loudest peak 1" in short)
+        assertFalse("a request that ended at once is not a muted microphone: $short", "all chunks were silent" in short)
         chunk(0, 0)
-        chunk(1, -1)
         val line = stats.line()
-        assertTrue(line, "no sound at all" in line)
-        assertTrue(line, "ALL SILENT" in line)
-        assertTrue(line, "loudest peak 1" in line)
+        assertTrue(line, "all chunks were silent: check the microphone and its permission" in line)
+        assertFalse("it hints, it does not blame Android", "Android may" in line)
+    }
+
+    @Test
+    fun `one chunk with sound among many silent ones takes the hint away`() {
+        repeat(MicrophoneStats.MIN_CHUNKS_FOR_HINT) { chunk(0, 0) }
+        chunk(0, 900)
+        val line = stats.line()
+        assertFalse(line, "all chunks were silent" in line)
+        assertTrue(line, "26 chunks, 25 silent" in line)
+    }
+
+    @Test
+    fun `the number of chunks that makes the hint is half a second of them`() {
+        assertEquals(25, MicrophoneStats.MIN_CHUNKS_FOR_HINT)
     }
 
     @Test

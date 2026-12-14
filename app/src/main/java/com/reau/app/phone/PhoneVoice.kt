@@ -51,7 +51,8 @@ class PhoneVoice(
         } else {
             recorder = started
             log(CallAudioRoute.microphoneLine(headset?.type))
-            log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs))
+            // The measuring line comes after what was always said, and can never keep the voice from opening.
+            runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
         }
         return started != null
     }
@@ -117,7 +118,7 @@ class PhoneVoice(
     private fun releaseHeadset() {
         if (!routed) return
         routed = false
-        log(CallAudioRoute.headsetHeldLine(clockMs() - routedAtMs))
+        val heldMs = clockMs() - routedAtMs
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 audio.clearCommunicationDevice()
@@ -126,6 +127,8 @@ class PhoneVoice(
                 audio.stopBluetoothSco()
             }
         }
+        // The measuring line comes after the link is let go, and can never keep it held.
+        runCatching { log(CallAudioRoute.headsetHeldLine(heldMs)) }
     }
 
     private companion object {

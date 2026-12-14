@@ -268,9 +268,12 @@ internal class PodSides(
     override fun stopAndroidAuto() {
         // Before the stop: the end of the session that follows is the pod's own, no failure of the size ([PodVideoFallback.stopAsked]).
         handler.post { fallback.stopAsked() }
-        receiver.stop()
-        AaDialNow.stopped(dialNumber)
-        audioDeviceWatch.stop()
+        try {
+            receiver.stop()
+            AaDialNow.stopped(dialNumber)
+        } finally {
+            audioDeviceWatch.stop()
+        }
     }
 
     // The dash and its video are not part of this mode: the machine never asks for them, and if it did there is nothing to start.

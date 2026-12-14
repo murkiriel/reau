@@ -40,7 +40,7 @@ internal class MicrophoneStats(private val nowMs: () -> Long) {
         val total = nowMs() - startedMs
         if (chunks == 0) return "microphone: heard no chunk in $total ms (opened after ${ms(openedAfterMs)})"
         val sound = if (firstSoundAfterMs == NONE) "no sound at all" else "first sound after ${ms(firstSoundAfterMs)}"
-        val all = if (silent == chunks) " - ALL SILENT: Android may be handing the service silence (its type, or another app has the microphone)" else ""
+        val all = if (silent == chunks && chunks >= MIN_CHUNKS_FOR_HINT) " - all chunks were silent: check the microphone and its permission" else ""
         return "microphone: heard $chunks chunks, $silent silent, $sound (opened after ${ms(openedAfterMs)}), loudest peak $loudest, listened $total ms$all"
     }
 
@@ -49,6 +49,9 @@ internal class MicrophoneStats(private val nowMs: () -> Long) {
     companion object {
         /** The most a sample may be, in absolute value, for a chunk to be silent. */
         const val SILENT_PEAK = 3
+
+        /** The fewest chunks (half a second) a listening of silence needs for the line to hint at the microphone: a short one is only a request that ended at once. */
+        const val MIN_CHUNKS_FOR_HINT = 25
         private const val NONE = -1L
     }
 }
