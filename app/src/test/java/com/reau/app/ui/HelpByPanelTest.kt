@@ -152,7 +152,7 @@ class HelpByPanelTest {
     }
 
     @Test
-    fun `the pod's texts name no official app, no maker's app and no other app, in any language`() {
+    fun `the pod's texts name no other app, in any language`() {
         val banned = listOf("oficial", "official", "oficial", "fabricante", "manufacturer", "maker", "fabricant", "निर्माता", "आधिकारिक")
         for (folder in folders) {
             for (tag in Help.ALL.values.flatten().filter { it.serves == Serves.POD }.map { it.tag }) {

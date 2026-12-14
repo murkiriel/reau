@@ -17,7 +17,7 @@
     <string name="debug_pod_lost">Pod perdido</string>
     <string name="debug_pod_pin_refused">PIN del Pod rechazado</string>
     <string name="debug_pod_pin_timeout">PIN del Pod sin escribir</string>
-    <string name="debug_pod_not_found">Pod sin respuesta</string>
+    <string name="debug_pod_not_found">Pod no encontrado</string>
     <string name="debug_fault_pod_what">Los botones del Pod: durante 45 s REau cree que el Pod se perdió, que su PIN fue rechazado, que no se escribió ningún PIN o que no se encontró el Pod, y lo muestra como lo haría de verdad (pantalla, notificación, voz); luego vuelve el estado real. El enlace en sí no se toca.</string>
     <string name="debug_pod_arrow_title">Probar las flechas del Pod</string>
     <string name="debug_pod_arrow_sub_off">Solo con el Pod listo. Inicia la proyección y espera al Pod. Recorre las maniobras, cada una con su distancia, y fotografía el Pod con la moto parada; Parar devuelve la guía real.</string>

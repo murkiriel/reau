@@ -29,6 +29,9 @@ class PodDrive(
     /** The guidance of the test that was last given to the adapter; null when no test is going. */
     private var trialShown: NavGuidance? = null
 
+    /** A real guidance came while a test held the screen, and the adapter has not seen it yet: it is given when the test ends, even if the test ended before it showed a step. */
+    private var realHeld = false
+
     /** The last maneuver screen the pod was asked for (the stats line says its icon and distance), null before any in this run. */
     @get:Synchronized
     var lastNav: PodScreen.Nav? = null
@@ -44,6 +47,7 @@ class PodDrive(
         lastNav = null
         real = NavGuidance.INACTIVE
         trialShown = null
+        realHeld = false
     }
 
     /** Android Auto's guidance, as the screen of the pod: the session is asked to show it at once. */
@@ -51,7 +55,11 @@ class PodDrive(
     fun onGuidance(guidance: NavGuidance) {
         real = guidance
         // A debug build's arrow test holds the screen: Android Auto's guidance waits behind it, and is the Pod's again when the test ends.
-        if (trial() != null) return
+        if (trial() != null) {
+            realHeld = true
+            return
+        }
+        realHeld = false
         show(adapter.screen(guidance))
     }
 
@@ -80,10 +88,11 @@ class PodDrive(
         return when {
             test != null && test != trialShown -> adapter.screen(test).also { trialShown = test }
             test != null -> adapter.refresh()
-            trialShown != null -> {
-                // The test's route is not Android Auto's: the adapter forgets it before the real guidance comes in again.
+            trialShown != null || realHeld -> {
+                // The test's route is not Android Auto's: the adapter forgets it before the real guidance comes in again (also when the test ended before it showed a step).
+                if (trialShown != null) adapter.reset()
                 trialShown = null
-                adapter.reset()
+                realHeld = false
                 adapter.screen(real)
             }
             else -> adapter.refresh()

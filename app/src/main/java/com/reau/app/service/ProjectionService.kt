@@ -474,7 +474,7 @@ class ProjectionService : Service() {
             log = { RideDiagnostics.log("audio", it) },
         )
         RiderVoice.install(voice)
-        podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }) { log(it) }
+        podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion.shared::movingRecently) { log(it) }
         // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
         val silentNotice: (Boolean) -> Unit = { tell ->
             if (tell) {
@@ -1166,7 +1166,13 @@ class ProjectionService : Service() {
     /** Runs [action] on the worker once, [delayMs] from now; returns what calls it off (nothing, once the worker is gone). */
     private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit {
         if (worker.isShutdown) return {}
-        val pending = worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        // A shutdown that comes between the check and the call must not cut the notices that follow in tellTheRider.
+        val pending = try {
+            worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            log("projection: the worker is gone, a timer was not set (${e.javaClass.simpleName})")
+            return {}
+        }
         return { pending.cancel(false) }
     }
 

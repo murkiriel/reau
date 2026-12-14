@@ -12,7 +12,7 @@
     <string name="notif_title_server_off">Android Auto सर्वर बंद है</string>
     <string name="notif_text_server_off">Android Auto की डेवलपर सेटिंग्स में \"Start head unit server\" चालू करें</string>
     <string name="notif_title_unresponsive">Android Auto अटक गया</string>
-    <string name="notif_text_unresponsive">यह कनेक्शन तो लेता है, पर जवाब नहीं देता। Android Auto की सेटिंग्स में ⋮ से हेड यूनिट सर्वर रोकें, फिर ⋮ से शुरू करें</string>
+    <string name="notif_text_unresponsive">यह कनेक्शन तो लेता है, पर जवाब नहीं देता। REau खोलें, कार्ड का बटन दबाएँ, फिर ⋮ → हेड यूनिट सर्वर रोकें और ⋮ → हेड यूनिट सर्वर शुरू करें।</string>
     <string name="notif_title_closing_previous">Android Auto पिछला सत्र बंद कर रहा है</string>
     <string name="notif_text_closing_previous">इसमें एक मिनट तक लग सकता है; REau अपने आप फिर कोशिश करता है</string>
     <string name="notif_title_no_video">Android Auto में तस्वीर नहीं है</string>
@@ -161,7 +161,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: तस्वीर अटकी है</string>
     <string name="headline_android_auto_no_video">Android Auto: तस्वीर नहीं है</string>
     <string name="aa_no_video_warning">Android Auto जुड़ा है, पर तस्वीर नहीं भेज रहा, और डैश काला रहता है। उसे ज़बरदस्ती रोकें (सेटिंग्स › ऐप्स › Android Auto › ज़बरदस्ती रोकें), फिर REau को बंद करके दोबारा चालू करें। Android Auto 17.4 या नए वर्शन में यह भी देखें कि उसका हेड यूनिट सर्वर चालू है।</string>
-    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। बटन दबाकर उसकी सेटिंग्स खोलें। फिर ⋮ पर टैप करके \"Stop head unit server\" चुनें; ⋮ पर फिर टैप करके \"Start head unit server\" चुनें। REau अपने आप फिर कोशिश करता है।</string>
+    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\" (\"Exit developer mode\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर कोशिश करता है।</string>
     <string name="joystick_title">डैश जॉयस्टिक</string>
     <string name="joystick_intro">चुनें कि जॉयस्टिक का हर टैप क्या करे। तुरंत लागू होता है, प्रोजेक्शन चालू होने पर भी।</string>
     <string name="joystick_music_on">डैश चल रहा गाना दिखाता है (संगीत कार्ड): किसी बटन पर संगीत नियंत्रण है।</string>

@@ -46,8 +46,28 @@ object PodArrowTrial {
     /** The step being sent now, or null when the test is off; what the screen shows. */
     val now: StateFlow<Step?> = current
 
-    /** The guidance for the Pod's drive to show in place of Android Auto's; null: the real one. */
-    fun guidance(): NavGuidance? = current.value?.guidance
+    /** How long the test may go with no touch on Previous or Next before it ends by itself and the real guidance is back (the app may be in the background, with the row still composed). */
+    const val IDLE_LIMIT_MS = 60_000L
+
+    /** The clock of the idle limit (a test puts its own); monotonic. */
+    @Volatile internal var clockMs: () -> Long = { System.nanoTime() / NS_PER_MS }
+    private const val NS_PER_MS = 1_000_000L
+
+    @Volatile private var touchedAtMs = 0L
+
+    /**
+     * The guidance for the Pod's drive to show in place of Android Auto's; null: the real one. The drive asks about once a second, so a test left alone for [IDLE_LIMIT_MS]
+     * ends here, with a line in the log, whatever the screen does.
+     */
+    fun guidance(): NavGuidance? {
+        val step = current.value ?: return null
+        if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {
+            RideDiagnostics.log("debug", "pod arrow test: no touch for ${IDLE_LIMIT_MS / 1_000} s, the real guidance goes back (debug build only)")
+            current.value = null
+            return null
+        }
+        return step.guidance
+    }
 
     /** The first step when the test is off, else the one after the step now (the last wraps to the first). */
     fun next() = go(steps[((current.value?.let { steps.indexOf(it) } ?: -1) + 1) % steps.size])
@@ -63,6 +83,7 @@ object PodArrowTrial {
     }
 
     private fun go(step: Step) {
+        touchedAtMs = clockMs()
         current.value = step
         RideDiagnostics.log("debug", "pod arrow test: ${label(step)} (debug build only)")
     }

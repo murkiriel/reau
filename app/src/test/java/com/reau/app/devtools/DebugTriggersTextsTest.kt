@@ -74,7 +74,7 @@ class DebugTriggersTextsTest {
     @Test
     fun `the Pod's lines say what they do, in the four languages, with the Pod's own words`() {
         val pt = strings("values-pt")
-        assertEquals(listOf("Pod perdido", "PIN do Pod recusado", "PIN do Pod não digitado", "Pod sem resposta"),
+        assertEquals(listOf("Pod perdido", "PIN do Pod recusado", "PIN do Pod não digitado", "Pod não achado"),
             listOf("debug_pod_lost", "debug_pod_pin_refused", "debug_pod_pin_timeout", "debug_pod_not_found").map { pt[it] })
         assertEquals("Testar as setas do Pod", pt["debug_pod_arrow_title"])
         assertEquals("Test the Pod arrows", strings("values")["debug_pod_arrow_title"])
@@ -82,7 +82,6 @@ class DebugTriggersTextsTest {
         for ((lang, folder) in folders) {
             val texts = strings(folder)
             for (key in listOf("debug_pod_arrow_sub_off", "debug_pod_arrow_sub_idle")) assertTrue("$lang/$key", texts.getValue(key).isNotBlank())
-            assertFalse("$lang: no maker's app named", texts.values.any { it.contains("app oficial", ignoreCase = true) || it.contains("official app", ignoreCase = true) })
         }
     }
 

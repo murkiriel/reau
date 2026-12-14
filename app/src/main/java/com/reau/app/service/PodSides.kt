@@ -160,6 +160,7 @@ internal class PodSides(
             if (!podOn) return
             // A debug build's "Simulate failures": a pod case taken from the row is told to the machine, and the real state is told again after its time. A release's answers none.
             com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)
+            NavMotion.shared.look()
             stats.line(clockMs(), session.counters(), session.state, drive.lastNav, session.isRinging)?.let(::note)
             previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)
             handler.postDelayed(this, drive.tick())
@@ -168,18 +169,24 @@ internal class PodSides(
 
     @Volatile private var podOn = false
 
-    /** On the handler: the real link of the session, told to the machine again at the end of a simulated case. */
-    private val tellTheRealLink = Runnable {
-        if (podOn) report(ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }))
-    }
+    /** A debug build's simulated case ([com.reau.app.devtools.PodFaultInjection]): the machine is told the fake state, and the session's real one after [com.reau.app.devtools.PodFaultInjection.HOLD_MS]. */
+    private val caseHold = PodCaseHold(
+        report = report,
+        real = { ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }) },
+        schedule = { delayMs, action ->
+            val run = Runnable(action)
+            handler.postDelayed(run, delayMs)
+            ({ handler.removeCallbacks(run) })
+        },
+        alive = { podOn },
+        holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS,
+    )
 
-    /** A debug build's simulated case ([com.reau.app.devtools.PodFaultInjection]): the machine is told [fake], and the session's real state after [com.reau.app.devtools.PodFaultInjection.HOLD_MS]. */
+    /** On the handler: a simulated case taken from the row, told to the machine and held. */
     private fun simulate(fake: ProjectionEvent.PodChanged) {
         val why = fake.failure?.let { " ($it)" }.orEmpty()
         note("debug: simulating the pod's link as ${fake.link}$why for ${com.reau.app.devtools.PodFaultInjection.HOLD_MS / MS_PER_S} s (debug build only)")
-        report(fake)
-        handler.removeCallbacks(tellTheRealLink)
-        handler.postDelayed(tellTheRealLink, com.reau.app.devtools.PodFaultInjection.HOLD_MS)
+        caseHold.serve(fake)
     }
 
     /** Whether a session of Android Auto is up: a finger is for it only then. */
@@ -241,7 +248,11 @@ internal class PodSides(
             },
             quickUnresponsive = FirstOfProcess.projection.take() &&
                 ExitReasons.leftAndroidAutoHanging(ExitHistory.newest(appContext), System.currentTimeMillis()),
-            onNavigation = { guidance -> handler.post { drive.onGuidance(guidance) } },
+            onNavigation = { guidance ->
+                // The route's speed says whether the bike moves, for the "Pod lost" phrase ([NavMotion]).
+                NavMotion.shared.onGuidance(guidance)
+                handler.post { drive.onGuidance(guidance) }
+            },
             onCaller = { caller -> handler.post { drive.onCaller(caller) } },
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
             onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },
@@ -310,6 +321,7 @@ internal class PodSides(
         if (podOn) return
         podOn = true
         com.reau.app.devtools.PodFaultInjection.reset()
+        NavMotion.shared.reset()
         val missing = PodPermissions.missing(Build.VERSION.SDK_INT) { appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
         if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
@@ -337,7 +349,7 @@ internal class PodSides(
         if (!linkOpen) return
         linkOpen = false
         handler.removeCallbacks(ticker)
-        handler.removeCallbacks(tellTheRealLink)
+        caseHold.cancel()
         session.stop()
         note(events.summary(session.counters().frames - runFramesBase))
     }

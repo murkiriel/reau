@@ -31,7 +31,8 @@ class PodLostWatchTest {
     private val timer = Timer()
     private var said = 0
     private val lines = mutableListOf<String>()
-    private val watch = PodLostWatch(timer::schedule, { said++ }, { lines += it })
+    private var moving = true
+    private val watch = PodLostWatch(timer::schedule, { said++ }, { moving }, { lines += it })
 
     private val running = Projection(phase = Phase.RUNNING, podMode = true, pod = PodLink.READY, podWasReady = true)
     private fun link(link: PodLink, was: Boolean = true) = running.copy(pod = link, podWasReady = was)
@@ -59,6 +60,43 @@ class PodLostWatchTest {
         timer.advance(60_000)
         assertEquals("once for the loss", 1, said)
         assertEquals(1, lines.size)
+    }
+
+    @Test
+    fun `a link that goes with the bike parked is not told, even after the full window, and the next loss while moving is`() {
+        moving = false
+        watch.changed(link(PodLink.DROPPED))
+        watch.changed(link(PodLink.SCANNING))
+        timer.advance(10 * 60_000)
+        assertEquals("the ignition off at a parking", 0, said)
+        assertTrue(lines.toString(), lines.single().contains("no sign that the bike was moving"))
+        // The Pod is back (the ignition on) and the bike rides: a new loss is told, once.
+        watch.changed(link(PodLink.READY))
+        moving = true
+        watch.changed(link(PodLink.DROPPED))
+        timer.advance(PodLostWatch.WINDOW_MS)
+        assertEquals(1, said)
+    }
+
+    @Test
+    fun `the bike's motion is asked when the link goes and not again while the same loss goes on`() {
+        var asked = 0
+        val own = Timer()
+        val counted = PodLostWatch(own::schedule, {}, { asked++; true })
+        counted.changed(link(PodLink.DROPPED))
+        counted.changed(link(PodLink.CONNECTING))
+        counted.changed(link(PodLink.SCANNING))
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun `the voice is called with no lock of the watch held`() {
+        var held: Boolean? = null
+        lateinit var own: PodLostWatch
+        own = PodLostWatch(timer::schedule, { held = Thread.holdsLock(own) })
+        own.changed(link(PodLink.DROPPED))
+        timer.advance(PodLostWatch.WINDOW_MS)
+        assertEquals(false, held)
     }
 
     @Test
@@ -109,7 +147,7 @@ class PodLostWatchTest {
         for ((what, state) in cases) {
             val own = Timer()
             var told = 0
-            PodLostWatch(own::schedule, { told++ }).changed(state)
+            PodLostWatch(own::schedule, { told++ }, { true }).changed(state)
             own.advance(10 * 60_000)
             assertEquals(what, 0, told)
             assertFalse(what, PodLostWatch.lost(state))
@@ -147,7 +185,7 @@ class PodLostWatchTest {
     @Test
     fun `the service feeds it with each state, speaks the pod's cue and lets it go with the voice`() {
         val service = File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
-        assertTrue(service.contains("podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }) { log(it) }"))
+        assertTrue(service.contains("podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion.shared::movingRecently) { log(it) }"))
         assertTrue(service.contains("private fun tellTheRider(before: Projection, after: Projection) {\n        // The pod's link gone past the session's own tries: said once by the voice (nothing in the dash mode, where no state is a lost pod).\n        podLost.changed(after)"))
         assertTrue(service.contains("podLost.release()"))
         // Said only by that watch, and the cue is the pod's alone.

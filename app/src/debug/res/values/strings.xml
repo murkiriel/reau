@@ -17,7 +17,7 @@
     <string name="debug_pod_lost">Pod lost</string>
     <string name="debug_pod_pin_refused">Pod PIN refused</string>
     <string name="debug_pod_pin_timeout">Pod PIN not typed</string>
-    <string name="debug_pod_not_found">Pod not answering</string>
+    <string name="debug_pod_not_found">Pod not found</string>
     <string name="debug_fault_pod_what">The Pod’s buttons: for 45 s REau is told the Pod is lost, its PIN was refused, no PIN was typed or the Pod was not found, and shows it as it would for real (screen, notification, voice); then the real state comes back. The link itself is not touched.</string>
     <string name="debug_pod_arrow_title">Test the Pod arrows</string>
     <string name="debug_pod_arrow_sub_off">Only with the Pod ready. Start the projection and wait for the Pod. Step through the maneuvers, each with its distance, and photograph the Pod with the motorcycle stopped; Stop gives the real guidance back.</string>

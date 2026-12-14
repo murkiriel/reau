@@ -38,10 +38,17 @@ class UnresponsiveCardTest {
             for (words in item.getValue(folder)) assertTrue("$folder: $words in $card", words in card)
             // The stop comes before the start, as the rider does them.
             assertTrue(card, card.indexOf(item.getValue(folder)[0]) < card.indexOf(item.getValue(folder)[1]))
-            assertFalse("$folder: no maker's app named", card.contains("app oficial", ignoreCase = true) || card.contains("official app", ignoreCase = true))
         }
-        assertTrue(text("values-pt", "aa_unresponsive_warning").contains("Toque no botão para abrir as configurações dele"))
-        assertTrue(text("values", "aa_unresponsive_warning").contains("Tap the button to open its settings"))
+        // The same way as the guided repair's card: the button, then the developer settings, ⋮, the same names of the two items, and the warning against the one below them.
+        for (folder in folders) {
+            val repair = text(folder, "aa_repair_warning")
+            for (words in item.getValue(folder)) assertTrue("$folder: $words is in the repair card too", words in repair)
+        }
+        assertTrue(text("values-pt", "aa_unresponsive_warning").contains("Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮"))
+        assertTrue(text("values", "aa_unresponsive_warning").contains("Tap the button and, in Android Auto’s developer settings, tap ⋮"))
+        // The names as the rider saw them on the phone's screen, in Portuguese.
+        for (key in listOf("aa_unresponsive_warning", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
+        assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
     }
 
     @Test

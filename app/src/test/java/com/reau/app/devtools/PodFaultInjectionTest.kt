@@ -74,15 +74,12 @@ class PodFaultInjectionTest {
     }
 
     @Test
-    fun `the sides tell the machine the case, then the real link after the hold, and drop that call at the end of the run`() {
+    fun `the sides take the case at their tick and hold it with the case hold, which they drop at the end of the run`() {
         val sides = File("src/main/java/com/reau/app/service/PodSides.kt").readText()
         assertTrue(sides.contains("com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)"))
-        assertTrue(sides.contains("report(fake)"))
-        assertTrue(sides.contains("handler.postDelayed(tellTheRealLink, com.reau.app.devtools.PodFaultInjection.HOLD_MS)"))
-        assertTrue(sides.contains("if (podOn) report(ProjectionEvent.PodChanged(PodLinks.of(session.state), session.failure.takeIf { session.state == PodState.GAVE_UP }))"))
-        assertTrue(sides.contains("handler.removeCallbacks(tellTheRealLink)\n        handler.postDelayed(tellTheRealLink,"))
-        // The end of the run drops the call that was waiting, before it ends the session.
-        assertTrue(sides.contains("handler.removeCallbacks(ticker)\n        handler.removeCallbacks(tellTheRealLink)\n        session.stop()"))
+        assertTrue(sides.contains("holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS,"))
+        assertTrue(sides.contains("caseHold.serve(fake)"))
+        assertTrue(sides.contains("handler.removeCallbacks(ticker)\n        caseHold.cancel()\n        session.stop()"))
         assertTrue(sides.contains("com.reau.app.devtools.PodFaultInjection.reset()"))
         // The session itself is not touched by a case: no drop, no stop, no give-up from here.
         val simulate = sides.substringAfter("private fun simulate(").substringBefore("/** Whether a session of Android Auto is up")

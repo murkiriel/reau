@@ -30,6 +30,7 @@ class PodArrowTrialTest {
 
     @After
     fun tearDown() {
+        PodArrowTrial.clockMs = { System.nanoTime() / 1_000_000L }
         PodArrowTrial.stop()
         RideDiagnostics.testOnlyReset()
     }
@@ -78,6 +79,28 @@ class PodArrowTrialTest {
         assertEquals("the first's previous is the last", steps.last(), PodArrowTrial.now.value)
         PodArrowTrial.next()
         assertEquals("the last's next is the first", steps.first(), PodArrowTrial.now.value)
+    }
+
+    @Test
+    fun `a test left alone for a minute ends by itself and gives the real guidance back, and a touch starts the count again`() {
+        var now = 1_000L
+        PodArrowTrial.clockMs = { now }
+        PodArrowTrial.next()
+        now += PodArrowTrial.IDLE_LIMIT_MS - 1
+        assertEquals("not yet", PodArrowTrial.steps.first().guidance, PodArrowTrial.guidance())
+        PodArrowTrial.next()
+        now += PodArrowTrial.IDLE_LIMIT_MS - 1
+        assertEquals("the touch counted from its own time", PodArrowTrial.steps[1].guidance, PodArrowTrial.guidance())
+        now += 1
+        assertNull("a minute with no touch: the real one", PodArrowTrial.guidance())
+        assertNull(PodArrowTrial.now.value)
+        RideDiagnostics.logAndWait("ui", "end")
+        assertTrue(log.readText().contains("no touch for 60 s"))
+        // It stays ended until a new touch.
+        now += 5_000
+        assertNull(PodArrowTrial.guidance())
+        PodArrowTrial.next()
+        assertEquals(PodArrowTrial.steps.first().guidance, PodArrowTrial.guidance())
     }
 
     @Test

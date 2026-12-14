@@ -6,13 +6,16 @@ import com.reau.app.pod.PodSession
  * When the voice says "Pod lost" (the owner's decision D6 of 11/12/2026): the pod's link was ready, is not now, and has not come back within [WINDOW_MS], the time the session itself takes to
  * try again by every way it has (the quick tries of 1, 2, 4, 8 and 15 s, then a scan of [PodSession.SCAN_WINDOW_MS] and its pause of [PodSession.SCAN_PAUSE_MS]). A link that is back before that is
  * a quick reconnection and says nothing; a link that is lost says it once, not at every state it goes through while it is gone (scanning, connecting, waiting), and says it again only after a
- * new loss, that is, after the link was ready again. A pod that never was ready in this run is not "lost" (the screen says it is being looked for). The words are the rider's own switch's business
+ * new loss, that is, after the link was ready again. A loss that began with no sign that the bike was moving ([moving]) is said by nobody: the Pod is fed by the bike, so the ignition off at an
+ * arrival would make the phrase come at every parking. A pod that never was ready in this run is not "lost" (the screen says it is being looked for). The words are the rider's own switch's business
  * ([RiderVoice], "Spoken alerts in the headset"): this only says when. Pure: the timer is handed in, so a test drives it with a clock of its own; it may be called from any thread.
  */
 internal class PodLostWatch(
     /** Runs the action once, [delayMs] from now, and returns what calls it off. */
     private val schedule: (delayMs: Long, action: () -> Unit) -> (() -> Unit),
     private val speak: () -> Unit,
+    /** Whether the bike was moving when the link went ([NavMotion.movingRecently]): with the ignition off at a parking the Pod goes with it, and that is no loss to tell. */
+    private val moving: () -> Boolean = { true },
     private val log: (String) -> Unit = {},
 ) {
     private var callOff: (() -> Unit)? = null
@@ -32,19 +35,30 @@ internal class PodLostWatch(
             return
         }
         if (counting || told) return
+        if (!moving()) {
+            // The bike was not moving when the link went (the ignition off at a parking, or no route to say a speed): this loss is not told, and the next one starts clean once the link is ready.
+            told = true
+            log("pod: the link went with no sign that the bike was moving: the voice does not say it")
+            return
+        }
         counting = true
         val mine = ++turn
         callOff = schedule(WINDOW_MS) { due(mine) }
     }
 
-    @Synchronized
     private fun due(mine: Int) {
-        if (mine != turn || !counting) return
-        counting = false
-        callOff = null
-        told = true
-        log("pod: the link has been gone for ${WINDOW_MS / MS_PER_S} s: the voice says it")
-        speak()
+        val say = synchronized(this) {
+            if (mine != turn || !counting) return
+            counting = false
+            callOff = null
+            told = true
+            true
+        }
+        // Outside the lock: the voice may take its own locks and a speech engine may be slow.
+        if (say) {
+            log("pod: the link has been gone for ${WINDOW_MS / MS_PER_S} s: the voice says it")
+            speak()
+        }
     }
 
     /** The run ended with the service: nothing is said after it. */

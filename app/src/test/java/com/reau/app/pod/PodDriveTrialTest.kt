@@ -30,6 +30,8 @@ class PodDriveTrialTest {
             }
         }
 
+        fun nav(from: Long) = pod.received(from).filter { it.opcode == 0x10 }
+
         fun lastNav(from: Long) = pod.received(from).filter { it.opcode == 0x10 }.lastOrNull()?.bytes
     }
 
@@ -92,17 +94,40 @@ class PodDriveTrialTest {
     }
 
     @Test
-    fun `with no test the drive does what it always did, and a new run forgets the guidance kept`() {
+    fun `a real guidance that came between two ticks is the Pod's again when the test is stopped before it showed a step`() {
         val rig = ready()
         val at = rig.pod.clock.nowMs
-        rig.drive.onGuidance(guidance(type = 8, meters = 300))
-        rig.run(200)
-        assertEquals(0x15, rig.lastNav(at)!![2].toInt())
-        rig.test = guidance(type = 7, meters = 30)
-        rig.run(1_500)
-        rig.drive.reset()
+        rig.test = guidance(type = 8, meters = 200)
+        rig.drive.onGuidance(guidance(type = 7, meters = 120))
         rig.test = null
         rig.run(2_000)
-        assertEquals("nothing of the old guidance came back after a reset", null, rig.drive.lastNav)
+        assertEquals("Android Auto's turn left, 120 m", 0x14, rig.lastNav(at)!![2].toInt())
+        assertEquals(120, rig.lastNav(at)!![4].toInt())
+    }
+
+    @Test
+    fun `with no test the drive does what it always did`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(guidance(type = 8, meters = 200))
+        rig.run(200)
+        assertEquals(0x15, rig.lastNav(at)!![2].toInt())
+        rig.drive.onGuidance(guidance(type = 7, meters = 60))
+        rig.run(200)
+        assertEquals(0x14, rig.lastNav(at)!![2].toInt())
+    }
+
+    @Test
+    fun `a new run forgets the real guidance held behind a test, and never gives it back`() {
+        val rig = ready()
+        rig.test = guidance(type = 8, meters = 200)
+        rig.run(1_500)
+        rig.drive.onGuidance(guidance(type = 7, meters = 120))
+        rig.drive.reset()
+        val at = rig.pod.clock.nowMs
+        rig.test = null
+        rig.run(3_000)
+        assertEquals("nothing of the old guidance is shown", null, rig.drive.lastNav)
+        assertTrue("no maneuver frame after the reset: ${rig.pod.received(at).filter { it.opcode == 0x10 }.map { it.bytes[2] }}", rig.nav(at).isEmpty())
     }
 }

@@ -136,7 +136,7 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `no public text speaks of an official app, the firmware, a bench or how the pod was studied`() {
+    fun `no public text names another app, the firmware, a bench or how the pod was studied`() {
         val forbidden = Regex("""official|oficial|firmware|decompil|reverse|emulator|emulador|bancada|bench|talks to""", RegexOption.IGNORE_CASE)
         val texts = mutableListOf<String>()
         for (folder in folders) {

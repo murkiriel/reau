@@ -74,7 +74,7 @@ class AaRepairNoticeTest {
     fun `the texts name the two menu items and warn against the one below them, in every language`() {
         for ((folder, items) in mapOf(
             "values" to listOf("Stop head unit server", "Start head unit server", "Exit developer mode"),
-            "values-pt" to listOf("Parar servidor da unidade principal", "Iniciar servidor da unidade principal", "Sair do modo de desenvolvedor"),
+            "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal", "Sair do modo de desenvolvedor"),
             "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal", "Salir del modo de desarrollador"),
             "values-hi" to listOf("Stop head unit server", "Start head unit server", "Exit developer mode"),
         )) {

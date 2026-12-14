@@ -16,7 +16,7 @@
     <string name="notif_title_server_off">Android Auto server off</string>
     <string name="notif_text_server_off">Turn on \"Start head unit server\" in Android Auto’s developer settings</string>
     <string name="notif_title_unresponsive">Android Auto stuck</string>
-    <string name="notif_text_unresponsive">It accepts connections but doesn’t respond. In Android Auto’s settings, tap ⋮ and Stop head unit server, then ⋮ again and Start head unit server</string>
+    <string name="notif_text_unresponsive">It accepts connections but doesn’t respond. Open REau, tap the button of the card, then ⋮ → Stop head unit server and ⋮ → Start head unit server.</string>
     <string name="notif_title_closing_previous">Android Auto closing the previous session</string>
     <string name="notif_text_closing_previous">It takes up to a minute; REau tries again on its own</string>
     <string name="notif_title_no_video">Android Auto has no picture</string>
@@ -172,7 +172,7 @@
     <string name="headline_android_auto_image_stale">Android Auto: picture stuck</string>
     <string name="headline_android_auto_no_video">Android Auto: no picture</string>
     <string name="aa_no_video_warning">Android Auto is connected but isn’t sending a picture, and the dash stays black. Force stop it (Settings › Apps › Android Auto › Force stop), then turn REau off and on again. With Android Auto 17.4 or newer, also check that its head unit server is on.</string>
-    <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. Tap the button to open its settings. Then tap ⋮ and choose \"Stop head unit server\"; tap ⋮ again and choose \"Start head unit server\". REau tries again by itself.</string>
+    <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. Tap the button and, in Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau tries again by itself.</string>
     <string name="joystick_title">Dash joystick</string>
     <string name="joystick_intro">Choose what each joystick tap does. Applies right away, even while the projection is on.</string>
     <string name="joystick_music_on">The dash shows the song that plays (music card): a button has a music control.</string>

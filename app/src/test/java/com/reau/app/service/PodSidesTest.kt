@@ -84,7 +84,7 @@ class PodSidesTest {
 
     @Test
     fun `the guidance and the call go to the drive, on the handler the pod works on`() {
-        has("onNavigation = { guidance -> handler.post { drive.onGuidance(guidance) } }")
+        has("onNavigation = { guidance ->\n                // The route's speed says whether the bike moves, for the \"Pod lost\" phrase ([NavMotion]).\n                NavMotion.shared.onGuidance(guidance)\n                handler.post { drive.onGuidance(guidance) }\n            },")
         has("onCaller = { caller -> handler.post { drive.onCaller(caller) } }")
         has("AndroidPodTransport(appContext, store, handler, clockMs, ::note)")
     }

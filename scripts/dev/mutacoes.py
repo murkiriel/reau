@@ -15003,6 +15003,8 @@ MUTATIONS += [
 PREC = ['PodSidesRecordingTest']
 PLOST = ['PodLostWatchTest']
 PTRIAL = ['PodArrowTrialTest']
+PHOLD = ['PodCaseHoldTest']
+PMOTION = ['NavMotionTest']
 PDTRIAL = ['PodDriveTrialTest']
 PFAULT = ['PodFaultInjectionTest']
 PABSENT = ['PodDevtoolsAbsenceInReleaseTest']
@@ -15032,7 +15034,7 @@ MUTATIONS += [
     ('Pod depuração: a reconexão rápida não cancela a contagem', LOSTW,
      '        if (!lost(state)) {\n            callOff?.invoke()\n            callOff = null\n            counting = false\n', '        if (!lost(state)) {\n            callOff = null\n', PLOST),
     ('Pod depuração: o serviço não dá cada estado ao vigia do Pod', MAIN + 'service/ProjectionService.kt', '        podLost.changed(after)\n', '', PLOST),
-    ('Pod depuração: o vigia do Pod fala a frase do celular quente', MAIN + 'service/ProjectionService.kt', '{ RiderVoice.speak(VoiceCue.POD_LOST) }) { log(it) }', '{ RiderVoice.speak(VoiceCue.PHONE_HOT) }) { log(it) }', PLOST),
+    ('Pod depuração: o vigia do Pod fala a frase do celular quente', MAIN + 'service/ProjectionService.kt', '{ RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion', '{ RiderVoice.speak(VoiceCue.PHONE_HOT) }, NavMotion', PLOST),
     ('Pod depuração: o vigia do Pod não é solto com a voz', MAIN + 'service/ProjectionService.kt', '                    podLost.release()\n', '', PLOST),
     ('Pod depuração: a frase do Pod perdido é a da bateria', MAIN + 'service/RiderVoice.kt', 'VoiceCue.POD_LOST -> R.string.voice_pod_lost', 'VoiceCue.POD_LOST -> R.string.voice_battery_low', ['RiderVoiceWordsTest']),
     ('Pod depuração: a frase do Pod perdido em português', 'app/src/main/res/values-pt/strings.xml', 'Pod perdido. Confira se ele está ligado.', 'Pod perdido.', ['RiderVoiceWordsTest']),
@@ -15046,11 +15048,11 @@ MUTATIONS += [
     ('Pod depuração: o cartão do Android Auto mudo é só do Pod', MAIN + 'ui/MainLook.kt',
      'Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm },', 'Warning.UNRESPONSIVE.takeIf { p.androidAuto == AaLinkState.UNRESPONSIVE && !p.repairAlarm && p.podMode },', ['UnresponsiveCardTest', 'MainLookTest']),
     ('Pod depuração: o cartão do Android Auto mudo não diz o primeiro item do menu', 'app/src/main/res/values-pt/strings.xml',
-     'escolha \\"Parar servidor da unid. princ.\\"; toque em ⋮ de novo', 'escolha \\"Iniciar servidor da unidade principal\\"; toque em ⋮ de novo', ['UnresponsiveCardTest']),
-    ('Pod depuração: o cartão do Android Auto mudo não manda tocar no botão', 'app/src/main/res/values/strings.xml', 'Tap the button to open its settings. ', '', ['UnresponsiveCardTest']),
-    ('Pod depuração: a notificação do Android Auto mudo perde o passo em espanhol', 'app/src/main/res/values-es/strings.xml', 'En los ajustes de Android Auto, toca ⋮ y Detener servidor de unidad principal; luego ⋮ otra vez e Iniciar', 'En los ajustes de Android Auto, toca ⋮; luego ⋮ otra vez e Iniciar', ['UnresponsiveCardTest']),
+     'escolha \\"Parar servidor da unid. princ.\\", depois em ⋮ e \\"Iniciar servidor da unidade principal\\" (não em \\"Sair do modo de desenvolvedor\\", que fica logo abaixo). O REau tenta', 'escolha \\"Iniciar servidor da unidade principal\\", depois em ⋮ e \\"Iniciar servidor da unidade principal\\" (não em \\"Sair do modo de desenvolvedor\\", que fica logo abaixo). O REau tenta', ['UnresponsiveCardTest']),
+    ('Pod depuração: o cartão do Android Auto mudo não manda tocar no botão', 'app/src/main/res/values/strings.xml', 'Tap the button and, in Android Auto’s developer settings', 'In Android Auto’s developer settings', ['UnresponsiveCardTest']),
+    ('Pod depuração: a notificação do Android Auto mudo perde o passo em espanhol', 'app/src/main/res/values-es/strings.xml', 'toca el botón de la tarjeta, luego ⋮ → Detener servidor de unidad principal y ⋮', 'toca el botón de la tarjeta, luego ⋮', ['UnresponsiveCardTest']),
     # ---- o teste das setas do Pod ----
-    ('Pod depuração: o teste das setas entra em cima da orientação do Android Auto', MAIN + 'pod/PodDrive.kt', '        if (trial() != null) return\n', '', PDTRIAL),
+    ('Pod depuração: o teste das setas entra em cima da orientação do Android Auto', MAIN + 'pod/PodDrive.kt', '        if (trial() != null) {\n            realHeld = true', '        if (false) {\n            realHeld = true', PDTRIAL),
     ('Pod depuração: a orientação do Android Auto não é guardada durante o teste', MAIN + 'pod/PodDrive.kt', '        real = guidance\n', '', PDTRIAL),
     ('Pod depuração: o fim do teste não devolve a orientação do Android Auto', MAIN + 'pod/PodDrive.kt', '                adapter.screen(real)\n', '                adapter.refresh()\n', PDTRIAL),
     ('Pod depuração: o passo do teste só vale uma vez por mudança', MAIN + 'pod/PodDrive.kt', 'adapter.screen(test).also { trialShown = test }', 'adapter.screen(test)', PDTRIAL),
@@ -15076,19 +15078,38 @@ MUTATIONS += [
     ('Pod depuração: o Pod perdido de teste não fala a frase', TRIG, '            if (case == PodCase.LOST) RiderVoice.speak(VoiceCue.POD_LOST)\n', '', PTRIG),
     ('Pod depuração: o aviso de teste do Pod não usa o canal de alertas', TRIG, 'ProjectionNotification.showAlert(context, ID_POD_CASE, case.title, case.text)', 'ProjectionNotification.showStoppedNoDash(context, 1)', PTRIG),
     ('Pod depuração: o PIN recusado de teste diz o texto do PIN não digitado', TRIG, 'R.string.sub_pod_pin_refused, R.string.debug_pod_pin_refused', 'R.string.sub_pod_pin_timeout, R.string.debug_pod_pin_refused', PTRIG),
-    ('Pod depuração: o botão do Pod sem resposta arma o PIN recusado', TRIG, 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.NOT_FOUND,', 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.PIN_REFUSED,', PTRIG),
+    ('Pod depuração: o botão do Pod não achado arma o PIN recusado', TRIG, 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.NOT_FOUND,', 'R.string.debug_pod_not_found,\n            PodFaultInjection.Case.PIN_REFUSED,', PTRIG),
     ('Pod depuração: o PIN não digitado simulado é o PIN recusado', DEVT + 'PodFaultInjection.kt', 'PodFailure.PIN_TIMEOUT)', 'PodFailure.PIN_REFUSED)', PFAULT),
     ('Pod depuração: o Pod perdido simulado desiste de vez', DEVT + 'PodFaultInjection.kt', 'LOST(ProjectionEvent.PodChanged(PodLink.DROPPED))', 'LOST(ProjectionEvent.PodChanged(PodLink.GAVE_UP))', PFAULT),
     ('Pod depuração: o caso simulado vale para sempre', DEVT + 'PodFaultInjection.kt', 'armed.poll()?.also', 'armed.peek()?.also', PFAULT),
     ('Pod depuração: um Pod novo começa com o caso da corrida anterior', DEVT + 'PodFaultInjection.kt', 'fun reset() = armed.clear()', 'fun reset() = Unit', PFAULT),
     ('Pod depuração: o caso simulado dura menos que a janela da voz', DEVT + 'PodFaultInjection.kt', 'const val HOLD_MS = 45_000L', 'const val HOLD_MS = 20_000L', PFAULT + PABSENT),
     ('Pod depuração: armar o caso do Pod não diz no registro', DEVT + 'PodFaultInjection.kt', '        RideDiagnostics.warn("debug", "pod fault injection armed: $case (debug build only)")\n', '', PFAULT),
-    ('Pod depuração: o Pod não conta ao serviço o caso simulado', SIDES, '        report(fake)\n', '', PFAULT),
-    ('Pod depuração: o Pod não volta ao estado real depois do caso', SIDES, '        handler.postDelayed(tellTheRealLink, com.reau.app.devtools.PodFaultInjection.HOLD_MS)\n', '', PFAULT),
-    ('Pod depuração: o caso simulado mexe na sessão do Pod', SIDES, '        report(fake)\n', '        session.stop()\n        report(fake)\n', PFAULT),
+    ('Pod depuração: o Pod não conta ao serviço o caso simulado', MAIN + 'service/PodCaseHold.kt', '        report(fake)\n', '', PHOLD),
+    ('Pod depuração: o Pod não volta ao estado real depois do caso', MAIN + 'service/PodCaseHold.kt', '            if (alive()) report(real())\n', '', PHOLD),
+    ('Pod depuração: o estado real volta depois do fim da corrida', MAIN + 'service/PodCaseHold.kt', 'if (alive()) report(real())', 'report(real())', PHOLD),
+    ('Pod depuração: o segundo caso não troca o relógio do primeiro', MAIN + 'service/PodCaseHold.kt', '        callOff?.invoke()\n        callOff = schedule(holdMs) {', '        callOff = schedule(holdMs) {', PHOLD),
+    ('Pod depuração: o fim da corrida não chama o relógio do caso a desistir', MAIN + 'service/PodCaseHold.kt', '    fun cancel() {\n        callOff?.invoke()\n', '    fun cancel() {\n', PHOLD),
+    ('Pod depuração: o caso simulado espera o dobro', MAIN + 'service/PodSides.kt', 'holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS,', 'holdMs = com.reau.app.devtools.PodFaultInjection.HOLD_MS * 2,', PFAULT),
+    ('Pod depuração: o caso simulado mexe na sessão do Pod', SIDES, '        caseHold.serve(fake)\n', '        session.stop()\n        caseHold.serve(fake)\n', PFAULT),
     ('Pod depuração: o Pod pega o caso simulado sem olhar o ticker', SIDES, '            com.reau.app.devtools.PodFaultInjection.take()?.let(::simulate)\n', '', PFAULT),
-    ('Pod depuração: um caso simulado sobrevive ao fim da corrida', SIDES, '        handler.removeCallbacks(tellTheRealLink)\n        session.stop()', '        session.stop()', PFAULT),
+    ('Pod depuração: um caso simulado sobrevive ao fim da corrida', SIDES, '        caseHold.cancel()\n        session.stop()', '        session.stop()', PFAULT),
     ('Pod depuração: a falha simulada da release arma algo', RELT + 'PodFaultInjection.kt', 'fun reset() = Unit', 'fun reset() = Unit\n\n    fun arm() = Unit', PABSENT),
+    # ---- a revisão (14/12/2026): a moto parada, o teste que esquece, o guidance que espera, o texto do cartão ----
+    ('Pod depuração: o Pod perdido fala também com a moto parada', LOSTW, '        if (!moving()) {\n', '        if (false) {\n', PLOST),
+    ('Pod depuração: a moto parada pergunta de novo a cada estado', LOSTW, '            told = true\n            log("pod: the link went with no sign', '            log("pod: the link went with no sign', PLOST),
+    ('Pod depuração: o Pod perdido fala com o trinco do vigia', LOSTW, '        if (say) {\n            log(', '        synchronized(this) { if (say) {\n            log(', PLOST),
+    ('Pod depuração: a velocidade de andar é 1 km/h', MAIN + 'service/NavMotion.kt', 'const val FAST_KMH = 10.0', 'const val FAST_KMH = 1.0', PMOTION),
+    ('Pod depuração: a moto parada há minutos ainda anda', MAIN + 'service/NavMotion.kt', 'const val RECENT_MS = 15_000L', 'const val RECENT_MS = 600_000L', PMOTION),
+    ('Pod depuração: a velocidade só vale na hora da pergunta', MAIN + 'service/NavMotion.kt', 'return at != NEVER && clockMs() - at <= RECENT_MS', 'return at != NEVER', PMOTION),
+    ('Pod depuração: uma corrida nova lembra a velocidade', MAIN + 'service/NavMotion.kt', '        fastAtMs = NEVER\n        speed.onGuidance', '        speed.onGuidance', PMOTION),
+    ('Pod depuração: o Pod não alimenta a velocidade com o guidance', SIDES, '                NavMotion.shared.onGuidance(guidance)\n', '', PABSENT + ['PodSidesRecordingTest', 'PodFaultInjectionTest']),
+    ('Pod depuração: o teste das setas do Pod não acaba sozinho', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (false) {', PTRIAL),
+    ('Pod depuração: o teste das setas acaba um instante cedo demais', DEVT + 'PodArrowTrial.kt', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS) {', 'if (clockMs() - touchedAtMs >= IDLE_LIMIT_MS - 1) {', PTRIAL),
+    ('Pod depuração: o toque no teste das setas não conta o minuto', DEVT + 'PodArrowTrial.kt', '        touchedAtMs = clockMs()\n', '', PTRIAL),
+    ('Pod depuração: a orientação que chegou entre dois ticks não volta ao parar', MAIN + 'pod/PodDrive.kt', 'trialShown != null || realHeld ->', 'trialShown != null ->', PDTRIAL),
+    ('Pod depuração: a orientação guardada sobrevive a uma corrida nova', MAIN + 'pod/PodDrive.kt', '        trialShown = null\n        realHeld = false\n    }', '        trialShown = null\n    }', PDTRIAL),
+    ('Pod depuração: o cartão de reparo em português diz o nome antigo do item', 'app/src/main/res/values-pt/strings.xml', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unid. princ.', 'notif_text_aa_repair">O Android Auto parou de responder depois da troca de USB. Toque aqui, depois em ⋮ → Parar servidor da unidade principal', ['UnresponsiveCardTest', 'AaRepairNoticeTest']),
 ]
 
 
