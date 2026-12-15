@@ -88,6 +88,25 @@ class DashSessionStaleLinkTest {
         assertTrue(lines.toString(), lines.any { it.contains("session fail: " + NetworkSwitch.FAILURE) })
     }
 
+    @Test
+    fun `the output watch's reaction ends the session it was built for as a lost link, with its line and its count`() {
+        val s = streaming()
+        s.videoOutputStuck(7_000, s.generation)
+        assertEquals(DashState.ERROR, s.state.value)
+        assertEquals(listOf(com.reau.app.stream.OutputStall.FAILURE), errors.toList())
+        val lines = logged()
+        assertTrue(lines.toString(), lines.any { it.endsWith("output watchdog: no video left the phone for 7.0 s with the dash alive → link lost") })
+        assertTrue(lines.toString(), lines.any { it.contains("session fail: " + com.reau.app.stream.OutputStall.FAILURE) })
+    }
+
+    @Test
+    fun `a reaction asked for a session that was replaced leaves the session now alone`() {
+        val s = streaming()
+        s.videoOutputStuck(7_000, s.generation - 1)
+        assertEquals(DashState.STREAMING, s.state.value)
+        assertTrue(errors.toString(), errors.isEmpty())
+    }
+
     /**
      * A session whose [DashSession.testOnlyAfterSocketOpened] runs [inTheWindow] on the session's own thread, the moment the race can happen (the sockets are in place, the jobs
      * not launched yet), and which [openSockets] ends with [DashSession.testOnlyAfterJobs]: the jobs are looked at there, once the opening is over, not by waiting.

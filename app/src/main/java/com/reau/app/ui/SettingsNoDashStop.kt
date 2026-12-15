@@ -117,6 +117,21 @@ internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit, m
 }
 
 /**
+ * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026): the video session is ended as a lost link, and made again by the app's reconnection, when the way out of the video stands still for 5 s inside one
+ * send with the compositor drawing and the dash alive; on by default in the test build. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the
+ * reaction ([REauSettings.stalledOutputReactionInUse]). It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
+ */
+@Composable
+internal fun ReactToStalledOutput(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
+    SettingSwitch(
+        R.string.react_stalled_output_title, R.string.react_stalled_output_sub, R.string.react_stalled_output, s.reactToStalledOutput, "react_stalled_output",
+        mode = mode,
+    ) {
+        change(s.copy(reactToStalledOutput = it))
+    }
+}
+
+/**
  * The choice of the video's encoder: the phone's own or Android's software one, as two segments (tags `video_encoder`, `video_encoder_PHONE`, `video_encoder_SOFTWARE`). Read when
  * the video opens, so it counts from the next stream (no "now" chip). The second row of [ScreenKeepGroup] in every build (the owner's decision of 03/12/2026: it was a test of the
  * debug build until then).

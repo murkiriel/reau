@@ -82,7 +82,7 @@ class TripperPodSettingTest {
 
     @Test
     fun `the old row is gone from the experimental section, the selector of the type is the group above it, and the lab's button is by the selector`() {
-        assertEquals(6, experimentalRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(7, experimentalRows(REauSettings(), {}, debugBuild = true).size)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
         val section = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
         assertFalse(section, "{ TripperPod(s, change) }" in section)

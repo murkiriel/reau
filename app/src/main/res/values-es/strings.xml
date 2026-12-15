@@ -334,6 +334,9 @@
     <string name="contain_big_frames_title">Contener cuadros grandes (experimental)</string>
     <string name="contain_big_frames_sub">Cuadros clave pequeños en la apertura; menos tasa tras un cuadro P grande, cuadros grandes con los paquetes más espaciados</string>
     <string name="contain_big_frames">Una prueba para las ráfagas que el panel tolera mal: activada, el flujo abre con cuadros clave pequeños que van creciendo, un cuadro P de más de 30 kB hace que REau pida al codificador una tasa menor durante unos segundos, y todo cuadro de más de 30 kB sale con los paquetes más espaciados. Los cuadros clave mantienen el techo de 50 kB de siempre, y ningún cuadro se descarta ni se altera. Cuenta desde el próximo flujo; activada es lo predeterminado y desactivada es como siempre.</string>
+    <string name="react_stalled_output_title">Reaccionar a una salida de video detenida (experimental)</string>
+    <string name="react_stalled_output_sub">Una prueba, encendida por defecto en esta versión de prueba: si el video deja de salir del teléfono durante 5 s con el panel vivo, la conexión se rehace</string>
+    <string name="react_stalled_output">Una prueba: cuando el video deja de salir del teléfono durante 5 segundos (el hilo que lo envía atascado dentro de un envío), con el compositor aún dibujando y el panel vivo, REau termina la conexión como un enlace perdido y la reconexión de la propia app la rehace con sockets nuevos. Como máximo una vez por minuto, y nunca cuando el hilo escribe la grabación. Apagada, el registro solo cuenta la parada; vale desde el próximo flujo, y esto es una prueba que puede salir en una próxima versión.</string>
     <string name="group_panel_type">Tipo de panel</string>
     <string name="panel_type_title">Panel de la moto</string>
     <string name="panel_type_sub">Los dos quedan emparejados: cámbialo cuando cambies de moto. Vale la próxima vez que enciendas.</string>

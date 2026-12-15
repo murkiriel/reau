@@ -87,6 +87,12 @@ internal class VideoLoop(
         /** A keyframe starts to go out (the dash session keeps its routine sends away from the burst). */
         fun keyframeStarting() = Unit
 
+        /**
+         * The way out of the video has been stalled for [stalledMs] with the dash alive ([OutputWatch.StallReaction], the debug build's "Reagir à saída de vídeo parada"): the dash session of [generation]
+         * (the one this loop was built for) is to be ended as a lost link, which the app's reconnection makes again. The default does nothing.
+         */
+        fun outputStuck(stalledMs: Long) = Unit
+
         /** Whether the dash has confirmed decoding a frame of the current stream. */
         val firstFrameConfirmed: Boolean
 
@@ -153,6 +159,11 @@ internal class VideoLoop(
          * reconnection does, a P frame over the ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further apart. False (what a release and the plain `Settings()` of the tests have): nothing of it is done.
          */
         val containBigFrames: Boolean = false,
+        /**
+         * The reaction to a stalled way out is on for the stream ([REauSettings.stalledOutputReactionInUse], the debug build's switch; [OutputWatch.StallReaction]): after 5 s inside one buffer with the compositor drawing and the dash alive,
+         * the dash session is ended as a lost link, once in 60 s at the most. False (what a release and the plain `Settings()` of the tests have): the watch only writes.
+         */
+        val reactToStall: Boolean = false,
     ) {
         /** The kind of the opening of this stream ([TransitionKind]): a reconnection, the return from the analog screen, or a plain opening. */
         val openingKind: TransitionKind
@@ -184,6 +195,7 @@ internal class VideoLoop(
             profileBFps = profiles.reducedFps.takeIf { profiles.stronger },
             strongerVideo = profiles.stronger,
             containBigFrames = rider.containBigFramesInUse(),
+            reactToStall = rider.stalledOutputReactionInUse(),
         ) }
 
         /**
@@ -304,7 +316,12 @@ internal class VideoLoop(
         panelHeardAgoMs = ::panelHeardAgoMs,
         write = log,
         stalledEnded = { com.reau.app.data.ProjectionSummary.current.outputStalled(it) },
+        reaction = if (settings.reactToStall) OutputWatch.StallReaction(act = dash::outputStuck, stuckInRecording = ::outputThreadInRecording) else null,
     )
+
+    /** Whether the way out's thread (`DashEncoderOut`) is, right now, inside the recording's write: ending the stream waits for that write, so the reaction leaves it alone. */
+    private fun outputThreadInRecording(): Boolean =
+        Thread.getAllStackTraces().entries.any { (thread, frames) -> thread.name == "DashEncoderOut" && frames.any { it.className.endsWith("H264Recorder") } }
 
     /**
      * The poll, and the thread that looks over the way out: a thread of its own that waits for nothing of the stream (the poll can be held by the stream's lock, and the threads of the output and of the compositor

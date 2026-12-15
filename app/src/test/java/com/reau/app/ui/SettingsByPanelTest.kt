@@ -104,13 +104,13 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the experimental lines are all there in both modes, the dash's four dimmed in the pod mode`() {
-        val tags = listOf("resume_after_kill", "quiet_reaction", "stronger_video", "fast_nav_entry", "dhu_identity", "contain_big_frames")
+    fun `the experimental lines are all there in both modes, the dash's five dimmed in the pod mode`() {
+        val tags = listOf("resume_after_kill", "quiet_reaction", "stronger_video", "fast_nav_entry", "dhu_identity", "contain_big_frames", "react_stalled_output")
         assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
             mapOf("resume_after_kill" to Serves.BOTH, "dhu_identity" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
-                "fast_nav_entry" to Serves.DASH, "contain_big_frames" to Serves.DASH),
+                "fast_nav_entry" to Serves.DASH, "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
             experimentalRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
         assertEquals("a release has none", 0, experimentalRows(s, {}, debugBuild = false, pod = true).size)

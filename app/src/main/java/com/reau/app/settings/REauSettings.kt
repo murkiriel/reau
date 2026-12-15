@@ -185,6 +185,13 @@ data class REauSettings(
      */
     val containBigFrames: Boolean = true,
     /**
+     * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026, after the hole of 14/12): when the thread that sends the video has been inside one send for 5 s with the compositor drawing and the dash alive,
+     * the dash session is ended as a lost link (its sockets closed, which lets go of a stuck send) and the app's own reconnection makes it again; at most once in 60 s, and not when the thread is in the recording's write
+     * ([com.reau.app.stream.OutputWatch.StallReaction]). On by default in the test build only; an experiment of the debug build: what a release uses is [stalledOutputReactionInUse], off whatever is stored here, so a release only
+     * writes the stall in the ride log, as before. Read when a stream starts, so a change counts from the next stream (no "now" chip).
+     */
+    val reactToStalledOutput: Boolean = com.reau.app.BuildConfig.DEBUG,
+    /**
      * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
      * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
      * ([PanelChoice]): asked at the first Ligar of a clean install and changed in the settings, in the Dev build only. What a release uses is [tripperPodInUse], off whatever is stored here, so a release never has
@@ -414,6 +421,9 @@ data class REauSettings(
 
     /** Whether "Seta sem distância, como 0 m" is in force: the rider's choice ([podZeroMeters]) in a debug build, where the row is; never in a release (the owner's decision of 15/12/2026). */
     fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && podZeroMeters
+
+    /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
+    fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
 
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
     fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames

@@ -5,7 +5,8 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 /**
- * The watch over the way out of the video, one per stream: it only looks and writes to the ride log, it never reacts (no socket reopened, no stream restarted). It exists because of the hole of 14/12/2026, in which
+ * The watch over the way out of the video, one per stream: it looks and writes to the ride log, and only with a [StallReaction] given (the debug build's switch "Reagir à saída de vídeo parada", never a release) does it also act, once,
+ * on a stall that lasts (see [StallReaction]); without one it reacts to nothing (no socket reopened, no stream restarted). It exists because of the hole of 14/12/2026, in which
  * the dash kept an old picture for ~24 s while Android Auto sent pictures and the compositor drew them: the thread `DashEncoderOut` sat inside [RtpOutput.onEncoded] for ~13 s and again for ~11 s, the poll of the video
  * loop behind the same monitor, so even the measurement stopped, and nothing in the log said what the thread was waiting for.
  *
@@ -27,6 +28,8 @@ internal class OutputWatch(
     private val write: (String) -> Unit,
     /** An episode ended (the output came back or the stream ended) after this many ms: it goes into the projection's summary. */
     private val stalledEnded: (Long) -> Unit = {},
+    /** What is done about a stall that lasts: none (the default, and what a release has) only looks and writes. */
+    private val reaction: StallReaction? = null,
 ) {
     private val openedMs = clockMs()
 
@@ -48,6 +51,9 @@ internal class OutputWatch(
 
     // When the stacks were last written: they are dumped at most once in [STACKS_EVERY_MS], so a stream that stalls over and over cannot fill the log with them (the episode is counted all the same).
     private var stacksAtMs: Long? = null
+
+    // The reaction is asked at most once for an episode: this episode was already reacted to (or the reason not to was told).
+    private var reactionSettled = false
     private val closedMaxMs = AtomicLong()
     private val lock = Any()
 
@@ -96,8 +102,17 @@ internal class OutputWatch(
         return maxOf(open, closedMaxMs.getAndSet(0L))
     }
 
-    /** One look. Nothing is written unless an episode begins or ends. */
-    fun tick() = synchronized(lock) {
+    /**
+     * One look. Nothing is written unless an episode begins or ends (or the reaction is due). The reaction itself ([StallReaction.act]) is called after the lock is let go, from this same thread: it
+     * may end the stream, whose close takes the lock.
+     */
+    fun tick() {
+        val stalled = synchronized(lock) { look() } ?: return
+        reaction?.let { r -> runCatching { r.act(stalled) } }
+    }
+
+    /** The look, under [lock]: the time stalled that the reaction is to be called with, or null. */
+    private fun look(): Long? {
         val now = clockMs()
         val heard = panelHeardAgoMs()?.takeIf { it <= ALIVE_MS }
         if (heard == null) {
@@ -116,6 +131,36 @@ internal class OutputWatch(
         } else if (heard != null) {
             beginIfStalled(now, heard)
         }
+        return if (stalledFromMs != 0L && heard != null) reactIfDue(now, heard) else null
+    }
+
+    /**
+     * The reaction, when it is due: the way out's thread has been inside the handling of one buffer, with the compositor still drawing and the dash alive, for [StallReaction.afterMs] since the output last came
+     * out; no other reaction was made in [StallReaction.minGapMs] (across streams); and the thread is not in the recording's write (ending the stream waits for that write as well, so it would hang the
+     * one that ends it). Writes its line and returns the time stalled; null for anything else, and nothing for an output that stopped with the encoder giving no buffer.
+     */
+    private fun reactIfDue(now: Long, heard: Long): Long? {
+        val r = reaction ?: return null
+        // Inside one handling for the whole time (not a buffer that came after an encoder that gave none for a while).
+        val inside = emitStartedMs > emitEndedMs && now - emitStartedMs >= r.afterMs
+        if (reactionSettled || !inside || now - drawnMs > DRAWING_MS) return null
+        reactionSettled = true
+        val stalled = now - stalledFromMs
+        val skipped = reasonNotToReact(r, now)
+        write(
+            skipped?.let { "${RideDiagnostics.WARN}output stall reaction skipped after ${seconds(stalled)}: $it" }
+                ?: ("${RideDiagnostics.WARN}output stall reaction: the video session is ended as a lost link, to be made again, after ${seconds(stalled)} " +
+                    "(the way out's thread is inside the handling of a buffer, the compositor drew ${seconds(now - drawnMs)} ago, " +
+                    "the dash was heard ${seconds(heard)} ago)"),
+        )
+        return stalled.takeIf { skipped == null }
+    }
+
+    /** Why this stall is left alone, or null to react (and the throttle is taken then): the thread is in the recording's write, or a reaction was made lately. */
+    private fun reasonNotToReact(r: StallReaction, now: Long): String? = when {
+        r.stuckInRecording() -> "the way out's thread is in the recording's write, which ending the stream would wait for as well"
+        !r.throttle.take(now, r.minGapMs) -> "one was made less than ${r.minGapMs / MS_PER_S_LONG} s ago"
+        else -> null
     }
 
     private fun endByLoss(from: Long) {
@@ -176,10 +221,52 @@ internal class OutputWatch(
     private fun finish(ms: Long) {
         closedMaxMs.accumulateAndGet(ms, ::maxOf)
         stalledFromMs = 0L
+        reactionSettled = false
         runCatching { stalledEnded(ms) }
     }
 
+    /**
+     * What the debug build's switch "Reagir à saída de vídeo parada" does about a stall that lasts: once the way out's thread has been inside the handling of one buffer for [afterMs], with the compositor
+     * drawing and the dash alive, [act] is called with the time stalled so far, and the video session is ended as a lost link, which the reconnection already in the app makes again with new sockets, a new
+     * encoder and a new output (the old thread, stuck inside a send, is let go when the sockets are closed; the restart of the stream asked of the running output would wait on the very monitor the thread holds).
+     * Never twice in [minGapMs], whatever the stream ([throttle] is shared by every watch of the process). [stuckInRecording] tells whether the stuck thread is in the recording's write: then there is no reaction.
+     */
+    class StallReaction(
+        val act: (stalledMs: Long) -> Unit,
+        val stuckInRecording: () -> Boolean = { false },
+        val afterMs: Long = REACT_AFTER_MS,
+        val minGapMs: Long = REACT_EVERY_MS,
+        val throttle: Throttle = Throttle.SHARED,
+    )
+
+    /** Remembers when the last reaction was made, to keep two of them [StallReaction.minGapMs] apart. */
+    class Throttle {
+        private val lastMs = AtomicLong(NEVER)
+
+        /** True, and the time is kept, when none was made in the last [gapMs] before [nowMs]. */
+        fun take(nowMs: Long, gapMs: Long): Boolean {
+            while (true) {
+                val last = lastMs.get()
+                if (last != NEVER && nowMs - last < gapMs) return false
+                if (lastMs.compareAndSet(last, nowMs)) return true
+            }
+        }
+
+        companion object {
+            private const val NEVER = Long.MIN_VALUE
+
+            /** The one of the process: a reaction ends the stream, so the next watch (of the next stream) must know when the last was made. */
+            val SHARED = Throttle()
+        }
+    }
+
     companion object {
+        /** How long the output is stalled, inside the handling of one buffer, before the reaction (when it is on). */
+        const val REACT_AFTER_MS = 5_000L
+
+        /** The least time between two reactions. */
+        const val REACT_EVERY_MS = 60_000L
+
         /** How long without a buffer all the way out, with the compositor drawing and the dash alive, makes an episode. */
         const val STALL_MS = 2_000L
 
@@ -221,4 +308,13 @@ internal class OutputWatch(
 
         private fun threadStacksText(): String = stackText(Thread.getAllStackTraces().map { (thread, frames) -> thread.name to frames.toList() })
     }
+}
+
+/** What the session fails with when the way out of the video stood still ([OutputWatch.StallReaction]). */
+internal object OutputStall {
+    const val FAILURE = "The video stopped leaving the phone — reconnecting"
+
+    /** The line of the ride log for the session's end: [stalledMs] is how long the way out stood still. */
+    fun line(stalledMs: Long): String =
+        String.format(Locale.US, "output watchdog: no video left the phone for %.1f s with the dash alive → link lost", stalledMs / 1000.0)
 }

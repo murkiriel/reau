@@ -333,6 +333,9 @@
     <string name="contain_big_frames_title">Conter quadros grandes (experimental)</string>
     <string name="contain_big_frames_sub">Quadros-chave pequenos na abertura; taxa menor depois de um quadro P grande, quadros grandes com os pacotes mais espaçados</string>
     <string name="contain_big_frames">Um teste para as rajadas que o painel não tolera: ligado, o fluxo abre com quadros-chave pequenos que vão crescendo, um quadro P acima de 30 kB faz o REau pedir ao codificador uma taxa menor por alguns segundos, e todo quadro acima de 30 kB sai com os pacotes mais espaçados. Os quadros-chave mantêm o teto de 50 kB de sempre, e nenhum quadro é descartado nem alterado. Vale a partir do próximo fluxo; ligado é o padrão e desligado é como sempre.</string>
+    <string name="react_stalled_output_title">Reagir à saída de vídeo parada (experimental)</string>
+    <string name="react_stalled_output_sub">Ligado por padrão no REau Dev: se o vídeo parar de sair do celular por 5 s com o painel vivo, a conexão é refeita</string>
+    <string name="react_stalled_output">Um teste: quando o vídeo para de sair do celular por 5 segundos (a thread que o envia presa dentro de um envio), com o compositor ainda desenhando e o painel vivo, o REau encerra a conexão como um enlace perdido e a reconexão do próprio app a refaz com sockets novos. No máximo uma vez por minuto, e nunca quando a thread está escrevendo a gravação. Desligado, o registro só conta a parada; vale a partir do próximo fluxo, e isto é um teste que pode sair numa próxima versão.</string>
     <string name="group_panel_type">Tipo de painel</string>
     <string name="panel_type_title">Painel da moto</string>
     <string name="panel_type_sub">Os dois ficam pareados: troque quando trocar de moto. Vale na próxima vez que ligar.</string>

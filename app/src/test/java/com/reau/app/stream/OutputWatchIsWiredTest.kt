@@ -8,8 +8,8 @@ import java.io.File
 
 /**
  * Where the watch over the video's way out ([OutputWatch]) is hooked in, read from the sources (the real wiring needs Android): the way out's buffers are marked around [RtpOutput.onEncoded] and never inside it,
- * the compositor's frames at their submission, the poll's start and end outside the loop's lock; the poll reads the counts without the sender's monitor; the watch looks from a thread of its own and only writes (no
- * reaction: nothing is reopened, restarted or asked for).
+ * the compositor's frames at their submission, the poll's start and end outside the loop's lock; the poll reads the counts without the sender's monitor; the watch looks from a thread of its own and only writes (a reaction, the
+ * debug build's switch, is the business of OutputStallReactionIsWiredTest: nothing else is reopened, restarted or asked for).
  */
 class OutputWatchIsWiredTest {
     private val main = File("src/main/java/com/reau/app")

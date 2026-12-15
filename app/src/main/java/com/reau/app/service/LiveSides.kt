@@ -1673,10 +1673,13 @@ internal class LiveSides(
          * sees a dropped dash and tries again (a new session, a new encoder) on its own pace.
          */
         fun newLoop(): VideoLoop? {
+            val built = session.generation
             val dash = object : VideoLoop.Dash {
                 override fun sendRtp(packet: ByteArray) = session.sendRtp(packet)
                 override fun sendRtp(packet: ByteArray, extraGapNs: Long) = session.sendRtp(packet, extraGapNs)
                 override fun keyframeSent(bytes: Int, packets: Int) = session.keyframeSent(bytes, packets)
+                // The session this loop was built for: a loop of an earlier session never ends a later one.
+                override fun outputStuck(stalledMs: Long) = session.videoOutputStuck(stalledMs, built)
                 override fun keyframeStarting() = session.keyframeStarting()
                 override fun frameSent(bytes: Int, packets: Int, key: Boolean, maxGapNs: Long) = session.frameSent(bytes, packets, key, maxGapNs)
                 override val firstFrameConfirmed: Boolean get() = session.firstFrameConfirmed
