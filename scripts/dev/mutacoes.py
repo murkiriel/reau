@@ -15799,7 +15799,7 @@ MUTATIONS += [
     ('Pod voz E2: o Ligar não pergunta ao Android pelo microfone', MAIN + 'MainActivity.kt', 'podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),', '', PODVOZ),
     ('Pod voz E2: o Ligar pergunta pelo microfone sempre', MAIN + 'MainActivity.kt', 'podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() },', 'podVoice = true,', PODVOZ),
     ('Pod voz E2: a resposta do Ligar sobre o microfone é ignorada', MAIN + 'MainActivity.kt', '        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }\n', '', PODVOZ),
-    ('Pod voz E2: a resposta do microfone vem depois de a projeção partir', MAIN + 'MainActivity.kt', '        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n', '        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }\n', PODVOZ),
+    ('Pod voz E2: a resposta do microfone vem depois de a projeção partir', MAIN + 'MainActivity.kt', '        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }\n        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }\n', PODVOZ),
     ('Pod voz E2: a recusa no Ligar não é guardada', ASK, 'store.save(afterStartAnswer(store.load(), granted))', 'store.load()', PODVOZ),
     ('Pod voz E2: a recusa do painel muda a linha que sempre escreveu', MAIN + 'MainActivity.kt', 'the microphone permission was refused: Gemini by the joystick stays off', "the microphone permission was refused: the assistant\'s voice stays off", PODVOZ),
     ('Pod voz E2: a linha de baixo da chave não diz a falta da permissão', MAIN + 'ui/HelmetMicState.kt', 'geminiOn && !microphoneGranted -> R.string.voice_gemini_sub_no_permission', 'false -> R.string.voice_gemini_sub_no_permission', PODVOZ2_UI),
@@ -16639,6 +16639,36 @@ MUTATIONS += [
      "fun words(text: String) = com.reau.app.ui.ShortcutWords.words(text)", "fun words(text: String) = text.split(Regex(\"\\\\s+\")).filter { it.isNotEmpty() }", TAILANDES_PALAVRAS),
     ("Tailandês: o rótulo do direcional mede o tailandês pelo espaço", MAIN + "ui/components/DPad.kt",
      ".flatMap { com.reau.app.ui.ShortcutWords.thaiWords(it) }", "", TAILANDES_PALAVRAS),
+]
+
+# Chamada pelo joystick (16/12/2026): o Ligar pede as permissões de Telefone quando a chave "Atender ligação pelo joystick" está ligada e elas faltam (só no modo painel; recusa desliga a chave; a página do app não abre por causa delas).
+PHONE_ASK = MAIN + 'settings/PhoneAsk.kt'
+STARTASKS = MAIN + 'settings/StartAsks.kt'
+TELEFONE = ['PhoneAskTest']
+TELEFONE_FIO = ['PhoneAskIsWiredTest']
+MUTATIONS += [
+    ('Telefone no Ligar: o Ligar pede o Telefone também com a permissão', STARTASKS, 'if (!card && phoneCalls && !phoneGranted) PHONE', 'if (!card && phoneCalls) PHONE', TELEFONE),
+    ('Telefone no Ligar: o Ligar pede o Telefone com a chave desligada', STARTASKS, 'if (!card && phoneCalls && !phoneGranted) PHONE', 'if (!card && !phoneGranted) PHONE', TELEFONE),
+    ('Telefone no Ligar: o modo cartão também pede o Telefone', STARTASKS, 'if (!card && phoneCalls && !phoneGranted) PHONE', 'if (phoneCalls && !phoneGranted) PHONE', TELEFONE),
+    ('Telefone no Ligar: o Ligar nunca pede o Telefone', STARTASKS, 'if (!card && phoneCalls && !phoneGranted) PHONE', 'if (false) PHONE', TELEFONE),
+    ('Telefone no Ligar: o Telefone vem antes das outras perguntas', STARTASKS, 'listOfNotNull(NOTIFICATIONS.takeIf { sdk >= TIRAMISU && !notificationsGranted }) +', '(if (!card && phoneCalls && !phoneGranted) PHONE else emptyList()) + listOfNotNull(NOTIFICATIONS.takeIf { sdk >= TIRAMISU && !notificationsGranted }) +', TELEFONE),
+    ('Telefone no Ligar: pede só uma das duas permissões', STARTASKS, 'val PHONE = listOf("android.permission.ANSWER_PHONE_CALLS", "android.permission.READ_PHONE_STATE")', 'val PHONE = listOf("android.permission.ANSWER_PHONE_CALLS")', TELEFONE),
+    ('Telefone no Ligar: a recusa do Telefone abre a página do app', STARTASKS, 'answers.filterKeys { it !in PHONE }', 'answers', TELEFONE),
+    ('Telefone no Ligar: a página do app ignora todas as recusas', STARTASKS, 'answers.filterKeys { it !in PHONE }', 'answers.filterKeys { false }', TELEFONE),
+    ('Telefone no Ligar: o Pod também pede o Telefone', PHONE_ASK, 'settings.answerCalls && !settings.tripperPodInUse(debugBuild)', 'settings.answerCalls', TELEFONE),
+    ('Telefone no Ligar: o Ligar pede o Telefone com a chave desligada (chave ignorada)', PHONE_ASK, 'settings.answerCalls && !settings.tripperPodInUse(debugBuild)', '!settings.tripperPodInUse(debugBuild)', TELEFONE),
+    ('Telefone no Ligar: o modo cartão lê os ajustes para o Telefone', PHONE_ASK, '!card && wanted(load(), debugBuild)', 'wanted(load(), debugBuild)', TELEFONE),
+    ('Telefone no Ligar: uma só permissão recusada vale como concedida', PHONE_ASK, 'StartAsks.PHONE.all { answers[it] == true }', 'StartAsks.PHONE.any { answers[it] == true }', TELEFONE),
+    ('Telefone no Ligar: a resposta que não pergunta o Telefone conta como recusa', PHONE_ASK, 'if (StartAsks.PHONE.any { it in answers })', 'if (true)', TELEFONE),
+    ('Telefone no Ligar: a recusa deixa a chave ligada', PHONE_ASK, 'if (granted) settings else settings.copy(answerCalls = false)', 'settings', TELEFONE),
+    ('Telefone no Ligar: a recusa desliga também outra chave', PHONE_ASK, 'else settings.copy(answerCalls = false)', 'else settings.copy(answerCalls = false, gemini = false)', TELEFONE),
+    ('Telefone no Ligar: a linha do log diz concedido sem estar', PHONE_ASK, 'granted -> "granted"', 'true -> "granted"', TELEFONE),
+    ('Telefone no Ligar: a linha do log não diz que a chave está desligada', PHONE_ASK, 'else -> "missing (answer calls off)"', 'else -> "missing (answer calls on)"', TELEFONE),
+    ('Telefone no Ligar: o Ligar não manda o Telefone ao pedido', MAIN + 'MainActivity.kt', 'phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }, phoneGranted = StartAsks.PHONE.all(::granted),', '', TELEFONE_FIO),
+    ('Telefone no Ligar: o Ligar pede o Telefone em qualquer modo', MAIN + 'MainActivity.kt', 'phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }', 'phoneCalls = true', TELEFONE_FIO),
+    ('Telefone no Ligar: a resposta do Ligar sobre o Telefone é ignorada', MAIN + 'MainActivity.kt', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n', '', TELEFONE_FIO),
+    ('Telefone no Ligar: a resposta do Telefone vem depois de a projeção partir', MAIN + 'MainActivity.kt', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n', '        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n', TELEFONE_FIO),
+    ('Telefone no Ligar: a linha do Telefone não vai ao log do início', MAIN + 'service/ProjectionService.kt', '            RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted()))\n', '', TELEFONE_FIO),
 ]
 
 if __name__ == "__main__":

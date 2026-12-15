@@ -28,7 +28,7 @@ class StartOffScreenTest {
         }
         val start = main.substringAfter("private fun start(card: Boolean, nameKnown: Boolean) {").substringBefore("/** Starts the service.")
         assertTrue("on screen means started", start.contains("lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)"))
-        assertTrue("what is asked comes from it", start.contains("StartAsks.askable(needed, onScreen)"))
+        assertTrue("what is asked comes from it", start.contains("StartAsks.askable(needed, lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))"))
         assertTrue("the mark is erased for what was needed, not for what could be asked", start.contains("if (needed.isEmpty()) SettingsStore.open(this).startAppPageForget()"))
         assertTrue("the questions left out are told", start.contains("Ligar ran with REau off screen"))
         assertTrue("the branch of what is not asked is there", start.contains("} else {"))

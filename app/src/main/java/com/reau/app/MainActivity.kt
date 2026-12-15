@@ -37,6 +37,7 @@ import com.reau.app.service.ProjectionService
 import com.reau.app.service.QuickStart
 import com.reau.app.service.SidesChoice
 import com.reau.app.settings.MicrophoneAsk
+import com.reau.app.settings.PhoneAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -118,6 +119,7 @@ class MainActivity : ComponentActivity() {
         notificationsAsked(answers)
         answers[StartAsks.FINE_LOCATION]?.let { wifiListAnswered(it) }
         answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }
+        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++
         if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)
         startAnswered(answers)
     }
@@ -131,8 +133,7 @@ class MainActivity : ComponentActivity() {
         val elapsed = com.reau.app.util.MonotonicClock.nowMs() - askedStartAtMs
         if (!StartAsks.openAppPageAfter(answers, elapsed, store.startAppPageOpened())) return
         store.startAppPageOpenedNow()
-        val refused = answers.count { !it.value }
-        RideDiagnostics.log("ui", "Ligar asked, Android refused with no window ($refused of ${answers.size}): the app's page opened, once")
+        RideDiagnostics.log("ui", "Ligar asked, Android refused with no window (${answers.count { !it.value }}/${answers.size}): the app's page opened, once")
         PermissionRows.openAppSettings(this)
     }
 
@@ -869,10 +870,10 @@ class MainActivity : ComponentActivity() {
         val needed = StartAsks.permissions(
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
             podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),
+            phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }, phoneGranted = StartAsks.PHONE.all(::granted),
         )
         // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
-        val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
-        val asks = StartAsks.askable(needed, onScreen)
+        val asks = StartAsks.askable(needed, lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))
         startingCard = card
         if (card) RideDiagnostics.log("ui", "the rider switched the card mode on")
         // Nothing to ask (all allowed or not needed): a later refusal opens the app's page once again.
