@@ -35,6 +35,8 @@ import com.reau.app.service.Phase
 import com.reau.app.service.Projection
 import com.reau.app.service.ProjectionService
 import com.reau.app.service.QuickStart
+import com.reau.app.service.SidesChoice
+import com.reau.app.settings.MicrophoneAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -47,6 +49,7 @@ import com.reau.app.ui.PairingUi
 import com.reau.app.ui.ServerUi
 import com.reau.app.ui.withKeepAliveDue
 import com.reau.app.ui.withNetwork
+import com.reau.app.ui.withPod
 import com.reau.app.ui.withSystemClosed
 import com.reau.app.ui.withWallpaperProblem
 import com.reau.app.ui.SettingsActions
@@ -114,6 +117,7 @@ class MainActivity : ComponentActivity() {
     private val askBeforeStart = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers ->
         notificationsAsked(answers)
         answers[StartAsks.FINE_LOCATION]?.let { wifiListAnswered(it) }
+        answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }
         if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)
         startAnswered(answers)
     }
@@ -176,12 +180,9 @@ class MainActivity : ComponentActivity() {
         DashSearch.Offload(lifecycleScope, kotlinx.coroutines.Dispatchers.IO),
         known = { DashPairing.open(this).ssid.isNotBlank() },
         decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
-        ask = {
-            wifiListAsked = true
-            askWifiList.launch(StartAsks.LOCATION.toTypedArray())
-        },
+        ask = { wifiListAsked = true; askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         learn = { learnDashName() },
-    )
+    ).also { it.searchOff = { SidesChoice.podModeOf(this) } }
 
     /** The phone is in use and unlocked (no lock screen showing); when `KeyguardManager` cannot be had it counts as locked. */
     private fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
@@ -198,14 +199,17 @@ class MainActivity : ComponentActivity() {
         settingsVersion++
     }
 
-    // Gemini by the joystick: without the microphone the switch goes back off.
+    // Gemini by the joystick (and the pod's Voice group, the same switch): without the microphone the switch goes back off.
     private val askForMicrophone = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) return@registerForActivityResult
         val store = SettingsStore.open(this)
-        store.save(store.load().copy(gemini = false))
+        store.save(MicrophoneAsk.afterRefusal(store.load()))
         RideDiagnostics.log("ui", "the microphone permission was refused: Gemini by the joystick stays off")
         settingsVersion++
     }
+
+    // The association with the Tripper Pod ("Voltar sozinho ao REau" of Dados da moto, pod mode): the system's window is started from here ([PodBackHost]).
+    internal val podBackHost = com.reau.app.ui.PodBackHost(this)
 
     // The system's own picker. What it answers is only good for as long as the app lives (the access it grants is temporary), so the picture is copied at once, off the main
     // thread, into the app's own folder (WallpaperIntake): nothing that follows depends on the address, the permission or the provider.
@@ -282,6 +286,8 @@ class MainActivity : ComponentActivity() {
         val keepAliveDue = com.reau.app.data.KeepAliveNotice.isDue.collectAsStateWithLifecycle().value
         // The picture of the wallpaper that was not taken, or not drawn (WallpaperNotice), until the rider says he understood.
         val wallpaperProblem = com.reau.app.card.WallpaperNotice.problem.collectAsStateWithLifecycle().value
+        // The pod's PIN is asked for on the main screen while the Tripper Pod mode's session waits for it (the debug build's switch).
+        val podPinTriesLeft = com.reau.app.pod.PodPinDesk.shared.asking.collectAsStateWithLifecycle().value
         val nav = rememberNav()
         androidx.compose.runtime.SideEffect { com.reau.app.util.FrameJank.settingsOpen = nav.inSettings || nav.page != SettingsPage.NONE }
         val store = remember { SettingsStore.open(this) }
@@ -293,15 +299,15 @@ class MainActivity : ComponentActivity() {
         val homeUi = rememberHomeUi(home, projection, nav, systemClosedAt, keepAliveDue, wallpaperProblem)
         FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() }) { store.load().also { settings = it } }
         val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
+        val podFacts = com.reau.app.ui.rememberPodFacts(this, settings.tripperPodInUse())
         val live = Live(
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },
             reload = { settings = store.load(); pairing = pairingStore.toUi() },
-            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn) },
-            scanAllowed = { scanAllowed },
-            wifiRadioOff = { wifiRadioOff },
-            permissionRows = { permissionRows },
-            activity = this,
+            state = { mainState(projection, settings, startedAt, pairing.ssid).withNetwork(networkOn)
+                .withPod(settings.tripperPodInUse(), podPinTriesLeft, podFacts) },
+            scanAllowed = { scanAllowed }, wifiRadioOff = { wifiRadioOff },
+            permissionRows = { permissionRows }, activity = this,
         )
         // Nothing of the app is reachable until the rider has accepted the current terms of use.
         val termsStore = remember { com.reau.app.settings.TermsStore.open(this) }
@@ -332,7 +338,10 @@ class MainActivity : ComponentActivity() {
                 )
             } else {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
+                PodAutoOpenFor(projection, nav)
             }
+            // The question of the first Ligar of a clean install (Dev build only), over whatever is on screen, never before the terms are accepted.
+            com.reau.app.ui.PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }
         }
     }
 
@@ -415,7 +424,11 @@ class MainActivity : ComponentActivity() {
             onToggle = { toggle(live.projection) },
             onOpenAndroidAutoSettings = { openAndroidAutoSettings() },
             onOpenSettings = { live.reload(); nav.inSettings = true },
-            mainExtras { nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") } }.copy(
+            mainExtras {
+                nav.inAndroidAuto = true.also { RideDiagnostics.log("ui", "the rider opened the Android Auto screen") }
+                // By hand while a run of the pod goes on: the screen never opens again by itself in this run after he leaves it.
+                com.reau.app.ui.PodAutoOpen.openedByHand(live.projection.podMode, live.projection.phase)
+            }.copy(
                 onOpenPermissions = { nav.page = SettingsPage.PERMISSIONS }, onOpenAboutData = { nav.page = SettingsPage.ABOUT_DATA },
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
                 onOpenWeather = { nav.page = SettingsPage.WEATHER },
@@ -456,7 +469,8 @@ class MainActivity : ComponentActivity() {
                 }
             }
         },
-        onBack = onBack,
+        // onForgetPod: the rider confirmed (Dados da moto, pod mode): the pod kept and what it said go; the dash's pairing is not touched.
+        onBack = onBack, onForgetPod = { com.reau.app.service.PodForgetAction.run(this) }, onAllowPodBack = podBackHost::allow,
         onPickCardImage = { pickCardImage.launch(androidx.activity.result.PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onCardReset = wallpaperIntake::reset,
         onAdjustCard = { open(SettingsPage.WALLPAPER) },
@@ -490,14 +504,10 @@ class MainActivity : ComponentActivity() {
         onDismissKeepAliveAdvice = { com.reau.app.data.KeepAliveNotice.answered(this@MainActivity, keepAliveEligible, "understood") },
     )
 
-    /** The name the main screen gives the picture the card mode sends: the rider's own copy is "your picture", the built-in one its own name. */
-    private fun cardName(image: String): String =
-        if (image == REauSettings.OWN_CARD) getString(R.string.card_own_name) else CardName.shown(this, image)
-
     /** What the main screen shows: the projection, its start, the card's picture, the server, battery, dash and permissions. */
     private fun mainState(projection: com.reau.app.service.Projection, settings: REauSettings, startedAt: Long?, dashName: String) =
         MainUiState(
-            projection, androidAutoVersion, settings.cardImage?.let { cardName(it) },
+            projection, androidAutoVersion, settings.cardImage?.let { CardName.ownOrShown(this, it) },
             ServerUi(),
             battery,
             startedAtMs = startedAt, dashName = dashName, permissionsMissing = permissionsMissing(settings), vpnHoldsREau = vpnHoldsREau,
@@ -634,11 +644,10 @@ class MainActivity : ComponentActivity() {
     private fun settingsChanged(before: REauSettings, after: REauSettings) {
         before.changesTo(after).forEach { RideDiagnostics.log("ui", "setting $it") }
         // The bike Wi-Fi suggestion follows the switch.
-        if (after.autoJoinWifi != before.autoJoinWifi) DashWifiSuggestions.syncSoon(this)
+        // Back to the Tripper Dash from the Pod (the Pod mode leaves the suggestion alone): it is put in step again.
+        if (after.autoJoinWifi != before.autoJoinWifi || (before.tripperPodInUse() && !after.tripperPodInUse())) DashWifiSuggestions.syncSoon(this)
         if (after.answerCalls && !before.answerCalls && !PhoneCalls(this).permitted()) askForCalls.launch(PhoneCalls.PERMISSIONS)
-        if (after.gemini && !before.gemini && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
-        }
+        if (MicrophoneAsk.needed(before, after, this)) askForMicrophone.launch(Manifest.permission.RECORD_AUDIO)
         // The detailed log follows its switch at once.
         DetailedLog.enabled = after.detailedLog
         // So do the ride log and the logcat copy.
@@ -837,6 +846,8 @@ class MainActivity : ComponentActivity() {
         if (!scanAllowed) return
         val wifi = DashWifiManager(this, lifecycleScope)
         thread(name = "dash-name") {
+            // The Tripper Pod mode (a debug build's switch) has no dash: its Wi-Fi is not looked for.
+            if (SidesChoice.podModeOf(this)) return@thread
             // Opened here, not on the main thread: it reads the keystore-backed preferences.
             val pairing = DashPairing.open(this)
             DashName.Learner({ pairing.ssid }, { pairing.ssidPrefix }, wifi::findDashSsid, { pairing.ssid = it }).learn()?.let {
@@ -848,18 +859,14 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Switches the projection (or the card) on; whether the dash's name is known is read off the main thread first (the pairing is under a Keystore key), the rest follows on it. */
-    private fun start(card: Boolean, ran: () -> Unit = {}) {
-        lifecycleScope.launch {
-            val nameKnown = withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }
-            ran()
-            start(card, nameKnown)
-        }
-    }
+    private fun start(card: Boolean, ran: () -> Unit = {}) =
+        com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran) { nameKnown -> start(card, nameKnown) }
 
     private fun start(card: Boolean, nameKnown: Boolean) {
         fun granted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
         val needed = StartAsks.permissions(
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
+            podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),
         )
         // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
         val onScreen = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
@@ -966,6 +973,7 @@ internal fun SettingsPageFromSettings(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -976,7 +984,7 @@ internal fun SettingsPageFromSettings(
         SettingsPage.ABOUT_DATA -> com.reau.app.ui.AboutDataScreen(
             onBack, onOpenCredits = { goTo(SettingsPage.CREDITS) }, onOpenTerms = { goTo(SettingsPage.TERMS) },
         )
-        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)
+        SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)
         // The wallpaper's editor, full screen over the settings: leaving it (saved or not) goes back to them.
         SettingsPage.WALLPAPER -> com.reau.app.ui.WallpaperEditorScreen(
             onClose = onBack,
@@ -991,7 +999,7 @@ internal fun SettingsPageFromSettings(
         SettingsPage.LOGS -> com.reau.app.ui.LogViewerScreen(RideDiagnostics.logDir(), onBack) {
             DiagnosticsExport.shareFrom(activity, withRecordings = false)
         }
-        else -> PermissionsPage(activity, rows, locationAllowed, functions, goTo, onBack)
+        else -> PermissionsPage(activity, rows, locationAllowed, functions, pod, goTo, onBack)
     }
 }
 
@@ -1001,6 +1009,7 @@ private fun PermissionsPage(
     rows: List<com.reau.app.settings.AppPermissions.Row>,
     locationAllowed: Boolean,
     functions: com.reau.app.settings.AppPermissions.Functions,
+    pod: Boolean,
     goTo: (SettingsPage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -1020,6 +1029,7 @@ private fun PermissionsPage(
         ),
         locationAllowed = locationAllowed,
         functions = functions,
+        pod = pod,
     )
 }
 
@@ -1034,6 +1044,9 @@ private object PermissionRows {
             requested = requested,
             granted = { context.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED },
             batteryExempt = runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) == true }.getOrDefault(false),
+            // The Tripper Pod test's Bluetooth rows only with its switch on (a debug build's); a release does not even read the settings for it.
+            podOn = com.reau.app.BuildConfig.DEBUG && runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false),
+            sdk = Build.VERSION.SDK_INT,
         )
     }
 
@@ -1047,16 +1060,24 @@ private object PermissionRows {
 
 /** The Android Auto screen with the touch, the mask and the fit (which lives there now) of the settings. */
 @androidx.compose.runtime.Composable
-internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, onBack: () -> Unit) {
+internal fun AndroidAutoFromSettings(settings: REauSettings, save: (REauSettings) -> Unit, store: SettingsStore, pod: Boolean, onBack: () -> Unit) {
+    // The Tripper Pod's screen is its own: Android Auto's picture to the phone's edges with a thin bar, nothing of the dash's mask, fit or overlays.
+    if (pod) return com.reau.app.ui.PodAndroidAutoScreen(onBack, settings.podOrientation)
     // The screen Android Auto shows; the mask shows the fit in force on it, the fit opens on its tab
     val screen = com.reau.app.aa.AaScreens.watch.screen.collectAsStateWithLifecycle().value
     // The fit assistant opens by itself only on a phone that never saved a fit; asked once, as the screen opens.
     val assistantPending = remember { store.fitAssistantPending() }
+    // The Tripper Pod mode shows the whole upright frame and nothing of the dash's cut: no mask, no fit and its assistant,
+    // no text laid over the picture, and no finger yet.
+    val dash = com.reau.app.ui.AaScreenTools.dashTools(settings.tripperPodInUse())
     AndroidAutoScreen(
-        onBack = onBack, touch = settings.phoneTouch, mask = maskOf(settings, save, screen),
-        fit = com.reau.app.ui.AaScreenFit(settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save),
-        stats = settings.overlay,
-        button = settings.buttonLook,
+        onBack = onBack, touch = com.reau.app.ui.AaScreenTools.touch(settings.phoneTouch, dash),
+        mask = if (dash) maskOf(settings, save, screen) else null,
+        fit = if (dash) com.reau.app.ui.AaScreenFit(
+            settings, screen, com.reau.app.ui.FitAssistantAsk(assistantPending, store::fitAssistantSeen), save,
+        ) else null,
+        stats = if (dash) settings.overlay else null,
+        button = if (dash) settings.buttonLook else null,
     )
 }
 

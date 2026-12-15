@@ -48,7 +48,7 @@ internal fun rememberUpdateCard(homeCards: com.reau.app.settings.HomeCardsStore,
 }
 
 /**
- * The "First steps" card's state follows the projection ([com.reau.app.settings.FirstSteps.next]): done the first time Android Auto is active and the dash ready, and decided
+ * The "First steps" card's state follows the projection ([com.reau.app.settings.FirstSteps.next]): done the first time Android Auto is active and the dash ready (in the pod mode, the pod ready), and decided
  * at the first look (pending for a rider who never joined the dash's Wi-Fi from REau, done for one who did). A change is kept ([homeCards]) and handed to [onChange].
  */
 @androidx.compose.runtime.Composable
@@ -61,8 +61,10 @@ internal fun FollowFirstSteps(
 ) {
     val aaActive = projection.androidAuto == com.reau.app.aa.AaLinkState.ACTIVE
     val dashReady = projection.phase == Phase.RUNNING && projection.dash == com.reau.app.service.DashLink.READY
-    androidx.compose.runtime.LaunchedEffect(state, aaActive, dashReady) {
-        val next = com.reau.app.settings.FirstSteps.next(state, pairingStore.joinedSsid.isNotEmpty(), aaActive, dashReady, dismissed = false)
+    val podReady = projection.phase == Phase.RUNNING && projection.podMode && projection.pod == com.reau.app.service.PodLink.READY
+    androidx.compose.runtime.LaunchedEffect(state, aaActive, dashReady, podReady) {
+        val joined = pairingStore.joinedSsid.isNotEmpty()
+        val next = com.reau.app.settings.FirstSteps.next(state, joined, aaActive, dashReady, dismissed = false, podReady = podReady)
         if (next != state) {
             homeCards.setFirstSteps(next)
             onChange(next)

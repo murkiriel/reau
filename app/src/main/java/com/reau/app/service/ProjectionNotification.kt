@@ -39,11 +39,13 @@ object ProjectionNotification {
     private val ALERT_VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
 
     /**
-     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it).
+     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it). [pod]: the Tripper Pod mode ([Projection.podMode] of the run), which has no dash to wait for:
+     * the wait says Android Auto alone. The dash mode's words are what they were.
      */
-    fun contentFor(headline: Headline, card: Boolean = false): Pair<Int, Int> = when (headline) {
+    fun contentFor(headline: Headline, card: Boolean = false, pod: Boolean = false): Pair<Int, Int> = when (headline) {
         Headline.PREPARING -> R.string.notif_title_preparing to R.string.notif_text_preparing
-        Headline.CONNECTING -> R.string.notif_title_connecting to (if (card) R.string.notif_text_connecting_wallpaper else R.string.notif_text_connecting)
+        Headline.CONNECTING -> R.string.notif_title_connecting to
+            (if (card) R.string.notif_text_connecting_wallpaper else if (pod) R.string.notif_text_connecting_pod else R.string.notif_text_connecting)
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.notif_title_server_off to R.string.notif_text_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.notif_title_unresponsive to R.string.notif_text_unresponsive
         Headline.ANDROID_AUTO_REPAIR -> R.string.notif_title_aa_repair to R.string.notif_text_aa_repair
@@ -62,6 +64,11 @@ object ProjectionNotification {
         Headline.DASH_NAME_NEEDED -> R.string.notif_title_dash_name_needed to R.string.notif_text_dash_name_needed
         Headline.STOPPING -> R.string.notif_title_stopping to R.string.notif_text_stopping_now
         Headline.WIFI_OFF -> R.string.notif_title_wifi_off to R.string.notif_text_wifi_off
+        Headline.POD_SEARCHING -> R.string.notif_title_pod_searching to R.string.notif_text_pod_searching
+        Headline.POD_PIN_NEEDED -> R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed
+        Headline.POD_READY -> R.string.notif_title_pod_ready to R.string.notif_text_pod_ready
+        Headline.POD_LOST -> R.string.notif_title_pod_lost to R.string.notif_text_pod_lost
+        Headline.POD_GAVE_UP -> R.string.notif_title_pod_gave_up to R.string.notif_text_pod_gave_up
         Headline.STOPPED, Headline.PROBLEM -> R.string.status_stopped to R.string.notif_text_stopping
     }
 
@@ -78,10 +85,10 @@ object ProjectionNotification {
 
     /** Ouro on the happy path; Atenção while the dash is tried again; Erro while something waits for the rider. */
     fun colorFor(headline: Headline): Int = when (headline) {
-        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS -> WARNING
+        Headline.DASH_LOST, Headline.ANDROID_AUTO_IMAGE_STALE, Headline.ANDROID_AUTO_CLOSING_PREVIOUS, Headline.POD_LOST -> WARNING
         Headline.ANDROID_AUTO_SERVER_OFF, Headline.ANDROID_AUTO_UNRESPONSIVE, Headline.ANDROID_AUTO_REPAIR, Headline.ANDROID_AUTO_NOT_CALLING,
         Headline.ANDROID_AUTO_NO_VIDEO,
-        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF -> ERROR
+        Headline.DASH_TAKEN, Headline.DASH_NAME_NEEDED, Headline.WIFI_OFF, Headline.POD_PIN_NEEDED, Headline.POD_GAVE_UP -> ERROR
         else -> GOLD
     }
 
@@ -109,8 +116,11 @@ object ProjectionNotification {
         )
     }
 
-    fun build(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false): Notification {
-        val (title, text) = contentFor(headline, card)
+    @Suppress("LongParameterList") // the run's mode (the wallpaper's, the pod's) rides along with the headline and the marks
+    fun build(
+        context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false,
+    ): Notification {
+        val (title, text) = contentFor(headline, card, pod)
         // The notice of the guided repair opens Android Auto's settings by the app (the rider's way back is then noted, to dial at once); the others open the app.
         val open = if (headline == Headline.ANDROID_AUTO_REPAIR) openAaSettings(context) else PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
@@ -432,7 +442,7 @@ object ProjectionNotification {
     }
 
     /** One notice in the alert channel (sound and vibration), in the colour of a warning; its tap opens the app. */
-    private fun showAlert(context: Context, id: Int, title: Int, text: Int) {
+    internal fun showAlert(context: Context, id: Int, title: Int, text: Int) {
         createAlertChannel(context)
         val open = PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
@@ -463,8 +473,9 @@ object ProjectionNotification {
     }
 
     /** Shows [headline] in place of the last one; nothing for a stopped projection, whose service is going. */
-    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false) {
+    @Suppress("LongParameterList") // as [build]
+    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false) {
         if (headline == Headline.STOPPED || headline == Headline.PROBLEM) return
-        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card))
+        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card, pod))
     }
 }

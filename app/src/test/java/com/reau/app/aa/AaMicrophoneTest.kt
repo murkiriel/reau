@@ -160,4 +160,42 @@ class AaMicrophoneTest {
         await("the next request opens it again") { mic.request(open = true) && voice.opened == 2 }
         mic.stop("end")
     }
+
+    @Test
+    fun `the end of a listening writes one line of what it heard, once, after the chunks went`() {
+        val voice = FakeVoice()
+        val lines = CopyOnWriteArrayList<String>()
+        val clock = java.util.concurrent.atomic.AtomicLong()
+        val mic = AaMicrophone(voice, { sent += it }, clockUs = { clock.get() }, log = { lines += it })
+        assertTrue(mic.request(open = true))
+        clock.set(400_000L)
+        voice.chunks.put(shortArrayOf(0, 0, 0))
+        voice.chunks.put(shortArrayOf(0, 800, 0))
+        await("both chunks went, got ${sent.size}") { sent.size == 2 }
+        clock.set(900_000L)
+        mic.request(open = false)
+        await("the voice is closed") { voice.closed == 1 }
+        await("the line of the listening is written") { lines.any { it.startsWith("microphone: heard ") } }
+        val heard = lines.filter { it.startsWith("microphone: heard ") }
+        assertEquals("one line a listening: $lines", 1, heard.size)
+        assertTrue(heard[0], "heard 2 chunks, 1 silent" in heard[0] && "first sound after 400 ms" in heard[0] && "loudest peak 800" in heard[0])
+        assertTrue("it comes with the closing line of the request: $lines", lines.any { it.startsWith("microphone: closed") })
+        assertFalse("nothing private: no name, no address", heard[0].contains("00:") || heard[0].contains("productName"))
+    }
+
+    @Test
+    fun `a voice that cannot open writes no line of listening`() {
+        val lines = CopyOnWriteArrayList<String>()
+        val mic = AaMicrophone(FakeVoice(opens = false), { sent += it }, log = { lines += it })
+        assertFalse(mic.request(open = true))
+        Thread.sleep(50)
+        assertTrue(lines.toString(), lines.none { it.startsWith("microphone: heard ") })
+    }
+
+    @Test
+    fun `the microphone feeds its listening line from what it sends, not from a copy`() {
+        val source = java.io.File("src/main/java/com/reau/app/aa/AaMicrophone.kt").readText()
+        assertTrue("send(dataMessage(buffer, n, clockUs()))\n                    stats.add(buffer, n)" in source)
+        assertTrue("stats.opened()" in source && "runCatching { log(stats.line()) }" in source)
+    }
 }

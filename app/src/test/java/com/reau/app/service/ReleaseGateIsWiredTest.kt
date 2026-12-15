@@ -53,7 +53,7 @@ class ReleaseGateIsWiredTest {
         val wait = handle.indexOf("awaitEarlierRelease()")
         assertTrue(handle, wait >= 0)
         assertTrue("the wait comes before the mark of the resume, which the earlier release forgets", wait < handle.indexOf("resumeBook.begin("))
-        assertTrue("the wait comes before the sides are built", wait < handle.indexOf("buildSides(card)"))
+        assertTrue("the wait comes before the sides are built", wait < handle.indexOf("buildSides(card, pod)"))
         assertTrue("and before the machine takes the start", wait < handle.indexOf("controller.submit(event)"))
         val await = service.between("private fun awaitEarlierRelease() {", "private fun buildSides")
         assertTrue(await, "ReleaseGate.shared.await(RELEASE_WAIT_MS, ignoring = this)" in await && "releaseWaitLine(waited)" in await)
@@ -79,7 +79,7 @@ class ReleaseGateIsWiredTest {
 
     @Test
     fun `a report of the sides to a worker that is gone is dropped with a line that names no executor, and not counted for the next projection`() {
-        val report = service.between("val report: (ProjectionEvent) -> Unit = { event ->", "sides = (if (card)")
+        val report = service.between("val report: (ProjectionEvent) -> Unit = { event ->", "sides = SidesChoice.factory(")
         assertTrue(report, report.indexOf("worker.isShutdown") in 0 until report.indexOf("worker.execute"))
         assertTrue("counted only for the sides that are current", "if (built == sidesBuilt) countDrop(event)" in report)
         assertEquals("both ways to a dropped report say the same line", 2, Regex("lateReportLine\\(event\\)").findAll(report).count())

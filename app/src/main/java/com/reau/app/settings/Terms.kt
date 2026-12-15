@@ -81,7 +81,7 @@ class TermsStore(private val prefs: SharedPreferences) {
     }
 
     companion object {
-        private const val NAME = "reau_terms"
+        const val NAME = "reau_terms"
         private const val KEY = "accepted_version"
 
         fun open(context: Context) = TermsStore((context.applicationContext ?: context).getSharedPreferences(NAME, Context.MODE_PRIVATE))

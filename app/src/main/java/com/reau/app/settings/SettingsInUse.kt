@@ -17,7 +17,9 @@ object SettingsInUse {
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
-        "noDashStopMinutes", "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "dhuIdentity", "containBigFrames", "videoEncoder",
+        "noDashStopMinutes",
+        // The experiments of the debug build, then the video encoder (a line of its own, which keeps the lines under the limit).
+        "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "dhuIdentity", "containBigFrames", "tripperPod", "videoEncoder",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
@@ -33,6 +35,8 @@ object SettingsInUse {
     internal val NOT_LOGGED = setOf(
         "cropX", "cropY", "moveX", "moveY", "menuFit", "menuFitKept", "navFit", "zoom", "cover", "statsX", "statsY", "statsSize",
         "buttonX", "buttonY", "buttonSize", "joystick",
+        // The Tripper Pod's own density and size option are said by the pod's line of the video asked of Android Auto, not by the dash's line.
+        "podDensity", "podResolution", "podOrientation", "podLandscapeSize", "podTouchOffset",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
         // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).

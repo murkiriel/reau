@@ -19,6 +19,8 @@ sealed class AaCommand {
     data class Steps(val commands: List<AaCommand>) : AaCommand()
     /** A finger from the phone's "Tela do Android Auto", at a point of the video. */
     data class Touch(val action: PhoneTouch.Action, val x: Int, val y: Int) : AaCommand()
+    /** The fingers of the Tripper Pod's full screen, all in one message, at points of the frame ([PodFingers]); never the dash's. */
+    data class Fingers(val action: PodTouch.Action, val actionIndex: Int, val fingers: List<PodFingers.Finger>) : AaCommand()
     /**
      * The map or the music, whichever is not in front ([SwapMapMusic]): the screen is only known at the moment of the tap, so LiveSides turns
      * it into the media key or the navigation key then. Never reaches Android Auto as it is.

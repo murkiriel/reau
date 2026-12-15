@@ -433,5 +433,33 @@ class RecoverTest(unittest.TestCase):
             self.assertEqual(0, mutate.recover(Path(tmp), Path(tmp) / "absent"))
 
 
+class TimeoutVariableTest(unittest.TestCase):
+    """REAU_MUTATE_TIMEOUT_S is optional: unset, empty or a number (an empty variable must not break the import)."""
+
+    def timeout_with(self, value):
+        import importlib
+        env = {} if value is None else {"REAU_MUTATE_TIMEOUT_S": value}
+        with mock.patch.dict("os.environ", env, clear=False):
+            if value is None:
+                import os
+                os.environ.pop("REAU_MUTATE_TIMEOUT_S", None)
+            try:
+                return importlib.reload(mutate).TIMEOUT_S
+            finally:
+                pass
+
+    def tearDown(self):
+        import importlib
+        with mock.patch.dict("os.environ", {}, clear=False):
+            import os
+            os.environ.pop("REAU_MUTATE_TIMEOUT_S", None)
+            importlib.reload(mutate)
+
+    def test_unset_and_empty_are_900_and_a_number_is_taken(self):
+        self.assertEqual(900, self.timeout_with(None))
+        self.assertEqual(900, self.timeout_with(""))
+        self.assertEqual(7200, self.timeout_with("7200"))
+
+
 if __name__ == "__main__":
     unittest.main()

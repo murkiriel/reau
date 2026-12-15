@@ -155,7 +155,7 @@ class NoAccessibilityTest {
                 // The previous session closing: its warning card too (the headline, line and notification come from the states).
                 R.string.warn_closing_previous_title, R.string.aa_closing_previous_warning,
                 // The mute server: what the rider does by hand in Android Auto's menu.
-                R.string.warn_unresponsive_title, R.string.aa_unresponsive_warning,
+                R.string.warn_unresponsive_title, R.string.aa_unresponsive_warning, R.string.aa_unresponsive_warning_pod,
                 // The button while the stop is carried out.
                 R.string.action_stopping,
             ),
@@ -177,7 +177,7 @@ class NoAccessibilityTest {
 
     @Test
     fun `a mute server sends the rider to the menu of Android Auto, never to the force stop`() {
-        val keys = listOf("aa_unresponsive_warning", "sub_unresponsive", "notif_text_unresponsive")
+        val keys = listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "sub_unresponsive", "notif_text_unresponsive")
         val force = mapOf(
             "values" to Regex("force", RegexOption.IGNORE_CASE), "values-pt" to Regex("for[\u00e7c]", RegexOption.IGNORE_CASE),
             "values-es" to Regex("fuerza", RegexOption.IGNORE_CASE),

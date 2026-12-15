@@ -59,6 +59,9 @@ PACE_DO_DASH_STATS = re.compile(r"\bpace=(on|off)\b")
 # Desde a 0.4.1 (dev) «Só o que mudou» (`sendOnChange`) e «Espaçar os pacotes» (`pacePackets`) não são chaves, são sempre ligadas: a `settings in use:` não traz nenhuma das duas.
 CHAVES_DE_ENVIO = re.compile(r"\b(?:pacePackets|sendOnChange)=")
 ENVIO_POR_MUDANCA_LIGADO = "send-on-change on"
+# A projeção do modo Pod (a `settings in use:` traz `tripperPod=true`; só a build de depuração) não tem o painel nem as duas chaves de envio: o envio é fixo, mesmo sem o campo do vídeo leve.
+# Só ela: a linha de uma projeção do painel segue lida como sempre (uma chave nova sozinha não diz que a build é a do envio fixo).
+PROJECAO_DO_POD = re.compile(r"\btripperPod=true\b")
 PACE_ESPERADO = re.compile(r" pace-waited=(\d+)ms\b")
 TICKWAIT = re.compile(r"\btickwait=(\d+)/(\d+)/(\d+)ms\b")
 GAP = re.compile(r"\bgap max=([\d.]+)s\b")
@@ -84,6 +87,8 @@ def envio_fixo(escolhida, bloco):
     if escolhida is not None and CHAVES_DE_ENVIO.search(escolhida):
         return False
     if escolhida is not None and numeracao.leve_da_configuracao(escolhida) is not None:
+        return True
+    if escolhida is not None and PROJECAO_DO_POD.search(escolhida):
         return True
     pace = {m.group(1) for x in bloco if x.etiqueta == "dash" and x.texto.startswith("dash-stats ") for m in [PACE_DO_DASH_STATS.search(x.texto)] if m}
     return pace == {"on"} and any(x.etiqueta == "dash" and x.texto.startswith(ENVIO_POR_MUDANCA_LIGADO) for x in bloco)

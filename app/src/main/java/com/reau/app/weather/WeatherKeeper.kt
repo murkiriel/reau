@@ -100,6 +100,7 @@ object WeatherKeeper {
     private val lock = Mutex()
     private val snapshotState = MutableStateFlow<Snapshot?>(null)
     private val whyState = MutableStateFlow(Why.NONE)
+
     @Volatile private var cachedPlace: DayNight.Place? = null
 
     /** The waits after failed requests; touched only inside [lock]. */
@@ -173,11 +174,12 @@ object WeatherKeeper {
         respectBackoff: Boolean = false,
     ) = lock.withLock {
         val app = context.applicationContext
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted)) return@withLock
         attach(app)
         val networks by lazy { withInternet(app) }
         val (place, verdict) = placeStep.resolve(
             app, WeatherGate(maxAgeMs, respectBackoff, backoff), snapshotState.value, cachedPlace, nowMs, monoNowMs, networkUp = { networks.isNotEmpty() },
+            extraWanted = { WeatherWanting.podScreens() > 0 },
         ) ?: return@withLock
         if (verdict == WeatherGate.Verdict.NO_PLACE) whyState.value = Why.NO_PLACE
         if (verdict != WeatherGate.Verdict.GO || place == null) return@withLock
@@ -204,7 +206,7 @@ object WeatherKeeper {
         parsed?.exceptionOrNull()?.let { RideDiagnostics.log("weather", "the answer could not be read: ${it.javaClass.simpleName}") }
         val forecast = parsed?.getOrNull()
         // The rider may have switched it off while the answer was on its way: then nothing of it is kept.
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted)) return@withLock
         if (forecast?.current == null) {
             whyState.value = Why.FAILED
             val wait = backoff.failed(monoNowMs)
@@ -214,7 +216,7 @@ object WeatherKeeper {
         // Air quality is a separate host, asked through the network that worked; a failure there leaves only that card out.
         val airJson = reached?.let { net -> withContext(Dispatchers.IO) { runCatching { get(net, airUrl(place)) }.getOrNull() } }
         val air = airJson?.let { runCatching { AirQualityParser.parse(it) }.getOrNull() }
-        if (!SettingsStore.open(app).load().weatherWanted) return@withLock
+        if (!WeatherWanting.of(SettingsStore.open(app).load().weatherWanted)) return@withLock
         val fresh = Snapshot(forecast, nowMs, air, monoAtMs = monoNowMs)
         snapshotState.value = fresh
         cachedPlace = place

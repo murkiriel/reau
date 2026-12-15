@@ -64,6 +64,27 @@ class AaInput(
             .onFailure { log("touch failed: $it") }
     }
 
+    /**
+     * The fingers of the Tripper Pod's full screen in one message: every finger with its own `pointer_id`, `action_index` the one the [action] is about; the actions go as they are (the pointer
+     * down and up too, which the one-finger [sendTouch] never sends).
+     */
+    fun sendFingers(action: PodTouch.Action, actionIndex: Int, fingers: List<PodFingers.Finger>) {
+        runCatching {
+            val code = when (action) {
+                PodTouch.Action.DOWN -> Input.TouchEvent.PointerAction.TOUCH_ACTION_DOWN
+                PodTouch.Action.MOVE -> Input.TouchEvent.PointerAction.TOUCH_ACTION_MOVE
+                PodTouch.Action.UP -> Input.TouchEvent.PointerAction.TOUCH_ACTION_UP
+                PodTouch.Action.POINTER_DOWN -> Input.TouchEvent.PointerAction.TOUCH_ACTION_POINTER_DOWN
+                PodTouch.Action.POINTER_UP -> Input.TouchEvent.PointerAction.TOUCH_ACTION_POINTER_UP
+                PodTouch.Action.CANCEL -> Input.TouchEvent.PointerAction.TOUCH_ACTION_CANCEL
+            }
+            val touch = Input.TouchEvent.newBuilder().setActionIndex(actionIndex).setAction(code)
+            for (f in fingers) touch.addPointerData(Input.TouchEvent.Pointer.newBuilder().setX(f.x).setY(f.y).setPointerId(f.id).build())
+            val report = Input.InputReport.newBuilder().setTimestamp(touchClockUs()).setTouchEvent(touch.build()).build()
+            send(AapMessage(Channel.ID_INP, Input.MsgType.EVENT_VALUE, report))
+        }.onFailure { log("fingers failed: $it") }
+    }
+
     private fun sendKeyReport(keycode: Int, down: Boolean) {
         val keyEvent = Input.KeyEvent.newBuilder()
             .addKeys(Input.Key.newBuilder().setKeycode(keycode).setDown(down).setMetastate(0).setLongpress(false).build())

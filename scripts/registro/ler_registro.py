@@ -171,6 +171,8 @@ do código de saída para a seção «PARADAS DE TESTE», numa linha só; o `fro
 vem conferido com as janelas `video fps` sem repetição de quadro (o `gap max` do app é entre duas olhadas de 250 ms do laço de vídeo, não entre dois quadros): diz a janela que o confirma ou que
 nenhuma o confirma; (4) a tabela do classificador (`olhadas.py`) lê o `best: MENU 0.897` das linhas `UNSURE` e resume por classe que quase venceu; registro antigo, sem o campo, segue como era. (5) o painel mudo com o Wi-Fi unido (`painel_mudo.py`): por projeção, as retenções do vídeo (`dash silent N s with the Wi-Fi joined: video paused`), as retomadas, o tempo segurado e a
 parte do tempo transmitindo que foi, os reinícios do fluxo com a rampa de quadros-chave pequenos e a reação ao painel mudo que valia (`reaction to a quiet dash: new|old`), para medir o custo nas viagens. (6) a entrada no modo mapa (`entrada_mapa.py`, 09/12/2026): por projeção, a sequência que cada conexão usou (`nav entry: fast (4×100 ms)` com a chave experimental «Entrada rápida no modo mapa» ligada, `nav entry: normal (100/500/500/500 ms)` desligada; sem a linha, a chave `fastNavEntry=` da `settings in use:`); registro de antes dela, sem nenhuma das duas, segue como era. (7) a luz da tela do modo de bloqueio (`luz_da_tela.py`, 12/12/2026): por projeção, os reacenderes (`wake reason=screenoff after=Ns`, com o tempo apagado real), as esperas de 60 s do caso «o REau não está na frente» (`light wait not-front 60s`), o resumo ao desligar (`light summary now= waited= longest=`) e o maior tempo apagado; os reacenderes depois da espera que vieram com mais de 66 s apagada (`light late after=Ns`, `late=` do resumo); aviso (nos avisos, não nos PROBLEMAS) quando a tela fica apagada por mais de 90 s com o modo ligado (o `lockMode` segue as mudanças no meio da projeção), inclusive a projeção que terminou com a tela apagada, sem nenhuma linha de reacender; registro de antes, sem essas linhas, só conta os reacenderes.
+
+Desde 11/12/2026 (o modo Pod, o Tripper Pod por Bluetooth no lugar do painel; `pod.py`): a projeção que tem linhas `[pod]` (e a `settings in use:` sem `tripperPod=false`) ganha a linha do tempo do Pod (procurando, achado, conectado, PIN pedido/recusado/aceito, pronto, perdido, retomou sem PIN, desistiu e o motivo, a versão só quando muda), o resumo (tempo até ficar pronto, quedas, tempo pronto, quadros de tela e quadros por minuto pelas linhas `pod-stats` de 5 s, o `summary:` que o app escreve no fim) e os problemas conhecidos (desistiu, mais de 2 quedas em 10 min, pronto com rota ativa no `aa-stats` e nenhum quadro escrito, nenhum Pod achado em 60 s); as seções que só valem para o painel (teste do item 1a, vídeo, pacotes, gravações, classificador, corridas por chaves, entrada no modo mapa, reação ao painel mudo) não saem para ela. A linha `settings in use:` com `tripperPod=true` (a projeção do modo Pod) conta como envio fixo, não como «anterior às chaves experimentais»; a do painel segue lida como sempre.
 """
 import re
 import sys
@@ -196,6 +198,7 @@ import mortes  # noqa: E402
 import numeracao  # noqa: E402
 import olhadas  # noqa: E402
 import painel_mudo  # noqa: E402
+import pod  # noqa: E402
 import proposito  # noqa: E402
 import quedas  # noqa: E402
 import tempo  # noqa: E402
@@ -1536,8 +1539,11 @@ def linha_do_tempo(linhas):
         ligado_unido = quedas.ligado_unido(bloco, interrupcoes)
         primeiro_quadro = _primeiro_quadro_do_painel(bloco)
         esperas = {id(e[0]): e for e in _esperas(bloco) if e[1] >= ESPERA_NA_LINHA_S}
+        do_pod = pod.eh_do_pod(bloco)  # the Tripper Pod mode: the pod's own timeline and summary, and none of what only the dash has
+        eventos_do_pod = pod.eventos(bloco) if do_pod else {}
         for x in bloco:
             t = x.texto
+            saida += [f"{x.hora}  {texto}" for texto in eventos_do_pod.get(id(x), [])]
             if _com_a_tela(x, bloco) and not _do_desligamento(x, bloco) and not _fim_pedido(x, bloco):
                 saida.append(f"{x.hora}  {_fechou_com_a_tela(x, bloco)}")
                 continue
@@ -1563,8 +1569,11 @@ def linha_do_tempo(linhas):
                     saida.append(f"{x.hora}  bateria {bateria[0]}% → {bateria[-1]}%")
                 saida += [f"{x.hora}  {linha}" for linha in corrente.texto(bloco)]  # the current, the charge and the CPU of the REau (the device line's new fields; nothing in an old log)
                 saida += [f"{x.hora}  {linha}" for linha in gps_chave.texto(bloco)]  # the time the GPS was on because of the speed key (nothing without it)
-                saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
-                saida += [f"{x.hora}  {linha}" for linha in entrada_mapa.texto(bloco)]  # the sequence of the nav mode's entry each connection used: fast or normal (nothing in an older log)
+                if do_pod:
+                    saida += [f"{x.hora}  {linha}" for linha in pod.texto(bloco)]  # the pod's times, falls and frames (nothing of the dash's mute reaction or map entry: no dash)
+                else:
+                    saida += [f"{x.hora}  {linha}" for linha in painel_mudo.texto(bloco)]  # the dash silent with the Wi-Fi joined: the video held, resumed, the restart ramp (nothing in an older log)
+                    saida += [f"{x.hora}  {linha}" for linha in entrada_mapa.texto(bloco)]  # the sequence of the nav mode's entry each connection used: fast or normal (nothing in an older log)
                 saida += [f"{x.hora}  {linha}" for linha in luz_da_tela.texto(bloco)]  # the lock mode's lights of the screen: at once, after the 60 s wait, and the longest time off (nothing without the lines)
                 presa = _leitura_presa(bloco)
                 if presa:
@@ -2053,6 +2062,8 @@ def problemas(linhas, caminhos=()):
         saida += _envio_por_politica(bloco) + thread_principal.problemas(bloco)
         saida += _apps_sem_tecla(bloco) + _quadros_chave_altos(bloco) + [t for t, do_app in _painel_visto_tarde(bloco) if do_app] + _apps_recorte_errado_problemas(bloco)
         saida += [f"projeção de {inicio}: servidor do AA — {causa}" for causa in _servidor_aa(bloco)[1]]
+        if pod.eh_do_pod(bloco):
+            saida += pod.problemas(bloco, f"projeção de {inicio}")
     saida += _sistema_fechou(linhas, caminhos)
     # The test of item 1a (the Wi-Fi list with the app behind) fails here, with the reasons; its whole account is in `teste_1a`.
     return saida + varredura.problemas_do_teste(varredura.teste_1a(linhas)) + olhadas.problemas(projecoes(linhas))
@@ -3428,12 +3439,17 @@ def main(argv):
         print("\nPARADAS DE TESTE (o `am instrument` forçou a parada do app ao terminar ou ao começar uma rodada de testes: não é defeito, não conta no código de saída):")
         for t in _resumo_das_paradas_de_teste(testes):
             print(f"  - {t}")
-    teste = varredura.texto_do_teste(varredura.teste_1a(linhas))
+    # The sections that only make sense for the dash leave the Tripper Pod projections out (the pod mode has no dash, no Wi-Fi of it, no video).
+    pod_ids = {id(x) for b in projecoes(linhas) if pod.eh_do_pod(b) for x in b}
+    linhas_do_painel = [x for x in linhas if id(x) not in pod_ids] if pod_ids else linhas
+    blocos_do_painel = projecoes(linhas_do_painel) if pod_ids else projecoes(linhas)
+    so_pod = bool(pod_ids) and not blocos_do_painel  # every projection is the pod's: the lines before each (the service's start) are the pod run's too
+    teste = [] if so_pod else varredura.texto_do_teste(varredura.teste_1a(linhas_do_painel))
     if teste:
         print("\nTESTE DO ITEM 1a (busca de redes com o app atrás):")
         for t in teste:
             print(f"  {t}")
-    todas = corridas(linhas)
+    todas = corridas(linhas_do_painel)
     if todas and any(c["conhecido"] for c in todas):
         print("\nCORRIDAS POR CHAVES EXPERIMENTAIS (critérios na ajuda e em chaves.py):")
         for t in chaves.texto(todas):
@@ -3447,26 +3463,26 @@ def main(argv):
                   f"as outras {len(todas) - fixas} não trazem o estado das chaves (build anterior às chaves experimentais): nada a comparar")
         else:
             print(f"\nCORRIDAS POR CHAVES EXPERIMENTAIS: nenhuma das {len(todas)} projeções traz o estado das chaves (build anterior às chaves experimentais): nada a comparar")
-    pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], projecoes(linhas))
+    pacotes, avisos_do_painel = detalhes.analise(_registros_de(caminhos)[0], blocos_do_painel)
     if pacotes:
         print("\nPACOTES DO PAINEL (registro `[detail]`: o batimento e o grupo 03 de cada conexão):")
         for t in pacotes:
             print(f"  {t}")
     avisos_das_gravacoes = []
     for raiz in gravacoes.raizes_da_coleta(caminhos):
-        gravadas, avisos_de_uma = gravacoes.analise(raiz, linhas, projecoes(linhas))
+        gravadas, avisos_de_uma = gravacoes.analise(raiz, linhas_do_painel, blocos_do_painel)
         avisos_das_gravacoes += avisos_de_uma
         if gravadas:
             print(f"\nGRAVAÇÕES DA COLETA ({raiz.name}: sessions/ e video/):")
             for t in gravadas:
                 print(f"  {t}")
-    leituras = olhadas.secao(projecoes(linhas))
+    leituras = olhadas.secao(blocos_do_painel)
     if leituras:
         print("\nLEITURAS DO CLASSIFICADOR DE IMAGEM (picture look com p < 0,98; só as de p < 0,90, a classe UNSURE, entram no alarme, que está em PROBLEMAS; a faixa de 0,90 a 0,98 é informação):")
         for t in leituras:
             print(f"  {t}")
-    blocos_do_video = projecoes(linhas)
-    video = numeracao.secao(blocos_do_video, ab.configuracao_por_projecao(linhas, blocos_do_video)) if blocos_do_video else []
+    blocos_do_video = blocos_do_painel
+    video = numeracao.secao(blocos_do_video, ab.configuracao_por_projecao(linhas_do_painel, blocos_do_video)) if blocos_do_video else []
     if video:
         print("\nVÍDEO DO PAINEL: NUMERAÇÃO E RECUPERAÇÃO (frame_num dos quadros, chaves do codificador, Recuperar imagem do painel e a chave do vídeo leve; o leitor não sabe quando a imagem congelou, só mostra a vizinhança dos buracos):")
         for t in video:

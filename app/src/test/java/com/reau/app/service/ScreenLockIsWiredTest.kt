@@ -152,17 +152,19 @@ class ScreenLockIsWiredTest {
     @Test
     fun `the button is under the bridge card only with the projection on, gold like Ligar and with the same component, and the wallpaper stays for the stopped projection`() {
         val buttons = source("ui/MainModeButtons.kt").substringAfter("internal fun ColumnScope.ModeButtons(")
-        assertTrue(buttons, "if (ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)) {" in buttons)
+        assertTrue(buttons, "if (ModeButtonsLook.lockShown(p, lockModeOn, pod)) {" in buttons)
+        // The rule itself, in the same file: the dash mode's (the lock mode is hidden in the pod mode, 13/12/2026).
+        assertTrue(source("ui/ModeButtonsLook.kt"), "!pod && ScreenLock.buttonShown(lockModeOn, p.phase, p.dash)" in source("ui/ModeButtonsLook.kt"))
         assertTrue(buttons, "GoldBigButton(\n            R.drawable.ic_ms_lock, stringResource(R.string.action_lock_screen), extras.onLockScreen," in buttons)
         assertTrue(buttons, "Modifier.fillMaxWidth().height(56.dp).testTag(\"lock_screen\")" in buttons)
         assertTrue("a size smaller than Ligar's: 56 dp, 18 sp, a 26 dp icon", "iconSize = 26.dp, textSize = 18.sp" in buttons)
-        assertTrue("the wallpaper only while stopped", "if (p.phase == Phase.STOPPED && !p.stopping) {" in buttons.substringBefore("ScreenLock.buttonShown") && "extras.onCard" in buttons)
+        assertTrue("the wallpaper only while stopped (and in the dash mode)", "if (ModeButtonsLook.cardShown(p, pod)) {" in buttons.substringBefore("ModeButtonsLook.lockShown") && "p.phase == Phase.STOPPED && !p.stopping && !pod" in source("ui/ModeButtonsLook.kt") && "extras.onCard" in buttons)
         assertFalse("not a second gold one: the outlined stop is Desligar", "PrimaryPowerButton" in buttons)
         val bridge = source("ui/components/Bridge.kt")
         val gold = bridge.substringAfter("fun GoldBigButton(")
         assertTrue(gold, "textSize: TextUnit = 22.sp" in gold && "iconSize: Dp = 32.dp" in gold && "MsIcon(icon, iconSize, LocalContentColor.current)" in gold && "containerColor = colors.primary, contentColor = colors.onPrimary" in gold)
         assertTrue("Ligar is made of the same component", "GoldBigButton(R.drawable.ic_ms_power_settings_new," in bridge.substringAfter("fun PrimaryPowerButton("))
-        assertTrue("under the bridge card", "ModeButtons(p, state.lockModeOn, extras)" in source("ui/MainScreen.kt"))
+        assertTrue("under the bridge card", "ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))" in source("ui/MainScreen.kt"))
         assertTrue("val onLockScreen: () -> Unit = {}" in source("ui/UiState.kt"))
     }
 

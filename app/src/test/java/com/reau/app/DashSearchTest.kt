@@ -58,7 +58,10 @@ class DashSearchTest {
         val scans = RecordingScans()
         var asked = 0
         var learned = 0
-        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ })
+
+        /** The Tripper Pod mode's answer: no search at all. */
+        var off = false
+        val search = DashSearch(scans, DashSearch.Offload(scope, io), known, decide = { step }, ask = { asked++ }, learn = { learned++ }).also { it.searchOff = { off } }
 
         /** A new list of networks arrives, to every receiver that is listening. */
         fun listArrives() = scans.registered.forEach { it.onReceive(android.content.ContextWrapper(null), Intent()) }
@@ -79,6 +82,30 @@ class DashSearchTest {
         rig.search.onResume(owner)
         assertEquals(0, rig.asked)
         assertTrue(rig.scans.registered.isEmpty())
+    }
+
+    @Test
+    fun `with the search off (the pod mode) nothing is searched for, listened to or asked, whatever the decision would be`() {
+        for (step in DashFinder.Step.entries) {
+            val rig = Rig(step)
+            rig.off = true
+            rig.search.onResume(owner)
+            rig.listArrives()
+            assertEquals("$step: not asked", 0, rig.asked)
+            assertEquals("$step: not listened to", 0, rig.scans.registered.size)
+            assertEquals("$step: not scanned", 0, rig.scans.scans)
+            assertEquals("$step: not read", 0, rig.learned)
+        }
+    }
+
+    @Test
+    fun `a list that arrives after the search went off is not read and ends the listening`() {
+        val rig = Rig(DashFinder.Step.SEARCH)
+        rig.search.onResume(owner)
+        rig.off = true
+        rig.listArrives()
+        assertEquals(0, rig.learned)
+        assertEquals(1, rig.scans.unregistered)
     }
 
     @Test
@@ -271,8 +298,11 @@ class DashSearchTest {
         assertTrue("the search is given the I/O dispatcher", search.contains("kotlinx.coroutines.Dispatchers.IO"))
         assertTrue("the read of the pairing is the search's `known`", search.contains("known = { DashPairing.open(this).ssid.isNotBlank() }"))
         assertTrue("the decision does not open the pairing", !search.substringAfter("decide =").contains("DashPairing"))
-        val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) {"), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
-        assertTrue("the start reads the pairing on the I/O dispatcher", start.contains("withContext(kotlinx.coroutines.Dispatchers.IO) { DashPairing.open(this@MainActivity).ssid.isNotBlank() }"))
+        val start = main.substring(main.indexOf("private fun start(card: Boolean, ran: () -> Unit = {}) ="), main.indexOf("private fun start(card: Boolean, nameKnown: Boolean)"))
+        assertTrue("the start hands the read to PanelAsk, with the activity's scope", start.contains("com.reau.app.ui.PanelAsk.start(this, lifecycleScope, card, ran)"))
+        val ask = java.io.File("src/main/java/com/reau/app/ui/PanelAsk.kt").readText()
+        assertTrue("which reads the pairing on the I/O dispatcher", ask.contains("withContext(Dispatchers.IO) { beforeStart(context, card) }"))
+        assertTrue("which reads it", java.io.File("src/main/java/com/reau/app/ui/PanelAsk.kt").readText().contains("DashPairing.open(context).ssid.isNotBlank()"))
         assertTrue("and the rest takes what was read", main.contains("granted(StartAsks.FINE_LOCATION), nameKnown,"))
         assertTrue("no other open of the pairing on the activity's thread but the stores' own", !main.contains("DashPairing.open(this).ssid.isNotBlank(),"))
     }

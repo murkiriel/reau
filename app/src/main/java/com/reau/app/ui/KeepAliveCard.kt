@@ -12,13 +12,13 @@ import com.reau.app.ui.components.WarningCard
 
 /**
  * The card for the system having closed REau during the last ride ([com.reau.app.data.SystemClosedRide]): when, that it is the phone's doing and not the dash's,
- * and the way to the guide of what lowers the chance; "Entendi" dismisses it. Opening the guide dismisses it too: it has said what it had to.
+ * and the way to the guide of what lowers the chance (on the [pod] side, not the pod's: [PodCardsLook]); "Entendi" dismisses it. Opening the guide dismisses it too: it has said what it had to.
  */
 @Composable
-internal fun SystemClosedWarning(atMs: Long?, extras: MainExtras) {
+internal fun SystemClosedWarning(atMs: Long?, pod: Boolean, extras: MainExtras) {
     val at = remember(atMs) { atMs?.let { com.reau.app.data.SystemClosedRide.stamp(it, System.currentTimeMillis()) }.orEmpty() }
     WarningCard(
-        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_system_closed_title), stringResource(R.string.warn_system_closed, at),
+        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_system_closed_title), stringResource(PodCardsLook.systemClosed(pod), at),
         CardAction(stringResource(R.string.action_keepalive_guide), "open_keepalive", extras.onOpenKeepAlive),
         CardAction(stringResource(R.string.action_understood), "dismiss_system_closed", extras.onDismissSystemClosed),
         tag = "system_closed_warning",

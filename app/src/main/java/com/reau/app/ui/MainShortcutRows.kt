@@ -18,19 +18,31 @@ import com.reau.app.ui.components.ShortcutTile
 @Suppress("LongParameterList")
 internal fun ShortcutRows(
     single: Boolean, extras: MainExtras, say: (String) -> Unit, onOpenAndroidAutoSettings: () -> Unit, onOpenSettings: () -> Unit,
-    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String,
+    unavailable: String?, screenTitle: String, permissions: String, wifi: String, aaSub: String, weather: String, podData: PodDataTile? = null,
 ) {
+    // In the pod mode ([podData] is only there then) the words of the panel (its fit, its settings) are the pod's.
+    val pod = podData != null
     TileRow(single, {
         ShortcutTile(
-            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(R.string.tile_aa_screen_sub), extras.onShowAndroidAuto, it,
+            R.drawable.ic_ms_fit_screen, screenTitle, stringResource(if (pod) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub),
+            extras.onShowAndroidAuto, it,
             enabled = unavailable == null, reason = unavailable, onUnavailable = { why -> say("$screenTitle: ${why.lowercase()}.") },
             tag = "show_aa_screen",
         )
     }, {
-        ShortcutTile(
-            R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
-            extras.onOpenWifi, it, tag = "tile_wifi",
-        )
+        if (podData == null) {
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, stringResource(R.string.tile_wifi), wifi,
+                extras.onOpenWifi, it, tag = "tile_wifi",
+            )
+        } else {
+            // The Tripper Pod mode: dimmed until the pod has answered (or one is kept), and a tap says why.
+            val title = stringResource(R.string.tile_wifi)
+            ShortcutTile(
+                R.drawable.ic_ms_two_wheeler, title, podData.sub, extras.onOpenWifi, it,
+                enabled = podData.on, reason = podData.sub, onUnavailable = { why -> say("$title: ${why.lowercase()}.") }, tag = "tile_wifi",
+            )
+        }
     })
     TileRow(single, {
         ShortcutTile(
@@ -39,7 +51,8 @@ internal fun ShortcutRows(
         )
     }, {
         ShortcutTile(
-            R.drawable.ic_ms_tune, stringResource(R.string.action_settings), stringResource(R.string.tile_settings_sub), onOpenSettings, it,
+            R.drawable.ic_ms_tune, stringResource(R.string.action_settings),
+            stringResource(if (pod) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), onOpenSettings, it,
             tag = "open_settings",
         )
     })

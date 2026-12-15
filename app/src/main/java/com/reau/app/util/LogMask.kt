@@ -27,6 +27,9 @@ object LogMask {
     const val MASK = "RE_****_******"
     const val MASK_MAC = "**:**:**:**:**:**"
     const val MASK_NETWORK = "<rede>"
+
+    /** What a secret (the Tripper Pod's serial number, [hideSecrets]) is replaced by. */
+    const val MASK_SECRET = "<serial>"
     const val MINIMUM_NAME = 3
 
     // Any name that starts the way a dash's does is hidden first, then the dash's own pattern. OTHER's left edge is the start of a word, a character that
@@ -96,6 +99,16 @@ object LogMask {
         return out
     }
 
+    /**
+     * [text] with each of [secrets] replaced by [MASK_SECRET] wherever it stands, of any length (the names' rule of [MINIMUM_NAME] and of whole words is not this one: a secret is hidden even inside another word).
+     * Its own path, apart from the networks' names ([mask]), which it does not change.
+     */
+    fun hideSecrets(text: String, secrets: Collection<String>): String {
+        var out = text
+        for (secret in secrets.filter { it.isNotEmpty() }.sortedByDescending { it.length }) out = out.replace(secret, MASK_SECRET)
+        return out
+    }
+
     /** [text] with every MAC address replaced (see [MAC] and [BARE_MAC]). */
     private fun hideMacs(text: String): String {
         var out = text
@@ -114,9 +127,9 @@ object LogMask {
     }
 
     /** [file] written to [out] masked, line by line (a log reaches tens of MB); [out] is left open. */
-    fun write(file: File, out: OutputStream, names: Collection<String>) {
+    fun write(file: File, out: OutputStream, names: Collection<String>, secrets: Collection<String> = emptySet()) {
         file.inputStream().use { input ->
-            forEachLine(InputStreamReader(input, Charsets.UTF_8)) { line -> out.write(mask(line, names).toByteArray(Charsets.UTF_8)) }
+            forEachLine(InputStreamReader(input, Charsets.UTF_8)) { line -> out.write(mask(hideSecrets(line, secrets), names).toByteArray(Charsets.UTF_8)) }
         }
     }
 

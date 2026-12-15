@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -112,6 +113,35 @@ class HelpScreenTest {
         compose.onNodeWithTag("first_steps_video").assertExists()
         compose.onNodeWithTag("first_steps_dismiss").performClick()
         assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun theFirstStepsCardOfThePodModeHasItsOwnStepsAndNoVideo() {
+        var dismissed = 0
+        compose.setContent {
+            MainScreen(MainUiState(Projection(), podInUse = true), {}, {}, {}, MainExtras(firstStepsShown = true, onDismissFirstSteps = { dismissed++ }))
+        }
+        compose.onNodeWithTag("first_steps_card").assertIsDisplayed()
+        compose.onNodeWithTag("first_steps_card_text", useUnmergedTree = true).assertTextContains("Bluetooth", substring = true)
+        compose.onNodeWithTag("first_steps_video").assertDoesNotExist()
+        compose.onNodeWithTag("first_steps_dismiss").performClick()
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun theFirstStepsSheetOfThePodModeHasItsOwnStepsAndNoVideo() {
+        compose.setContent { HelpScreen(onBack = {}, pod = true) }
+        compose.onNodeWithTag("help_first_steps").performScrollTo().performClick()
+        compose.onNodeWithTag("first_steps_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("first_steps_sheet_1").assertTextContains("Bluetooth", substring = true)
+        compose.onNodeWithTag("first_steps_sheet_video").assertDoesNotExist()
+    }
+
+    @Test
+    fun theFirstStepsSheetOfTheDashKeepsItsVideo() {
+        compose.setContent { HelpScreen(onBack = {}) }
+        compose.onNodeWithTag("help_first_steps").performScrollTo().performClick()
+        compose.onNodeWithTag("first_steps_sheet_video").assertExists()
     }
 
     @Test

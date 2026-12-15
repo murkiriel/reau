@@ -19,21 +19,25 @@ class HelpTest {
     private val folders = listOf("values", "values-pt", "values-es", "values-hi")
 
     @Test
-    fun `six screens have a help, in the order the page lists them, with at most four questions each and the list is the only place that declares them`() {
+    fun `six screens have a help, in the order the page lists them, with at most four questions each in the dash mode and five in the pod mode, and the list is the only place that declares them`() {
         assertEquals(
             listOf("home", "aa", "joystick", "lock", "settings", "permissions"),
             HelpScreenId.entries.map { it.tag },
         )
         assertEquals(HelpScreenId.entries, Help.ALL.keys.toList())
         assertEquals(4, Help.MAX_PER_SCREEN)
+        assertEquals("only the pod mode has the higher ceiling (the owner's D1)", 5, Help.MAX_PER_SCREEN_POD)
+        assertEquals(4, Help.maxPerScreen(pod = false))
+        assertEquals(5, Help.maxPerScreen(pod = true))
         for (screen in HelpScreenId.entries) {
             val questions = Help.of(screen)
             assertTrue("$screen has questions", questions.isNotEmpty())
             assertTrue("$screen has at most ${Help.MAX_PER_SCREEN}: ${questions.size}", questions.size <= Help.MAX_PER_SCREEN)
+            assertTrue("$screen has at most ${Help.MAX_PER_SCREEN_POD} in the pod mode", Help.of(screen, pod = true).size <= Help.MAX_PER_SCREEN_POD)
         }
         val tags = Help.ALL.values.flatten().map { it.tag }
         assertEquals("a tag is not repeated", tags.distinct(), tags)
-        assertEquals("the 24 approved questions", 24, tags.size)
+        assertEquals("the 24 approved questions and the 8 of the pod", 32, tags.size)
         val declared = Regex("""HelpQuestion\("(\w+)", R\.string\.help_(\w+)_title, R\.string\.help_(\w+)_text""").findAll(source("ui/Help.kt")).toList()
         assertEquals("one line of the list for each question", tags.size, declared.size)
         for (d in declared) assertEquals("the title and the text of ${d.groupValues[1]} are named after it", listOf(d.groupValues[1], d.groupValues[1]), listOf(d.groupValues[2], d.groupValues[3]))
@@ -50,7 +54,9 @@ class HelpTest {
             val named = Regex("""name="help_(\w+)_(?:title|text)"""").findAll(strings(folder)).map { it.groupValues[1] }.toSet()
             // The names of the other help texts that are not a question's: the page's, the screens' and the sheet's.
             val others = setOf("screen", "learn_more")
-            assertEquals("$folder: strings of no question: ${named - tags}", emptySet<String>(), (named - tags).filterNot { it in others }.toSet())
+            // A common question may have words of its own for the pod mode: `help_<tag>_pod_title` / `help_<tag>_pod_text`, of a tag that is in the list.
+            val podWords = (named - tags).filter { it.endsWith("_pod") && it.removeSuffix("_pod") in tags }.toSet()
+            assertEquals("$folder: strings of no question: ${named - tags - podWords}", emptySet<String>(), (named - tags - podWords).filterNot { it in others }.toSet())
         }
     }
 
@@ -83,6 +89,16 @@ class HelpTest {
             "battery" to ("Fora da otimização de bateria" to "Sem isso o Android pode pausar o REau com a tela apagada. Toque em “Deixar o REau fora da otimização”."),
             "brand_steps" to ("Passos da sua marca" to "Toque em “Não deixar o REau ser fechado: passos para o seu celular”: tem Xiaomi, realme, OnePlus, Honor e vivo."),
             "closed" to ("Celular fechou o REau" to "Os passos diminuem a chance, não garantem. Trave o REau nos apps recentes (cadeado) e não limpe os apps."),
+            // The pod mode's own (13/12/2026), written from the numbers of the pod's session (3 PIN tries, 2 minutes for the PIN, 30 minutes of search).
+            "pod_pairing" to ("Parear com o Pod" to "Ligue o Pod e o Bluetooth, e toque em “Ligar”. O REau acha o Pod, pede o PIN na primeira vez e depois o lembra."),
+            "pod_pin" to ("PIN do Pod" to "O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 min."),
+            "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 min e depois desiste."),
+            "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo."),
+            "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
+            "offline_route_pod" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
+            // 14/12/2026 (the pod's voice, E2): the sound is the phone's own, the assistant listens through the helmet's headset or the phone's microphone.
+            "pod_sound" to ("Som e microfone" to "Música e voz da navegação tocam no celular e chegam ao capacete por Bluetooth. Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar."),
+            "destination_pod" to ("Digitar a busca na tela cheia" to "Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha."),
         )
         assertEquals(approved.keys, Help.ALL.values.flatten().map { it.tag }.toSet())
         for ((tag, pair) in approved) {
@@ -161,14 +177,14 @@ class HelpTest {
     fun `the main screen's bar has the question mark and the lightbulb, and the lightbulb opens the Help page`() {
         val main = source("ui/MainScreen.kt")
         val bar = main.substringAfter("REauTopBar(actions = {").substringBefore("})\n")
-        assertTrue(bar, bar.contains("HelpAction(HelpScreenId.HOME)"))
+        assertTrue(bar, bar.contains("HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))"))
         assertTrue(bar, bar.contains("extras.onOpenHelp"))
         assertTrue(bar, bar.contains("testTag(\"open_help\")"))
         assertTrue(bar, bar.contains("R.drawable.ic_ms_lightbulb"))
         assertTrue(bar, bar.contains("description = stringResource(R.string.help_title)"))
         val activity = source("MainActivity.kt")
         assertTrue(activity.contains("onOpenHelp = { nav.page = SettingsPage.HELP }"))
-        assertTrue(activity.contains("SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack)"))
+        assertTrue(activity.contains("SettingsPage.HELP -> com.reau.app.ui.HelpScreen(onBack, pod)"))
         assertTrue("the icons are there", File(src, "res/drawable/ic_ms_lightbulb.xml").isFile && File(src, "res/drawable/ic_ms_help.xml").isFile)
     }
 
@@ -177,8 +193,8 @@ class HelpTest {
         val bars = mapOf(
             "ui/AndroidAutoScreen.kt" to "HelpAction(HelpScreenId.AA_SCREEN)",
             "ui/JoystickScreen.kt" to "titleTag = \"joystick_title\") { HelpAction(HelpScreenId.JOYSTICK) }",
-            "ui/SettingsScreen.kt" to "titleTag = \"settings_title\") { HelpAction(HelpScreenId.SETTINGS) }",
-            "ui/PermissionsScreen.kt" to "titleTag = \"permissions_title\") { HelpAction(HelpScreenId.PERMISSIONS) }",
+            "ui/SettingsScreen.kt" to "titleTag = \"settings_title\") { HelpAction(HelpScreenId.SETTINGS, pod) }",
+            "ui/PermissionsScreen.kt" to "titleTag = \"permissions_title\") { HelpAction(HelpScreenId.PERMISSIONS, pod) }",
         )
         for ((file, wired) in bars) assertTrue("$file: $wired", source(file).contains(wired))
         // The screen of the Android Auto picture has the mask's chip too; the question mark comes after it.
@@ -204,7 +220,7 @@ class HelpTest {
     @Test
     fun `the sheet lists the screen's questions with their links, and closes with Entendi`() {
         val sheet = source("ui/HelpSheet.kt")
-        assertTrue(sheet.contains("for (question in Help.of(screen)) HelpQuestionBlock(question)"))
+        assertTrue(sheet.contains("for (question in Help.of(screen, pod).filter { only == null || it.tag == only }) HelpQuestionBlock(question, pod)"))
         assertTrue(sheet.contains("REauSheet(onDismiss, \"help_sheet\")"))
         assertTrue(sheet.contains("HelpLinks.faqUrl(language, anchor)"))
         assertTrue(sheet.contains("question.faq?.let"))
@@ -217,8 +233,8 @@ class HelpTest {
         val page = source("ui/HelpScreen.kt")
         assertTrue(page.contains("REauTopBar(stringResource(R.string.help_title), onBack, titleTag = \"help_title\")"))
         assertTrue(page.contains("for (screen in HelpScreenId.entries)"))
-        assertTrue(page.contains("for (question in Help.of(screen))"))
-        assertTrue(page.contains("\"help_first_steps\"") && page.contains("FirstStepsSheet { steps = false }"))
+        assertTrue(page.contains("val questions = Help.of(screen, pod)") && page.contains("for (question in questions)"))
+        assertTrue(page.contains("\"help_first_steps\"") && page.contains("FirstStepsSheet({ steps = false }, pod)"))
         assertTrue(page.contains("HelpLinks.faqUrl(language)") && page.contains("\"help_faq\""))
         assertTrue(page.contains("MaterialTheme.shapes.large") && page.contains("MaterialTheme.colorScheme.surfaceContainer"))
         assertEquals("Ver o FAQ completo no site", text("values-pt", "help_faq_link"))

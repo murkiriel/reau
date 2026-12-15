@@ -18,6 +18,8 @@ import android.view.Surface
  */
 internal class AaVideoSink(
     stats: AaStats? = null,
+    /** The size announced to Android Auto, the decoder's reserve if a picture comes before any codec configuration. */
+    size: AaVideoSize = AaVideoSize.LANDSCAPE_800X480,
     /** How long the compositor the decoder draws into has been stuck inside one frame ([VideoDecoder.downstreamBusyMs]). */
     compositorBusyMs: () -> Long = { 0L },
     private val requestKeyframe: () -> Unit,
@@ -25,8 +27,8 @@ internal class AaVideoSink(
     private val decoder = VideoDecoder().apply {
         downstreamBusyMs = compositorBusyMs
         // Used only if a picture arrives before any codec configuration.
-        fallbackWidth = AaVideo.WIDTH
-        fallbackHeight = AaVideo.HEIGHT
+        fallbackWidth = size.width
+        fallbackHeight = size.height
         onDecoderError = requestKeyframe
         onFrameLost = { why -> video.frameLost(why) }
         onDecoded = stats?.let { s -> { latencyUs -> s.decoded(latencyUs) } }
@@ -42,6 +44,11 @@ internal class AaVideoSink(
 
     /** Where the decoder draws. Null, or a new surface, stops it; it starts again with the next message. */
     fun setSurface(surface: Surface?) = decoder.setSurface(surface)
+
+    /** Told the size of the picture the decoder really has (from the SPS, or from the codec's output format), on the decoder's own thread. Null: nobody is told. */
+    fun setSizeListener(listener: ((Int, Int) -> Unit)?) {
+        decoder.dimensionsListener = listener?.let { l -> VideoDimensionsListener { w, h -> l(w, h) } }
+    }
 
     fun process(message: AapMessage): Boolean = video.process(message)
 

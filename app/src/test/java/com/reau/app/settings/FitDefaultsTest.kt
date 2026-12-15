@@ -25,7 +25,11 @@ class FitDefaultsTest {
     fun `the frame asked of Android Auto is the same on every phone, 800 by 480 with the density and the margins of the settings`() {
         assertEquals(800 to 480, AaVideo.WIDTH to AaVideo.HEIGHT)
         val discovery = File("src/main/java/com/reau/app/aa/ServiceDiscoveryResponse.kt").readText()
-        assertTrue(discovery.contains("codecResolution = Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480"))
+        assertTrue(discovery.contains("codecResolution = codecResolutionOf(config.video)"))
+        assertEquals(
+            com.reau.app.aa.proto.Control.Service.MediaSinkService.VideoConfiguration.VideoCodecResolutionType._800x480,
+            com.reau.app.aa.codecResolutionOf(REauSettings().aaConfig.video),
+        )
         assertTrue(discovery.contains("density = config.density"))
         assertTrue(discovery.contains("marginWidth = config.margins.marginW"))
         val asked = REauSettings(density = 210, marginW = 40, marginH = 20).aaConfig

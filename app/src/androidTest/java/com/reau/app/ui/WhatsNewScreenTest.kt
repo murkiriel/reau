@@ -60,11 +60,16 @@ class WhatsNewScreenTest {
     }
 
     @Test
-    fun dismissTellsTheScreenAndTheCardIsNotThereWhenNotShown() {
+    fun dismissTellsTheScreen() {
         var dismissed = 0
         compose.setContent { MainScreen(MainUiState(Projection()), {}, {}, {}, MainExtras(whatsNewShown = true, onDismissWhatsNew = { dismissed++ })) }
         compose.onNodeWithTag("whats_new_dismiss").performClick()
         assertEquals(1, dismissed)
+    }
+
+    /** One content per test (the rule's activity takes a single `setContent`): the card not shown is a screen of its own. */
+    @Test
+    fun theCardIsNotThereWhenNotShown() {
         compose.setContent { MainScreen(MainUiState(Projection()), {}, {}, {}, MainExtras()) }
         compose.onNodeWithTag("whats_new_card").assertDoesNotExist()
     }

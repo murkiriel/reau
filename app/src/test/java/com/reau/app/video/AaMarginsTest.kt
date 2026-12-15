@@ -52,4 +52,27 @@ class AaMarginsTest {
         assertEquals(RectPx(0, 280, 720, 720), AaMargins(0, 560).contentRect(720, 1280))
         assertEquals(RectPx(0, 0, 800, 480), AaMargins.NONE.contentRect(800, 480))
     }
+
+    @Test
+    fun `anchored at the top left the content starts at the corner and the margin is left at the bottom and the right`() {
+        assertEquals(RectPx(0, 0, 774, 480), AaMargins(26, 0).contentRect(800, 480, AaAnchor.TOP_LEFT))
+        assertEquals(RectPx(0, 0, 596, 1280), AaMargins(124, 0).contentRect(720, 1280, AaAnchor.TOP_LEFT))
+        assertEquals(RectPx(0, 0, 720, 720), AaMargins(0, 560).contentRect(720, 1280, AaAnchor.TOP_LEFT))
+        assertEquals(RectPx(0, 0, 700, 1200), AaMargins(20, 80).contentRect(720, 1280, AaAnchor.TOP_LEFT))
+    }
+
+    @Test
+    fun `anchored at the centre the content is the dash's one, half of each margin on each side`() {
+        assertEquals(RectPx(62, 0, 596, 1280), AaMargins(124, 0).contentRect(720, 1280, AaAnchor.CENTER))
+        assertEquals(RectPx(10, 40, 700, 1200), AaMargins(20, 80).contentRect(720, 1280, AaAnchor.CENTER))
+        // Without an anchor it is the centred one, as the dash always had it.
+        assertEquals(AaMargins(20, 80).contentRect(720, 1280, AaAnchor.CENTER), AaMargins(20, 80).contentRect(720, 1280))
+    }
+
+    @Test
+    fun `either anchor with no margin is the whole frame, and a margin past the frame leaves one pixel`() {
+        for (anchor in AaAnchor.values()) assertEquals(RectPx(0, 0, 720, 1280), AaMargins.NONE.contentRect(720, 1280, anchor))
+        assertEquals(RectPx(0, 0, 1, 1), AaMargins(5000, 5000).contentRect(720, 1280, AaAnchor.TOP_LEFT))
+        assertEquals(RectPx(359, 639, 1, 1), AaMargins(5000, 5000).contentRect(720, 1280, AaAnchor.CENTER))
+    }
 }

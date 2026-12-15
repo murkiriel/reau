@@ -69,6 +69,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val thread = HandlerThread("dash-compositor").apply { start() }
     private val handler = Handler(thread.looper)
     private val gl = CompositorGl()
+    private val contentPreview = ContentPreview(gl, log)
 
     /**
      * The least time between two frames drawn at once on a new picture while the rider's input is fresh
@@ -102,6 +103,13 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** Whether the net's class and confidence go to the ride log (the debug build only; a test may set it). */
     @Volatile var auditLooks: Boolean = com.reau.app.BuildConfig.DEBUG
 
+    /** How many pictures the phone's preview has shown, counted from the start (a count the caller differences; it never goes back). */
+    val previewFrames: Int get() = previewShown.get()
+
+    /** Whether a screen is showing the preview now (the preview is attached and has not failed). */
+    @Volatile var previewActive: Boolean = false
+        private set
+
     /** Where the Android Auto decoder renders. Valid after [start]. */
     @Volatile var inputSurface: Surface? = null
         private set
@@ -121,9 +129,17 @@ class DashCompositor(private val log: (String) -> Unit) {
     private var fitInUse: FrameFit.Mapping? = null
     private var previewW = 0
     private var previewH = 0
+
+    /** The usable rectangle of the frame the preview shows instead of the whole picture (a full screen with a margin to cut off); null, the whole picture, as always. Only the GL thread reads it. */
+    private var previewContent: RectPx? = null
     private var webW = 0
     private var webH = 0
     private var lastWebDrawNs = 0L
+
+    // A picture that is not the dash's only: the rectangle of the frame the web output shows (null: the whole picture, as the dash's mode always did) and the least time between two frames drawn for it (0: none).
+    private var webContent: RectPx? = null
+    private var webMinGapMs = 0L
+    private var webTrailPending = false
     private var pace = Pace(DashLogic.IDLE_MIN_FRAME_MS, DashLogic.IDLE_MIN_FRAME_MS)
     private var hasImage = false
     private var newImage = false
@@ -177,6 +193,7 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val tickWaits = TickWaitLog()
     private val composeNs = AtomicLong()
     private val wakeups = AtomicInteger()
+    private val previewShown = AtomicInteger()
     private val composeClock = StageClock()
     private val lookClock = StageClock()
     private val latchClock = StageClock()
@@ -339,30 +356,48 @@ class DashCompositor(private val log: (String) -> Unit) {
             gl.attachPreview(surface)
             previewW = width
             previewH = height
+            previewActive = true
+            contentPreview.newSurface()
             log("compositor: phone preview on, ${width}x$height")
             if (!gl.hasOutput && hasImage) drawPreview() // no dash ticking: show the picture already there
         } catch (e: IllegalStateException) {
+            previewActive = false
             log("compositor: phone preview refused: ${e.message}")
         } catch (e: IllegalArgumentException) {
             // A surface released before it got here (the screen closed at once): EGL refuses it this way.
+            previewActive = false
             log("compositor: phone preview refused: ${e.message}")
         }
     }
 
+    /**
+     * The preview shows only [content], a rectangle of the frame's pixels (what Android Auto's margin left), centred and as big as fits; null, the whole picture again. Only the screen
+     * that shows a cut calls it: the dash's mode never does. A picture already shown is drawn again at once.
+     */
+    fun setPreviewContent(content: RectPx?) = onGlThread(wait = false) {
+        previewContent = content
+        if (gl.hasPreview && hasImage) drawPreview()
+    }
+
     fun clearPreview() = onGlThread(wait = false) {
         if (gl.hasPreview) log("compositor: phone preview off")
+        previewActive = false
         gl.detachPreview()
     }
 
     /**
-     * Also draws Android Auto's whole picture on [surface], the input of the web viewers' encoder, [width]×[height], at each
-     * new picture. A surface that fails is switched off and the dash goes on. Returns when the switch is done.
+     * Also draws Android Auto's whole picture (or the rectangle [setWebContent] gave) on [surface], the input of the web viewers' encoder, [width]×[height], at each
+     * new picture, and with a [minGapMs] (0, the dash's, is none) never closer than that: a picture that comes sooner is drawn when the time is up, so the last one is never lost. A surface that fails is
+     * switched off and the dash goes on. Returns when the switch is done.
      */
-    fun setWebOutput(surface: Surface, width: Int, height: Int) = onGlThread(wait = true) {
+    fun setWebOutput(surface: Surface, width: Int, height: Int, minGapMs: Long = 0L) = onGlThread(wait = true) {
         try {
             gl.attachWeb(surface)
             webW = width
             webH = height
+            webMinGapMs = minGapMs
+            handler.removeCallbacks(webTrail)
+            webTrailPending = false
             log("compositor: web output on, ${width}x$height")
             if (hasImage) drawWeb()
             handler.removeCallbacks(webIdle)
@@ -377,8 +412,19 @@ class DashCompositor(private val log: (String) -> Unit) {
     /** Stops drawing on the web output; returns when nothing more will be drawn on it, so its encoder can be released. */
     fun clearWebOutput() = onGlThread(wait = true) {
         handler.removeCallbacks(webIdle)
+        handler.removeCallbacks(webTrail)
+        webTrailPending = false
         if (gl.hasWeb) log("compositor: web output off")
         gl.detachWeb()
+    }
+
+    /**
+     * The web output shows only [content], a rectangle of the frame's pixels (the usable rectangle of an upright or landscape frame); null, the whole picture again, as the dash's mode always did. A picture already
+     * there is drawn again at once.
+     */
+    fun setWebContent(content: RectPx?) = onGlThread(wait = false) {
+        webContent = content
+        if (gl.hasWeb && hasImage) drawWeb()
     }
 
     /**
@@ -874,10 +920,25 @@ class DashCompositor(private val log: (String) -> Unit) {
         }
     }
 
+    /** The frame the web output was waiting for its time ([webMinGapMs]): the latest picture is drawn now. */
+    private val webTrail = Runnable {
+        webTrailPending = false
+        if (gl.hasWeb && hasImage) drawWeb()
+    }
+
     /** The web viewers' frame; a failure switches it off, never the dash. */
     private fun drawWeb() {
+        val waitMs = CompositorRules.webWaitMs(System.nanoTime(), lastWebDrawNs, webMinGapMs)
+        if (waitMs > 0) {
+            if (!webTrailPending) {
+                webTrailPending = true
+                handler.postDelayed(webTrail, waitMs)
+            }
+            return
+        }
         lastWebDrawNs = System.nanoTime()
-        val shown = runCatching { gl.drawWeb(webW, webH, lastWebDrawNs) }
+        val window = CompositorMath.webWindow(sourceW, sourceH, webContent)
+        val shown = runCatching { gl.drawWeb(webW, webH, lastWebDrawNs, window) }
         if (shown.getOrDefault(false)) return
         runCatching { gl.detachWeb() }
         val why = shown.exceptionOrNull()?.message ?: "surface gone"
@@ -886,8 +947,21 @@ class DashCompositor(private val log: (String) -> Unit) {
 
     /** The phone's preview, after the dash's frame; a failure switches the preview off, never the dash. */
     private fun drawPreview() {
-        val shown = runCatching { gl.drawPreview(previewW, previewH, CompositorMath.previewViewport(sourceW, sourceH, previewW, previewH)) }
-        if (shown.getOrDefault(false)) return
+        val shown = runCatching {
+            val content = previewContent
+            if (content == null) {
+                // The dash's preview: the code of before, to the letter (nothing is asked of the surface).
+                val draw = CompositorMath.previewDraw(sourceW, sourceH, previewW, previewH, previewContent)
+                gl.drawPreview(previewW, previewH, draw.viewport, draw.window)
+            } else {
+                contentPreview.draw(sourceW to sourceH, previewW to previewH, content)
+            }
+        }
+        if (shown.getOrDefault(false)) {
+            previewShown.incrementAndGet()
+            return
+        }
+        previewActive = false
         runCatching { gl.detachPreview() }
         val error = shown.exceptionOrNull()
         // No exception: the screen was left and its surface went away a frame before the screen's own clear arrived. Not a failure.
@@ -946,6 +1020,18 @@ internal object CompositorRules {
 
     /** While the web output is on and nothing new comes, the last picture is drawn again every [everyNs]. */
     fun webDue(hasImage: Boolean, nowNs: Long, lastDrawNs: Long, everyNs: Long): Boolean = hasImage && nowNs - lastDrawNs >= everyNs
+
+    /**
+     * How long, in whole milliseconds, a picture for the web output must still wait at [nowNs] so that two are never closer than [minGapMs]: 0 with no limit ([minGapMs] 0, the dash's mode) or when the
+     * time is up or nothing was drawn yet ([lastDrawNs] 0); never more than [minGapMs] (a clock that went back does not hold the picture).
+     */
+    fun webWaitMs(nowNs: Long, lastDrawNs: Long, minGapMs: Long): Long {
+        if (minGapMs <= 0L || lastDrawNs <= 0L) return 0L
+        val leftNs = minGapMs * NS_PER_MS_RULE - (nowNs - lastDrawNs)
+        return if (leftNs <= 0L) 0L else ((leftNs + NS_PER_MS_RULE - 1) / NS_PER_MS_RULE).coerceAtMost(minGapMs)
+    }
+
+    private const val NS_PER_MS_RULE = 1_000_000L
 
     /** The badge [text] after a new picture is latched: the waiting notice ([leavesWithPicture]) is gone, any other badge stays. */
     fun badgeAfterPicture(text: String?, leavesWithPicture: Boolean): String? = if (leavesWithPicture) null else text

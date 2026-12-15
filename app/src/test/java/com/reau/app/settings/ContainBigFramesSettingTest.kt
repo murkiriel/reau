@@ -92,7 +92,7 @@ class ContainBigFramesSettingTest {
         assertEquals(6, experimentalRows(REauSettings(), {}, debugBuild = true).size)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
         val sources = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(sources, "{ ContainBigFrames(s, change) }" in sources)
+        assertTrue(sources, "ModeRow(\"contain_big_frames\", Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) }" in sources)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun ContainBigFrames(").substringBefore("\n}\n")
         assertTrue(row, "R.string.contain_big_frames_title, R.string.contain_big_frames_sub, R.string.contain_big_frames, s.containBigFrames, \"contain_big_frames\"" in row)
         assertFalse("it counts from the next stream: no chip", "now = true" in row)

@@ -12,7 +12,9 @@ import java.util.concurrent.atomic.AtomicLong
  * hands the browser's touch to Android Auto, one stroke at a time, only while the touch switch is on. What the screen shows
  * goes to [WebAccess]. It never writes the PIN or an address to the log.
  */
+@Suppress("TooManyFunctions") // the server's switches, its events and its life (apply, restart, release), each a few lines
 internal class WebBridge(private val env: Env) {
+    @Suppress("LongParameterList") // one parameter per hook of the service, each with its default where it has one
     class Env(
         val page: () -> ByteArray,
         /** The video source for the stream; [onOutput] is where it gives what the encoder produces. */
@@ -22,6 +24,11 @@ internal class WebBridge(private val env: Env) {
         val delayer: Delayer,
         val log: (String) -> Unit = {},
         val network: Network = Network(),
+        /**
+         * The picture the viewers get when it is not the dash's own 800x480 (the Tripper Pod mode's): the page is told its size, the browser's touch is read in its pixels and the server says it
+         * in the log when it starts. Null (the default, the dash mode): none of that, as it always was.
+         */
+        val picture: (() -> WebPicture?) = { null },
     )
 
     /** Where the server may listen, who may reach it and how many wrong PINs it bears. */
@@ -45,16 +52,20 @@ internal class WebBridge(private val env: Env) {
     // for and do nothing once it is not this one: a telling of a server already stopped (the viewers' count goes to the events on a
     // thread of its own, after the fact) must not reach the screen's count, the touch stroke or the PIN of the server that replaced it.
     @Volatile private var live = NONE
+
+    // Set by release() and never cleared: a bridge that was let go starts nothing again (a step queued before the end of the projection may come after it).
+    @Volatile private var released = false
     @Volatile private var touchOn = false
     @Volatile private var audioOn = false
     @Volatile private var androidAutoOn = false
-    private val strokes = WebStrokes(env.sendTouch)
+    private val strokes = WebStrokes(env.picture, env.sendTouch)
 
     /**
      * The rider's switches: the server up or down, the touch allowed or not, and where the sound goes ([webAudio]: the browser gets it
      * in BROWSER and BOTH). Each change is told to the viewers.
      */
     fun apply(webView: Boolean, webTouch: Boolean, webAudio: WebAudioMode = WebAudioMode.PHONE) = synchronized(lock) {
+        if (released) return@synchronized
         val touchChanged = touchOn != webTouch
         touchOn = webTouch
         if (!webTouch) strokes.cancel()
@@ -79,10 +90,28 @@ internal class WebBridge(private val env: Env) {
         server?.publish(WebFrames.audio(pcm), sound = true)
     }
 
-    fun release() = synchronized(lock) { stop() }
+    /**
+     * The server up is brought down and up again, as one step under the lock ([apply] and [release] wait for it): a new PIN, the browsers out. [between] runs in the gap, with nothing up, for what the new server
+     * has to find changed (the pod's picture, when its shape changes). Only if a server is up: with none (the rider switched it off, or it never started) nothing is started, and [between] still runs so that what
+     * it changes is in place for the next start; after [release] neither happens. Returns whether a server was restarted.
+     */
+    fun restart(between: () -> Unit = {}): Boolean = synchronized(lock) {
+        if (released) return@synchronized false
+        val wasUp = running != null
+        if (wasUp) stop()
+        between()
+        if (wasUp) start()
+        wasUp && running != null
+    }
+
+    /** Ends the bridge for good: the server is brought down and nothing ([apply], [restart]) brings it up again. */
+    fun release() = synchronized(lock) {
+        released = true
+        stop()
+    }
 
     private fun status(): String =
-        WebProtocol.status(if (androidAutoOn) WebProtocol.State.LIVE else WebProtocol.State.OFF, touchOn)
+        WebProtocol.status(if (androidAutoOn) WebProtocol.State.LIVE else WebProtocol.State.OFF, touchOn, env.picture())
 
     private fun tell() {
         running?.server?.sendText(status())
@@ -105,6 +134,7 @@ internal class WebBridge(private val env: Env) {
             return
         }
         running = Running(server, stream)
+        env.picture()?.let { env.log(it.serverLine()) }
         // "Derrubar todos": a new PIN first, so the browsers put out cannot come straight back with the old one.
         WebAccess.publish(WebAccess.Access(port, guard.pin, 0)) {
             WebAccess.pin(guard.renew())

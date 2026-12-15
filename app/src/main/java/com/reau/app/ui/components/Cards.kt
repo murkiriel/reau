@@ -60,6 +60,8 @@ fun WarningCard(
     modifier: Modifier = Modifier,
     tag: String = "",
     more: List<Pair<String, String>> = emptyList(),
+    /** Something of the card's own between its words and its buttons (a field to type in); none by default. */
+    extra: (@Composable () -> Unit)? = null,
 ) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
@@ -81,6 +83,7 @@ fun WarningCard(
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.5.sp, lineHeight = 20.sp),
             )
         }
+        extra?.invoke()
         if (primary != null || secondary != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 primary?.let { GoldButton(it, Modifier.weight(1f)) }

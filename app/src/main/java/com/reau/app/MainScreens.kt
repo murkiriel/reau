@@ -84,7 +84,9 @@ internal fun rememberNav() = Nav(
 @androidx.compose.runtime.Composable
 internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Composable () -> Unit) {
     if (nav.inAndroidAuto) {
-        AndroidAutoFromSettings(live.settings, live.saveSettings, live.store) { nav.inAndroidAuto = false }
+        AndroidAutoFromSettings(
+            live.settings, live.saveSettings, live.store, com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+        ) { nav.inAndroidAuto = false }
     } else if (nav.page != SettingsPage.NONE) {
         PageScreen(nav, live)
     } else if (nav.inJoystick) {
@@ -94,7 +96,10 @@ internal fun Screens(nav: Nav, live: Live, main: @androidx.compose.runtime.Compo
     } else if (nav.inSettings) {
         BackHandler(onBack = nav::leaveSettings)
         nav.kept.SaveableStateProvider(SETTINGS_SCREEN) {
-            SettingsScreen(live.settings, live.actions, { nav.inJoystick = true })
+            SettingsScreen(
+                live.settings, live.actions, { nav.inJoystick = true }, projectionOn = live.projection.phase != com.reau.app.service.Phase.STOPPED,
+                pod = com.reau.app.ui.PodLook.podSide(live.projection, live.settings.tripperPodInUse()),
+            )
         }
     } else {
         nav.kept.SaveableStateProvider(MAIN_SCREEN) { main() }
@@ -112,17 +117,60 @@ private fun PageScreen(nav: Nav, live: Live) {
             settings, live.pairing, live.actions, live.scanAllowed(),
             projectionRunning = live.projection.phase != com.reau.app.service.Phase.STOPPED,
             wifiRadioOff = live.wifiRadioOff(), onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(live.activity) },
+            pod = live.state().let { if (com.reau.app.ui.PodLook.podSide(it.projection, it.podInUse)) it.podFacts else null },
+            podBack = live.state().let { podBackOf(live.activity, it) },
         ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.WEATHER) {
         BackHandler { nav.page = SettingsPage.NONE }
-        com.reau.app.ui.WeatherScreen(settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) }) { nav.page = SettingsPage.NONE }
+        com.reau.app.ui.WeatherScreen(
+            settings.dashWeather, { live.saveSettings(settings.copy(dashWeather = it)) },
+            com.reau.app.ui.PodLook.podSide(live.projection, settings.tripperPodInUse()),
+        ) { nav.page = SettingsPage.NONE }
     } else if (page == SettingsPage.SERVER) {
         // The server's screen, from its icon on the main screen.
         BackHandler { nav.page = SettingsPage.NONE }
         com.reau.app.ui.ServerScreen(live.state(), settings, { live.saveSettings(it.sanitized()) }) { nav.page = SettingsPage.NONE }
     } else {
         SettingsPageFromSettings(
-            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings), { nav.page = it },
+            live.activity, page, live.permissionRows(), settings.useLocation, com.reau.app.settings.AppPermissions.functionsOf(settings),
+            com.reau.app.ui.PodLook.podSide(live.projection, live.state().podInUse), { nav.page = it },
         ) { nav.page = SettingsPage.NONE }
     }
+}
+
+/**
+ * The Tripper Pod's screen opens by itself, once for each Ligar, when the pod is ready and REau is free for it: REau in front (its activity RESUMED), the main screen on show with nothing over it, no
+ * question of the first Ligar, no notice of the lock mode and no dialog or sheet of REau open ([com.reau.app.ui.PodAutoOpen.free]). Not by the window's focus: the phone may leave it to nobody with REau in front
+ * (Android Auto's virtual screen holds the top resumed activity of another display), and the screen would wait for a touch. What is not free is waited for, up to two minutes; the log says why when it does not open.
+ */
+@androidx.compose.runtime.Composable
+internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Nav) {
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    val main = { !nav.inAndroidAuto && !nav.inSettings && !nav.inJoystick && nav.page == SettingsPage.NONE }
+    val resumed = { lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
+    val overlay = { com.reau.app.ui.OpenWindows.any }
+    val last = androidx.compose.runtime.remember { arrayOf("") }
+    com.reau.app.ui.PodAutoOpenEffect(
+        projection,
+        free = {
+            // REau in front and with no window of its own open is waited for first, and the screens are read AFTER the wait: what the rider did meanwhile counts.
+            com.reau.app.ui.PodAutoOpen.waitFor(
+                com.reau.app.ui.PodAutoOpen.FOCUS_WAIT_MS, com.reau.app.ui.PodAutoOpen.FOCUS_STEP_MS,
+            ) { resumed() && !overlay() }
+            val asking = com.reau.app.ui.PanelAsk.asking.value
+            val notice = com.reau.app.data.LockModeNotice.pending.value != null
+            last[0] = com.reau.app.ui.PodAutoOpen.blockers(main(), asking, notice, overlay(), resumed()).joinToString(", ")
+            com.reau.app.ui.PodAutoOpen.free(main(), asking, notice, overlay(), resumed())
+        },
+        whyNot = { last[0] },
+    ) { nav.inAndroidAuto = true }
+}
+
+/**
+ * The row "Voltar sozinho ao REau" of the pod's data screen for [state]: in the dash mode nothing is asked of anything (no [PodBackAsk], no service, no file), the row is simply hidden.
+ */
+@androidx.compose.runtime.Composable
+private fun podBackOf(activity: MainActivity, state: com.reau.app.ui.MainUiState): com.reau.app.pod.PodBackRow {
+    if (!com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse)) return com.reau.app.pod.PodBackRow.HIDDEN
+    return com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, true, state.podFacts.saved, state.projection.phase != com.reau.app.service.Phase.STOPPED)
 }

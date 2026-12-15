@@ -54,12 +54,17 @@ object DiagnosticsExport {
      * and the other networks' names), with [maskNames] (more names to hide wherever they stand) added to the ones the logs themselves say; the
      * recordings (`video`, `sessions`) are binary and go as they are. [mask] false only for a caller that wants the raw files.
      */
+    @Suppress("LongParameterList") // the secrets are one more list beside the names: bundling them would only move the same six values
     internal fun zipDirs(
         sources: List<Pair<String, File>>, destZip: File, header: String? = null, mask: Boolean = true, maskNames: Collection<String> = emptySet(),
-    ): Int = MaskedZip.write(sources, destZip, header, mask, maskNames)
+        secrets: Collection<String> = emptySet(),
+    ): Int = MaskedZip.write(sources, destZip, header, mask, maskNames, secrets)
 
     /** What [export] adds to the zip besides the files: the [header] (its first entry) and the [maskNames] to hide wherever they stand in the logs. */
-    internal class ExportExtras(val header: String? = null, val maskNames: Collection<String> = emptySet())
+    internal class ExportExtras(val header: String? = null, val maskNames: Collection<String> = emptySet(), val secrets: Collection<String> = emptySet()) {
+        /** The same, with [secrets] to hide wherever they stand (the pod's serial): their own path, whatever their length. */
+        fun withSecrets(secrets: Collection<String>) = ExportExtras(header, maskNames, secrets)
+    }
 
     /** There is not the room the zip may take (the recordings alone can be hundreds of MB): nothing was written. */
     class NotEnoughSpace(val needed: Long, val free: Long) : IOException("not enough free space to export the logs ($free of $needed bytes)")
@@ -98,7 +103,7 @@ object DiagnosticsExport {
         val part = File(dir, "$ZIP_PREFIX.part")
         var count = 0
         try {
-            count = zipDirs(sources, part, header, maskNames = extras.maskNames)
+            count = zipDirs(sources, part, header, maskNames = extras.maskNames, secrets = extras.secrets)
         } finally {
             if (count == 0) part.delete()           // failed halfway, or nothing went in
         }
@@ -141,7 +146,9 @@ object DiagnosticsExport {
         val app = "app ${com.reau.app.BuildConfig.VERSION_NAME} (${com.reau.app.BuildConfig.VERSION_CODE}, ${com.reau.app.BuildConfig.GIT_COMMIT})"
         // The paired dash's own Wi-Fi name is hidden wherever it stands, even if it does not start the way a dash's does.
         val dashName = runCatching { com.reau.app.dash.DashPairing.open(context).ssid }.getOrNull().orEmpty()
-        val extras = ExportExtras(reportHeader(app), listOf(dashName))
+        // The pod's serial, if the pod said it in this run, is hidden wherever it stands too: nothing writes it to a log, and this is the second lock on that door.
+        val podSerial = com.reau.app.pod.PodReadings.shared.state.value.serial.orEmpty()
+        val extras = ExportExtras(reportHeader(app), listOf(dashName)).withSecrets(listOf(podSerial))
         return export(sources, dir, extras = extras)
     }
 

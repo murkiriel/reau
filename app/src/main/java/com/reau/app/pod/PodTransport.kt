@@ -1,0 +1,61 @@
+package com.reau.app.pod
+
+/** Why a link to the pod ended, as the transport can tell. It decides how soon [PodSession] tries again. */
+enum class PodDropCause {
+    /** The pod ended it (its own watchdog, or the rider switched it off): it advertises again at once, so a new connection is tried soon. */
+    POD,
+
+    /** The phone ended it ([PodTransport.disconnect]): the pod does not show up in a scan after that, until it is switched off and on. */
+    LOCAL,
+
+    /** Anything else: the link was lost, or a connection never came up. */
+    OTHER,
+}
+
+/**
+ * What [PodSession] needs of Bluetooth, and nothing else: find the pod, connect, write one 20-byte frame at a time, hear what the pod says, and
+ * be told when the link ends. The real one (Android's GATT client and server) comes later; tests use a fake.
+ *
+ * [PodSession] takes its own lock in every callback of the [listener] and runs its events inside it, so the transport must not hold a lock of its own
+ * while it calls the listener (a lock taken the other way round would deadlock).
+ *
+ * The transport calls its [listener] from one thread only, never from inside one of its own methods that [PodSession] called (a callback that
+ * comes out of [write] must be posted, not nested), and lets only one write be in flight: [write] is not called again before [Listener.onWritten].
+ */
+interface PodTransport {
+    interface Listener {
+        /** A scan found the pod. */
+        fun onPodFound()
+
+        /** The link is up and the pod's characteristic is ready to write (services discovered): [PodSession] waits its own settling time before the first frame. */
+        fun onConnected()
+
+        /** The link ended, or a connection that was asked for did not come up. */
+        fun onDisconnected(cause: PodDropCause)
+
+        /** The write that was in flight ended: [ok] when the stack took it. */
+        fun onWritten(ok: Boolean)
+
+        /** The pod said something (through the local server or a notification: the session does not care which). */
+        fun onReceived(bytes: ByteArray)
+    }
+
+    var listener: Listener?
+
+    /** Whether a scan found a pod recently (30 s or less), so that [connect] has a device to go to; an older result is not one (the pod advertises for about 30 s after the ignition). */
+    val hasKnownPod: Boolean
+
+    /** Starts a scan for the devices that offer the pod's service. Results arrive as [Listener.onPodFound]. */
+    fun startScan()
+
+    fun stopScan()
+
+    /** Connects to the pod that was found; the answer is [Listener.onConnected] or [Listener.onDisconnected]. */
+    fun connect()
+
+    /** Starts writing [frame]; false when it cannot be started (no link). The end is [Listener.onWritten]. */
+    fun write(frame: ByteArray): Boolean
+
+    /** Ends the link (and a connection under way). */
+    fun disconnect()
+}

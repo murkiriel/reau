@@ -1,9 +1,13 @@
 package com.reau.app.ui.components
 
 import androidx.annotation.DrawableRes
+import com.reau.app.settings.PanelType
 
-/** One side of the bridge: its label (ANDROID AUTO, IMAGEM, PAINEL), what it says now, its state and the test's tag. */
-data class BridgeSide(val label: String, val value: String, val kind: StatusKind, val tag: String)
+/**
+ * One side of the bridge: its label (ANDROID AUTO, IMAGEM, PAINEL), what it says now, its state and the test's tag. [art] is the panel whose approved drawing stands in the place of the
+ * device icon (the panel's side: the Tripper Dash's or the Tripper Pod's); null keeps the circle with the icon.
+ */
+data class BridgeSide(val label: String, val value: String, val kind: StatusKind, val tag: String, val art: PanelType? = null)
 
 /** A button of a card or a row: what it says, its test tag and what it does. */
 data class CardAction(val label: String, val tag: String, val onClick: () -> Unit)
@@ -15,4 +19,11 @@ data class CardAction(val label: String, val tag: String, val onClick: () -> Uni
 data class Info(val title: String, val text: String)
 
 /** A row's button (Compartilhar, Apagar...): [danger] ones are outlined in red and always ask first. */
-data class RowAction(val label: String, val tag: String, @param:DrawableRes val icon: Int? = null, val danger: Boolean = false, val onClick: () -> Unit)
+data class RowAction(
+    val label: String,
+    val tag: String,
+    @param:DrawableRes val icon: Int? = null,
+    val danger: Boolean = false,
+    val enabled: Boolean = true,
+    val onClick: () -> Unit,
+)

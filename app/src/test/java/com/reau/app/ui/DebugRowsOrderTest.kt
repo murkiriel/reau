@@ -21,14 +21,14 @@ class DebugRowsOrderTest {
 
     /** The tags of the rows of the group, in the order they are built: the first list, the debug build's rows in its place, the last list. */
     private fun order(): List<String> {
-        val build = body("private fun recordingRows", "\n}\n")
+        val build = body("internal fun recordingRows", "\n}\n")
         val group = body("    return listOf<@Composable () -> Unit>(\n        { RideLog", "        { LogKeepDays(s, change) },")
         val out = mutableListOf<String>()
         for (line in group.lines()) {
             when {
                 "RideLog(s, change)" in line -> out += "ride_log"
                 "\"detailed_log\"" in line -> out += "detailed_log"
-                "recordingRows(" in line -> out += Regex("""\"((?:record_video)|(?:record_sessions))\"""").findAll(build).map { it.groupValues[1] }.toList()
+                "recordingRows(" in line -> out += Regex("""\"((?:record_video)|(?:record_sessions))\"""").findAll(build).map { it.groupValues[1] }.distinct().toList()
                 "\"view_logs\"" in line -> out += "view_logs"
             }
         }
@@ -43,10 +43,10 @@ class DebugRowsOrderTest {
     /** 28/10/2026: the recordings exist in a release (off by default); no build type decides whether their rows are shown. */
     @Test
     fun `the recordings' rows are shown in a release as in a debug build`() {
-        val rows = body("private fun recordingRows", "\n}\n")
+        val rows = body("internal fun recordingRows", "\n}\n")
         assertTrue("the rows are gated by the build type again", "BuildConfig" !in rows && "DEBUG" !in rows)
         val group = body("    return listOf<@Composable () -> Unit>(\n        { RideLog", "        { LogKeepDays(s, change) },")
-        assertTrue("the group does not build them conditionally", "recordingRows(s, change)" in group && "if (" !in group)
+        assertTrue("the group does not build them conditionally", "recordingRows(s, change, pod)" in group && "if (" !in group)
     }
 
     @Test

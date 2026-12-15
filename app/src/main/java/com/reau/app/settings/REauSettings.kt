@@ -2,6 +2,7 @@ package com.reau.app.settings
 
 import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaVideo
+import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.NavProfileMode
@@ -9,6 +10,9 @@ import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodLandscapeSize
+import com.reau.app.video.PodOrientation
+import com.reau.app.video.PodVideoPlan
 import com.reau.app.video.RectPx
 import com.reau.app.video.StatsOverlay
 
@@ -28,6 +32,33 @@ import com.reau.app.video.StatsOverlay
 @Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
 data class REauSettings(
     val density: Int = DEFAULT_DENSITY,
+    /**
+     * The density announced to Android Auto in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]), in dots per inch: 0 (the default), the one that the phone's own size gives
+     * (the negotiated frame's diagonal over the phone's, 1.1 times, from 110 to 190 upright and 240 on its side, lowered so that the usable picture is 730 dp wide); a number from [POD_DENSITY_MIN] to [POD_DENSITY_MAX], the rider's own for the legibility test: it is used as it is, and ignores the 110 to 190 limits of the automatic one.
+     * Apart from [density], which is the dash's and which this one never touches. A change counts from the next connection. The pod mode is a debug build's, so there is no row for it yet: it is read from the file.
+     */
+    val podDensity: Int = POD_DENSITY_AUTO,
+    /**
+     * The picture's resolution in the Tripper Pod mode ([com.reau.app.video.PodVideoPlan]): 0 (the default), worked out from the phone's screen and its decoder (the ladder of the open-source head units: a 1080
+     * frame for a screen whose short side is above 720 pixels, else 720; a decoder that does not sustain 1080p keeps it at 720); 720 or 1080, the rider's own override, used as it is. Like [podDensity] a manual override with no row
+     * in the settings: it is read from the file. A change counts from the next connection.
+     */
+    val podResolution: Int = PodVideoPlan.RESOLUTION_AUTO,
+    /**
+     * Where the phone is held for the Tripper Pod's full-screen picture of Android Auto ([PodOrientation]): upright (the default), on its side, upright upside down or on its other side. A fixed
+     * choice (the owner's decision of 12/12/2026) that counts from the next Ligar and is this screen's alone.
+     */
+    val podOrientation: PodOrientation = PodOrientation.DEFAULT,
+    /**
+     * The size of Android Auto's controls in the Tripper Pod's full screen with the phone on its side ([PodLandscapeSize]): normal (the default, the worked out density), large or larger (the density 280 or 320).
+     * It counts only for [podOrientation] on its side and from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
+     */
+    val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
+    /**
+     * Where a finger on the Tripper Pod's full screen lands in Android Auto's frame ([PodTouchOffset]): a test key of the debug build that changes it with no new build, until the phone test decides which one
+     * is right. Only a debug build reads it ([podTouchOffsetInUse]); a release always has the default.
+     */
+    val podTouchOffset: PodTouchOffset = PodTouchOffset.DEFAULT,
     val marginW: Int = 0,
     val marginH: Int = 0,
     val fit: Fit = Fit.WHOLE_VISIBLE,
@@ -153,6 +184,13 @@ data class REauSettings(
      * stream (no "now" chip).
      */
     val containBigFrames: Boolean = true,
+    /**
+     * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
+     * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
+     * ([PanelChoice]): asked at the first Ligar of a clean install and changed in the settings, in the Dev build only. What a release uses is [tripperPodInUse], off whatever is stored here, so a release never has
+     * the choice, the lab nor any Bluetooth permission. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
+     */
+    val tripperPod: Boolean = false,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
@@ -371,6 +409,12 @@ data class REauSettings(
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
     fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames
 
+    /** The pod's finger offset in force: the test key's value in a debug build, the default in any other. */
+    fun podTouchOffsetInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PodTouchOffset = if (debugBuild) podTouchOffset else PodTouchOffset.DEFAULT
+
+    /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled], the Dev build for now); never in a release (the owner's request of 11/12/2026). */
+    fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
+
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
     fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
 
@@ -534,10 +578,15 @@ data class REauSettings(
             dhuIdentity = dhuIdentityInUse(debugBuild),
             // "Conter quadros grandes" is a debug build's too: a release reads, logs and stores it off.
             containBigFrames = containBigFramesInUse(debugBuild),
+            // The panel's type is a debug build's too (PanelChoice): a release reads, logs and stores it off.
+            tripperPod = tripperPodInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,
             phoneTouch = true,
             density = allowedDensity(density),
+            podDensity = allowedPodDensity(podDensity),
+            podResolution = podResolution.takeIf { it in PodVideoPlan.RESOLUTIONS } ?: PodVideoPlan.RESOLUTION_AUTO,
+            podTouchOffset = podTouchOffsetInUse(debugBuild),
             marginW = marginW.coerceIn(0, AaVideo.WIDTH - MIN_PICTURE),
             marginH = marginH.coerceIn(0, AaVideo.HEIGHT - MIN_PICTURE),
             navProfileMode = NavProfileMode.PESSIMISTA,
@@ -621,6 +670,13 @@ data class REauSettings(
 
         /** [value] when it is one of [DENSITIES]; anything else goes back to the default, 180 (it is not rounded to a neighbour). */
         fun allowedDensity(value: Int): Int = if (value in DENSITIES) value else DEFAULT_DENSITY
+
+        /** The pod's density: 0 for automatic, or [value] when it is from [POD_DENSITY_MIN] to [POD_DENSITY_MAX]; anything else is automatic again. */
+        fun allowedPodDensity(value: Int): Int = if (value in POD_DENSITY_MIN..POD_DENSITY_MAX) value else POD_DENSITY_AUTO
+
+        const val POD_DENSITY_AUTO = 0
+        const val POD_DENSITY_MIN = 100
+        const val POD_DENSITY_MAX = 320
 
         /**
          * The paces the FPS test card is offered at: the four the video really runs at (Original 4 and 2 fps, REau 6 and 3 fps), never above 6

@@ -55,6 +55,9 @@ def main(classes):
         command.append("--offline")
     for name in classes:
         command += ["--tests", f"*.{name}"]
+    # Several worktrees on one machine: REAU_GRADLE_FLOCK=<lock file> puts each Gradle run behind that lock, one run at a time (without the variable nothing changes).
+    if os.environ.get("REAU_GRADLE_FLOCK"):
+        command = ["flock", os.environ["REAU_GRADLE_FLOCK"]] + command
     done, out = gradle(command)
     failed = re.findall(r"^(\w+ > .+) FAILED$", out, flags=re.MULTILINE)
     if done.returncode != 0 and not failed and any(line.startswith("e: ") for line in out.splitlines()):

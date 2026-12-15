@@ -443,13 +443,15 @@ class DashSessionFakeDashTest {
     @Test
     fun onlyTheFirstVideoLoopOfAReconnectionIsToRampItsKeyframes() {
         val (s, _) = newSession()
+        // startStreaming does nothing unless the session is READY, so each wait says it plainly (and has room for a loaded machine): a late or failed
+        // authentication must show as that, not as "the stream did not ramp".
         s.connect("DashFake")
-        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals("the first connection reaches READY", DashState.READY, waitUntil(timeoutMs = 20_000, state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR }))
         s.startStreaming()
         assertEquals("the first stream of the projection starts at the full bitrate", false, s.takeRestream())
         s.disconnect()
         s.connect("DashFake")
-        waitUntil(state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR })
+        assertEquals("the reconnection reaches READY", DashState.READY, waitUntil(timeoutMs = 20_000, state = { s.state.value }, predicate = { it == DashState.READY || it == DashState.ERROR }))
         s.startStreaming()
         assertEquals("the stream after a reconnection ramps", true, s.takeRestream())
         assertEquals("the loops built again for a change of pace do not", false, s.takeRestream())

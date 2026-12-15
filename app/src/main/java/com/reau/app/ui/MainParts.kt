@@ -24,10 +24,12 @@ import com.reau.app.ui.components.WarningCard
 @Composable
 internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSettings: () -> Unit, extras: MainExtras) {
     val warn = StatusKind.CONNECTING
+    // The pod side ([PodLook.podSide], from the state the screen already has): the warnings that speak of the dash have the pod's words there ([PodCardsLook]); the dash mode's are what they were.
+    val pod = PodLook.podSide(state.projection, state.podInUse)
     when (warning) {
         Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, state.aaUpdatedServerOff, onOpenAndroidAutoSettings)
         Warning.REPAIR -> RepairWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
-        Warning.UNRESPONSIVE -> UnresponsiveWarning()
+        Warning.UNRESPONSIVE -> UnresponsiveWarning(PodLook.podSide(state.projection, state.podInUse), state.androidAutoInstalled, onOpenAndroidAutoSettings)
         Warning.CLOSING_PREVIOUS -> WarningCard(
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_closing_previous_title),
             stringResource(R.string.aa_closing_previous_warning), null, null, tag = "aa_closing_previous_warning",
@@ -42,16 +44,13 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_no_video_title),
             stringResource(R.string.aa_no_video_warning), null, null, tag = "aa_no_video_warning",
         )
+        Warning.POD_NO_VIDEO -> PodNoVideoWarning()
         Warning.BATTERY_EXEMPTION -> WarningCard(
             warn, R.drawable.ic_ms_battery_alert, stringResource(R.string.warn_battery_exemption_title), stringResource(R.string.battery_not_exempt),
             null, CardAction(stringResource(R.string.action_battery_exemption), "ask_battery_exemption", extras.onAskBatteryExemption),
             tag = "battery_exemption",
         )
-        Warning.BATTERY_SAVER -> WarningCard(
-            warn, R.drawable.ic_ms_battery_alert, stringResource(R.string.warn_battery_saver_title), stringResource(R.string.battery_saver_on),
-            null, CardAction(stringResource(R.string.action_battery_saver), "open_battery_saver", extras.onOpenBatterySaver),
-            tag = "battery_saver",
-        )
+        Warning.BATTERY_SAVER -> BatterySaverWarning(pod, extras.onOpenBatterySaver)
         Warning.WIFI_OFF -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_wifi_off, stringResource(R.string.warn_wifi_off_title), stringResource(R.string.wifi_off_warning),
             null, CardAction(stringResource(R.string.action_wifi_on), "turn_on_wifi", extras.onOpenWifiPanel),
@@ -65,14 +64,12 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_vpn_title), stringResource(R.string.warn_vpn),
             null, null, tag = "vpn_warning",
         )
-        Warning.LOCATION_OFF -> WarningCard(
-            warn, R.drawable.ic_ms_error, stringResource(R.string.warn_location_title), stringResource(R.string.warn_location),
-            null, null, tag = "location_warning",
-        )
-        Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)
-        Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)
+        Warning.LOCATION_OFF -> LocationWarning(pod)
+        Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, pod, extras.onOpenAlertSettings)
+        Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, pod, extras)
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }
+        Warning.POD_PIN -> PodPinWarning(state.podPinTriesLeft, extras.onPodPin)
         Warning.NAME_NEEDED -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_name_title), stringResource(R.string.dash_name_warning),
             null, CardAction(stringResource(R.string.action_open_bike_data_short), "name_open_settings", extras.onOpenWifi),
@@ -92,12 +89,11 @@ private fun WallpaperWarning(problem: com.reau.app.card.WallpaperProblem, extras
 
 /** The card for the alert channel muted or blocked in Android, with the way out: Android's window for the permission, or the page of the app or of the channel. */
 @Composable
-private fun AlertWarning(warning: Warning, route: AlertRoute.Route, onOpenAlertSettings: () -> Unit) {
+private fun AlertWarning(warning: Warning, route: AlertRoute.Route, pod: Boolean, onOpenAlertSettings: () -> Unit) {
     val muted = warning == Warning.ALERTS_MUTED
+    val (title, text) = PodCardsLook.alerts(pod, muted)
     WarningCard(
-        StatusKind.CONNECTING, R.drawable.ic_ms_error,
-        stringResource(if (muted) R.string.warn_alerts_muted_title else R.string.warn_alerts_blocked_title),
-        stringResource(if (muted) R.string.warn_alerts_muted else R.string.warn_alerts_blocked),
+        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(title), stringResource(text),
         null, CardAction(stringResource(alertActionLabel(route)), "open_alert_settings", onOpenAlertSettings),
         tag = if (muted) "alerts_muted_warning" else "alerts_blocked_warning",
     )
@@ -116,12 +112,17 @@ private fun RepairWarning(aaInstalled: Boolean, onOpenAndroidAutoSettings: () ->
     )
 }
 
-/** The "Android Auto does not answer" card: how to restart its server, in Android Auto's own menu. */
+/**
+ * The "Android Auto does not answer" card: how to restart its server, in Android Auto's own menu. The dash mode's card is what it always was (no button, its words); in the pod mode
+ * ([pod]) the card has the way to Android Auto's settings (the button of the guided repair's card and the server's, [aaButtonLabel]) and says to tap it.
+ */
 @Composable
-private fun UnresponsiveWarning() {
+private fun UnresponsiveWarning(pod: Boolean, aaInstalled: Boolean, onOpenAndroidAutoSettings: () -> Unit) {
     WarningCard(
         StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_unresponsive_title),
-        stringResource(R.string.aa_unresponsive_warning), null, null, tag = "aa_unresponsive_warning",
+        stringResource(if (pod) R.string.aa_unresponsive_warning_pod else R.string.aa_unresponsive_warning), null,
+        if (pod) CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings) else null,
+        tag = "aa_unresponsive_warning",
     )
 }
 
@@ -148,7 +149,9 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
     } else {
         pluralStringResource(R.plurals.tile_permissions_missing, state.permissionsMissing, state.permissionsMissing)
     }
-    val wifi = SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
+    // In the Tripper Pod mode the shortcut "Dados da moto" is the pod's (its version, or dimmed while the pod has said nothing); in the dash mode it is the dash's name, as it always was.
+    val podData = if (PodLook.podSide(state.projection, state.podInUse)) podDataTile(state.podFacts) else null
+    val wifi = podData?.sub ?: SsidMask.of(state.dashName).ifEmpty { stringResource(R.string.tile_wifi_none) }
     val aaSub = stringResource(if (state.androidAutoInstalled) R.string.tile_aa_sub else R.string.tile_aa_sub_missing)
     val weather = weatherSub(state.weatherOn)
     val titles = listOf(
@@ -156,7 +159,8 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
         stringResource(R.string.tile_permissions), stringResource(R.string.tile_data), stringResource(R.string.tile_weather),
     )
     val subtitles = listOf(
-        stringResource(R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub, stringResource(R.string.tile_settings_sub), permissions,
+        stringResource(if (podData != null) R.string.tile_aa_screen_sub_pod else R.string.tile_aa_screen_sub), unavailable ?: "", wifi, aaSub,
+        stringResource(if (podData != null) R.string.tile_settings_sub_pod else R.string.tile_settings_sub), permissions,
         stringResource(R.string.tile_data_sub), weather,
     )
     // Two to a line while the longest word, measured as the tiles draw it, fits in a tile's room; else one to a line, so no word is broken in the middle.
@@ -166,7 +170,7 @@ internal fun Shortcuts(state: MainUiState, onOpenAndroidAutoSettings: () -> Unit
             ShortcutWords.longestPx(titles, subtitles), (MainLook.twoColumnTextDp(maxWidth.value) * density.density).toInt(),
         )
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather)
+            ShortcutRows(single, extras, say, onOpenAndroidAutoSettings, onOpenSettings, unavailable, screenTitle, permissions, wifi, aaSub, weather, podData)
         }
     }
 }

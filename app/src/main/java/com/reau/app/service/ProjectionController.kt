@@ -27,6 +27,7 @@ class ProjectionController(
     private val quietGraceMs: () -> Long = { 0L },
 ) {
     /** What the effects do. The service implements them; a test records them. */
+    @Suppress("TooManyFunctions") // one per effect, and the pod mode's two have empty defaults
     interface Ports {
         /** Foreground, locks: null when done, or why not. */
         fun prepare(): String?
@@ -37,6 +38,10 @@ class ProjectionController(
         fun stopDash()
         fun startVideo()
         fun stopVideo()
+
+        /** The Tripper Pod mode: the link to the pod begins and ends. Nothing in the other modes, which never ask for it. */
+        fun startPod() = Unit
+        fun stopPod() = Unit
 
         /** Runs [action] once, [delayMs] from now, on any thread. Returns what calls it off (a no-op once it has run). */
         fun schedule(delayMs: Long, action: () -> Unit): () -> Unit
@@ -121,6 +126,8 @@ class ProjectionController(
                 ProjectionEffect.StopAndroidAuto -> ports.stopAndroidAuto()
                 ProjectionEffect.StartDash -> ports.startDash()
                 ProjectionEffect.StopDash -> ports.stopDash()
+                ProjectionEffect.StartPod -> ports.startPod()
+                ProjectionEffect.StopPod -> ports.stopPod()
                 is ProjectionEffect.NotifyNoDash -> {
                     val minutes = (effect.afterMs / 60_000).toInt()
                     log("projection: no dash for $minutes min, stopping by itself")

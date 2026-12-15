@@ -16,6 +16,7 @@ import android.media.AudioManager
 import android.media.AudioRecord
 import android.media.MediaRecorder
 import android.os.Build
+import android.os.SystemClock
 import com.reau.app.aa.AaMicrophone
 import com.reau.app.aa.VoiceSource
 
@@ -23,10 +24,17 @@ import com.reau.app.aa.VoiceSource
  * The rider's voice for Gemini: the Bluetooth headset's microphone (the helmet's intercom) when one is connected, else
  * the phone's own.
  */
-class PhoneVoice(private val context: Context, private val log: (String) -> Unit) : VoiceSource {
+class PhoneVoice(
+    private val context: Context,
+    private val clockMs: () -> Long = SystemClock::elapsedRealtime,
+    /** The pod mode's wind notice ([HelmetMic.NO_HELMET_LINE]) in the ride log; off (the dash mode's voice writes what it always did and asks Android nothing more). */
+    private val windNotice: Boolean = false,
+    private val log: (String) -> Unit,
+) : VoiceSource {
     private val audio = context.getSystemService(AudioManager::class.java)
     @Volatile private var recorder: AudioRecord? = null
     private var routed = false
+    private var routedAtMs = 0L
 
     fun permitted(): Boolean = context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
@@ -37,6 +45,7 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
             log("microphone: no permission to record, Gemini cannot hear")
             return false
         }
+        val beganMs = clockMs()
         val headset = preferHeadset()
         val started = newRecorder()?.let { start(it, headset) }
         if (started == null) {
@@ -44,6 +53,10 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
         } else {
             recorder = started
             log(CallAudioRoute.microphoneLine(headset?.type))
+            // The measuring line comes after what was always said, and can never keep the voice from opening.
+            runCatching { log(CallAudioRoute.microphoneUpLine(clockMs() - beganMs)) }
+            // The wind's notice (a phone's own microphone, no helmet): also only a line, never in the way of the voice.
+            runCatching { HelmetMic.afterOpen(windNotice, headset?.type) { HelmetMic.read(context) }?.let(log) }
         }
         return started != null
     }
@@ -88,11 +101,13 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
             val headset = audio.availableCommunicationDevices.firstOrNull {
                 it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO || it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
             }
+            routedAtMs = clockMs()
             if (headset != null) routed = audio.setCommunicationDevice(headset)
             headset?.takeIf { routed }
         } else {
             @Suppress("DEPRECATION")
             if (audio.isBluetoothScoAvailableOffCall) {
+                routedAtMs = clockMs()
                 audio.startBluetoothSco()
                 routed = true
             }
@@ -107,6 +122,7 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
     private fun releaseHeadset() {
         if (!routed) return
         routed = false
+        val heldMs = clockMs() - routedAtMs
         runCatching {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 audio.clearCommunicationDevice()
@@ -115,6 +131,8 @@ class PhoneVoice(private val context: Context, private val log: (String) -> Unit
                 audio.stopBluetoothSco()
             }
         }
+        // The measuring line comes after the link is let go, and can never keep it held.
+        runCatching { log(CallAudioRoute.headsetHeldLine(heldMs)) }
     }
 
     private companion object {

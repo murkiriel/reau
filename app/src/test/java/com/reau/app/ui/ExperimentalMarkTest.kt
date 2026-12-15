@@ -69,6 +69,7 @@ class ExperimentalMarkTest {
         // 09/12/2026 (the owner): "Entrada rápida no modo mapa" joins them, off by default, to compare the shorter pauses of the nav mode's entry with the usual ones.
         // 10/12/2026 (the owner): "Aparecer como o emulador do Google" joins them, off by default, to see whether Android Auto shows the apps installed from outside the Play Store.
         // 11/12/2026 (the owner): "Conter quadros grandes" joins them, on by default, to see whether the big frames of the openings and the returns stop stalling the dash's network.
+        // 11/12/2026 (the owner): "Tripper Pod em vez do painel" joined them for a day; the same day it became the choice of the panel's type (PanelChoice), above this section, and left it.
         val experimental = setOf(
             "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "fast_nav_entry_title", "dhu_identity_title", "contain_big_frames_title",
         )

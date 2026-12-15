@@ -61,7 +61,7 @@ class WeatherKeeperTest {
         assertTrue(live.contains("setup.weather()"))
         assertTrue(live.contains("WeatherKeeper.forDash() }"))
         val screen = java.io.File("src/main/java/com/reau/app/ui/WeatherScreen.kt").readText()
-        assertTrue(screen.contains("val sent = WeatherKeeper.forDash()"))
+        assertTrue(screen.contains("SentRow(u, WeatherKeeper.forDash())"))
     }
 
     @Test

@@ -1,0 +1,266 @@
+package com.reau.app.ui
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.reau.app.R
+import com.reau.app.aa.PodTouchOffset
+import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelQuestionStore
+import com.reau.app.settings.PanelType
+import com.reau.app.settings.REauSettings
+import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.RowAction
+import com.reau.app.ui.components.RowButton
+import com.reau.app.ui.components.SegmentedRow
+import com.reau.app.video.PodLandscapeSize
+import com.reau.app.video.PodOrientation
+import com.reau.app.ui.components.SettingRow
+import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.components.hairline
+import com.reau.app.ui.theme.LocalREauDark
+import com.reau.app.ui.theme.REauSpace
+
+/**
+ * The selector of the panel's type, the first group of the settings (above "Experimental": the owner's request of 11/12/2026): a tile with the drawing and the name of each panel, the chosen one in gold.
+ * It replaces the experimental switch "Tripper Pod instead of the dash". Only a build that has the choice draws it ([PanelChoice.enabled]: the Dev build for now); with the Pod chosen it carries the button of
+ * the Pod's lab screen. While the projection is on ([projectionOn]) the tiles are dimmed and cannot be touched, with a line that says why ([PanelChoice.selectorEnabled]); stopped, the change counts at
+ * once and the next Ligar uses it. A tile touched, the one already chosen too, answers the question of the first Ligar for good ([PanelQuestionStore.answered]).
+ */
+@Composable
+internal fun PanelTypeGroup(
+    s: REauSettings, change: (REauSettings) -> Unit, projectionOn: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+) {
+    if (!PanelChoice.enabled(debugBuild)) return
+    val context = LocalContext.current
+    val chosen = PanelChoice.typeOf(s)
+    val enabled = PanelChoice.selectorEnabled(projectionOn)
+    SettingsGroup(
+        R.drawable.ic_ms_directions_car, stringResource(R.string.group_panel_type),
+        buildList<@Composable () -> Unit> {
+            add {
+            SettingRow(
+                stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_sub), false,
+                Info(stringResource(R.string.panel_type_title), stringResource(R.string.panel_type_info)), null, "panel_type", Modifier, "panel_type",
+                below = {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            for (type in PanelType.entries) {
+                                PanelTile(type, type == chosen, enabled, Modifier.weight(1f)) {
+                                    if (type != chosen) change(PanelChoice.withType(s, type))
+                                    PanelQuestionStore.open(context).answered()
+                                }
+                            }
+                        }
+                        if (!enabled) {
+                            Text(
+                                stringResource(R.string.panel_type_locked), style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("panel_type_locked"),
+                            )
+                        }
+                        if (PanelChoice.labShown(s, debugBuild)) {
+                            val lab = stringResource(R.string.tripper_pod_open_lab)
+                            RowButton(RowAction(lab, "tripper_pod_lab", R.drawable.ic_ms_construction) { PodLabEntry.open(context) })
+                        }
+                    }
+                },
+            )
+            }
+            if (PanelChoice.labShown(s, debugBuild)) {
+                add { PodOrientationRow(s, change) }
+                // The size of Android Auto's controls only counts with the phone on its side: upright the row is not drawn (the orientation row's own info says that it appears on its side).
+                if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }
+                add { PodTouchOffsetRow(s, change) }
+            }
+        },
+        tag = "group_panel_type",
+    )
+}
+
+/** One panel of the selector: its drawing over its name, in a tile that is gold when chosen (as the segments are), dimmed when it cannot be touched. */
+@Composable
+private fun PanelTile(type: PanelType, chosen: Boolean, enabled: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val dark = LocalREauDark.current
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(18.dp)
+    Column(
+        modifier.alpha(if (enabled) 1f else 0.5f).heightIn(min = REauSpace.touch).clip(shape)
+            .background(if (chosen) colors.primaryContainer else androidx.compose.ui.graphics.Color.Transparent)
+            .border(if (chosen && !dark) 2.dp else 1.5.dp, if (chosen) colors.primary else hairline(0.3f), shape)
+            .selectable(selected = chosen, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp).testTag(PanelArt.tag(type)),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Image(painterResource(PanelArt.drawable(type, dark)), contentDescription = null, modifier = Modifier.size(72.dp))
+        Text(
+            stringResource(PanelArt.name(type)), textAlign = TextAlign.Center, maxLines = 2,
+            color = if (chosen && dark) colors.primary else colors.onSurface,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal),
+        )
+    }
+}
+
+/**
+ * The question of the first Ligar of a clean install (the owner's decision of 11/12/2026), full screen: "Which panel does your motorcycle have?", a card with the drawing, the name and a line for
+ * each of the two, the Tripper Dash chosen at first, and the gold button that continues with the chosen one ([onChoose]). Back leaves it ([onDismiss]): nothing is turned on and the question
+ * stays for the next Ligar; once answered it never comes back (it can be changed in the settings).
+ */
+@Composable
+internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> Unit) {
+    var picked by rememberSaveable { mutableStateOf(PanelType.DASH.name) }
+    val type = PanelType.valueOf(picked)
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Surface(Modifier.fillMaxSize().countsAsTouch().testTag("panel_choice"), color = MaterialTheme.colorScheme.background) {
+            Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp)) {
+                Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(
+                        stringResource(R.string.panel_ask_title), style = MaterialTheme.typography.headlineMedium,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.padding(top = 8.dp).testTag("panel_choice_title"),
+                    )
+                    Text(stringResource(R.string.panel_ask_sub), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.size(4.dp))
+                    for (option in PanelType.entries) PanelCard(option, option == type) { picked = option.name }
+                }
+                val continueLabel = stringResource(if (type == PanelType.DASH) R.string.panel_ask_continue_dash else R.string.panel_ask_continue_pod)
+                Button(
+                    { onChoose(type) }, Modifier.fillMaxWidth().heightIn(min = 64.dp).testTag("panel_choice_continue"),
+                    shape = MaterialTheme.shapes.large,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                    ),
+                ) { Text(continueLabel, style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp)) }
+            }
+        }
+    }
+}
+
+/** One option of the question: a card with the drawing at the left, the name and the line at the right; gold edge when it is the chosen one. */
+@Composable
+private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
+    val dark = LocalREauDark.current
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.extraLarge
+    Row(
+        Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer)
+            .border(BorderStroke(if (chosen) 2.dp else 1.dp, if (chosen) colors.primary else hairline(0.3f)), shape)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 20.dp).testTag(PanelArt.tag(type)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Image(painterResource(PanelArt.drawable(type, dark)), contentDescription = null, modifier = Modifier.size(88.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(stringResource(PanelArt.name(type)), style = MaterialTheme.typography.titleLarge, color = colors.onSurface)
+            Text(stringResource(PanelArt.line(type)), style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+/**
+ * The question over whatever is on screen while [PanelAsk.asking] is up and the terms are accepted ([termsAccepted]: never before them); the theme is the rider's own, like every screen's. The answer is kept
+ * ([PanelAsk.choose]) and [then] goes on (the Ligar that asked starts in the chosen mode); back closes it, with nothing kept.
+ */
+@Composable
+internal fun PanelAskHost(termsAccepted: Boolean, then: () -> Unit) {
+    // The question belongs to this screen's composition: when the activity is destroyed (or recreated) it goes with it, so a "Continuar" can only come from a tap of this activity, never start the
+    // projection for a screen that is no longer there ([PanelAsk.asking] outlives the activity: it is a process-wide state).
+    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false } }
+    if (!PanelAsk.asking.value || !termsAccepted) return
+    val context = LocalContext.current
+    com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
+        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }
+    }
+}
+
+/**
+ * The Pod's full-screen orientation, four fixed positions (the owner's decision of 12/12/2026): 0 degrees upright (the default), 90 on its side with the top of the phone to the left, 180 upside down, 270 on its
+ * side with the top to the right. It counts from the next Ligar and is the Android Auto screen's alone; the other screens stay as they are.
+ */
+@Composable
+private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val subs = mapOf(
+        PodOrientation.DEG_0 to R.string.pod_orientation_sub_0, PodOrientation.DEG_90 to R.string.pod_orientation_sub_90,
+        PodOrientation.DEG_180 to R.string.pod_orientation_sub_180, PodOrientation.DEG_270 to R.string.pod_orientation_sub_270,
+    )
+    SegmentedRow(
+        stringResource(R.string.pod_orientation_title), PodOrientation.entries.map { "${it.degrees}\u00B0" to "pod_orientation_${it.degrees}" },
+        PodOrientation.entries.indexOf(s.podOrientation), { change(s.copy(podOrientation = PodOrientation.entries[it])) },
+        sub = stringResource(subs.getValue(s.podOrientation)), tag = "pod_orientation",
+        info = Info(stringResource(R.string.pod_orientation_title), stringResource(R.string.pod_orientation_info)),
+    )
+}
+
+/**
+ * The size of Android Auto's keys and buttons with the phone on its side ([PodLandscapeSize]): normal (the automatic one), large or larger, three buttons as the orientation's. Drawn only when the chosen position is on its side
+ * ([PodOrientation.landscape]): upright it would do nothing. It counts from the next Ligar.
+ */
+@Composable
+private fun PodLandscapeSizeRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(
+        PodLandscapeSize.NORMAL to R.string.pod_landscape_size_normal, PodLandscapeSize.LARGE to R.string.pod_landscape_size_large,
+        PodLandscapeSize.LARGER to R.string.pod_landscape_size_larger,
+    )
+    val subs = mapOf(
+        PodLandscapeSize.NORMAL to R.string.pod_landscape_size_sub_normal, PodLandscapeSize.LARGE to R.string.pod_landscape_size_sub_large,
+        PodLandscapeSize.LARGER to R.string.pod_landscape_size_sub_larger,
+    )
+    val sizes = PodLandscapeSize.entries
+    SegmentedRow(
+        stringResource(R.string.pod_landscape_size_title), sizes.map { stringResource(names.getValue(it)) to "pod_landscape_size_${it.name.lowercase()}" },
+        sizes.indexOf(s.podLandscapeSize), { change(s.copy(podLandscapeSize = sizes[it])) },
+        sub = stringResource(subs.getValue(s.podLandscapeSize)), tag = "pod_landscape_size",
+        info = Info(stringResource(R.string.pod_landscape_size_title), stringResource(R.string.pod_landscape_size_info)),
+    )
+}
+
+/** The test key of the debug build: where a finger of the Pod's full screen lands in Android Auto's frame ([PodTouchOffset]); it counts at once, with no new build. */
+@Composable
+private fun PodTouchOffsetRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(PodTouchOffset.NO_OFFSET to R.string.pod_touch_offset_none, PodTouchOffset.CENTER_OFFSET to R.string.pod_touch_offset_center)
+    SegmentedRow(
+        stringResource(R.string.pod_touch_offset_title), PodTouchOffset.entries.map { stringResource(names.getValue(it)) to "pod_touch_offset_${it.name}" },
+        PodTouchOffset.entries.indexOf(s.podTouchOffset), { change(s.copy(podTouchOffset = PodTouchOffset.entries[it])) },
+        sub = stringResource(R.string.pod_touch_offset_sub), now = true, tag = "pod_touch_offset",
+    )
+}

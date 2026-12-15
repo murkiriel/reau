@@ -25,7 +25,7 @@ class WebOnDialogIsWiredTest {
         val dialog = section.substringAfter("if (asking) {").substringBefore("Column(Modifier.fillMaxWidth().clip(shape)")
         assertTrue(dialog, "onCancel = { asking = false }," in dialog)
         assertTrue(dialog, "asking = false\n                    change(latest.copy(webView = true))" in dialog)
-        assertEquals("the setting is written in two places only, the plain path and the confirmation", 2, Regex("""change\((s|latest)\.copy\(webView = """).findAll(section).count())
+        assertEquals("the setting is written in three places only: the dash's plain path, the confirmation and the pod's, which asks nothing", 3, Regex("""change\((s|latest)\.copy\(webView = """).findAll(section).count())
     }
 
     @Test

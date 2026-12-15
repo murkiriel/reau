@@ -52,16 +52,18 @@ internal class AaMicrophone(
 
     private fun start(): Boolean = synchronized(lock) {
         if (pump != null) return true
+        val stats = MicrophoneStats { clockUs() / US_PER_MS }
         val opened = runCatching { source.open() }.onFailure { log("microphone: could not open: $it") }.getOrDefault(false)
         if (!opened) {
             log("microphone: could not open, Android Auto is told so")
             return false
         }
+        stats.opened()
         log("microphone: open, $SAMPLE_RATE Hz mono to Android Auto")
         val once = AtomicBoolean(false)
         closed = once
         // Made, then known as the pump, then started: started first, it could find itself not the pump yet and quit.
-        val listening = thread(start = false, name = "aa-mic", isDaemon = true) { pumpLoop(once) }
+        val listening = thread(start = false, name = "aa-mic", isDaemon = true) { pumpLoop(once, stats) }
         pump = listening
         listening.start()
         true
@@ -98,7 +100,7 @@ internal class AaMicrophone(
         if (once.compareAndSet(false, true)) runCatching { source.close() }
     }
 
-    private fun pumpLoop(once: AtomicBoolean) {
+    private fun pumpLoop(once: AtomicBoolean, stats: MicrophoneStats) {
         val me = Thread.currentThread()
         val buffer = ShortArray(CHUNK_SAMPLES)
         var chunks = 0
@@ -108,12 +110,14 @@ internal class AaMicrophone(
                 n = runCatching { source.read(buffer) }.getOrDefault(-1)
                 if (n > 0 && pump === me) {
                     send(dataMessage(buffer, n, clockUs()))
+                    stats.add(buffer, n)
                     chunks++
                 }
             }
             if (n < 0) log("microphone: the voice stopped ($n) after $chunks chunks")
         } finally {
             closeOnce(once)
+            runCatching { log(stats.line()) }
             synchronized(lock) { if (pump === me) pump = null }
         }
     }
@@ -124,6 +128,7 @@ internal class AaMicrophone(
         /** 20 ms of voice per message, as OpenCfMoto sends. */
         const val CHUNK_SAMPLES = SAMPLE_RATE / 50
         private const val NS_PER_US = 1_000L
+        private const val US_PER_MS = 1_000L
         private const val STOP_WAIT_MS = 500L
         private const val TIME_BYTES = 8
         private const val MEDIA_FLAGS: Byte = 0x0b

@@ -32,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -73,7 +74,7 @@ fun GroupLabel(@DrawableRes icon: Int?, title: String, modifier: Modifier = Modi
     }
 }
 
-/** An on/off setting: the whole row is the switch (tag [tag]), as the settings always were. */
+/** An on/off setting: the whole row is the switch (tag [tag]), as the settings always were; with [enabled] false it is dimmed and does not switch. */
 @Composable
 fun SwitchRow(
     title: String,
@@ -85,14 +86,20 @@ fun SwitchRow(
     info: Info? = null,
     subColor: Color? = null,
     below: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
+    // A line that does not serve the panel in use is dimmed and cannot be switched (the experimental ones in the pod mode); its (i) still opens.
+    val dim = if (enabled) Modifier else Modifier.alpha(DISABLED_ALPHA)
     SettingRow(
         title, sub, now, info, subColor, tag,
-        Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onChange).testTag(tag), null,
+        dim.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange).testTag(tag), null,
         trailing = { REauSwitch(checked) },
         below = below,
     )
 }
+
+/** How faint a line that cannot be used is drawn. */
+private const val DISABLED_ALPHA = 0.45f
 
 /** A choice among several that can all be on: the whole row is the checkbox (tag [tag]). */
 @Composable

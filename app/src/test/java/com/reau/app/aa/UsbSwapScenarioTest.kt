@@ -176,14 +176,14 @@ class UsbSwapScenarioTest {
         val wakes = mutableListOf<String>()
         val endedAt = now
         usb.changed()
-        val withUsb = AaWake(enabled = { true }, wake = { wakes += "wake" }, pause = {}, say = { said += it }, usbExplains = tracker::usbExplains)
+        val withUsb = AaWake(enabled = { true }, wake = { wakes += "wake"; true }, pause = {}, say = { said += it }, usbExplains = tracker::usbExplains)
         now += 20_000
         withUsb.dialing({ now }, { endedAt }) { }
         assertEquals("the change was at the end of the last session: no wake", emptyList<String>(), wakes)
         assertTrue(said.joinToString(), said.any { it == AaWake.NOT_WAKING_FOR_USB })
         // No USB change anywhere near the end: the wake of old, for Android frozen by its restricted battery.
         val quiet = MuteTracker(UsbSessionEnd({ now }))
-        val old = AaWake(enabled = { true }, wake = { wakes += "wake" }, pause = {}, say = { said += it }, usbExplains = quiet::usbExplains)
+        val old = AaWake(enabled = { true }, wake = { wakes += "wake"; true }, pause = {}, say = { said += it }, usbExplains = quiet::usbExplains)
         now += 60_000
         old.dialing({ now }, { endedAt }) { }
         assertEquals(listOf("wake"), wakes)
@@ -215,7 +215,7 @@ class AaWakeUsbTest {
     private var now = 1_000_000L
 
     private fun wake() = AaWake(
-        enabled = { true }, wake = { events += "wake" }, pause = { events += "pause $it" }, say = { events += "say: $it" },
+        enabled = { true }, wake = { events += "wake"; true }, pause = { events += "pause $it" }, say = { events += "say: $it" },
         usbExplains = { usbExplains },
     )
 

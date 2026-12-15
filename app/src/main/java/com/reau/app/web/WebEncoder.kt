@@ -10,7 +10,7 @@ import com.reau.app.dash.video.EncoderOutputPump
 import com.reau.app.util.CodecNames
 
 /**
- * The web viewers' encoder: H.264 Baseline, [WIDTH]×[HEIGHT], 30 fps, about 1.5 Mbps constant, a key frame every
+ * The web viewers' encoder: H.264 Baseline, [WIDTH]×[HEIGHT], 30 fps, about 1.5 Mbps constant (the dash mode's [WebPicture.PANEL]; the pod's picture has its own size and rate), a key frame every
  * second, the parameter sets repeated in each key frame where the encoder takes that key (so a viewer can start at any of them), and the last picture
  * repeated every 500 ms while Android Auto draws nothing new. Hardware preferred. It is the dash encoder's twin, with
  * the same realtime keys and the same fallbacks, but its own size and rate; it never touches the dash's.
@@ -20,12 +20,16 @@ import com.reau.app.util.CodecNames
  *
  * Only compiled by the build: what the hardware does with it can only be proved on a device.
  */
-internal class WebEncoder(private val onOutput: (ByteArray, Boolean, Boolean) -> Unit) {
+internal class WebEncoder(
+    /** The size, rate and bitrate it makes: the dash mode's [WebPicture.PANEL] unless the caller (the pod's) says another. */
+    private val picture: WebPicture = WebPicture.PANEL,
+    private val onOutput: (ByteArray, Boolean, Boolean) -> Unit,
+) {
     companion object {
-        const val WIDTH = 800
-        const val HEIGHT = 480
-        const val FPS = 30
-        const val BITRATE = 1_500_000
+        const val WIDTH = WebPicture.PANEL_WIDTH
+        const val HEIGHT = WebPicture.PANEL_HEIGHT
+        const val FPS = WebPicture.PANEL_FPS
+        const val BITRATE = WebPicture.PANEL_BITRATE
         private const val KEY_INTERVAL_SEC = 1
         private const val REPEAT_AFTER_US = 500_000L
         private const val MIME = MediaFormat.MIMETYPE_VIDEO_AVC
@@ -44,7 +48,7 @@ internal class WebEncoder(private val onOutput: (ByteArray, Boolean, Boolean) ->
 
     /** Brings the encoder up; false if the device has no usable AVC encoder or the codec refuses the format. Never throws. */
     fun prepare(): Boolean {
-        val name = CodecNames.pick("web encoder ${WIDTH}x$HEIGHT") { selectHardwareEncoder() }
+        val name = CodecNames.pick("web encoder ${picture.width}x${picture.height}") { selectHardwareEncoder() }
         return runCatching { start(name, lowLatency = true, constantRate = true) }
             .recoverCatching { start(name, lowLatency = false, constantRate = true) }
             .recoverCatching { start(name, lowLatency = false, constantRate = false) }
@@ -57,17 +61,19 @@ internal class WebEncoder(private val onOutput: (ByteArray, Boolean, Boolean) ->
             .isSuccess
     }
 
-    private fun format(lowLatency: Boolean, constantRate: Boolean, prependHeader: Boolean = true) = MediaFormat.createVideoFormat(MIME, WIDTH, HEIGHT).apply {
+    private fun format(
+        lowLatency: Boolean, constantRate: Boolean, prependHeader: Boolean = true,
+    ) = MediaFormat.createVideoFormat(MIME, picture.width, picture.height).apply {
         setInteger(MediaFormat.KEY_COLOR_FORMAT, MediaCodecInfo.CodecCapabilities.COLOR_FormatSurface)
-        setInteger(MediaFormat.KEY_BIT_RATE, BITRATE)
-        setInteger(MediaFormat.KEY_FRAME_RATE, FPS)
+        setInteger(MediaFormat.KEY_BIT_RATE, picture.bitrate)
+        setInteger(MediaFormat.KEY_FRAME_RATE, picture.fps)
         setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, KEY_INTERVAL_SEC)
         setInteger(MediaFormat.KEY_PROFILE, MediaCodecInfo.CodecProfileLevel.AVCProfileBaseline)
         setInteger(MediaFormat.KEY_LEVEL, MediaCodecInfo.CodecProfileLevel.AVCLevel31)
         if (prependHeader) setInteger(MediaFormat.KEY_PREPEND_HEADER_TO_SYNC_FRAMES, 1)
         setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, REPEAT_AFTER_US)
         if (constantRate) setInteger(MediaFormat.KEY_BITRATE_MODE, MediaCodecInfo.EncoderCapabilities.BITRATE_MODE_CBR)
-        if (lowLatency) DashEncoder.lowLatencyKeys(android.os.Build.VERSION.SDK_INT, FPS).forEach { (k, v) -> setInteger(k, v) }
+        if (lowLatency) DashEncoder.lowLatencyKeys(android.os.Build.VERSION.SDK_INT, picture.fps).forEach { (k, v) -> setInteger(k, v) }
     }
 
     private fun start(name: String?, lowLatency: Boolean, constantRate: Boolean, prependHeader: Boolean = true): MediaCodec {

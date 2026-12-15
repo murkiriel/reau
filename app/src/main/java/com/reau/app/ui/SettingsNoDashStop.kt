@@ -1,12 +1,16 @@
 package com.reau.app.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
+import com.reau.app.ui.components.RowAction
+import com.reau.app.ui.components.RowButton
 import com.reau.app.ui.components.SegmentedRow
+import com.reau.app.ui.components.SwitchRow
 
 /** How long the projection waits for a dash that is gone before it turns itself off (5, 10, 20 minutes, or never). */
 @Composable
@@ -28,9 +32,10 @@ internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
  * section "Experimental" ([ExperimentalGroup]), in red, and a release has neither the row nor the resuming ([REauSettings.resumeAfterKillInUse]).
  */
 @Composable
-internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, "resume_after_kill", now = true,
+        mode = mode,
     ) {
         change(s.copy(resumeAfterKill = it))
     }
@@ -42,9 +47,10 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit) {
  * ([REauSettings.quietReactionInUse]).
  */
 @Composable
-internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.quiet_reaction_title, R.string.quiet_reaction_sub, R.string.quiet_reaction, s.quietReaction, "quiet_reaction", now = true,
+        mode = mode,
     ) {
         change(s.copy(quietReaction = it))
     }
@@ -56,9 +62,10 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit) {
  * ([REauSettings.strongerVideoInUse]). A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
  */
 @Composable
-internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, "stronger_video", now = true,
+        mode = mode,
     ) {
         change(s.copy(strongerVideo = it))
     }
@@ -70,9 +77,10 @@ internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit) {
  * ([REauSettings.fastNavEntryInUse]). It is read when the nav mode opens, so a change counts from the next connection: the row has no "now" chip.
  */
 @Composable
-internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, "fast_nav_entry",
+        mode = mode,
     ) {
         change(s.copy(fastNavEntry = it))
     }
@@ -84,9 +92,10 @@ internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit) {
  * row nor the identity ([REauSettings.dhuIdentityInUse]). It is read when an Android Auto session begins, so a change counts from the next connection: the row has no "now" chip.
  */
 @Composable
-internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.dhu_identity_title, R.string.dhu_identity_sub, R.string.dhu_identity, s.dhuIdentity, "dhu_identity",
+        mode = mode,
     ) {
         change(s.copy(dhuIdentity = it))
     }
@@ -98,9 +107,10 @@ internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit) {
  * ([REauSettings.containBigFramesInUse]). It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
  */
 @Composable
-internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit) {
+internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
     SettingSwitch(
         R.string.contain_big_frames_title, R.string.contain_big_frames_sub, R.string.contain_big_frames, s.containBigFrames, "contain_big_frames",
+        mode = mode,
     ) {
         change(s.copy(containBigFrames = it))
     }

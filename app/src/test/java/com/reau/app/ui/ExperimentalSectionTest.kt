@@ -28,17 +28,17 @@ class ExperimentalSectionTest {
         val source = main("ui/ExperimentalSection.kt")
         val group = source.substringAfter("internal fun ExperimentalGroup(")
         assertTrue(group, group.indexOf("if (rows.isEmpty()) return") in 0 until group.indexOf("SettingsGroup("))
-        assertTrue(group, "R.drawable.ic_ms_construction, stringResource(R.string.group_experimental), rows, tag = \"group_experimental\"" in group)
+        assertTrue(group, "R.drawable.ic_ms_construction, stringResource(R.string.group_experimental), group, tag = \"group_experimental\"" in group)
         assertTrue("the icon is one the app has", File("src/main/res/drawable/ic_ms_construction.xml").exists())
     }
 
     @Test
     fun `the section is the first of the list, above Compatibilidade do celular, then the language and the rest as they were`() {
         val screen = main("ui/SettingsScreen.kt")
-        val order = listOf("ExperimentalGroup(settings, change)", "ScreenKeepGroup(settings, change)", "LanguageGroup(", "MapGroup(", "OnDashGroup(")
+        val order = listOf("ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)", "LanguageGroup(", "MapGroup(", "OnDashGroup(")
         val at = order.map { screen.indexOf(it) }
         assertTrue("$at", at.all { it >= 0 } && at == at.sorted())
-        assertTrue("the top of the list is the section", screen.indexOf("NowStrip()") < screen.indexOf("ExperimentalGroup(settings, change)"))
+        assertTrue("the top of the list is the section", screen.indexOf("NowStrip(pod)") < screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
     }
 
     @Test
@@ -56,7 +56,7 @@ class ExperimentalSectionTest {
         val keep = main("ui/SettingsScreenKeep.kt")
         assertTrue(keep, keep.indexOf("\"lock_mode\"") in 0 until keep.indexOf("{ VideoEncoderChoice(s, change) }"))
         assertTrue(keep, "tag = \"group_screen_keep\"" in keep)
-        val onDash = main("ui/SettingsScreen.kt").substringAfter("private fun OnDashGroup").substringBefore("tag = \"group_on_dash\"")
+        val onDash = main("ui/SettingsScreen.kt").substringAfter("private fun OnDashGroup").substringBefore("/** The joystick:")
         assertFalse(onDash, "VideoEncoderChoice" in onDash || "ResumeAfterKill" in onDash || "videoEncoderRow" in onDash)
     }
 

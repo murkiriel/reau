@@ -26,6 +26,12 @@ enum class VoiceCue {
 
     /** The phone's battery is at the low limit or under with no charger (the notice of the low battery; 06/12/2026). */
     BATTERY_LOW,
+
+    /**
+     * The Tripper Pod's link was ready and has stayed gone past the session's own tries ([PodLostWatch]; the owner's decision D6 of 11/12/2026). Said once for each loss, only in the pod mode, and as every
+     * phrase only when the rider switched the spoken alerts on.
+     */
+    POD_LOST,
 }
 
 /**
@@ -69,6 +75,7 @@ object VoiceWords {
         VoiceCue.WIFI_OFF -> R.string.voice_wifi_off
         VoiceCue.APP_BACK -> R.string.voice_app_back
         VoiceCue.BATTERY_LOW -> R.string.voice_battery_low
+        VoiceCue.POD_LOST -> R.string.voice_pod_lost
     }
 }
 

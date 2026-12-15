@@ -3,8 +3,11 @@ package com.reau.app.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
+import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodLandscapeSize
+import com.reau.app.video.PodOrientation
 import com.reau.app.video.RectPx
 
 /** The preferences of one own fit: its switch, mode, crop size, crop place (x, y), move (x, y), zoom and the four cover bands. */
@@ -23,6 +26,13 @@ class SettingsStore(
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
 ) {
+
+    /**
+     * Only the Tripper Pod's finger offset ([REauSettings.podTouchOffset]) as it is saved NOW, in the debug build's reading ([REauSettings.podTouchOffsetInUse]): what the pod's touch asks at each new
+     * touch, so the test key counts at once, with no Desligar and Ligar and without loading all the settings.
+     */
+    fun podTouchOffsetNow(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PodTouchOffset =
+        REauSettings(podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), PodTouchOffset.DEFAULT)).podTouchOffsetInUse(debugBuild)
 
     fun load(): REauSettings {
         conservativeVideoOnce()
@@ -237,6 +247,11 @@ class SettingsStore(
         val defaults = REauSettings()
         return REauSettings(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
+            podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
+            podResolution = prefs.getInt(KEY_POD_RESOLUTION, defaults.podResolution),
+            podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
+            podLandscapeSize = enumOr(prefs.getString(KEY_POD_LANDSCAPE_SIZE, null), defaults.podLandscapeSize),
+            podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), defaults.podTouchOffset),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -277,6 +292,7 @@ class SettingsStore(
             fastNavEntry = prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry),
             dhuIdentity = prefs.getBoolean(KEY_DHU_IDENTITY, defaults.dhuIdentity),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
+            tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -364,6 +380,11 @@ class SettingsStore(
             // "Entrada rápida no modo mapa" came on by default on 10/12/2026 under a new key, so the off every save of an older test build wrote under the old one is not read as a choice; what it saved goes.
             remove(OLD_KEY_FAST_NAV_ENTRY)
             putInt(KEY_DENSITY, s.density)
+            putInt(KEY_POD_DENSITY, s.podDensity)
+            putInt(KEY_POD_RESOLUTION, s.podResolution)
+            putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
+            putString(KEY_POD_LANDSCAPE_SIZE, s.podLandscapeSize.name)
+            putString(KEY_POD_TOUCH_OFFSET, s.podTouchOffset.name)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -412,6 +433,7 @@ class SettingsStore(
             putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
             putBoolean(KEY_DHU_IDENTITY, s.dhuIdentity)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
+            putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -477,9 +499,14 @@ class SettingsStore(
         enumValues<E>().firstOrNull { it.name == name } ?: default
 
     companion object {
-        private const val FILE = "settings"
+        const val FILE = "settings"
         private const val OLD_KEY_RESOLUTION = "resolution"
         private const val KEY_DENSITY = "density"
+        private const val KEY_POD_DENSITY = "pod_density"
+        private const val KEY_POD_RESOLUTION = "pod_resolution"
+        private const val KEY_POD_ORIENTATION = "pod_orientation"
+        private const val KEY_POD_LANDSCAPE_SIZE = "pod_landscape_size"
+        private const val KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"
@@ -602,6 +629,8 @@ class SettingsStore(
         private const val KEY_DHU_IDENTITY = "dhu_identity"
         /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
+        /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
+        private const val KEY_TRIPPER_POD = "tripper_pod"
         private const val KEY_VIDEO_ENCODER = "video_encoder"
         /** The rider chose the video encoder (see [videoEncoderOnce]): only then is the stored name his, otherwise the phone's default counts. */
         private const val KEY_VIDEO_ENCODER_CHOSEN = "video_encoder_chosen"

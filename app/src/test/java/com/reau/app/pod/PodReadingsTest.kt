@@ -1,0 +1,121 @@
+package com.reau.app.pod
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/** What the screen "Dados da moto" knows of the pod: its version, its serial (for that screen alone) and whether one is kept; when the shortcut is on. */
+class PodReadingsTest {
+    private val serial = "ZQ7K4XW9P"
+    private val readings = PodReadings()
+
+    @Test
+    fun `nothing is known at first, and the shortcut is off`() {
+        val facts = readings.state.value
+        assertNull(facts.version)
+        assertNull(facts.serial)
+        assertFalse(facts.saved)
+        assertFalse(facts.answered)
+        assertFalse(facts.active)
+    }
+
+    @Test
+    fun `a version or a serial is an answer, and a pod kept is enough to be on`() {
+        readings.setVersion("07.05.01")
+        assertTrue(readings.state.value.answered)
+        assertTrue(readings.state.value.active)
+        val onlySerial = PodReadings().also { it.setSerial(serial) }
+        assertTrue(onlySerial.state.value.answered)
+        assertTrue(onlySerial.state.value.active)
+        val kept = PodReadings().also { it.setSaved(true) }
+        assertFalse("a pod kept has said nothing", kept.state.value.answered)
+        assertTrue("but it can be forgotten", kept.state.value.active)
+    }
+
+    @Test
+    fun `the version and the serial are kept as the pod said them`() {
+        readings.setVersion("07.05.01")
+        readings.setSerial(serial)
+        assertEquals("07.05.01", readings.state.value.version)
+        assertEquals(serial, readings.state.value.serial)
+    }
+
+    @Test
+    fun `a serial keeps only what can be read, and one with nothing readable is none`() {
+        readings.setSerial("  AB\u0001Cÿ1 ")
+        assertEquals("ABC1", readings.state.value.serial)
+        val none = PodReadings()
+        none.setSerial("\u0000\u0001  ")
+        none.setVersion("   ")
+        assertNull(none.state.value.serial)
+        assertNull(none.state.value.version)
+    }
+
+    @Test
+    fun `clearing the answers keeps whether a pod is kept, and kept or not it is not an answer`() {
+        readings.setSaved(true)
+        readings.setVersion("07.05.01")
+        readings.setSerial(serial)
+        readings.clearAnswers()
+        assertEquals(PodFacts(saved = true), readings.state.value)
+        readings.setSaved(false)
+        assertEquals(PodFacts(), readings.state.value)
+    }
+
+    @Test
+    fun `the facts never say the serial in a text`() {
+        readings.setVersion("07.05.01")
+        readings.setSerial(serial)
+        val facts = readings.state.value
+        assertEquals("PodFacts(version=07.05.01, serial=hidden, saved=false)", facts.toString())
+        assertFalse(serial in facts.toString())
+        assertFalse(serial in facts.copy(saved = true).toString())
+        assertFalse(serial in listOf(facts).toString())
+        assertFalse(serial in mapOf("facts" to facts).toString())
+        assertFalse(serial in com.reau.app.ui.MainUiState(podFacts = facts).toString())
+        assertEquals("PodFacts(version=null, serial=none, saved=false)", PodFacts().toString())
+    }
+
+    @Test
+    fun `the readings of the process are one`() {
+        assertTrue(PodReadings.shared === PodReadings.shared)
+    }
+
+    @Test
+    fun `changes from several threads are not lost, and a pod forgotten stays forgotten`() {
+        repeat(200) {
+            val r = PodReadings()
+            r.setSaved(true)
+            val start = java.util.concurrent.CountDownLatch(1)
+            val writers = listOf(
+                Thread { start.await(); r.setVersion("07.05.01") },
+                Thread { start.await(); r.setSerial(serial) },
+                Thread { start.await(); r.setSaved(false) },
+            ).onEach { it.start() }
+            start.countDown()
+            writers.forEach { it.join() }
+            val facts = r.state.value
+            assertEquals("07.05.01", facts.version)
+            assertEquals(serial, facts.serial)
+            assertFalse("the forgetting is not written over by another field's write", facts.saved)
+        }
+    }
+
+    @Test
+    fun `clearing the answers while the other threads write keeps what was saved last`() {
+        repeat(200) {
+            val r = PodReadings()
+            val start = java.util.concurrent.CountDownLatch(1)
+            val writers = listOf(
+                Thread { start.await(); repeat(20) { r.setVersion("07.05.01") } },
+                Thread { start.await(); r.setSaved(true) },
+                Thread { start.await(); repeat(20) { r.clearAnswers() } },
+            ).onEach { it.start() }
+            start.countDown()
+            writers.forEach { it.join() }
+            assertTrue("saved is never lost by a clear", r.state.value.saved)
+        }
+    }
+}

@@ -20,20 +20,25 @@ internal object MaskedZip {
     /**
      * Each source's files under its name ("" for the top), with a [header] as the first entry. The names the logs say after a keyword are
      * hidden in every log of the zip, not only in the file that says them, with [maskNames] (more names to hide wherever they stand) added.
-     * [mask] false only for a caller that wants the raw files. Returns the number of entries written.
+     * [secrets] (the pod's serial) are hidden in every log too, of any length ([LogMask.hideSecrets]). [mask] false only for a caller that wants the raw files.
+     * Returns the number of entries written.
      */
-    fun write(sources: List<Pair<String, File>>, destZip: File, header: String?, mask: Boolean, maskNames: Collection<String>): Int {
+    @Suppress("LongParameterList") // the secrets are one more list beside the names: bundling them would only move the same six values
+    fun write(
+        sources: List<Pair<String, File>>, destZip: File, header: String?, mask: Boolean, maskNames: Collection<String>,
+        secrets: Collection<String> = emptySet(),
+    ): Int {
         val entries = entriesOf(sources, mask)
         val names = namesToHide(entries, maskNames)
         ZipOutputStream(FileOutputStream(destZip)).use { zos ->
             if (header != null) put(zos, HEADER_ENTRY) { it.write(header.toByteArray(Charsets.UTF_8)) }
-            for (entry in entries) put(zos, entry.name) { copy(entry, it, names) }
+            for (entry in entries) put(zos, entry.name) { copy(entry, it, names, secrets) }
         }
         return entries.size + if (header != null) 1 else 0
     }
 
-    private fun copy(entry: Source, out: ZipOutputStream, names: Set<String>) {
-        if (entry.masked) LogMask.write(entry.file, out, names) else FileInputStream(entry.file).use { it.copyTo(out) }
+    private fun copy(entry: Source, out: ZipOutputStream, names: Set<String>, secrets: Collection<String>) {
+        if (entry.masked) LogMask.write(entry.file, out, names, secrets) else FileInputStream(entry.file).use { it.copyTo(out) }
     }
 
     private fun put(zos: ZipOutputStream, name: String, body: (ZipOutputStream) -> Unit) {

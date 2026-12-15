@@ -43,12 +43,14 @@ import com.reau.app.ui.theme.REauSpace
 /**
  * The bike's Wi-Fi on a screen of its own ("Dados da moto", with everything the dash says: [BikeDataGroups]), from the
  * main screen's shortcut and from Ajustes: the dash known (and "Esquecer"), the beginning of its name, its password and
- * joining by itself. [onBack] leaves it; the rest goes through [actions], as in the settings.
+ * joining by itself. [onBack] leaves it; the rest goes through [actions], as in the settings. In the Tripper Pod mode ([pod] given, from [PodLook.podSide]) it is the pod's
+ * instead: its version and serial and "Esquecer o Pod" ([PodDataGroups]); with [pod] null (the dash mode, always) it is what it always was.
  */
 @Composable
 fun WifiScreen(
     settings: REauSettings, pairing: PairingUi, actions: SettingsActions, scanAllowed: Boolean = true, projectionRunning: Boolean = false,
-    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, onBack: () -> Unit,
+    wifiRadioOff: Boolean = false, onOpenWifiPanel: () -> Unit = {}, pod: com.reau.app.pod.PodFacts? = null,
+    podBack: com.reau.app.pod.PodBackRow = com.reau.app.pod.PodBackRow.HIDDEN, onBack: () -> Unit,
 ) {
     AppTheme {
         Column(Modifier.fillMaxSize()) {
@@ -58,9 +60,14 @@ fun WifiScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp),
                 verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
-                WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
-                // Everything the dash says goes on this screen.
-                BikeDataGroups()
+                if (pod != null) {
+                    // The Tripper Pod mode ([PodLook.podSide]): what the pod said, in place of the dash's groups.
+                    PodDataGroups(pod, actions.onForgetPod, podBack, actions.onAllowPodBack)
+                } else {
+                    WifiGroup(settings, pairing, actions, scanAllowed, projectionRunning, wifiRadioOff, onOpenWifiPanel)
+                    // Everything the dash says goes on this screen.
+                    BikeDataGroups()
+                }
             }
         }
     }

@@ -11,6 +11,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
@@ -216,11 +219,13 @@ class JoystickScreenTest {
 
     @Test
     fun theProfileIsOnTopWithItsLineAndSaysChangedWhenThePageIsNotItsPreset() {
-        compose.onNodeWithTag("joystick_profile_name").assertTextContains("Completo")
-        compose.onNodeWithTag("joystick_profile_about").assertTextContains("O padrão", substring = true)
+        // The page of a new install (the Full profile's own preset): the plan settings carry an empty page, which is not any preset and would already say "changed".
+        settings = settings.copy(joystick = com.reau.app.settings.REauSettings.DEFAULT_JOYSTICK)
+        compose.onNodeWithTag("joystick_profile_name", useUnmergedTree = true).assertTextContains("Completo")
+        compose.onNodeWithTag("joystick_profile_about", useUnmergedTree = true).assertTextContains("O padrão", substring = true)
         compose.onAllNodesWithText("(alterado)", substring = true).assertCountEquals(0)
         settings = settings.copy(joystick = "media.center.once=HOME")
-        compose.onNodeWithTag("joystick_profile_name").assertTextContains("(alterado)", substring = true)
+        compose.onNodeWithTag("joystick_profile_name", useUnmergedTree = true).assertTextContains("(alterado)", substring = true)
     }
 
     @Test
@@ -230,8 +235,8 @@ class JoystickScreenTest {
         compose.onNodeWithTag("profile_MAP_ONLY_MEDIA").performClick()
         assertEquals(com.reau.app.aa.JoystickProfile.MAP_ONLY_MEDIA, settings.joystickProfile)
         assertEquals(com.reau.app.aa.JoystickProfile.MAP_ONLY_MEDIA.preset, settings.joystick)
-        compose.onNodeWithTag("joystick_profile_name").assertTextContains("Só mapa com controle de mídia")
-        compose.onNodeWithTag("snackbar").assertTextContains("aplicado", substring = true)
+        compose.onNodeWithTag("joystick_profile_name", useUnmergedTree = true).assertTextContains("Só mapa com controle de mídia")
+        compose.onNode(hasAnyAncestor(hasTestTag("snackbar")) and hasText("aplicado", substring = true), useUnmergedTree = true).assertExists()
         // The map mode has the music's keys, and the media tab says the dash shows the song (the map mode counts).
         pad("left").assertTextContains("Música anterior")
         pad("down").assertTextContains("Tocar/pausar")

@@ -87,7 +87,7 @@ fun MainScreen(
         Column(Modifier.fillMaxSize()) {
             REauTopBar(actions = {
                 // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
-                HelpAction(HelpScreenId.HOME)
+                HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))
                 IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {
                     MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.help_title))
                 }
@@ -99,28 +99,28 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val warnings = WallpaperProblemText.warnings(state.wallpaperProblem) +
-                        MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff) +
+                        MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff, state.podInUse) +
                         MainLook.alertWarnings(state.alertLevel) +
                         MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +
                         MainLook.keepAliveWarnings(state.keepAliveDue, state.systemClosedAtMs != null)
                     for (warning in warnings) {
                         Warning(warning, state, onOpenAndroidAutoSettings, extras)
                     }
-                    if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps)
+                    if (extras.firstStepsShown) FirstStepsCard(extras.onDismissFirstSteps, PodLook.podSide(p, state.podInUse))
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
-                        headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(p),
+                        headlineText(p), rememberSub(p, PodLook.podSide(p, state.podInUse)), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
-                        // The network server's icon; the card mode sends a picture and has no server to show.
+                        // The network server's icon; the card mode sends a picture and has no server to show. The pod mode has one: a browser sees the pod's picture.
                         aaOverlay = {
-                            if (!p.card) {
+                            if (PodLook.serverBadgeShown(p)) {
                                 ServerBadge(state.server.networkOn, extras.onOpenServer, Modifier.align(Alignment.TopEnd))
                             }
                         },
                         stopping = p.stopping,
                     )
-                    ModeButtons(p, state.lockModeOn, extras)
+                    ModeButtons(p, state.lockModeOn, extras, PodLook.podSide(p, state.podInUse))
                     GroupLabel(null, stringResource(R.string.shortcuts_label))
                     Shortcuts(state, onOpenAndroidAutoSettings, onOpenSettings, extras, say)
                     FootLines(state)
@@ -169,9 +169,16 @@ private fun androidAutoSide(state: MainUiState): BridgeSide {
 }
 
 @Composable
-private fun dashSide(p: Projection): BridgeSide {
+private fun dashSide(state: MainUiState): BridgeSide {
+    val p = state.projection
     val value = if (p.phase == Phase.PREPARING) R.string.link_connecting else ScreenText.dash(p)
-    return BridgeSide(stringResource(R.string.side_label_dash), stringResource(value), MainLook.dashKind(p), "side_dash")
+    val art = PodLook.panelType(p, state.podInUse)
+    // In the Tripper Pod mode the dash's place is the pod's: its name and its colour (stopped, the switch says which one the next start will use).
+    if (PodLook.podSide(p, state.podInUse)) {
+        val podValue = if (p.phase == Phase.STOPPED) R.string.link_off else value
+        return BridgeSide(stringResource(R.string.side_label_pod), stringResource(podValue), PodLook.podKind(p), "side_pod", art)
+    }
+    return BridgeSide(stringResource(R.string.side_label_dash), stringResource(value), MainLook.dashKind(p), "side_dash", art)
 }
 
 /**
@@ -193,7 +200,7 @@ private fun headlineText(p: Projection): String = stringResource(ScreenText.head
  * counts the seconds since it went, and only the text that shows it reads the clock.
  */
 @Composable
-private fun rememberSub(p: Projection): () -> String {
+private fun rememberSub(p: Projection, pod: Boolean): () -> String {
     // LocalResources is invalidated by a change of language or configuration, so the function is built again then.
     val resources = LocalResources.current
     val now = rememberNowWhile(p.headline == Headline.DASH_LOST)
@@ -202,7 +209,7 @@ private fun rememberSub(p: Projection): () -> String {
             val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)
             if (secs == null) resources.getString(res) else resources.getString(res, secs)
         } else {
-            MainLook.sub(p)?.let { resources.getString(it) } ?: p.problem.orEmpty()
+            MainLook.sub(p, pod)?.let { resources.getString(it) } ?: p.problem.orEmpty()
         }
     }
 }

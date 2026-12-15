@@ -34,7 +34,7 @@ class ComposeReadsAreLocalTest {
         val main = File(ui, "MainScreen.kt").readText()
         val bridge = File(ui, "components/Bridge.kt").readText()
         assertTrue(main.contains("private fun rememberElapsed(p: Projection, startedAtMs: Long?, clock: () -> Long): () -> String?"))
-        assertTrue(main.contains("private fun rememberSub(p: Projection): () -> String"))
+        assertTrue(main.contains("private fun rememberSub(p: Projection, pod: Boolean): () -> String"))
         assertTrue("the tick is read inside the returned function", main.contains("return { ComponentLogic.elapsedSince(running, startedAtMs, now.longValue) }"))
         assertTrue(main.contains("val resources = LocalResources.current"))
         assertTrue(main.contains("val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)"))

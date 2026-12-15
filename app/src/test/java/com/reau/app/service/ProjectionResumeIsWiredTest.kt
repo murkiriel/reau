@@ -37,7 +37,7 @@ class ProjectionResumeIsWiredTest {
         val start = body.between("ACTION_START, ACTION_START_CARD -> if (goForeground()) {", "ACTION_STOP ->")
         assertTrue(start, "resumable = resumeSwitchOn()" in start)
         assertTrue(start, "resumedAttempt = 0" in start)
-        val handle = body.between("private fun handle(", "buildSides(card)")
+        val handle = body.between("private fun handle(", "buildSides(card, pod)")
         val begin = "if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }"
         assertTrue(handle, begin in handle && "val marks = fresh && sidesFor != null\n" in handle)
         assertFalse("the mark does not wait for the switch: the release leaves it for the notice that the system closed REau", Regex("val marks = [^\\n]*resumable").containsMatchIn(handle))
@@ -109,7 +109,7 @@ class ProjectionResumeIsWiredTest {
     fun `a resume starts the projection as Ligar would, with the mark it has, and counts itself first`() {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
         assertTrue(now, now.indexOf("resumeBook.recordResume(System.currentTimeMillis(), verdict.resumedAtMs)") < now.indexOf("goForeground(restart = true)"))
-        assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
+        assertTrue(now, "handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)" in now)
         assertTrue(now, "lastStart = startId" in now && "resumedAttempt = verdict.attempt" in now)
     }
 
@@ -190,9 +190,9 @@ class ProjectionResumeIsWiredTest {
     @Test
     fun `a resume builds its sides as Ligar does, in a process whose first projection takes the quick restart of Android Auto's server`() {
         val now = body.between("private fun resumeNow(", "private fun forgetResume")
-        assertTrue(now, "handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)" in now)
+        assertTrue(now, "handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)" in now)
         val handle = body.between("private fun handle(", "private fun buildSides")
-        assertTrue(handle, "val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)" in handle && "if (builds) sidesFor?.let { card -> buildSides(card) }" in handle)
+        assertTrue(handle, "val builds = sidesFor != null && buildsSides(sidesFor, controller.state.phase)" in handle && "if (builds) sidesFor?.let { card -> buildSides(card, pod) }" in handle)
         val live = code(File(main, "service/LiveSides.kt").readText())
         val quick = live.between("quickUnresponsive = ", "),\n")
         assertTrue(quick, quick.trimStart().startsWith("com.reau.app.aa.FirstOfProcess.projection.take() &&"))

@@ -29,6 +29,8 @@ class REauApp : Application() {
     }
 
     private fun create() {
+        // Before anything of this process writes a file: what the install holds says whether it is a clean one, where the first Ligar asks which panel the motorcycle has (Dev build only).
+        runCatching { com.reau.app.settings.PanelQuestionStore.lookAtStart(this) }
         // Privacy: the logs and recordings in internal storage; an older version's are moved there,
         // off the main thread (recordings may be large). Before init, so the folder the log opens is the new one.
         kotlin.concurrent.thread(name = "folders") {
@@ -54,6 +56,8 @@ class REauApp : Application() {
         OwnLogcat.start(this)
         // The phone's events (screen, doze, saver, charger, networks, background) to the log.
         SystemEvents.start(this)
+        // Which of its activities is RESUMED, for the pod's ask back to the front after the wake of Android Auto (it only observes, in every mode).
+        com.reau.app.service.FrontNow.start(this)
         CrashHandler.install(this)
         // The debug build tells the Closeable and the receiver that a screen leaves to the garbage collector (`Cleared Reference was only
         // reachable from finalizer`, 10:59:56 and 12:00:30 on 20/10/2026), to find which one.
@@ -71,6 +75,11 @@ class REauApp : Application() {
         // The dash's name and password decrypted here, so the main screen finds them ready (its first reads were on the main thread), and with them the rest of what the main screen
         // reads of the disk before its first composition (HomeLoad: the home cards' store and the first steps' state), so the first composition already has its content.
         kotlin.concurrent.thread(name = "dash-pairing") { runCatching { com.reau.app.ui.HomePreload.preload(this) } }
+        // The Tripper Pod mode only: the pod's store (the Keystore's preferences) opened here, off the main thread, so that "whether a pod is kept" (PodReadings.saved) is known by the time the main screen
+        // draws its shortcut "Dados da moto" (it came after, and the shortcut showed dimmed for a moment). The dash mode (and a release) never opens it: the settings are asked only when it can matter.
+        if (com.reau.app.service.SidesChoice.podMode(card = false) { settings }) {
+            kotlin.concurrent.thread(name = "pod-store") { runCatching { com.reau.app.pod.PodStore.open(this) } }
+        }
         // How the process before this one ended (`exit` line): at every opening of the app, not only when a projection starts. Off the main thread
         // (it asks Android for the exit history and may keep a trace); the main process only (the debug build's test processes are not the app's).
         // The projection's start asks again and tells only what came after: the book of what was told is on disk (ExitHistory).
@@ -79,7 +88,9 @@ class REauApp : Application() {
         }
         // The bike Wi-Fi suggestion, in step with the switch and the dash's name (Android keeps it otherwise).
         // (off the main thread: binder calls to the Wi-Fi service)
-        DashWifiSuggestions.syncSoon(this)
+        // Left alone in the Tripper Pod mode (a debug build's switch), which has no dash to join; with the switch off, and in a release (which never reads the settings for it), it is
+        // the sync of always. The rider's own changes (the switch, forgetting the dash) still sync.
+        if (!com.reau.app.service.SidesChoice.podMode(card = false) { settings }) DashWifiSuggestions.syncSoon(this)
         // The daily check for a newer version, in step with its switch (scheduled once, cancelled when off); the job is not kept across a reboot, so every start puts it back.
         kotlin.concurrent.thread(name = "update-job") {
             runCatching { com.reau.app.update.UpdateNoticeAndroid.sync(this, settings.updateNotice) }

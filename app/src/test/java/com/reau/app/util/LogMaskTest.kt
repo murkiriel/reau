@@ -266,6 +266,6 @@ class LogMaskTest {
         assertTrue(source.contains("DashPairing.open(context).ssid"))
         assertTrue(source.contains("ExportExtras(reportHeader(app), listOf(dashName))"))
         assertTrue("masking is on unless a caller turns it off", source.contains("mask: Boolean = true"))
-        assertTrue("the zip of the share goes through zipDirs with the names", source.contains("zipDirs(sources, part, header, maskNames = extras.maskNames)"))
+        assertTrue("the zip of the share goes through zipDirs with the names", source.contains("zipDirs(sources, part, header, maskNames = extras.maskNames, secrets = extras.secrets)"))
     }
 }

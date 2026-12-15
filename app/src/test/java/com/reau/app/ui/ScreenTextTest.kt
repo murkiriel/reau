@@ -37,6 +37,11 @@ class ScreenTextTest {
             Headline.DASH_NAME_NEEDED to R.string.headline_dash_name_needed,
             Headline.NETWORK_SERVER to R.string.headline_network_server,
             Headline.WIFI_OFF to R.string.headline_wifi_off,
+            Headline.POD_SEARCHING to R.string.headline_pod_searching,
+            Headline.POD_PIN_NEEDED to R.string.headline_pod_pin_needed,
+            Headline.POD_READY to R.string.headline_pod_ready,
+            Headline.POD_LOST to R.string.headline_pod_lost,
+            Headline.POD_GAVE_UP to R.string.headline_pod_gave_up,
         )
         assertEquals(Headline.entries.toSet(), expected.keys)
         for ((headline, text) in expected) assertEquals(headline.name, text, ScreenText.headline(headline))

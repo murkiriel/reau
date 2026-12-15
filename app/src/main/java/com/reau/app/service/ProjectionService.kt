@@ -46,6 +46,10 @@ interface ProjectionSides {
     fun startVideo()
     fun stopVideo()
 
+    /** The Tripper Pod mode only: the link to the pod begins and ends. The other sides never get the call. */
+    fun startPod() = Unit
+    fun stopPod() = Unit
+
     /** The service is going: everything the sides hold is let go. */
     fun release() = Unit
 
@@ -278,6 +282,10 @@ class ProjectionService : Service() {
         @Volatile internal var cardSidesFactory: (Context, (ProjectionEvent) -> Unit) -> ProjectionSides =
             { context, report -> LiveSides(context, report, LiveSides.Setup.forCard(context)) }
 
+        /** Builds the sides of the Tripper Pod mode (a debug build's switch): Android Auto and the pod, no dash. Tests replace it. */
+        @Volatile internal var podSidesFactory: (Context, (ProjectionEvent) -> Unit) -> ProjectionSides =
+            { context, report -> PodSides(context, report) }
+
         fun start(context: Context) {
             context.startForegroundService(Intent(context, ProjectionService::class.java).setAction(ACTION_START))
         }
@@ -342,6 +350,9 @@ class ProjectionService : Service() {
     // The voice in the rider's headset (RiderVoice: off unless the rider asked for it); made with the service, its engine only at the first phrase.
     private lateinit var voice: RiderVoice
 
+    // The Tripper Pod mode's "Pod lost" phrase, said when the link stays gone past the session's own tries (PodLostWatch); it only counts in the pod mode.
+    private lateinit var podLost: PodLostWatch
+
     // The state the machine was in before the one it reports now, to tell what changed (StateAlerts); only the thread that reports reads and writes it.
     private var lastReported = Projection()
 
@@ -351,6 +362,7 @@ class ProjectionService : Service() {
     // The sides of the kind last switched on, built at that start; only the worker reads and writes these three.
     private var sides: ProjectionSides? = null
     private var sidesForCard = false
+    private var sidesForPod = false
     @Volatile private var sidesBuilt = 0
 
     /** Why the sides of this start could not be built, until [Ports.prepare] tells it; the worker only. */
@@ -450,7 +462,7 @@ class ProjectionService : Service() {
                 val pending = worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
                 ({ pending.cancel(false) })
             },
-            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, card = controller.state.card) },
+            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, controller.state.card, controller.state.podMode) },
         )
         voice = RiderVoice(
             enabled = { SettingsStore.open(this).load().spokenAlerts },
@@ -462,6 +474,7 @@ class ProjectionService : Service() {
             log = { RideDiagnostics.log("audio", it) },
         )
         RiderVoice.install(voice)
+        podLost = PodLostWatch(::scheduleOnWorker, { RiderVoice.speak(VoiceCue.POD_LOST) }, NavMotion.shared::movingRecently) { log(it) }
         // A dash that keeps going quiet with its Wi-Fi up (SilentDash): the rider is told, in the alert channel, and the notice goes when it is talking again.
         val silentNotice: (Boolean) -> Unit = { tell ->
             if (tell) {
@@ -518,7 +531,8 @@ class ProjectionService : Service() {
                 com.reau.app.data.ResumeClock.shared.disarm()
                 resumable = resumeSwitchOn()
                 val card = intent.action == ACTION_START_CARD
-                handle(startId, if (card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = card)
+                val pod = podModeNow(card)
+                handle(startId, SidesChoice.startEvent(card, pod), sidesFor = card, pod = pod)
             } else {
                 stopSelf(startId)
             }
@@ -532,7 +546,7 @@ class ProjectionService : Service() {
                     stopSelf(startId)
                 } else {
                     keepMark(sides, marks, System.currentTimeMillis(), ::log)
-                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, card = controller.state.card)
+                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, controller.state.card, controller.state.podMode)
                 }
             }
             ACTION_RECOVER, ACTION_RECOVER_YES, ACTION_RECOVER_NO -> worker.execute {
@@ -563,6 +577,9 @@ class ProjectionService : Service() {
         }
         return ProjectionResume.returnFor(resumable)
     }
+
+    /** Whether this start is in the Tripper Pod mode: the debug build's switch is on and it is not the card mode ([SidesChoice.podMode]); a release never reads the settings for it. */
+    private fun podModeNow(card: Boolean): Boolean = runCatching { SidesChoice.podMode(card) { SettingsStore.open(this).load() } }.getOrDefault(false)
 
     /** Whether the rider's switch for resuming is on (read at each Ligar; a failure reads as off). A release never resumes by itself ([REauSettings.resumeAfterKillInUse]). */
     private fun resumeSwitchOn(): Boolean = runCatching { SettingsStore.open(this).load().resumeAfterKillInUse() }.getOrDefault(false)
@@ -599,7 +616,8 @@ class ProjectionService : Service() {
         lastStart = startId
         resumable = true
         resumedAttempt = verdict.attempt
-        handle(startId, if (verdict.card) ProjectionEvent.StartCard else ProjectionEvent.Start, sidesFor = verdict.card, fresh = false)
+        val pod = podModeNow(verdict.card)
+        handle(startId, SidesChoice.startEvent(verdict.card, pod), sidesFor = verdict.card, fresh = false, pod = pod)
         return true
     }
 
@@ -692,6 +710,7 @@ class ProjectionService : Service() {
                     // Only this instance's own: a service going away late does not take the next one's (as with the voice).
                     if (com.reau.app.dash.SilentDash.shared.notice === silentNoticeMine) com.reau.app.dash.SilentDash.shared.notice = null
                     RiderVoice.uninstall(voice)
+                    podLost.release()
                     voice.release()
                 },
                 "worker" to { worker.shutdownNow() },
@@ -731,7 +750,7 @@ class ProjectionService : Service() {
      * The machine takes [event] on the worker. [commandId] is the start id of the command that brought it: the
      * service is stopped with it, so a stop never ends a service that has meanwhile been asked to start again.
      */
-    private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true) = worker.execute {
+    private fun handle(commandId: Int, event: ProjectionEvent, sidesFor: Boolean? = null, fresh: Boolean = true, pod: Boolean = false) = worker.execute {
         command = commandId
         // The rider's Ligar always leaves the mark, release included: it is the plan B of [com.reau.app.data.SystemClosedRide.projectionWasOn] for the notice that the system closed REau
         // when the process left no state summary. Whether the service is sticky and resumes is [resumable]'s business, and a release never is ([resumeSwitchOn]).
@@ -741,7 +760,7 @@ class ProjectionService : Service() {
         if (marks || builds) awaitEarlierRelease()
         // The rider's Ligar leaves its mark here, on the worker, after any stop still being carried out (whose release erases the mark): a resume keeps the one it has.
         if (marks) sidesFor?.let { card -> runCatching { resumeBook.begin(System.currentTimeMillis(), card = card) } }
-        if (builds) sidesFor?.let { card -> buildSides(card) }
+        if (builds) sidesFor?.let { card -> buildSides(card, pod) }
         controller.submit(event)
         if (event == ProjectionEvent.Stop && stopTappedAtMs != 0L) {
             log("projection: the stop was carried out ${SystemClock.elapsedRealtime() - stopTappedAtMs} ms after Desligar was tapped")
@@ -765,9 +784,9 @@ class ProjectionService : Service() {
      * foreground on "Preparando" with no sides and no word. [Ports.prepare] refuses the start with this text instead.
      */
     @Suppress("TooGenericExceptionCaught") // whatever a factory throws is the start's problem, said to the rider and the log
-    private fun buildSides(card: Boolean) {
+    private fun buildSides(card: Boolean, pod: Boolean) {
         sidesFailure = try {
-            sidesOfKind(card)
+            sidesOfKind(card, pod)
             null
         } catch (e: Exception) {
             log("${RideDiagnostics.ERROR}projection: the sides could not be built: ${com.reau.app.util.FailureText.of(e)}")
@@ -779,8 +798,8 @@ class ProjectionService : Service() {
      * Makes sure the sides are of the kind about to be switched on: the card's or Android Auto's. Sides of the other
      * kind are let go first; whatever they report afterwards no longer reaches the machine.
      */
-    private fun sidesOfKind(card: Boolean) {
-        if (sides != null && sidesForCard == card) return
+    private fun sidesOfKind(card: Boolean, pod: Boolean) {
+        if (sides != null && sidesForCard == card && sidesForPod == pod) return
         sides?.let { old -> runCatching { old.release() }.onFailure { log("projection: releasing the sides failed: ${com.reau.app.util.FailureText.of(it)}") } }
         sides = null // a factory that throws must not leave the sides just released in place
         val built = ++sidesBuilt
@@ -797,8 +816,9 @@ class ProjectionService : Service() {
                 log(lateReportLine(event))
             }
         }
-        sides = (if (card) cardSidesFactory else sidesFactory)(this, report)
+        sides = SidesChoice.factory(card, pod, sidesFactory, cardSidesFactory, podSidesFactory)(this, report)
         sidesForCard = card
+        sidesForPod = pod
     }
 
     /**
@@ -992,6 +1012,8 @@ class ProjectionService : Service() {
         override fun stopDash() = sides?.stopDash() ?: Unit
         override fun startVideo() = sides?.startVideo() ?: Unit
         override fun stopVideo() = sides?.stopVideo() ?: Unit
+        override fun startPod() = sides?.startPod() ?: Unit
+        override fun stopPod() = sides?.stopPod() ?: Unit
 
         override fun dashVisible(): Boolean = sides?.dashVisible ?: false
 
@@ -1141,11 +1163,26 @@ class ProjectionService : Service() {
         RideDiagnostics.log("battery", line)
     }
 
+    /** Runs [action] on the worker once, [delayMs] from now; returns what calls it off (nothing, once the worker is gone). */
+    private fun scheduleOnWorker(delayMs: Long, action: () -> Unit): () -> Unit {
+        if (worker.isShutdown) return {}
+        // A shutdown that comes between the check and the call must not cut the notices that follow in tellTheRider.
+        val pending = try {
+            worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
+        } catch (e: java.util.concurrent.RejectedExecutionException) {
+            log("projection: the worker is gone, a timer was not set (${e.javaClass.simpleName})")
+            return {}
+        }
+        return { pending.cancel(false) }
+    }
+
     /**
      * The notices a change of state asks for ([StateAlerts]): the phone's Wi-Fi being off is shown in the alert channel with a button to Android's Wi-Fi
      * panel, and said by the voice when the rider asked for it; the dash being back is said too (only after its going was, [VoiceRules]).
      */
     private fun tellTheRider(before: Projection, after: Projection) {
+        // The pod's link gone past the session's own tries: said once by the voice (nothing in the dash mode, where no state is a lost pod).
+        podLost.changed(after)
         for (alert in StateAlerts.between(before, after)) {
             when (alert) {
                 StateAlerts.Alert.WIFI_OFF_SHOW -> {

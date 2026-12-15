@@ -1,0 +1,146 @@
+package com.reau.app.settings
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+
+/** The two kinds of panel the rider can have on the motorcycle: the round Tripper Dash (with the map and Android Auto's picture) or the small Tripper Pod (only the turn arrows). */
+enum class PanelType { DASH, POD }
+
+/**
+ * The choice of the panel's type (the owner's decision of 11/12/2026), every decision of it in one place with no Android in it, so the JVM tests cover each one:
+ * whether the build has the choice at all, which type is in force, whether the question of the first Ligar is asked, whether the selector of the settings may be touched.
+ *
+ * The type is kept in the setting [REauSettings.tripperPod] (`false` is the Tripper Dash, `true` the Tripper Pod): it was the experimental switch "Tripper Pod instead of the dash" until this
+ * choice replaced it, so a Dev build that had the switch on is already a Pod one, with nothing to migrate. Only the type is kept there. What is kept of each panel stays where it always was and
+ * is never touched by a change of type: the dash's name, password and Wi-Fi join in [com.reau.app.dash.DashPairing], the Pod's address and PIN in its own store (the `pod` package); the rider
+ * has two motorcycles and alternates, so neither forgets the other.
+ *
+ * Only the Dev build (`com.reau.app.dev`, the debug build) has the choice for now (the owner's decision): [enabled]. The published app has neither the question nor the selector and
+ * its panel is always the dash, whatever a file stored says; to open the choice to it, [enabled] is the one line that changes.
+ */
+object PanelChoice {
+    /** Whether this build has the choice (the question, the selector, the Pod mode). Only the debug build, the Dev (`com.reau.app.dev`), for now. */
+    fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild
+
+    /** The type [s] holds, whatever the build: what the selector shows. */
+    fun typeOf(s: REauSettings): PanelType = if (s.tripperPod) PanelType.POD else PanelType.DASH
+
+    /** The type in force: the rider's choice in a build that has the choice, the Tripper Dash always in the others. */
+    fun inUse(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PanelType = if (enabled(debugBuild)) typeOf(s) else PanelType.DASH
+
+    /** [s] with [type] as its panel; nothing else of the settings changes. */
+    fun withType(s: REauSettings, type: PanelType): REauSettings = s.copy(tripperPod = type == PanelType.POD)
+
+    /**
+     * Whether the selector of the settings may be touched: not while the projection is on. A running session keeps the mode it was started in (the Wi-Fi link or the Bluetooth one, the
+     * sides it built), so a change of type would only promise something that the next Ligar does; with it stopped the change counts at once, with nothing half done.
+     */
+    fun selectorEnabled(projectionOn: Boolean): Boolean = !projectionOn
+
+    /** Whether the button of the Pod's lab screen is drawn, beside the selector: with the Pod chosen, in a build that has the choice (the lab itself is an activity of the debug build only). */
+    fun labShown(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = enabled(debugBuild) && typeOf(s) == PanelType.POD
+
+    /** Where the question of the first Ligar stands. */
+    enum class Question {
+        /** The app has not yet looked at what the install holds (the first start of a build with the choice). */
+        UNSEEN,
+
+        /** A clean install that has not been asked yet: the first Ligar asks. */
+        PENDING,
+
+        /** Asked and answered, or never to be asked (the rider already used REau, or chose in the settings): it never comes back. */
+        DONE,
+    }
+
+    /**
+     * What an install already holds when the app first looks, the signs that it has been used. Each one is the plain fact that a file of the app has something in it: [settingsKept] (the
+     * settings were saved), [termsAccepted] (the terms were accepted, which a clean install does only after the first start), [homeCardsKept] (the home screen's cards wrote their state).
+     */
+    data class Install(val settingsKept: Boolean, val termsAccepted: Boolean, val homeCardsKept: Boolean) {
+        /** Whether REau was already in use: any of the signs. An update of the app keeps them all; a clean install (or the data cleared) has none. */
+        val used: Boolean get() = settingsKept || termsAccepted || homeCardsKept
+    }
+
+    /**
+     * What the first look decides, once: a build without the choice leaves it [Question.UNSEEN] (nothing is written); an install already in use never asks ([Question.DONE]: the default,
+     * the Tripper Dash, stays, or the Pod for whoever had the switch on); a clean one asks at the first Ligar ([Question.PENDING]).
+     */
+    fun firstLook(install: Install, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Question = when {
+        !enabled(debugBuild) -> Question.UNSEEN
+        install.used -> Question.DONE
+        else -> Question.PENDING
+    }
+
+    /**
+     * Whether a Ligar asks the question first: only a build with the choice, only while it is [Question.PENDING], never in the card mode (a picture sent to the dash: the Pod has no picture,
+     * so the card is the dash's whatever the type).
+     */
+    fun mustAsk(question: Question, card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
+        enabled(debugBuild) && !card && question == Question.PENDING
+
+    /**
+     * What a Ligar reads first, as (whether the dash's name counts as known, whether the question is asked now). The location is asked only for the dash's Wi-Fi list, so the name counts as
+     * known in the Tripper Pod mode, which has no dash: [SidesChoice.podMode] with the real [card] (the card mode is the dash's, whatever the type, so it keeps asking). Every read is a lambda
+     * and asked only when it can matter: a build without the choice reads no settings for the mode and never opens the question's file ([question]).
+     */
+    fun beforeStart(
+        card: Boolean, pairingKnown: () -> Boolean, settings: () -> REauSettings, question: () -> Question,
+        debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    ): Pair<Boolean, Boolean> {
+        val podMode = com.reau.app.service.SidesChoice.podMode(card, debugBuild, settings)
+        val nameKnown = podMode || pairingKnown()
+        return nameKnown to (enabled(debugBuild) && mustAsk(question(), card, debugBuild))
+    }
+}
+
+/**
+ * Where the question of the first Ligar stands, kept on the phone ([PanelChoice.Question]). A file of its own, apart from the settings' and the cards': the settings file is written whole by every save and
+ * its once-only steps read an empty file as a new install, so a key put there by this would change what they see.
+ */
+class PanelQuestionStore(private val prefs: SharedPreferences) {
+    /** Where the question stands; [PanelChoice.Question.UNSEEN] until the first look. */
+    fun question(): PanelChoice.Question = PanelChoice.Question.entries.firstOrNull { it.name == prefs.getString(KEY, null) } ?: PanelChoice.Question.UNSEEN
+
+    /**
+     * The first look, once: [PanelChoice.firstLook] of what the install holds. Later calls do nothing (the answer of the first is kept), and a build without the choice writes nothing.
+     * Returns where the question stands after it.
+     */
+    fun look(install: PanelChoice.Install, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PanelChoice.Question {
+        val now = question()
+        if (now != PanelChoice.Question.UNSEEN) return now
+        val decided = PanelChoice.firstLook(install, debugBuild)
+        if (decided != PanelChoice.Question.UNSEEN) prefs.edit { putString(KEY, decided.name) }
+        return decided
+    }
+
+    /** The rider chose a type (in the question or in the settings): the question never comes back. */
+    fun answered() {
+        if (question() != PanelChoice.Question.DONE) prefs.edit { putString(KEY, PanelChoice.Question.DONE.name) }
+    }
+
+    companion object {
+        const val FILE = "reau_panel"
+        private const val KEY = "question"
+
+        fun open(context: Context) = PanelQuestionStore((context.applicationContext ?: context).getSharedPreferences(FILE, Context.MODE_PRIVATE))
+
+        /** What the install holds, read from the files of the settings, of the terms and of the home cards, before the app writes anything of its own in this process. */
+        fun installOf(context: Context): PanelChoice.Install {
+            val app = context.applicationContext ?: context
+            fun kept(file: String) = app.getSharedPreferences(file, Context.MODE_PRIVATE).all.isNotEmpty()
+            return PanelChoice.Install(kept(SettingsStore.FILE), kept(TermsStore.NAME), kept(HomeCardsStore.FILE))
+        }
+
+        /** The first look of the app, at its start ([com.reau.app.REauApp]): what the install holds decides, once, whether the first Ligar asks. */
+        fun lookAtStart(context: Context) = lookAt(open = { open(context) }, install = { installOf(context) })
+
+        /** The first look with its reads as lambdas: a build without the choice returns before it opens the question's file or any other ([debugBuild]); a look already taken is not taken again. */
+        internal fun lookAt(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, open: () -> PanelQuestionStore, install: () -> PanelChoice.Install) {
+            if (!PanelChoice.enabled(debugBuild)) return
+            val store = open()
+            if (store.question() != PanelChoice.Question.UNSEEN) return
+            store.look(install(), debugBuild)
+        }
+    }
+}

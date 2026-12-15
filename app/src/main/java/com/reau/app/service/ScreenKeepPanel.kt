@@ -32,10 +32,10 @@ internal object ScreenKeepPanel {
      * dash never became ready in this projection: the bike was never switched on) the absence counts from the light's own beginning, [sinceStartMs] ago, so that case suspends the
      * light as well. A dash that HAS been ready in this projection and has no drop instant (the bike's network came back and the dash is being tried again: the machine clears the instant)
      * has no absence to count: the start of the light is no measure for it, so the light goes on until a failed try sets the instant again. [nowMs] is on the clock of
-     * [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server (no dash is looked for), has no absence.
+     * [Projection.dashGoneAtMs]. A projection that is not running, or that is the network server or the pod mode (no dash is looked for), has no absence.
      */
     fun absentMs(state: Projection, nowMs: Long, sinceStartMs: Long): Long? = when {
-        state.phase != Phase.RUNNING || state.networkServer || state.dash == DashLink.READY -> null
+        state.phase != Phase.RUNNING || state.networkServer || state.podMode || state.dash == DashLink.READY -> null
         state.dashGoneAtMs != null -> (nowMs - state.dashGoneAtMs).coerceAtLeast(0L)
         state.dashWasReady -> null
         else -> sinceStartMs.coerceAtLeast(0L)
