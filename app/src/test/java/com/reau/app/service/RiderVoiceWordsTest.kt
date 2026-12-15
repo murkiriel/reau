@@ -34,7 +34,7 @@ class RiderVoiceWordsTest {
     fun `the Pod lost phrase is short, plain, with no placeholder, and is in the four languages`() {
         val said = listOf("values", "values-pt", "values-es", "values-hi", "values-it").map { text(it, "voice_pod_lost") }
         assertEquals("Pod perdido. Confira se ele está ligado.", text("values-pt", "voice_pod_lost"))
-        assertEquals(said.toString(), 4, said.toSet().size)
+        assertEquals(said.toString(), 5, said.toSet().size)
         for (s in said) assertTrue(s, s.isNotBlank() && s.length < 80 && !s.contains("%") && (s.endsWith(".") || s.endsWith("।")))
         // The list of the spoken alerts of the pod mode names it, in the four languages.
         val listed = mapOf("values" to "Pod lost", "values-pt" to "Pod perdido", "values-es" to "Pod perdido", "values-hi" to "Pod का खो जाना", "values-it" to "Pod perso")

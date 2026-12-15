@@ -6915,7 +6915,7 @@ MUTATIONS += [
     ("etapa4/I1 Retomar: o título em inglês volta a não caber em duas linhas ao lado da etiqueta", "app/src/main/res/values/strings.xml",
      "Resume by itself (experimental)</string>", "Resume if the system closes REau (experimental)</string>", ["ResumeAfterKillSettingTest"]),
     ("dono/experimental A marca vermelha volta ao \\b e deixa de reconhecer o hindi (प्रायोगिक)", MAIN + "ui/ExperimentalMark.kt",
-     '"""(?<![\\p{L}\\p{M}\\p{N}_])(experimental|teste|\\u092A\\u094D\\u0930\\u093E\\u092F\\u094B\\u0917\\u093F\\u0915)(?![\\p{L}\\p{M}\\p{N}_])"""', '"""\\b(experimental|teste)\\b"""', ["ExperimentalMarkTest"]),
+     '"""(?<![\\p{L}\\p{M}\\p{N}_])(experimental|sperimentale|teste|\\u092A\\u094D\\u0930\\u093E\\u092F\\u094B\\u0917\\u093F\\u0915)(?![\\p{L}\\p{M}\\p{N}_])"""', '"""\\b(experimental|teste)\\b"""', ["ExperimentalMarkTest"]),
 ]
 
 
@@ -11176,7 +11176,7 @@ MUTATIONS += [
     ("R31 novidades: o idioma com região (pt_BR) não acha o texto", MAIN + "settings/WhatsNew.kt",
      "appLanguage.substringBefore('-').substringBefore('_').lowercase()", "appLanguage.substringBefore('-').lowercase()", ["WhatsNewTest"]),
     ("R31 novidades: o hindi cai no inglês", MAIN + "settings/WhatsNew.kt",
-     'listOf("pt", "en", "es", "hi")', 'listOf("pt", "en", "es")', ["WhatsNewTest"]),
+     'listOf("pt", "en", "es", "hi", "it")', 'listOf("pt", "en", "es", "it")', ["WhatsNewTest"]),
     ("R31 novidades: a versão fica sem guardar no registro", MAIN + "settings/HomeCardsStore.kt",
      "putString(KEY_LAST_SEEN, version)", "putString(KEY_LAST_SEEN, version.take(3))", ["WhatsNewTest"]),
     ("R31 novidades: o registro da versão é lido de outra chave", MAIN + "settings/HomeCardsStore.kt",
@@ -16439,3 +16439,48 @@ MUTATIONS += [
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
+
+
+# Italiano (15/12/2026): o app também em italiano (values-it, IT em AppLanguage, a lista de locais, o seletor, as novidades e a marca vermelha de "sperimentale"). O ProtocolText não muda:
+# o italiano cabe todo no Latin-1 que o painel lê (à è é ì ò ù), como o português e o espanhol, então as palavras fixas dos campos do painel saem em italiano.
+IT_RES = "app/src/main/res/"
+ITALIANO = ["AppLanguagesTest"]
+ITALIANO_TEXTOS = ["StringsParityTest"]
+MUTATIONS += [
+    ("Italiano: o italiano deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
+     'tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT', 'tag.startsWith("ix", ignoreCase = true) -> AppLanguage.IT', ITALIANO),
+    ("Italiano: a etiqueta gravada do italiano passa a ser outra", MAIN + "settings/AppLanguage.kt",
+     'IT("it"),', 'IT("ita"),', ITALIANO),
+    ("Italiano: o Android deixa de conhecer o italiano pela lista de locais", IT_RES + "xml/locales_config.xml",
+     '    <locale android:name="it" />\n', '', ITALIANO),
+    ("Italiano: o seletor perde o italiano", MAIN + "ui/SettingsScreen.kt",
+     '        AppLanguage.IT to R.string.language_it,\n', '', ITALIANO),
+    ("Italiano: o nome do italiano no seletor vai em inglês", IT_RES + "values/strings_language.xml",
+     'translatable="false">Italiano</string>', 'translatable="false">Italian</string>', ITALIANO),
+    ("Italiano: as novidades deixam de ter o texto do italiano", MAIN + "settings/WhatsNew.kt",
+     'val LANGUAGES = listOf("pt", "en", "es", "hi", "it")', 'val LANGUAGES = listOf("pt", "en", "es", "hi")', ["WhatsNewTest"]),
+    ("Italiano: o texto das novidades em italiano é de outra versão", "app/src/main/assets/novidades/it.md",
+     "# 0.5.0\n", "# 0.4.1\n", ["WhatsNewTest"]),
+    ("Italiano: o texto das novidades em italiano tem uma linha a menos que o inglês", "app/src/main/assets/novidades/it.md",
+     "- Una scheda avvisa quando esce una nuova versione e ha un pulsante “Scarica”.\n", "", ["WhatsNewTest"]),
+    ("Italiano: a marca vermelha deixa de reconhecer \"sperimentale\"", MAIN + "ui/ExperimentalMark.kt",
+     "(experimental|sperimentale|teste|", "(experimental|teste|", ["ExperimentalMarkTest"]),
+    ("Italiano: um título experimental em italiano perde a palavra da marca vermelha", IT_RES + "values-it/strings.xml",
+     "Riprendi da solo (sperimentale)</string>", "Riprendi da solo (prova)</string>", ["ExperimentalMarkTest"]),
+    ("Italiano: as palavras fixas dos campos do painel passam a sair em inglês também em italiano", MAIN + "dash/ProtocolText.kt",
+     'internal val ENGLISH_FOR = setOf("hi")', 'internal val ENGLISH_FOR = setOf("hi", "it")', ["ProtocolTextTest"]),
+    ("Italiano: um texto some do italiano", IT_RES + "values-it/strings.xml",
+     '    <string name="status_stopped">Fermo</string>\n', '', ITALIANO_TEXTOS),
+    ("Italiano: um texto em italiano perde o marcador de lugar", IT_RES + "values-it/strings.xml",
+     '<string name="notif_update_title">REau %1$s disponibile</string>', '<string name="notif_update_title">REau disponibile</string>', ITALIANO_TEXTOS),
+    ("Italiano: um apóstrofo do italiano sem a barra", IT_RES + "values-it/strings.xml",
+     "<string name=\"about_data_what_title\">Cos\\'è REau</string>", "<string name=\"about_data_what_title\">Cos'è REau</string>", ITALIANO_TEXTOS),
+    ("Italiano: o oeste da rosa dos ventos em italiano volta a W", IT_RES + "values-it/strings_extra.xml",
+     "        <item>O</item>\n", "        <item>W</item>\n", ITALIANO_TEXTOS),
+    ("Italiano: o aviso de que ninguém nativo revisou some", IT_RES + "values-it/strings_language.xml",
+     "<!-- Traduzione senza revisione di madrelingua (15/12/2026). -->\n", "", ITALIANO_TEXTOS),
+    ("Italiano: um nome curto do eco do joystick em italiano passa dos 19 caracteres", IT_RES + "values-it/strings.xml",
+     '<string name="echo_play_pause">Play/pausa</string>', '<string name="echo_play_pause">Riproduci o metti in pausa</string>', ["ActionEchoTest"]),
+    ("Italiano: um título do anel no título do painel em italiano passa dos 19 caracteres", IT_RES + "values-it/strings.xml",
+     '<string name="title_rain_soon">Piove tra %1$s min</string>', '<string name="title_rain_soon">Pioggia in arrivo tra %1$s min</string>', ["InfoRingTitleTest"]),
+]

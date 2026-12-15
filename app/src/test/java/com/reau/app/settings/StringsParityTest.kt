@@ -239,7 +239,7 @@ class StringsParityTest {
         val foreignLetters = Regex("[ãõçñ¿¡ÃÕÇÑ]")
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, it) in italian) {
-            if (!it.translatable) continue
+            if (!it.translatable || name.startsWith("terms_lang_")) continue
             val text = it.value.replace(quoted, "")
             assertFalse("$name has a letter the Italian does not use: ${it.value.take(80)}", foreignLetters.containsMatchIn(text))
             // "moto" is Italian too (a motorbike), so it is not among the words that give another language away.

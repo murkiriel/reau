@@ -215,7 +215,7 @@ class LockScreenComposeTest {
             }
         }
         for (paragraph in listOf("lock_hint_power" to R.string.lock_hint_power, "lock_hint_pocket" to R.string.lock_hint_pocket))
-        for (scale in listOf(1f, 1.3f, 2f)) for (tag in listOf("pt", "en", "es", "hi")) {
+        for (scale in listOf(1f, 1.3f, 2f)) for (tag in listOf("pt", "en", "es", "hi", "it")) {
             val expected = hintIn(tag, paragraph.second)
             compose.runOnUiThread { fontScale = scale; tagOf = paragraph.first; text = expected }
             compose.waitForIdle()

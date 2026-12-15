@@ -116,7 +116,7 @@ class HelpTest {
             val shown = all.values.map { it.replace("\\'", "’") }.toSet()
             for (tag in Help.ALL.values.flatten().map { it.tag }) {
                 val body = text(folder, "help_${tag}_text")!!
-                for (quoted in Regex("“([^”]+)”").findAll(body).map { it.groupValues[1] }) {
+                for (quoted in Regex("“([^”]+)”").findAll(body).map { it.groupValues[1].replace("\\'", "’") }) {
                     val name = quoted.removeSuffix("?")
                     if (name in ofOtherApps) continue
                     assertTrue("$folder/help_${tag}_text: “$quoted” is no text of the app", shown.any { it == quoted || it == name || it.removeSuffix("?") == name })
@@ -144,6 +144,8 @@ class HelpTest {
         assertEquals("Hindi has no page of its own", "https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("hi"))
         assertEquals("https://murkiriel.github.io/reau/pt/install.html", HelpLinks.installUrl("pt"))
         assertEquals("https://murkiriel.github.io/reau/en/install.html", HelpLinks.installUrl("hi"))
+        assertEquals("Italian has no page of its own until the site has one", "https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("it"))
+        assertEquals("https://murkiriel.github.io/reau/en/install.html", HelpLinks.installUrl("it-IT"))
         assertEquals("https://murkiriel.github.io/reau/es/install.html", HelpLinks.installUrl("es"))
         assertEquals("a region and a case do not matter", "pt", HelpLinks.siteLanguage("PT-br"))
         assertEquals("an unknown language goes to English", "en", HelpLinks.siteLanguage("de"))

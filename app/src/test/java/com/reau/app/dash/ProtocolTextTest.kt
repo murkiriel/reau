@@ -21,6 +21,8 @@ class ProtocolTextTest {
         for (tag in listOf("hi", "hi-IN", "HI", "hi_IN", "Hi-in")) assertTrue(tag, ProtocolText.inEnglish(tag))
         for (tag in listOf("en", "pt-BR", "pt", "es", "es-419", "fr", "")) assertFalse(tag, ProtocolText.inEnglish(tag))
         assertEquals("only Hindi, until the owner tests the font", setOf("hi"), ProtocolText.ENGLISH_FOR)
+        // Italian goes in Italian: its accented letters (à è é ì ò ù) are all Latin-1, which the dash reads, as the Portuguese and the Spanish ones.
+        for (tag in listOf("it", "it-IT", "IT", "it_CH")) assertFalse(tag, ProtocolText.inEnglish(tag))
     }
 
     @Test
@@ -55,6 +57,18 @@ class ProtocolTextTest {
     fun `the Hindi texts that go in a field exist anyway, so that taking the language out of the set is the only change`() {
         for (name in listOf("caller_private", "volume_echo_level", "volume_echo_call", "title_rain_now", "title_battery", "echo_confirm")) {
             assertTrue(name, Regex("""name="$name"""").containsMatchIn(File("src/main/res").walkTopDown().filter { "values-hi" in it.path && it.extension == "xml" }.joinToString("") { it.readText() }))
+        }
+    }
+
+    @Test
+    fun `the Italian words that go in a field of the dash are all letters the dash reads, so they can go in Italian`() {
+        val xml = File("src/main/res").walkTopDown().filter { "values-it" in it.path && it.extension == "xml" && "debug" !in it.path }.joinToString("") { it.readText() }
+        val names = listOf("caller_private", "echo_confirm") + Regex("""name="((?:echo|title|ring)_\w+|volume_echo_\w+)"""").findAll(xml).map { it.groupValues[1] }.toList()
+        assertTrue("the field words are found: ${names.size}", names.size > 40)
+        for (name in names.distinct()) {
+            val text = Regex("""<string name="$name">(.*?)</string>""").find(xml)?.groupValues?.get(1)?.replace("\\'", "'") ?: continue
+            val shown = text.replace(Regex("%\\d?\\$?[sd]"), "1").replace("%%", "%")
+            assertEquals("$name: the dash would change a letter of '$shown'", shown, com.reau.app.dash.protocol.DashCommands.legible(shown))
         }
     }
 }
