@@ -106,7 +106,8 @@ class HelpByPanelTest {
                 "values" to "Switch REau off and on to try again", "values-pt" to "Desligue e ligue o REau para tentar de novo",
                 "values-es" to "Apaga y vuelve a encender REau para intentar de nuevo", "values-hi" to "फिर कोशिश के लिए REau बंद करके चालू करें",
             ).getValue(folder)
-            assertTrue("$folder: help says it", text(folder, "help_pod_gave_up_text")!!.endsWith(phrase) || text(folder, "help_pod_gave_up_text")!!.endsWith("$phrase."))
+            // The sentence may end with its full stop: "." or, in Hindi, the danda.
+            assertTrue("$folder: help says it", text(folder, "help_pod_gave_up_text")!!.let { it.endsWith(phrase) || it.endsWith("$phrase.") || it.endsWith("$phrase।") })
             assertTrue("$folder: the card says it too", text(folder, "sub_pod_gave_up")!!.contains(phrase))
         }
         assertEquals(3, com.reau.app.pod.PodSession.MAX_PIN_TRIES)
