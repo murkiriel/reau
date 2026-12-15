@@ -45,10 +45,7 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
 
             val ba = ssl.decrypt(offset, header.encLen, buf) ?: return null
 
-            if (ba.data === TlsFrameCodec.CONTROL_ONLY && controlOnly != null) {
-                controlOnly.mark()
-                return null
-            }
+            if (ba.data === TlsFrameCodec.CONTROL_ONLY && controlOnly != null) return controlOnlyFrame(header, controlOnly)
             if (ba.data.size < minimumPayload(header)) {
                 AaLog.e("Decrypted payload too short: " + ba.data.size)
                 return null
@@ -58,6 +55,24 @@ internal class AapMessageIncoming(header: EncryptedHeader, ba: ByteArrayWithLimi
             if (AaLog.LOG_VERBOSE) AaLog.d("RECV: %s", msg.toString())
             return msg
         }
+
+        /**
+         * What a frame of control records only becomes: nothing (it is told to [controlOnly]), except a middle or last piece of a message that is put back together here.
+         * That one is still the piece that closes (or goes on with) the run before it, so it goes on as an empty piece instead of being skipped, which would leave the run
+         * without its end (TRUNCATED_PREVIOUS, the frame lost). Only TLS 1.3 gets here.
+         */
+        private fun controlOnlyFrame(header: EncryptedHeader, controlOnly: ControlOnlyFrames): AapMessage? {
+            if (isContinuationOfPieced(header)) return AapMessageIncoming(header, EMPTY_PIECE)
+            controlOnly.mark()
+            return null
+        }
+
+        /** What a continuation with no application data hands on: no bytes. */
+        private val EMPTY_PIECE = ByteArrayWithLimit(ByteArray(0), 0)
+
+        /** A piece of a split message (the first-piece bit clear) on a channel whose pieces are put back together here ([minimumPayload]). */
+        private fun isContinuationOfPieced(header: EncryptedHeader): Boolean =
+            header.chan in PIECED_CHANNELS && header.flags and FIRST_PIECE_FLAG == 0
 
         /** Where the message type starts inside the decrypted payload. */
         private const val PAYLOAD_OFFSET = 2

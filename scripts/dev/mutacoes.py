@@ -16337,5 +16337,21 @@ MUTATIONS += [
 ]
 
 
+# Fila 15/12 (item 3): o quadro só de controle TLS 1.3 que é peça do meio ou do fim de uma mensagem remontada (vídeo, cartões) segue como peça vazia e fecha a remontagem.
+INCOMING = MAIN + "aa/AapMessageIncoming.kt"
+MUTATIONS += [
+    ("Fila 15/12: a peça final só de controle TLS é descartada e deixa a remontagem do vídeo aberta", INCOMING,
+     "            if (isContinuationOfPieced(header)) return AapMessageIncoming(header, EMPTY_PIECE)\n", "", ["TlsEmptyTailTest"]),
+    ("Fila 15/12: o quadro só de controle que abre ou é uma mensagem inteira também segue como peça vazia", INCOMING,
+     "header.chan in PIECED_CHANNELS && header.flags and FIRST_PIECE_FLAG == 0", "header.chan in PIECED_CHANNELS", ["TlsEmptyTailTest"]),
+    ("Fila 15/12: a continuação só de controle de um canal que não remonta peças também segue como peça vazia", INCOMING,
+     "header.chan in PIECED_CHANNELS && header.flags and FIRST_PIECE_FLAG == 0", "header.flags and FIRST_PIECE_FLAG == 0", ["TlsEmptyTailTest"]),
+    ("Fila 15/12: o quadro só de controle que é pulado deixa de avisar a nota dos quadros só de controle", INCOMING,
+     "            controlOnly.mark()\n            return null\n", "            return null\n", ["TlsEmptyTailTest", "AapReadTest"]),
+    ("Fila 15/12: a peça vazia leva a marca de controle e a próxima falha passa por pulada", INCOMING,
+     "            if (isContinuationOfPieced(header)) return AapMessageIncoming(header, EMPTY_PIECE)\n", "            if (isContinuationOfPieced(header)) { controlOnly.mark(); return AapMessageIncoming(header, EMPTY_PIECE) }\n", ["TlsEmptyTailTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
