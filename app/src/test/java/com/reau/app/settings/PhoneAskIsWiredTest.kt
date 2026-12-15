@@ -39,7 +39,7 @@ class PhoneAskIsWiredTest {
     @Test
     fun `the projection's start writes the phone line after the settings line, from the permissions as they stand`() {
         val prepare = source("service/ProjectionService.kt").substringAfter("override fun prepare(): String? {").substringBefore("marks.reset()")
-        assertTrue(prepare, prepare.indexOf("SettingsInUse.line(inUse)") in 0 until prepare.indexOf("PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted())"))
+        assertTrue(prepare, prepare.indexOf("SettingsInUse.line(inUse)") in 0 until prepare.indexOf("PhoneAsk.line(inUse.answerCalls, PhoneCalls(this@ProjectionService).permitted())"))
         assertTrue("only the dash mode, which reads calls, writes the phone line", "if (!inUse.tripperPodInUse()) RideDiagnostics.log(\"settings\", PhoneAsk.line(" in prepare)
     }
 
