@@ -159,6 +159,10 @@ class PodSession(
     private var retryAtMs = NEVER
     private var failures = 0
 
+    /** When [PodState.BLUETOOTH_OFF] looks at the Bluetooth by itself next, and whether it began from a ready link with no screen wanted ([bluetoothChanged]). */
+    private var bluetoothPollAtMs = NEVER
+    private var offToStandby = false
+
     private val steps = ArrayDeque<Step>()
     private var pinTries = 0
     private var pinDeadlineMs = NEVER
@@ -227,25 +231,51 @@ class PodSession(
     /**
      * The phone's Bluetooth went [on] or off (the caller hears Android's broadcast while the session runs). Off: the link and the scan end and the state is [PodState.BLUETOOTH_OFF], with the same clean-up as
      * a link that was lost. On, while it waited for that: the search starts again at once, with a scan (a pod found before the Bluetooth went off is no use) and the count of the failures from zero.
-     * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself).
+     * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself), nor in [PodState.STANDBY]: the pod ended that link because nothing
+     * was to be shown, there is no link to lose and none is wanted, so the rider is not told of a loss; when a screen is asked for ([show]) the search begins and finds the Bluetooth as it is then
+     * ([beginSearch]). A link that was ready with no screen wanted (the pod about to end it) comes back to STANDBY, not to a search, when the Bluetooth is on again.
      */
     @Synchronized
     fun bluetoothChanged(on: Boolean) {
-        if (state == PodState.IDLE || state == PodState.GAVE_UP) return
+        if (state == PodState.IDLE || state == PodState.GAVE_UP || state == PodState.STANDBY) return
         if (!on) {
             if (state == PodState.BLUETOOTH_OFF) return
+            offToStandby = state == PodState.READY && !wantsLink()
             transport.stopScan()
             transport.disconnect()
             reset()
             log("pod: Bluetooth turned off")
             setState(PodState.BLUETOOTH_OFF)
+            bluetoothPollAtMs = readClock() + BLUETOOTH_POLL_MS
         } else if (state == PodState.BLUETOOTH_OFF) {
-            val now = readClock()
-            failures = 0
-            preferScan = true
-            searchStartMs = now
+            resumeAfterBluetoothOff(readClock())
+        }
+    }
+
+    /** The Bluetooth is on again after [PodState.BLUETOOTH_OFF]: back to standby when nothing is wanted of a link that had been ready, else the search at once, by scan, from zero. */
+    private fun resumeAfterBluetoothOff(now: Long) {
+        val standby = offToStandby && !wantsLink()
+        offToStandby = false
+        failures = 0
+        preferScan = true
+        searchStartMs = now
+        if (standby) {
+            log("pod: Bluetooth turned on, back on its clock")
+            setState(PodState.STANDBY)
+        } else {
             log("pod: Bluetooth turned on, scanning again")
             beginSearch(now)
+        }
+    }
+
+    /** While it waits for the Bluetooth, the transport is asked now and then in case the broadcast was lost (a receiver that did not register, or an app frozen when it came). */
+    private fun tickBluetoothOff(now: Long) {
+        if (now < bluetoothPollAtMs) return
+        if (transport.bluetoothOn) {
+            log("pod: Bluetooth found on by the check, not by the broadcast")
+            resumeAfterBluetoothOff(now)
+        } else {
+            bluetoothPollAtMs = now + BLUETOOTH_POLL_MS
         }
     }
 
@@ -290,7 +320,8 @@ class PodSession(
             PodState.PIN_NEEDED -> tickPin(now)
             PodState.READY -> tickReady(now)
             PodState.RETRY_WAIT -> if (now >= retryAtMs) beginSearch(now)
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP, PodState.BLUETOOTH_OFF -> Unit
+            PodState.BLUETOOTH_OFF -> tickBluetoothOff(now)
+            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
         }
         pump(now)
     }
@@ -317,7 +348,8 @@ class PodSession(
             }
             PodState.READY -> due += readyDue()
             PodState.RETRY_WAIT -> due += retryAtMs
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP, PodState.BLUETOOTH_OFF -> Unit
+            PodState.BLUETOOTH_OFF -> due += bluetoothPollAtMs
+            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
         }
         writer.nextStartMs.takeIf { it != NEVER }?.let { due += it }
         if (writer.inFlightSinceMs != NEVER) due += writer.inFlightSinceMs + WATCHDOG_MS
@@ -453,6 +485,8 @@ class PodSession(
         if (!transport.bluetoothOn) {
             scanning = false
             log("pod: Bluetooth is off, waiting for it")
+            offToStandby = false
+            bluetoothPollAtMs = now + BLUETOOTH_POLL_MS
             setState(PodState.BLUETOOTH_OFF)
         } else if (transport.hasKnownPod && !preferScan) {
             connectDeadlineMs = now + CONNECT_TIMEOUT_MS
@@ -679,6 +713,9 @@ class PodSession(
         const val MAX_NACKS = 3
         const val NACK_MEMORY_MS = 5_000L
         const val RETRY_POD_MS = 1_000L
+
+        /** How often the session looks at the Bluetooth by itself while it waits for it to be on. */
+        const val BLUETOOTH_POLL_MS = 5_000L
         const val RETRY_FIRST_MS = 2_000L
         const val RETRY_CAP_MS = 15_000L
         private const val MS_PER_S = 1_000L

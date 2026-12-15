@@ -1,9 +1,12 @@
 package com.reau.app.ui
 
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
@@ -36,7 +39,7 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
 
     // The connect permission of Android 12 and later, asked by the card's button when it is missing; granted, the window opens.
     private val connectAnswer = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) openWindow() else RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission was refused: the window was not asked")
+        if (granted) openWindow() else permissionRefused()
     }
 
     init {
@@ -69,14 +72,25 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
         ProjectionService.projection.collect { p ->
             val begins = before == Phase.STOPPED && p.phase != Phase.STOPPED
             before = p.phase
+            if (!begins) return@collect
             val enabled = PodBluetooth.enabledNow(activity)
-            if (begins && PodBluetooth.askWanted(p.podMode, enabled != null, enabled == true)) openWindow()
+            if (PodBluetooth.askWanted(p.podMode, enabled != null, enabled == true)) openWindow()
         }
     }
 
     /** The card's button "Ligar o Bluetooth": the window, after the permission of Android 12 and later when it is missing. */
     fun turnOn() {
         if (PodBluetooth.windowAllowed(Build.VERSION.SDK_INT, connectGranted())) openWindow() else connectAnswer.launch(PodPermissions.CONNECT)
+    }
+
+    /**
+     * The nearby devices permission was refused from the card's button: the window cannot open without it, and Android shows no question once it was refused twice, so the app's own page in Android opens
+     * (where it can be allowed), as the permissions page does for what Android will not ask again.
+     */
+    private fun permissionRefused() {
+        RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission was refused: the app's page in Android opened")
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+        runCatching { activity.startActivity(page) }
     }
 
     private fun connectGranted() = activity.checkSelfPermission(PodPermissions.CONNECT) == PackageManager.PERMISSION_GRANTED

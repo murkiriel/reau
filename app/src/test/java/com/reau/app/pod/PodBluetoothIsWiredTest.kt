@@ -24,7 +24,7 @@ class PodBluetoothIsWiredTest {
     @Test
     fun `Ligar asks the window when a run of the pod mode begins with the screen started, never for a run already going, and MainActivity has no part in it`() {
         assertTrue("val begins = before == Phase.STOPPED && p.phase != Phase.STOPPED" in host)
-        assertTrue("if (begins && PodBluetooth.askWanted(p.podMode, enabled != null, enabled == true)) openWindow()" in host)
+        assertTrue("if (!begins) return@collect\n            val enabled = PodBluetooth.enabledNow(activity)\n            if (PodBluetooth.askWanted(p.podMode, enabled != null, enabled == true)) openWindow()" in host)
         assertTrue("activity.repeatOnLifecycle(Lifecycle.State.STARTED)" in host)
         assertTrue("if (PanelChoice.enabled()) {" in host)
         assertFalse("askAtStart" in activity)
@@ -37,7 +37,10 @@ class PodBluetoothIsWiredTest {
         assertTrue("onTurnOnBluetooth = podBackHost.bluetooth::turnOn" in activity)
         assertTrue("podBluetoothOff = podBackHost.bluetooth.off" in activity)
         assertTrue("PodBluetooth.requestIntent()" in host)
-        assertEquals("the window opens from one place", 1, Regex("""startActivity\(""").findAll(host).count())
+        assertEquals("the window opens from one place, and the app's page when the permission is refused", 2, Regex("""startActivity\(""").findAll(host).count())
+        assertTrue("if (granted) openWindow() else permissionRefused()" in host)
+        assertTrue("Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(\"package\", activity.packageName, null))" in host)
+        assertTrue("the binder is asked only when a run begins", "if (!begins) return@collect\n            val enabled = PodBluetooth.enabledNow(activity)" in host)
     }
 
     @Test
