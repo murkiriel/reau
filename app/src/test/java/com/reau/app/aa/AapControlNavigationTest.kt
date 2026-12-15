@@ -237,14 +237,38 @@ class AapControlNavigationTest {
     }
 
     @Test
-    fun `the summary says none for what the position did not carry and no meters for a text only`() {
+    fun `the summary says none for what the position did not carry and no meters, with the text, for a text only`() {
         val none = NavigationStatus.NavigationCurrentPosition.newBuilder().buildPartial()
         assertEquals("step=none time=none destination=none", AapControlNavigation.positionSummary(none))
         val text = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("1,2").buildPartial()
         val onlyText = NavigationStatus.NavigationCurrentPosition.newBuilder()
             .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(text).setTimeToStepSeconds(9).buildPartial())
             .buildPartial()
-        assertEquals("step=(no meters) time=9s destination=none", AapControlNavigation.positionSummary(onlyText))
+        assertEquals("step=(no meters, shown 1,2) time=9s destination=none", AapControlNavigation.positionSummary(onlyText))
+    }
+
+    @Test
+    fun `the summary says the text Android Auto shows for a distance, with or without meters`() {
+        fun position(distance: NavigationStatus.NavigationDistance, destination: NavigationStatus.NavigationDistance? = null) =
+            NavigationStatus.NavigationCurrentPosition.newBuilder()
+                .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(distance).buildPartial())
+                .also { b ->
+                    destination?.let { b.addDestinationDistances(NavigationStatus.NavigationDestinationDistance.newBuilder().setDistance(it).buildPartial()) }
+                }.buildPartial()
+        val textOnly = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.2")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.KILOMETERS_P1).buildPartial()
+        assertEquals("step=(no meters, shown 0.2 km) time=none destination=none", AapControlNavigation.positionSummary(position(textOnly)))
+        val both = NavigationStatus.NavigationDistance.newBuilder().setMeters(120).setDisplayValue("100")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.METERS).buildPartial()
+        assertEquals("step=120m (shown 100 m) time=none destination=none", AapControlNavigation.positionSummary(position(both)))
+        val miles = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.5")
+            .setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.MILES_P1).buildPartial()
+        val metersOnly = NavigationStatus.NavigationDistance.newBuilder().setMeters(250).buildPartial()
+        assertEquals("step=250m time=none destination=(no meters, shown 0.5 mi)", AapControlNavigation.positionSummary(position(metersOnly, miles)))
+        val unitOnly = NavigationStatus.NavigationDistance.newBuilder().setDisplayUnits(NavigationStatus.NavigationDistance.DistanceUnits.FEET).buildPartial()
+        assertEquals("step=(no meters, shown ft) time=none destination=none", AapControlNavigation.positionSummary(position(unitOnly)))
+        val long = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("x".repeat(80)).buildPartial()
+        assertEquals("step=(no meters, shown ${"x".repeat(12)}) time=none destination=none", AapControlNavigation.positionSummary(position(long)))
     }
 
     @Test

@@ -16161,5 +16161,40 @@ MUTATIONS += [
 ]
 
 
+# Registro de distância e áudio da chamada (15/12/2026): o resumo da posição do Android Auto diz também o texto da distância (só diagnóstico), e a linha da rota de som da chamada é lida fora do laço do link.
+NAVSTATUS = MAIN + "aa/AapNavigationStatus.kt"
+ROUTELINE = MAIN + "service/CallRouteLine.kt"
+MUTATIONS += [
+    ("Registro de distância e áudio da chamada: a distância com metros não diz o texto mostrado", NAVSTATUS,
+     'distance.hasMeters() -> "${distance.meters}m" + if (shown.isEmpty()) "" else " (shown $shown)"', 'distance.hasMeters() -> "${distance.meters}m"', ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: a distância só com texto não diz o texto mostrado", NAVSTATUS,
+     'else -> "(no meters, shown $shown)"', 'else -> "(no meters)"', ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: o texto mostrado não tem teto de tamanho", NAVSTATUS,
+     ".trim().take(MAX_SHOWN_VALUE)", ".trim()", ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: a unidade mostrada some", NAVSTATUS,
+     "distance.takeIf { it.hasDisplayUnits() }", "distance.takeIf { false }", ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: os quilômetros com uma casa não são km", NAVSTATUS,
+     ', NavigationStatus.NavigationDistance.DistanceUnits.KILOMETERS_P1 -> "km"', ' -> "km"', ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: as milhas com uma casa não são mi", NAVSTATUS,
+     ', NavigationStatus.NavigationDistance.DistanceUnits.MILES_P1 -> "mi"', ' -> "mi"', ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: o leitor só conta a mensagem Nav com metros", "scripts/registro/ler_registro.py",
+     'NAV_CHEGANDO = re.compile(r"\\bNav: (?:position|state)\\b")', 'NAV_CHEGANDO = re.compile(r"\\bNav: (?:position|state)\\b.*step=\\d")', ["registro/test_ler_registro.py"]),
+    ("Registro de distância e áudio da chamada: o laço do link lê o serviço de áudio na hora", ROUTELINE,
+     "changes.trySend(Unit)", "runCatching { read() }.getOrNull()?.let { log(it) }", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: a linha lida depois do fim da chamada ainda é escrita", ROUTELINE,
+     "if (!closed) runCatching { log(line) }", "runCatching { log(line) }", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: o fim não marca a linha como encerrada", ROUTELINE,
+     "        synchronized(lock) { closed = true }\n", "", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: uma leitura lenta faz perder as linhas das mudanças seguintes", ROUTELINE,
+     "Channel<Unit>(Channel.UNLIMITED)", "Channel<Unit>(Channel.CONFLATED)", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: uma leitura que falha derruba as linhas seguintes", ROUTELINE,
+     "runCatching { read() }.getOrNull() ?: return@consumeEach", "read()", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: o onCaller lê o serviço de áudio no laço do link", MAIN + "service/LiveSides.kt",
+     "                    callRouteLine.onChange()\n", '                    RideDiagnostics.log("call", com.reau.app.phone.CallAudioRoute.describe(context))\n', ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: o fim da projeção não encerra a linha da rota", MAIN + "service/LiveSides.kt",
+     '                "call route line" to { callRouteLine.close() },\n', "", ["CallRouteLineTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

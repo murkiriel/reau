@@ -649,6 +649,9 @@ internal class LiveSides(
     }
     private val webPage by lazy { com.reau.app.web.WebPage.load(appContext) }
 
+    /** Where the call's sound goes, one line at each change: read off the Android Auto link's loop, which never waits for the audio service. */
+    private val callRouteLine = CallRouteLine(scope, { com.reau.app.phone.CallAudioRoute.describe(appContext) }) { RideDiagnostics.log("call", it) }
+
     init {
         // Before anything of the dash runs: the wallpaper mode never sends the dash's maneuver ring.
         session.wallpaperMode = wallpaper
@@ -687,7 +690,7 @@ internal class LiveSides(
                 options = options.copy(onCaller = { caller ->
                     session.showCallerCard(caller, ProtocolText.context(context).getString(R.string.caller_private))
                     callCard.heard(caller, context.getString(R.string.caller_private))
-                    RideDiagnostics.log("call", com.reau.app.phone.CallAudioRoute.describe(context))
+                    callRouteLine.onChange()
                 })
             }
             // The web server's sound: with the media and guidance sinks announced, Android Auto sends REau its sound;
@@ -1514,6 +1517,7 @@ internal class LiveSides(
                 "battery pill" to { batteryPill.drop() },
                 // A question of the debug build's recovery tool still open ends here as "no answer" (before the scope is cancelled).
                 "recovery" to { recovery?.projectionEnded() },
+                "call route line" to { callRouteLine.close() },
                 "scope" to { scope.cancel() },
                 "compositor" to { compositor.release() },
             ),

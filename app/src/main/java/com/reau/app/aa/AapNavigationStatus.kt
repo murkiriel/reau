@@ -242,13 +242,22 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
 
     companion object {
         private const val POSITION_LOG_MS = 5_000L
+        private const val MAX_SHOWN_VALUE = 12
 
-        /** "step=250m time=12s destination=3200m"; "none" for what the message did not carry, "(no meters)" for a distance with only a display text. */
+        /**
+         * "step=250m time=12s destination=3200m"; "none" for what the message did not carry, "(no meters)" for a distance with only a display text.
+         * Diagnostic only, nothing that goes to the Pod or the dash reads this: when Android Auto also says the text it shows, the line has it as
+         * "step=120m (shown 100 m)" or "step=(no meters, shown 0.2 km)", to tell whether Google Maps sends the distance only as text.
+         */
         internal fun positionSummary(position: NavigationStatus.NavigationCurrentPosition): String {
-            fun meters(has: Boolean, distance: NavigationStatus.NavigationDistance): String = when {
-                !has -> "none"
-                distance.hasMeters() -> "${distance.meters}m"
-                else -> "(no meters)"
+            fun meters(has: Boolean, distance: NavigationStatus.NavigationDistance): String {
+                if (!has) return "none"
+                val shown = shownText(distance)
+                return when {
+                    distance.hasMeters() -> "${distance.meters}m" + if (shown.isEmpty()) "" else " (shown $shown)"
+                    shown.isEmpty() -> "(no meters)"
+                    else -> "(no meters, shown $shown)"
+                }
             }
             val step = position.takeIf { it.hasStepDistance() }?.stepDistance
             val destination = position.destinationDistancesList.firstOrNull()
@@ -260,6 +269,22 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
             val left = destination?.takeIf { it.hasTimeToArrivalSeconds() }?.let { " arrival=${it.timeToArrivalSeconds}s" }.orEmpty()
             val clock = destination?.takeIf { it.hasEstimatedTimeAtArrival() }?.let { " eta=${it.estimatedTimeAtArrival}" }.orEmpty()
             return "step=$stepText time=$time destination=$destinationText$left$clock"
+        }
+
+        /** The text Android Auto shows for a distance ("0.2 km", "100 m"): its display value, short, and the unit when it says one; empty when it says neither. */
+        private fun shownText(distance: NavigationStatus.NavigationDistance): String {
+            val value = distance.takeIf { it.hasDisplayValue() }?.displayValue.orEmpty().trim().take(MAX_SHOWN_VALUE)
+            val unit = distance.takeIf { it.hasDisplayUnits() }?.let {
+                when (it.displayUnits) {
+                    NavigationStatus.NavigationDistance.DistanceUnits.METERS -> "m"
+                    NavigationStatus.NavigationDistance.DistanceUnits.KILOMETERS, NavigationStatus.NavigationDistance.DistanceUnits.KILOMETERS_P1 -> "km"
+                    NavigationStatus.NavigationDistance.DistanceUnits.MILES, NavigationStatus.NavigationDistance.DistanceUnits.MILES_P1 -> "mi"
+                    NavigationStatus.NavigationDistance.DistanceUnits.FEET -> "ft"
+                    NavigationStatus.NavigationDistance.DistanceUnits.YARDS -> "yd"
+                    else -> ""
+                }
+            }.orEmpty()
+            return listOf(value, unit).filter { it.isNotEmpty() }.joinToString(" ")
         }
     }
 }

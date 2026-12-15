@@ -1487,6 +1487,15 @@ class RegrasNovas(unittest.TestCase):
         self.assertTrue(p[0].startswith("10:03:00.000: tela \"apps\" por 5 min 00 s, 5 min 00 s deles sem nenhuma tecla"), p)
         self.assertIn("4 mensagens Nav:", p[0])
 
+    def test_a_mensagem_nav_com_o_texto_mostrado_conta_como_a_rota_chegando(self):
+        # 15/12/2026: the position summary also says the text Android Auto shows (`step=(no meters, shown 0.2 km)`, `step=120m (shown 100 m)`): all the forms are the route arriving.
+        formas = ["step=(no meters, shown 0.2 km) time=none destination=none", "step=120m (shown 100 m) time=9s destination=(no meters, shown 5 km)",
+                  "step=(no meters) time=none destination=none", "step=30m time=none destination=5400m"]
+        navs = [linha(f"10:{3 + i:02d}:00.000", "aa", f"[AA] Nav: position {f}") for i, f in enumerate(formas)]
+        p = [x for x in self.problemas(self.apps_por_imagem(*navs)) if 'tela "apps"' in x]
+        self.assertEqual(1, len(p), p)
+        self.assertIn("4 mensagens Nav:", p[0])
+
     def test_uma_tecla_do_painel_divide_o_trecho_mas_a_parte_longa_ainda_alarma(self):
         tecla = linha("10:03:30.000", "dash", "button JoystickIn 0x18 -> map center once -> nothing [call=IDLE]")
         p = [x for x in self.problemas(self.apps_por_imagem(*self.NAV, tecla)) if 'tela "apps"' in x]
