@@ -874,8 +874,9 @@ class ProjectionService : Service() {
             }
             val inUse = SettingsStore.open(this@ProjectionService).load().sanitized()
             RideDiagnostics.log("settings", SettingsInUse.line(inUse))
-            // Only the dash mode reads calls (the Tripper Pod has no joystick), so only it says whether the phone permissions are there.
-            if (!inUse.tripperPodInUse()) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, PhoneCalls(this@ProjectionService).permitted()))
+            // Only the dash mode reads calls (the Tripper Pod has no joystick, the card mode no Android Auto), so only it says whether the phone permissions are there.
+            val dashMode = !controller.state.podMode && !controller.state.card
+            if (dashMode) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, PhoneCalls(this@ProjectionService).permitted()))
             // What the rider says he did on phones of the two makers with their own steps (26/11/2026): his word, not a reading; nothing on any other phone.
             runCatching {
                 val brand = com.reau.app.ui.KeepAliveGuide.current()
