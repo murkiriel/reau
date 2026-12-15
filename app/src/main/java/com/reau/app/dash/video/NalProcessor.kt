@@ -23,7 +23,7 @@ class NalProcessor(
     private var loggedWithheld = false
     private var idrCount = 0
 
-    /** IDRs not sent because no SPS/PPS had been seen before them. */
+    /** IDRs not sent because no SPS/PPS had been seen before them. Written only by RtpOutput's send, under its monitor; volatile only so the end of the stream can read it without waiting for a send. */
     @Volatile var withheldIdr = 0
         private set
 

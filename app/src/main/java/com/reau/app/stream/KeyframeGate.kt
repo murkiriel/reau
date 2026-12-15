@@ -11,7 +11,7 @@ import com.reau.app.dash.video.NalProcessor
  * follows cannot be decoded without them.
  */
 internal class KeyframeGate {
-    /** Frames held back so far. */
+    /** Frames held back so far. Written only by RtpOutput's send, under its monitor; volatile only so the end of the stream can read it without waiting for a send. */
     @Volatile var dropped = 0
         private set
 

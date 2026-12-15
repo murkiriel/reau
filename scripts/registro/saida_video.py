@@ -21,16 +21,17 @@ PARADO = re.compile(r"\bout_stall=([\d.]+)s")
 PARADA = re.compile(r"^output stalled ([\d.]+) s: ")
 VOLTOU = re.compile(r"^output resumed after ([\d.]+) s")
 FIM = re.compile(r"^output still stalled when the stream ended, after ([\d.]+) s")
+PERDA = re.compile(r"^output stall ended by the loss of the dash, after ([\d.]+) s")
 RESUMO = re.compile(r"\boutput stalled=(\d+m\d+s|\d+s)\b")
 
 
 def analise(bloco):
     """None sem nenhum dos campos nem das linhas; senão {janelas, envio_ms, gravacao_ms, parada_s, episodios, voltou_s, fim_s, resumo_s, pilha}.
     `envio_ms`/`gravacao_ms`/`parada_s`: o maior valor de uma janela (None sem o campo); `episodios`: as linhas `output stalled` (cada uma é um episódio, o app escreve uma por episódio);
-    `voltou_s`: o tempo de cada `output resumed`; `fim_s`: o do episódio que o fim do fluxo encontrou parado; `resumo_s`: o `output stalled=` do resumo da projeção; `pilha`: o texto das pilhas
+    `voltou_s`: o tempo de cada `output resumed`; `fim_s`: o do episódio que o fim do fluxo encontrou parado; `perda_s`: o de cada episódio fechado pela perda do painel; `fechos`: os três, na ordem do registro (um por episódio); `resumo_s`: o `output stalled=` do resumo da projeção; `pilha`: o texto das pilhas
     da primeira linha de episódio."""
     janelas = []
-    episodios, voltou, fim = [], [], []
+    episodios, voltou, fim, perda, fechos = [], [], [], [], []
     resumo = None
     for x in bloco:
         t = x.texto
@@ -46,20 +47,27 @@ def analise(bloco):
         m = VOLTOU.match(t)
         if m:
             voltou.append(float(m.group(1)))
+            fechos.append(float(m.group(1)))
             continue
         m = FIM.match(t)
         if m:
             fim.append(float(m.group(1)))
+            fechos.append(float(m.group(1)))
+            continue
+        m = PERDA.match(t)
+        if m:
+            perda.append(float(m.group(1)))
+            fechos.append(float(m.group(1)))
             continue
         if t.startswith("resumo "):
             m = RESUMO.search(t)
             if m:
                 resumo = tempo.duracao_s(m.group(1))
-    if not (janelas or episodios or voltou or fim or resumo is not None):
+    if not (janelas or episodios or fechos or resumo is not None):
         return None
     gravacoes = [g for _, _, g, _ in janelas if g is not None]
     return {"janelas": janelas, "envio_ms": max((e for _, e, _, _ in janelas), default=None), "gravacao_ms": max(gravacoes, default=None),
-            "parada_s": max((p for _, _, _, p in janelas), default=None), "episodios": episodios, "voltou_s": voltou, "fim_s": fim, "resumo_s": resumo,
+            "parada_s": max((p for _, _, _, p in janelas), default=None), "episodios": episodios, "voltou_s": voltou, "fim_s": fim, "perda_s": perda, "fechos": fechos, "resumo_s": resumo,
             "pilha": episodios[0][0].texto.split("; ")[-1] if episodios else None}
 
 
@@ -76,9 +84,10 @@ def texto(bloco):
         saida.append(f"saída do vídeo ao painel ({len(a['janelas'])} janelas): " + ", ".join(partes))
     if a["episodios"] or a["fim_s"]:
         total = len(a["episodios"])
-        quanto = a["voltou_s"] + a["fim_s"]
+        quanto = a["fechos"]
         saida.append(f"saída do vídeo parada com o compositor desenhando e o painel vivo: {total} {'episódio' if total == 1 else 'episódios'}"
                      + (f", o maior {tempo.dec(max(quanto))} s" if quanto else "")
+                     + (f"; {len(a['perda_s'])} {'fechado' if len(a['perda_s']) == 1 else 'fechados'} pela perda do painel" if a["perda_s"] else "")
                      + (f"; {len(a['fim_s'])} {'ainda parado' if len(a['fim_s']) == 1 else 'ainda parados'} quando o fluxo acabou" if a["fim_s"] else ""))
     return saida
 
@@ -98,7 +107,7 @@ def problemas(bloco, rotulo):
         # The app's own line of the episode says it better; without it (a log that lost it) the window's number is all there is.
         saida += [f"{x.hora}: a saída do vídeo ao painel ficou parada {tempo.dec(parada)} s numa janela de 5 s, com o compositor desenhando e o painel vivo ({rotulo})"
                   for x, _, _, parada in a["janelas"] if parada >= LIMITE_S]
-    voltas = iter(a["voltou_s"] + a["fim_s"])
+    voltas = iter(a["fechos"])
     for x, parou in a["episodios"]:
         total = next(voltas, None)
         fim = f"; ficou parada {tempo.dec(total)} s no total" if total is not None else "; a projeção acabou sem a linha de volta"

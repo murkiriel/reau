@@ -89,6 +89,17 @@ class OsAvisos(unittest.TestCase):
         self.assertIn("1 ainda parado quando o fluxo acabou", saida_video.texto(b)[-1])
         self.assertIn("o maior 5,0 s", saida_video.texto(b)[-1])
 
+    def test_o_episodio_fechado_pela_perda_do_painel_fecha_o_seu_par_e_nao_o_seguinte(self):
+        [b] = blocos(linha("10:00:20.000", "stream", PARADA),
+                     linha("10:00:24.000", "stream", "output stall ended by the loss of the dash, after 3.4 s (up to the last time it was heard)"),
+                     linha("10:00:40.000", "stream", PARADA), linha("10:00:46.000", "stream", "output resumed after 6.0 s"))
+        avisos = [p for p in saida_video.problemas(b, "x") if "parou" in p]
+        self.assertEqual(2, len(avisos))
+        self.assertIn("ficou parada 3,4 s no total", avisos[0])
+        self.assertIn("ficou parada 6,0 s no total", avisos[1])
+        resumo = saida_video.texto(b)[-1]
+        self.assertIn("2 episódios, o maior 6,0 s; 1 fechado pela perda do painel", resumo)
+
     def test_o_episodio_sem_linha_de_volta_diz_que_a_projecao_acabou(self):
         [b] = blocos(linha("10:00:20.000", "stream", PARADA))
         [aviso] = saida_video.problemas(b, "x")

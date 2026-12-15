@@ -16314,7 +16314,9 @@ MUTATIONS += [
     ("Vigia da saída de vídeo: o leitor avisa duas vezes do episódio que o app já contou", READER,
      'if not (a["episodios"] or a["fim_s"]):', "if True:", ["registro/test_saida_video.py"]),
     ("Vigia da saída de vídeo: o leitor deixa de fora o episódio que o fim do fluxo encontrou parado", READER,
-     'quanto = a["voltou_s"] + a["fim_s"]', 'quanto = a["voltou_s"]', ["registro/test_saida_video.py"]),
+     '            fim.append(float(m.group(1)))\n            fechos.append(float(m.group(1)))\n', '            fim.append(float(m.group(1)))\n', ["registro/test_saida_video.py"]),
+    ("Vigia da saída de vídeo: o leitor não conhece a parada fechada pela perda do painel", "scripts/registro/saida_video.py",
+     "        m = PERDA.match(t)\n", "        m = None\n", ["registro/test_saida_video.py"]),
 ]
 
 
