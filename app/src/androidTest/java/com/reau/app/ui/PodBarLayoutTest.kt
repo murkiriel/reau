@@ -12,12 +12,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -210,6 +210,26 @@ class PodBarLayoutTest {
         compose.onNodeWithTag("pod_screen_back").performClick()
         compose.waitForIdle()
         assertEquals("the arrow still leaves", 1, back)
+    }
+
+    @Test
+    fun theArrowStillLeavesWhenTheFingerMovesALittleBetweenDownAndUp() {
+        var back = 0
+        compose.setContent {
+            val pads = rememberBarPads(WindowInsets(0.dp, 0.dp, 0.dp, 105.dp))
+            BarLayout(
+                PodOrientation.BarEdge.BOTTOM, 32.dp, pads,
+                bar = { place -> PodBar(place, PodOrientation.BarEdge.BOTTOM, pads, PodScreenBack { back++ }) },
+                picture = { modifier -> AndroidView(factory = { View(it) }, modifier = modifier) },
+            )
+        }
+        compose.onNodeWithTag("pod_screen_back").performTouchInput {
+            down(center)
+            repeat(4) { moveBy(androidx.compose.ui.geometry.Offset(1f, 1f)) }
+            up()
+        }
+        compose.waitForIdle()
+        assertEquals("a real finger moves a little: the arrow still leaves", 1, back)
     }
 
     @Test

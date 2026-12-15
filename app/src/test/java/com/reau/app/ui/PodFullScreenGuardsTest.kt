@@ -183,10 +183,11 @@ class PodFullScreenGuardsTest {
     }
 
     @Test
-    fun `the bar's face takes the touches it is given, inside the padding of the buttons' room, so none goes down to the picture`() {
+    fun `the bar's face is a touch target over the picture that consumes nothing, so none goes down to the picture and the buttons' taps are whole`() {
         val screen = src("ui/PodAndroidAutoScreen.kt")
-        assertTrue("val face = modifier.background(Grafite).eatsTouch().padding(inner).testTag(\"pod_screen_bar\")" in screen)
-        assertTrue("awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }" in screen)
+        assertTrue("val face = modifier.background(Grafite).blocksTouchBelow().padding(inner).testTag(\"pod_screen_bar\")" in screen)
+        assertTrue("awaitPointerEventScope { while (true) awaitPointerEvent() }" in screen)
+        assertFalse("the face consumes nothing (the buttons' taps give up on a consumed move)", "consume()" in screen)
         assertTrue("val inner = barInner(edge, pads)" in screen)
         assertTrue("Column(face," in screen && "Row(face," in screen)
     }

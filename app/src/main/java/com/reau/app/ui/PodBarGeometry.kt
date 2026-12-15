@@ -20,7 +20,7 @@ internal fun pictureGap(edge: PodOrientation.BarEdge, thickness: Dp): PaddingVal
 /** The box of the bar: its [thickness] and, where a system bar shows ([pads]), as much more as that bar is, so the buttons (which keep out from under it) have their thickness. */
 internal fun barRoom(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads): Dp = thickness + pads.at(edge)
 
-/** The room inside the bar's box that keeps its buttons out from under the system's bars: the one of each system bar that the box reaches (all at the sides of a column, all but the opposite edge's at a row's). */
+/** The room inside the bar's box that keeps its buttons out from under the system's bars: the one of each system bar that the box reaches (a column: its own edge's side and the top and the bottom; a row: both sides and its own edge's top or bottom). */
 internal fun barInner(edge: PodOrientation.BarEdge, pads: BarPads): PaddingValues =
     if (edge.vertical) {
         PaddingValues(

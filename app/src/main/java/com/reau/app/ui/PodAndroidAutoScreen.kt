@@ -146,9 +146,13 @@ internal fun BarLayout(
     }
 }
 
-/** Takes every touch that reaches it (after its children, so a button inside has it first). */
-private fun Modifier.eatsTouch(): Modifier = pointerInput(Unit) {
-    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+/**
+ * Makes the face a touch target that takes none of the touch from the buttons inside it: with a pointer input of its own the face is what a finger on it hits, so the picture under it (the face lies over its
+ * last rows where a system bar shows) gets nothing and Android Auto is not touched. It consumes nothing: a consumption, in whichever pass, is seen by the buttons' tap (which gives up when a move or the
+ * up is consumed) and a real finger's small moves would cancel their click.
+ */
+private fun Modifier.blocksTouchBelow(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent() }
 }
 
 /** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. [pads] keeps the buttons out from under the system's bars. */
@@ -167,9 +171,8 @@ internal fun PodBar(modifier: Modifier, edge: PodOrientation.BarEdge, pads: BarP
         }
     }
     val inner = barInner(edge, pads)
-    // The bar's own face takes the touches it is given, so a finger on the part of it that lies over the picture (under a system bar that shows) never goes down to the picture and to Android Auto; the
-    // buttons are inside it and have the touch first.
-    val face = modifier.background(Grafite).eatsTouch().padding(inner).testTag("pod_screen_bar")
+    // The bar's own face is a touch target, so a finger on the part of it that lies over the picture (under a system bar that shows) never goes down to the picture and to Android Auto.
+    val face = modifier.background(Grafite).blocksTouchBelow().padding(inner).testTag("pod_screen_bar")
     if (edge.vertical) {
         Column(face, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) { arrow(); question() }
     } else {
