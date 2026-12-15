@@ -40,6 +40,14 @@ internal class OutputWatch(
     // The episode going on: when the output last came out before it (0: none), and what that last mark was, to tell the next one. Written by [tick] and [close] under [lock], read by the poll.
     @Volatile private var stalledFromMs = 0L
     private var endMarkAtStall = 0L
+
+    // The last instant the dash was known alive (its last datagram), and the last look at which it was not: no episode counts from before the second, so the time the dash was away is the image gap clock's, never counted twice.
+    private var lastAliveMs = 0L
+    private var notAliveAtMs = 0L
+    private var dashGone = false
+
+    // When the stacks were last written: they are dumped at most once in [STACKS_EVERY_MS], so a stream that stalls over and over cannot fill the log with them (the episode is counted all the same).
+    private var stacksAtMs: Long? = null
     private val closedMaxMs = AtomicLong()
     private val lock = Any()
 
@@ -91,15 +99,35 @@ internal class OutputWatch(
     /** One look. Nothing is written unless an episode begins or ends. */
     fun tick() = synchronized(lock) {
         val now = clockMs()
+        val heard = panelHeardAgoMs()?.takeIf { it <= ALIVE_MS }
+        if (heard == null) {
+            dashGone = true
+        } else {
+            lastAliveMs = now - heard
+            // The dash is back: what it was away is not the output's time.
+            if (dashGone) notAliveAtMs = now
+            dashGone = false
+        }
         val from = stalledFromMs
-        if (from == 0L) beginIfStalled(now) else endIfBack(from)
+        if (from != 0L) {
+            endIfBack(from)
+            // The dash is gone with the output still stopped: the episode ends at the last moment the dash was heard, what comes after is the image gap's.
+            if (stalledFromMs != 0L && heard == null) endByLoss(from)
+        } else if (heard != null) {
+            beginIfStalled(now, heard)
+        }
     }
 
-    private fun beginIfStalled(now: Long) {
-        val lastOut = maxOf(emitEndedMs, openedMs)
+    private fun endByLoss(from: Long) {
+        val ms = (lastAliveMs - from).coerceAtLeast(0L)
+        finish(ms)
+        write("output stall ended by the loss of the dash, after ${seconds(ms)} (up to the last time it was heard)")
+    }
+
+    private fun beginIfStalled(now: Long, heard: Long) {
+        val lastOut = maxOf(emitEndedMs, openedMs, notAliveAtMs)
         val drew = drawnMs
         if (now - lastOut < STALL_MS || now - drew > DRAWING_MS) return
-        val heard = panelHeardAgoMs()?.takeIf { it <= ALIVE_MS } ?: return
         stalledFromMs = lastOut
         endMarkAtStall = emitEndedMs
         val inside = emitStartedMs > emitEndedMs
@@ -113,7 +141,13 @@ internal class OutputWatch(
         } else {
             "the last poll ended ${seconds(now - pollEndedMs)} ago"
         }
-        val text = runCatching(stacks).getOrDefault("stacks unavailable")
+        val lastDump = stacksAtMs
+        val text = if (lastDump == null || now - lastDump >= STACKS_EVERY_MS) {
+            stacksAtMs = now
+            runCatching(stacks).getOrDefault("stacks unavailable")
+        } else {
+            "stacks skipped (one dump in ${STACKS_EVERY_MS / MS_PER_S_LONG} s)"
+        }
         write(
             "${RideDiagnostics.WARN}output stalled ${seconds(now - lastOut)}: the compositor drew ${seconds(now - drew)} ago, " +
                 "the dash was heard ${seconds(heard)} ago; $where; $poll; $text",
@@ -132,7 +166,9 @@ internal class OutputWatch(
     fun close() = synchronized(lock) {
         val from = stalledFromMs
         if (from == 0L) return@synchronized
-        val ms = (clockMs() - from).coerceAtLeast(0L)
+        // With the dash gone it ends where the dash was last heard (a dash that is alive: now).
+        val end = if (panelHeardAgoMs()?.takeIf { it <= ALIVE_MS } != null) clockMs() else lastAliveMs
+        val ms = (end - from).coerceAtLeast(0L)
         finish(ms)
         write("output still stalled when the stream ended, after ${seconds(ms)}")
     }
@@ -153,6 +189,9 @@ internal class OutputWatch(
         /** The dash was heard within this long: it is alive. */
         const val ALIVE_MS = 3_000L
 
+        /** The stacks are dumped at most once in this long. */
+        const val STACKS_EVERY_MS = 30_000L
+
         /** How often the thread that looks calls [tick]. */
         const val TICK_MS = 500L
 
@@ -160,6 +199,7 @@ internal class OutputWatch(
         private val WATCHED = listOf("DashEncoderOut", "video-loop", "dash-compositor", "main")
         private const val STACK_FRAMES = 8
         private const val MS_PER_S = 1000.0
+        private const val MS_PER_S_LONG = 1000L
 
         private fun seconds(ms: Long) = String.format(Locale.US, "%.1f s", ms.coerceAtLeast(0L) / MS_PER_S)
 

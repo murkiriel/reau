@@ -24,7 +24,7 @@ class NalProcessor(
     private var idrCount = 0
 
     /** IDRs not sent because no SPS/PPS had been seen before them. */
-    var withheldIdr = 0
+    @Volatile var withheldIdr = 0
         private set
 
     /** The SPS as the encoder made it, before [spsForDash] touched it (the last one seen; for the ride log's line about the stream, 26/11/2026). Null before the first. */

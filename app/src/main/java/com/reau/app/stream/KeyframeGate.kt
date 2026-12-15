@@ -12,7 +12,7 @@ import com.reau.app.dash.video.NalProcessor
  */
 internal class KeyframeGate {
     /** Frames held back so far. */
-    var dropped = 0
+    @Volatile var dropped = 0
         private set
 
     private var open = false

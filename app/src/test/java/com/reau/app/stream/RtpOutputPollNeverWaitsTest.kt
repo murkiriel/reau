@@ -51,6 +51,39 @@ class RtpOutputPollNeverWaitsTest {
     }
 
     @Test
+    fun `everything the poll and the stop read of the output is read while a frame is stuck in its send`() {
+        val inSend = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var stick = false
+        val output = RtpOutput {
+            if (stick) {
+                inSend.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+        }.also { it.switchTo(encoder) }
+        // A keyframe withheld for lack of SPS/PPS: the poll must be told, and the counts of the stop must be readable.
+        output.onEncoded(encoder, bytes(0, 0, 0, 1, 0x65, 0x33), isKey = true, ptsMs = 0)
+        output.onEncoded(encoder, pFrame(1), isKey = false, ptsMs = 1)
+        output.onEncoded(encoder, config, isKey = false, ptsMs = 2)
+        output.onEncoded(encoder, idr, isKey = true, ptsMs = 3)
+        stick = true
+        val sender = thread { output.onEncoded(encoder, pFrame(2), isKey = false, ptsMs = 124) }
+        assertTrue("the send began", inSend.await(5, TimeUnit.SECONDS))
+
+        var read: List<Any>? = null
+        val reader = thread { read = listOf(output.takeKeyframeWanted(), output.heldBack, output.idrWithheld) }
+        reader.join(2_000)
+        val answered = !reader.isAlive
+        release.countDown()
+        sender.join(5_000)
+        reader.join(5_000)
+
+        assertTrue("the poll's or the stop's read waited for the stuck send", answered)
+        assertEquals(listOf(true, 1, 1), read)
+        assertFalse("asked once, the answer starts again", output.takeKeyframeWanted())
+    }
+
+    @Test
     fun `the counts of the window start again at every read`() {
         val output = RtpOutput { }.also { it.switchTo(encoder) }
         output.onEncoded(encoder, config, isKey = false, ptsMs = 0)

@@ -48,7 +48,11 @@ class OutputWatchIsWiredTest {
 
     @Test
     fun `the socket's send is timed on its own, around the one call`() {
-        assertTrue(socket, "val sendStartNs = System.nanoTime()\n            rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n            RtpSendTime.note(System.nanoTime() - sendStartNs)" in socket)
+        assertTrue(
+            socket,
+            "val sendStartNs = System.nanoTime()\n            try {\n                rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))\n" +
+                "            } finally {\n                RtpSendTime.note(System.nanoTime() - sendStartNs)\n            }" in socket,
+        )
     }
 
     @Test
@@ -57,6 +61,22 @@ class OutputWatchIsWiredTest {
         assertTrue(loop, "it.scheduleWithFixedDelay({ runCatching { w.tick() } }, OutputWatch.TICK_MS, OutputWatch.TICK_MS, TimeUnit.MILLISECONDS)" in loop)
         assertEquals(500L, OutputWatch.TICK_MS)
         assertTrue(loop, "watcher?.shutdownNow()" in loop && "watch?.close()" in loop)
+    }
+
+    @Test
+    fun `the stop closes the watch before it reads the output, which waits for a send that is stuck`() {
+        val stop = loop.substringAfter("fun stop() {")
+        val close = stop.indexOf("watch?.close()")
+        assertTrue(stop, close in 0 until stop.indexOf("output?.shapeLine()"))
+        assertTrue(stop, stop.indexOf("watcher?.shutdownNow()") in 0 until close)
+        assertTrue(stop, close < stop.indexOf("output?.heldBack") && close < stop.indexOf("output?.idrWithheld") && close < stop.indexOf("output?.bigFramesLine()"))
+    }
+
+    @Test
+    fun `what the poll asks of the output is not behind the sender's monitor`() {
+        assertFalse(rtp, Regex("@Synchronized\\s+fun takeKeyframeWanted").containsMatchIn(rtp))
+        assertFalse(rtp, Regex("@Synchronized\\s+get\\(\\) = gate").containsMatchIn(rtp) || "@Synchronized get() = gate.dropped" in rtp || "@Synchronized get() = nalProcessor.withheldIdr" in rtp)
+        assertTrue(rtp, "keyframeWanted.getAndSet(false)" in rtp)
     }
 
     @Test

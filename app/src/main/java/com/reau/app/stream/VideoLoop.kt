@@ -489,6 +489,11 @@ internal class VideoLoop(
     fun stop() {
         val ending = governor ?: return
         governor = null
+        // The watch first: the reads below of the output may wait for a send that is stuck, and the episode must be closed and told before them.
+        watcher?.shutdownNow()
+        watcher = null
+        watch?.close()
+        watch = null
         // What each pace cost in bits over the whole stream, before the loop's own stop line.
         ending.paceSummary()?.let(log)
         // What the frames looked like over the whole stream (the keyframes, the slices, the worst second; 26/11/2026).
@@ -500,10 +505,6 @@ internal class VideoLoop(
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
         poller?.shutdownNow()
         poller = null
-        watcher?.shutdownNow()
-        watcher = null
-        watch?.close()
-        watch = null
         stats?.panelStopped()
         // The encoder is released on the GL thread, after the output is let go: never while a frame can still be drawn on its surface.
         val stopping = encoder

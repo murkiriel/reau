@@ -100,6 +100,71 @@ class OutputWatchTest {
     }
 
     @Test
+    fun `a dash that goes with the output stopped closes the episode where it was last heard, and its time is not counted again`() {
+        flowAt(10_000)
+        now = 12_100
+        watch.drawn()
+        tickAt(12_100)
+        assertEquals(1, lines.size)
+        // The dash was last heard at 13_400; the look at 15_000 finds it gone.
+        heardAgo = 100L
+        now = 13_500
+        watch.drawn()
+        tickAt(13_500)
+        heardAgo = null
+        now = 15_000
+        watch.drawn()
+        tickAt(15_000)
+        assertEquals("output stall ended by the loss of the dash, after 3.4 s (up to the last time it was heard)", lines.last().replace("W: ", ""))
+        assertEquals(listOf(3_390L), ended)
+        // The dash is back at 20_000 with the output still stopped: the time it was away is the image gap's, the new episode counts from the look that found it gone.
+        heardAgo = 100L
+        now = 20_000
+        watch.drawn()
+        tickAt(20_000)
+        assertEquals("not yet: under 2 s since it was back", 2, lines.size)
+        now = 22_100
+        watch.drawn()
+        tickAt(22_100)
+        assertEquals(3, lines.size)
+        assertTrue(lines.last(), lines.last().startsWith("W: output stalled 2.1 s"))
+        assertEquals("the stalled time of the first episode, not the dead time", 3_390L, ended.single())
+    }
+
+    @Test
+    fun `the stream that ends with the dash gone counts the episode up to where the dash was last heard`() {
+        flowAt(10_000)
+        now = 12_100
+        watch.drawn()
+        tickAt(12_100)
+        heardAgo = null
+        now = 30_000
+        watch.close()
+        assertEquals("output still stalled when the stream ended, after 2.0 s", lines.last())
+        assertEquals(listOf(1_990L), ended)
+    }
+
+    @Test
+    fun `the stacks are dumped once in 30 seconds, and the other episodes are told without them`() {
+        fun stall(at: Long) {
+            flowAt(at)
+            now = at + 2_100
+            watch.drawn()
+            tickAt(at + 2_100)
+            flowAt(at + 2_200)
+            tickAt(at + 2_300)
+        }
+        stall(10_000)
+        stall(20_000)
+        stall(41_000)
+        assertEquals("three episodes, three lines of stall and three of return", 6, lines.size)
+        assertEquals(2, stackCalls)
+        assertTrue(lines[0], "DashEncoderOut: Foo.send:1" in lines[0])
+        assertTrue(lines[2], "stacks skipped (one dump in 30 s)" in lines[2] && "Foo.send" !in lines[2])
+        assertTrue(lines[4], "DashEncoderOut: Foo.send:1" in lines[4])
+    }
+
+    @Test
     fun `a second episode is told again`() {
         flowAt(10_000)
         tickAt(11_900)

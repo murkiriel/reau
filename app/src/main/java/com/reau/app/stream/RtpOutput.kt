@@ -113,27 +113,26 @@ internal class RtpOutput(
     private var keyPacketsMax = 0
 
     /** Frames held back before a keyframe, so far. */
-    val heldBack: Int @Synchronized get() = gate.dropped
+    val heldBack: Int get() = gate.dropped
 
     /** Keyframes not sent because no SPS/PPS had come before them. */
-    val idrWithheld: Int @Synchronized get() = nalProcessor.withheldIdr
+    val idrWithheld: Int get() = nalProcessor.withheldIdr
 
     // Set when a keyframe was withheld: what follows it has nothing to refer to, and waiting for the encoder's next keyframe
     // would leave the dash without a picture for its whole interval. It is a flag read by the video loop's poll, not a callback,
     // so the encoder's output thread never takes the loop's lock while it holds this one.
-    private var keyframeWanted = false
+    private val keyframeWanted = java.util.concurrent.atomic.AtomicBoolean(false)
 
     /** From now on only [encoder]'s buffers are heard, starting at its next keyframe. */
     @Synchronized
     fun switchTo(encoder: Any) {
         this.encoder = encoder
-        keyframeWanted = false
+        keyframeWanted.set(false)
         gate.close()
     }
 
-    /** Whether a keyframe was withheld since the previous call, which asks for a new one; the answer starts again. */
-    @Synchronized
-    fun takeKeyframeWanted(): Boolean = keyframeWanted.also { keyframeWanted = false }
+    /** Whether a keyframe was withheld since the previous call, which asks for a new one; the answer starts again. An atomic: the poll never waits for the sender's monitor. */
+    fun takeKeyframeWanted(): Boolean = keyframeWanted.getAndSet(false)
 
     /** The dash is at the start of a stream again: nothing more goes out until a keyframe. */
     @Synchronized
@@ -202,7 +201,7 @@ internal class RtpOutput(
         if (nalProcessor.withheldIdr != withheldBefore) {
             // The keyframe stayed back, so what follows it has nothing to refer to: wait for the next one.
             gate.close()
-            keyframeWanted = true
+            keyframeWanted.set(true)
             return
         }
         if (!KeyframeGate.isParameterSetsOnly(annexB, key)) {
