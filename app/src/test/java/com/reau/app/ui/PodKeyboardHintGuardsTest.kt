@@ -40,7 +40,8 @@ class PodKeyboardHintGuardsTest {
     fun `the tip is a small card of its own size that takes no touch outside itself and never touches the picture`() {
         val hint = kotlin("ui/PodKeyboardHint.kt")
         val body = hint.substringAfter("internal fun BoxScope.PodKeyboardHint(")
-        assertTrue("it is placed in the screen's box by the edge, not made a full-size layer", "Modifier.align(Alignment.TopCenter)" in body && "Modifier.align(Alignment.TopStart)" in body)
+        assertTrue("it is placed in the screen's box by the edge, not made a full-size layer", "Modifier.align(Alignment.TopCenter)" in body)
+        assertFalse("never in a corner: Android Auto's gear and clock are there", "Alignment.TopStart" in body || "Alignment.TopEnd" in body)
         for (never in listOf("fillMaxSize", "fillMaxWidth", "fillMaxHeight", "pointerInput", "blocksTouchBelow", "consume()", "PhonePreview", "PodTouch", "AndroidView", "SurfaceView", "WindowInsets", "requestedOrientation")) {
             assertFalse("the tip names $never", never in hint)
         }
@@ -51,7 +52,7 @@ class PodKeyboardHintGuardsTest {
         assertTrue("it lies beyond the bar's whole box, system bar's room included, never over the bar", "val room = barRoom(edge, thickness, pads) + GAP" in body)
         assertTrue("under the bar at its top edge, and at the picture's top (where Android Auto's keyboard never is) at the bottom edge", "PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopCenter).padding(top = room)" in body && "PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.TopCenter).padding(top = pads.top + GAP)" in body)
         assertFalse("never at the bottom, where the keyboard's last row is", "Alignment.Bottom" in body)
-        assertTrue("Modifier.align(Alignment.TopStart).padding(start = room, top = pads.top + GAP)" in body && "Modifier.align(Alignment.TopEnd).padding(end = room, top = pads.top + GAP)" in body)
+        assertTrue("on its side, at the picture's top centre, beside the bar and not over it", "PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopCenter).padding(start = room, top = pads.top + GAP)" in body && "PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopCenter).padding(end = room, top = pads.top + GAP)" in body)
     }
 
     @Test

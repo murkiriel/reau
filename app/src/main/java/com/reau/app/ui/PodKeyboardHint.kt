@@ -39,8 +39,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The tip of the Tripper Pod's full screen (12/2026): Android Auto's keyboard has small keys, and the key with a box and an arrow at its top right opens the phone's own keyboard; the protocol does not say when
- * Android Auto's keyboard opens, so the tip shows for a few seconds in the first [PodHintStore.OPENINGS] openings of the screen in which it was seen (on screen for [PodHintStore.SEEN_MS] with REau in front, or tapped). It is a small card of its own size beside the thin bar, at the end of the picture
- * where Android Auto's keyboard is not: nothing else lies over the picture, so a finger anywhere else goes to Android Auto as before, and the picture's own size is never touched (it is not part of [BarLayout]).
+ * Android Auto's keyboard opens, so the tip shows for a few seconds in the first [PodHintStore.OPENINGS] openings of the screen in which it was seen (on screen for [PodHintStore.SEEN_MS] with REau in front, or tapped). It is a small card of its own size beside the thin bar, at the top centre of the picture (where Android Auto's keyboard is not, and away from its gear and clock in the top corners): nothing else lies over the picture, so a finger anywhere else goes to Android Auto as before, and the picture's own size is never touched (it is not part of [BarLayout]).
  * It goes by itself after [PodHintStore.SHOWN_MS], or on a tap on it (which opens the help on the keyboard's question); "Got it" turns it off for good.
  */
 @Composable
@@ -74,13 +73,15 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
     }
     if (show) {
         val room = barRoom(edge, thickness, pads) + GAP
-        // Beside the bar, and at the top of the picture whatever the edge: Android Auto's keyboard rises from the picture's bottom (with the bar at the bottom too, in the upside-down position), so the top is the
-        // end it never covers. At the top edge the tip is under the bar; at the bottom edge it is under the system's top bar, if one shows; at a side it is by the bar.
+        // At the top of the picture whatever the edge: Android Auto's keyboard rises from the picture's bottom (with the bar at the bottom too, in the upside-down position), so the top is the end it never covers.
+        // At the top edge the tip is under the bar; at the bottom edge it is under the system's top bar, if one shows. With the phone on its side (the bar at the left or the right) it is at the top CENTRE of
+        // the picture, not in the corner by the bar: Android Auto puts its settings gear and its clock in the top corners, and a card over them for [PodHintStore.SHOWN_MS] hides what the rider may want.
+        // The padding on the bar's side shifts the centred card by half the bar's room, so it sits at the centre of the picture's width, give or take half the system bar's room and the gap.
         val place = when (edge) {
             PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopCenter).padding(top = room)
             PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.TopCenter).padding(top = pads.top + GAP)
-            PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopStart).padding(start = room, top = pads.top + GAP)
-            PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopEnd).padding(end = room, top = pads.top + GAP)
+            PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopCenter).padding(start = room, top = pads.top + GAP)
+            PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopCenter).padding(end = room, top = pads.top + GAP)
         }
         val card = place.widthIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).background(Grafite.copy(alpha = 0.94f))
             .clickable(role = Role.Button) { seen(); show = false; help = true }.padding(start = 14.dp, end = 4.dp).testTag("pod_keyboard_hint")

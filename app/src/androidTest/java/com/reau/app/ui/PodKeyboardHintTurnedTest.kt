@@ -71,6 +71,9 @@ class PodKeyboardHintTurnedTest {
         assertFalse("the card is not over the bar in $position: tip $tip bar $bar", tip.overlaps(bar))
         assertTrue("the card is on the picture in $position: tip $tip picture $picture", tip.left >= picture.left - 1f && tip.right <= picture.right + 1f && tip.top >= picture.top - 1f && tip.bottom <= picture.bottom + 1f)
         assertTrue("the card is in the top half of the picture, away from the keyboard, in $position: tip $tip picture $picture", tip.center.y < picture.center.y)
+        // At the top centre of the picture, away from both top corners (Android Auto's gear and clock are there), whatever the edge of the bar.
+        assertTrue("the card is centred on the picture in $position: tip $tip picture $picture", kotlin.math.abs(tip.center.x - picture.center.x) < 80f)
+        assertTrue("the card is clear of the picture's top corners in $position: tip $tip picture $picture", tip.left > picture.left + 48f && tip.right < picture.right - 48f)
         assertTrue("the card is a card in $position: $tip of $screen", tip.height < minOf(screen.width, screen.height) / 4)
         // The picture is the same with the tip on and after it went.
         compose.onNodeWithTag("pod_keyboard_hint_ok").performClickNode()
