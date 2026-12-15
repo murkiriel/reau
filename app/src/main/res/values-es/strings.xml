@@ -1182,6 +1182,8 @@
     <string name="help_pod_bluetooth_text">Concede Dispositivos cercanos (Android 12 o más nuevo) o, en Android 10 y 11, la ubicación precisa. Sin eso REau no encuentra el Pod.</string>
     <string name="help_destination_pod_title">Escribir la búsqueda en pantalla completa</string>
     <string name="help_destination_pod_text">Toca la tecla con una caja y una flecha, arriba a la derecha del teclado: abre el teclado del celular. Escribe y busca; la pantalla completa vuelve sola.</string>
+    <!-- The Tripper Pod full screen's one-time tip about the keyboard (first openings; "Got it" is action_understood). -->
+    <string name="pod_hint_text">¿Teclas pequeñas? En el teclado, la tecla con una caja y una flecha abre el teclado del celular.</string>
     <string name="help_pod_sound_title">Sonido y micrófono</string>
     <string name="help_pod_sound_text">La música y la voz de la navegación suenan en el teléfono y llegan al casco por Bluetooth. Habla con el botón del micrófono; sin casco, el viento puede molestar.</string>
     <string name="keepalive_title">Mantener REau vivo</string>

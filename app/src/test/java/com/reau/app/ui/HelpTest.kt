@@ -220,7 +220,7 @@ class HelpTest {
     @Test
     fun `the sheet lists the screen's questions with their links, and closes with Entendi`() {
         val sheet = source("ui/HelpSheet.kt")
-        assertTrue(sheet.contains("for (question in Help.of(screen, pod)) HelpQuestionBlock(question, pod)"))
+        assertTrue(sheet.contains("for (question in Help.of(screen, pod).filter { only == null || it.tag == only }) HelpQuestionBlock(question, pod)"))
         assertTrue(sheet.contains("REauSheet(onDismiss, \"help_sheet\")"))
         assertTrue(sheet.contains("HelpLinks.faqUrl(language, anchor)"))
         assertTrue(sheet.contains("question.faq?.let"))

@@ -94,6 +94,8 @@ fun PodAndroidAutoScreen(onBack: () -> Unit, chosen: PodOrientation) {
                     bar = { modifier -> PodBar(modifier, edge, pads, back) },
                     picture = { modifier -> PodSurface(modifier) { w, h -> surface = w to h } },
                 )
+                // The tip of the first openings: a small card of its own size beside the bar, nothing over the picture otherwise.
+                PodKeyboardHint(edge, barDp, pads)
                 if (back.asking) BackQuestion(back)
             }
         }

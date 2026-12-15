@@ -15908,5 +15908,42 @@ MUTATIONS += [
 ]
 
 
+# Dica do teclado na tela cheia do Pod (15/12/2026): um cartão pequeno ao lado da barra fina nas 3 primeiras aberturas, que some sozinho, some ao "Entendi" para sempre e, ao toque, abre a ajuda do teclado; fora do BarLayout, sem camada de tamanho cheio.
+HINT = MAIN + "ui/PodKeyboardHint.kt"
+HINT_STORE = MAIN + "service/PodHintStore.kt"
+MUTATIONS += [
+    ("Pod dica do teclado: a dica vale em 5 aberturas e não em 3", HINT_STORE,
+     "const val OPENINGS = 3", "const val OPENINGS = 5", ["PodHintStoreTest", "PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: a abertura que mostra a dica não é contada", HINT_STORE,
+     "        prefs.edit { putInt(KEY_OPENED, prefs.getInt(KEY_OPENED, 0) + 1) }\n", "", ["PodHintStoreTest"]),
+    ("Pod dica do teclado: a quarta abertura ainda mostra a dica", HINT_STORE,
+     "prefs.getInt(KEY_OPENED, 0) >= OPENINGS", "prefs.getInt(KEY_OPENED, 0) > OPENINGS", ["PodHintStoreTest"]),
+    ("Pod dica do teclado: o Entendi desligado não vale na próxima abertura", HINT_STORE,
+     "prefs.getBoolean(KEY_OFF, false) || ", "", ["PodHintStoreTest"]),
+    ("Pod dica do teclado: o Entendi não grava nada", HINT_STORE,
+     "fun turnOff() = prefs.edit { putBoolean(KEY_OFF, true) }", "fun turnOff() = Unit", ["PodHintStoreTest"]),
+    ("Pod dica do teclado: a dica aparece sem gastar a vez", HINT,
+     "mutableStateOf(store.takeTurn())", "mutableStateOf(true)", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o botão Entendi só fecha e não desliga", HINT,
+     "{ store.turnOff(); show = false }", "{ show = false }", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: a dica nunca some sozinha", HINT,
+     "delay(PodHintStore.SHOWN_MS)", "delay(Long.MAX_VALUE)", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o toque na dica não abre a ajuda", HINT,
+     "{ show = false; help = true }", "{ show = false }", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o toque na dica abre a ajuda inteira e não só o teclado", HINT,
+     'HelpSheet(HelpScreenId.AA_SCREEN, pod = true, only = "destination_pod")', "HelpSheet(HelpScreenId.AA_SCREEN, pod = true)", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: a ajuda de uma pergunta mostra todas", MAIN + "ui/HelpSheet.kt",
+     "Help.of(screen, pod).filter { only == null || it.tag == only }", "Help.of(screen, pod)", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o cartão fica largo demais", HINT,
+     "widthIn(max = 320.dp)", "widthIn(max = 3200.dp)", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o cartão cobre a barra fina", HINT,
+     "val room = barRoom(edge, thickness, pads) + GAP", "val room = GAP", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o cartão não é desenhado", MAIN + "ui/PodAndroidAutoScreen.kt",
+     "                PodKeyboardHint(edge, barDp, pads)\n", "", ["PodKeyboardHintGuardsTest"]),
+    ("Pod dica do teclado: o texto em português não fala da tecla de caixa com seta", "app/src/main/res/values-pt/strings.xml",
+     "Teclas pequenas? No teclado, a tecla de caixa com seta", "Teclas pequenas? No teclado, a tecla grande", ["PodKeyboardHintGuardsTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

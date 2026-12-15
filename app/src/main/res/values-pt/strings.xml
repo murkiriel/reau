@@ -1181,6 +1181,8 @@
     <string name="help_pod_bluetooth_text">Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod.</string>
     <string name="help_destination_pod_title">Digitar a busca na tela cheia</string>
     <string name="help_destination_pod_text">Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha.</string>
+    <!-- The Tripper Pod full screen's one-time tip about the keyboard (first openings; "Got it" is action_understood). -->
+    <string name="pod_hint_text">Teclas pequenas? No teclado, a tecla de caixa com seta abre o teclado do celular.</string>
     <string name="help_pod_sound_title">Som e microfone</string>
     <string name="help_pod_sound_text">Música e voz da navegação tocam no celular e chegam ao capacete por Bluetooth. Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar.</string>
     <string name="keepalive_title">Manter o REau vivo</string>

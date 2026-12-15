@@ -36,6 +36,12 @@ class PodFullScreenPictureTest {
         if (shown != null) compositor.setPreview(shown.surface as Surface, shown.width, shown.height) else compositor.clearPreview()
     }
 
+    /** The keyboard tip has its own test; here it is turned off so it never lies over the picture these tests look at. */
+    @org.junit.Before
+    fun noTip() {
+        com.reau.app.service.PodHintStore.open(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext).turnOff()
+    }
+
     @After
     fun tearDown() {
         PhonePreview.detach(listener)

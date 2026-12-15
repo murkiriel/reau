@@ -1194,6 +1194,8 @@
     <string name="help_pod_bluetooth_text">Allow Nearby devices (Android 12 or newer) or, on Android 10 and 11, the precise location. Without it REau cannot find the Pod.</string>
     <string name="help_destination_pod_title">Typing a search in full screen</string>
     <string name="help_destination_pod_text">Tap the key with a box and an arrow, at the top right of the keyboard: it opens the phone’s keyboard. Type and search; the full screen comes back by itself.</string>
+    <!-- The Tripper Pod full screen's one-time tip about the keyboard (first openings; "Got it" is action_understood). -->
+    <string name="pod_hint_text">Small keys? On the keyboard, the key with a box and an arrow opens the phone’s keyboard.</string>
     <string name="help_pod_sound_title">Sound and microphone</string>
     <string name="help_pod_sound_text">Music and the navigation voice play on the phone and reach the helmet by Bluetooth. Talk with the microphone button; without a helmet, the wind may disturb it.</string>
     <string name="keepalive_title">Keep REau running</string>

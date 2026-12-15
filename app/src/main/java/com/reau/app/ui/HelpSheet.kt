@@ -53,10 +53,10 @@ fun HelpButton(screen: HelpScreenId, onClick: () -> Unit, modifier: Modifier = M
 
 /**
  * The sheet of a screen's help for the mode where the pod side is [pod] ([PodLook.podSide]): "Ajuda" and the screen's name, then each of its questions with its one-sentence answer and, when the FAQ has the long answer, a "Learn more" link to
- * that section of the site. Tags `help_sheet`, `help_q_<tag>`, `help_q_<tag>_title`, `help_q_<tag>_text`, `help_q_<tag>_more` and `help_sheet_ok`.
+ * that section of the site; [only] shows just the question with that tag (the pod's tip opens the one about the keyboard). Tags `help_sheet`, `help_q_<tag>`, `help_q_<tag>_title`, `help_q_<tag>_text`, `help_q_<tag>_more` and `help_sheet_ok`.
  */
 @Composable
-fun HelpSheet(screen: HelpScreenId, pod: Boolean = false, onDismiss: () -> Unit) {
+fun HelpSheet(screen: HelpScreenId, pod: Boolean = false, only: String? = null, onDismiss: () -> Unit) {
     REauSheet(onDismiss, "help_sheet") {
         Column(
             Modifier.padding(start = 24.dp, end = 24.dp, bottom = 40.dp).verticalScroll(rememberScrollState()),
@@ -69,7 +69,7 @@ fun HelpSheet(screen: HelpScreenId, pod: Boolean = false, onDismiss: () -> Unit)
                     modifier = Modifier.testTag("help_sheet_screen"),
                 )
             }
-            for (question in Help.of(screen, pod)) HelpQuestionBlock(question, pod)
+            for (question in Help.of(screen, pod).filter { only == null || it.tag == only }) HelpQuestionBlock(question, pod)
             SheetButton(stringResource(R.string.action_understood), "help_sheet_ok", onDismiss)
         }
     }

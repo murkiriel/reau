@@ -40,6 +40,12 @@ class PodAndroidAutoScreenTest {
     private val fingers = mutableListOf<PodTouch>()
     private val listener: (PodTouch, PhonePreview.Shown?) -> Unit = { t, _ -> fingers += t }
 
+    /** The keyboard tip has its own test; here it is turned off so it never lies over the picture these tests look at. */
+    @org.junit.Before
+    fun noTip() {
+        com.reau.app.service.PodHintStore.open(androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext).turnOff()
+    }
+
     @After
     fun tearDown() {
         PhonePreview.detachFingers(listener)
