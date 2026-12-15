@@ -136,6 +136,9 @@ class WhatsNewTest {
         assertEquals("novidades/pt.md", WhatsNew.asset("PT_br"))
         assertEquals("novidades/es.md", WhatsNew.asset("es"))
         assertEquals("novidades/hi.md", WhatsNew.asset("hi"))
+        assertEquals("novidades/it.md", WhatsNew.asset("it"))
+        assertEquals("novidades/it.md", WhatsNew.asset("it-IT"))
+        assertEquals("novidades/it.md", WhatsNew.asset("IT_ch"))
         assertEquals("novidades/en.md", WhatsNew.asset("en"))
         assertEquals("novidades/en.md", WhatsNew.asset("de"))
         assertEquals("novidades/en.md", WhatsNew.asset(""))
@@ -170,7 +173,7 @@ class WhatsNewTest {
     }
 
     @Test
-    fun `the text exists in the four languages, is of the version being built and has 5 to 8 short lines`() {
+    fun `the text exists in the five languages, is of the version being built and has 5 to 8 short lines`() {
         val version = WhatsNew.baseVersion(appVersion())
         for (lang in WhatsNew.LANGUAGES) {
             assertTrue("novidades/$lang.md exists", asset(lang).isFile)
@@ -184,18 +187,18 @@ class WhatsNewTest {
     }
 
     @Test
-    fun `the English, Portuguese and Spanish texts are what the CHANGELOGs say, which scripts-novidades-py writes, and Hindi has as many lines as English`() {
+    fun `the English, Portuguese and Spanish texts are what the CHANGELOGs say, which scripts-novidades-py writes, and Hindi and Italian have as many lines as English`() {
         val version = WhatsNew.baseVersion(appVersion())
         val sources = mapOf("en" to "CHANGELOG.md", "pt" to "CHANGELOG.pt-br.md", "es" to "CHANGELOG.es.md")
         for ((lang, file) in sources) {
             assertEquals("$lang follows $file", changelogLines(file, version), WhatsNew.parse(asset(lang).readText()).lines)
         }
-        assertEquals(WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset("hi").readText()).lines.size)
+        for (lang in listOf("hi", "it")) assertEquals(lang, WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset(lang).readText()).lines.size)
         assertNotNull(File("../scripts/novidades.py").takeIf { it.isFile })
     }
 
     @Test
-    fun `the strings are in the four languages with the same placeholders`() {
+    fun `the strings are in the five languages with the same placeholders`() {
         val names = listOf("whats_new_title", "whats_new_card_text", "whats_new_see", "whats_new_dismiss", "help_whats_new_button")
         for (folder in folders) for (name in names) {
             val text = Regex("""<string name="$name">([^<]+)</string>""").find(strings(folder))?.groupValues?.get(1)

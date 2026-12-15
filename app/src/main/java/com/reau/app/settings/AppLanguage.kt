@@ -9,13 +9,14 @@ import android.os.LocaleList
 import androidx.core.content.edit
 import java.util.Locale
 
-/** The language of the app's texts: the phone's own, or one of the four the app has. */
+/** The language of the app's texts: the phone's own, or one of the five the app has. */
 enum class AppLanguage(val tag: String) {
     AUTO(""),
     PT("pt-BR"),
     EN("en"),
     ES("es"),
     HI("hi"),
+    IT("it"),
 }
 
 /**
@@ -27,13 +28,14 @@ object AppLanguages {
     private const val PREFS = "reau_language"
     private const val KEY = "tag"
 
-    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, the rest (and none) AUTO. */
+    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, the rest (and none) AUTO. */
     fun fromTag(tag: String?): AppLanguage = when {
         tag.isNullOrBlank() -> AppLanguage.AUTO
         tag.startsWith("pt", ignoreCase = true) -> AppLanguage.PT
         tag.startsWith("en", ignoreCase = true) -> AppLanguage.EN
         tag.startsWith("es", ignoreCase = true) -> AppLanguage.ES
         tag.startsWith("hi", ignoreCase = true) -> AppLanguage.HI
+        tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT
         else -> AppLanguage.AUTO
     }
 
@@ -52,7 +54,7 @@ object AppLanguages {
 
     /**
      * Before Android 13: the context with the chosen language, for the screens and the service ([attachBaseContext]). The
-     * app is one APK with all four languages in it, not a bundle that downloads languages, so the Play Core warning does not apply.
+     * app is one APK with all five languages in it, not a bundle that downloads languages, so the Play Core warning does not apply.
      */
     @android.annotation.SuppressLint("AppBundleLocaleChanges")
     fun wrap(base: Context): Context {

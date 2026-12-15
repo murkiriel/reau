@@ -83,11 +83,15 @@ class Writing(unittest.TestCase):
         for lang, name in novidades.SOURCES.items():
             (self.root / name).write_text(changelog(unreleased=[f"{lang} {ln}" for ln in LINES]), encoding="utf-8")
 
-    def hindi(self, version="0.5.0", count=6):
+    def hindi(self, version="0.5.0", count=6, lang="hi", others=True):
         self.assets.mkdir(exist_ok=True)
-        (self.assets / "hi.md").write_text(novidades.render(version, [f"hi {i}" for i in range(count)]), encoding="utf-8")
+        (self.assets / f"{lang}.md").write_text(novidades.render(version, [f"{lang} {i}" for i in range(count)]), encoding="utf-8")
+        if others:
+            for other in novidades.HAND_WRITTEN:
+                if other != lang:
+                    (self.assets / f"{other}.md").write_text(novidades.render("0.5.0", [f"{other} {i}" for i in range(len(LINES))]), encoding="utf-8")
 
-    def test_it_writes_the_three_assets_and_checks_the_hindi_one(self):
+    def test_it_writes_the_three_assets_and_checks_the_hindi_and_italian_ones(self):
         self.hindi()
         self.assertEqual([], novidades.run("0.5.0", False, self.root, self.assets))
         for lang in novidades.SOURCES:
@@ -111,10 +115,23 @@ class Writing(unittest.TestCase):
     def test_the_hindi_asset_must_exist_match_the_version_and_have_as_many_lines_as_english(self):
         problems = novidades.run("0.5.0", False, self.root, self.assets)
         self.assertTrue(any("hi.md does not exist" in p for p in problems), problems)
+        self.assertTrue(any("it.md does not exist" in p for p in problems), problems)
         self.hindi(version="0.4.1")
         self.assertTrue(any("0.4.1" in p for p in novidades.run("0.5.0", False, self.root, self.assets)))
         self.hindi(count=5)
         self.assertTrue(any("5 lines" in p for p in novidades.run("0.5.0", False, self.root, self.assets)))
+
+    def test_the_italian_asset_is_held_to_the_same_rules(self):
+        self.hindi(lang="it", version="0.4.1")
+        problems = novidades.run("0.5.0", False, self.root, self.assets)
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("it.md is for 0.4.1", problems[0])
+        self.hindi(lang="it", count=7)
+        problems = novidades.run("0.5.0", False, self.root, self.assets)
+        self.assertEqual(1, len(problems), problems)
+        self.assertIn("it.md has 7 lines", problems[0])
+        (self.assets / "it.md").unlink()
+        self.assertTrue(any("it.md does not exist" in p for p in novidades.run("0.5.0", False, self.root, self.assets)))
 
     def test_a_changelog_with_no_good_block_stops_everything(self):
         (self.root / "CHANGELOG.es.md").write_text("## [Unreleased]\n- x\n", encoding="utf-8")

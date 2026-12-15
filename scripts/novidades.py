@@ -16,11 +16,11 @@ The text of the app is the block of ONE section, the version being built:
     so the same text stays under the version afterwards and nothing needs rewriting at the release.
 The version that is written in the asset is the base version (`0.5.0`, for `0.5.0` and for `0.5.0-dev+26.12.08-09.37`).
 
-Languages: en <- CHANGELOG.md, pt <- CHANGELOG.pt-br.md, es <- CHANGELOG.es.md. Hindi has no CHANGELOG: its asset (hi.md) is written by hand, is never touched here and
-is only checked (same version, same number of lines as the English one); the native speaker reviews it (R37).
+Languages: en <- CHANGELOG.md, pt <- CHANGELOG.pt-br.md, es <- CHANGELOG.es.md. Hindi and Italian have no CHANGELOG: their assets (hi.md, it.md) are written by hand, are never touched here and
+are only checked (same version, same number of lines as the English one); the native speaker reviews them (R37).
 
 Usage (from anywhere):  python3 scripts/novidades.py [--version X.Y.Z] [--check]
-  without --check: writes the three assets (and checks hi.md); exit 1 when a CHANGELOG has no good block or hi.md does not match
+  without --check: writes the three assets (and checks hi.md and it.md); exit 1 when a CHANGELOG has no good block or a hand-written asset does not match
   --check:         writes nothing; exit 1 when an asset is not what the CHANGELOGs say (the unit test of the app runs the same comparison)
 """
 import argparse
@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "app/src/main/assets/novidades"
 SOURCES = {"en": "CHANGELOG.md", "pt": "CHANGELOG.pt-br.md", "es": "CHANGELOG.es.md"}
-HAND_WRITTEN = "hi"
+HAND_WRITTEN = ("hi", "it")
 MIN_LINES = 5
 MAX_LINES = 8
 MAX_CHARS = 150
@@ -110,20 +110,23 @@ def build(version: str, root: Path = ROOT):
 
 
 def check_hand_written(version: str, english: str, assets: Path = ASSETS):
-    """The problems of the hand-written asset (hi.md), as a list of texts."""
-    path = assets / f"{HAND_WRITTEN}.md"
-    if not path.is_file():
-        return [f"{path.name} does not exist"]
-    try:
-        found, lines = read_asset(path.read_text(encoding="utf-8"))
-    except NovidadesError as e:
-        return [f"{path.name}: {e}"]
+    """The problems of the hand-written assets (hi.md, it.md), as a list of texts."""
     problems = []
-    if found != version:
-        problems.append(f"{path.name} is for {found}, the version is {version}")
     wanted = len(read_asset(english)[1])
-    if len(lines) != wanted:
-        problems.append(f"{path.name} has {len(lines)} lines, the English one has {wanted}")
+    for lang in HAND_WRITTEN:
+        path = assets / f"{lang}.md"
+        if not path.is_file():
+            problems.append(f"{path.name} does not exist")
+            continue
+        try:
+            found, lines = read_asset(path.read_text(encoding="utf-8"))
+        except NovidadesError as e:
+            problems.append(f"{path.name}: {e}")
+            continue
+        if found != version:
+            problems.append(f"{path.name} is for {found}, the version is {version}")
+        if len(lines) != wanted:
+            problems.append(f"{path.name} has {len(lines)} lines, the English one has {wanted}")
     return problems
 
 

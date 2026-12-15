@@ -21,12 +21,12 @@ object WhatsNew {
     const val ASSET_DIR = "novidades"
 
     /** The languages that have a text of their own; the others read the English one. */
-    val LANGUAGES = listOf("pt", "en", "es", "hi")
+    val LANGUAGES = listOf("pt", "en", "es", "hi", "it")
 
     /** `0.5.0` for `0.5.0` and for `0.5.0-dev+26.12.08-09.37`. */
     fun baseVersion(versionName: String): String = versionName.trim().substringBefore('-').substringBefore('+')
 
-    /** The asset of [appLanguage] (`pt`, `pt-BR`, `es`, `hi`...); anything else is English. */
+    /** The asset of [appLanguage] (`pt`, `pt-BR`, `es`, `hi`, `it`...); anything else is English. */
     fun asset(appLanguage: String): String {
         val lang = appLanguage.substringBefore('-').substringBefore('_').lowercase()
         return "$ASSET_DIR/${if (lang in LANGUAGES) lang else "en"}.md"
