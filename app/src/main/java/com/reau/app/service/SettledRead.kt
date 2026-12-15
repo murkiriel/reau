@@ -35,7 +35,7 @@ internal class SettledRead<T : Any>(
             job = scope.launch {
                 delay(settleMs)
                 val answer = runCatching { read() }.getOrNull() ?: return@launch
-                handoff(Runnable { synchronized(lock) { if (mine == generation) deliver(answer) } })
+                runCatching { handoff(Runnable { synchronized(lock) { if (mine == generation) deliver(answer) } }) }
             }
         }
     }

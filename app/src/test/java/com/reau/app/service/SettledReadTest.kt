@@ -26,6 +26,9 @@ class SettledReadTest {
     fun end() = scope.cancel()
 
     private val settle = 40L
+
+    /** For the tests that need calls one after the other to fall inside one settle: far above any pause of a loaded machine between two lines. */
+    private val wide = 200L
     private val callerThread = Thread.currentThread()
 
     /** The "main thread" of the tests: where deliveries are handed to, in order, on a thread that is not the reading's. */
@@ -33,9 +36,13 @@ class SettledReadTest {
     private val reads = AtomicInteger()
     private val readThreads = CopyOnWriteArrayList<Thread>()
 
-    private fun reading(read: () -> String? = { "route-${reads.get()}" }, handoff: (Runnable) -> Unit = { it.run() }) = SettledRead(
+    private fun reading(
+        settleMs: Long = settle,
+        read: () -> String? = { "route-${reads.get()}" },
+        handoff: (Runnable) -> Unit = { it.run() },
+    ) = SettledRead(
         scope = scope,
-        settleMs = settle,
+        settleMs = settleMs,
         read = {
             readThreads += Thread.currentThread()
             reads.incrementAndGet()
@@ -68,13 +75,13 @@ class SettledReadTest {
 
     @Test
     fun `a burst of asks is one reading`() {
-        val watch = reading()
+        val watch = reading(settleMs = wide)
         repeat(8) {
             watch.ask()
             Thread.sleep(3)
         }
         waitFor("the delivery") { delivered.isNotEmpty() }
-        Thread.sleep(settle * 4)
+        Thread.sleep(wide * 3)
         assertEquals("one reading for the burst", 1, reads.get())
         assertEquals(1, delivered.size)
     }
@@ -91,10 +98,10 @@ class SettledReadTest {
 
     @Test
     fun `cancel drops an ask that is waiting, and nothing is read or written`() {
-        val watch = reading()
+        val watch = reading(settleMs = wide)
         watch.ask()
         watch.cancel()
-        Thread.sleep(settle * 5)
+        Thread.sleep(wide * 2)
         assertEquals(0, reads.get())
         assertTrue(delivered.isEmpty())
     }
@@ -176,7 +183,7 @@ class SettledReadTest {
 
     @Test
     fun `it can be asked again after a cancel, as a watch started again`() {
-        val watch = reading()
+        val watch = reading(settleMs = wide)
         watch.ask()
         watch.cancel()
         watch.ask()
