@@ -210,7 +210,7 @@ class StringsParityTest {
             val en = english[name] ?: continue
             if (it.plural) {
                 val items = Regex("""<item quantity="(\w+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL).findAll(it.value).associate { m -> m.groupValues[1] to m.groupValues[2] }
-                assertEquals("$name: Italian plural forms (one and other only)", setOf("one", "other"), items.keys)
+                assertEquals("$name: Italian plural forms (one, many and other: lint asks for many in Italian)", setOf("one", "many", "other"), items.keys)
                 val expected = formatMark.findAll(Regex("""<item quantity="other">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL).find(en.value)!!.groupValues[1]).map { m -> m.value }.toSet()
                 for ((quantity, text) in items) assertEquals("$name/$quantity: marks", expected, formatMark.findAll(text).map { m -> m.value }.toSet())
             } else {
