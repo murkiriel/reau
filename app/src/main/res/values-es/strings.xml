@@ -1206,6 +1206,7 @@
     <string name="warn_system_closed_title">El teléfono cerró REau</string>
     <string name="warn_system_closed">El sistema del teléfono cerró REau durante el viaje (%1$s), mientras proyectaba. Eso viene del teléfono, no del tablero. Mira cómo reducir la probabilidad de que vuelva a pasar.</string>
     <string name="warn_system_closed_pod">El sistema del teléfono cerró REau durante el viaje (%1$s), mientras proyectaba. Eso viene del teléfono, no del Pod. Mira cómo reducir la probabilidad de que vuelva a pasar.</string>
+    <string name="aa_no_video_warning_pod">La Pantalla de Android Auto está negra: Android Auto está conectado pero no envía imagen. El Pod aún puede seguir la ruta con sus flechas. Fuerza la detención de Android Auto (Ajustes › Apps › Android Auto › Forzar detención) y luego apaga y vuelve a encender REau. Con Android Auto 17.4 o más nuevo, revisa también que su servidor de unidad principal esté encendido.</string>
     <string name="keepalive_open_autostart">Abrir la pantalla de Inicio automático</string>
     <string name="keepalive_battery_exempt">REau ya está exenta de la optimización de batería, que es lo primero que pide. Los pasos de abajo son los del fabricante del teléfono, y esa exención no los sustituye.</string>
     <string name="keepalive_battery_not_exempt">REau aún no está exenta de la optimización de batería: haz eso primero (la pantalla principal lo pide, y la página de permisos lo muestra). Después haz los pasos de abajo, que son los del fabricante del teléfono.</string>

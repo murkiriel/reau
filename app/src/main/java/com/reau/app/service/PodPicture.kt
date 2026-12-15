@@ -41,10 +41,22 @@ internal class PodPicture(
     /** Where the decoder draws. */
     val surface: Surface = picked.surface
 
+    /** A screen shows the picture (the full screen is open) as the screen last said, whatever the compositor did with it; read at once, from any thread. */
+    @Volatile var previewShown: Boolean = false
+        private set
+
+    /** Told when [previewShown] changes (the pod's "someone looks": [PodSides]); set by the owner after the construction, which is when the screen's first word has already come. */
+    @Volatile var onPreviewShown: (() -> Unit)? = null
+
     private val target: (PhonePreview.Shown?) -> Unit = { shown ->
         when (val step = PodPreviewRoute.of(shown) { it is Surface }) {
             is PodPreviewRoute.Step.Show -> compositor.setPreview(step.surface as Surface, step.width, step.height)
             PodPreviewRoute.Step.Clear -> compositor.clearPreview()
+        }
+        val now = shown != null
+        if (now != previewShown) {
+            previewShown = now
+            onPreviewShown?.invoke()
         }
     }
 

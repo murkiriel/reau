@@ -142,6 +142,12 @@ data class Projection(
     val podWasReady: Boolean = false,
     /** Why the pod's session gave up, while [pod] is [PodLink.GAVE_UP] (the line under the headline says it); null otherwise. */
     val podFailure: PodFailure? = null,
+    /** The pod's picture is looked at: the full screen "Tela do Android Auto" is open or the network server is on ([ProjectionEvent.PodWatched]); in [podMode] only. */
+    val podWatched: Boolean = false,
+    /** The pod's picture has been looked at while Android Auto's session was silent: kept, so the card stays when the rider leaves the black screen. Cleared with the silence. */
+    val podBlackSeen: Boolean = false,
+    /** The silence is no passing thing: the plan B is in force, or the session has been silent for long ([ProjectionEvent.PodVideoSure]); cleared with the silence. */
+    val podVideoSure: Boolean = false,
 ) {
     /** Both sides up: Android Auto's picture goes to the dash. */
     val streaming: Boolean get() = phase == Phase.RUNNING && androidAuto == AaLinkState.ACTIVE && dash == DashLink.READY
@@ -152,6 +158,12 @@ data class Projection(
      * by itself, so force-stopping it would be advice for nothing: the dash side's own headline (searching) is what stands.
      */
     val noVideoAlarm: Boolean get() = !card && !podMode && androidAuto == AaLinkState.ACTIVE && aaNoVideo && (dash == DashLink.READY || networkServer)
+
+    /**
+     * The pod's own "Android Auto has no picture", a card and never a headline (the pod may be navigating well by its arrows with no picture, and [Headline.POD_READY] stays): Android Auto's session is
+     * silent ([aaNoVideo]), REau has nothing left to try or has waited long enough ([podVideoSure]), and someone looked at the picture while it was black ([podBlackSeen]).
+     */
+    val podNoVideoAlarm: Boolean get() = phase == Phase.RUNNING && podMode && androidAuto == AaLinkState.ACTIVE && aaNoVideo && podVideoSure && podBlackSeen
 
     /**
      * The radio is off and the dash side has nothing to join with: the rider's to switch it on. Not while the dash is ready (the radio going off
@@ -278,6 +290,12 @@ sealed interface ProjectionEvent {
     /** Android Auto's open session sends no picture ([silent]), or the picture came. */
     data class AndroidAutoVideo(val silent: Boolean) : ProjectionEvent
 
+    /** The Tripper Pod mode: someone looks at the picture ([watched]: the full screen is open or the network server is on), or no one. */
+    data class PodWatched(val watched: Boolean) : ProjectionEvent
+
+    /** The Tripper Pod mode: the silence of Android Auto's session is [sure] to need the rider (the plan B is in force, or it has lasted long: [PodSilenceGrace]), or it is not. */
+    data class PodVideoSure(val sure: Boolean) : ProjectionEvent
+
     /** Android Auto sends no new picture while the bike moves ([stale]), or the picture is alive again. */
     data class AndroidAutoImageStale(val stale: Boolean) : ProjectionEvent
 
@@ -378,10 +396,36 @@ object ProjectionMachine {
         is ProjectionEvent.WifiRadio -> wifiRadio(state, event.on, nowMs)
         is ProjectionEvent.PodChanged -> podChanged(state, event.link, event.failure)
         is ProjectionEvent.NetworkServer -> ProjectionNetworkRule.switched(state, event.on)
-        is ProjectionEvent.AndroidAutoVideo -> Step(state.copy(aaNoVideo = event.silent && state.phase == Phase.RUNNING), emptyList())
+        is ProjectionEvent.AndroidAutoVideo -> androidAutoVideo(state, event.silent)
+        is ProjectionEvent.PodWatched -> podWatched(state, event.watched)
+        is ProjectionEvent.PodVideoSure -> Step(state.copy(podVideoSure = event.sure && state.podMode && state.aaNoVideo), emptyList())
         is ProjectionEvent.AndroidAutoImageStale -> Step(state.copy(aaImageStale = event.stale && state.phase == Phase.RUNNING), emptyList())
         is ProjectionEvent.AndroidAutoRepair -> Step(state.copy(aaRepair = event.needed && state.phase == Phase.RUNNING), emptyList())
     }
+
+    /**
+     * The silence of Android Auto's session began or ended. Its end (the picture, the end of the session) takes with it what the pod's card keeps of it; the beginning keeps the glance of
+     * someone already looking. The dash mode never has a [Projection.podWatched], so its state is what it was.
+     */
+    private fun androidAutoVideo(state: Projection, silent: Boolean): Step {
+        val now = silent && state.phase == Phase.RUNNING
+        return Step(
+            state.copy(
+                aaNoVideo = now,
+                podBlackSeen = now && (state.podBlackSeen && state.aaNoVideo || state.podWatched),
+                podVideoSure = now && state.podVideoSure && state.aaNoVideo,
+            ),
+            emptyList(),
+        )
+    }
+
+    /** Someone looks at the pod's picture, or no one: looking while the session is silent is what the card asks for, and is kept ([Projection.podBlackSeen]). */
+    private fun podWatched(state: Projection, watched: Boolean): Step =
+        if (!state.podMode || state.phase == Phase.STOPPED) {
+            Step(state, emptyList())
+        } else {
+            Step(state.copy(podWatched = watched, podBlackSeen = state.podBlackSeen || watched && state.aaNoVideo), emptyList())
+        }
 
     /**
      * The wait before the [attempt]th try to get a dropped dash back (1 is the first), the dash gone for [goneMs]:

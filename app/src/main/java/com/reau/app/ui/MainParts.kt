@@ -44,6 +44,7 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_no_video_title),
             stringResource(R.string.aa_no_video_warning), null, null, tag = "aa_no_video_warning",
         )
+        Warning.POD_NO_VIDEO -> PodNoVideoWarning()
         Warning.BATTERY_EXEMPTION -> WarningCard(
             warn, R.drawable.ic_ms_battery_alert, stringResource(R.string.warn_battery_exemption_title), stringResource(R.string.battery_not_exempt),
             null, CardAction(stringResource(R.string.action_battery_exemption), "ask_battery_exemption", extras.onAskBatteryExemption),

@@ -7,7 +7,7 @@ import com.reau.app.ui.components.CardAction
 import com.reau.app.ui.components.StatusKind
 import com.reau.app.ui.components.WarningCard
 
-// The two cards of the main screen that have the pod side's words ([PodCardsLook]), apart from the others in MainParts.kt (that file is at the most functions detekt allows).
+// The cards of the main screen that have the pod side's words ([PodCardsLook]), apart from the others in MainParts.kt (that file is at the most functions detekt allows).
 
 /** The battery saver card: the dash mode's words, or the pod side's ([pod], [PodCardsLook.batterySaver]); its button opens Android's battery saver. */
 @Composable
@@ -26,5 +26,14 @@ internal fun LocationWarning(pod: Boolean) {
     WarningCard(
         StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_location_title),
         stringResource(PodCardsLook.location(pod, android.os.Build.VERSION.SDK_INT)), null, null, tag = "location_warning",
+    )
+}
+
+/** The pod side's "Android Auto has no picture" ([Projection.podNoVideoAlarm][com.reau.app.service.Projection.podNoVideoAlarm]): it names the Android Auto screen, not the dash, and says the Pod goes on by its arrows. */
+@Composable
+internal fun PodNoVideoWarning() {
+    WarningCard(
+        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_no_video_title),
+        stringResource(R.string.aa_no_video_warning_pod), null, null, tag = "pod_no_video_warning",
     )
 }

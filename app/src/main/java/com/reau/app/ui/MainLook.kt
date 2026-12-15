@@ -17,7 +17,7 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_PIN,
+        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_NO_VIDEO, POD_PIN,
         BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED,
         SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
@@ -117,6 +117,8 @@ object MainLook {
         Warning.CLOSING_PREVIOUS.takeIf { p.androidAuto == AaLinkState.CLOSING_PREVIOUS },
         Warning.NOT_CALLING.takeIf { p.androidAuto == AaLinkState.NOT_CALLING },
         Warning.NO_VIDEO.takeIf { p.headline == Headline.ANDROID_AUTO_NO_VIDEO },
+        // The pod's own, a card and no headline: the Pod may be navigating well with no picture.
+        Warning.POD_NO_VIDEO.takeIf { p.podNoVideoAlarm },
         Warning.POD_PIN.takeIf { p.podMode && p.pod == PodLink.PIN_NEEDED },
         Warning.BATTERY_EXEMPTION.takeIf { BatteryNotice.NOT_EXEMPT in battery.notices },
         Warning.BATTERY_SAVER.takeIf { BatteryNotice.SAVER_ON in battery.notices },

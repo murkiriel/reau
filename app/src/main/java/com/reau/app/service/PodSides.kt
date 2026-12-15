@@ -138,6 +138,20 @@ internal class PodSides(
     private val fallback = PodVideoFallback(upright = !video.size.dash)
     private val dashDensity = settings.density
 
+    /** When the silence of an open session is no passing thing and the rider is told ([PodSilenceGrace]). Decided on the handler's thread. */
+    private val silence = PodSilenceGrace(
+        landscape = { fallback.landscape },
+        schedule = { delayMs, action ->
+            val run = Runnable(action)
+            handler.postDelayed(run, delayMs)
+            ({ handler.removeCallbacks(run) })
+        },
+        report = { report(ProjectionEvent.PodVideoSure(it)) },
+    )
+
+    /** What the machine was last told of someone looking at the picture ([ProjectionEvent.PodWatched]). */
+    private var watchedTold = false
+
     /**
      * The network server: the switch and the touch switch of the rider's settings bring it up and down ([retune]), and it serves [webPicture]. None when the picture has no compositor to draw its video from.
      * Its delayer is one thread of the server's own, ended with the run.
@@ -267,7 +281,15 @@ internal class PodSides(
             onCaller = { caller -> handler.post { drive.onCaller(caller) } },
             onRepair = { needed -> report(ProjectionEvent.AndroidAutoRepair(needed)) },
             onVideoSize = { width, height -> handler.post { sizeSeen(width, height) } },
-            onVideoSilent = { silent -> if (silent) handler.post { failed(fallback.silent(), "sent no picture for 10 s") } },
+            onVideoSilent = { silent ->
+                // The machine first (the card of the pod's own "no picture" waits for the plan B or the grace, [PodSilenceGrace], and for someone looking), then the plan B's count: the grace asks
+                // whether the plan B was already in force, so the failure that brings it in is counted after.
+                report(ProjectionEvent.AndroidAutoVideo(silent))
+                handler.post {
+                    silence.silent(silent)
+                    if (silent) failed(fallback.silent(), "sent no picture for 10 s")
+                }
+            },
             // The assistant's voice (behind its switch, as in the dash's mode: [REauSettings.gemini], read at the start of the run): the helmet's headset or the phone's own microphone. Without
             // it Android Auto's request to open the microphone is answered with an error. What is announced to Android Auto is the same either way (the microphone is always announced).
             voice = { PhoneVoice(appContext, windNotice = true) { RideDiagnostics.log("aa", it) } }.takeIf { settings.gemini },
@@ -295,6 +317,7 @@ internal class PodSides(
         drivingSide.refresh()
         PhonePreview.attachFingers(fingerTarget)
         // The rider's switches of the start count at once (a stored one was put off before the settings were read, [startSettings]); with no compositor there is no server, and the log says why.
+        picture.onPreviewShown = { handler.post { watchedChanged() } }
         web?.apply(settings.webView, settings.webTouch)
         if (web == null && settings.webView) note("web: the network server is not on, the picture has no compositor to draw its video from")
     }
@@ -302,6 +325,7 @@ internal class PodSides(
     override fun startAndroidAuto() {
         note(video.logLine())
         videoToken = PodVideoNow.set(video)
+        handler.post { watchedChanged(force = true) }
         dialNumber = AaDialNow.started { receiver.dialSoon() }
         // The Bluetooth sound for the ride log (where the music and the voice go, a helmet's link coming and going): it only observes, kinds and numbers, never a device's name or address.
         audioDeviceWatch.start()
@@ -320,6 +344,8 @@ internal class PodSides(
         } finally {
             audioDeviceWatch.stop()
         }
+        // No wait of the grace outlives the session ([PodSilenceGrace]).
+        handler.post { silence.cancel() }
     }
 
     // The dash and its video are not part of this mode: the machine never asks for them, and if it did there is nothing to start.
@@ -372,6 +398,18 @@ internal class PodSides(
         tuned = settings
         // The network server's switches count at once, as in the dash's mode; its sound switch is not the pod's (no sound goes to the browser).
         if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)
+        if (before.webView != settings.webView) handler.post { watchedChanged() }
+    }
+
+    /** Someone looks at the picture: the full screen is open, or the network server is on. */
+    private fun watchedNow(): Boolean = picture.previewShown || web != null && tuned.webView
+
+    /** On the handler: the machine is told when [watchedNow] changed since it was last told, or always with [force] (a run starting: the screen may have been open before the machine was listening). */
+    private fun watchedChanged(force: Boolean = false) {
+        val now = watchedNow()
+        if (now == watchedTold && !force) return
+        watchedTold = now
+        report(ProjectionEvent.PodWatched(now))
     }
 
     /** Set by [release] and never cleared: a step the worker had queued (the plan B's) does not bring the server up again after it. */

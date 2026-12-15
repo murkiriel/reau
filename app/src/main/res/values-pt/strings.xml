@@ -1205,6 +1205,7 @@
     <string name="warn_system_closed_title">O celular fechou o REau</string>
     <string name="warn_system_closed">O sistema do celular fechou o REau durante a viagem (%1$s), enquanto ele projetava. Isso vem do celular, não do painel. Veja como diminuir a chance de acontecer de novo.</string>
     <string name="warn_system_closed_pod">O sistema do celular fechou o REau durante a viagem (%1$s), enquanto ele projetava. Isso vem do celular, não do Pod. Veja como diminuir a chance de acontecer de novo.</string>
+    <string name="aa_no_video_warning_pod">A Tela do Android Auto está preta: o Android Auto está conectado mas não manda imagem. O Pod ainda pode seguir a rota pelas setas. Force a parada do Android Auto (Configurações › Apps › Android Auto › Forçar parada), depois desligue e ligue o REau. Com o Android Auto 17.4 ou mais novo, confira também se o servidor da unidade principal dele está ligado.</string>
     <string name="keepalive_open_autostart">Abrir a tela de Inicialização automática</string>
     <string name="keepalive_battery_exempt">O REau já está fora da otimização de bateria, que é a primeira coisa que ele pede. Os passos abaixo são os do fabricante do celular, e essa isenção não os substitui.</string>
     <string name="keepalive_battery_not_exempt">O REau ainda não está fora da otimização de bateria: faça isso primeiro (a tela principal pede, e a página de permissões mostra). Depois faça os passos abaixo, que são os do fabricante do celular.</string>
