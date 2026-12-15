@@ -84,10 +84,15 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
     }
 
     /**
-     * The nearby devices permission was refused from the card's button: the window cannot open without it, and Android shows no question once it was refused twice, so the app's own page in Android opens
-     * (where it can be allowed), as the permissions page does for what Android will not ask again.
+     * The nearby devices permission was refused from the card's button: the window cannot open without it. While Android would still ask (it wants a reason shown, the first refusal), nothing more is
+     * done: the next tap asks again. Once Android will not ask any more (refused twice: no reason wanted after a refusal), the app's own page in Android opens (where it can be allowed), as the
+     * permissions page does for what Android will not ask again.
      */
     private fun permissionRefused() {
+        if (activity.shouldShowRequestPermissionRationale(PodPermissions.CONNECT)) {
+            RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission was refused once: Android will ask again on the next tap")
+            return
+        }
         RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission was refused: the app's page in Android opened")
         val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
         runCatching { activity.startActivity(page) }

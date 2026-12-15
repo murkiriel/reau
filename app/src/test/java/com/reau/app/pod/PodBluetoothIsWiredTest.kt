@@ -39,6 +39,7 @@ class PodBluetoothIsWiredTest {
         assertTrue("PodBluetooth.requestIntent()" in host)
         assertEquals("the window opens from one place, and the app's page when the permission is refused", 2, Regex("""startActivity\(""").findAll(host).count())
         assertTrue("if (granted) openWindow() else permissionRefused()" in host)
+        assertTrue("the app's page opens only once Android will not ask again", "if (activity.shouldShowRequestPermissionRationale(PodPermissions.CONNECT)) {" in host)
         assertTrue("Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts(\"package\", activity.packageName, null))" in host)
         assertTrue("the binder is asked only when a run begins", "if (!begins) return@collect\n            val enabled = PodBluetooth.enabledNow(activity)" in host)
     }

@@ -15153,6 +15153,8 @@ MUTATIONS += [
      '            if (!begins) return@collect\n', '', PBT_WIRED),
     ('Pod Bluetooth desligado: a permissão recusada no cartão não diz nada', MAIN + 'ui/PodBluetoothHost.kt',
      'if (granted) openWindow() else permissionRefused()', 'if (granted) openWindow() else Unit', PBT_WIRED),
+    ('Pod Bluetooth desligado: a primeira recusa da permissão já abre a página do app', MAIN + 'ui/PodBluetoothHost.kt',
+     'if (activity.shouldShowRequestPermissionRationale(PodPermissions.CONNECT)) {', 'if (false) {', PBT_WIRED),
     ('Pod Bluetooth desligado: o texto em português do cartão fala de Wi-Fi', 'app/src/main/res/values-pt/strings.xml',
      'Ligue o Bluetooth do celular: o Pod precisa dele.', 'Ligue o Wi-Fi do celular: o Pod precisa dele.', PBT_WIRED),
 ]
