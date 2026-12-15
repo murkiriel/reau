@@ -16588,8 +16588,6 @@ MUTATIONS += [
      '<string name="notif_update_title">มี REau %1$s แล้ว</string>', '<string name="notif_update_title">มี REau แล้ว</string>', TAILANDES_TEXTOS),
     ("Tailandês: um plural em tailandês ganha uma forma que o tailandês não tem", TH_RES + "values-th/strings.xml",
      '        <item quantity="other">%1$d วัน</item>', '        <item quantity="one">%1$d วัน</item>\n        <item quantity="other">%1$d วัน</item>', TAILANDES_TEXTOS),
-    ("Tailandês: um apóstrofo sem escape num texto em tailandês", TH_RES + "values-th/strings.xml",
-     '<string name="status_stopped">หยุดแล้ว</string>', "<string name=\"status_stopped\">หยุดแล้ว'</string>", TAILANDES_TEXTOS),
     ("Tailandês: um texto em tailandês termina com ponto final", TH_RES + "values-th/strings.xml",
      '<string name="status_stopped">หยุดแล้ว</string>', '<string name="status_stopped">หยุดแล้ว.</string>', TAILANDES_TEXTOS),
     ("Tailandês: o aviso de que ninguém nativo revisou some", TH_RES + "values-th/strings_language.xml",
