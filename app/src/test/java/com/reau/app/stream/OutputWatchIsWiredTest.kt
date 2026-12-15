@@ -32,6 +32,16 @@ class OutputWatchIsWiredTest {
     }
 
     @Test
+    fun `the lines the stop reads of the output are texts kept by the writers, read without the sender's monitor`() {
+        for (name in listOf("shapeLine", "bigFramesLine", "frameNumGaps")) {
+            assertFalse("$name is synchronized on the output", Regex("@Synchronized\\s+fun $name").containsMatchIn(rtp))
+        }
+        assertTrue(rtp, "@Volatile private var shapeText: String?" in rtp && "@Volatile private var bigFramesText: String?" in rtp && "@Volatile private var gapsText: String?" in rtp)
+        assertTrue(rtp, "fun bigFramesLine(): String? = bigFramesText" in rtp && "fun frameNumGaps(): String? = gapsText" in rtp)
+        assertFalse("the stop must not reach the shape's own state", Regex("fun shapeLine\\(\\)[^\\n]*shape\\.line").containsMatchIn(rtp))
+    }
+
+    @Test
     fun `the buffers are marked around the hand-over, with the end in a finally`() {
         assertTrue(loop, "w?.emitStarted()\n            try {\n                out.onEncoded(created, data, isKey, ptsMs)\n            } finally {\n                w?.emitEnded()" in loop)
     }

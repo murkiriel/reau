@@ -84,6 +84,46 @@ class RtpOutputPollNeverWaitsTest {
     }
 
     @Test
+    fun `the three lines the stop reads at the end of the stream are read while a frame is stuck in its send, with the text of the frames that went out`() {
+        val inSend = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var stick = false
+        fun made(onSend: () -> Unit): RtpOutput = RtpOutput(clockMs = { 5L }, watchFrameNums = true, sendSpaced = { _, _ -> }) { onSend() }.also {
+            it.switchTo(encoder)
+            it.onEncoded(encoder, config, isKey = false, ptsMs = 0)
+            it.onEncoded(encoder, idr, isKey = true, ptsMs = 0)
+            it.onEncoded(encoder, bigP(33_000), isKey = false, ptsMs = 62)
+            it.onEncoded(encoder, pFrame(1), isKey = false, ptsMs = 124)
+        }
+        // The same frames with no stuck send: the text the stop must read while the next frame is stuck.
+        val reference = made { }
+        val expected = listOf(reference.shapeLine(), reference.bigFramesLine(), reference.frameNumGaps())
+        assertTrue(expected.toString(), expected.all { it != null })
+
+        val output = made {
+            if (stick) {
+                inSend.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+        }
+        stick = true
+        val sender = thread { output.onEncoded(encoder, pFrame(2), isKey = false, ptsMs = 186) }
+        assertTrue("the send began", inSend.await(5, TimeUnit.SECONDS))
+
+        var read: List<String?>? = null
+        val reader = thread { read = listOf(output.shapeLine(), output.bigFramesLine(), output.frameNumGaps()) }
+        reader.join(2_000)
+        val answered = !reader.isAlive
+        release.countDown()
+        sender.join(5_000)
+        reader.join(5_000)
+
+        assertTrue("the stop's read of the shape, big frames or frame_num lines waited for the stuck send", answered)
+        assertEquals(expected, read)
+        assertEquals("the stuck frame, once it went out, is in the shape", 4, Regex("frames=(\\d+)").find(output.shapeLine()!!)!!.groupValues[1].toInt())
+    }
+
+    @Test
     fun `the counts of the window start again at every read`() {
         val output = RtpOutput { }.also { it.switchTo(encoder) }
         output.onEncoded(encoder, config, isKey = false, ptsMs = 0)
@@ -93,5 +133,6 @@ class RtpOutputPollNeverWaitsTest {
         assertEquals(RtpOutput.Counts(0, 0, 0, 0, 0), output.takeCounts())
     }
 
+    private fun bigP(size: Int) = ByteArray(size) { if (it < 5) byteArrayOf(0, 0, 0, 1, 0x41)[it] else 0x22 }
     private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
 }

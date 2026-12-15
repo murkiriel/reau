@@ -16320,5 +16320,22 @@ MUTATIONS += [
 ]
 
 
+# Fila 15/12 (item 2): o fim do fluxo lê as três linhas do RtpOutput (forma, quadros grandes, lacunas de frame_num) de textos guardados por quem escreve, sem o monitor do envio.
+MUTATIONS += [
+    ("Fila 15/12: o fim do fluxo espera o monitor do envio para ler a linha da forma", RTP_OUT,
+     "    fun shapeLine(): String? = shapeText", "    @Synchronized\n    fun shapeLine(): String? = shapeText", ["RtpOutputPollNeverWaitsTest", "OutputWatchIsWiredTest"]),
+    ("Fila 15/12: o fim do fluxo espera o monitor do envio para ler a linha dos quadros grandes", RTP_OUT,
+     "    fun bigFramesLine(): String? = bigFramesText", "    @Synchronized\n    fun bigFramesLine(): String? = bigFramesText", ["RtpOutputPollNeverWaitsTest", "OutputWatchIsWiredTest"]),
+    ("Fila 15/12: o fim do fluxo espera o monitor do envio para ler as lacunas de frame_num", RTP_OUT,
+     "    fun frameNumGaps(): String? = gapsText", "    @Synchronized\n    fun frameNumGaps(): String? = gapsText", ["RtpOutputPollNeverWaitsTest", "OutputWatchIsWiredTest"]),
+    ("Fila 15/12: o texto da forma do fluxo não é renovado a cada quadro enviado", RTP_OUT,
+     "            shapeText = shape.line()\n", "", ["RtpOutputPollNeverWaitsTest", "RtpOutputTest"]),
+    ("Fila 15/12: o texto das lacunas de frame_num não é renovado quando as contas mudam", RTP_OUT,
+     "        gapsText = watch.summary()\n", "", ["FrameNumWatchTest", "RtpOutputTest", "RtpOutputPollNeverWaitsTest"]),
+    ("Fila 15/12: o texto dos quadros grandes não é renovado quando um quadro grande sai", RTP_OUT,
+     "        bigFramesText = \"big frames contained: ", "        val unused = \"big frames contained: ", ["RtpOutputPollNeverWaitsTest", "RtpOutputBigFramesTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

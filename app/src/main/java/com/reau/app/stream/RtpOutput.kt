@@ -101,6 +101,14 @@ internal class RtpOutput(
     private var bigFrames = 0
     private var bigFrameMax = 0
 
+    // What the stop reads at the end of the stream (the shape line, the big frames' line and the frame_num gaps) is a text kept apart: the writers, which hold this object's monitor, replace it, and the readers
+    // read it without the monitor, so the stop of the video loop never waits for a send that is stuck (the 13 s of 14/12/2026). A String is immutable: a reader sees the text of some frame that went out whole,
+    // at worst the previous one (a frame stuck in its send is not in it yet). The shape's and the numbering's own state are only touched under the monitor and never read outside it.
+    @Volatile private var shapeText: String? = null
+    @Volatile private var bigFramesText: String? = null
+    @Volatile private var gapsText: String? = frameNums?.summary()
+    private var gapsPublished = NO_GAPS
+
     private var encoder: Any? = null
 
     // What the poll reads ([takeCounts]) lives under a lock of its own, held for a few additions and never across a send: the poll of the video loop must never wait for a frame that is
@@ -197,6 +205,7 @@ internal class RtpOutput(
         val extraGapNs = frameExtraGapNs
         nalProcessor.process(annexB)
         frameExtraGapNs = 0L
+        publishGaps()
         logSps()
         if (nalProcessor.withheldIdr != withheldBefore) {
             // The keyframe stayed back, so what follows it has nothing to refer to: wait for the next one.
@@ -221,6 +230,7 @@ internal class RtpOutput(
             onFrame?.invoke(annexB.size, packetsMade - packetsBefore, key, frameGapNs)
             val now = clockMs()
             shape.add(now, annexB.size, packetsMade - packetsBefore, key, nalProcessor.lastSlices)
+            shapeText = shape.line()
             shape.periodicLine(now)?.let { log?.invoke(withGaps(it)) }
         }
     }
@@ -229,15 +239,15 @@ internal class RtpOutput(
     private fun noteBigFrame(size: Int, key: Boolean, packets: Int, extraNs: Long) {
         bigFrames++
         bigFrameMax = maxOf(bigFrameMax, size)
+        bigFramesText = "big frames contained: $bigFrames frames over the ${BigFrames.CEILING_BYTES} B ceiling " +
+            "went with their packets spaced, the largest $bigFrameMax B"
         // What really happened, as the frame's own clock saw it: from its first packet to the moment its last one was sent, and the longest gap between two of its packets.
         val tookNs = if (frameFirstNs == NO_PACKET) 0L else nanoTime() - frameFirstNs
         bigLines.say(clockMs(), BigFrames.spacedLine(size, key, packets, extraNs, tookNs, frameGapNs))?.let { log?.invoke(it) }
     }
 
     /** What the big frames of the stream made of it so far, for the line that closes it; null when none was sent with spaced packets (or the spacing is off). */
-    @Synchronized
-    fun bigFramesLine(): String? = if (bigFrames == 0) null else
-        "big frames contained: $bigFrames frames over the ${BigFrames.CEILING_BYTES} B ceiling went with their packets spaced, the largest $bigFrameMax B"
+    fun bigFramesLine(): String? = bigFramesText
 
     // The SPS the encoder made, written once for each encoder of the stream (a rebuilt one with the same SPS says nothing new).
     private fun logSps() {
@@ -248,12 +258,19 @@ internal class RtpOutput(
     }
 
     /** The line about the shape of the stream so far (keyframes, slices, the worst second), for the end of the stream; null before the first frame. */
-    @Synchronized
-    fun shapeLine(): String? = shape.line()?.let(::withGaps)
+    fun shapeLine(): String? = shapeText?.let { shape -> gapsText?.let { "$shape $it" } ?: shape }
 
     /** The gaps in the frame numbering so far, `frame_num gaps=K`, for the line that closes the stream; null in a release. */
-    @Synchronized
-    fun frameNumGaps(): String? = frameNums?.summary()
+    fun frameNumGaps(): String? = gapsText
+
+    // The numbering's text is made again only when its counts changed.
+    private fun publishGaps() {
+        val watch = frameNums ?: return
+        val now = watch.gaps.toLong() shl GAPS_SHIFT or watch.backwards.toLong()
+        if (now == gapsPublished) return
+        gapsPublished = now
+        gapsText = watch.summary()
+    }
 
     private fun withGaps(line: String) = frameNums?.let { "$line ${it.summary()}" } ?: line
 
@@ -271,5 +288,7 @@ internal class RtpOutput(
     private companion object {
         const val NO_PACKET = Long.MIN_VALUE
         const val NS_PER_MS = 1_000_000L
+        const val NO_GAPS = -1L
+        const val GAPS_SHIFT = 32
     }
 }
