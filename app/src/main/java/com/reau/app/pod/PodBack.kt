@@ -20,8 +20,13 @@ interface PodCompanionPort {
     /** Whether REau has an association already: with any device, since the one REau asks for is the Pod. */
     fun associated(): Boolean
 
-    /** Starts the system's search and window; [done] is told once how it ended. */
-    fun associate(done: (PodBackOutcome) -> Unit)
+    /**
+     * Starts the system's search and window. [opened] is told when the window is open (the rider is choosing: from then on only its result matters); [done] is told once how it ended.
+     */
+    fun associate(opened: () -> Unit, done: (PodBackOutcome) -> Unit)
+
+    /** Gives the search up: an offer of the window that comes later opens nothing, and nothing more is told of this search. */
+    fun abandon()
 }
 
 /** The rider's refusal, kept on the phone so the next screen does not offer as if nothing was said. */
@@ -80,7 +85,10 @@ object PodBack {
         else -> PodBackOutcome.FAILED
     }
 
-    /** The longest the tap waits for the system's answer; after it the tap is free again and an answer that comes late is not heard. */
+    /**
+     * The longest the tap waits for the window to open (the system's search for the Pod, up to its offer of the window); after it the search is given up and the tap is free again. Once the
+     * window is open the rider is choosing and its result is waited for with no limit.
+     */
     const val ANSWER_WAIT_MS = 60_000L
 
     /** The ride log's line for each end, no device in it (no address, no name). */
@@ -106,9 +114,14 @@ object PodBack {
 
 /**
  * One run of the system's window, with no Android in it ([C] is what the system hands to open the window): the offer is shown once whichever name the system calls it by, and the run ends once,
- * by the first of the association made, the window's result or a failure. [launch] shows the window; [done] is told the end.
+ * by the first of the association made, the window's result or a failure. [launch] shows the window, [opened] is told it is open, [done] is told the end. A run given up ([cancel]) shows nothing
+ * more and tells nothing more.
  */
-class PodAssociationRun<C : Any>(private val launch: (C) -> Unit, private val done: (PodBackOutcome) -> Unit) {
+class PodAssociationRun<C : Any>(
+    private val launch: (C) -> Unit,
+    private val opened: () -> Unit,
+    private val done: (PodBackOutcome) -> Unit,
+) {
     private var shown = false
 
     @Volatile var finished = false
@@ -123,7 +136,14 @@ class PodAssociationRun<C : Any>(private val launch: (C) -> Unit, private val do
             launch(chooser)
         } catch (_: Exception) {
             end(PodBackOutcome.FAILED)
+            return
         }
+        opened()
+    }
+
+    /** The run is given up: its late offer opens nothing and its end is not told. */
+    fun cancel() {
+        finished = true
     }
 
     /** The association was made (the system says so). */
@@ -147,14 +167,15 @@ class PodAssociationRun<C : Any>(private val launch: (C) -> Unit, private val do
 
 /**
  * What the screen follows and the tap does, over the system's service ([port]), the refusal's memory ([memory]) and the ride log ([say]). [refresh] reads the service (it is a call to the
- * system: off the main thread); [ask] is the tap, and tells whether the window was opened. [later] runs a step after a time and gives back what drops it: the watch that frees the tap when the
- * system's answer never comes ([PodBack.ANSWER_WAIT_MS]); an answer that comes after it, or after a newer tap, is not heard.
+ * system: off the main thread); [ask] is the tap, and tells whether the window was opened. [later] runs a step after a time and gives back what drops it: the watch that gives the search up
+ * when the window does not open ([PodBack.ANSWER_WAIT_MS]) and is dropped when it does. What the system says of a search given up is read again with [refresh], run by [offMain].
  */
 class PodBackAsk(
     private val port: PodCompanionPort,
     private val memory: PodBackMemory,
     private val say: (String) -> Unit,
     private val later: (Long, () -> Unit) -> () -> Unit = { _, _ -> {} },
+    private val offMain: (() -> Unit) -> Unit = { it() },
 ) {
     private val state = MutableStateFlow(PodBackSnapshot())
     private val generation = AtomicInteger()
@@ -163,11 +184,22 @@ class PodBackAsk(
 
     val snapshot: StateFlow<PodBackSnapshot> get() = state
 
-    /** Reads the service and the memory again. */
+    /**
+     * Reads the service and the memory again. What an answer applied meanwhile has set is not undone by a read that began before it: then the read only raises (an association it finds is
+     * kept, one it does not find is not taken away).
+     */
     fun refresh() {
+        val began = generation.get()
         val supported = port.supported
         val associated = supported && port.associated()
-        state.update { it.copy(supported = supported, associated = associated, refused = memory.refused) }
+        val refused = memory.refused
+        state.update {
+            if (generation.get() == began) {
+                it.copy(supported = supported, associated = associated, refused = refused)
+            } else {
+                it.copy(supported = supported, associated = it.associated || associated)
+            }
+        }
     }
 
     /** The rider's tap, in [podMode], with the projection [running] or not. True when the system's window was asked for. */
@@ -181,22 +213,35 @@ class PodBackAsk(
         val mine = generation.incrementAndGet()
         val notFoundBefore = state.value.notFound
         state.update { it.copy(notFound = false) }
+        var windowOpen = false
         val dropWatch = later(PodBack.ANSWER_WAIT_MS) {
-            if (generation.compareAndSet(mine, mine + 1)) {
+            if (!windowOpen && generation.compareAndSet(mine, mine + 1)) {
+                port.abandon()
                 busy = false
                 state.update { it.copy(notFound = notFoundBefore) }
                 say(PodBack.LINE_NO_ANSWER)
             }
         }
-        port.associate { outcome ->
-            if (!generation.compareAndSet(mine, mine + 1)) return@associate
-            dropWatch()
-            busy = false
-            if (outcome == PodBackOutcome.CREATED) memory.refused = false
-            if (outcome == PodBackOutcome.REFUSED) memory.refused = true
-            state.update { PodBack.after(it, outcome) }
-            say(PodBack.line(outcome))
-        }
+        port.associate(
+            opened = {
+                windowOpen = true
+                dropWatch()
+            },
+            done = { outcome ->
+                if (!generation.compareAndSet(mine, mine + 1)) {
+                    // An answer of a search that was given up: the rider's refusal still counts when no newer tap began, and whatever it did in the system is read again.
+                    if (outcome == PodBackOutcome.REFUSED && generation.get() == mine + 1) memory.refused = true
+                    offMain { refresh() }
+                    return@associate
+                }
+                dropWatch()
+                busy = false
+                if (outcome == PodBackOutcome.CREATED) memory.refused = false
+                if (outcome == PodBackOutcome.REFUSED) memory.refused = true
+                state.update { PodBack.after(it, outcome) }
+                say(PodBack.line(outcome))
+            },
+        )
         return true
     }
 }

@@ -61,10 +61,11 @@ internal class AndroidPodCompanion(private val context: Context, private val lau
     override fun associated(): Boolean = PodCompanionCheck.associated(context)
 
     @Suppress("DEPRECATION", "TooGenericExceptionCaught") // the call of Android 12 and earlier; whatever the system throws is a failed attempt, not a crash
-    override fun associate(done: (PodBackOutcome) -> Unit) {
+    override fun associate(opened: () -> Unit, done: (PodBackOutcome) -> Unit) {
         val manager = context.getSystemService(CompanionDeviceManager::class.java)
         if (manager == null) return done(PodBackOutcome.FAILED)
-        val mine = PodAssociationRun(launch, done)
+        run?.cancel()
+        val mine = PodAssociationRun(launch, opened, done)
         run = mine
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -75,6 +76,10 @@ internal class AndroidPodCompanion(private val context: Context, private val lau
         } catch (_: Exception) {
             mine.failed()
         }
+    }
+
+    override fun abandon() {
+        run?.cancel()
     }
 
     /** The window ended with [resultCode] (the activity's launcher gives it). False when no search was waiting for it (the app was recreated meanwhile, or the search ended before): nothing was heard. */

@@ -5,6 +5,8 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.AndroidPodCompanion
@@ -37,12 +39,22 @@ internal class PodBackHost(activity: ComponentActivity) {
             val drop: () -> Unit = { handler.removeCallbacks(run) }
             drop
         }
-        PodBackAsk(companion, PodBackPrefs.open(activity), { RideDiagnostics.log("ui", it) }, later)
+        val offMain: (() -> Unit) -> Unit = { step -> scope.launch(Dispatchers.IO) { runCatching { step() } } }
+        PodBackAsk(companion, PodBackPrefs.open(activity), { RideDiagnostics.log("ui", it) }, later, offMain)
     }
 
     private val settings by lazy { SettingsStore.open(activity) }
 
     private val handler = Handler(Looper.getMainLooper())
+
+    init {
+        // The watch of a search that is still waiting goes with the activity: nothing is left on the handler.
+        activity.lifecycle.addObserver(
+            object : DefaultLifecycleObserver {
+                override fun onDestroy(owner: LifecycleOwner) = handler.removeCallbacksAndMessages(null)
+            },
+        )
+    }
 
     // The result of the window. When no search was waiting for it (the app was recreated meanwhile) nothing was heard: what the system holds is read again, off the main thread.
     private fun answered(resultCode: Int) {

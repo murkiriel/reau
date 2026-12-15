@@ -16,12 +16,26 @@ class PodBackTest {
     private class FakePort(var supported0: Boolean = true, var associated0: Boolean = false) : PodCompanionPort {
         var asked = 0
         var reads = 0
+        var abandoned = 0
         var finish: ((PodBackOutcome) -> Unit)? = null
+        var opened: (() -> Unit)? = null
+
+        /** The system's run as the real port makes it: what [finish] does skips it, what [run] hears obeys the cancelling. */
+        var run: PodAssociationRun<String>? = null
+        val shown = mutableListOf<String>()
+        var whileReading: (() -> Unit)? = null
         override val supported: Boolean get() = supported0
-        override fun associated(): Boolean = associated0.also { reads++ }
-        override fun associate(done: (PodBackOutcome) -> Unit) {
+        override fun associated(): Boolean = associated0.also { reads++; whileReading?.invoke() }
+        override fun associate(opened: () -> Unit, done: (PodBackOutcome) -> Unit) {
             asked++
             finish = done
+            this.opened = opened
+            run = PodAssociationRun({ shown += it }, opened, done)
+        }
+
+        override fun abandon() {
+            abandoned++
+            run?.cancel()
         }
     }
 
@@ -129,21 +143,77 @@ class PodBackTest {
     }
 
     @Test
-    fun `an answer that comes after the wait, or after a newer tap, is not heard`() {
+    fun `the watch counts only until the window opens, and the open window is waited for with no limit`() {
+        ask.refresh()
+        ask.ask(true)
+        port.run!!.offered("window")
+        assertEquals(listOf("window"), port.shown)
+        assertEquals("opening the window drops the watch", 1, watchDropped)
+        watch!!()
+        assertEquals("a watch that fires all the same does nothing", 0, port.abandoned)
+        assertTrue(said.isEmpty())
+        assertFalse("the tap stays busy while the rider chooses", ask.ask(true))
+        assertEquals("association: already asking", said.last())
+        port.run!!.answered(-1)
+        assertTrue(ask.snapshot.value.associated)
+        assertEquals("association: created", said.last())
+    }
+
+    @Test
+    fun `a search given up is abandoned in the system, and its late offer opens no window`() {
+        ask.refresh()
+        ask.ask(true)
+        watch!!()
+        assertEquals(1, port.abandoned)
+        port.run!!.offered("ghost")
+        assertTrue("no window of a search that was given up", port.shown.isEmpty())
+        port.run!!.answered(-1)
+        assertTrue("and nothing it says is told", ask.snapshot.value.let { !it.associated && !it.refused })
+        assertEquals(listOf("association: no answer"), said)
+    }
+
+    @Test
+    fun `an answer of a search that was given up is read again, so an association made late shows as allowed`() {
+        ask.refresh()
+        ask.ask(true)
+        val late = port.finish!!
+        watch!!()
+        port.associated0 = true
+        late(PodBackOutcome.CREATED)
+        assertEquals(PodBackRow.DONE, PodBack.row(true, true, ask.snapshot.value))
+        assertFalse("a late answer is not told as an answer", "association: created" in said)
+    }
+
+    @Test
+    fun `a refusal that comes late is kept when no newer tap began, and not when one did`() {
         ask.refresh()
         ask.ask(true)
         val late = port.finish!!
         watch!!()
         late(PodBackOutcome.REFUSED)
-        assertFalse("a late refusal is not kept", memory.refused)
+        assertTrue(memory.refused)
+        assertEquals(PodBackRow.RETRY, PodBack.row(true, true, ask.snapshot.value))
+        memory.refused = false
+        ask.refresh()
         ask.ask(true)
-        val newer = port.finish!!
-        late(PodBackOutcome.CREATED)
-        assertFalse("the old window's answer is not the new one's", ask.snapshot.value.associated)
-        newer(PodBackOutcome.CREATED)
+        late(PodBackOutcome.REFUSED)
+        assertFalse("the old window's refusal is not the new one's", memory.refused)
+        port.finish!!(PodBackOutcome.CREATED)
         assertTrue(ask.snapshot.value.associated)
-        assertEquals("the watch of an answered window is dropped", 1, watchDropped)
-        assertEquals(listOf("association: no answer", "association: created"), said)
+    }
+
+    @Test
+    fun `a read that began before an answer does not undo it`() {
+        ask.refresh()
+        ask.ask(true)
+        port.whileReading = { port.finish!!(PodBackOutcome.CREATED) }
+        port.associated0 = false
+        ask.refresh()
+        assertTrue("the association made while the system was being read stays", ask.snapshot.value.associated)
+        assertFalse(ask.snapshot.value.refused)
+        port.whileReading = null
+        ask.refresh()
+        assertFalse("a read with nothing meanwhile is the system's word", ask.snapshot.value.associated)
     }
 
     // ── one run of the window: the offer once, the end once ─────────────────────────────────────────────────
@@ -152,7 +222,8 @@ class PodBackTest {
         val shown = mutableListOf<String>()
         val ends = mutableListOf<PodBackOutcome>()
         var throwing = false
-        val run = PodAssociationRun<String>({ if (throwing) throw IllegalStateException("no") else shown += it }, { ends += it })
+        var opens = 0
+        val run = PodAssociationRun<String>({ if (throwing) throw IllegalStateException("no") else shown += it }, { opens++ }, { ends += it })
     }
 
     @Test
@@ -199,6 +270,33 @@ class PodBackTest {
         odd.run.offered("w")
         odd.run.answered(7)
         assertEquals(listOf(PodBackOutcome.FAILED), odd.ends)
+    }
+
+    @Test
+    fun `a run given up shows nothing more and tells nothing more`() {
+        val r = Run()
+        r.run.offered("w")
+        r.run.cancel()
+        r.run.answered(-1)
+        r.run.created()
+        assertTrue(r.ends.isEmpty())
+        val before = Run()
+        before.run.cancel()
+        before.run.offered("late")
+        assertTrue(before.shown.isEmpty())
+        assertEquals(0, before.opens)
+    }
+
+    @Test
+    fun `the open window is told once, after it is shown, and a window that cannot start is not told open`() {
+        val r = Run()
+        r.run.offered("w")
+        r.run.offered("w")
+        assertEquals(1, r.opens)
+        val failing = Run()
+        failing.throwing = true
+        failing.run.offered("w")
+        assertEquals(0, failing.opens)
     }
 
     @Test
@@ -272,6 +370,7 @@ class PodBackTest {
         ask.refresh()
         ask.ask(true)
         port.finish!!(PodBackOutcome.NOT_FOUND)
+        assertEquals("an end before the window opened drops the watch", 1, watchDropped)
         assertFalse(memory.refused)
         assertEquals(PodBackRow.NOT_FOUND, PodBack.row(true, true, ask.snapshot.value))
         ask.ask(true)
@@ -380,9 +479,13 @@ class PodBackTest {
         assertTrue("when the system gives no service nothing is asked", "if (manager == null) return done(PodBackOutcome.FAILED)" in android)
         assertTrue("a service the phone does not announce is none", "hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)" in android)
         assertTrue("val waiting = run?.takeUnless { it.finished } ?: return false" in android)
+        assertTrue("a new search gives the old one up", "run?.cancel()\n        val mine = PodAssociationRun(launch, opened, done)" in android)
+        assertTrue("override fun abandon() {\n        run?.cancel()" in android)
         val host = File("src/main/java/com/reau/app/ui/PodBackHost.kt").readText()
         assertTrue("if (!companion.chooserAnswered(resultCode)) scope.launch(Dispatchers.IO) { runCatching { ask.refresh() } }" in host)
         assertTrue("{ answered(it.resultCode) }" in host)
+        assertTrue("the watch goes with the activity", "override fun onDestroy(owner: LifecycleOwner) = handler.removeCallbacksAndMessages(null)" in host)
+        assertTrue("an answer of a search given up is read again off the main thread", "scope.launch(Dispatchers.IO) { runCatching { step() } }" in host)
     }
 
     @Test
