@@ -44,6 +44,8 @@ class TermsTest {
         assertEquals("any other language reads English", AppLanguage.EN, Terms.languageOf("fr"))
         assertEquals("the app in Hindi shows the terms in English: the terms are in no Hindi until a native speaker reads one", AppLanguage.EN, Terms.languageOf("hi"))
         assertEquals(AppLanguage.EN, Terms.languageOf("hi-IN"))
+        assertEquals("the app in Thai shows the terms in English until the Thai terms exist", AppLanguage.EN, Terms.languageOf("th"))
+        assertEquals(AppLanguage.EN, Terms.languageOf("th-TH"))
         assertEquals(AppLanguage.EN, Terms.languageOf(""))
     }
 

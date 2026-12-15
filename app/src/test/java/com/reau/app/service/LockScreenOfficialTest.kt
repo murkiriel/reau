@@ -127,8 +127,8 @@ class LockScreenOfficialTest {
         assertEquals("Guárdalo en el bolsillo y la pantalla se apagará", string("values-es", "lock_hint_pocket"))
         for (key in listOf("lock_hint_power", "lock_hint_pocket")) {
             assertTrue(key, string("values-hi", key).let { it.isNotBlank() && it.length <= 60 && it != string("values", key) })
-            assertFalse("no full stop at the end (the owner's decision of 01/12/2026), in any of the four languages", listOf("values", "values-pt", "values-es", "values-hi", "values-it").any { string(it, key).trimEnd().let { text -> text.endsWith(".") || text.endsWith("।") } })
-            assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi", "values-it").any { "\\n" in string(it, key) })
+            assertFalse("no full stop at the end (the owner's decision of 01/12/2026), in any of the four languages", listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th").any { string(it, key).trimEnd().let { text -> text.endsWith(".") || text.endsWith("।") } })
+            assertFalse("one paragraph each, no line break inside the string", listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th").any { "\\n" in string(it, key) })
         }
         val screen = source("ui/ScreenLockScreen.kt")
         // 0.4.1: whole inside the card's column, two lines at most, smaller step by step when it still overflows (the old one line of 12 sp, wider than the screen, was cut on both sides).
@@ -284,7 +284,7 @@ class LockScreenOfficialTest {
         assertEquals("Ver os passos", string("values-pt", "lock_notice_steps"))
         assertEquals("Entendi", string("values-pt", "lock_notice_ok"))
         // The padlock is said with the words of the page's own step, in each language, and the page the button leads to is the one of the steps.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             assertTrue(folder, string(folder, "lock_notice_cleaned").endsWith(string(folder, "keepalive_step_lock").substringAfter(": ")))
             assertTrue(folder, string(folder, "lock_notice_cleaned_title").isNotBlank())
         }
@@ -302,7 +302,7 @@ class LockScreenOfficialTest {
         assertTrue(string("values-pt", "lock_notice_how").startsWith("Como funciona: com o painel pronto"))
         // Each language quotes the button as its own "Lock the screen" says it, with its own quotation marks.
         for ((folder, button) in mapOf(
-            "values" to "“Lock the screen”", "values-pt" to "“Bloquear a tela”", "values-es" to "“Bloquear la pantalla”", "values-hi" to "“स्क्रीन लॉक करें”", "values-it" to "“Blocca lo schermo”",
+            "values" to "“Lock the screen”", "values-pt" to "“Bloquear a tela”", "values-es" to "“Bloquear la pantalla”", "values-hi" to "“स्क्रीन लॉक करें”", "values-it" to "“Blocca lo schermo”", "values-th" to "“ล็อกหน้าจอ”",
         )) {
             assertTrue(folder, button in string(folder, "lock_notice_how_listed"))
             assertTrue("$folder says the button of the screen", button.trim('“', '”') == string(folder, "action_lock_screen"))
@@ -329,7 +329,7 @@ class LockScreenOfficialTest {
             "lock_notice_title", "lock_notice_suggest_title", "lock_notice_auto_title", "lock_notice_how", "lock_notice_brand", "lock_notice_suggest", "lock_notice_auto",
             "lock_notice_auto_off", "lock_notice_ok", "lock_notice_steps", "lock_notice_turn_on", "lock_notice_not_now",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) for (name in all) assertTrue("$folder/$name", string(folder, name).isNotBlank())
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) for (name in all) assertTrue("$folder/$name", string(folder, name).isNotBlank())
         val how = string("values-pt", "lock_notice_how")
         for (said in listOf("Bloquear a tela", "bolso", "pilote", "arraste", "botão de bloqueio")) assertTrue(said, said in how)
         val auto = string("values-pt", "lock_notice_auto")

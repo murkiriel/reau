@@ -112,12 +112,12 @@ class ResumeAfterKillSettingTest {
         assertTrue(string("values-hi", "resume_after_kill_title").endsWith("(प्रायोगिक)"))
         // 28/11/2026: the row carries the "NA HORA" chip, which leaves the title about 19 letters a line on a 360 dp phone; the longer title took 3 lines in English and 4 in
         // Portuguese (SettingsScreenNowTest on the emulator). What comes before the bracket fits one line, the bracket the second; the line under the title says the rest.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val title = string(folder, "resume_after_kill_title")
             assertTrue("$folder: $title", title.substringBeforeLast(" (").length <= 16)
             assertTrue("$folder: the line under the title still says what it is about", string(folder, "resume_after_kill_sub").contains("REau"))
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val long = string(folder, "resume_after_kill")
             assertTrue("$folder: the limit", "3" in long && "30" in long)
             assertTrue("$folder: Xiaomi's force stop", "Xiaomi" in long)

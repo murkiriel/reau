@@ -66,7 +66,7 @@ class BrandFakeAbsenceInReleaseTest {
 
     @Test
     fun `the strings of the row are only in the debug resources`() {
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             for (f in File(root, "main/res/$folder").listFiles { x -> x.extension == "xml" }.orEmpty()) {
                 assertFalse("${f.path} has debug_brand", "debug_brand" in f.readText())
             }

@@ -7,11 +7,34 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.rememberTextMeasurer
+import java.util.Locale
 
 /** The words of the main screen's shortcuts, and how wide the widest one is as the tiles draw it ([MainLook.tilesInOneColumn] decides with it). */
 object ShortcutWords {
-    /** The words of a tile's text, as the line breaker sees them (a break falls on a space); each is measured alone. */
-    fun words(text: String): List<String> = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+    /**
+     * The words of a tile's text, as the line breaker sees them (a break falls on a space); each is measured alone. Thai is written without spaces between its words
+     * (only between clauses), so a Thai run is cut where the system's dictionary cuts it ([thaiWords]): measured whole, a clause would count as one enormous word, and the
+     * screens would decide for the widest room (one column, the smallest font) over a word that the line breaker never has to cut.
+     */
+    fun words(text: String): List<String> = text.split(Regex("\\s+")).filter { it.isNotEmpty() }.flatMap { thaiWords(it) }
+
+    /** [piece] (no space in it) as it is, or, when it has Thai letters, cut in the words the dictionary of the Thai locale finds (every other language is left as it was). */
+    fun thaiWords(piece: String): List<String> {
+        if (piece.none { it in THAI_LETTERS }) return listOf(piece)
+        val breaks = java.text.BreakIterator.getWordInstance(Locale.forLanguageTag("th"))
+        breaks.setText(piece)
+        val words = mutableListOf<String>()
+        var start = breaks.first()
+        var end = breaks.next()
+        while (end != java.text.BreakIterator.DONE) {
+            if (end > start) words += piece.substring(start, end)
+            start = end
+            end = breaks.next()
+        }
+        return words
+    }
+
+    private val THAI_LETTERS = '\u0E01'..'\u0E5B'
 
     /**
      * The width of the widest word among some texts, at one style, with every word measured only once for as long as this object lives. The profile of the cold start of 10/12/2026 showed

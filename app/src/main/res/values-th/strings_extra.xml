@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026) -->
+<resources>
+        <string name="caller_private">ส่วนตัว</string>
+        <string name="problem_compositor">ตัวประกอบภาพวิดีโอ (OpenGL) ไม่เริ่มทำงาน: ไม่มีภาพส่งไปที่หน้าปัด</string>
+    <string name="problem_other_version">REau อีกตัวบนโทรศัพท์เครื่องนี้กำลังฉายภาพอยู่: ปิดตัวนั้นก่อน แล้วค่อยเปิดตัวนี้</string>
+        <string name="notif_mark_done">บันทึกเมื่อ %2$s เป็นเครื่องหมายที่ %1$d</string>
+    <string name="notif_resumed">ทำงานต่อหลังจากระบบปิด REau</string>
+        <string name="card_legibility_sample">ถนน 300 ม.</string>
+        <string-array name="wind_points">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSW</item>
+        <item>SW</item>
+        <item>WSW</item>
+        <item>W</item>
+        <item>WNW</item>
+        <item>NW</item>
+        <item>NNW</item>
+    </string-array>
+    <string name="weather_air_pm25">PM2.5 %1$d</string>
+        <string name="stats_dash">หน้าปัด</string>
+    <string name="stats_default_mode">ค่าเริ่มต้น</string>
+    <string name="stats_frame_unit">KB/เฟรม</string>
+    <string name="stats_keyframe">KF</string>
+        <string name="credit_role_opencfmoto">ตัวรับ Android Auto ตัวถอดรหัส และตัวประกอบภาพ</string>
+    <string name="credit_role_headunit_revived">โปรโตคอล Android Auto (ผ่าน OpenCfMoto)</string>
+    <string name="credit_role_open_headunit">การประกอบเฟรมใหม่และการกู้วิดีโอ</string>
+    <string name="credit_role_headunit">จุดกำเนิดของสายพัฒนาทั้งหมด</string>
+    <string name="credit_role_moto_hub">ช่องนำทางของ Android Auto</string>
+    <string name="credit_role_headqlink">การหยุดรอ 1.5 วินาทีเมื่อรีสตาร์ตเซิร์ฟเวอร์ (ค่าเดียว ไม่มีโค้ด)</string>
+    <string name="credit_role_aa_proxy_rs">ข้อเท็จจริงของโปรโตคอล: สถานะโทรศัพท์และข้อความมีเดีย (ไม่มีโค้ด)</string>
+    <string name="credit_role_northstar">การทำโปรโตคอลของหน้าปัด (ผ่าน EstrelaAustral)</string>
+    <string name="credit_role_estrelaaustral">จุดเริ่มต้น: ฝั่งหน้าปัด สภาพอากาศ การทดสอบ และการจัดระเบียบ</string>
+    <string name="credit_role_better_dash">ข้อมูลอ้างอิงของโปรโตคอล K1G และบางส่วนที่นำมาปรับใช้</string>
+    <string name="credit_role_recon_dash">แนวคิดหยุดส่งเมื่อเครือข่ายหลุด และรูปแบบของบันทึกเทเลเมทรี (ไม่ได้คัดลอกไฟล์)</string>
+    <string name="credit_role_open_dash">การค้นหาเครือข่ายหน้าปัดที่ระบบเชื่อมต่อไว้แล้ว และลำดับการออกจากหน้าปัด (จากเวอร์ชันก่อนการล้างโครงการเมื่อวันที่ 21 กันยายน 2026)</string>
+    <string name="credit_role_fraunces">หัวข้อ</string>
+    <string name="credit_role_androidx">หน้าจอและพื้นฐานของแอป</string>
+    <string name="credit_role_conscrypt">การเข้ารหัสการสนทนาของ Android Auto (ร่วมกับ BoringSSL)</string>
+    <string name="credit_role_material_symbols">ไอคอน</string>
+    <string name="credit_role_protobuf">ข้อความของ Android Auto</string>
+    <string name="credit_role_hanken">ข้อความของอินเทอร์เฟซ</string>
+    <string name="credit_role_kotlin">ภาษาของแอปและโครูทีน</string>
+    <string name="credit_role_jetbrains_mono">ค่า ป้ายกำกับ และบันทึกการทำงาน</string>
+    <string name="credit_licence_public_domain">สาธารณสมบัติ</string>
+    <string name="credit_role_noaa">สมการตำแหน่งดวงอาทิตย์ (ธีมตามดวงอาทิตย์)</string>
+    <string name="credit_role_open_meteo">ข้อมูลสภาพอากาศและคุณภาพอากาศ</string>
+    <string name="credit_role_jmuxer">เล่นวิดีโอในเบราว์เซอร์ (หน้าเซิร์ฟเวอร์เว็บ)</string>
+        <string name="credit_holder_opencfmoto">© 2026 Alexandru และผู้ร่วมพัฒนา</string>
+    <string name="credit_holder_headunit_revived">© andreknieriem และสายพัฒนา headunit</string>
+    <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano และผู้ร่วมพัฒนา</string>
+    <string name="credit_holder_headqlink">© Michael A. Reid และผู้เขียน open-headunit</string>
+    <string name="credit_holder_open_dash">© 2026 Subtle Sayak และผู้ร่วมพัฒนา</string>
+    <string name="credit_holder_kotlin">© JetBrains และผู้ร่วมพัฒนา Kotlin</string>
+    <string name="credit_name_androidx">AndroidX และ Jetpack Compose</string>
+    <string name="credit_name_kotlin">Kotlin และ kotlinx-coroutines</string>
+</resources>

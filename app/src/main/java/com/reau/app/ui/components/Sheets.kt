@@ -149,7 +149,7 @@ fun TabRail(options: List<TabOption>, selected: Int, onSelect: (Int) -> Unit) {
     BoxWithConstraints {
         val room = with(density) { TabFit.textRoomDp(maxWidth.value, options.size).dp.toPx().toInt() }
         val factor = remember(options, room, density, labelStyle, subStyle) {
-            fun words(text: String) = text.split(Regex("\\s+")).filter { it.isNotEmpty() }
+            fun words(text: String) = com.reau.app.ui.ShortcutWords.words(text)
             fun wide(text: String, style: TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
             TabFit.choose(
                 oneLine = { f -> options.all { wide(it.label, labelStyle.scaledBy(f)) <= room } },

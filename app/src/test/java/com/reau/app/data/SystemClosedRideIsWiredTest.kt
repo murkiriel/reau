@@ -152,6 +152,7 @@ class SystemClosedRideIsWiredTest {
             "values-es" to ("no del tablero" to "cerró REau"),
             "values-hi" to ("डैश की ओर से नहीं" to "REau को बंद कर दिया"),
             "values-it" to ("non del cruscotto" to "ha chiuso REau"),
+            "values-th" to ("ไม่ใช่หน้าปัด" to "ปิด REau"),
         )
         for ((folder, pair) in words) {
             val xml = File(res, "$folder/strings.xml").readText()

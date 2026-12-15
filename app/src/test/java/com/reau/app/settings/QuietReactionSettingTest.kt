@@ -66,7 +66,7 @@ class QuietReactionSettingTest {
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun QuietReaction(").substringBefore("\n}\n")
         assertTrue(row, "R.string.quiet_reaction_title, R.string.quiet_reaction_sub, R.string.quiet_reaction, s.quietReaction, \"quiet_reaction\", now = true" in row)
         assertTrue(row, "change(s.copy(quietReaction = it))" in row)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("quiet_reaction_title", "quiet_reaction_sub", "quiet_reaction")) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }

@@ -311,7 +311,7 @@ class UpdateAnswerTest {
             "update_checked_at", "update_checked_on", "update_stored_newer", "update_stored_up_to_date", "update_stored_dev_newer", "update_stored_dev_up_to_date",
             "update_card_title", "update_card_title_dev", "update_card_text", "update_card_see", "update_card_dismiss",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in names) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }

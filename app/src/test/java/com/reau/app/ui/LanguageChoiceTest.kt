@@ -51,13 +51,13 @@ class LanguageChoiceTest {
     @Test
     fun `the line counts no languages in any language of the app, and the phone's own is worded as such`() {
         val numbers = Regex("""\d|\b(one of the five|cinco|cinque|five|पाँच|seis|sei|six)\b""", RegexOption.IGNORE_CASE)
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val sub = Regex("""name="language_sub">([^<]+)<""").find(strings(dir, "strings_language.xml"))!!.groupValues[1]
             assertFalse("$dir: '$sub' counts the languages", numbers.containsMatchIn(sub))
         }
         val auto = mapOf(
             "values" to "The phone\\'s language", "values-pt" to "O do celular", "values-es" to "El del teléfono",
-            "values-hi" to "फ़ोन की भाषा", "values-it" to "Quella del telefono",
+            "values-hi" to "फ़ोन की भाषा", "values-it" to "Quella del telefono", "values-th" to "ภาษาของโทรศัพท์",
         )
         for ((dir, text) in auto) {
             assertTrue("$dir says '$text'", """<string name="language_auto">$text</string>""" in strings(dir, "strings_language.xml"))

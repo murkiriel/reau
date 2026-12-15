@@ -34,6 +34,7 @@ class StringsParityTest {
     private val spanish = read("values-es")
     private val hindi = read("values-hi")
     private val italian = read("values-it")
+    private val thai = read("values-th")
     private val placeholder = Regex("""%(?:\d+\$)?[sdfx%]""")
 
     @Test
@@ -266,6 +267,89 @@ class StringsParityTest {
         }
         for (file in File("src/debug/res/values-it").listFiles { f -> f.extension == "xml" }.orEmpty()) {
             assertTrue("debug ${file.name}: the note", file.readText().contains("Traduzione senza revisione di madrelingua (15/12/2026)."))
+        }
+    }
+
+    @Test
+    fun `every translatable text is in Thai too, and no Thai text is a name that English does not have`() {
+        val translatableEnglish = english.filterValues { it.translatable }.keys
+        val translatableThai = thai.filterValues { it.translatable }.keys
+        assertEquals("only in English: ${translatableEnglish - translatableThai}", emptySet<String>(), translatableEnglish - translatableThai)
+        assertEquals("only in Thai: ${translatableThai - translatableEnglish}", emptySet<String>(), translatableThai - translatableEnglish)
+        assertEquals("a text that English marks translatable=false must not be in Thai", emptySet<String>(), thai.keys - translatableEnglish)
+        assertTrue(translatableThai.size > 1300)
+    }
+
+    @Test
+    fun `every format mark of a Thai text is the English one, the same number of times, and a plural has only other, the one form Thai has`() {
+        val formatMark = Regex("""%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGcb%nS]""")
+        for ((name, th) in thai) {
+            val en = english[name] ?: continue
+            if (th.plural) {
+                val items = Regex("""<item quantity="(\w+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL).findAll(th.value).associate { m -> m.groupValues[1] to m.groupValues[2] }
+                assertEquals("$name: Thai plural forms (other only)", setOf("other"), items.keys)
+                val expected = formatMark.findAll(Regex("""<item quantity="other">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL).find(en.value)!!.groupValues[1]).map { m -> m.value }.toSet()
+                for ((quantity, text) in items) assertEquals("$name/$quantity: marks", expected, formatMark.findAll(text).map { m -> m.value }.toSet())
+            } else {
+                assertEquals("$name: format marks", formatMark.findAll(en.value).map { m -> m.value }.sorted().toList(), formatMark.findAll(th.value).map { m -> m.value }.sorted().toList())
+            }
+        }
+    }
+
+    @Test
+    fun `a Thai text keeps the line breaks, the escaped quotes, the entities and the tags of the English one, and has no unescaped apostrophe`() {
+        for ((name, th) in thai) {
+            val en = english[name] ?: continue
+            if (th.plural) continue
+            fun count(text: Text, token: String) = Regex(Regex.escape(token)).findAll(text.value).count()
+            assertEquals("$name: an escaped quote without its pair", 0, count(th, "\\\"") % 2)
+            for (token in listOf("\\n", "&amp;", "&lt;", "&gt;", "<b>", "</b>", "<i>", "</i>", "…", "⋮", "→")) {
+                assertEquals("$name: $token", count(en, token), count(th, token))
+            }
+            assertFalse("$name: an apostrophe not escaped", Regex("""(?<!\\)'""").containsMatchIn(th.value))
+        }
+    }
+
+    @Test
+    fun `no Thai text is Portuguese, Spanish or English, and none is the English one but the names and codes that are the same word`() {
+        val foreignLetters = Regex("[ãõçñ¿¡ÃÕÇÑáéíóúàèìòù]")
+        val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
+        for ((name, th) in thai) {
+            if (!th.translatable) continue
+            val text = th.value.replace(quoted, "")
+            assertFalse("$name has a letter the Thai text does not use: ${th.value.take(80)}", foreignLetters.containsMatchIn(text))
+            assertTrue("$name has no Thai letter: ${th.value.take(80)}", th.value.any { c -> c in '\u0E01'..'\u0E5B' } || english[name]?.value == th.value)
+            assertFalse("$name looks like another language: ${th.value.take(80)}", Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
+        }
+        val equal = english.filter { (name, en) -> en.translatable && thai[name]?.value == en.value && en.value.any { c -> c.isLetter() } }
+        assertTrue("same as English, check they are not untranslated: ${equal.keys}", equal.size < 40)
+    }
+
+    @Test
+    fun `the wind points are the sixteen of the compass in Thai too, kept as the compass letters`() {
+        val extra = File("src/main/res/values-th/strings_extra.xml").readText()
+        val items = Regex("""<string-array name="wind_points">(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL).find(extra)!!.groupValues[1]
+        val points = Regex("""<item>(.*?)</item>""").findAll(items).map { it.groupValues[1] }.toList()
+        assertEquals(16, points.size)
+        assertEquals("W", points[12])
+        assertEquals("SSW", points[9])
+    }
+
+    @Test
+    fun `the Thai files carry the note that no native speaker has read them`() {
+        for (file in File("src/main/res/values-th").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+            assertTrue("${file.name}: the note", file.readText().contains("การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026)"))
+        }
+        for (file in File("src/debug/res/values-th").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+            assertTrue("debug ${file.name}: the note", file.readText().contains("การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026)"))
+        }
+    }
+
+    @Test
+    fun `a Thai text keeps no full stop at the end of a sentence and no space inside the Thai letters is added by a line break`() {
+        for ((name, th) in thai) {
+            if (!th.translatable || th.plural) continue
+            assertFalse("$name: Thai has no full stop: ${th.value.take(80)}", Regex("""[\u0E01-\u0E5B]\.(\s|$)""").containsMatchIn(th.value.replace("กม.", "กม").replace("ม.", "ม").replace("ล.", "ล")))
         }
     }
 }

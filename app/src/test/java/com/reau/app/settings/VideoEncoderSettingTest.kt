@@ -133,13 +133,13 @@ class VideoEncoderSettingTest {
         assertEquals("Codificador de vídeo", string("values-pt", "video_encoder_title"))
         assertEquals("Codificador de video", string("values-es", "video_encoder_title"))
         assertEquals("वीडियो एनकोडर", string("values-hi", "video_encoder_title"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             for (name in listOf("video_encoder_title", "video_encoder_sub", "video_encoder_info")) {
                 assertFalse("$folder/$name is red", com.reau.app.ui.ExperimentalMark.marks(string(folder, name)))
                 assertFalse("$folder/$name says it may go", Regex("(?i)may be removed|pode sair|puede salir|हट सकता").containsMatchIn(string(folder, name)))
             }
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             for (name in listOf("video_encoder_sub", "video_encoder_phone", "video_encoder_software", "video_encoder_info")) {
                 assertTrue("$folder/$name", string(folder, name).isNotBlank())
             }
@@ -165,13 +165,13 @@ class VideoEncoderSettingTest {
         assertTrue("no celular MediaTek que medimos, os dois usaram quase o mesmo processador e fizeram quadros-chave de tamanho parecido; num celular com outro processador, o de software fez quadros-chave 2 a 3 vezes maiores" in string("values-pt", "video_encoder_info"))
         assertTrue("en el teléfono MediaTek que medimos, los dos usaron casi el mismo procesador e hicieron cuadros clave de tamaño parecido; en un teléfono con otro procesador, el de software hizo cuadros clave de 2 a 3 veces más grandes" in string("values-es", "video_encoder_info"))
         assertTrue("जिस MediaTek फ़ोन पर हमने माप लिए, उसमें दोनों ने प्रोसेसर लगभग बराबर इस्तेमाल किया और लगभग एक जैसे आकार के कीफ़्रेम बनाए; दूसरे प्रोसेसर वाले एक फ़ोन में सॉफ़्टवेयर एनकोडर ने 2 से 3 गुना बड़े कीफ़्रेम बनाए" in string("values-hi", "video_encoder_info"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             assertFalse("$folder: the similar sizes are no longer said of every phone", string(folder, "video_encoder_info").let { "in our tests" in it || "nos nossos testes" in it || "en nuestras pruebas" in it || "हमारे परीक्षणों में" in it })
         }
         val facts = listOf("keeps the bitrate steady", "mantém a taxa estável", "mantiene la tasa estable", "बिटरेट को स्थिर रखता है", "makes smaller keyframes", "faz quadros-chave menores",
             "hace cuadros clave más pequeños", "should keep the bitrate steady", "tends to make smaller keyframes", "deve manter a taxa estável", "costuma fazer quadros-chave menores",
             "debe mantener la tasa estable", "suele hacer cuadros clave más pequeños", "स्थिर रखना चाहिए", "आम तौर पर छोटे कीफ़्रेम", "more processor use", "mais uso do processador", "más uso del procesador")
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val info = string(folder, "video_encoder_info")
             for (fact in facts) assertFalse("$folder: $fact", fact in info)
         }

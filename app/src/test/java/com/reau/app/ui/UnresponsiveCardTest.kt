@@ -20,7 +20,7 @@ import org.junit.Test
  */
 class UnresponsiveCardTest {
     private val res = File("src/main/res")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
     private fun text(folder: String, name: String): String =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File(res, "$folder/strings.xml").readText())?.groupValues?.get(1) ?: error("$folder $name")
 
@@ -30,6 +30,7 @@ class UnresponsiveCardTest {
         "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
         "values-hi" to listOf("Stop head unit server", "Start head unit server"),
         "values-it" to listOf("Interrompi server unità principale", "Avvia server unità principale"),
+        "values-th" to listOf("หยุดเซิร์ฟเวอร์หน่วยหลัก", "เริ่มเซิร์ฟเวอร์หน่วยหลัก"),
     )
 
     @Test
@@ -49,7 +50,7 @@ class UnresponsiveCardTest {
 
     @Test
     fun `the dash mode's card says nothing of a button, and the pod mode's says to tap it`() {
-        val panelWords = mapOf("values" to "button", "values-pt" to "botão", "values-es" to "botón", "values-hi" to "बटन", "values-it" to "pulsante")
+        val panelWords = mapOf("values" to "button", "values-pt" to "botão", "values-es" to "botón", "values-hi" to "बटन", "values-it" to "pulsante", "values-th" to "ปุ่ม")
         for (folder in folders) {
             assertFalse("$folder: the dash's card has no button to tap", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning"))
             assertTrue("$folder: the pod's card says to tap it", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning_pod"))

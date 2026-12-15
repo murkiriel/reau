@@ -202,7 +202,7 @@ class SettingsByPanelTest {
             "group_on_pod", "group_voice", "voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info", "caller_sub_pod", "spoken_alerts_pod", "experimental_only_dash",
             "experimental_both", "experimental_dim_note",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             for (key in keys) {
                 val body = text(folder, key)
                 assertTrue("$folder/$key", !body.isNullOrBlank())
@@ -215,7 +215,7 @@ class SettingsByPanelTest {
         assertEquals("Só no Tripper Dash", text("values-pt", "experimental_only_dash"))
         assertEquals("Vale nos dois painéis", text("values-pt", "experimental_both"))
         assertEquals("As apagadas não valem para o Tripper Pod.", text("values-pt", "experimental_dim_note"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             assertFalse("$folder: no joystick in the voice's texts", listOf("voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info").any { text(folder, it)!!.contains("joystick", ignoreCase = true) })
             // The pod's spoken alerts keep the two that happen with no dash: no dash gone or stuck, no Wi-Fi of the phone.
             val spoken = text(folder, "spoken_alerts_pod")!!.lowercase()

@@ -19,8 +19,10 @@ class ProtocolTextTest {
     @Test
     fun `with the app in Hindi the fixed words of the dash's text fields are English, in any other language they are the app's`() {
         for (tag in listOf("hi", "hi-IN", "HI", "hi_IN", "Hi-in")) assertTrue(tag, ProtocolText.inEnglish(tag))
+        // Thai script is no Latin-1 either, and the dash very probably has no font for it: Thai goes in English like Hindi.
+        for (tag in listOf("th", "th-TH", "TH", "th_TH")) assertTrue(tag, ProtocolText.inEnglish(tag))
         for (tag in listOf("en", "pt-BR", "pt", "es", "es-419", "fr", "")) assertFalse(tag, ProtocolText.inEnglish(tag))
-        assertEquals("only Hindi, until the owner tests the font", setOf("hi"), ProtocolText.ENGLISH_FOR)
+        assertEquals("only Hindi and Thai, until the owner tests the font", setOf("hi", "th"), ProtocolText.ENGLISH_FOR)
         // Italian goes in Italian: its accented letters (à è é ì ò ù) are all Latin-1, which the dash reads, as the Portuguese and the Spanish ones.
         for (tag in listOf("it", "it-IT", "IT", "it_CH")) assertFalse(tag, ProtocolText.inEnglish(tag))
     }
@@ -54,9 +56,9 @@ class ProtocolTextTest {
     }
 
     @Test
-    fun `the Hindi texts that go in a field exist anyway, so that taking the language out of the set is the only change`() {
-        for (name in listOf("caller_private", "volume_echo_level", "volume_echo_call", "title_rain_now", "title_battery", "echo_confirm")) {
-            assertTrue(name, Regex("""name="$name"""").containsMatchIn(File("src/main/res").walkTopDown().filter { "values-hi" in it.path && it.extension == "xml" }.joinToString("") { it.readText() }))
+    fun `the Hindi and Thai texts that go in a field exist anyway, so that taking the language out of the set is the only change`() {
+        for (folder in listOf("values-hi", "values-th")) for (name in listOf("caller_private", "volume_echo_level", "volume_echo_call", "title_rain_now", "title_battery", "echo_confirm")) {
+            assertTrue("$folder $name", Regex("""name="$name"""").containsMatchIn(File("src/main/res").walkTopDown().filter { folder in it.path && it.extension == "xml" }.joinToString("") { it.readText() }))
         }
     }
 

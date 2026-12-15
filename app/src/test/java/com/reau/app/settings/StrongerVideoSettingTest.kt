@@ -134,7 +134,7 @@ class StrongerVideoSettingTest {
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun StrongerVideo(").substringBefore("\n}\n")
         assertTrue(row, "R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, \"stronger_video\", now = true" in row)
         assertTrue(row, "change(s.copy(strongerVideo = it))" in row)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("stronger_video_title", "stronger_video_sub", "stronger_video")) {
                 assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))

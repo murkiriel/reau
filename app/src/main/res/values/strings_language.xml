@@ -9,4 +9,5 @@
     <string name="language_es" translatable="false">Español</string>
     <string name="language_hi" translatable="false">हिन्दी</string>
     <string name="language_it" translatable="false">Italiano</string>
+    <string name="language_th" translatable="false">ไทย</string>
 </resources>

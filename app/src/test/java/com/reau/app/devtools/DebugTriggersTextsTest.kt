@@ -16,7 +16,7 @@ import org.junit.Test
  */
 class DebugTriggersTextsTest {
     private val root = File("src")
-    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi", "it" to "values-it")
+    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi", "it" to "values-it", "th" to "values-th")
 
     private fun strings(folder: String): Map<String, String> =
         Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)

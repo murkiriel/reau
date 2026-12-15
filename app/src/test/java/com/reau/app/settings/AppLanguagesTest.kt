@@ -45,8 +45,17 @@ class AppLanguagesTest {
     }
 
     @Test
-    fun `o app tem Auto e cinco idiomas, e o italiano e o ultimo`() {
-        assertEquals(listOf("", "pt-BR", "en", "es", "hi", "it"), AppLanguage.entries.map { it.tag })
+    fun `qualquer tailandes e tailandes`() {
+        for (tag in listOf("th", "th-TH", "TH", "th_TH", "Th-th")) {
+            assertEquals(tag, AppLanguage.TH, AppLanguages.fromTag(tag))
+        }
+        // A tag whose first two letters are not "th" is not Thai, even with TH as its region.
+        assertEquals(AppLanguage.AUTO, AppLanguages.fromTag("fr-TH"))
+    }
+
+    @Test
+    fun `o app tem Auto e seis idiomas, e o tailandes e o ultimo`() {
+        assertEquals(listOf("", "pt-BR", "en", "es", "hi", "it", "th"), AppLanguage.entries.map { it.tag })
     }
 
     @Test
@@ -71,12 +80,13 @@ class AppLanguagesTest {
         assertEquals("es", AppLanguage.ES.tag)
         assertEquals("hi", AppLanguage.HI.tag)
         assertEquals("it", AppLanguage.IT.tag)
+        assertEquals("th", AppLanguage.TH.tag)
     }
 
     @Test
-    fun `o Android conhece os cinco idiomas do app pela lista de locais, e o seletor tem o nome de cada um`() {
+    fun `o Android conhece os seis idiomas do app pela lista de locais, e o seletor tem o nome de cada um`() {
         val locales = Regex("""<locale android:name="([^"]+)" />""").findAll(File("src/main/res/xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("en", "pt-BR", "es", "hi", "it"), locales)
+        assertEquals(listOf("en", "pt-BR", "es", "hi", "it", "th"), locales)
         assertEquals("a lista de locais tem os idiomas do app, sem o Auto", AppLanguage.entries.filter { it != AppLanguage.AUTO }.map { it.tag }.toSet(), locales.toSet())
         val names = File("src/main/res/values/strings_language.xml").readText()
         for (language in AppLanguage.entries.filter { it != AppLanguage.AUTO }) {
@@ -84,6 +94,7 @@ class AppLanguagesTest {
         }
         assertTrue("o nome do hindi no seletor, na propria escrita", names.contains(">\u0939\u093F\u0928\u094D\u0926\u0940</string>"))
         assertTrue("o nome do italiano no seletor, na propria escrita", names.contains(">Italiano</string>"))
+        assertTrue("o nome do tailandes no seletor, na propria escrita", names.contains(">\u0E44\u0E17\u0E22</string>"))
         val enum = File("src/main/java/com/reau/app/settings/AppLanguage.kt").readText()
         for (language in AppLanguage.entries.filter { it != AppLanguage.AUTO }) {
             assertTrue(language.name, """${language.name}("${language.tag}", R.string.language_${language.name.lowercase()})""" in enum)

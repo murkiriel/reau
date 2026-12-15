@@ -6455,7 +6455,7 @@ MUTATIONS += [
     ("p33/D5 Termos: o app em hindi abre os termos em português", MAIN + "settings/Terms.kt",
      'takeIf { it in TEXTS } ?: FALLBACK', 'takeIf { it in TEXTS } ?: AppLanguage.PT', ["TermsTest"]),
     ("p33/D5 Campos do painel: o hindi deixa de sair em inglês", MAIN + "dash/ProtocolText.kt",
-     'internal val ENGLISH_FOR = setOf("hi")', 'internal val ENGLISH_FOR = emptySet<String>()', ["ProtocolTextTest"]),
+     'internal val ENGLISH_FOR = setOf("hi", "th")', 'internal val ENGLISH_FOR = emptySet<String>()', ["ProtocolTextTest"]),
     ("p33/D5 Campos do painel: a etiqueta em maiúsculas não vale como hindi", MAIN + "dash/ProtocolText.kt",
      ".lowercase(Locale.ROOT) in ENGLISH_FOR", " in ENGLISH_FOR", ["ProtocolTextTest"]),
     ("p33/D5 Campos do painel: o eco do toque vai em hindi no título", MAIN + "service/LiveSides.kt",
@@ -6915,7 +6915,7 @@ MUTATIONS += [
     ("etapa4/I1 Retomar: o título em inglês volta a não caber em duas linhas ao lado da etiqueta", "app/src/main/res/values/strings.xml",
      "Resume by itself (experimental)</string>", "Resume if the system closes REau (experimental)</string>", ["ResumeAfterKillSettingTest"]),
     ("dono/experimental A marca vermelha volta ao \\b e deixa de reconhecer o hindi (प्रायोगिक)", MAIN + "ui/ExperimentalMark.kt",
-     '"""(?<![\\p{L}\\p{M}\\p{N}_])(experimental|sperimentale|teste|\\u092A\\u094D\\u0930\\u093E\\u092F\\u094B\\u0917\\u093F\\u0915)(?![\\p{L}\\p{M}\\p{N}_])"""', '"""\\b(experimental|teste)\\b"""', ["ExperimentalMarkTest"]),
+     '"""(?<![\\p{L}\\p{M}\\p{N}_])(experimental|sperimentale|teste|\\u092A\\u094D\\u0930\\u093E\\u092F\\u094B\\u0917\\u093F\\u0915""" +\n            """|\\u0E17\\u0E14\\u0E25\\u0E2D\\u0E07)(?![\\p{L}\\p{M}\\p{N}_])"""', '"""\\b(experimental|teste)\\b"""', ["ExperimentalMarkTest"]),
 ]
 
 
@@ -11176,7 +11176,7 @@ MUTATIONS += [
     ("R31 novidades: o idioma com região (pt_BR) não acha o texto", MAIN + "settings/WhatsNew.kt",
      "appLanguage.substringBefore('-').substringBefore('_').lowercase()", "appLanguage.substringBefore('-').lowercase()", ["WhatsNewTest"]),
     ("R31 novidades: o hindi cai no inglês", MAIN + "settings/WhatsNew.kt",
-     'listOf("pt", "en", "es", "hi", "it")', 'listOf("pt", "en", "es", "it")', ["WhatsNewTest"]),
+     'listOf("pt", "en", "es", "hi", "it", "th")', 'listOf("pt", "en", "es", "it", "th")', ["WhatsNewTest"]),
     ("R31 novidades: a versão fica sem guardar no registro", MAIN + "settings/HomeCardsStore.kt",
      "putString(KEY_LAST_SEEN, version)", "putString(KEY_LAST_SEEN, version.take(3))", ["WhatsNewTest"]),
     ("R31 novidades: o registro da versão é lido de outra chave", MAIN + "settings/HomeCardsStore.kt",
@@ -16454,7 +16454,7 @@ MUTATIONS += [
     ("Italiano: o nome do italiano no seletor vai em inglês", IT_RES + "values/strings_language.xml",
      'translatable="false">Italiano</string>', 'translatable="false">Italian</string>', ITALIANO),
     ("Italiano: as novidades deixam de ter o texto do italiano", MAIN + "settings/WhatsNew.kt",
-     'val LANGUAGES = listOf("pt", "en", "es", "hi", "it")', 'val LANGUAGES = listOf("pt", "en", "es", "hi")', ["WhatsNewTest"]),
+     'val LANGUAGES = listOf("pt", "en", "es", "hi", "it", "th")', 'val LANGUAGES = listOf("pt", "en", "es", "hi", "th")', ["WhatsNewTest"]),
     ("Italiano: o texto das novidades em italiano é de outra versão", "app/src/main/assets/novidades/it.md",
      "# 0.5.0\n", "# 0.4.1\n", ["WhatsNewTest"]),
     ("Italiano: o texto das novidades em italiano tem uma linha a menos que o inglês", "app/src/main/assets/novidades/it.md",
@@ -16464,7 +16464,7 @@ MUTATIONS += [
     ("Italiano: um título experimental em italiano perde a palavra da marca vermelha", IT_RES + "values-it/strings.xml",
      "Riprendi da solo (sperimentale)</string>", "Riprendi da solo (prova)</string>", ["ExperimentalMarkTest"]),
     ("Italiano: as palavras fixas dos campos do painel passam a sair em inglês também em italiano", MAIN + "dash/ProtocolText.kt",
-     'internal val ENGLISH_FOR = setOf("hi")', 'internal val ENGLISH_FOR = setOf("hi", "it")', ["ProtocolTextTest"]),
+     'internal val ENGLISH_FOR = setOf("hi", "th")', 'internal val ENGLISH_FOR = setOf("hi", "th", "it")', ["ProtocolTextTest"]),
     ("Italiano: um texto some do italiano", IT_RES + "values-it/strings.xml",
      '    <string name="status_stopped">Fermo</string>\n', '', ITALIANO_TEXTOS),
     ("Italiano: um texto em italiano perde o marcador de lugar", IT_RES + "values-it/strings.xml",
@@ -16550,6 +16550,62 @@ MUTATIONS += [
      '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.it.md">Condizioni d’uso (italiano)</a></li>', '', ESCOLHA),
     ("Escolha de idioma e termos: o texto do link para outro idioma some do italiano", IT_RES + "values-it/strings.xml",
      '    <string name="terms_other_language">Leggi in un\\\'altra lingua</string>\n', '', ITALIANO_TEXTOS),
+]
+
+# Tailandês (15/12/2026): o app também em tailandês (values-th, TH em AppLanguage, a lista de locais, o seletor, as novidades, a marca vermelha de "ทดลอง" e as palavras fixas dos campos do
+# painel em inglês, como no hindi, porque o painel provavelmente não tem fonte tailandesa). O tailandês não separa palavras por espaço: quem mede "a palavra mais larga" (os atalhos,
+# as abas, o rótulo do direcional) corta a escrita tailandesa pelo dicionário (ShortcutWords.thaiWords) e deixa os outros idiomas como eram.
+TH_RES = "app/src/main/res/"
+TAILANDES = ["AppLanguagesTest"]
+TAILANDES_TEXTOS = ["StringsParityTest"]
+TAILANDES_PALAVRAS = ["ThaiWordsTest"]
+MUTATIONS += [
+    ("Tailandês: o tailandês deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
+     'tag.startsWith("th", ignoreCase = true) -> AppLanguage.TH', 'tag.startsWith("tx", ignoreCase = true) -> AppLanguage.TH', TAILANDES),
+    ("Tailandês: a etiqueta gravada do tailandês passa a ser outra", MAIN + "settings/AppLanguage.kt",
+     'TH("th", R.string.language_th),', 'TH("tha", R.string.language_th),', TAILANDES),
+    ("Tailandês: o Android deixa de conhecer o tailandês pela lista de locais", TH_RES + "xml/locales_config.xml",
+     '    <locale android:name="th" />\n', '', TAILANDES),
+    ("Tailandês: o seletor perde o tailandês", MAIN + "ui/SettingsScreen.kt",
+     'val all = AppLanguage.entries\n', 'val all = AppLanguage.entries.filter { it != AppLanguage.TH }\n', TAILANDES),
+    ("Tailandês: o nome do tailandês no seletor vai em inglês", TH_RES + "values/strings_language.xml",
+     'translatable="false">ไทย</string>', 'translatable="false">Thai</string>', TAILANDES),
+    ("Tailandês: as novidades deixam de ter o texto do tailandês", MAIN + "settings/WhatsNew.kt",
+     'val LANGUAGES = listOf("pt", "en", "es", "hi", "it", "th")', 'val LANGUAGES = listOf("pt", "en", "es", "hi", "it")', ["WhatsNewTest"]),
+    ("Tailandês: o texto das novidades em tailandês é de outra versão", "app/src/main/assets/novidades/th.md",
+     "# 0.5.0\n", "# 0.4.1\n", ["WhatsNewTest"]),
+    ("Tailandês: o texto das novidades em tailandês tem uma linha a menos que o inglês", "app/src/main/assets/novidades/th.md",
+     "- การ์ดจะแจ้งเมื่อมีเวอร์ชันใหม่ และมีปุ่ม “ดาวน์โหลด”\n", "", ["WhatsNewTest"]),
+    ("Tailandês: a marca vermelha deixa de reconhecer \"ทดลอง\"", MAIN + "ui/ExperimentalMark.kt",
+     "|\\u0E17\\u0E14\\u0E25\\u0E2D\\u0E07)", ")", ["ExperimentalMarkTest"]),
+    ("Tailandês: um título experimental em tailandês perde a palavra da marca vermelha", TH_RES + "values-th/strings.xml",
+     "เริ่มต่อเอง (ทดลอง)</string>", "เริ่มต่อเอง (ทดสอบ)</string>", ["ExperimentalMarkTest"]),
+    ("Tailandês: as palavras fixas dos campos do painel deixam de sair em inglês em tailandês", MAIN + "dash/ProtocolText.kt",
+     'internal val ENGLISH_FOR = setOf("hi", "th")', 'internal val ENGLISH_FOR = setOf("hi")', ["ProtocolTextTest"]),
+    ("Tailandês: um texto some do tailandês", TH_RES + "values-th/strings.xml",
+     '    <string name="status_stopped">หยุดแล้ว</string>\n', '', TAILANDES_TEXTOS),
+    ("Tailandês: um texto em tailandês perde o marcador de lugar", TH_RES + "values-th/strings.xml",
+     '<string name="notif_update_title">มี REau %1$s แล้ว</string>', '<string name="notif_update_title">มี REau แล้ว</string>', TAILANDES_TEXTOS),
+    ("Tailandês: um plural em tailandês ganha uma forma que o tailandês não tem", TH_RES + "values-th/strings.xml",
+     '        <item quantity="other">%1$d วัน</item>', '        <item quantity="one">%1$d วัน</item>\n        <item quantity="other">%1$d วัน</item>', TAILANDES_TEXTOS),
+    ("Tailandês: um apóstrofo sem escape num texto em tailandês", TH_RES + "values-th/strings.xml",
+     '<string name="status_stopped">หยุดแล้ว</string>', "<string name=\"status_stopped\">หยุดแล้ว'</string>", TAILANDES_TEXTOS),
+    ("Tailandês: um texto em tailandês termina com ponto final", TH_RES + "values-th/strings.xml",
+     '<string name="status_stopped">หยุดแล้ว</string>', '<string name="status_stopped">หยุดแล้ว.</string>', TAILANDES_TEXTOS),
+    ("Tailandês: o aviso de que ninguém nativo revisou some", TH_RES + "values-th/strings_language.xml",
+     "<!-- การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026) -->\n", "", TAILANDES_TEXTOS),
+    ("Tailandês: o oeste da rosa dos ventos em tailandês deixa de ser W", TH_RES + "values-th/strings_extra.xml",
+     "        <item>W</item>\n", "        <item>O</item>\n", TAILANDES_TEXTOS),
+    ("Tailandês: os atalhos medem uma oração tailandesa como uma palavra só", MAIN + "ui/ShortcutWords.kt",
+     ".filter { it.isNotEmpty() }.flatMap { thaiWords(it) }", ".filter { it.isNotEmpty() }", TAILANDES_PALAVRAS),
+    ("Tailandês: a quebra de palavras não reconhece as letras tailandesas", MAIN + "ui/ShortcutWords.kt",
+     "private val THAI_LETTERS = '\\u0E01'..'\\u0E5B'", "private val THAI_LETTERS = '\\u0E01'..'\\u0E01'", TAILANDES_PALAVRAS),
+    ("Tailandês: a quebra de palavras corta também os outros idiomas", MAIN + "ui/ShortcutWords.kt",
+     "if (piece.none { it in THAI_LETTERS }) return listOf(piece)", "if (piece.isEmpty()) return listOf(piece)", TAILANDES_PALAVRAS),
+    ("Tailandês: as abas medem o rótulo tailandês pelo espaço", MAIN + "ui/components/Sheets.kt",
+     "fun words(text: String) = com.reau.app.ui.ShortcutWords.words(text)", "fun words(text: String) = text.split(Regex(\"\\\\s+\")).filter { it.isNotEmpty() }", TAILANDES_PALAVRAS),
+    ("Tailandês: o rótulo do direcional mede o tailandês pelo espaço", MAIN + "ui/components/DPad.kt",
+     ".flatMap { com.reau.app.ui.ShortcutWords.thaiWords(it) }", "", TAILANDES_PALAVRAS),
 ]
 
 if __name__ == "__main__":

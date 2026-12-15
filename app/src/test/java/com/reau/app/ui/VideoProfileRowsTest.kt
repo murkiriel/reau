@@ -33,7 +33,7 @@ class VideoProfileRowsTest {
         }
         for (gone in listOf("rememberSaveable", "START_OPEN", "HorizontalDivider")) assertFalse("SettingsVideo.kt has $gone", gone in video)
         assertFalse(File("src/main/java/com/reau/app/ui/ProfileDetails.kt").exists())
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("profile_details_title", "profile_details_sub", "video_fixed_line")) assertFalse("$folder still has $name", "name=\"$name\"" in xml)
         }
@@ -52,7 +52,7 @@ class VideoProfileRowsTest {
     @Test
     fun `the names and short lines of the profiles carry no number but the bitrate of each profile, in the four languages`() {
         val bitrates = mapOf("profile_a_sub" to DashConfig.PROFILE_FULL_BPS / 1000, "profile_b_sub" to DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000)
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th")) {
             for ((name, kbps) in bitrates) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name says $kbps kbps: $body", body.endsWith(", $kbps kbps"))
@@ -74,7 +74,7 @@ class VideoProfileRowsTest {
     fun `the pace's help says the bitrate of each profile, from the same constants, in the four languages`() {
         val a = DashConfig.PROFILE_FULL_BPS / 1000
         val b = DashConfig.PROFILE_REDUCED_LIGHT_BPS / 1000
-        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values-pt", "values", "values-es", "values-hi", "values-it", "values-th")) {
             for (name in listOf("video_pace_info")) {
                 val body = text(folder, name)
                 assertTrue("$folder/$name says $a kbps: $body", "$a kbps" in body)

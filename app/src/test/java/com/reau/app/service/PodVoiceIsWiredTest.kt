@@ -97,7 +97,7 @@ class PodVoiceIsWiredTest {
     @Test
     fun `the texts of the microphone are in the four languages and none names the maker, an official thing or another app`() {
         val banned = listOf("oficial", "official", "fabricante", "manufacturer", "maker", "fabricant", "निर्माता", "आधिकारिक")
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val text = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("perm_microphone_why", "voice_gemini_info", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "help_pod_sound_title", "help_pod_sound_text", "group_voice")) {
                 val body = Regex("""<string name="$name">([^<]+)</string>""").find(text)?.groupValues?.get(1)

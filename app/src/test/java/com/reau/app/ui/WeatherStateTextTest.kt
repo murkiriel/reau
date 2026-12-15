@@ -15,7 +15,7 @@ class WeatherStateTextTest {
 
     @Test
     fun `the line has one place for the day and the time, and no word that goes before a clock time`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             assertEquals("$dir: one place", 1, text(dir).split("%1\$s").size - 1)
         }
         assertFalse("not 'a las' before a date", text("values-es").contains("a las"))

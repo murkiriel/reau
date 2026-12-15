@@ -66,7 +66,7 @@ class PodBluetoothIsWiredTest {
             "link_pod_bluetooth_off", "headline_pod_bluetooth_off", "sub_pod_bluetooth_off", "notif_title_pod_bluetooth_off",
             "notif_text_pod_bluetooth_off", "warn_pod_bluetooth_title", "pod_bluetooth_warning", "action_bluetooth_on",
         )
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val strings = File("src/main/res/$dir/strings.xml").readText()
             for (key in keys) assertEquals("$dir $key", 1, Regex("""<string name="$key">""").findAll(strings).count())
         }

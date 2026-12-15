@@ -225,7 +225,7 @@ class ReleaseCheckTest {
 
     @Test
     fun `the new texts are in the four languages and say the Dev is new or the latest`() {
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = java.io.File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("update_dev_newer", "update_dev_up_to_date", "notif_update_dev_title")) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }

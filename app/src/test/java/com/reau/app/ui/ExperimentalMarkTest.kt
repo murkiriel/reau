@@ -48,6 +48,15 @@ class ExperimentalMarkTest {
         assertFalse("the plural of the Portuguese word is still not marked", ExperimentalMark.marks("Testes", "experimentais"))
     }
 
+    @Test
+    fun `the Thai word for experimental marks a row when it stands alone, as the titles write it, and not inside a longer run of letters`() {
+        assertTrue(ExperimentalMark.marks("เริ่มต่อเอง (ทดลอง)", null))
+        assertTrue(ExperimentalMark.marks(null, "ทดลอง: เป็นการทดสอบ"))
+        assertTrue(ExperimentalMark.marks("(ทดลอง)"))
+        assertFalse("a longer word that only contains it", ExperimentalMark.marks("การทดลองใช้", "ทดลองใช้"))
+        assertFalse("the Thai word for test is not the mark", ExperimentalMark.marks("ทดสอบการเตือน", "ทดสอบ"))
+    }
+
     private fun redNames(folder: String): Set<String> {
         val xml = File("src/main/res/$folder/strings.xml").readText()
         return Regex("""<string name="([a-z_0-9]+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
@@ -77,7 +86,7 @@ class ExperimentalMarkTest {
             "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "fast_nav_entry_title", "dhu_identity_title", "contain_big_frames_title",
             "react_stalled_output_title",
         )
-        for (folder in listOf("values", "values-es", "values-hi", "values-it")) assertEquals(folder, experimental, redNames(folder))
+        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
         assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
@@ -104,6 +113,7 @@ class ExperimentalMarkTest {
             "values" to "is a test and may be removed in a later version", "values-pt" to "é um teste e pode sair numa próxima versão",
             "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले संस्करण में हट सकता है",
             "values-it" to "è una prova e può essere tolta in una versione successiva",
+            "values-th" to "เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป",
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

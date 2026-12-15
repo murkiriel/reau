@@ -159,7 +159,7 @@ class KeepAliveNoticeIsWiredTest {
 
     @Test
     fun `every new text is in the four languages, the notice says what it is about and the page says it cannot check what the rider ticked`() {
-        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
+        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
         val names = listOf(
             "warn_keepalive_title", "warn_keepalive", "keepalive_open_autostart", "keepalive_battery_exempt", "keepalive_battery_not_exempt",
             "keepalive_check_title", "keepalive_check_hint", "keepalive_item_autostart", "keepalive_item_background", "keepalive_item_lock",
@@ -180,7 +180,7 @@ class KeepAliveNoticeIsWiredTest {
     @Test
     fun `no new text names another app, a project or a phone model`() {
         val names = Regex("""Magisk|Shizuku|Waze|Gemini|Android Auto|MIUI|HyperOS|ColorOS|Galaxy|Pixel|DontKillMyApp""", RegexOption.IGNORE_CASE)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File(res, "$folder/strings.xml").readText()
             for (name in listOf("warn_keepalive", "keepalive_battery_exempt", "keepalive_battery_not_exempt", "keepalive_check_hint", "keepalive_open_failed")) {
                 val body = Regex("""<string name="$name">(.*?)</string>""").find(xml)!!.groupValues[1]

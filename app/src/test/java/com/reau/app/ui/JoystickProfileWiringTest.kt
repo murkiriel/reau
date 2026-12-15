@@ -16,7 +16,7 @@ class JoystickProfileWiringTest {
     private fun source(path: String) = File(src, "java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
     private val screen get() = source("ui/JoystickScreen.kt")
 
     @Test

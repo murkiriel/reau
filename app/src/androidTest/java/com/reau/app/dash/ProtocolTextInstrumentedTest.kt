@@ -30,6 +30,16 @@ class ProtocolTextInstrumentedTest {
     }
 
     @Test
+    fun thaiFieldsAreEnglishToo() {
+        val thai = inLanguage("th")
+        val english = inLanguage("en")
+        val inField = ProtocolText.context(thai)
+        assertEquals(english.getString(R.string.echo_confirm), inField.getString(R.string.echo_confirm))
+        assertEquals(english.getString(R.string.caller_private), inField.getString(R.string.caller_private))
+        assertNotEquals("the app's own Thai is not the English", english.getString(R.string.echo_confirm), thai.getString(R.string.echo_confirm))
+    }
+
+    @Test
     fun otherLanguagesKeepTheirOwnContext() {
         for (tag in listOf("pt-BR", "es", "en", "it")) {
             val context = inLanguage(tag)

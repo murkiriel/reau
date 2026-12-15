@@ -65,9 +65,9 @@ class BatteryLowIsWiredTest {
 
     @Test
     fun `the notice's words are in the four languages, with the level`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val text = strings(dir)
-            assertTrue("$dir: the voice's phrase, with no placeholder", Regex("""name="voice_battery_low">[^<%]+\.|name="voice_battery_low">[^<%]+।""").containsMatchIn(text))
+            assertTrue("$dir: the voice's phrase, with no placeholder", Regex("""name="voice_battery_low">[^<%]+\.|name="voice_battery_low">[^<%]+।|name="voice_battery_low">[^<%]+[\u0E01-\u0E5B]</""").containsMatchIn(text))
             assertTrue(dir, Regex("""name="notif_text_battery_low">[^<]*%1\${'$'}d%%""").containsMatchIn(text))
             assertTrue(dir, Regex("""name="notif_title_battery_low">[^<]+<""").containsMatchIn(text))
         }

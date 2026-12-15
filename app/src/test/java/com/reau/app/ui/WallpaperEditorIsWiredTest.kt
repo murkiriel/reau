@@ -132,7 +132,7 @@ class WallpaperEditorIsWiredTest {
         val values = File("src/main/res/values/strings.xml").readText()
         val names = Regex("""<string name="((?:action_)?wallpaper_[a-z_]+)">""").findAll(values).map { it.groupValues[1] }.toList()
         assertTrue(names.size > 40)
-        for (folder in listOf("values-pt", "values-es", "values-hi", "values-it")) {
+        for (folder in listOf("values-pt", "values-es", "values-hi", "values-it", "values-th")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in names) {
                 val text = Regex("""<string name="$name">(.*?)</string>""").find(xml)?.groupValues?.get(1)
@@ -176,7 +176,7 @@ class WallpaperEditorIsWiredTest {
 
     @Test
     fun `the saved note does not say the dash shows it already`() {
-        val sent = mapOf("values" to "sent", "values-pt" to "enviada", "values-es" to "enviando", "values-hi" to "भेजी", "values-it" to "inviata")
+        val sent = mapOf("values" to "sent", "values-pt" to "enviada", "values-es" to "enviando", "values-hi" to "भेजी", "values-it" to "inviata", "values-th" to "ส่ง")
         for ((folder, word) in sent) {
             val text = Regex("""<string name="wallpaper_saved_live">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
             assertTrue("$folder: $text", word in text)

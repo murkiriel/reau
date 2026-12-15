@@ -23,6 +23,7 @@ enum class AppLanguage(val tag: String, @param:StringRes val nameRes: Int) {
     ES("es", R.string.language_es),
     HI("hi", R.string.language_hi),
     IT("it", R.string.language_it),
+    TH("th", R.string.language_th),
 }
 
 /**
@@ -34,7 +35,7 @@ object AppLanguages {
     private const val PREFS = "reau_language"
     private const val KEY = "tag"
 
-    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, the rest (and none) AUTO. */
+    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, the rest (and none) AUTO. */
     fun fromTag(tag: String?): AppLanguage = when {
         tag.isNullOrBlank() -> AppLanguage.AUTO
         tag.startsWith("pt", ignoreCase = true) -> AppLanguage.PT
@@ -42,6 +43,7 @@ object AppLanguages {
         tag.startsWith("es", ignoreCase = true) -> AppLanguage.ES
         tag.startsWith("hi", ignoreCase = true) -> AppLanguage.HI
         tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT
+        tag.startsWith("th", ignoreCase = true) -> AppLanguage.TH
         else -> AppLanguage.AUTO
     }
 

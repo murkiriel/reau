@@ -91,6 +91,10 @@ class WallpaperExamplesTest {
                 "Strada al crepuscolo", "Strada di notte", "Dune al tramonto", "Linee di velocità", "Fiumi di luce",
                 "Onde d\\'ambra", "Rilievo dorato", "Pianura seppia", "Foresta nella nebbia", "Aurora boreale",
             ),
+            "values-th" to listOf(
+                "ถนนยามพลบค่ำ", "ถนนยามค่ำคืน", "เนินทรายยามอาทิตย์ตก", "เส้นแห่งความเร็ว", "สายธารแห่งแสง",
+                "คลื่นสีอำพัน", "ลายนูนสีทอง", "ที่ราบสีซีเปีย", "ป่าหมอก", "แสงเหนือ",
+            ),
         )
         for ((folder, titles) in expected) {
             val xml = File(res, "$folder/strings.xml").readText()

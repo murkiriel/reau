@@ -16,7 +16,7 @@ class HelpTest {
     private fun source(path: String) = File(src, "java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
 
     @Test
     fun `six screens have a help, in the order the page lists them, with at most four questions each in the dash mode and five in the pod mode, and the list is the only place that declares them`() {
@@ -174,6 +174,7 @@ class HelpTest {
         assertEquals("Ayuda", text("values-es", "help_title"))
         assertEquals("मदद", text("values-hi", "help_title"))
         assertEquals("Aiuto", text("values-it", "help_title"))
+        assertEquals("ความช่วยเหลือ", text("values-th", "help_title"))
     }
 
     @Test
@@ -307,7 +308,7 @@ class HelpTest {
     @Test
     fun `the question about the search says in four languages that Android Auto blocks typing and to use Google Maps on the phone`() {
         // What a rider told on 26/11/2026: tapping search did nothing, and the destination set in Google Maps on the phone worked.
-        val key = mapOf("values" to "does not let you type", "values-pt" to "não deixa digitar", "values-es" to "no deja escribir", "values-hi" to "टाइप करने नहीं देता", "values-it" to "non lascia scrivere")
+        val key = mapOf("values" to "does not let you type", "values-pt" to "não deixa digitar", "values-es" to "no deja escribir", "values-hi" to "टाइप करने नहीं देता", "values-it" to "non lascia scrivere", "values-th" to "ไม่ให้พิมพ์")
         for ((folder, phrase) in key) {
             val body = text(folder, "help_destination_text")!!
             assertTrue("$folder: $body", body.contains(phrase) && body.contains("Google Maps") && body.contains("Android Auto"))
