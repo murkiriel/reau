@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The phone permissions of "Atender ligação pelo joystick" at Ligar (16/12/2026): the switch is on from the factory but the permissions were asked only when the rider turned it on by hand, so the
+ * The phone permissions of "Atender ligação pelo joystick" at Ligar (15/12/2026): the switch is on from the factory but the permissions were asked only when the rider turned it on by hand, so the
  * joystick's answer and end keys did nothing for him. Ligar asks in the dash mode while the switch is on and a permission is missing; the pod and the card never ask; a refusal puts the switch back off.
  */
 class PhoneAskTest {

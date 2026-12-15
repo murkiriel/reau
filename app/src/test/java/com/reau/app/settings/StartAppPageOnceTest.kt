@@ -95,6 +95,6 @@ class StartAppPageOnceTest {
         assertTrue(main.contains("askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()\n            askBeforeStart.launch(asks.toTypedArray())"))
         assertTrue(main.contains("StartAsks.openAppPageAfter(answers, elapsed, store.startAppPageOpened())) return\n        store.startAppPageOpenedNow()"))
         assertTrue(main.contains("        PermissionRows.openAppSettings(this)\n    }\n\n    // The Wi-Fi screen's"))
-        assertTrue(main.contains("if (needed.isEmpty()) SettingsStore.open(this).startAppPageForget()"))
+        assertTrue(main.contains("if (needed.none { it !in StartAsks.PHONE }) SettingsStore.open(this).startAppPageForget()"))
     }
 }

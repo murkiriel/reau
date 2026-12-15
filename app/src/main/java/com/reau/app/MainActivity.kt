@@ -877,7 +877,7 @@ class MainActivity : ComponentActivity() {
         startingCard = card
         if (card) RideDiagnostics.log("ui", "the rider switched the card mode on")
         // Nothing to ask (all allowed or not needed): a later refusal opens the app's page once again.
-        if (needed.isEmpty()) SettingsStore.open(this).startAppPageForget()
+        if (needed.none { it !in StartAsks.PHONE }) SettingsStore.open(this).startAppPageForget()
         if (needed.isNotEmpty() && asks.isEmpty()) {
             RideDiagnostics.log("ui", "Ligar ran with REau off screen: Android's ${needed.size} question(s) were left out, the projection starts without them")
         }

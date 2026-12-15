@@ -873,7 +873,7 @@ class ProjectionService : Service() {
             }
             val inUse = SettingsStore.open(this@ProjectionService).load().sanitized()
             RideDiagnostics.log("settings", SettingsInUse.line(inUse))
-            RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted()))
+            if (!inUse.tripperPodInUse()) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted()))
             // What the rider says he did on phones of the two makers with their own steps (26/11/2026): his word, not a reading; nothing on any other phone.
             runCatching {
                 val brand = com.reau.app.ui.KeepAliveGuide.current()

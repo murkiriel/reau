@@ -2087,7 +2087,7 @@ MUTATIONS = [
     ("Liberar 24/11: o Ligar abre a página do app mas não grava a marca", MAIN + "MainActivity.kt",
      "        store.startAppPageOpenedNow()\n", "", ["StartAppPageOnceTest"]),
     ("Liberar 24/11: o Ligar sem nada a pedir não apaga a marca", MAIN + "MainActivity.kt",
-     "        if (needed.isEmpty()) SettingsStore.open(this).startAppPageForget()\n", "", ["StartAppPageOnceTest"]),
+     "        if (needed.none { it !in StartAsks.PHONE }) SettingsStore.open(this).startAppPageForget()\n", "", ["StartAppPageOnceTest"]),
     ("Liberar 24/11: o Ligar nunca decide a página do app depois da resposta", MAIN + "MainActivity.kt",
      "        startAnswered(answers)\n", "", ["StartAppPageOnceTest"]),
     ("Conexão 24/11: o pedido logo depois de o celular largar uma rede espera só meio segundo", MAIN + "dash/PhoneLeftNetwork.kt",
@@ -16668,7 +16668,8 @@ MUTATIONS += [
     ('Telefone no Ligar: o Ligar pede o Telefone em qualquer modo', MAIN + 'MainActivity.kt', 'phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }', 'phoneCalls = true', TELEFONE_FIO),
     ('Telefone no Ligar: a resposta do Ligar sobre o Telefone é ignorada', MAIN + 'MainActivity.kt', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n', '', TELEFONE_FIO),
     ('Telefone no Ligar: a resposta do Telefone vem depois de a projeção partir', MAIN + 'MainActivity.kt', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n', '        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n', TELEFONE_FIO),
-    ('Telefone no Ligar: a linha do Telefone não vai ao log do início', MAIN + 'service/ProjectionService.kt', '            RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted()))\n', '', TELEFONE_FIO),
+    ('Telefone no Ligar: a linha do Telefone não vai ao log do início', MAIN + 'service/ProjectionService.kt', '            if (!inUse.tripperPodInUse()) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, com.reau.app.phone.PhoneCalls(this@ProjectionService).permitted()))\n', '', TELEFONE_FIO),
+    ('Telefone no Ligar: a linha do Telefone também no Pod', MAIN + 'service/ProjectionService.kt', 'if (!inUse.tripperPodInUse()) RideDiagnostics.log("settings", PhoneAsk.line(', 'RideDiagnostics.log("settings", PhoneAsk.line(', TELEFONE_FIO),
 ]
 
 if __name__ == "__main__":
