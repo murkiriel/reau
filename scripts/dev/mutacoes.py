@@ -15750,6 +15750,10 @@ MUTATIONS += [
      '    <string name="pod_landscape_size_sub_larger">कुंजियाँ और बटन लगभग 35 % बड़े</string>\n', '', ['PodLandscapeSizeUiTest']),
     (PODTAM + 'o texto do tamanho em espanhol some', "app/src/main/res/values-es/strings.xml",
      '    <string name="pod_landscape_size_title">Tamaño de Android Auto</string>\n', '', ['PodLandscapeSizeUiTest']),
+    (PODTAM + 'o plano B usa a densidade do tamanho e não a do painel', MAIN + "video/PodVideoPlan.kt",
+     'margins = AaMargins.NONE, density = density, densityAuto = false, seenW = 0, seenH = 0)', 'margins = AaMargins.NONE, density = if (plan.densityAuto) density else plan.density, densityAuto = false, seenW = 0, seenH = 0)', PODPLANT),
+    (PODTAM + 'o plano B do Pod recebe a densidade do plano e não a do painel', MAIN + "service/PodSides.kt",
+     'PodVideoPlan.landscapeFallback(video, dashDensity)', 'PodVideoPlan.landscapeFallback(video, video.density)', PODSIDESTEST),
 ]
 
 # Cartões do Pod (14/12/2026, decisão 4): os avisos e as linhas da tela inicial que falavam do painel têm a versão do Pod; no modo painel cada um é o texto de sempre.

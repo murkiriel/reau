@@ -285,4 +285,17 @@ class PodVideoPlanTest {
         val larger = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), 1080, orientation = PodOrientation.DEG_90, landscapeSize = PodLandscapeSize.LARGER)
         assertEquals(normal.copy(density = 320, densityAuto = false, densityReason = larger.densityReason), larger)
     }
+
+    @Test
+    fun `the plan B keeps the dash's density whatever the size option, on its side with the large or the larger size`() {
+        for (size in listOf(PodLandscapeSize.LARGE, PodLandscapeSize.LARGER)) for (turn in listOf(PodOrientation.DEG_90, PodOrientation.DEG_270)) {
+            val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), 1080, orientation = turn, landscapeSize = size)
+            assertEquals("$size $turn", size.density, plan.density)
+            val b = PodVideoPlan.landscapeFallback(plan, 180)
+            assertEquals("$size $turn: the dash's density, not ${size.density}", 180, b.density)
+            assertEquals(AaVideoSize.LANDSCAPE_800X480, b.size)
+            assertEquals(AaMargins.NONE, b.margins)
+            assertFalse(b.densityAuto)
+        }
+    }
 }
