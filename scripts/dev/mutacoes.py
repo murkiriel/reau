@@ -16437,10 +16437,6 @@ MUTATIONS += [
 ]
 
 
-if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
-
-
 # Italiano (15/12/2026): o app também em italiano (values-it, IT em AppLanguage, a lista de locais, o seletor, as novidades e a marca vermelha de "sperimentale"). O ProtocolText não muda:
 # o italiano cabe todo no Latin-1 que o painel lê (à è é ì ò ù), como o português e o espanhol, então as palavras fixas dos campos do painel saem em italiano.
 IT_RES = "app/src/main/res/"
@@ -16473,8 +16469,8 @@ MUTATIONS += [
      '    <string name="status_stopped">Fermo</string>\n', '', ITALIANO_TEXTOS),
     ("Italiano: um texto em italiano perde o marcador de lugar", IT_RES + "values-it/strings.xml",
      '<string name="notif_update_title">REau %1$s disponibile</string>', '<string name="notif_update_title">REau disponibile</string>', ITALIANO_TEXTOS),
-    ("Italiano: um apóstrofo do italiano sem a barra", IT_RES + "values-it/strings.xml",
-     "<string name=\"about_data_what_title\">Cos\\'è REau</string>", "<string name=\"about_data_what_title\">Cos'è REau</string>", ITALIANO_TEXTOS),
+    ("Italiano: um apóstrofo do italiano tipográfico em vez do reto", IT_RES + "values-it/strings.xml",
+     "<string name=\"about_data_what_title\">Cos\\'è REau</string>", "<string name=\"about_data_what_title\">Cos\u2019è REau</string>", ITALIANO_TEXTOS),
     ("Italiano: o oeste da rosa dos ventos em italiano volta a W", IT_RES + "values-it/strings_extra.xml",
      "        <item>O</item>\n", "        <item>W</item>\n", ITALIANO_TEXTOS),
     ("Italiano: o aviso de que ninguém nativo revisou some", IT_RES + "values-it/strings_language.xml",
@@ -16484,3 +16480,6 @@ MUTATIONS += [
     ("Italiano: um título do anel no título do painel em italiano passa dos 19 caracteres", IT_RES + "values-it/strings.xml",
      '<string name="title_rain_soon">Piove tra %1$s min</string>', '<string name="title_rain_soon">Pioggia in arrivo tra %1$s min</string>', ["InfoRingTitleTest"]),
 ]
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
