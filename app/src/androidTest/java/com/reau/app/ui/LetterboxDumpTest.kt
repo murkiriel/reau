@@ -63,6 +63,14 @@ class LetterboxDumpTest {
     }
 
     @Test
+    fun aDumpWhoseWindowLinesChangedFormatFailsEvenIfItNamesTheAppAndItsLetterbox() {
+        // The same facts in a format this does not read (no channelName='...'): the letterbox lines are found by their own pattern, but the control, the app's own window, is not, so it must fail and not say "no letterbox".
+        val unknown = "InputChannel{name=Letterbox_left_ActivityRecord{1 u0 com.reau.app.pod/com.reau.app.MainActivity t1}}\nwindow: com.reau.app.pod/com.reau.app.MainActivity focused=true"
+        val failure = runCatching { LetterboxDump.linesOfReadable(unknown, LetterboxDumpFixture.POD) }.exceptionOrNull()
+        assertTrue("an unknown format must fail, not pass empty", failure is AssertionError && failure.message!!.contains("the format changed"))
+    }
+
+    @Test
     fun aDumpOfAnotherFormatOrWithoutTheAppFailsWithAClearMessageInsteadOfPassingEmpty() {
         for (dump in listOf("", "Input Dispatcher State:\n  nothing here", "window name=Letterbox_left_ActivityRecord{1 u0 com.reau.app.pod/com.reau.app.MainActivity t1}", LetterboxDumpFixture.phone)) {
             val pkg = if (dump == LetterboxDumpFixture.phone) "com.reau.app.dev" else LetterboxDumpFixture.POD
