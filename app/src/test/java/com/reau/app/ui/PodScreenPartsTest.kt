@@ -108,4 +108,15 @@ class PodScreenPartsTest {
         }
         assertEquals("the very bug: a navigation bar that shows for an instant at the bottom must not change the picture", 0f, pictureGap(PodOrientation.BarEdge.TOP, thick).calculateBottomPadding().value, 0f)
     }
+
+    @Test
+    fun `the bar's buttons keep out from under the system bars the bar reaches`() {
+        val pads = BarPads(Dp(40f), Dp(105f), Dp(20f), Dp(25f))
+        fun inner(e: PodOrientation.BarEdge) = barInner(e, pads).let { listOf(it.calculateTopPadding().value, it.calculateBottomPadding().value, it.calculateLeftPadding(ldr).value, it.calculateRightPadding(ldr).value) }
+        // top, bottom, left, right
+        assertEquals("a row at the top: the status bar and both sides", listOf(40f, 0f, 20f, 25f), inner(PodOrientation.BarEdge.TOP))
+        assertEquals("a row at the bottom: the navigation bar and both sides", listOf(0f, 105f, 20f, 25f), inner(PodOrientation.BarEdge.BOTTOM))
+        assertEquals("a column at the left: the left side and both ends", listOf(40f, 105f, 20f, 0f), inner(PodOrientation.BarEdge.LEFT))
+        assertEquals("a column at the right: the right side and both ends", listOf(40f, 105f, 0f, 25f), inner(PodOrientation.BarEdge.RIGHT))
+    }
 }

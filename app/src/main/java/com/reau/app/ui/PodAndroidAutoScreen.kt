@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -31,6 +30,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -124,19 +124,6 @@ internal fun rememberBarPads(insets: WindowInsets): BarPads {
 }
 
 /**
- * The room the picture leaves: the bar's own [thickness] at the bar's edge and nothing at the others. It never reads the system's bars: in the immersive mode they come and go (the navigation bar is
- * there for an instant when the window opens), and a picture that follows them changes the size of its surface, which the system does not always take the crop back from (a strip of background was left
- * under the picture on a phone).
- */
-internal fun pictureGap(edge: PodOrientation.BarEdge, thickness: Dp): PaddingValues = PaddingValues(
-    start = if (edge == PodOrientation.BarEdge.LEFT) thickness else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) thickness else 0.dp,
-    top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp,
-)
-
-/** The box of the bar: its [thickness] and, where a system bar shows ([pads]), as much more as that bar is, so the buttons (which keep out from under it) have their thickness. */
-internal fun barRoom(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads): Dp = thickness + pads.at(edge)
-
-/**
  * The bar and the picture: the picture fills the window less the bar's [thickness] at the bar's edge ([pictureGap]), and the system's bars, when they show, lie over it. The bar sits at its edge, in a box
  * that grows by the system bar's room there ([barRoom]) with its buttons kept out from under the system's bars ([pads]); that growth lies over the picture only where a system bar is over it anyway. One
  * tree whatever the edge, so the picture's view is never moved, detached or made again by a change of side, and its size changes only with the window's (a rotation), never with a system bar.
@@ -159,6 +146,11 @@ internal fun BarLayout(
     }
 }
 
+/** Takes every touch that reaches it (after its children, so a button inside has it first). */
+private fun Modifier.eatsTouch(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }
+}
+
 /** The thin bar: the back arrow and the "?", a row at the top or the bottom, a column at the side when the phone is on its side. [pads] keeps the buttons out from under the system's bars. */
 @Composable
 internal fun PodBar(modifier: Modifier, edge: PodOrientation.BarEdge, pads: BarPads, back: PodScreenBack) {
@@ -174,24 +166,14 @@ internal fun PodBar(modifier: Modifier, edge: PodOrientation.BarEdge, pads: BarP
             MsIcon(R.drawable.ic_ms_help, ICON, ink, description = stringResource(R.string.help_open))
         }
     }
+    val inner = barInner(edge, pads)
+    // The bar's own face takes the touches it is given, so a finger on the part of it that lies over the picture (under a system bar that shows) never goes down to the picture and to Android Auto; the
+    // buttons are inside it and have the touch first.
+    val face = modifier.background(Grafite).eatsTouch().padding(inner).testTag("pod_screen_bar")
     if (edge.vertical) {
-        val inner = PaddingValues(
-            start = if (edge == PodOrientation.BarEdge.LEFT) pads.left else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) pads.right else 0.dp,
-            top = pads.top, bottom = pads.bottom,
-        )
-        Column(
-            modifier.background(Grafite).padding(inner).testTag("pod_screen_bar"),
-            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween,
-        ) { arrow(); question() }
+        Column(face, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) { arrow(); question() }
     } else {
-        val inner = PaddingValues(
-            start = pads.left, end = pads.right,
-            top = if (edge == PodOrientation.BarEdge.TOP) pads.top else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) pads.bottom else 0.dp,
-        )
-        Row(
-            modifier.background(Grafite).padding(inner).testTag("pod_screen_bar"),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
-        ) { arrow(); question() }
+        Row(face, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) { arrow(); question() }
     }
     // The pod mode's help: the search is typed on the phone's keyboard, which the key of Android Auto's own keyboard opens (the question that replaces the dash's "Search does not work").
     if (help) HelpSheet(HelpScreenId.AA_SCREEN, pod = true) { help = false }

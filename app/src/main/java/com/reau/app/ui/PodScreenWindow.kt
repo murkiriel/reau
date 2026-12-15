@@ -226,7 +226,7 @@ internal fun PodWindowWhile(orientation: PodOrientation) {
 
 /**
  * When the real surface is not the area the margin was made for, the real one is kept for the next Ligar and the log says so ([PodAreaCheck]). The surface is the window less the bar's own thickness, whatever
- * system bar shows (they lie over the picture), so any size it has is the screen's area.
+ * system bar shows (they lie over the picture), so any size it has is the real area the window gave.
  */
 @Composable
 internal fun PodAreaWatch(surface: Pair<Int, Int>) {

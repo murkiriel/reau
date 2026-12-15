@@ -122,7 +122,7 @@ class PodFullScreenGuardsTest {
         assertFalse("the picture is one view in one place of the tree, never moved between parents", "movableContentOf" in screen)
         assertTrue("picture(Modifier.fillMaxSize().padding(pictureGap(edge, thickness)))" in screen)
         assertFalse("the picture's room never reads the system's bars, a bar that shows for an instant changes the size of its surface", "padding(gap)" in screen)
-        val gap = screen.substringAfter("internal fun pictureGap(").substringBefore("\n)\n")
+        val gap = src("ui/PodBarGeometry.kt").substringAfter("internal fun pictureGap(").substringBefore("\n)\n")
         assertTrue("the picture leaves the bar's thickness at the bar's edge and nothing at the others", "start = if (edge == PodOrientation.BarEdge.LEFT) thickness else 0.dp, end = if (edge == PodOrientation.BarEdge.RIGHT) thickness else 0.dp," in gap)
         assertTrue("top = if (edge == PodOrientation.BarEdge.TOP) thickness else 0.dp, bottom = if (edge == PodOrientation.BarEdge.BOTTOM) thickness else 0.dp," in gap)
         assertFalse("the gap has no system bar in it", "pads" in gap)
@@ -180,6 +180,15 @@ class PodFullScreenGuardsTest {
         assertEquals("read again: at each change of the display, once registered, and when the wait is over", 3, Regex("""\brefresh\(\)""").findAll(window).count())
         assertTrue("once registered", "displays?.registerDisplayListener(listener, Handler(Looper.getMainLooper()))\n        // A change between the read in `remember` and the registration would be missed: read again once registered.\n        refresh()" in window)
         assertTrue("the position asked and what the display says are in the log, always", "the display service says rotation" in window)
+    }
+
+    @Test
+    fun `the bar's face takes the touches it is given, inside the padding of the buttons' room, so none goes down to the picture`() {
+        val screen = src("ui/PodAndroidAutoScreen.kt")
+        assertTrue("val face = modifier.background(Grafite).eatsTouch().padding(inner).testTag(\"pod_screen_bar\")" in screen)
+        assertTrue("awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } }" in screen)
+        assertTrue("val inner = barInner(edge, pads)" in screen)
+        assertTrue("Column(face," in screen && "Row(face," in screen)
     }
 
     @Test

@@ -15,6 +15,9 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -160,6 +163,53 @@ class PodBarLayoutTest {
             val b = bounds("pod_screen_bar")
             assertEquals("$e", thick, if (e.vertical) b.width else b.height, 1.5f)
         }
+    }
+
+    @Test
+    fun aTouchOnTheBarsFaceOverThePictureNeverReachesThePicture() {
+        var touched = 0
+        compose.setContent {
+            val pads = rememberBarPads(WindowInsets(0.dp, 0.dp, 0.dp, 105.dp))
+            BarLayout(
+                PodOrientation.BarEdge.BOTTOM, 32.dp, pads,
+                bar = { place -> PodBar(place, PodOrientation.BarEdge.BOTTOM, pads, PodScreenBack {}) },
+                picture = { modifier ->
+                    AndroidView(
+                        factory = { c -> View(c).also { v -> v.setOnTouchListener { _, _ -> touched++; true } } },
+                        modifier = modifier.testTag("picture"),
+                    )
+                },
+            )
+        }
+        compose.waitForIdle()
+        val screen = compose.onRoot().fetchSemanticsNode().boundsInRoot
+        val picture = bounds("picture")
+        val x = screen.center.x
+        // The control: a touch in the picture, well above the bar, reaches it.
+        compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(x, picture.top + picture.height / 4)) }
+        compose.waitForIdle()
+        assertTrue("a touch in the picture reaches it", touched > 0)
+        touched = 0
+        // The bar's box (its thickness and the room of the navigation bar) lies over the picture's last 105 dp: a touch there stays in the bar.
+        compose.onRoot().performTouchInput { click(androidx.compose.ui.geometry.Offset(x, picture.bottom - 2f)) }
+        compose.waitForIdle()
+        assertEquals("a touch on the bar's face goes no further", 0, touched)
+    }
+
+    @Test
+    fun theBarsButtonsStillTakeTheirTouchesUnderTheFace() {
+        var back = 0
+        compose.setContent {
+            val pads = rememberBarPads(WindowInsets(0.dp, 0.dp, 0.dp, 105.dp))
+            BarLayout(
+                PodOrientation.BarEdge.BOTTOM, 32.dp, pads,
+                bar = { place -> PodBar(place, PodOrientation.BarEdge.BOTTOM, pads, PodScreenBack { back++ }) },
+                picture = { modifier -> AndroidView(factory = { View(it) }, modifier = modifier) },
+            )
+        }
+        compose.onNodeWithTag("pod_screen_back").performClick()
+        compose.waitForIdle()
+        assertEquals("the arrow still leaves", 1, back)
     }
 
     @Test
