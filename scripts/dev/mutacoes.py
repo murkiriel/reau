@@ -16022,5 +16022,34 @@ MUTATIONS += [
 ]
 
 
+# Áudio fora da principal (15/12/2026): a leitura da rota de som (as chamadas binder ao serviço de áudio) do AudioDeviceWatch fica fora da thread principal, com a espera de 300 ms e o cancelamento no stop.
+WATCH = MAIN + "service/AudioDeviceWatch.kt"
+SETTLED = MAIN + "service/SettledRead.kt"
+MUTATIONS += [
+    ("Áudio fora da principal: a leitura da rota volta para a thread principal", WATCH,
+     "CoroutineScope(SupervisorJob() + Dispatchers.IO)", "CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: o aviso de mudança lê a rota na hora, na thread de quem avisa", WATCH,
+     "private fun askRoute() = readRoute.ask()", "private fun askRoute() { lines?.let { tell(it.route(routeNow(audio ?: return))) }; readRoute.ask() }", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: a linha da rota é escrita na thread da leitura e não na principal", WATCH,
+     "handoff = { main.post(it) }", "handoff = { it.run() }", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: o stop não cancela a leitura que espera", WATCH,
+     "        readRoute.cancel()\n", "", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: a espera de uma rajada de eventos some", WATCH,
+     "settleMs = ROUTE_SETTLE_MS", "settleMs = 0L", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: a linha da rota é escrita mesmo sem a vigia viva (depois do stop)", WATCH,
+     "deliver = { route -> runCatching { lines?.let { tell(it.route(route)) } } }", "deliver = { route -> runCatching { tell(AudioDeviceLines.Log().route(route)) } }", ["AudioDeviceWatchIsWiredTest"]),
+    ("Áudio fora da principal: um pedido novo não derruba o que esperava", SETTLED,
+     "            job?.cancel()\n            val mine = ++generation", "            val mine = ++generation", ["SettledReadTest"]),
+    ("Áudio fora da principal: a espera da rajada não existe", SETTLED,
+     "                delay(settleMs)\n", "", ["SettledReadTest"]),
+    ("Áudio fora da principal: o cancelamento não invalida a resposta que já está sendo lida", SETTLED,
+     "            generation++\n", "", ["SettledReadTest"]),
+    ("Áudio fora da principal: a resposta entregue vale mesmo depois de um pedido mais novo", SETTLED,
+     "if (mine == generation) deliver(answer)", "deliver(answer)", ["SettledReadTest"]),
+    ("Áudio fora da principal: o cancelamento não para o que espera", SETTLED,
+     "            job?.cancel()\n            job = null", "            job = null", ["SettledReadTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -13,6 +13,9 @@ import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.phone.AudioDeviceFacts
 import com.reau.app.phone.AudioDeviceLines
@@ -25,8 +28,10 @@ import java.util.concurrent.Executor
  * sound goes (the music, the call, the audio mode, the headset link) at each change. It only watches: it changes no route and asks for no permission (only
  * AudioManager's device callback, its mode, its communication device and two broadcasts, none of which needs one; no BluetoothAdapter, no BluetoothHeadset).
  * The lines are made by [AudioDeviceLines.Log] and only say kinds and numbers: what is read of a device here is its kind, its direction, its rates, its
- * channels and its encodings (see [factsOf]), never its name, its address or its id. Registered by [start] and given back by [stop]; everything runs on the
- * main thread, and a line can never end the projection: each one is written inside a `runCatching`.
+ * channels and its encodings (see [factsOf]), never its name, its address or its id. Registered by [start] and given back by [stop]. The callbacks and the
+ * lines run on the main thread (where the log's memory is only ever touched) and do no binder call; the reading of the route, which is calls to the audio
+ * service, runs off it ([SettledRead]: a call's end once held the main thread for 2.9 s), and its answer comes back to the main thread to be written. A line
+ * can never end the projection: each one is written inside a `runCatching`.
  */
 internal class AudioDeviceWatch(context: Context) {
     private val app = context.applicationContext
@@ -37,14 +42,17 @@ internal class AudioDeviceWatch(context: Context) {
     private var receiver: BroadcastReceiver? = null
     private var changes: Changes? = null
 
-    /** Reads the route a moment after the last event, so that a burst of them (a headset joining changes the devices, the mode and the link) is one line. */
-    private val readRoute = Runnable {
-        runCatching {
-            val manager = audio ?: return@runCatching
-            val log = lines ?: return@runCatching
-            tell(log.route(routeNow(manager)))
-        }
-    }
+    /**
+     * Reads the route a moment after the last event, so that a burst of them (a headset joining changes the devices, the mode and the link) is one line.
+     * The binder calls of the reading are off the main thread (Dispatchers.IO, no thread of the app's own); the line is made and written back on it.
+     */
+    private val readRoute = SettledRead(
+        scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
+        settleMs = ROUTE_SETTLE_MS,
+        read = { if (lines == null) null else audio?.let { routeNow(it) } },
+        handoff = { main.post(it) },
+        deliver = { route -> runCatching { lines?.let { tell(it.route(route)) } } },
+    )
 
     /** Starts watching; a second start while it watches does nothing. False when Android would not say (nothing is logged then, the projection goes on). */
     @Synchronized
@@ -112,7 +120,7 @@ internal class AudioDeviceWatch(context: Context) {
         val manager = audio ?: return
         audio = null
         lines = null
-        main.removeCallbacks(readRoute)
+        readRoute.cancel()
         deviceCallback?.let { runCatching { manager.unregisterAudioDeviceCallback(it) } }
         deviceCallback = null
         receiver?.let { runCatching { app.unregisterReceiver(it) } }
@@ -124,10 +132,7 @@ internal class AudioDeviceWatch(context: Context) {
     @Suppress("DEPRECATION") // see the receiver: the broadcast is only listened to before Android 12
     private fun addScoAction(filter: IntentFilter) = filter.addAction(AudioManager.ACTION_SCO_AUDIO_STATE_UPDATED)
 
-    private fun askRoute() {
-        main.removeCallbacks(readRoute)
-        main.postDelayed(readRoute, ROUTE_SETTLE_MS)
-    }
+    private fun askRoute() = readRoute.ask()
 
     /** One line of the `audio` tag; null (nothing to say) writes nothing. */
     private fun tell(line: String?) {

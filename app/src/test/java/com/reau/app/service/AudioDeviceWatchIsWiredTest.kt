@@ -42,7 +42,7 @@ class AudioDeviceWatchIsWiredTest {
         assertTrue(watch, "manager.registerAudioDeviceCallback(callback, main)" in watch)
         val stop = watch.between("fun stop() {", "private fun addScoAction")
         for (taken in listOf(
-            "manager.unregisterAudioDeviceCallback(it)", "app.unregisterReceiver(it)", "it.stop()", "main.removeCallbacks(readRoute)", "lines = null", "audio = null",
+            "manager.unregisterAudioDeviceCallback(it)", "app.unregisterReceiver(it)", "it.stop()", "readRoute.cancel()", "lines = null", "audio = null",
         )) {
             assertTrue("$taken is not in stop()", taken in stop)
         }
@@ -71,17 +71,36 @@ class AudioDeviceWatchIsWiredTest {
         assertTrue(receiver, receiver.trimStart().startsWith("runCatching {"))
         assertTrue(receiver, "tell(AudioDeviceLines.NOISY_LINE)" in receiver)
         assertTrue(receiver, "tell(log.scoState(" in receiver)
-        val route = body.between("private val readRoute = Runnable {", "fun start(): Boolean {")
-        assertTrue(route, route.trimStart().startsWith("runCatching {"))
-        assertTrue(route, "tell(log.route(routeNow(manager)))" in route)
+        val route = body.between("private val readRoute = SettledRead(", "fun start(): Boolean {")
+        assertTrue(route, "deliver = { route -> runCatching { lines?.let { tell(it.route(route)) } } }" in route)
         assertTrue(body, "changes = Changes(manager, ContextCompat.getMainExecutor(app)) { runCatching { askRoute() } }" in body)
     }
 
     @Test
     fun `a burst of events is one reading of the route, a moment after the last`() {
-        val ask = code(watch).between("private fun askRoute() {", "private fun tell(")
-        assertTrue(ask, "main.removeCallbacks(readRoute)" in ask)
-        assertTrue(ask, "main.postDelayed(readRoute, ROUTE_SETTLE_MS)" in ask)
+        val body = code(watch)
+        assertTrue(body, "private fun askRoute() = readRoute.ask()" in body)
+        assertTrue(body, "settleMs = ROUTE_SETTLE_MS" in body)
+        // Nothing of the app's own is asked for the debounce: no handler delay, no thread (ThreadCensusTest would say so).
+        assertFalse(body, "postDelayed" in body)
+    }
+
+    @Test
+    fun `the audio service is asked off the main thread, and only its answer comes back to be written`() {
+        val body = code(watch)
+        // The binder reads are in routeNow() only, and routeNow() is called from the read step of the settled reading, which runs on Dispatchers.IO.
+        for (binder in listOf("communicationDevice", "getAudioDevicesForAttributes", "isBluetoothScoOn", "manager.mode")) {
+            assertEquals("$binder is read in one place", 1, Regex(Regex.escape(binder)).findAll(body).count())
+        }
+        val routeNow = body.between("private fun routeNow(manager: AudioManager): AudioRoute {", "private class Changes")
+        for (binder in listOf("communicationDevice", "getAudioDevicesForAttributes", "isBluetoothScoOn", "manager.mode")) assertTrue("$binder is in routeNow", binder in routeNow)
+        assertEquals("routeNow is called from the read step only", 1, Regex("routeNow\\(it\\)").findAll(body).count())
+        val reading = body.between("private val readRoute = SettledRead(", "fun start(): Boolean {")
+        assertTrue(reading, "CoroutineScope(SupervisorJob() + Dispatchers.IO)" in reading)
+        assertTrue(reading, "read = { if (lines == null) null else audio?.let { routeNow(it) } }" in reading)
+        assertTrue(reading, "handoff = { main.post(it) }" in reading)
+        // The callbacks only schedule: none of them reads the route itself.
+        assertFalse(body, "routeNow(manager)" in body)
     }
 
     @Test
