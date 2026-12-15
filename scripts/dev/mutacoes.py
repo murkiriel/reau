@@ -16170,7 +16170,7 @@ MUTATIONS += [
     ("Registro de distância e áudio da chamada: a distância só com texto não diz o texto mostrado", NAVSTATUS,
      'else -> "(no meters, shown $shown)"', 'else -> "(no meters)"', ["AapControlNavigationTest"]),
     ("Registro de distância e áudio da chamada: o texto mostrado não tem teto de tamanho", NAVSTATUS,
-     ".trim().take(MAX_SHOWN_VALUE)", ".trim()", ["AapControlNavigationTest"]),
+     ".filter { !it.isISOControl() }.take(MAX_SHOWN_VALUE)", ".filter { !it.isISOControl() }", ["AapControlNavigationTest"]),
     ("Registro de distância e áudio da chamada: a unidade mostrada some", NAVSTATUS,
      "distance.takeIf { it.hasDisplayUnits() }", "distance.takeIf { false }", ["AapControlNavigationTest"]),
     ("Registro de distância e áudio da chamada: os quilômetros com uma casa não são km", NAVSTATUS,
@@ -16193,6 +16193,10 @@ MUTATIONS += [
      "                    callRouteLine.onChange()\n", '                    RideDiagnostics.log("call", com.reau.app.phone.CallAudioRoute.describe(context))\n', ["CallRouteLineTest"]),
     ("Registro de distância e áudio da chamada: o fim da projeção não encerra a linha da rota", MAIN + "service/LiveSides.kt",
      '                "call route line" to { callRouteLine.close() },\n', "", ["CallRouteLineTest"]),
+    ("Registro de distância e áudio da chamada: um caractere de controle do texto da distância chega ao registro", NAVSTATUS,
+     ".trim().filter { !it.isISOControl() }.take(MAX_SHOWN_VALUE)", ".trim().take(MAX_SHOWN_VALUE)", ["AapControlNavigationTest"]),
+    ("Registro de distância e áudio da chamada: depois do fim a linha da rota ainda lê o áudio", MAIN + "service/CallRouteLine.kt",
+     "                if (synchronized(lock) { closed }) return@consumeEach\n", "", ["CallRouteLineTest"]),
 ]
 
 

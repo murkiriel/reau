@@ -83,6 +83,19 @@ class CallRouteLineTest {
     }
 
     @Test
+    fun `changes still queued when the line closes are not read`() {
+        val gate = CountDownLatch(1)
+        val route = line { if (reads.get() == 1) gate.await(10, TimeUnit.SECONDS); "route-${reads.get()}" }
+        repeat(3) { route.onChange() }
+        waitFor("the first reading") { reads.get() == 1 }
+        route.close()
+        gate.countDown()
+        Thread.sleep(200)
+        assertEquals("the audio service is read again after the end", 1, reads.get())
+        assertTrue("written after the end: $lines", lines.isEmpty())
+    }
+
+    @Test
     fun `a reading that throws writes nothing and the next change still does`() {
         val route = line { if (reads.get() == 1) error("audio service died") else "route-${reads.get()}" }
         route.onChange()

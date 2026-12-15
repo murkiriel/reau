@@ -245,6 +245,15 @@ class AapControlNavigationTest {
             .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(text).setTimeToStepSeconds(9).buildPartial())
             .buildPartial()
         assertEquals("step=(no meters, shown 1,2) time=9s destination=none", AapControlNavigation.positionSummary(onlyText))
+        val bare = NavigationStatus.NavigationCurrentPosition.newBuilder()
+            .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(NavigationStatus.NavigationDistance.newBuilder().buildPartial()).buildPartial())
+            .buildPartial()
+        assertEquals("a distance with neither meters nor text", "step=(no meters) time=none destination=none", AapControlNavigation.positionSummary(bare))
+        val control = NavigationStatus.NavigationDistance.newBuilder().setDisplayValue("0.2\nkm").buildPartial()
+        val withControl = NavigationStatus.NavigationCurrentPosition.newBuilder()
+            .setStepDistance(NavigationStatus.NavigationStepDistance.newBuilder().setDistance(control).buildPartial())
+            .buildPartial()
+        assertEquals("no control character reaches the log", "step=(no meters, shown 0.2km) time=none destination=none", AapControlNavigation.positionSummary(withControl))
     }
 
     @Test

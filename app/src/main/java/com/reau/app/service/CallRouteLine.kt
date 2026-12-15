@@ -25,6 +25,7 @@ internal class CallRouteLine(
     init {
         scope.launch {
             changes.consumeEach {
+                if (synchronized(lock) { closed }) return@consumeEach
                 val line = runCatching { read() }.getOrNull() ?: return@consumeEach
                 synchronized(lock) { if (!closed) runCatching { log(line) } }
             }

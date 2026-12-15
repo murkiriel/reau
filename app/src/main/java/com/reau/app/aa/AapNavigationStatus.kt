@@ -273,7 +273,7 @@ internal class AapControlNavigation(private val onGuidance: (NavGuidance) -> Uni
 
         /** The text Android Auto shows for a distance ("0.2 km", "100 m"): its display value, short, and the unit when it says one; empty when it says neither. */
         private fun shownText(distance: NavigationStatus.NavigationDistance): String {
-            val value = distance.takeIf { it.hasDisplayValue() }?.displayValue.orEmpty().trim().take(MAX_SHOWN_VALUE)
+            val value = distance.takeIf { it.hasDisplayValue() }?.displayValue.orEmpty().trim().filter { !it.isISOControl() }.take(MAX_SHOWN_VALUE)
             val unit = distance.takeIf { it.hasDisplayUnits() }?.let {
                 when (it.displayUnits) {
                     NavigationStatus.NavigationDistance.DistanceUnits.METERS -> "m"
