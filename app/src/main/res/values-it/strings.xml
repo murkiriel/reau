@@ -743,10 +743,10 @@
     <string name="joystick_mode_media">Controllo dei media</string>
     <string name="joystick_one_tap">Un tocco</string>
     <string name="joystick_pick_title">%1$s: un tocco</string>
-    <string name="joystick_locked_up_short">Esci navigazione?</string>
+    <string name="joystick_locked_up_short">Esci dal percorso?</string>
     <string name="joystick_locked_center_short">Media</string>
     <string name="joystick_action_info_ring">Anello info</string>
-    <string name="joystick_locked_up">Esci navigazione?</string>
+    <string name="joystick_locked_up">Esci dal percorso?</string>
     <string name="joystick_locked_up_note">In modalità mappa, la freccia su è il pulsante indietro del cruscotto stesso: chiede se vuoi uscire dalla navigazione. Se dici di sì, REau spegne la navigazione sul cruscotto e trattiene la scheda del percorso finché non parte una nuova navigazione; non viene inviato nulla ad Android Auto.</string>
     <string name="joystick_info_ring_note">In modalità mappa, la freccia giù mostra e nasconde l\'anello informazioni quando è attivo nelle impostazioni; non tocca l\'anello delle manovre. Con l\'anello delle manovre nascosto, il cruscotto smette di inviare questo pulsante, quindi non ne esce nessuna azione. Con un\'altra azione su questo pulsante, l\'anello non viene più comandato da lui.</string>
     <string name="joystick_locked_center">Apre il controllo dei media</string>
@@ -1064,7 +1064,7 @@
     <string name="battery_pill_level">Batteria %1$d %%</string>
     <string name="battery_pill_hint">Collega il caricabatterie</string>
     <string name="echo_media_mode">Modalità media</string>
-    <string name="echo_exit_navigation">Esci navigazione</string>
+    <string name="echo_exit_navigation">Esci dal percorso</string>
     <string name="action_echo_title">Nome dell\'azione sul cruscotto</string>
     <string name="action_echo_sub">Mostra cosa ha fatto ogni tocco del joystick</string>
     <string name="action_echo">Ogni tocco del joystick che fa qualcosa mostra il nome breve dell\'azione (Brano successivo, Indietro, Rispondi) per 1,5 secondi nel titolo della fascia dorata del cruscotto, dove va il nome della strada, poi il titolo torna. Con un joystick del manubrio poco preciso, vedi sul cruscotto cosa ha fatto davvero il tocco; un tocco che non fa nulla non mostra nulla. Attivo di default; una modifica vale subito.</string>
@@ -1119,7 +1119,7 @@
     <string name="help_offline_route_title">Prima il percorso, mappa offline</string>
     <string name="help_offline_route_text">Niente segnale lungo la strada? Imposta il percorso prima di partire e scarica la mappa offline in Google Maps.</string>
     <string name="help_fixed_buttons_title">Pulsanti che non cambiano</string>
-    <string name="help_fixed_buttons_text">In modalità mappa, il “Pulsante centrale” (media) e “Su” (Esci navigazione?) sono del cruscotto e non si possono cambiare.</string>
+    <string name="help_fixed_buttons_text">In modalità mappa, il “Pulsante centrale” (media) e “Su” (Esci dal percorso?) sono del cruscotto e non si possono cambiare.</string>
     <string name="help_music_title">Play/pausa non fa nulla</string>
     <string name="help_music_text">Fuori da Spotify il centro è “Conferma”: assegna “Play/pausa” al “Pulsante centrale” della scheda Media. Con l\'avviso del volume, aspetta 5 s dopo il volume.</string>
     <string name="help_screen_off_title">Lo schermo si è spento in tasca</string>
