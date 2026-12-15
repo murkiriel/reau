@@ -8,6 +8,7 @@
     <string name="notif_text_preparing">सेवा शुरू हो रही है</string>
     <string name="notif_title_connecting">जुड़ रहा है</string>
     <string name="notif_text_connecting">Android Auto और डैश का इंतज़ार है</string>
+    <string name="notif_text_connecting_pod">Android Auto का इंतज़ार है</string>
     <string name="notif_text_connecting_wallpaper">डैश का इंतज़ार है</string>
     <string name="notif_title_server_off">Android Auto सर्वर बंद है</string>
     <string name="notif_text_server_off">Android Auto की डेवलपर सेटिंग्स में \"Start head unit server\" चालू करें</string>
@@ -100,6 +101,7 @@
     <string name="battery_not_exempt">बैटरी बचाने के लिए स्क्रीन बंद होने पर Android REau को रोक सकता है। REau को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें, ताकि प्रोजेक्शन न टूटे।</string>
     <string name="action_battery_exemption">REau को ऑप्टिमाइज़ेशन से बाहर रखें</string>
     <string name="battery_saver_on">बैटरी सेवर चालू है: स्क्रीन बंद होने पर Android बैकग्राउंड ऐप्स के लिए नेटवर्क और लोकेशन काट देता है (तब इन्फ़ो रिंग के GPS कार्ड में देरी हो सकती है)। पिन की गई सूचना की वजह से REau चलता रहता है; डैश या Android Auto टूटे, तो बैटरी सेवर बंद करें।</string>
+    <string name="battery_saver_on_pod">बैटरी सेवर चालू है: स्क्रीन बंद होने पर Android बैकग्राउंड ऐप्स के लिए नेटवर्क और लोकेशन काट देता है। पिन की गई सूचना की वजह से REau चलता रहता है; Pod या Android Auto टूटे, तो बैटरी सेवर बंद करें।</string>
     <string name="action_battery_saver">बैटरी सेवर खोलें</string>
     <string name="action_open_alert_settings">अलर्ट सेटिंग्स खोलें</string>
     <string name="action_allow_alerts">अलर्ट की अनुमति दें</string>
@@ -375,9 +377,11 @@
     <string name="sub_stopped">सफ़र से पहले चालू करें पर टैप करें</string>
     <string name="headline_stopping">बंद हो रहा है…</string>
     <string name="sub_stopping">Android Auto और डैश को छोड़ा जा रहा है; थोड़ी देर में फिर चालू कर सकते हैं</string>
+    <string name="sub_stopping_pod">Android Auto और Pod को छोड़ा जा रहा है; थोड़ी देर में फिर चालू कर सकते हैं</string>
     <string name="action_stopping">बंद हो रहा है…</string>
     <string name="sub_preparing">सेवा शुरू हो रही है</string>
     <string name="sub_connecting">Android Auto और डैश का इंतज़ार</string>
+    <string name="sub_connecting_pod">Android Auto का इंतज़ार</string>
     <string name="sub_connecting_wallpaper">डैश का इंतज़ार</string>
     <string name="sub_streaming">डैश पर Android Auto</string>
     <string name="sub_network_server">डैश नहीं खोज रहा: पता ब्राउज़र में खोलें</string>
@@ -411,10 +415,16 @@
     <string name="warn_battery_saver_title">बैटरी सेवर चालू है</string>
     <string name="warn_location_title">फ़ोन में लोकेशन बंद है</string>
     <string name="warn_location">Android की लोकेशन बंद होने पर फ़ोन वाई-फ़ाई स्कैन का नतीजा नहीं देता, इसलिए REau को डैश का नेटवर्क नहीं दिखता और जुड़ने में ज़्यादा समय लग सकता है; इन्फ़ो रिंग का GPS कार्ड और सूर्य के हिसाब से थीम भी काम नहीं करते। Android की क्विक सेटिंग्स में लोकेशन चालू करें।</string>
+    <string name="warn_location_pod">Android की लोकेशन बंद होने पर फ़ोन को पता नहीं चलता कि आप कहाँ हैं, इसलिए सूर्य के हिसाब से थीम और मौसम काम नहीं करते। Android की क्विक सेटिंग्स में लोकेशन चालू करें।</string>
+    <string name="warn_location_pod_scan">Android की लोकेशन बंद होने पर फ़ोन Bluetooth से Pod को खोज नहीं पाता, इसलिए REau उसे नहीं ढूँढ पाएगा; सूर्य के हिसाब से थीम और मौसम भी काम नहीं करते। Android की क्विक सेटिंग्स में लोकेशन चालू करें।</string>
     <string name="warn_alerts_muted_title">डैश अलर्ट म्यूट हैं</string>
+    <string name="warn_alerts_muted_title_pod">REau के अलर्ट म्यूट हैं</string>
     <string name="warn_alerts_muted">Android “डैश अलर्ट” चैनल को बिना आवाज़ या वाइब्रेशन के चलाता है, इसलिए अटका हुआ डैश, नामंज़ूर नेटवर्क या गर्म फ़ोन सुनाई नहीं देगा। इसकी सेटिंग्स खोलकर इसे आवाज़ दें।</string>
+    <string name="warn_alerts_muted_pod">Android “डैश अलर्ट” चैनल को बिना आवाज़ या वाइब्रेशन के चलाता है, इसलिए अटका हुआ Android Auto, गर्म फ़ोन या कम बैटरी सुनाई नहीं देगी। इसकी सेटिंग्स खोलकर इसे आवाज़ दें।</string>
     <string name="warn_alerts_blocked_title">डैश अलर्ट रोके गए हैं</string>
+    <string name="warn_alerts_blocked_title_pod">REau के अलर्ट रोके गए हैं</string>
     <string name="warn_alerts_blocked">Android REau के अलर्ट रोक देता है (सभी सूचनाएँ या “डैश अलर्ट” चैनल), इसलिए अटके हुए डैश, नामंज़ूर नेटवर्क या गर्म फ़ोन की चेतावनी नहीं मिलेगी। सेटिंग्स खोलकर उन्हें अनुमति दें।</string>
+    <string name="warn_alerts_blocked_pod">Android REau के अलर्ट रोक देता है (सभी सूचनाएँ या “डैश अलर्ट” चैनल), इसलिए अटके हुए Android Auto, गर्म फ़ोन या कम बैटरी की चेतावनी नहीं मिलेगी। सेटिंग्स खोलकर उन्हें अनुमति दें।</string>
     <string name="warn_vpn_title">VPN REau को रोक रहा है</string>
     <string name="warn_vpn">REau के VPN के अंदर होने पर Android उसे डैश का वाई-फ़ाई इस्तेमाल नहीं करने देता। VPN ऐप में REau को बाहर रखें (\"split tunneling\") और VPN को पूरी तरह फिर से जोड़ें।</string>
     <string name="warn_taken_title">डैश इस्तेमाल में है</string>
@@ -1143,6 +1153,7 @@
     <string name="action_keepalive_guide">क़दम देखें</string>
     <string name="warn_system_closed_title">फ़ोन ने REau को बंद कर दिया</string>
     <string name="warn_system_closed">फ़ोन के सिस्टम ने सफ़र के दौरान (%1$s) REau को बंद कर दिया, जब वह प्रोजेक्ट कर रहा था। यह फ़ोन की ओर से हुआ, डैश की ओर से नहीं। देखें कि इसके दोबारा होने की संभावना कैसे घटाएँ।</string>
+    <string name="warn_system_closed_pod">फ़ोन के सिस्टम ने सफ़र के दौरान (%1$s) REau को बंद कर दिया, जब वह प्रोजेक्ट कर रहा था। यह फ़ोन की ओर से हुआ, Pod की ओर से नहीं। देखें कि इसके दोबारा होने की संभावना कैसे घटाएँ।</string>
     <string name="keepalive_open_autostart">ऑटोस्टार्ट की स्क्रीन खोलें</string>
     <string name="keepalive_battery_exempt">REau को बैटरी ऑप्टिमाइज़ेशन से छूट पहले से मिली हुई है, जो वह सबसे पहले माँगता है। नीचे के क़दम फ़ोन बनाने वाली कंपनी के अपने हैं, और वह छूट उनकी जगह नहीं लेती।</string>
     <string name="keepalive_battery_not_exempt">REau को बैटरी ऑप्टिमाइज़ेशन से अभी छूट नहीं मिली है: पहले यह करें (मुख्य स्क्रीन इसे माँगती है, और अनुमतियों वाला पेज इसे दिखाता है)। फिर नीचे के क़दम करें, जो फ़ोन बनाने वाली कंपनी के अपने हैं।</string>

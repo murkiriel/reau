@@ -39,11 +39,13 @@ object ProjectionNotification {
     private val ALERT_VIBRATION = longArrayOf(0, 400, 200, 400, 200, 400)
 
     /**
-     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it).
+     * [card]: the wallpaper mode, which waits for the dash alone (there is no Android Auto in it). [pod]: the Tripper Pod mode ([Projection.podMode] of the run), which has no dash to wait for:
+     * the wait says Android Auto alone. The dash mode's words are what they were.
      */
-    fun contentFor(headline: Headline, card: Boolean = false): Pair<Int, Int> = when (headline) {
+    fun contentFor(headline: Headline, card: Boolean = false, pod: Boolean = false): Pair<Int, Int> = when (headline) {
         Headline.PREPARING -> R.string.notif_title_preparing to R.string.notif_text_preparing
-        Headline.CONNECTING -> R.string.notif_title_connecting to (if (card) R.string.notif_text_connecting_wallpaper else R.string.notif_text_connecting)
+        Headline.CONNECTING -> R.string.notif_title_connecting to
+            (if (card) R.string.notif_text_connecting_wallpaper else if (pod) R.string.notif_text_connecting_pod else R.string.notif_text_connecting)
         Headline.ANDROID_AUTO_SERVER_OFF -> R.string.notif_title_server_off to R.string.notif_text_server_off
         Headline.ANDROID_AUTO_UNRESPONSIVE -> R.string.notif_title_unresponsive to R.string.notif_text_unresponsive
         Headline.ANDROID_AUTO_REPAIR -> R.string.notif_title_aa_repair to R.string.notif_text_aa_repair
@@ -114,8 +116,11 @@ object ProjectionNotification {
         )
     }
 
-    fun build(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false): Notification {
-        val (title, text) = contentFor(headline, card)
+    @Suppress("LongParameterList") // the run's mode (the wallpaper's, the pod's) rides along with the headline and the marks
+    fun build(
+        context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false,
+    ): Notification {
+        val (title, text) = contentFor(headline, card, pod)
         // The notice of the guided repair opens Android Auto's settings by the app (the rider's way back is then noted, to dial at once); the others open the app.
         val open = if (headline == Headline.ANDROID_AUTO_REPAIR) openAaSettings(context) else PendingIntent.getActivity(
             context, 0, Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE,
@@ -468,8 +473,9 @@ object ProjectionNotification {
     }
 
     /** Shows [headline] in place of the last one; nothing for a stopped projection, whose service is going. */
-    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false) {
+    @Suppress("LongParameterList") // as [build]
+    fun show(context: Context, headline: Headline, subText: String? = null, startedElapsed: Long? = null, card: Boolean = false, pod: Boolean = false) {
         if (headline == Headline.STOPPED || headline == Headline.PROBLEM) return
-        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card))
+        context.getSystemService(NotificationManager::class.java).notify(ID, build(context, headline, subText, startedElapsed, card, pod))
     }
 }

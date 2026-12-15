@@ -58,14 +58,17 @@ object MainLook {
         }
     }
 
-    /** The line under the headline; null for a start that failed, whose line is its reason. */
-    fun sub(p: Projection): Int? = when (p.headline) {
+    /**
+     * The line under the headline; null for a start that failed, whose line is its reason. On the pod side ([pod], [PodLook.podSide]) the two lines that wait for or let go of
+     * "the dash" say Android Auto alone, and the Pod; the dash mode's are what they were.
+     */
+    fun sub(p: Projection, pod: Boolean = false): Int? = when (p.headline) {
         Headline.STOPPED -> R.string.sub_stopped
-        Headline.STOPPING -> R.string.sub_stopping
+        Headline.STOPPING -> if (pod) R.string.sub_stopping_pod else R.string.sub_stopping
         Headline.PROBLEM -> null
         Headline.PREPARING -> R.string.sub_preparing
         // The wallpaper mode (the card) has no Android Auto to wait for: only the dash.
-        Headline.CONNECTING -> if (p.card) R.string.sub_connecting_wallpaper else R.string.sub_connecting
+        Headline.CONNECTING -> if (p.card) R.string.sub_connecting_wallpaper else if (pod) R.string.sub_connecting_pod else R.string.sub_connecting
         Headline.STREAMING -> R.string.sub_streaming
         Headline.NETWORK_SERVER -> R.string.sub_network_server
         Headline.CARD -> R.string.sub_card

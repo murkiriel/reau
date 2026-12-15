@@ -9,6 +9,7 @@
     <string name="notif_text_preparing">Iniciando el servicio</string>
     <string name="notif_title_connecting">Conectando</string>
     <string name="notif_text_connecting">Esperando a Android Auto y al tablero</string>
+    <string name="notif_text_connecting_pod">Esperando a Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Esperando el tablero</string>
     <string name="notif_title_server_off">Servidor de Android Auto apagado</string>
     <string name="notif_text_server_off">Activa \"Iniciar servidor de unidad principal\" en la configuración para desarrolladores de Android Auto</string>
@@ -104,6 +105,7 @@
     <string name="battery_not_exempt">Android puede pausar REau con la pantalla apagada para ahorrar batería. Excluye a REau de la optimización de batería para que la proyección no se caiga.</string>
     <string name="action_battery_exemption">Excluir a REau de la optimización</string>
     <string name="battery_saver_on">El ahorro de batería está activado: con la pantalla apagada, Android corta la red y la ubicación de las apps en segundo plano (la tarjeta de GPS del anillo de información puede entonces llegar con retraso). REau sigue funcionando gracias a su notificación fija; si el tablero o Android Auto se cae, desactiva el ahorro de batería.</string>
+    <string name="battery_saver_on_pod">El ahorro de batería está activado: con la pantalla apagada, Android corta la red y la ubicación de las apps en segundo plano. REau sigue funcionando gracias a su notificación fija; si el Pod o Android Auto se cae, desactiva el ahorro de batería.</string>
     <string name="action_battery_saver">Abrir el ahorro de batería</string>
     <string name="action_open_alert_settings">Abrir los ajustes de los avisos</string>
     <string name="action_allow_alerts">Permitir los avisos</string>
@@ -390,9 +392,11 @@
     <string name="sub_stopped">Toca Encender antes de salir a rodar</string>
     <string name="headline_stopping">Apagando…</string>
     <string name="sub_stopping">Soltando Android Auto y el tablero; podrás encender de nuevo en un momento</string>
+    <string name="sub_stopping_pod">Soltando Android Auto y el Pod; podrás encender de nuevo en un momento</string>
     <string name="action_stopping">Apagando…</string>
     <string name="sub_preparing">Iniciando el servicio</string>
     <string name="sub_connecting">Esperando a Android Auto y al tablero</string>
+    <string name="sub_connecting_pod">Esperando a Android Auto</string>
     <string name="sub_connecting_wallpaper">Esperando el tablero</string>
     <string name="sub_streaming">Android Auto en el tablero</string>
     <string name="sub_network_server">No busca el tablero: abre la dirección en el navegador</string>
@@ -426,10 +430,16 @@
     <string name="warn_battery_saver_title">El ahorro de batería está activado</string>
     <string name="warn_location_title">La ubicación está apagada en el teléfono</string>
     <string name="warn_location">Con la Ubicación de Android apagada, el teléfono no devuelve la búsqueda de redes Wi-Fi, así que REau no puede ver la red del tablero y puede tardar más en unirse a ella; la tarjeta de GPS del anillo de información y el tema según el sol tampoco funcionan. Activa la Ubicación en los ajustes rápidos de Android.</string>
+    <string name="warn_location_pod">Con la Ubicación de Android apagada, el teléfono no sabe dónde estás, así que el tema según el sol y el clima no funcionan. Activa la Ubicación en los ajustes rápidos de Android.</string>
+    <string name="warn_location_pod_scan">Con la Ubicación de Android apagada, el teléfono no puede buscar el Pod por Bluetooth, así que REau no lo encuentra; el tema según el sol y el clima tampoco funcionan. Activa la Ubicación en los ajustes rápidos de Android.</string>
     <string name="warn_alerts_muted_title">Los avisos del tablero están en silencio</string>
+    <string name="warn_alerts_muted_title_pod">Los avisos de REau están en silencio</string>
     <string name="warn_alerts_muted">Android reproduce el canal “Avisos del tablero” sin sonido ni vibración, así que un tablero trabado, una red rechazada o un teléfono caliente no se oirían. Abre sus ajustes y dale sonido.</string>
+    <string name="warn_alerts_muted_pod">Android reproduce el canal “Avisos del tablero” sin sonido ni vibración, así que un Android Auto trabado, un teléfono caliente o la batería baja no se oirían. Abre sus ajustes y dale sonido.</string>
     <string name="warn_alerts_blocked_title">Los avisos del tablero están bloqueados</string>
+    <string name="warn_alerts_blocked_title_pod">Los avisos de REau están bloqueados</string>
     <string name="warn_alerts_blocked">Android bloquea los avisos de REau (todas las notificaciones, o el canal “Avisos del tablero”), así que un tablero trabado, una red rechazada o un teléfono caliente no se avisarían. Abre los ajustes y permítelos.</string>
+    <string name="warn_alerts_blocked_pod">Android bloquea los avisos de REau (todas las notificaciones, o el canal “Avisos del tablero”), así que un Android Auto trabado, un teléfono caliente o la batería baja no se avisarían. Abre los ajustes y permítelos.</string>
     <string name="warn_vpn_title">Una VPN frena a REau</string>
     <string name="warn_vpn">Con REau dentro de la VPN, Android no le deja usar el Wi-Fi del tablero. En la app de la VPN, deja a REau fuera (\"split tunneling\") y reconecta la VPN por completo.</string>
     <string name="warn_taken_title">Tablero en uso</string>
@@ -1187,6 +1197,7 @@
     <string name="action_keepalive_guide">Ver los pasos</string>
     <string name="warn_system_closed_title">El teléfono cerró REau</string>
     <string name="warn_system_closed">El sistema del teléfono cerró REau durante el viaje (%1$s), mientras proyectaba. Eso viene del teléfono, no del tablero. Mira cómo reducir la probabilidad de que vuelva a pasar.</string>
+    <string name="warn_system_closed_pod">El sistema del teléfono cerró REau durante el viaje (%1$s), mientras proyectaba. Eso viene del teléfono, no del Pod. Mira cómo reducir la probabilidad de que vuelva a pasar.</string>
     <string name="keepalive_open_autostart">Abrir la pantalla de Inicio automático</string>
     <string name="keepalive_battery_exempt">REau ya está exenta de la optimización de batería, que es lo primero que pide. Los pasos de abajo son los del fabricante del teléfono, y esa exención no los sustituye.</string>
     <string name="keepalive_battery_not_exempt">REau aún no está exenta de la optimización de batería: haz eso primero (la pantalla principal lo pide, y la página de permisos lo muestra). Después haz los pasos de abajo, que son los del fabricante del teléfono.</string>

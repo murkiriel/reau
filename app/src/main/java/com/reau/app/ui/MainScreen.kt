@@ -110,7 +110,7 @@ fun MainScreen(
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
-                        headlineText(p), rememberSub(p), androidAutoSide(state), dashSide(state),
+                        headlineText(p), rememberSub(p, PodLook.podSide(p, state.podInUse)), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
                         // The network server's icon; the card mode sends a picture and has no server to show. The pod mode has one: a browser sees the pod's picture.
                         aaOverlay = {
@@ -200,7 +200,7 @@ private fun headlineText(p: Projection): String = stringResource(ScreenText.head
  * counts the seconds since it went, and only the text that shows it reads the clock.
  */
 @Composable
-private fun rememberSub(p: Projection): () -> String {
+private fun rememberSub(p: Projection, pod: Boolean): () -> String {
     // LocalResources is invalidated by a change of language or configuration, so the function is built again then.
     val resources = LocalResources.current
     val now = rememberNowWhile(p.headline == Headline.DASH_LOST)
@@ -209,7 +209,7 @@ private fun rememberSub(p: Projection): () -> String {
             val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)
             if (secs == null) resources.getString(res) else resources.getString(res, secs)
         } else {
-            MainLook.sub(p)?.let { resources.getString(it) } ?: p.problem.orEmpty()
+            MainLook.sub(p, pod)?.let { resources.getString(it) } ?: p.problem.orEmpty()
         }
     }
 }

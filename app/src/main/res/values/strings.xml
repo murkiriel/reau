@@ -12,6 +12,7 @@
     <string name="notif_text_preparing">Starting the service</string>
     <string name="notif_title_connecting">Connecting</string>
     <string name="notif_text_connecting">Waiting for Android Auto and the dash</string>
+    <string name="notif_text_connecting_pod">Waiting for Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Waiting for the dash</string>
     <string name="notif_title_server_off">Android Auto server off</string>
     <string name="notif_text_server_off">Turn on \"Start head unit server\" in Android Auto’s developer settings</string>
@@ -106,6 +107,7 @@
     <string name="battery_not_exempt">Android may pause REau while the screen is off to save battery. Exclude REau from battery optimization so the projection doesn’t drop.</string>
     <string name="action_battery_exemption">Exclude REau from optimization</string>
     <string name="battery_saver_on">Battery saver is on: with the screen off, Android cuts the network and location for background apps (the GPS card of the info ring can then be late). REau keeps going thanks to its pinned notification; if the dash or Android Auto drops, turn battery saver off.</string>
+    <string name="battery_saver_on_pod">Battery saver is on: with the screen off, Android cuts the network and location for background apps. REau keeps going thanks to its pinned notification; if the Pod or Android Auto drops, turn battery saver off.</string>
     <string name="action_battery_saver">Open battery saver</string>
     <string name="action_open_alert_settings">Open alert settings</string>
     <string name="action_allow_alerts">Allow the alerts</string>
@@ -403,9 +405,11 @@
     <string name="sub_stopped">Tap Turn on before you ride</string>
     <string name="headline_stopping">Turning off…</string>
     <string name="sub_stopping">Letting go of Android Auto and the dash; you can turn it on again in a moment</string>
+    <string name="sub_stopping_pod">Letting go of Android Auto and the Pod; you can turn it on again in a moment</string>
     <string name="action_stopping">Turning off…</string>
     <string name="sub_preparing">Starting the service</string>
     <string name="sub_connecting">Waiting for Android Auto and the dash</string>
+    <string name="sub_connecting_pod">Waiting for Android Auto</string>
     <string name="sub_connecting_wallpaper">Waiting for the dash</string>
     <string name="sub_streaming">Android Auto on the dash</string>
     <string name="sub_network_server">Not looking for the dash: open the address in the browser</string>
@@ -440,10 +444,16 @@
     <string name="warn_battery_saver_title">Battery saver is on</string>
     <string name="warn_location_title">Location is off on the phone</string>
     <string name="warn_location">With Android’s Location switched off, the phone does not return the Wi-Fi scan, so REau can’t see the dash’s network and may take longer to join it; the GPS card of the info ring and the theme by the sun don’t work either. Turn Location on in Android’s quick settings.</string>
+    <string name="warn_location_pod">With Android’s Location switched off, the phone doesn’t know where you are, so the theme by the sun and the weather don’t work. Turn Location on in Android’s quick settings.</string>
+    <string name="warn_location_pod_scan">With Android’s Location switched off, the phone can’t scan for the Pod over Bluetooth, so REau won’t find it; the theme by the sun and the weather don’t work either. Turn Location on in Android’s quick settings.</string>
     <string name="warn_alerts_muted_title">Dash alerts are muted</string>
+    <string name="warn_alerts_muted_title_pod">REau’s alerts are muted</string>
     <string name="warn_alerts_muted">Android plays the “Dash alerts” channel without sound or vibration, so a stuck dash, a refused network or a hot phone would not be heard. Open its settings and give it sound.</string>
+    <string name="warn_alerts_muted_pod">Android plays the “Dash alerts” channel without sound or vibration, so a frozen Android Auto, a hot phone or a low battery would not be heard. Open its settings and give it sound.</string>
     <string name="warn_alerts_blocked_title">Dash alerts are blocked</string>
+    <string name="warn_alerts_blocked_title_pod">REau’s alerts are blocked</string>
     <string name="warn_alerts_blocked">Android blocks REau’s alerts (all notifications, or the “Dash alerts” channel), so a stuck dash, a refused network or a hot phone would not be warned. Open the settings and allow them.</string>
+    <string name="warn_alerts_blocked_pod">Android blocks REau’s alerts (all notifications, or the “Dash alerts” channel), so a frozen Android Auto, a hot phone or a low battery would not be warned. Open the settings and allow them.</string>
     <string name="warn_vpn_title">A VPN is holding REau back</string>
     <string name="warn_vpn">With REau inside the VPN, Android won’t let it use the dash’s Wi-Fi. In the VPN app, leave REau out (\"split tunneling\") and fully reconnect the VPN.</string>
     <string name="warn_taken_title">Dash in use</string>
@@ -1199,6 +1209,7 @@
     <string name="action_keepalive_guide">See the steps</string>
     <string name="warn_system_closed_title">The phone closed REau</string>
     <string name="warn_system_closed">The phone’s system closed REau during the ride (%1$s), while it was projecting. That comes from the phone, not from the dash. See how to lower the chance of it happening again.</string>
+    <string name="warn_system_closed_pod">The phone’s system closed REau during the ride (%1$s), while it was projecting. That comes from the phone, not from the Pod. See how to lower the chance of it happening again.</string>
     <string name="keepalive_open_autostart">Open the Autostart screen</string>
     <string name="keepalive_battery_exempt">REau is already exempt from battery optimization, which is the first thing it asks. The steps below are the phone maker’s own, and that exemption does not replace them.</string>
     <string name="keepalive_battery_not_exempt">REau is not yet exempt from battery optimization: do that first (the main screen asks for it, and the permissions page shows it). Then do the steps below, which are the phone maker’s own.</string>

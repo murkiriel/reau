@@ -182,7 +182,7 @@ class RiderAlertsTest {
         val service = File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
         assertTrue(service.contains("AlertChannelState.line(AlertChannelState.read(this))?.let { RideDiagnostics.warn(\"projection\", it) }"))
         val parts = File("src/main/java/com/reau/app/ui/MainParts.kt").readText()
-        assertTrue(parts.contains("Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)") && parts.contains("extras.onOpenAlertSettings"))
+        assertTrue(parts.contains("Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, pod, extras.onOpenAlertSettings)") && parts.contains("extras.onOpenAlertSettings"))
         val screen = File("src/main/java/com/reau/app/ui/MainScreen.kt").readText()
         assertTrue("the cards come after the other warnings", screen.contains("state.locationOff, state.wifiRadioOff, state.podInUse) +\n                        MainLook.alertWarnings(state.alertLevel)"))
         val settings = File("src/main/java/com/reau/app/ui/AlertSettings.kt").readText()

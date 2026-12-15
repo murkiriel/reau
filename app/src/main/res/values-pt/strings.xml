@@ -9,6 +9,7 @@
     <string name="notif_text_preparing">Ligando o serviço</string>
     <string name="notif_title_connecting">Conectando</string>
     <string name="notif_text_connecting">Esperando o Android Auto e o painel</string>
+    <string name="notif_text_connecting_pod">Esperando o Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Esperando o painel</string>
     <string name="notif_title_server_off">Android Auto sem servidor</string>
     <string name="notif_text_server_off">Ligue \"Iniciar servidor da unidade principal\" nas opções de desenvolvedor do Android Auto</string>
@@ -104,6 +105,7 @@
     <string name="battery_not_exempt">O Android pode pausar o REau com a tela apagada para economizar bateria. Deixe o REau fora da otimização de bateria para a projeção não cair.</string>
     <string name="action_battery_exemption">Deixar o REau fora da otimização</string>
     <string name="battery_saver_on">Economia de bateria ligada: com a tela apagada, o Android corta a rede e a localização de quem está em segundo plano (o cartão de GPS do anel de informações pode atrasar). O REau segue pela notificação fixa; se o painel ou o Android Auto cair, desligue a economia.</string>
+    <string name="battery_saver_on_pod">Economia de bateria ligada: com a tela apagada, o Android corta a rede e a localização de quem está em segundo plano. O REau segue pela notificação fixa; se o Pod ou o Android Auto cair, desligue a economia.</string>
     <string name="action_battery_saver">Abrir a economia de bateria</string>
     <string name="action_open_alert_settings">Abrir configurações dos avisos</string>
     <string name="action_allow_alerts">Permitir os avisos</string>
@@ -389,9 +391,11 @@
     <string name="sub_stopped">Toque em Ligar antes de sair</string>
     <string name="headline_stopping">Desligando…</string>
     <string name="sub_stopping">Soltando o Android Auto e o painel; em instantes dá para ligar de novo</string>
+    <string name="sub_stopping_pod">Soltando o Android Auto e o Pod; em instantes dá para ligar de novo</string>
     <string name="action_stopping">Desligando…</string>
     <string name="sub_preparing">Ligando o serviço</string>
     <string name="sub_connecting">Esperando o Android Auto e o painel</string>
+    <string name="sub_connecting_pod">Esperando o Android Auto</string>
     <string name="sub_connecting_wallpaper">Esperando o painel</string>
     <string name="sub_streaming">Android Auto no painel</string>
     <string name="sub_network_server">O painel não é procurado: abra o endereço no navegador</string>
@@ -425,10 +429,16 @@
     <string name="warn_battery_saver_title">Economia de bateria ligada</string>
     <string name="warn_location_title">A localização está desligada no celular</string>
     <string name="warn_location">Com a Localização do Android desligada, o celular não devolve a busca de Wi-Fi, então o REau não enxerga a rede do painel e pode demorar mais para entrar nela; o cartão de GPS do anel de informações e o tema pelo sol também não funcionam. Ligue a Localização nas configurações rápidas do Android.</string>
+    <string name="warn_location_pod">Com a Localização do Android desligada, o celular não sabe onde você está, então o tema pelo sol e o clima não funcionam. Ligue a Localização nas configurações rápidas do Android.</string>
+    <string name="warn_location_pod_scan">Com a Localização do Android desligada, o celular não consegue buscar o Pod por Bluetooth, então o REau não o encontra; o tema pelo sol e o clima também não funcionam. Ligue a Localização nas configurações rápidas do Android.</string>
     <string name="warn_alerts_muted_title">Os avisos do painel estão mudos</string>
+    <string name="warn_alerts_muted_title_pod">Os avisos do REau estão mudos</string>
     <string name="warn_alerts_muted">O Android toca o canal “Avisos do painel” sem som nem vibração, então um painel travado, uma rede recusada ou um celular quente não seriam ouvidos. Abra as configurações dele e dê som.</string>
+    <string name="warn_alerts_muted_pod">O Android toca o canal “Avisos do painel” sem som nem vibração, então um Android Auto travado, um celular quente ou a bateria fraca não seriam ouvidos. Abra as configurações dele e dê som.</string>
     <string name="warn_alerts_blocked_title">Os avisos do painel estão bloqueados</string>
+    <string name="warn_alerts_blocked_title_pod">Os avisos do REau estão bloqueados</string>
     <string name="warn_alerts_blocked">O Android bloqueia os avisos do REau (todas as notificações, ou o canal “Avisos do painel”), então um painel travado, uma rede recusada ou um celular quente não seriam avisados. Abra as configurações e permita.</string>
+    <string name="warn_alerts_blocked_pod">O Android bloqueia os avisos do REau (todas as notificações, ou o canal “Avisos do painel”), então um Android Auto travado, um celular quente ou a bateria fraca não seriam avisados. Abra as configurações e permita.</string>
     <string name="warn_vpn_title">Uma VPN está segurando o REau</string>
     <string name="warn_vpn">Com o REau dentro da VPN, o Android não deixa ele usar o Wi-Fi da moto. No app da VPN, deixe o REau de fora (dividir túnel, ou \"split tunneling\") e reconecte a VPN para valer.</string>
     <string name="warn_taken_title">Painel ocupado</string>
@@ -1186,6 +1196,7 @@
     <string name="action_keepalive_guide">Ver os passos</string>
     <string name="warn_system_closed_title">O celular fechou o REau</string>
     <string name="warn_system_closed">O sistema do celular fechou o REau durante a viagem (%1$s), enquanto ele projetava. Isso vem do celular, não do painel. Veja como diminuir a chance de acontecer de novo.</string>
+    <string name="warn_system_closed_pod">O sistema do celular fechou o REau durante a viagem (%1$s), enquanto ele projetava. Isso vem do celular, não do Pod. Veja como diminuir a chance de acontecer de novo.</string>
     <string name="keepalive_open_autostart">Abrir a tela de Inicialização automática</string>
     <string name="keepalive_battery_exempt">O REau já está fora da otimização de bateria, que é a primeira coisa que ele pede. Os passos abaixo são os do fabricante do celular, e essa isenção não os substitui.</string>
     <string name="keepalive_battery_not_exempt">O REau ainda não está fora da otimização de bateria: faça isso primeiro (a tela principal pede, e a página de permissões mostra). Depois faça os passos abaixo, que são os do fabricante do celular.</string>

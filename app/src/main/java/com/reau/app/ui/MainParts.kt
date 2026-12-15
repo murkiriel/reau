@@ -24,6 +24,8 @@ import com.reau.app.ui.components.WarningCard
 @Composable
 internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSettings: () -> Unit, extras: MainExtras) {
     val warn = StatusKind.CONNECTING
+    // The pod side ([PodLook.podSide], from the state the screen already has): the warnings that speak of the dash have the pod's words there ([PodCardsLook]); the dash mode's are what they were.
+    val pod = PodLook.podSide(state.projection, state.podInUse)
     when (warning) {
         Warning.SERVER_OFF -> ServerWarning(state.androidAutoInstalled, state.aaUpdatedServerOff, onOpenAndroidAutoSettings)
         Warning.REPAIR -> RepairWarning(state.androidAutoInstalled, onOpenAndroidAutoSettings)
@@ -47,11 +49,7 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             null, CardAction(stringResource(R.string.action_battery_exemption), "ask_battery_exemption", extras.onAskBatteryExemption),
             tag = "battery_exemption",
         )
-        Warning.BATTERY_SAVER -> WarningCard(
-            warn, R.drawable.ic_ms_battery_alert, stringResource(R.string.warn_battery_saver_title), stringResource(R.string.battery_saver_on),
-            null, CardAction(stringResource(R.string.action_battery_saver), "open_battery_saver", extras.onOpenBatterySaver),
-            tag = "battery_saver",
-        )
+        Warning.BATTERY_SAVER -> BatterySaverWarning(pod, extras.onOpenBatterySaver)
         Warning.WIFI_OFF -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_wifi_off, stringResource(R.string.warn_wifi_off_title), stringResource(R.string.wifi_off_warning),
             null, CardAction(stringResource(R.string.action_wifi_on), "turn_on_wifi", extras.onOpenWifiPanel),
@@ -65,12 +63,9 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
             warn, R.drawable.ic_ms_error, stringResource(R.string.warn_vpn_title), stringResource(R.string.warn_vpn),
             null, null, tag = "vpn_warning",
         )
-        Warning.LOCATION_OFF -> WarningCard(
-            warn, R.drawable.ic_ms_error, stringResource(R.string.warn_location_title), stringResource(R.string.warn_location),
-            null, null, tag = "location_warning",
-        )
-        Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, extras.onOpenAlertSettings)
-        Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, extras)
+        Warning.LOCATION_OFF -> LocationWarning(pod)
+        Warning.ALERTS_MUTED, Warning.ALERTS_BLOCKED -> AlertWarning(warning, state.alertRoute, pod, extras.onOpenAlertSettings)
+        Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, pod, extras)
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }
         Warning.POD_PIN -> PodPinWarning(state.podPinTriesLeft, extras.onPodPin)
@@ -93,12 +88,11 @@ private fun WallpaperWarning(problem: com.reau.app.card.WallpaperProblem, extras
 
 /** The card for the alert channel muted or blocked in Android, with the way out: Android's window for the permission, or the page of the app or of the channel. */
 @Composable
-private fun AlertWarning(warning: Warning, route: AlertRoute.Route, onOpenAlertSettings: () -> Unit) {
+private fun AlertWarning(warning: Warning, route: AlertRoute.Route, pod: Boolean, onOpenAlertSettings: () -> Unit) {
     val muted = warning == Warning.ALERTS_MUTED
+    val (title, text) = PodCardsLook.alerts(pod, muted)
     WarningCard(
-        StatusKind.CONNECTING, R.drawable.ic_ms_error,
-        stringResource(if (muted) R.string.warn_alerts_muted_title else R.string.warn_alerts_blocked_title),
-        stringResource(if (muted) R.string.warn_alerts_muted else R.string.warn_alerts_blocked),
+        StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(title), stringResource(text),
         null, CardAction(stringResource(alertActionLabel(route)), "open_alert_settings", onOpenAlertSettings),
         tag = if (muted) "alerts_muted_warning" else "alerts_blocked_warning",
     )

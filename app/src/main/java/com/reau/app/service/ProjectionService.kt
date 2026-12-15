@@ -462,7 +462,7 @@ class ProjectionService : Service() {
                 val pending = worker.schedule(action, delayMs, TimeUnit.MILLISECONDS)
                 ({ pending.cancel(false) })
             },
-            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, card = controller.state.card) },
+            { headline -> ProjectionNotification.show(this, headline, markNote(), started.value, controller.state.card, controller.state.podMode) },
         )
         voice = RiderVoice(
             enabled = { SettingsStore.open(this).load().spokenAlerts },
@@ -546,7 +546,7 @@ class ProjectionService : Service() {
                     stopSelf(startId)
                 } else {
                     keepMark(sides, marks, System.currentTimeMillis(), ::log)
-                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, card = controller.state.card)
+                    ProjectionNotification.show(this, controller.state.headline, markNote(), started.value, controller.state.card, controller.state.podMode)
                 }
             }
             ACTION_RECOVER, ACTION_RECOVER_YES, ACTION_RECOVER_NO -> worker.execute {
