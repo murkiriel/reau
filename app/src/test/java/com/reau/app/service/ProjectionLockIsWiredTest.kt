@@ -71,7 +71,7 @@ class ProjectionLockIsWiredTest {
 
     @Test
     fun `the refusal has its text in the four languages`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$dir/strings_extra.xml").readText()
             assertTrue(dir, Regex("""<string name="problem_other_version">[^<]{10,}</string>""").containsMatchIn(xml))
         }

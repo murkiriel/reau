@@ -17,7 +17,7 @@ import org.junit.Test
  * are pure ([WhatsNew]); the screens and the wiring are read from the source, as the other tests of this folder do.
  */
 class WhatsNewTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File("src/main/res/$folder/strings.xml").readText()
     private fun asset(lang: String) = File("src/main/assets/novidades/$lang.md")

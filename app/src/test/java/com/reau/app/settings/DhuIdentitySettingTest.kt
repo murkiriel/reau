@@ -172,7 +172,7 @@ class DhuIdentitySettingTest {
         val titles = mapOf(
             "values" to "Appear as Google’s emulator (experimental)", "values-pt" to "Aparecer como o emulador do Google (experimental)", "values-es" to "Aparecer como el emulador de Google (experimental)",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("dhu_identity_title", "dhu_identity_sub", "dhu_identity")) {
                 assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))

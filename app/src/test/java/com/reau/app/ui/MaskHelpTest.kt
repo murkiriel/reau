@@ -34,6 +34,7 @@ class MaskHelpTest {
             "values-pt" to "desligue-a",
             "values-es" to "desactívala",
             "values-hi" to "बंद करें",
+            "values-it" to "spegnila",
         )
         for ((folder, word) in words) {
             val text = Regex("""<string name="mask_help">(.*?)</string>""").find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]

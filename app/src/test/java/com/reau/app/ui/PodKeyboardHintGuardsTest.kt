@@ -79,6 +79,7 @@ class PodKeyboardHintGuardsTest {
             "values-pt" to listOf("Teclas pequenas?", "caixa com seta", "teclado do celular"),
             "values-es" to listOf("¿Teclas pequeñas?", "caja y una flecha", "teclado del celular"),
             "values-hi" to listOf("छोटी हैं?", "बॉक्स और तीर", "फ़ोन का कीबोर्ड"),
+            "values-it" to listOf("Tasti piccoli?", "riquadro e una freccia", "tastiera del telefono"),
         )
         val texts = mutableSetOf<String>()
         for ((folder, needed) in words) {
@@ -87,6 +88,6 @@ class PodKeyboardHintGuardsTest {
             texts += text
             assertEquals("$folder has the button's words", 1, Regex("""<string name="action_understood">""").findAll(strings(folder)).count())
         }
-        assertEquals("no language has another's text", 4, texts.size)
+        assertEquals("no language has another's text", 5, texts.size)
     }
 }

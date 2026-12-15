@@ -128,7 +128,7 @@ class FastNavEntrySettingTest {
         val titles = mapOf(
             "values" to "Faster map-mode entry (experimental)", "values-pt" to "Entrada rápida no modo mapa (experimental)", "values-es" to "Entrada rápida al modo mapa (experimental)",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("fast_nav_entry_title", "fast_nav_entry_sub", "fast_nav_entry")) {
                 assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))

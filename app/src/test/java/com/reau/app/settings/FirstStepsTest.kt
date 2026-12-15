@@ -165,7 +165,7 @@ class FirstStepsTest {
 
     @Test
     fun `the four steps and the buttons are in the four languages, and the video button says what it opens`() {
-        val folders = listOf("values", "values-pt", "values-es", "values-hi")
+        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
         for (folder in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("first_steps_title", "first_steps_1", "first_steps_2", "first_steps_3", "first_steps_4", "first_steps_video", "first_steps_dismiss")) {

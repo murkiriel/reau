@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** The home screen's shortcuts and the server's touch row say the pod's own words in the pod mode, in the four languages; the panel's words are as they were. */
 class PodHomeTextsTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
 
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())?.groupValues?.get(1)
@@ -44,6 +44,7 @@ class PodHomeTextsTest {
         assertEquals("Sem isso, o navegador só olha. Fica guardado para as próximas vezes.", string("values-pt", "web_touch_sub_pod"))
         assertEquals("Sin esto, el navegador solo puede mirar. Queda guardado para las próximas veces.", string("values-es", "web_touch_sub_pod"))
         assertEquals("इसके बिना ब्राउज़र सिर्फ़ देख सकता है। यह अगली बार के लिए सहेजा रहता है।", string("values-hi", "web_touch_sub_pod"))
+        assertEquals("Senza questo, il browser può solo guardare. Resta salvato per la volta dopo.", string("values-it", "web_touch_sub_pod"))
     }
 
     @Test

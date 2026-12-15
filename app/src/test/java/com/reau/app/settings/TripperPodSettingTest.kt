@@ -109,7 +109,7 @@ class TripperPodSettingTest {
         )
     }
 
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
     private fun xml(folder: String) = File("src/main/res/$folder/strings.xml").readText()
 
     @Test

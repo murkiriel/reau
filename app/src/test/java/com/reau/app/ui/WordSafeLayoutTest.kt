@@ -13,7 +13,7 @@ import java.io.File
  * real one, the safe side; the app does the real measure, and [BesideOrBelowRuleTest] and [TabFitTest] hold the rules themselves).
  */
 class WordSafeLayoutTest {
-    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f)
+    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f, "values-it" to 0.55f)
     private val scales = listOf(1.0f, 1.15f, 1.3f, 1.5f, 1.75f, 2.0f)
     private val screenDp = 432f
     private val density = 2.5f

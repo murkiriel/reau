@@ -100,7 +100,7 @@ class ContainBigFramesSettingTest {
         val titles = mapOf(
             "values" to "Contain big frames (experimental)", "values-pt" to "Conter quadros grandes (experimental)", "values-es" to "Contener cuadros grandes (experimental)",
         )
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("contain_big_frames_title", "contain_big_frames_sub", "contain_big_frames")) {
                 assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))

@@ -14,7 +14,7 @@ import org.junit.Test
  */
 class HelpByPanelTest {
     private val src = File("src/main")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
 
@@ -73,6 +73,7 @@ class HelpByPanelTest {
             "values-pt" to listOf("canto superior direito", "teclado do celular", "volta sozinha"),
             "values-es" to listOf("arriba a la derecha", "teclado del celular", "vuelve sola"),
             "values-hi" to listOf("ऊपर दाएँ कोने", "फ़ोन का कीबोर्ड", "अपने आप लौट"),
+            "values-it" to listOf("in alto a destra", "tastiera del telefono", "torna da solo"),
         )
         for ((folder, needed) in words) {
             val body = text(folder, "help_destination_pod_text")!!
@@ -104,7 +105,7 @@ class HelpByPanelTest {
             // The way to try again is to switch REau off and on, in the same words as the card of the main screen (sub_pod_gave_up), never a loose "it".
             val phrase = mapOf(
                 "values" to "Switch REau off and on to try again", "values-pt" to "Desligue e ligue o REau para tentar de novo",
-                "values-es" to "Apaga y vuelve a encender REau para intentar de nuevo", "values-hi" to "फिर कोशिश के लिए REau बंद करके चालू करें",
+                "values-es" to "Apaga y vuelve a encender REau para intentar de nuevo", "values-hi" to "फिर कोशिश के लिए REau बंद करके चालू करें", "values-it" to "Disattiva e riattiva REau per riprovare",
             ).getValue(folder)
             // The sentence may end with its full stop: "." or, in Hindi, the danda.
             assertTrue("$folder: help says it", text(folder, "help_pod_gave_up_text")!!.let { it.endsWith(phrase) || it.endsWith("$phrase.") || it.endsWith("$phrase।") })

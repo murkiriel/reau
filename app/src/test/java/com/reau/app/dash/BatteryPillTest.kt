@@ -304,7 +304,7 @@ class BatteryPillTest {
 
     @Test
     fun `the pill's words are in the four languages, the level with the real number`() {
-        val folders = listOf("values", "values-pt", "values-es", "values-hi")
+        val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
         for (folder in folders) {
             assertTrue(folder, "%1\$d" in string(folder, "battery_pill_level"))
             assertTrue(folder, string(folder, "battery_pill_hint").isNotBlank())

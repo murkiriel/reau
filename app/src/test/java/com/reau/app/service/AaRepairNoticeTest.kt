@@ -77,6 +77,7 @@ class AaRepairNoticeTest {
             "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal", "Sair do modo de desenvolvedor"),
             "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal", "Salir del modo de desarrollador"),
             "values-hi" to listOf("Stop head unit server", "Start head unit server", "Exit developer mode"),
+            "values-it" to listOf("Interrompi server unità principale", "Avvia server unità principale", "Esci dalla modalità sviluppatore"),
         )) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val card = Regex("""<string name="aa_repair_warning">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(xml)?.groupValues?.get(1) ?: error("$folder: no card text")

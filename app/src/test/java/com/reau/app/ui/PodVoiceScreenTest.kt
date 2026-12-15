@@ -74,7 +74,7 @@ class PodVoiceScreenTest {
 
     @Test
     fun `the notice and the help say the wind in every language and are not the English text`() {
-        val wind = mapOf("values" to "wind", "values-pt" to "vento", "values-es" to "viento", "values-hi" to "हवा")
+        val wind = mapOf("values" to "wind", "values-pt" to "vento", "values-es" to "viento", "values-hi" to "हवा", "values-it" to "vento")
         for ((folder, word) in wind) {
             for (name in listOf("voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "help_pod_sound_text", "voice_gemini_info")) {
                 val body = text(folder, name)

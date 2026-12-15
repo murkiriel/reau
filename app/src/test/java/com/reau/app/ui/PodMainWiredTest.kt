@@ -63,7 +63,7 @@ class PodMainWiredTest {
 
     @Test
     fun `the permission text says what is kept, and where`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val why = Regex("""<string name="perm_nearby_why">(.*?)</string>""").find(File("src/main/res/$dir/strings.xml").readText())!!.groupValues[1]
             assertFalse("$dir says nothing is stored: $why", Regex("""nothing it finds|nada do que|no se guarda|कुछ भी सहेजा""").containsMatchIn(why))
         }
@@ -75,7 +75,7 @@ class PodMainWiredTest {
         val keys = Regex("""name="((?:headline|sub|notif_title|notif_text)_pod_\w+|pod_pin_\w+|warn_pod_pin_title|link_pod_pin_needed|side_label_pod|perm_nearby_\w+|perm_bluetooth_\w+)"""")
             .findAll(File("src/main/res/values/strings.xml").readText()).map { it.groupValues[1] }.toSet()
         assertTrue("${keys.size} keys", keys.size >= 24)
-        for (dir in listOf("values-pt", "values-es", "values-hi")) {
+        for (dir in listOf("values-pt", "values-es", "values-hi", "values-it")) {
             val text = File("src/main/res/$dir/strings.xml").readText()
             for (key in keys) assertTrue("$dir lacks $key", "name=\"$key\"" in text)
         }

@@ -44,7 +44,7 @@ class ExperimentalSectionTest {
     @Test
     fun `every row of the section says experimental in its title, and the other rows of the list do not`() {
         // Where an experiment lives: the section. A row whose title says "(experimental)" and is not in the section would be red in the middle of the list.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val red = Regex("""<string name="([a-z_0-9]+)_title">(.*?)</string>""").findAll(xml).filter { ExperimentalMark.marks(it.groupValues[2]) }.map { it.groupValues[1] }.toSet()
             assertEquals(folder, setOf("resume_after_kill", "quiet_reaction", "stronger_video", "fast_nav_entry", "dhu_identity", "contain_big_frames", "react_stalled_output"), red)
@@ -69,7 +69,7 @@ class ExperimentalSectionTest {
         for (folder in listOf("values", "values-pt", "values-es")) assertEquals(folder, "Experimental", string(folder, "group_experimental"))
         assertEquals("प्रायोगिक", string("values-hi", "group_experimental"))
         for (name in listOf("Celular bloqueado", "Locked phone", "Teléfono bloqueado", "लॉक किया हुआ फ़ोन")) {
-            for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+            for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
                 assertFalse("$folder says $name", name in File("src/main/res/$folder/strings.xml").readText())
             }
         }

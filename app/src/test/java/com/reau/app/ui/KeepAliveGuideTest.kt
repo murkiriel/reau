@@ -16,7 +16,7 @@ import java.lang.reflect.Modifier
  */
 class KeepAliveGuideTest {
     private val src = File("src/main")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it")
 
     private fun text(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""").find(File(src, "res/$folder/strings.xml").readText())?.groupValues?.get(1)

@@ -65,7 +65,7 @@ class OutputStallReactionIsWiredTest {
     fun `the row is in the section Experimental, for the dash, and its texts are in the four languages`() {
         val section = File(main, "ui/ExperimentalSection.kt").readText()
         assertTrue(section, "ModeRow(\"react_stalled_output\", Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) }," in section)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("react_stalled_output_title", "react_stalled_output_sub", "react_stalled_output")) assertTrue("$folder $name", "<string name=\"$name\">" in xml)
         }

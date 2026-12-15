@@ -24,6 +24,8 @@ class ExperimentalMarkTest {
         assertTrue(ExperimentalMark.marks("SPS de baixa latência (teste)", ""))
         assertTrue("any case", ExperimentalMark.marks("EXPERIMENTAL", null))
         assertTrue("in the title, in brackets", ExperimentalMark.marks("Retomar sozinho (experimental)", null))
+        assertTrue("Italian, in brackets", ExperimentalMark.marks("Riprendi da solo (sperimentale)", null))
+        assertFalse("Italian, a longer word is not the mark", ExperimentalMark.marks("Registro diagnostico", "Esperimenti e prove"))
     }
 
     @Test
@@ -75,7 +77,7 @@ class ExperimentalMarkTest {
             "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "fast_nav_entry_title", "dhu_identity_title", "contain_big_frames_title",
             "react_stalled_output_title",
         )
-        for (folder in listOf("values", "values-es", "values-hi")) assertEquals(folder, experimental, redNames(folder))
+        for (folder in listOf("values", "values-es", "values-hi", "values-it")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
         assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
@@ -101,6 +103,7 @@ class ExperimentalMarkTest {
         val said = mapOf(
             "values" to "is a test and may be removed in a later version", "values-pt" to "é um teste e pode sair numa próxima versão",
             "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले संस्करण में हट सकता है",
+            "values-it" to "è una prova e può essere tolta in una versione successiva",
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

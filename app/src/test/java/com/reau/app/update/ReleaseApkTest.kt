@@ -308,7 +308,7 @@ class ReleaseApkTest {
     fun `the texts of the download are in the four languages and no longer say nothing is downloaded`() {
         val names = listOf("notif_update_text_apk", "update_button_download", "update_button_notes", "update_card_download", "update_card_text_apk")
         val english = mutableMapOf<String, String>()
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in names) {
                 val value = Regex("""<string name="$name">([^<]+)</string>""").find(xml)?.groupValues?.get(1)

@@ -63,6 +63,7 @@ class WebOnDialogIsWiredTest {
             "values-pt" to listOf("painel"),
             "values-es" to listOf("tablero"),
             "values-hi" to listOf("डैश"),
+            "values-it" to listOf("cruscotto"),
         )
         for ((folder, words) in said) {
             for (name in listOf("web_view_sub", "web_on_dialog_title", "web_on_dialog_text")) {

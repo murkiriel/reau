@@ -87,6 +87,10 @@ class WallpaperExamplesTest {
                 "शाम की सड़क", "रात की सड़क", "सूर्यास्त के समय रेत के टीले", "रफ़्तार की लकीरें", "रोशनी की नदियाँ",
                 "एम्बर लहरें", "सुनहरा उभार", "सीपिया मैदान", "धुंध भरा जंगल", "ध्रुवीय ज्योति",
             ),
+            "values-it" to listOf(
+                "Strada al crepuscolo", "Strada di notte", "Dune al tramonto", "Linee di velocità", "Fiumi di luce",
+                "Onde d\\'ambra", "Rilievo dorato", "Pianura seppia", "Foresta nella nebbia", "Aurora boreale",
+            ),
         )
         for ((folder, titles) in expected) {
             val xml = File(res, "$folder/strings.xml").readText()
