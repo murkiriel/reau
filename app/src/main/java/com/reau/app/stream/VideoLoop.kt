@@ -4,6 +4,8 @@ import android.os.SystemClock
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
+import com.reau.app.dash.DashHeard
+import com.reau.app.dash.RtpSendTime
 import com.reau.app.dash.video.BigFrames
 import com.reau.app.dash.video.DashEncoder
 import com.reau.app.dash.video.VideoEncoder
@@ -12,6 +14,7 @@ import com.reau.app.dash.video.TransitionGuard
 import com.reau.app.dash.video.TransitionKind
 import com.reau.app.settings.REauSettings
 import com.reau.app.util.CodecErrors
+import com.reau.app.util.MonotonicClock
 import com.reau.app.util.StageStats
 import com.reau.app.video.DashCompositor
 import com.reau.app.video.Reading
@@ -203,6 +206,10 @@ internal class VideoLoop(
     private var recorder: H264Recorder? = null
     private var governor: StreamGovernor? = null
     private var poller: ScheduledExecutorService? = null
+
+    // The watch over the way out of this stream and the thread that looks (see [OutputWatch]): it only writes to the log.
+    @Volatile private var watch: OutputWatch? = null
+    private var watcher: ScheduledExecutorService? = null
     private var outputFailing = false
     private var failedPolls = 0
     private var lastThermal = 0
@@ -255,8 +262,9 @@ internal class VideoLoop(
         val rec = recordInto(settings.recordDir, settings.recordFrames)?.let {
             H264Recorder(it, settings.recordFrames, H264Recorder.nameFor(System.currentTimeMillis()), settings.recordRolling, log)
         }
+        val w = newWatch().also { watch = it }
         val out = RtpOutput(
-            tap = rec?.let { it::write },
+            tap = rec?.let { r -> { nal, key, ptsMs -> timedRecord(w, r, nal, key, ptsMs) } },
             onKeyframe = ::keyframeWentOut,
             onKeyframeStart = dash::keyframeStarting,
             onFrame = dash::frameSent,
@@ -286,10 +294,52 @@ internal class VideoLoop(
         compositor.setFpsTest(testRate ?: 0)
         compositor.frameGapFloorMs = InputBurst.gapMs(g.encoderFps)
         compositor.setOutput(checkNotNull(fresh.inputSurface), settings.frame, onFrameSubmitted = fresh::frameSubmitted)
+        startThreads(w)
+        return true
+    }
+
+    /** The watch over the way out of this stream ([OutputWatch]): it writes to the ride log and tells the projection's summary the time the output stood still. */
+    private fun newWatch() = OutputWatch(
+        clockMs = MonotonicClock::nowMs,
+        panelHeardAgoMs = ::panelHeardAgoMs,
+        write = log,
+        stalledEnded = { com.reau.app.data.ProjectionSummary.current.outputStalled(it) },
+    )
+
+    /**
+     * The poll, and the thread that looks over the way out: a thread of its own that waits for nothing of the stream (the poll can be held by the stream's lock, and the threads of the output and of the compositor
+     * are what is looked at).
+     */
+    private fun startThreads(w: OutputWatch) {
         poller = Executors.newSingleThreadScheduledExecutor { Thread(it, "video-loop") }.also {
             it.scheduleWithFixedDelay(::poll, POLL_MS, POLL_MS, TimeUnit.MILLISECONDS)
         }
-        return true
+        watcher = Executors.newSingleThreadScheduledExecutor { Thread(it, "video-output-watch").apply { isDaemon = true } }.also {
+            it.scheduleWithFixedDelay({ runCatching { w.tick() } }, OutputWatch.TICK_MS, OutputWatch.TICK_MS, TimeUnit.MILLISECONDS)
+        }
+    }
+
+    /** This poll's measures of the way out ([RtpSendTime], the recording's writes and the watch's time stood still): read at the poll and told to the governor for the window's line. */
+    private fun StreamGovernor.Poll.withOutputMeasured(): StreamGovernor.Poll = copy(
+        sendMaxNs = RtpSendTime.takeMaxNs(),
+        recordMaxNs = watch?.takeRecordMaxNs()?.takeIf { recorder != null },
+        outStalledMs = watch?.takeStalledMs(MonotonicClock.nowMs()) ?: 0L,
+    )
+
+    /** A write of the recording, timed for `rec_max=` (the longest of a window); the recorder writes what it was handed, as always. */
+    private fun timedRecord(w: OutputWatch, r: H264Recorder, nal: ByteArray, key: Boolean, ptsMs: Long) {
+        val startNs = System.nanoTime()
+        try {
+            r.write(nal, key, ptsMs)
+        } finally {
+            w.noteRecord(System.nanoTime() - startNs)
+        }
+    }
+
+    /** How long ago the dash was last heard, or null when it never was or its Wi-Fi is lost: only a dash that is alive makes a stopped output the stream's own. */
+    private fun panelHeardAgoMs(): Long? {
+        val now = MonotonicClock.nowMs()
+        return if (DashHeard.wifiLostAgoMs(now) != null) null else DashHeard.agoMs(now)
     }
 
     /** The ride log's line of the stream's start: the pace, the profiles, the picture, the bitrate, the keyframe, and (R01, R86) whether "Vídeo mais forte" is in force and the kind of the opening. */
@@ -450,6 +500,10 @@ internal class VideoLoop(
         com.reau.app.data.ProjectionSummary.current.streaming(on = false, SystemClock.elapsedRealtime())
         poller?.shutdownNow()
         poller = null
+        watcher?.shutdownNow()
+        watcher = null
+        watch?.close()
+        watch = null
         stats?.panelStopped()
         // The encoder is released on the GL thread, after the output is let go: never while a frame can still be drawn on its surface.
         val stopping = encoder
@@ -465,7 +519,15 @@ internal class VideoLoop(
         output = null
     }
 
-    private fun poll() = synchronized(this) {
+    /** The poll, with its start and end marked outside the loop's lock: the watch tells when it waits for it ([OutputWatch]). */
+    private fun poll() {
+        val w = watch
+        w?.pollStarted()
+        pollLocked()
+        w?.pollEnded()
+    }
+
+    private fun pollLocked() = synchronized(this) {
         val g = governor ?: return@synchronized
         val out = output ?: return@synchronized
         runCatching {
@@ -523,7 +585,7 @@ internal class VideoLoop(
                         fpsTest = testRate,
                         fpsTestAsked = asked,
                         keyframeCapFactor = keyframeCap.takeIf { it.enabled }?.factor,
-                    ),
+                    ).withOutputMeasured(),
                 ),
             )
             // The compositor labels the card with the pace in force, which the governor has just decided.
@@ -614,8 +676,18 @@ internal class VideoLoop(
     /** An encoder whose output thread hands every buffer to [out]; [encoderKeyframeSec] is its own keyframe interval (the rider's, or longer: [DashLogic.encoderKeyframeSec]). */
     private fun buildEncoder(out: RtpOutput, fps: Int, bitrateBps: Int, encoderKeyframeSec: Int): DashEncoder? {
         lateinit var created: DashEncoder
-        created = DashEncoder(settings.frame, keyframeCap, transitions) { data, isKey, ptsMs -> out.onEncoded(created, data, isKey, ptsMs) }
+        val w = watch
+        created = DashEncoder(settings.frame, keyframeCap, transitions) { data, isKey, ptsMs ->
+            w?.emitStarted()
+            try {
+                out.onEncoded(created, data, isKey, ptsMs)
+            } finally {
+                w?.emitEnded()
+            }
+        }
         // The first encoder of the stream opens as the stream does (a reconnection, the return from the analog screen); one built again for a failed encoder is a plain opening.
+        // The compositor's frames are marked for the watch as they are submitted to the encoder.
+        created.onSubmitted = w?.let { it::drawn }
         created.openingKind = nextOpeningKind
         nextOpeningKind = TransitionKind.OPENING
         // What the phone offers and what the codec accepted go to the ride log once for a stream: the first encoder tells it, a rebuilt one does not.

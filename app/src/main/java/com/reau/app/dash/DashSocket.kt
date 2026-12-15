@@ -393,7 +393,9 @@ class DashSocket(
             }
             val box = stats?.blackBox
             val startUs = box?.nowUs() ?: 0L
+            val sendStartNs = System.nanoTime()
             rtpSocket.send(DatagramPacket(data, data.size, rtpDest.address, rtpDest.port))
+            RtpSendTime.note(System.nanoTime() - sendStartNs)
             box?.rtp(data, startUs)
             stats?.sendTail?.rtp(data.size)
             rtpStall.sent()

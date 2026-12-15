@@ -1,0 +1,64 @@
+package com.reau.app.stream
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlin.concurrent.thread
+
+/**
+ * The hole of 14/12/2026: the encoder's output thread sat 13 s inside [RtpOutput.onEncoded] (a send that did not return) and the video loop's poll, which asked for [RtpOutput.takeCounts] behind the same
+ * monitor, stopped with it, so even the measurement stood still. The counts now live under a lock of their own that no send ever holds: the poll goes on while a frame is stuck, and what it reads is what really went out.
+ */
+class RtpOutputPollNeverWaitsTest {
+    private val encoder = Any()
+    private val config = bytes(0, 0, 0, 1, 0x67, 0x42, 0xC0, 0x29, 0x11, 0, 0, 0, 1, 0x68, 0x22)
+    private val idr = bytes(0, 0, 0, 1, 0x65, 0x33, 0x34)
+    private fun pFrame(marker: Int) = bytes(0, 0, 0, 1, 0x41, marker)
+
+    @Test
+    fun `the counts are read while a frame is stuck in its send, and the stuck frame is counted when it goes out`() {
+        val inSend = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        var stick = false
+        val output = RtpOutput {
+            if (stick) {
+                inSend.countDown()
+                release.await(10, TimeUnit.SECONDS)
+            }
+        }.also { it.switchTo(encoder) }
+        output.onEncoded(encoder, config, isKey = false, ptsMs = 0)
+        output.onEncoded(encoder, idr, isKey = true, ptsMs = 0)
+        output.onEncoded(encoder, pFrame(1), isKey = false, ptsMs = 62)
+        stick = true
+        val sender = thread { output.onEncoded(encoder, pFrame(2), isKey = false, ptsMs = 124) }
+        assertTrue("the send began", inSend.await(5, TimeUnit.SECONDS))
+
+        var counts: RtpOutput.Counts? = null
+        val poll = thread { counts = output.takeCounts() }
+        poll.join(2_000)
+        val answered = !poll.isAlive
+        release.countDown()
+        sender.join(5_000)
+        poll.join(5_000)
+
+        assertTrue("the poll's read waited for the stuck send", answered)
+        assertEquals("the two frames that went out before the stuck one", RtpOutput.Counts(2, 13, 1, 7, 1), counts)
+        assertEquals("the stuck one, once it went out", 1, output.takeCounts().frames)
+        assertFalse(sender.isAlive)
+    }
+
+    @Test
+    fun `the counts of the window start again at every read`() {
+        val output = RtpOutput { }.also { it.switchTo(encoder) }
+        output.onEncoded(encoder, config, isKey = false, ptsMs = 0)
+        output.onEncoded(encoder, idr, isKey = true, ptsMs = 0)
+        output.onEncoded(encoder, pFrame(1), isKey = false, ptsMs = 62)
+        assertEquals(RtpOutput.Counts(2, 13, 1, 7, 1), output.takeCounts())
+        assertEquals(RtpOutput.Counts(0, 0, 0, 0, 0), output.takeCounts())
+    }
+
+    private fun bytes(vararg v: Int) = ByteArray(v.size) { v[it].toByte() }
+}

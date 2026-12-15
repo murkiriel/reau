@@ -184,4 +184,16 @@ class RideSummaryTest {
             "thermal max=? battery ? marks=2"
         assertEquals("$old buttons unknown=1 (0x20=1) maneuvers unknown=0 no image=5s", line)
     }
+
+    /** 14/12/2026: ~24 s of an old picture on the dash said `no image=0s`, because the picture never stopped arriving: the output's stalled time is summed, and told by itself. */
+    @Test
+    fun `the time the video's way out stood still is no image, and is told on its own`() {
+        val s = RideSummary()
+        s.start(nowMs = 0, batteryPct = 82)
+        assertTrue(s.line(nowMs = 60_000, marks = 0).endsWith("no image=0s"))
+        s.outputStalled(13_300)
+        s.outputStalled(11_300)
+        val line = s.line(nowMs = 60_000, marks = 0, noImageMs = 5_000)
+        assertTrue(line, line.endsWith("no image=29s output stalled=24s"))
+    }
 }

@@ -448,7 +448,13 @@ class DashEncoder(
      * that measures how long that frame spends in the encoder ([collectOutput]). Only the statistics need it:
      * the frame's time reaches [onFrame] through the codec either way.
      */
-    fun frameSubmitted(ptsMs: Long) = pending.submitted(ptsMs, System.nanoTime())
+    fun frameSubmitted(ptsMs: Long) {
+        pending.submitted(ptsMs, System.nanoTime())
+        onSubmitted?.invoke()
+    }
+
+    /** Told after each frame was handed to [frameSubmitted] (a mark for the watch over the way out: the compositor is drawing); it only marks. */
+    @Volatile var onSubmitted: (() -> Unit)? = null
 
     /** Hands one output buffer to [onFrame] and releases it; true if it was a real frame
      *  (not the SPS/PPS config buffer). */

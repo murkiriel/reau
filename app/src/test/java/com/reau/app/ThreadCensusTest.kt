@@ -45,6 +45,7 @@ class ThreadCensusTest {
         Entry("web/WebViewer.kt", "web-viewer-writer", "writes to a viewer, blocking"),
         Entry("web/WebViewers.kt", "web-viewers-told", "tells the listeners of the viewer count outside the stream's locks"),
         Entry("stream/VideoLoop.kt", "video-loop", "the frame poller; timing-sensitive"),
+        Entry("stream/VideoLoop.kt", "video-output-watch", "looks twice a second at the marks of the video's way out (OutputWatch) and writes one line when it stands still with the compositor drawing: it must wait for nothing of the stream, which is why it is not on the video-loop poller (held by the stream's lock); a daemon"),
         Entry("dash/DashWifiSuggestions.kt", "wifi-suggestion", "syncs the Wi-Fi suggestion off the main thread"),
         Entry("dash/video/EncoderOutputPump.kt", "DashEncoderOut", "drains the encoder's output, blocking"),
         Entry("dash/DashSession.kt", "DashGoodbye", "the goodbye packets, off the main thread (bounded wait)"),

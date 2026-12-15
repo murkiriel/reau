@@ -102,6 +102,10 @@ internal class RtpOutput(
     private var bigFrameMax = 0
 
     private var encoder: Any? = null
+
+    // What the poll reads ([takeCounts]) lives under a lock of its own, held for a few additions and never across a send: the poll of the video loop must never wait for a frame that is
+    // being sent (a send stuck for 13 s took the poll with it on 14/12/2026). The monitor of this object is the sender's.
+    private val countsLock = Any()
     private var frames = 0
     private var bytes = 0L
     private var keyframes = 0
@@ -202,12 +206,16 @@ internal class RtpOutput(
             return
         }
         if (!KeyframeGate.isParameterSetsOnly(annexB, key)) {
-            frames++
-            bytes += annexB.size
+            synchronized(countsLock) {
+                frames++
+                bytes += annexB.size
+                if (key) {
+                    keyframes++
+                    keyBytesMax = maxOf(keyBytesMax, annexB.size)
+                    keyPacketsMax = maxOf(keyPacketsMax, packetsMade - packetsBefore)
+                }
+            }
             if (key) {
-                keyframes++
-                keyBytesMax = maxOf(keyBytesMax, annexB.size)
-                keyPacketsMax = maxOf(keyPacketsMax, packetsMade - packetsBefore)
                 onKeyframe?.invoke(annexB.size, packetsMade - packetsBefore)
             }
             if (extraGapNs > 0L) noteBigFrame(annexB.size, key, packetsMade - packetsBefore, extraGapNs)
@@ -250,14 +258,15 @@ internal class RtpOutput(
 
     private fun withGaps(line: String) = frameNums?.let { "$line ${it.summary()}" } ?: line
 
-    /** Totals since the previous call, then starts counting again. */
-    @Synchronized
-    fun takeCounts(): Counts = Counts(frames, bytes, keyframes, keyBytesMax, keyPacketsMax).also {
-        frames = 0
-        bytes = 0L
-        keyframes = 0
-        keyBytesMax = 0
-        keyPacketsMax = 0
+    /** Totals since the previous call, then starts counting again. Never waits for a send: it takes only the counts' own lock ([countsLock]), so the poll of the video loop goes on while a frame is stuck in [onEncoded]. */
+    fun takeCounts(): Counts = synchronized(countsLock) {
+        Counts(frames, bytes, keyframes, keyBytesMax, keyPacketsMax).also {
+            frames = 0
+            bytes = 0L
+            keyframes = 0
+            keyBytesMax = 0
+            keyPacketsMax = 0
+        }
     }
 
     private companion object {

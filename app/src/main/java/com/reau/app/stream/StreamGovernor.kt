@@ -92,6 +92,12 @@ internal class StreamGovernor(
         val fpsTestAsked: Int? = null,
         /** The factor the keyframe's size regulator ([com.reau.app.dash.video.KeyframeCap]) holds the bitrate at, for `idrcap=` at the end of the window's line; null with it off (no field). */
         val keyframeCapFactor: Double? = null,
+        /** The longest `rtpSocket.send` of the video since the previous poll, in ns ([com.reau.app.dash.RtpSendTime]); 0: none measured. For `send_max=` of the window's line. */
+        val sendMaxNs: Long = 0L,
+        /** The longest write of the video recording since the previous poll, in ns; null: the stream is not being recorded. For `rec_max=`. */
+        val recordMaxNs: Long? = null,
+        /** How long the way out of the video stood still at this poll, in ms ([OutputWatch.takeStalledMs]); 0 while it flows. For `out_stall=`. */
+        val outStalledMs: Long = 0L,
     )
 
     /**
@@ -144,6 +150,9 @@ internal class StreamGovernor(
         var keyGapMaxMs = 0L
         var keyBytesMax = 0
         var keyPacketsMax = 0
+        var sendMaxNs = 0L
+        var recordMaxNs: Long? = null
+        var outStalledMs = 0L
         var allFull = true
         var thermalOk = true
         var wakeups = 0
@@ -169,6 +178,9 @@ internal class StreamGovernor(
             keyGapMaxMs = maxOf(keyGapMaxMs, k.gapMs)
             keyBytesMax = maxOf(keyBytesMax, p.keyBytesMax)
             keyPacketsMax = maxOf(keyPacketsMax, p.keyPacketsMax)
+            sendMaxNs = maxOf(sendMaxNs, p.sendMaxNs)
+            p.recordMaxNs?.let { recordMaxNs = maxOf(recordMaxNs ?: 0L, it) }
+            outStalledMs = maxOf(outStalledMs, p.outStalledMs)
             allFull = allFull && full
             thermalOk = thermalOk && p.thermalOk
             wakeups += p.compositor.wakeups
@@ -609,6 +621,11 @@ internal class StreamGovernor(
             // that the rate is the rider's interval and no more and what the worst second looked like. (`idrcap=` stays the last field.)
             String.format(Locale.US, " idr/s=%.2f[encoder:%d,asked:%d]", w.keyframes * 1000.0 / elapsedMs, w.encoderKeyframes, w.askedKeyframes) +
             " keygap_max=${maxOf(w.keyGapMaxMs, if (lastKeyMs >= 0) p.nowMs - lastKeyMs else 0L)}" +
+            // What the way out measured (14/12/2026), each field only when there was something: the longest send to the socket, the longest write of the recording (only while recording) and the longest time nothing came
+            // out while the compositor drew (only when it stood still).
+            (if (w.sendMaxNs > 0L) String.format(Locale.US, " send_max=%.1fms", w.sendMaxNs / NS_PER_MS_D) else "") +
+            (w.recordMaxNs?.let { String.format(Locale.US, " rec_max=%.1fms", it / NS_PER_MS_D) } ?: "") +
+            (if (w.outStalledMs > 0L) String.format(Locale.US, " out_stall=%.1fs", w.outStalledMs / MS_PER_S_D) else "") +
             (p.keyframeCapFactor?.let { String.format(Locale.US, " idrcap=%.2f", it) } ?: "")
         // The line is all a window gives: nothing it measured moves the pace or the keyframe interval, so it asks for no new encoder.
         return listOf(Action.Log(line))
@@ -670,6 +687,8 @@ internal class StreamGovernor(
         }
 
         private const val KILO = 1000.0
+        private const val NS_PER_MS_D = 1_000_000.0
+        private const val MS_PER_S_D = 1000.0
 
         /** The stats text on the dash's video is made again every second. */
         const val STATS_MS = 1_000L
