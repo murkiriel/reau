@@ -25,6 +25,8 @@ class SettingsStore(
     private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
+    /** Whether this is the test build ([com.reau.app.BuildConfig.DEBUG]), the only one where "Aparecer como o emulador do Google" comes on ([dhuIdentityOnce]); a test passes its own. */
+    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
 
     /**
@@ -39,6 +41,7 @@ class SettingsStore(
         ringCardsOnce()
         lockModeOnce()
         videoEncoderOnce()
+        dhuIdentityOnce()
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
@@ -91,6 +94,20 @@ class SettingsStore(
         prefs.edit {
             putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
+        }
+    }
+
+    /**
+     * "Aparecer como o emulador do Google" came on by default in the test build (the owner's decision of 15/12/2026), but every save of an older test build stored it off, so a phone that
+     * already has the test build would never see the new default. A debug build with settings stored and no [KEY_DHU_IDENTITY_0_5_0] turns it on once and writes the mark; from then on (the
+     * mark is also written by every save of a debug build) the stored value is the rider's, on or off, and is never touched again. A release does nothing (it never uses the identity, and
+     * writes no mark), and a new install (nothing stored) reads the default until its first save.
+     */
+    private fun dhuIdentityOnce() {
+        if (!debugBuild || prefs.contains(KEY_DHU_IDENTITY_0_5_0) || prefs.all.isEmpty()) return
+        prefs.edit {
+            putBoolean(KEY_DHU_IDENTITY, true)
+            putBoolean(KEY_DHU_IDENTITY_0_5_0, true)
         }
     }
 
@@ -432,6 +449,7 @@ class SettingsStore(
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
             putBoolean(KEY_DHU_IDENTITY, s.dhuIdentity)
+            if (debugBuild) putBoolean(KEY_DHU_IDENTITY_0_5_0, true)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
@@ -627,6 +645,8 @@ class SettingsStore(
         private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
         /** "Aparecer como o emulador do Google" (10/12/2026), an experiment of the debug build only. */
         private const val KEY_DHU_IDENTITY = "dhu_identity"
+        /** The mark that the identity was turned on once for the test builds that stored it off before it came on by default ([dhuIdentityOnce]); only a debug build writes it. */
+        private const val KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
         /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */

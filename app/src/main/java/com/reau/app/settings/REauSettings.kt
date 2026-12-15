@@ -171,10 +171,10 @@ data class REauSettings(
     /**
      * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): the head unit tells Android Auto its maker is "Google" and its model "Desktop Head Unit" (the head unit emulator Google ships)
      * instead of "REau", under a vehicle id of its own ([com.reau.app.aa.ServiceDiscoveryResponse.vehicleIdOf]), in the car and in the motorcycle announcement, to see whether Android Auto then shows the apps installed
-     * from outside the Play Store (it may also need "unknown sources" in the developer settings of Android Auto). Off by default. An experiment of the debug build only: what a release uses is
+     * from outside the Play Store (it may also need "unknown sources" in the developer settings of Android Auto). On by default in the test build (the owner's decision of 15/12/2026; a phone that stored it off gets the on once, see [SettingsStore]), off in a release. An experiment of the debug build only: what a release uses is
      * [dhuIdentityInUse], off whatever is stored here, so a release never announces it. Told when a session begins ([aaConfig]), so a change counts from the next connection (no "now" chip).
      */
-    val dhuIdentity: Boolean = false,
+    val dhuIdentity: Boolean = com.reau.app.BuildConfig.DEBUG,
     /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
      * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over

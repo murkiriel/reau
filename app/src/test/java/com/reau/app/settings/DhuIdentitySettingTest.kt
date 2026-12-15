@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): an experiment of the test build only, off by default. On, the head unit announces itself to Android Auto as Google's
+ * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): an experiment of the test build only, on by default there since 15/12/2026 (a release has it off). On, the head unit announces itself to Android Auto as Google's
  * "Desktop Head Unit" ([com.reau.app.aa.AaConfig.dhuIdentity]); a release never does, and never has the row. It reaches Android Auto in the configuration of a session, so it counts from the next connection
  * (no "now" chip). The bytes of the announcement are held by DhuIdentityAnnouncementTest.
  */
@@ -18,12 +18,78 @@ class DhuIdentitySettingTest {
     private val off = REauSettings(dhuIdentity = false)
 
     @Test
-    fun `off by default, in the class, in the store and after sanitizing`() {
-        assertFalse(REauSettings().dhuIdentity)
-        assertFalse(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().dhuIdentity)
-        assertFalse(REauSettings().dhuIdentityInUse(debugBuild = true))
-        assertFalse(REauSettings().aaConfigOf(debugBuild = true).dhuIdentity)
-        assertFalse(REauSettings().aaConfig.dhuIdentity)
+    fun `on by default in the test build, in the class, in the store and after sanitizing, and a release never uses it`() {
+        // The unit tests run on the debug variant: the default is the build's.
+        assertTrue("the tests run on the debug variant", com.reau.app.BuildConfig.DEBUG)
+        assertTrue(REauSettings().dhuIdentity)
+        assertTrue(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().dhuIdentity)
+        assertTrue(REauSettings().dhuIdentityInUse(debugBuild = true))
+        assertTrue(REauSettings().aaConfigOf(debugBuild = true).dhuIdentity)
+        assertTrue(REauSettings().aaConfig.dhuIdentity)
+        assertFalse("a release never uses it, default or not", REauSettings().dhuIdentityInUse(debugBuild = false))
+        assertFalse(REauSettings().aaConfigOf(debugBuild = false).dhuIdentity)
+        assertFalse(REauSettings().sanitized(debugBuild = false).dhuIdentity)
+        assertTrue(
+            "the default is the build's, as the video recording's and the detailed log's",
+            File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("val dhuIdentity: Boolean = com.reau.app.BuildConfig.DEBUG,"),
+        )
+    }
+
+    @Test
+    fun `a new install of the test build reads it on until its first save, which keeps it, and a release reads it off`() {
+        val fresh = KeystoreBackedPrefsTest.FakePrefs()
+        assertTrue(SettingsStore(fresh, debugBuild = true).load().dhuIdentity)
+        assertTrue("nothing is written by a load of nothing", fresh.map.isEmpty())
+        SettingsStore(fresh, debugBuild = true).save(SettingsStore(fresh, debugBuild = true).load())
+        assertEquals(true, fresh.map["dhu_identity"])
+        assertEquals("the first save writes the mark: the stored value is the rider's from then on", true, fresh.map["dhu_identity_on_0_5_0"])
+        val release = KeystoreBackedPrefsTest.FakePrefs()
+        assertFalse(SettingsStore(release, debugBuild = false).load().dhuIdentityInUse(debugBuild = false))
+    }
+
+    @Test
+    fun `a test build with the old stored off gets the on once, and what the rider chooses after that is kept`() {
+        val old = KeystoreBackedPrefsTest.FakePrefs()
+        SettingsStore(old, debugBuild = true).save(REauSettings(dhuIdentity = false))
+        old.map.remove("dhu_identity_on_0_5_0") // what an older test build left: every key stored, the identity off, no mark
+        assertEquals(false, old.map["dhu_identity"])
+        assertTrue("the first read of the new build turns it on", SettingsStore(old, debugBuild = true).load().dhuIdentity)
+        assertEquals(true, old.map["dhu_identity"])
+        assertEquals(true, old.map["dhu_identity_on_0_5_0"])
+        val store = SettingsStore(old, debugBuild = true)
+        store.save(store.load().copy(dhuIdentity = false))
+        assertFalse("turned off by the rider, it stays off", SettingsStore(old, debugBuild = true).load().dhuIdentity)
+        assertFalse("and on again, and again", SettingsStore(old, debugBuild = true).load().dhuIdentity)
+        store.save(store.load().copy(dhuIdentity = true))
+        assertTrue(SettingsStore(old, debugBuild = true).load().dhuIdentity)
+        store.save(store.load().copy(dhuIdentity = false))
+        assertFalse(SettingsStore(old, debugBuild = true).load().dhuIdentity)
+    }
+
+    @Test
+    fun `the mark alone decides, with it the stored off is the rider's, and a save that changes something else keeps it`() {
+        val marked = KeystoreBackedPrefsTest.FakePrefs()
+        marked.map["dhu_identity"] = false
+        marked.map["dhu_identity_on_0_5_0"] = true
+        assertFalse(SettingsStore(marked, debugBuild = true).load().dhuIdentity)
+        val store = SettingsStore(marked, debugBuild = true)
+        store.save(store.load().copy(density = 200))
+        assertFalse(SettingsStore(marked, debugBuild = true).load().dhuIdentity)
+        assertEquals(false, marked.map["dhu_identity"])
+    }
+
+    @Test
+    fun `a release does not migrate and writes no mark`() {
+        val release = KeystoreBackedPrefsTest.FakePrefs()
+        release.map["dhu_identity"] = false
+        release.map["density"] = 200
+        val store = SettingsStore(release, debugBuild = false)
+        assertFalse(store.load().dhuIdentity)
+        assertEquals("the stored value is not touched", false, release.map["dhu_identity"])
+        assertFalse("no mark", release.map.containsKey("dhu_identity_on_0_5_0"))
+        store.save(store.load())
+        assertEquals(false, release.map["dhu_identity"])
+        assertFalse("a release's save writes no mark", release.map.containsKey("dhu_identity_on_0_5_0"))
     }
 
     @Test
@@ -75,12 +141,14 @@ class DhuIdentitySettingTest {
         val older = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(older).save(REauSettings())
         older.map.remove("dhu_identity")
-        assertFalse("a file with no key reads the default, off", SettingsStore(older).load().dhuIdentity)
+        assertTrue("a file with no key reads the default, on in the test build", SettingsStore(older, debugBuild = true).load().dhuIdentity)
+        assertFalse("and a release does not use it", SettingsStore(older, debugBuild = false).load().dhuIdentityInUse(debugBuild = false))
     }
 
     @Test
     fun `the ride log says it, in the settings line and in a change`() {
         assertTrue("dhuIdentity=false" in SettingsInUse.line(off))
+        assertTrue("dhuIdentity=true" in SettingsInUse.line(REauSettings()))
         assertTrue("dhuIdentity=true" in SettingsInUse.line(on))
         assertEquals(listOf("dhuIdentity: false -> true"), off.changesTo(on))
         assertTrue("dhuIdentity" in SettingsInUse.LOGGED)
@@ -116,9 +184,9 @@ class DhuIdentitySettingTest {
     @Test
     fun `the (i) says it is a test of the Play Store, that it counts from the next connection and that unknown sources may be needed, with no maker's name`() {
         val said = mapOf(
-            "values" to listOf("outside the Play Store", "next connection", "unknown sources"),
-            "values-pt" to listOf("fora da Play Store", "próxima conexão", "fontes desconhecidas"),
-            "values-es" to listOf("fuera de Play Store", "próxima conexión", "fuentes desconocidas"),
+            "values" to listOf("outside the Play Store", "next connection", "unknown sources", "on by default in this test version"),
+            "values-pt" to listOf("fora da Play Store", "próxima conexão", "fontes desconhecidas", "já vem ligado"),
+            "values-es" to listOf("fuera de Play Store", "próxima conexión", "fuentes desconocidas", "ya viene activada"),
         )
         for ((folder, phrases) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

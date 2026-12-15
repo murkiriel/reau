@@ -53,6 +53,21 @@ class DhuIdentityAnnouncementTest {
     }
 
     @Test
+    fun `the default settings of the test build announce the emulator in the car and in the motorcycle mode, and a release's default announces REau`() {
+        val defaults = com.reau.app.settings.REauSettings()
+        for (moto in listOf(false, true)) {
+            val dev = defaults.copy(announceMotorcycle = moto).aaConfigOf(debugBuild = true)
+            assertTrue(dev.dhuIdentity)
+            assertEquals("Google", info(dev)[0].text)
+            assertEquals("Desktop Head Unit", info(dev)[1].text)
+            val published = defaults.copy(announceMotorcycle = moto).aaConfigOf(debugBuild = false)
+            assertFalse(published.dhuIdentity)
+            assertArrayEquals(ServiceDiscoveryResponse(published.copy(dhuIdentity = false)).data, ServiceDiscoveryResponse(published).data)
+            assertNotEquals("Google", info(published)[0].text)
+        }
+    }
+
+    @Test
     fun `off, the whole response is the same bytes as before the key, car and motorcycle, with every optional service too`() {
         for (base in listOf(AaConfig(), AaConfig(motorcycle = true), AaConfig(navigation = true, audio = true, media = true, phone = true, touch = true, density = 240))) {
             assertArrayEquals(ServiceDiscoveryResponse(base).data, ServiceDiscoveryResponse(base.copy(dhuIdentity = false)).data)

@@ -16198,6 +16198,33 @@ MUTATIONS += [
     ("Registro de distância e áudio da chamada: depois do fim a linha da rota ainda lê o áudio", MAIN + "service/CallRouteLine.kt",
      "                if (synchronized(lock) { closed }) return@consumeEach\n", "", ["CallRouteLineTest"]),
 ]
+# Identidade do emulador por padrão (15/12/2026): "Aparecer como o emulador do Google" vem ligada na build de teste (REau Dev), com a migração única das Devs que a tinham guardada desligada; a versão publicada nunca a usa.
+DHU_SETTINGS = MAIN + "settings/REauSettings.kt"
+DHU_STORE = MAIN + "settings/SettingsStore.kt"
+MUTATIONS += [
+    ("Identidade do emulador por padrão: a chave não vem ligada na build de teste", DHU_SETTINGS,
+     'val dhuIdentity: Boolean = com.reau.app.BuildConfig.DEBUG,', 'val dhuIdentity: Boolean = false,', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a versão publicada passa a usar a identidade", DHU_SETTINGS,
+     'Boolean = debugBuild && dhuIdentity', 'Boolean = dhuIdentity', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a migração roda também na versão publicada", DHU_STORE,
+     'if (!debugBuild || prefs.contains(KEY_DHU_IDENTITY_0_5_0)', 'if (prefs.contains(KEY_DHU_IDENTITY_0_5_0)', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a migração roda de novo depois de feita (desligar não vale)", DHU_STORE,
+     'if (!debugBuild || prefs.contains(KEY_DHU_IDENTITY_0_5_0) || prefs.all.isEmpty()) return', 'if (!debugBuild || prefs.all.isEmpty()) return', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a migração escreve numa instalação nova ainda vazia", DHU_STORE,
+     '|| prefs.all.isEmpty()) return\n        prefs.edit {\n            putBoolean(KEY_DHU_IDENTITY, true)', ') return\n        prefs.edit {\n            putBoolean(KEY_DHU_IDENTITY, true)', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a migração não deixa a marca", DHU_STORE,
+     '            putBoolean(KEY_DHU_IDENTITY, true)\n            putBoolean(KEY_DHU_IDENTITY_0_5_0, true)\n', '            putBoolean(KEY_DHU_IDENTITY, true)\n', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a migração desliga em vez de ligar", DHU_STORE,
+     '            putBoolean(KEY_DHU_IDENTITY, true)\n', '            putBoolean(KEY_DHU_IDENTITY, false)\n', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: o carregamento não chama a migração", DHU_STORE,
+     '        dhuIdentityOnce()\n        val loaded', '        val loaded', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: o salvar da build de teste não deixa a marca", DHU_STORE,
+     '            if (debugBuild) putBoolean(KEY_DHU_IDENTITY_0_5_0, true)\n', '', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: o salvar da versão publicada deixa a marca", DHU_STORE,
+     '            if (debugBuild) putBoolean(KEY_DHU_IDENTITY_0_5_0, true)', '            putBoolean(KEY_DHU_IDENTITY_0_5_0, true)', ["DhuIdentitySettingTest"]),
+    ("Identidade do emulador por padrão: a marca muda de nome", DHU_STORE,
+     'KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"', 'KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_1"', ["DhuIdentitySettingTest"]),
+]
 
 
 if __name__ == "__main__":
