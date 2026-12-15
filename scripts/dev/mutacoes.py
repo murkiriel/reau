@@ -16432,6 +16432,8 @@ MUTATIONS += [
      '            ModeRow("react_stalled_output", Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) },\n', "", ["OutputStallReactionIsWiredTest", "ExperimentalSectionTest"]),
     ("Fila 15/12: reação à saída parada: a chave não entra no registro das configurações em uso", MAIN + "settings/SettingsInUse.kt",
      '"podZeroMeters", "reactToStalledOutput",', '"podZeroMeters",', ["SettingsInUseTest"]),
+    ("Fila 15/12: reação à saída parada: o painel que volta com a thread ainda presa leva a reação antes de 5 s vivo", MAIN + "stream/OutputWatch.kt",
+     " && now - stalledFromMs >= r.afterMs\n", "\n", ["OutputWatchReactionTest"]),
 ]
 
 

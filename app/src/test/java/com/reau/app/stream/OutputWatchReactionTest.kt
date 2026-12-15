@@ -92,6 +92,19 @@ class OutputWatchReactionTest {
     }
 
     @Test
+    fun `a dash that comes back while the thread is still stuck gets 5 s alive before the reaction`() {
+        stuckSince(reacting, 10_000)
+        lookEvery(reacting, 12_000, 13_000)
+        heardAgo = null
+        lookEvery(reacting, 13_500, 20_000)
+        heardAgo = 100L
+        lookEvery(reacting, 20_500, 24_500)
+        assertEquals("the thread was stuck for 14 s, but the dash is alive again for only 4 s", emptyList<Long>(), acted)
+        lookEvery(reacting, 25_000, 27_000)
+        assertEquals(1, acted.size)
+    }
+
+    @Test
     fun `a compositor that stopped drawing while the thread is stuck is no reason to end the session`() {
         stuckSince(reacting, 10_000)
         lookEvery(reacting, 12_000, 13_500)

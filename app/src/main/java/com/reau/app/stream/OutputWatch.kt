@@ -141,8 +141,9 @@ internal class OutputWatch(
      */
     private fun reactIfDue(now: Long, heard: Long): Long? {
         val r = reaction ?: return null
-        // Inside one handling for the whole time (not a buffer that came after an encoder that gave none for a while).
-        val inside = emitStartedMs > emitEndedMs && now - emitStartedMs >= r.afterMs
+        // Inside one handling for the whole time (not a buffer that came after an encoder that gave none for a while), and stalled with the dash alive for
+        // the whole time too: an episode begun again when the dash came back counts from then, not from when the thread went in.
+        val inside = emitStartedMs > emitEndedMs && now - emitStartedMs >= r.afterMs && now - stalledFromMs >= r.afterMs
         if (reactionSettled || !inside || now - drawnMs > DRAWING_MS) return null
         reactionSettled = true
         val stalled = now - stalledFromMs

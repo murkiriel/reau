@@ -12,8 +12,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026): a test key of the debug build for the real Pod. The Pod mode sends no navigation frame for a maneuver with no distance (the maker's own app does the
- * same, 8ed62537); with the key on that maneuver goes as the normal frame with a distance of 0 m. Off, and in a release always, nothing changes.
+ * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026): a test key of the debug build for the real Pod. The Pod mode sends no navigation frame for a maneuver with no distance
+ * (8ed62537); with the key on that maneuver goes as the normal frame with a distance of 0 m. Off, and in a release always, nothing changes.
  */
 class PodZeroMetersTest {
     private var now = 1_000L

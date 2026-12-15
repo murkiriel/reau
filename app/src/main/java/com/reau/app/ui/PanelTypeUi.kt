@@ -268,8 +268,8 @@ private fun PodTouchOffsetRow(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * The test key of the debug build for the real Pod: a maneuver that has no distance goes to the Pod as 0 m ([REauSettings.podZeroMeters]), off by default (the Pod mode sends no navigation frame for it, as the maker's
- * own app does). It is drawn only where the other keys of the Pod's group are (the Pod chosen, a build that has the choice), never in a release; it counts at once.
+ * The test key of the debug build for the real Pod: a maneuver that has no distance goes to the Pod as 0 m ([REauSettings.podZeroMeters]), off by default (the Pod mode sends no navigation frame for it).
+ * It is drawn only where the other keys of the Pod's group are (the Pod chosen, a build that has the choice), never in a release; it counts at once.
  */
 @Composable
 private fun PodZeroMetersRow(s: REauSettings, change: (REauSettings) -> Unit) {

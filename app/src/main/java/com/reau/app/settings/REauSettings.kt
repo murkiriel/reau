@@ -199,8 +199,8 @@ data class REauSettings(
      */
     val tripperPod: Boolean = false,
     /**
-     * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026), a test key for the real Tripper Pod, off by default: the Pod mode sends no navigation frame for a maneuver that has no distance (as the maker's
-     * own app does, 8ed62537), and with this on it sends the normal frame with a distance of 0 m instead, so the real Pod shows what it makes of it (it may show "0 M"). An experiment of the debug build only: what a release uses is
+     * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026), a test key for the real Tripper Pod, off by default: the Pod mode sends no navigation frame for a maneuver that has no distance
+     * (8ed62537), and with this on it sends the normal frame with a distance of 0 m instead, so the real Pod shows what it makes of it (it may show "0 M"). An experiment of the debug build only: what a release uses is
      * [podZeroMetersInUse], off whatever is stored here. Read at each screen of the Pod, so a change counts at once.
      */
     val podZeroMeters: Boolean = false,

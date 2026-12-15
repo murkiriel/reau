@@ -63,7 +63,7 @@ data class PodNavOptions(
     val genericKeepArrows: Boolean = false,
     /**
      * EXPERIMENTAL, the debug build's test key ([com.reau.app.settings.REauSettings.podZeroMeters]): an active maneuver that says no distance is sent as 0 m (the normal navigation frame, with a zero distance in meters)
-     * instead of being withheld ([PodNavAdapter]), to see on a real pod what its screen shows. Off (the default): as the maker's own app, a maneuver with no distance is no navigation frame.
+     * instead of being withheld ([PodNavAdapter]), to see on a real pod what its screen shows. Off (the default): a maneuver with no distance is no navigation frame.
      */
     val unknownAsZero: Boolean = false,
 )
