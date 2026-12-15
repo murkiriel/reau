@@ -6,17 +6,23 @@ import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
 import android.os.LocaleList
+import androidx.annotation.StringRes
 import androidx.core.content.edit
+import com.reau.app.R
 import java.util.Locale
 
-/** The language of the app's texts: the phone's own, or one of the five the app has. */
-enum class AppLanguage(val tag: String) {
-    AUTO(""),
-    PT("pt-BR"),
-    EN("en"),
-    ES("es"),
-    HI("hi"),
-    IT("it"),
+/**
+ * The language of the app's texts: the phone's own, or one of the languages the app has. [nameRes] is how the list of
+ * languages writes it: each language in its own (not translatable, the same in every language of the app), the phone's own
+ * ([AUTO]) in the app's. A new language is a line here, its name in strings_language.xml and a line in [AppLanguages.fromTag].
+ */
+enum class AppLanguage(val tag: String, @param:StringRes val nameRes: Int) {
+    AUTO("", R.string.language_auto),
+    PT("pt-BR", R.string.language_pt),
+    EN("en", R.string.language_en),
+    ES("es", R.string.language_es),
+    HI("hi", R.string.language_hi),
+    IT("it", R.string.language_it),
 }
 
 /**
@@ -54,7 +60,7 @@ object AppLanguages {
 
     /**
      * Before Android 13: the context with the chosen language, for the screens and the service ([attachBaseContext]). The
-     * app is one APK with all five languages in it, not a bundle that downloads languages, so the Play Core warning does not apply.
+     * app is one APK with all its languages in it, not a bundle that downloads languages, so the Play Core warning does not apply.
      */
     @android.annotation.SuppressLint("AppBundleLocaleChanges")
     fun wrap(base: Context): Context {

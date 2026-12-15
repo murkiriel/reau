@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Checkbox
@@ -40,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.reau.app.R
 
@@ -143,6 +145,27 @@ fun SegmentedRow(
             options.forEachIndexed { i, (label, optionTag) -> Segment(label, i == selected, optionTag, Modifier) { onSelect(i) } }
         }
     })
+}
+
+/**
+ * One choice among many (the app's languages): the title, and at the right the value now chosen with a chevron down; a tap
+ * calls [onClick], which opens the list ([PickSheet]). One button for a screen reader (its title, its line and the value),
+ * tagged [tag]; the value is tagged `<tag>_value`.
+ */
+@Composable
+fun PickerRow(title: String, value: String, onClick: () -> Unit, tag: String, sub: String? = null, now: Boolean = false, info: Info? = null) {
+    SettingRow(
+        title, sub, now, info, null, tag, Modifier.clickable(role = Role.Button, onClick = onClick).testTag(tag), null,
+        trailing = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    value, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface, textAlign = TextAlign.End,
+                    modifier = Modifier.widthIn(max = 150.dp).testTag("${tag}_value"),
+                )
+                MsIcon(R.drawable.ic_ms_expand_more, 24.dp, MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        },
+    )
 }
 
 /** A row that opens another page: an optional leading [icon], the title and a chevron. */

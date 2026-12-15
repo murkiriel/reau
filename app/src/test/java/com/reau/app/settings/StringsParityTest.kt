@@ -58,9 +58,8 @@ class StringsParityTest {
     fun `no English text is still Portuguese`() {
         val portugueseLetters = Regex("[ãõçÃÕÇ]")
         val portugueseWords = Regex("""\b(você|não|para o|para a|com o|com a|uma|isso|está|são|painel|ligação|moto|ajustes|chave|quando|enquanto)\b""", RegexOption.IGNORE_CASE)
-        val names = setOf("terms_lang_pt")
         for ((name, en) in english) {
-            if (!en.translatable || name in names) continue
+            if (!en.translatable) continue
             assertTrue("$name looks Portuguese: ${en.value.take(80)}", !portugueseLetters.containsMatchIn(en.value) && !portugueseWords.containsMatchIn(en.value))
         }
     }
@@ -68,7 +67,7 @@ class StringsParityTest {
     @Test
     fun `an English text is not the Portuguese one, except names and numbers that are the same word in both`() {
         val same = setOf(
-            "app_name", "language_pt", "language_en", "language_es", "terms_lang_pt", "terms_lang_en", "terms_lang_es",
+            "app_name", "language_pt", "language_en", "language_es",
         )
         val equal = english.filter { (name, en) -> en.translatable && name !in same && portuguese[name]?.value == en.value && en.value.any { it.isLetter() } }
         // Words that are the same in both languages (Wi-Fi, Android Auto, Gemini, ...) are fine; this list only shows what to look at.
@@ -104,7 +103,7 @@ class StringsParityTest {
 
     @Test
     fun `a Spanish text is not the English one, except names and numbers that are the same word in both`() {
-        val same = setOf("app_name", "language_pt", "language_en", "language_es", "terms_lang_pt", "terms_lang_en", "terms_lang_es")
+        val same = setOf("app_name", "language_pt", "language_en", "language_es")
         val equal = english.filter { (name, en) -> en.translatable && name !in same && spanish[name]?.value == en.value && en.value.any { it.isLetter() } }
         // Words that are the same in both languages (Wi-Fi, Android Auto, Gemini, ...) are fine; this list only shows what to look at.
         assertTrue("same in both languages, check they are not untranslated: ${equal.keys}", equal.size < 60)
@@ -239,7 +238,7 @@ class StringsParityTest {
         val foreignLetters = Regex("[ãõçñ¿¡ÃÕÇÑ]")
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, it) in italian) {
-            if (!it.translatable || name.startsWith("terms_lang_")) continue
+            if (!it.translatable) continue
             val text = it.value.replace(quoted, "")
             assertFalse("$name has a letter the Italian does not use: ${it.value.take(80)}", foreignLetters.containsMatchIn(text))
             // "moto" is Italian too (a motorbike), so it is not among the words that give another language away.

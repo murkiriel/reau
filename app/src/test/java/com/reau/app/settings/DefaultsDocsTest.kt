@@ -222,17 +222,19 @@ class DefaultsDocsTest {
 
     @Test
     fun `the terms say which things go to the dash by default and that the log comes on`() {
-        for (file in listOf("../TERMS_OF_USE.md", "../TERMS_OF_USE.pt-br.md", "../TERMS_OF_USE.es.md")) {
+        for (file in listOf("../TERMS_OF_USE.md", "../TERMS_OF_USE.pt-br.md", "../TERMS_OF_USE.es.md", "../TERMS_OF_USE.it.md")) {
             val terms = text(file)
             val goesToDash = when {
                 file.contains("pt-br") -> "Por padrão o REau manda ao painel"
                 file.contains(".es.") -> "Por defecto REau envía al tablero"
+                file.contains(".it.") -> "Di default REau invia al cruscotto"
                 else -> "By default REau sends the dash"
             }
             assertTrue("$file does not say what goes to the dash by default", goesToDash in terms)
             val logOn = when {
                 file.contains("pt-br") -> "O registro de diagnóstico vem ligado"
                 file.contains(".es.") -> "El registro de diagnóstico viene activado"
+                file.contains(".it.") -> "Il registro diagnostico è attivo di default"
                 else -> "The diagnostic log is on by default"
             }
             assertTrue("$file does not say the log is on by default", logOn in terms)
@@ -246,16 +248,19 @@ class DefaultsDocsTest {
             "en" to listOf("../TERMS_OF_USE.md", "src/main/assets/terms/terms.en.md"),
             "pt" to listOf("../TERMS_OF_USE.pt-br.md", "src/main/assets/terms/termos.pt.md"),
             "es" to listOf("../TERMS_OF_USE.es.md", "src/main/assets/terms/terminos.es.md"),
+            "it" to listOf("../TERMS_OF_USE.it.md", "src/main/assets/terms/termini.it.md"),
         )
         val says = mapOf(
             "en" to listOf("for Gemini, which is on by default", "the location (also on by default)", "(with its album art)", "and the info ring are on by default", "are optional: off by default in the app you install to ride and on in the test build", "stay on the phone only", "the map, the route and your positions"),
             "pt" to listOf("para o Gemini, que vem ligado", "a localização (que também vem ligada)", "(com a capa do álbum)", "e o anel de informações vêm ligados", "são opcionais: vêm desligadas no app que você instala para andar e ligadas na build de teste", "ficam só no celular", "o mapa, a rota e as posições"),
             "es" to listOf("para Gemini, que viene activado", "la ubicación (que también viene activada)", "(con su carátula)", "y el anillo de información vienen activados", "son opcionales: vienen desactivadas en la app que instalas para rodar y activadas en la compilación de prueba", "se quedan solo en el teléfono", "el mapa, la ruta y las posiciones"),
+            "it" to listOf("per Gemini, che è attivo di default", "la posizione (anch'essa attiva di default)", "(con la copertina dell'album)", "e l'anello informazioni sono attivi di default", "sono facoltative: di default sono disattivate nell'app che installi per guidare e attive nella versione di prova", "restano solo sul telefono", "la mappa, il percorso e le tue posizioni"),
         )
         val old = mapOf(
             "en" to listOf("if you turn Gemini on", "info ring are optional and off by default", "optional and exist only if you turn them on", "exist only in the debug build"),
             "pt" to listOf("se você ligar o Gemini", "anel de informações são opcionais e vêm desligados", "opcionais e só existem se você ligar", "só existem na build de debug"),
             "es" to listOf("si activas Gemini", "anillo de información son opcionales y vienen apagados", "opcionales y solo existen si las activas", "solo existen en la compilación de depuración"),
+            "it" to listOf("se attivi Gemini", "anello informazioni sono facoltativi e di default spenti", "facoltative ed esistono solo se le attivi", "esistono solo nella versione di debug"),
         )
         for ((lang, paths) in files) for (path in paths) {
             val terms = text(path)

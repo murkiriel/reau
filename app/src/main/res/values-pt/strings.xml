@@ -292,9 +292,7 @@
     <string name="about_data_reach">O que chega ao Android Auto é dele: a sua voz no Gemini e as rotas do Waze seguem as regras do Google e do Waze, não as do REau.</string>
     <string name="action_open_credits">Créditos</string>
     <string name="action_open_terms">Termos de uso</string>
-    <string name="terms_lang_pt">Português</string>
-    <string name="terms_lang_en">English</string>
-    <string name="terms_lang_es">Español</string>
+    <string name="terms_other_language">Ler em outro idioma</string>
     <string name="credits_title">Créditos</string>
     <string name="credits_independent">O REau é independente, sem ligação com a Royal Enfield nem com o Google, e esses nomes, Tripper e os demais citados pertencem aos seus donos. Existe porque estes projetos abriram o caminho: toque num deles para copiar o endereço.</string>
     <string name="credits_android_auto">Android Auto no celular</string>

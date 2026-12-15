@@ -80,7 +80,6 @@ class WordSafeLayoutTest {
             listOf(tab("joystick_mode_map"), tab("joystick_tab_media"), tab("joystick_mode_call")),
             listOf(tab("joystick_call_ringing"), tab("joystick_call_in_call")),
             listOf(tab("tab_nav", "tab_nav_sub"), tab("tab_apps", "tab_apps_sub")),
-            listOf(tab("terms_lang_pt"), tab("terms_lang_en"), tab("terms_lang_es")),
         )
     }
 

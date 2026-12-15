@@ -25,7 +25,6 @@ import com.reau.app.aa.AaLinkState
 import com.reau.app.service.DashLink
 import com.reau.app.service.Phase
 import com.reau.app.service.Projection
-import com.reau.app.settings.AppLanguage
 import com.reau.app.settings.MapTheme
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.CardAction
@@ -114,10 +113,9 @@ class LegibilityScreensTest {
     // ── the segments are not cut ─────────────────────────────────────────────────────────────────────────
 
     @Test
-    fun theLanguageAndThemeSegmentsAreNeverCutAndAre48DpTall() {
+    fun theThemeSegmentsAreNeverCutAndAre48DpTall() {
         show { SettingsScreen(REauSettings(), SettingsActions({}, {}, {}, {})) }
         val rows = listOf(
-            "language" to AppLanguage.entries.map { "language_${it.name}" },
             "map_theme" to MapTheme.entries.map { "theme_${it.name}" },
         )
         eachWay { way ->

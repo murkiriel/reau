@@ -84,9 +84,12 @@ class AppLanguagesTest {
         }
         assertTrue("o nome do hindi no seletor, na propria escrita", names.contains(">\u0939\u093F\u0928\u094D\u0926\u0940</string>"))
         assertTrue("o nome do italiano no seletor, na propria escrita", names.contains(">Italiano</string>"))
-        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
+        val enum = File("src/main/java/com/reau/app/settings/AppLanguage.kt").readText()
         for (language in AppLanguage.entries.filter { it != AppLanguage.AUTO }) {
-            assertTrue(language.name, "AppLanguage.${language.name} to R.string.language_${language.name.lowercase()}" in screen)
+            assertTrue(language.name, """${language.name}("${language.tag}", R.string.language_${language.name.lowercase()})""" in enum)
         }
+        assertTrue("o do celular tem o nome na lingua do app", """AUTO("", R.string.language_auto)""" in enum)
+        val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
+        assertTrue("a lista do seletor oferece todos os idiomas, um de cada", "val all = AppLanguage.entries\n" in screen)
     }
 }

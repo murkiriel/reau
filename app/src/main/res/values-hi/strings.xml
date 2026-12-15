@@ -283,9 +283,7 @@
     <string name="about_data_reach">जो Android Auto तक पहुँचता है, वह उसी का है: Gemini में आपकी आवाज़ और Waze के रूट Google और Waze के नियमों से चलते हैं, REau के नहीं।</string>
     <string name="action_open_credits">क्रेडिट</string>
     <string name="action_open_terms">उपयोग की शर्तें</string>
-    <string name="terms_lang_pt">Português</string>
-    <string name="terms_lang_en">English</string>
-    <string name="terms_lang_es">Español</string>
+    <string name="terms_other_language">दूसरी भाषा में पढ़ें</string>
     <string name="credits_title">क्रेडिट</string>
     <string name="credits_independent">REau एक स्वतंत्र प्रोजेक्ट है, जो Royal Enfield या Google से जुड़ा नहीं है, और Royal Enfield, Tripper और बाकी नाम उनके मालिकों के हैं। यह इसलिए है क्योंकि इन प्रोजेक्ट्स ने रास्ता खोला: पता कॉपी करने के लिए किसी एक पर टैप करें।</string>
     <string name="credits_android_auto">फ़ोन पर Android Auto</string>

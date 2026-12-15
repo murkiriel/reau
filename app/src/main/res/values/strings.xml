@@ -294,10 +294,8 @@
     <string name="about_data_reach">What reaches Android Auto belongs to it: your voice in Gemini and Waze routes follow Google’s and Waze’s rules, not REau’s.</string>
     <string name="action_open_credits">Credits</string>
     <string name="action_open_terms">Terms of use</string>
-    <string name="terms_lang_pt">Português</string>
-    <string name="terms_lang_en">English</string>
-    <string name="terms_lang_es">Español</string>
-    <!-- The gate's buttons follow the terms' own language tab, not the app's language: fixed texts, not translated. -->
+    <string name="terms_other_language">Read in another language</string>
+    <!-- The gate's buttons follow the language of the terms being read, not the app's: fixed texts, not translated. -->
     <string name="terms_accept_pt" translatable="false">Li e aceito</string>
     <string name="terms_accept_en" translatable="false">I accept</string>
     <string name="terms_decline_pt" translatable="false">Não aceito</string>
@@ -310,6 +308,10 @@
     <string name="terms_decline_es" translatable="false">No acepto</string>
     <string name="terms_scroll_es" translatable="false">Ir hasta el final</string>
     <string name="terms_scrolling_es" translatable="false">Leyendo los términos…</string>
+    <string name="terms_accept_it" translatable="false">Ho letto e accetto</string>
+    <string name="terms_decline_it" translatable="false">Non accetto</string>
+    <string name="terms_scroll_it" translatable="false">Vai fino in fondo</string>
+    <string name="terms_scrolling_it" translatable="false">Lettura delle condizioni…</string>
     <string name="credits_title">Credits</string>
     <string name="credits_independent">REau is an independent project, not affiliated with Royal Enfield or Google, and Royal Enfield, Tripper and the other names mentioned belong to their owners. It exists because these projects opened the way: tap one to copy its address.</string>
     <string name="credits_android_auto">Android Auto on the phone</string>
