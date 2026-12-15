@@ -7,6 +7,7 @@ import com.reau.app.dash.nav.DrivingSide
  * battery. Each is a function asked at each screen, so a change counts at once; the real readers (Android's) are made by whoever builds this, so it is tested on the JVM. The rest of
  * the options keeps its defaults (the bottom line is the total distance, the proximity band the long ramp, no heading).
  */
+@Suppress("LongParameterList") // one reader for each thing the options say, each asked at each screen
 class PodOptionsSource(
     private val drivingSide: () -> DrivingSide,
     private val night: () -> Boolean,
@@ -14,6 +15,8 @@ class PodOptionsSource(
     private val imperial: () -> Boolean,
     private val noNetwork: () -> Boolean,
     private val battery: () -> BatteryReading?,
+    /** The debug build's test key "seta sem distância, como 0 m" ([PodNavOptions.unknownAsZero]); never on in a release. */
+    private val unknownAsZero: () -> Boolean = { false },
 ) {
     /** The battery as the phone says it: [percent] of full, and whether it is [charging] (or full). */
     data class BatteryReading(val percent: Int, val charging: Boolean)
@@ -26,6 +29,7 @@ class PodOptionsSource(
         imperial = imperial(),
         noNetwork = noNetwork(),
         batteryPercent = lowBattery(battery()),
+        unknownAsZero = unknownAsZero(),
     )
 
     companion object {

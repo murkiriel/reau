@@ -192,6 +192,12 @@ data class REauSettings(
      */
     val tripperPod: Boolean = false,
     /**
+     * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026), a test key for the real Tripper Pod, off by default: the Pod mode sends no navigation frame for a maneuver that has no distance (as the maker's
+     * own app does, 8ed62537), and with this on it sends the normal frame with a distance of 0 m instead, so the real Pod shows what it makes of it (it may show "0 M"). An experiment of the debug build only: what a release uses is
+     * [podZeroMetersInUse], off whatever is stored here. Read at each screen of the Pod, so a change counts at once.
+     */
+    val podZeroMeters: Boolean = false,
+    /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
      * and the dash's picture stopped freezing; on a phone with another processor (03/12/2026) it made keyframes 2 to 3 times larger, with a similar processor); the phone's own when it lists none. Read when the video opens, so a change counts from the next stream,
@@ -405,6 +411,9 @@ data class REauSettings(
 
     /** Whether "Aparecer como o emulador do Google" is in force: the rider's choice ([dhuIdentity]) in a debug build, where the row is; never in a release (the owner's request of 10/12/2026). */
     fun dhuIdentityInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && dhuIdentity
+
+    /** Whether "Seta sem distância, como 0 m" is in force: the rider's choice ([podZeroMeters]) in a debug build, where the row is; never in a release (the owner's decision of 15/12/2026). */
+    fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && podZeroMeters
 
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
     fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames

@@ -355,6 +355,8 @@
     <string name="pod_touch_offset_sub">उँगली Android Auto की तस्वीर पर कहाँ पड़ती है: डिबग बिल्ड की एक कुंजी</string>
     <string name="pod_touch_offset_none">कोई खिसकाव नहीं</string>
     <string name="pod_touch_offset_center">केंद्र का खिसकाव</string>
+    <string name="pod_zero_meters_title">बिना दूरी का तीर, 0 m के रूप में (ट्रायल)</string>
+    <string name="pod_zero_meters_sub">एक परीक्षण: बिना दूरी वाला मोड़ Pod को 0 m के रूप में जाता है, और Pod “0 M” दिखा सकता है। बंद होने पर यह नहीं भेजा जाता।</string>
     <string name="pod_screen_back_title">REau पर लौटें?</string>
     <string name="pod_screen_back_text">Android Auto स्क्रीन बंद हो जाती है। तीर Pod तक जाते रहते हैं।</string>
     <string name="pod_screen_back_yes">लौटें</string>

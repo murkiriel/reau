@@ -379,6 +379,8 @@
     <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a key of the debug build</string>
     <string name="pod_touch_offset_none">No offset</string>
     <string name="pod_touch_offset_center">Centre offset</string>
+    <string name="pod_zero_meters_title">Arrow with no distance, as 0 m (trial)</string>
+    <string name="pod_zero_meters_sub">A test: a maneuver with no distance goes to the Pod as 0 m, and the Pod may show “0 M”. Off, it is not sent.</string>
     <string name="pod_screen_back_title">Back to REau?</string>
     <string name="pod_screen_back_text">The Android Auto screen closes. The arrows keep going to the Pod.</string>
     <string name="pod_screen_back_yes">Back</string>

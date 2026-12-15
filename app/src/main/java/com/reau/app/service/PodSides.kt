@@ -107,6 +107,7 @@ internal class PodSides(
         imperial = { NavUnits.imperial(null, region) },
         noNetwork = noNetwork::without,
         battery = ::batteryNow,
+        unknownAsZero = { tuned.podZeroMetersInUse() },
     )
 
     /** The one thread the pod works on: the transport's handler. The session, the adapter and the transport are called from it and from nowhere else. */

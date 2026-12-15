@@ -366,6 +366,8 @@
     <string name="pod_touch_offset_sub">Dónde cae el dedo en la imagen de Android Auto: una llave de la versión de depuración</string>
     <string name="pod_touch_offset_none">Sin desplazamiento</string>
     <string name="pod_touch_offset_center">Desplazamiento del centro</string>
+    <string name="pod_zero_meters_title">Flecha sin distancia, como 0 m (ensayo)</string>
+    <string name="pod_zero_meters_sub">Una prueba: la maniobra sin distancia va al Pod como 0 m, y el Pod puede mostrar “0 M”. Apagado, no se envía.</string>
     <string name="pod_screen_back_title">¿Volver a REau?</string>
     <string name="pod_screen_back_text">La pantalla de Android Auto se cierra. Las flechas siguen yendo al Pod.</string>
     <string name="pod_screen_back_yes">Volver</string>

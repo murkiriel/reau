@@ -58,6 +58,7 @@ import com.reau.app.video.PodLandscapeSize
 import com.reau.app.video.PodOrientation
 import com.reau.app.ui.components.SettingRow
 import com.reau.app.ui.components.SettingsGroup
+import com.reau.app.ui.components.SwitchRow
 import com.reau.app.ui.components.hairline
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.REauSpace
@@ -112,6 +113,7 @@ internal fun PanelTypeGroup(
                 // The size of Android Auto's controls only counts with the phone on its side: upright the row is not drawn (the orientation row's own info says that it appears on its side).
                 if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }
                 add { PodTouchOffsetRow(s, change) }
+                add { PodZeroMetersRow(s, change) }
             }
         },
         tag = "group_panel_type",
@@ -262,5 +264,17 @@ private fun PodTouchOffsetRow(s: REauSettings, change: (REauSettings) -> Unit) {
         stringResource(R.string.pod_touch_offset_title), PodTouchOffset.entries.map { stringResource(names.getValue(it)) to "pod_touch_offset_${it.name}" },
         PodTouchOffset.entries.indexOf(s.podTouchOffset), { change(s.copy(podTouchOffset = PodTouchOffset.entries[it])) },
         sub = stringResource(R.string.pod_touch_offset_sub), now = true, tag = "pod_touch_offset",
+    )
+}
+
+/**
+ * The test key of the debug build for the real Pod: a maneuver that has no distance goes to the Pod as 0 m ([REauSettings.podZeroMeters]), off by default (the Pod mode sends no navigation frame for it, as the maker's
+ * own app does). It is drawn only where the other keys of the Pod's group are (the Pod chosen, a build that has the choice), never in a release; it counts at once.
+ */
+@Composable
+private fun PodZeroMetersRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    SwitchRow(
+        stringResource(R.string.pod_zero_meters_title), s.podZeroMeters, { change(s.copy(podZeroMeters = it)) }, "pod_zero_meters",
+        sub = stringResource(R.string.pod_zero_meters_sub), now = true,
     )
 }

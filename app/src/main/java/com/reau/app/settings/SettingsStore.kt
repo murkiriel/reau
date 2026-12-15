@@ -310,6 +310,7 @@ class SettingsStore(
             dhuIdentity = prefs.getBoolean(KEY_DHU_IDENTITY, defaults.dhuIdentity),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
+            podZeroMeters = prefs.getBoolean(KEY_POD_ZERO_METERS, defaults.podZeroMeters),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -452,6 +453,7 @@ class SettingsStore(
             if (debugBuild) putBoolean(KEY_DHU_IDENTITY_0_5_0, true)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
+            putBoolean(KEY_POD_ZERO_METERS, s.podZeroMeters)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -647,6 +649,8 @@ class SettingsStore(
         private const val KEY_DHU_IDENTITY = "dhu_identity"
         /** The mark that the identity was turned on once for the test builds that stored it off before it came on by default ([dhuIdentityOnce]); only a debug build writes it. */
         private const val KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
+        /** "Seta sem distância, como 0 m" (15/12/2026), a test key of the debug build, off by default. */
+        private const val KEY_POD_ZERO_METERS = "pod_zero_meters"
         /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */

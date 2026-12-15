@@ -16353,5 +16353,32 @@ MUTATIONS += [
 ]
 
 
+# Fila 15/12 (item 4): a chave de teste "Seta sem distância, como 0 m" do Pod, só da build de depuração, desligada por padrão.
+PODZ = ["PodZeroMetersTest"]
+MUTATIONS += [
+    ("Fila 15/12: seta sem distância: a chave ligada não manda a manobra sem distância como 0 m", MAIN + "pod/PodNavAdapter.kt",
+     "asked.copy(distanceToManeuverMeters = 0) else asked", "asked else asked", PODZ),
+    ("Fila 15/12: seta sem distância: a manobra sem distância vai como 0 m também com a chave desligada", MAIN + "pod/PodNavAdapter.kt",
+     "return if (unknown && options().unknownAsZero)", "return if (unknown)", PODZ),
+    ("Fila 15/12: seta sem distância: a chave vira 0 m também o que não é manobra ativa (a reavaliação)", MAIN + "pod/PodNavAdapter.kt",
+     "val unknown = asked.active && !asked.rerouting && asked.distanceToManeuverMeters < 0", "val unknown = asked.distanceToManeuverMeters < 0", PODZ + ["PodNavAdapterTest"]),
+    ("Fila 15/12: seta sem distância: a fonte das opções não diz a chave", MAIN + "pod/PodOptionsSource.kt",
+     "unknownAsZero = unknownAsZero(),", "unknownAsZero = false,", PODZ),
+    ("Fila 15/12: seta sem distância: a sessão do Pod lê a chave sem o filtro da build de depuração", MAIN + "service/PodSides.kt",
+     "unknownAsZero = { tuned.podZeroMetersInUse() }", "unknownAsZero = { tuned.podZeroMeters }", PODZ),
+    ("Fila 15/12: seta sem distância: a versão de produção também vale a chave guardada", MAIN + "settings/REauSettings.kt",
+     "fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && podZeroMeters",
+     "fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = podZeroMeters", PODZ),
+    ("Fila 15/12: seta sem distância: a chave vem ligada por padrão", MAIN + "settings/REauSettings.kt",
+     "val podZeroMeters: Boolean = false,", "val podZeroMeters: Boolean = true,", PODZ + ["SettingsInUseTest"]),
+    ("Fila 15/12: seta sem distância: a chave não é guardada", MAIN + "settings/SettingsStore.kt",
+     "            putBoolean(KEY_POD_ZERO_METERS, s.podZeroMeters)\n", "", PODZ),
+    ("Fila 15/12: seta sem distância: a linha da chave sai do grupo do Pod", MAIN + "ui/PanelTypeUi.kt",
+     "                add { PodZeroMetersRow(s, change) }\n", "", PODZ),
+    ("Fila 15/12: seta sem distância: a chave não entra no registro das configurações em uso", MAIN + "settings/SettingsInUse.kt",
+     '        "podZeroMeters",\n', "", ["SettingsInUseTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

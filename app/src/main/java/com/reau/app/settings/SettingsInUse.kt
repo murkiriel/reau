@@ -20,6 +20,7 @@ object SettingsInUse {
         "noDashStopMinutes",
         // The experiments of the debug build, then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "dhuIdentity", "containBigFrames", "tripperPod", "videoEncoder",
+        "podZeroMeters",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
