@@ -40,7 +40,7 @@ class PodKeyboardHintGuardsTest {
     fun `the tip is a small card of its own size that takes no touch outside itself and never touches the picture`() {
         val hint = kotlin("ui/PodKeyboardHint.kt")
         val body = hint.substringAfter("internal fun BoxScope.PodKeyboardHint(")
-        assertTrue("it is placed in the screen's box by the edge, not made a full-size layer", "Modifier.align(Alignment.TopCenter)" in body && "Modifier.align(Alignment.BottomCenter)" in body)
+        assertTrue("it is placed in the screen's box by the edge, not made a full-size layer", "Modifier.align(Alignment.TopCenter)" in body && "Modifier.align(Alignment.TopStart)" in body)
         for (never in listOf("fillMaxSize", "fillMaxWidth", "fillMaxHeight", "pointerInput", "blocksTouchBelow", "consume()", "PhonePreview", "PodTouch", "AndroidView", "SurfaceView", "WindowInsets", "requestedOrientation")) {
             assertFalse("the tip names $never", never in hint)
         }
@@ -49,18 +49,22 @@ class PodKeyboardHintGuardsTest {
         assertEquals(1, Regex("""\.clickable\(""").findAll(hint).count())
         assertTrue("if (show) {" in body)
         assertTrue("it lies beyond the bar's whole box, system bar's room included, never over the bar", "val room = barRoom(edge, thickness, pads) + GAP" in body)
-        assertTrue("Modifier.align(Alignment.TopCenter).padding(top = room)" in body && "Modifier.align(Alignment.BottomCenter).padding(bottom = room)" in body)
+        assertTrue("under the bar at its top edge, and at the picture's top (where Android Auto's keyboard never is) at the bottom edge", "PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopCenter).padding(top = room)" in body && "PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.TopCenter).padding(top = pads.top + GAP)" in body)
+        assertFalse("never at the bottom, where the keyboard's last row is", "Alignment.Bottom" in body)
         assertTrue("Modifier.align(Alignment.TopStart).padding(start = room, top = pads.top + GAP)" in body && "Modifier.align(Alignment.TopEnd).padding(end = room, top = pads.top + GAP)" in body)
     }
 
     @Test
-    fun `the tip's turn is counted once for the opening, goes by itself, and got it turns it off for good`() {
+    fun `the tip's turn is counted once, from an effect, only when the tip was seen, goes by itself, and got it turns it off for good`() {
         val hint = kotlin("ui/PodKeyboardHint.kt")
-        assertTrue("var show by rememberSaveable { mutableStateOf(store.takeTurn()) }" in hint)
-        assertEquals("the turn is taken in one place", 1, Regex("""takeTurn\(""").findAll(hint).count())
+        assertTrue("shown while it has turns left, a read only", "var show by rememberSaveable { mutableStateOf(!store.over) }" in hint)
+        assertEquals("the count is written in one place", 1, Regex("""store\.count\(\)""").findAll(hint).count())
+        assertFalse("nothing is written while composing: the count is inside the lambda that the effect and the tap call", "mutableStateOf(store.count" in hint)
+        assertTrue("an opening counts once", "if (!counted) {\n            counted = true\n            store.count()" in hint)
+        assertTrue("it counts after the tip was on screen a while, with REau in front, from an effect", "lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {\n            delay(PodHintStore.SEEN_MS)\n            seen()" in hint)
+        assertTrue("or at the tap on it", ".clickable(role = Role.Button) { seen(); show = false; help = true }" in hint)
         assertTrue("delay(PodHintStore.SHOWN_MS)" in hint)
         assertTrue("{ store.turnOff(); show = false }" in hint)
-        assertTrue("a tap on the card opens the help on the keyboard's question", "{ show = false; help = true }" in hint)
         assertTrue("HelpSheet(HelpScreenId.AA_SCREEN, pod = true, only = \"destination_pod\")" in hint)
         assertTrue("the question exists in the pod's help of that screen", Help.of(HelpScreenId.AA_SCREEN, true).any { it.tag == "destination_pod" })
         assertTrue(kotlin("service/PodHintStore.kt").contains("const val OPENINGS = 3"))

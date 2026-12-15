@@ -28,6 +28,9 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import com.reau.app.R
 import com.reau.app.service.PodHintStore
 import com.reau.app.ui.theme.Grafite
@@ -36,7 +39,7 @@ import kotlinx.coroutines.delay
 
 /**
  * The tip of the Tripper Pod's full screen (12/2026): Android Auto's keyboard has small keys, and the key with a box and an arrow at its top right opens the phone's own keyboard; the protocol does not say when
- * Android Auto's keyboard opens, so the tip shows for a few seconds in the first [PodHintStore.OPENINGS] openings of the screen. It is a small card of its own size beside the thin bar, at the end of the picture
+ * Android Auto's keyboard opens, so the tip shows for a few seconds in the first [PodHintStore.OPENINGS] openings of the screen in which it was seen (on screen for [PodHintStore.SEEN_MS] with REau in front, or tapped). It is a small card of its own size beside the thin bar, at the end of the picture
  * where Android Auto's keyboard is not: nothing else lies over the picture, so a finger anywhere else goes to Android Auto as before, and the picture's own size is never touched (it is not part of [BarLayout]).
  * It goes by itself after [PodHintStore.SHOWN_MS], or on a tap on it (which opens the help on the keyboard's question); "Got it" turns it off for good.
  */
@@ -44,9 +47,25 @@ import kotlinx.coroutines.delay
 internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: Dp, pads: BarPads) {
     val context = LocalContext.current
     val store = remember { PodHintStore.open(context) }
-    // Counted once for this opening of the screen (a turn of the phone that makes the composition again keeps the answer, and so does the tip's own timer's end).
-    var show by rememberSaveable { mutableStateOf(store.takeTurn()) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    // Shown while it has turns left (a read only: nothing is written while composing). A turn of the phone that makes the composition again keeps these answers.
+    var show by rememberSaveable { mutableStateOf(!store.over) }
+    var counted by rememberSaveable { mutableStateOf(false) }
     var help by rememberSaveable { mutableStateOf(false) }
+    // The opening counts once, and only when the tip was seen: on screen for [PodHintStore.SEEN_MS] with REau in front (resumed: the phone's screen is on and the rider is in it), or at the tap on it.
+    // A screen opened and left at once, or left open behind a screen that went off, spends no turn.
+    val seen = {
+        if (!counted) {
+            counted = true
+            store.count()
+        }
+    }
+    LaunchedEffect(show, counted) {
+        if (show && !counted) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            delay(PodHintStore.SEEN_MS)
+            seen()
+        }
+    }
     LaunchedEffect(show) {
         if (show) {
             delay(PodHintStore.SHOWN_MS)
@@ -55,15 +74,16 @@ internal fun BoxScope.PodKeyboardHint(edge: PodOrientation.BarEdge, thickness: D
     }
     if (show) {
         val room = barRoom(edge, thickness, pads) + GAP
-        // Beside the bar, at the end of the picture away from Android Auto's keyboard (the keyboard rises from the picture's bottom, in the position the bar is at the top of).
+        // Beside the bar, and at the top of the picture whatever the edge: Android Auto's keyboard rises from the picture's bottom (with the bar at the bottom too, in the upside-down position), so the top is the
+        // end it never covers. At the top edge the tip is under the bar; at the bottom edge it is under the system's top bar, if one shows; at a side it is by the bar.
         val place = when (edge) {
             PodOrientation.BarEdge.TOP -> Modifier.align(Alignment.TopCenter).padding(top = room)
-            PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.BottomCenter).padding(bottom = room)
+            PodOrientation.BarEdge.BOTTOM -> Modifier.align(Alignment.TopCenter).padding(top = pads.top + GAP)
             PodOrientation.BarEdge.LEFT -> Modifier.align(Alignment.TopStart).padding(start = room, top = pads.top + GAP)
             PodOrientation.BarEdge.RIGHT -> Modifier.align(Alignment.TopEnd).padding(end = room, top = pads.top + GAP)
         }
         val card = place.widthIn(max = 320.dp).clip(RoundedCornerShape(14.dp)).background(Grafite.copy(alpha = 0.94f))
-            .clickable(role = Role.Button) { show = false; help = true }.padding(start = 14.dp, end = 4.dp).testTag("pod_keyboard_hint")
+            .clickable(role = Role.Button) { seen(); show = false; help = true }.padding(start = 14.dp, end = 4.dp).testTag("pod_keyboard_hint")
         Row(card, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 stringResource(R.string.pod_hint_text), color = Color(INK), fontSize = 13.sp, lineHeight = 17.sp,

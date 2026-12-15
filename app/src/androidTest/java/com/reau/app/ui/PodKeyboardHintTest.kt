@@ -1,6 +1,9 @@
 package com.reau.app.ui
 
 import android.content.Context
+import android.os.SystemClock
+import android.view.InputDevice
+import android.view.MotionEvent
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -95,17 +98,72 @@ class PodKeyboardHintTest {
         compose.onNodeWithTag("pod_keyboard_hint").assertIsDisplayed()
     }
 
+    private fun opened() = prefs().getInt("opened", 0)
+
+    /** Waits until the openings counted are [n]: an opening is counted once the tip was on screen for a couple of seconds with REau in front. */
+    private fun waitCounted(n: Int) = compose.waitUntil(PodHintStore.SEEN_MS + 4_000) { opened() == n }
+
     @Test
-    fun theTipShowsInTheFirstThreeOpeningsAndNotInTheFourth() {
+    fun theTipShowsInTheFirstThreeSeenOpeningsAndNotInTheFourth() {
         show()
         for (n in 1..3) {
             compose.onNodeWithTag("pod_keyboard_hint").assertIsDisplayed()
+            waitCounted(n)
             if (n < 3) reopen()
         }
         reopen()
         compose.onNodeWithTag("pod_keyboard_hint").assertDoesNotExist()
         compose.onNodeWithTag("pod_screen_picture").assertIsDisplayed()
         assertTrue(PodHintStore(prefs()).over)
+        assertEquals(3, opened())
+    }
+
+    @Test
+    fun anOpeningLeftAtOnceSpendsNoTurn() {
+        show()
+        compose.onNodeWithTag("pod_keyboard_hint").assertIsDisplayed()
+        repeat(3) { reopen() }
+        assertEquals("three openings gone in an instant, none seen", 0, opened())
+        compose.onNodeWithTag("pod_keyboard_hint").assertIsDisplayed()
+    }
+
+    /** A finger down and up at ([x], [y]) through the system's input, like a real one. */
+    private fun tap(x: Float, y: Float) {
+        val ui = InstrumentationRegistry.getInstrumentation().uiAutomation
+        val down = SystemClock.uptimeMillis()
+        for ((action, at) in listOf(MotionEvent.ACTION_DOWN to down, MotionEvent.ACTION_UP to down + 80)) {
+            val event = MotionEvent.obtain(down, at, action, x, y, 0).apply { source = InputDevice.SOURCE_TOUCHSCREEN }
+            ui.injectInputEvent(event, true)
+            event.recycle()
+            Thread.sleep(80)
+        }
+        compose.waitForIdle()
+    }
+
+    @Test
+    fun aRealTapOnTheTipSendsNothingToAndroidAutoAndOpensTheHelp() {
+        PhonePreview.attachFingers(listener)
+        show()
+        val tip = compose.onNodeWithTag("pod_keyboard_hint").fetchSemanticsNode().boundsInWindow
+        // The card's middle, away from its "Got it" button (the left part is the text).
+        tap(tip.left + tip.width / 4, tip.center.y)
+        compose.onNodeWithTag("help_sheet").assertIsDisplayed()
+        assertTrue("no finger reached Android Auto: $fingers", fingers.isEmpty())
+        assertEquals("the tap on the tip counts as seeing it", 1, opened())
+    }
+
+    @Test
+    fun aRealTapBesideTheTipAtTheTopReachesAndroidAutoAndLeavesTheTipOn() {
+        PhonePreview.attachFingers(listener)
+        show()
+        val tip = compose.onNodeWithTag("pod_keyboard_hint").fetchSemanticsNode().boundsInWindow
+        val picture = compose.onNodeWithTag("pod_screen_picture").fetchSemanticsNode().boundsInWindow
+        // Just under the card, still at the top of the picture, in the middle of its width.
+        tap(tip.center.x, tip.bottom + 24f)
+        assertTrue("the finger went to Android Auto: $fingers", fingers.any { it.action == PodTouch.Action.DOWN && it.pointers.size == 1 })
+        assertTrue("that point is on the picture", tip.bottom + 24f < picture.bottom)
+        compose.onNodeWithTag("pod_keyboard_hint").assertIsDisplayed()
+        compose.onNodeWithTag("help_sheet").assertDoesNotExist()
     }
 
     @Test
