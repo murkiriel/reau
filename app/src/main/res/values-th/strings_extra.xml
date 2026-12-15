@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- การแปลนี้ยังไม่ได้ผ่านการตรวจโดยเจ้าของภาษา (15/12/2026) -->
 <resources>
-        <string name="caller_private">ส่วนตัว</string>
+        <string name="caller_private">หมายเลขส่วนตัว</string>
         <string name="problem_compositor">ตัวประกอบภาพวิดีโอ (OpenGL) ไม่เริ่มทำงาน: ไม่มีภาพส่งไปที่หน้าปัด</string>
     <string name="problem_other_version">REau อีกตัวบนโทรศัพท์เครื่องนี้กำลังฉายภาพอยู่: ปิดตัวนั้นก่อน แล้วค่อยเปิดตัวนี้</string>
         <string name="notif_mark_done">บันทึกเมื่อ %2$s เป็นเครื่องหมายที่ %1$d</string>

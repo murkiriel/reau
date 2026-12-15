@@ -30,7 +30,7 @@ class UnresponsiveCardTest {
         "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
         "values-hi" to listOf("Stop head unit server", "Start head unit server"),
         "values-it" to listOf("Interrompi server unità principale", "Avvia server unità principale"),
-        "values-th" to listOf("หยุดเซิร์ฟเวอร์หน่วยหลัก", "เริ่มเซิร์ฟเวอร์หน่วยหลัก"),
+        "values-th" to listOf("Stop head unit server", "Start head unit server"),
     )
 
     @Test
@@ -46,6 +46,13 @@ class UnresponsiveCardTest {
         // The names as the rider saw them on the phone's screen, in Portuguese, quoted.
         for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
         assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
+        // Hindi and Thai keep the names in English, quoted: Android Auto's developer menu is not sure to be translated there.
+        for (folder in listOf("values-hi", "values-th")) for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) {
+            for (words in item.getValue(folder)) assertTrue("$folder $key quotes $words", text(folder, key).contains("\\\"$words\\\""))
+        }
+        for (key in listOf("notif_text_server_off", "server_warning")) assertTrue("values-th $key", text("values-th", key).contains("\\\"Start head unit server\\\""))
+        assertTrue(text("values-th", "server_warning").contains("\\\"Version\\\""))
+        assertTrue(text("values-th", "first_steps_2").contains("“Version”") && text("values-th", "first_steps_2").contains("“Start head unit server”"))
     }
 
     @Test
