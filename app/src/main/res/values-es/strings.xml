@@ -827,12 +827,13 @@
     <string name="forget_pod_title">¿Olvidar el Pod?</string>
     <string name="forget_pod_text">REau olvida este Pod y pedirá el PIN otra vez la próxima vez. Antes se apaga la proyección. El emparejamiento del tablero se mantiene.</string>
     <string name="pod_back_title">Volver solo a REau</string>
-    <string name="pod_back_offer_sub">Después de arrancar, Android puede dejar REau atrás y tendrías que tocar Atrás. Si lo permites, REau vuelve solo al frente. Enciende la moto y toca aquí antes de tocar Ligar: el Pod tiene que estar visible.</string>
+    <string name="pod_back_offer_sub">Si lo permites, REau vuelve solo, sin tocar Atrás. Enciende la moto y toca aquí antes de tocar Encender.</string>
     <string name="pod_back_allow">Permitir</string>
     <string name="pod_back_try_again">Intentar de nuevo</string>
-    <string name="pod_back_retry_sub">Sin el permiso puede que tengas que tocar Atrás después de arrancar. Enciende la moto y toca aquí antes de tocar Ligar.</string>
-    <string name="pod_back_not_found_sub">No encontré el Pod. Enciende la moto y toca de nuevo enseguida, antes de tocar Ligar.</string>
+    <string name="pod_back_retry_sub">Sin el permiso puede que tengas que tocar Atrás después de encender REau. Enciende la moto y toca aquí antes de tocar Encender.</string>
+    <string name="pod_back_not_found_sub">No encontré el Pod. Enciende la moto y toca de nuevo enseguida, antes de tocar Encender.</string>
     <string name="pod_back_done">Permitido</string>
+    <string name="pod_back_stop_first_sub">Apaga REau y enciende la moto para permitirlo.</string>
     <string name="pod_back_done_sub">REau vuelve solo al frente después de arrancar.</string>
     <string name="bike_group_version">Versión del tablero</string>
     <string name="bike_firmware">Firmware</string>

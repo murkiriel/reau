@@ -166,7 +166,11 @@ internal fun PodAutoOpenFor(projection: com.reau.app.service.Projection, nav: Na
     ) { nav.inAndroidAuto = true }
 }
 
-/** The row "Voltar sozinho ao REau" of the pod's data screen for [state]: nothing in the dash mode ([com.reau.app.ui.rememberPodBack]). */
+/**
+ * The row "Voltar sozinho ao REau" of the pod's data screen for [state]: in the dash mode nothing is asked of anything (no [PodBackAsk], no service, no file), the row is simply hidden.
+ */
 @androidx.compose.runtime.Composable
-private fun podBackOf(activity: MainActivity, state: com.reau.app.ui.MainUiState): com.reau.app.pod.PodBackRow =
-    com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse), state.podFacts.saved)
+private fun podBackOf(activity: MainActivity, state: com.reau.app.ui.MainUiState): com.reau.app.pod.PodBackRow {
+    if (!com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse)) return com.reau.app.pod.PodBackRow.HIDDEN
+    return com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, true, state.podFacts.saved, state.projection.phase != com.reau.app.service.Phase.STOPPED)
+}

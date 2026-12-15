@@ -1,11 +1,13 @@
 package com.reau.app.pod
 
+import android.app.Activity
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import java.util.concurrent.atomic.AtomicInteger
 
-/** What the row "Permitir que o REau volte sozinho" of the Pod's data screen shows: nothing, the offer, the offer again after a refusal or a search that found nothing, or that it is allowed. */
-enum class PodBackRow { HIDDEN, OFFER, RETRY, NOT_FOUND, DONE }
+/** What the row "Voltar sozinho ao REau" of the Pod's data screen shows: nothing, the fixed notice to turn REau off first ([STOP_FIRST], button disabled), the offer, the offer again after a refusal or a search that found nothing, or that it is allowed. */
+enum class PodBackRow { HIDDEN, STOP_FIRST, OFFER, RETRY, NOT_FOUND, DONE }
 
 /** How the system's window of the association ended. */
 enum class PodBackOutcome { CREATED, REFUSED, NOT_FOUND, FAILED }
@@ -38,23 +40,28 @@ data class PodBackSnapshot(val supported: Boolean = false, val associated: Boole
  * seconds after the ignition, before REau connects), so it has to be a thing the rider chooses to do at that moment.
  */
 object PodBack {
-    /** The row of the screen for what is known. A phone without the service, a mode that is not the Pod's, or no Pod kept: no row. */
-    fun row(podMode: Boolean, podKept: Boolean, snapshot: PodBackSnapshot): PodBackRow = when {
+    /**
+     * The row of the screen for what is known. A phone without the service, a mode that is not the Pod's, or no Pod kept: no row. With the projection on ([running]) and no association yet,
+     * the notice to turn REau off first: REau's own connection to the Pod takes the Pod off the air, and the system's search could not find it.
+     */
+    fun row(podMode: Boolean, podKept: Boolean, snapshot: PodBackSnapshot, running: Boolean = false): PodBackRow = when {
         !podMode || !podKept || !snapshot.supported -> PodBackRow.HIDDEN
         snapshot.associated -> PodBackRow.DONE
+        running -> PodBackRow.STOP_FIRST
         snapshot.notFound -> PodBackRow.NOT_FOUND
         snapshot.refused -> PodBackRow.RETRY
         else -> PodBackRow.OFFER
     }
 
     /** Why a tap did or did not open the system's window. */
-    enum class Verdict { ASK, NOT_POD_MODE, NOT_SUPPORTED, ALREADY_THERE, BUSY }
+    enum class Verdict { ASK, NOT_POD_MODE, NOT_SUPPORTED, ALREADY_THERE, RUNNING, BUSY }
 
-    /** Whether a tap opens the window: only in the Pod's mode, on a phone that has the service, with no association yet and no window already open. A refusal before does not stop a tap: it is the rider who asks again. */
-    fun verdict(podMode: Boolean, snapshot: PodBackSnapshot, busy: Boolean): Verdict = when {
+    /** Whether a tap opens the window: only in the Pod's mode, on a phone that has the service, with no association yet, REau turned off ([running] false) and no window already open. A refusal before does not stop a tap: it is the rider who asks again. */
+    fun verdict(podMode: Boolean, snapshot: PodBackSnapshot, busy: Boolean, running: Boolean = false): Verdict = when {
         !podMode -> Verdict.NOT_POD_MODE
         !snapshot.supported -> Verdict.NOT_SUPPORTED
         snapshot.associated -> Verdict.ALREADY_THERE
+        running -> Verdict.RUNNING
         busy -> Verdict.BUSY
         else -> Verdict.ASK
     }
@@ -66,6 +73,16 @@ object PodBack {
         PodBackOutcome.NOT_FOUND, PodBackOutcome.FAILED -> snapshot.copy(notFound = true)
     }
 
+    /** How the system's window ended by its result code: confirmed is made, closed by the rider is a refusal, and any other code is a failed attempt (it is not a refusal and is not kept as one). */
+    fun outcomeOf(resultCode: Int): PodBackOutcome = when (resultCode) {
+        Activity.RESULT_OK -> PodBackOutcome.CREATED
+        Activity.RESULT_CANCELED -> PodBackOutcome.REFUSED
+        else -> PodBackOutcome.FAILED
+    }
+
+    /** The longest the tap waits for the system's answer; after it the tap is free again and an answer that comes late is not heard. */
+    const val ANSWER_WAIT_MS = 60_000L
+
     /** The ride log's line for each end, no device in it (no address, no name). */
     fun line(outcome: PodBackOutcome): String = when (outcome) {
         PodBackOutcome.CREATED -> "association: created"
@@ -74,21 +91,73 @@ object PodBack {
         PodBackOutcome.FAILED -> "association: failed"
     }
 
+    /** The ride log's line for a window whose answer did not come in time. */
+    const val LINE_NO_ANSWER = "association: no answer"
+
     /** The ride log's line for a tap that opened nothing. */
     fun line(verdict: Verdict): String? = when (verdict) {
         Verdict.ASK, Verdict.NOT_POD_MODE -> null
         Verdict.NOT_SUPPORTED -> "association: not supported"
         Verdict.ALREADY_THERE -> "association: already there"
+        Verdict.RUNNING -> "association: projection running"
         Verdict.BUSY -> "association: already asking"
     }
 }
 
 /**
- * What the screen follows and the tap does, over the system's service ([port]), the refusal's memory ([memory]) and the ride log ([say]). [refresh] reads the service (it is a call to the
- * system: off the main thread); [ask] is the tap, and tells whether the window was opened.
+ * One run of the system's window, with no Android in it ([C] is what the system hands to open the window): the offer is shown once whichever name the system calls it by, and the run ends once,
+ * by the first of the association made, the window's result or a failure. [launch] shows the window; [done] is told the end.
  */
-class PodBackAsk(private val port: PodCompanionPort, private val memory: PodBackMemory, private val say: (String) -> Unit) {
+class PodAssociationRun<C : Any>(private val launch: (C) -> Unit, private val done: (PodBackOutcome) -> Unit) {
+    private var shown = false
+
+    @Volatile var finished = false
+        private set
+
+    /** The system offers the window: shown the first time only; a window that cannot be shown is a failed attempt. */
+    @Suppress("TooGenericExceptionCaught") // whatever starting the window throws is a failed attempt, not a crash
+    fun offered(chooser: C) {
+        if (shown || finished) return
+        shown = true
+        try {
+            launch(chooser)
+        } catch (_: Exception) {
+            end(PodBackOutcome.FAILED)
+        }
+    }
+
+    /** The association was made (the system says so). */
+    fun created() = end(PodBackOutcome.CREATED)
+
+    /** The search ended with nothing, or timed out (the system says so). */
+    fun nothingFound() = end(PodBackOutcome.NOT_FOUND)
+
+    /** The system could not do it. */
+    fun failed() = end(PodBackOutcome.FAILED)
+
+    /** The window ended with [resultCode] ([PodBack.outcomeOf]). */
+    fun answered(resultCode: Int) = end(PodBack.outcomeOf(resultCode))
+
+    private fun end(outcome: PodBackOutcome) {
+        if (finished) return
+        finished = true
+        done(outcome)
+    }
+}
+
+/**
+ * What the screen follows and the tap does, over the system's service ([port]), the refusal's memory ([memory]) and the ride log ([say]). [refresh] reads the service (it is a call to the
+ * system: off the main thread); [ask] is the tap, and tells whether the window was opened. [later] runs a step after a time and gives back what drops it: the watch that frees the tap when the
+ * system's answer never comes ([PodBack.ANSWER_WAIT_MS]); an answer that comes after it, or after a newer tap, is not heard.
+ */
+class PodBackAsk(
+    private val port: PodCompanionPort,
+    private val memory: PodBackMemory,
+    private val say: (String) -> Unit,
+    private val later: (Long, () -> Unit) -> () -> Unit = { _, _ -> {} },
+) {
     private val state = MutableStateFlow(PodBackSnapshot())
+    private val generation = AtomicInteger()
 
     @Volatile private var busy = false
 
@@ -101,16 +170,27 @@ class PodBackAsk(private val port: PodCompanionPort, private val memory: PodBack
         state.update { it.copy(supported = supported, associated = associated, refused = memory.refused) }
     }
 
-    /** The rider's tap, in [podMode]. True when the system's window was asked for. */
-    fun ask(podMode: Boolean): Boolean {
-        val verdict = PodBack.verdict(podMode, state.value, busy)
+    /** The rider's tap, in [podMode], with the projection [running] or not. True when the system's window was asked for. */
+    fun ask(podMode: Boolean, running: Boolean = false): Boolean {
+        val verdict = PodBack.verdict(podMode, state.value, busy, running)
         if (verdict != PodBack.Verdict.ASK) {
             PodBack.line(verdict)?.let(say)
             return false
         }
         busy = true
+        val mine = generation.incrementAndGet()
+        val notFoundBefore = state.value.notFound
         state.update { it.copy(notFound = false) }
+        val dropWatch = later(PodBack.ANSWER_WAIT_MS) {
+            if (generation.compareAndSet(mine, mine + 1)) {
+                busy = false
+                state.update { it.copy(notFound = notFoundBefore) }
+                say(PodBack.LINE_NO_ANSWER)
+            }
+        }
         port.associate { outcome ->
+            if (!generation.compareAndSet(mine, mine + 1)) return@associate
+            dropWatch()
             busy = false
             if (outcome == PodBackOutcome.CREATED) memory.refused = false
             if (outcome == PodBackOutcome.REFUSED) memory.refused = true

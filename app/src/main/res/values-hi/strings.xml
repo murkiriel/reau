@@ -792,12 +792,13 @@
     <string name="forget_pod_title">Pod को भूलें?</string>
     <string name="forget_pod_text">REau इस Pod को भूल जाता है और अगली बार फिर PIN माँगेगा। प्रोजेक्शन पहले बंद किया जाता है। डैश की जोड़ी बनी रहती है।</string>
     <string name="pod_back_title">REau अपने आप वापस आए</string>
-    <string name="pod_back_offer_sub">शुरू करने के बाद Android REau को पीछे छोड़ सकता है और आपको Back दबाना पड़ेगा। अनुमति देने पर REau अपने आप आगे आ जाता है। बाइक चालू करें और Ligar दबाने से पहले यहाँ दबाएँ: Pod दिखना चाहिए।</string>
+    <string name="pod_back_offer_sub">अनुमति देने पर REau बिना वापस दबाए अपने आप लौट आता है। बाइक चालू करें और चालू करें दबाने से पहले यहाँ दबाएँ।</string>
     <string name="pod_back_allow">अनुमति दें</string>
     <string name="pod_back_try_again">फिर कोशिश करें</string>
-    <string name="pod_back_retry_sub">अनुमति के बिना शुरू करने के बाद Back दबाना पड़ सकता है। बाइक चालू करें और Ligar दबाने से पहले यहाँ दबाएँ।</string>
-    <string name="pod_back_not_found_sub">Pod नहीं मिला। बाइक चालू करें और तुरंत फिर दबाएँ, Ligar दबाने से पहले।</string>
+    <string name="pod_back_retry_sub">अनुमति के बिना REau चालू करने के बाद वापस दबाना पड़ सकता है। बाइक चालू करें और चालू करें दबाने से पहले यहाँ दबाएँ।</string>
+    <string name="pod_back_not_found_sub">Pod नहीं मिला। बाइक चालू करें और तुरंत फिर दबाएँ, चालू करें दबाने से पहले।</string>
     <string name="pod_back_done">अनुमति मिली</string>
+    <string name="pod_back_stop_first_sub">अनुमति देने के लिए REau बंद करें और बाइक चालू करें।</string>
     <string name="pod_back_done_sub">शुरू करने के बाद REau अपने आप आगे आ जाता है।</string>
     <string name="bike_group_version">डैश का वर्शन</string>
     <string name="bike_firmware">फ़र्मवेयर</string>

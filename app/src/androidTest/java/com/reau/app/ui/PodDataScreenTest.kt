@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -75,6 +76,15 @@ class PodDataScreenTest {
         back = PodBackRow.DONE
         compose.onNodeWithTag("pod_back_row").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("pod_back_allow").assertDoesNotExist()
+    }
+
+    @Test
+    fun withTheProjectionOnTheRowHasTheNoticeAndADisabledButton() {
+        showScreen(PodFacts(version = "07.05.01", saved = true))
+        back = PodBackRow.STOP_FIRST
+        compose.onNodeWithTag("pod_back_row").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_back_allow").performScrollTo().assertIsNotEnabled()
+        assertEquals(0, allowed)
     }
 
     @Test

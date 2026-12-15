@@ -93,11 +93,13 @@ private fun PodBackRowView(row: PodBackRow, onAllow: () -> Unit) {
     }
     val sub = stringResource(
         when (row) {
+            PodBackRow.STOP_FIRST -> R.string.pod_back_stop_first_sub
             PodBackRow.RETRY -> R.string.pod_back_retry_sub
             PodBackRow.NOT_FOUND -> R.string.pod_back_not_found_sub
             else -> R.string.pod_back_offer_sub
         },
     )
-    val label = stringResource(if (row == PodBackRow.OFFER) R.string.pod_back_allow else R.string.pod_back_try_again)
-    ActionsRow(title, listOf(RowAction(label, "pod_back_allow", onClick = onAllow)), sub = sub, tag = "pod_back_row")
+    val label = stringResource(if (row == PodBackRow.OFFER || row == PodBackRow.STOP_FIRST) R.string.pod_back_allow else R.string.pod_back_try_again)
+    // With the projection on the button is there but cannot be touched: REau's own link takes the Pod off the air, and the system's search would find nothing.
+    ActionsRow(title, listOf(RowAction(label, "pod_back_allow", enabled = row != PodBackRow.STOP_FIRST, onClick = onAllow)), sub = sub, tag = "pod_back_row")
 }

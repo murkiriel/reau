@@ -1,6 +1,5 @@
 package com.reau.app.pod
 
-import android.app.Activity
 import android.bluetooth.le.ScanFilter
 import android.companion.AssociationInfo
 import android.companion.AssociationRequest
@@ -51,10 +50,11 @@ internal object PodCompanionCheck {
 
 /**
  * The Android side of [PodCompanionPort]: the system's search for the Pod and its window. The window is an [IntentSender] that only an activity can start: [launch] starts it
- * (the activity's own launcher) and the activity tells how it ended with [chooserAnswered]. Android 13 and later have the call with an executor, the earlier ones with a handler.
+ * (the activity's own launcher) and the activity tells how it ended with [chooserAnswered]. Each search is one [PodAssociationRun], which makes the offer count once and the end once.
+ * Android 13 and later have the call with an executor, the earlier ones with a handler.
  */
 internal class AndroidPodCompanion(private val context: Context, private val launch: (IntentSender) -> Unit) : PodCompanionPort {
-    @Volatile private var pending: ((PodBackOutcome) -> Unit)? = null
+    @Volatile private var run: PodAssociationRun<IntentSender>? = null
 
     override val supported: Boolean get() = PodCompanionCheck.supported(context)
 
@@ -64,55 +64,40 @@ internal class AndroidPodCompanion(private val context: Context, private val lau
     override fun associate(done: (PodBackOutcome) -> Unit) {
         val manager = context.getSystemService(CompanionDeviceManager::class.java)
         if (manager == null) return done(PodBackOutcome.FAILED)
-        pending = done
-        launched = false
+        val mine = PodAssociationRun(launch, done)
+        run = mine
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                manager.associate(PodCompanionCheck.request(), context.mainExecutor, Callback33())
+                manager.associate(PodCompanionCheck.request(), context.mainExecutor, Callback33(mine))
             } else {
-                manager.associate(PodCompanionCheck.request(), Callback(), Handler(Looper.getMainLooper()))
+                manager.associate(PodCompanionCheck.request(), Callback(mine), Handler(Looper.getMainLooper()))
             }
         } catch (_: Exception) {
-            finish(PodBackOutcome.FAILED)
+            mine.failed()
         }
     }
 
-    /** The window ended with [resultCode] (the activity's launcher gives it): made, or the rider closed it. */
-    fun chooserAnswered(resultCode: Int) = finish(if (resultCode == Activity.RESULT_OK) PodBackOutcome.CREATED else PodBackOutcome.REFUSED)
-
-    private fun finish(outcome: PodBackOutcome) {
-        val done = pending ?: return
-        pending = null
-        done(outcome)
-    }
-
-    private var launched = false
-
-    @Suppress("TooGenericExceptionCaught") // the window could not start: a failed attempt
-    private fun show(chooser: IntentSender) {
-        if (launched) return
-        launched = true
-        try {
-            launch(chooser)
-        } catch (_: Exception) {
-            finish(PodBackOutcome.FAILED)
-        }
+    /** The window ended with [resultCode] (the activity's launcher gives it). False when no search was waiting for it (the app was recreated meanwhile, or the search ended before): nothing was heard. */
+    fun chooserAnswered(resultCode: Int): Boolean {
+        val waiting = run?.takeUnless { it.finished } ?: return false
+        waiting.answered(resultCode)
+        return true
     }
 
     /** Android 12 and earlier: the window is offered with [onDeviceFound]; nothing was found, or it timed out, with [onFailure]. */
-    private open inner class Callback : CompanionDeviceManager.Callback() {
+    private open class Callback(val run: PodAssociationRun<IntentSender>) : CompanionDeviceManager.Callback() {
         @Deprecated("the older name of the window's offer", ReplaceWith("onAssociationPending"))
-        override fun onDeviceFound(chooserLauncher: IntentSender) = show(chooserLauncher)
+        override fun onDeviceFound(chooserLauncher: IntentSender) = run.offered(chooserLauncher)
 
-        override fun onFailure(error: CharSequence?) = finish(PodBackOutcome.NOT_FOUND)
+        override fun onFailure(error: CharSequence?) = run.nothingFound()
     }
 
-    /** Android 13 and later: the window's offer has its own name, and the end of the association too. [launched] makes the offer count once whichever name the system calls. */
+    /** Android 13 and later: the window's offer has its own name, and the end of the association too; the run makes the offer count once whichever name the system calls. */
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private inner class Callback33 : Callback() {
-        override fun onAssociationPending(intentSender: IntentSender) = show(intentSender)
+    private class Callback33(run: PodAssociationRun<IntentSender>) : Callback(run) {
+        override fun onAssociationPending(intentSender: IntentSender) = run.offered(intentSender)
 
-        override fun onAssociationCreated(associationInfo: AssociationInfo) = finish(PodBackOutcome.CREATED)
+        override fun onAssociationCreated(associationInfo: AssociationInfo) = run.created()
     }
 }
 

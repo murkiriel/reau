@@ -1,31 +1,60 @@
 package com.reau.app.ui
 
+import android.os.Handler
+import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.AndroidPodCompanion
 import com.reau.app.pod.PodBackAsk
 import com.reau.app.pod.PodBackPrefs
+import com.reau.app.service.Phase
+import com.reau.app.service.ProjectionService
 import com.reau.app.settings.SettingsStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 /**
  * What the activity holds for the association with the Pod ([PodBackAsk]): the system's window is an IntentSender that only an activity starts, and its end comes back to the activity's
  * result. Made with the activity (a result launcher is registered before it starts); the association itself ([ask]) is made only when the rider's tap needs it.
  */
 internal class PodBackHost(activity: ComponentActivity) {
+    private val scope: CoroutineScope = activity.lifecycleScope
+
     private val companion: AndroidPodCompanion by lazy {
         AndroidPodCompanion(activity) { launcher.launch(IntentSenderRequest.Builder(it).build()) }
     }
 
-    private val launcher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { companion.chooserAnswered(it.resultCode) }
+    private val launcher = activity.registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { answered(it.resultCode) }
 
-    val ask: PodBackAsk by lazy { PodBackAsk(companion, PodBackPrefs.open(activity)) { RideDiagnostics.log("ui", it) } }
+    val ask: PodBackAsk by lazy {
+        val later: (Long, () -> Unit) -> () -> Unit = { ms, step ->
+            val run = Runnable(step)
+            handler.postDelayed(run, ms)
+            val drop: () -> Unit = { handler.removeCallbacks(run) }
+            drop
+        }
+        PodBackAsk(companion, PodBackPrefs.open(activity), { RideDiagnostics.log("ui", it) }, later)
+    }
 
     private val settings by lazy { SettingsStore.open(activity) }
 
-    /** The rider's tap on "Permitir" of Dados da moto: the system's window, only when the pod is the panel in use (the dash mode has no such row and never gets here). */
+    private val handler = Handler(Looper.getMainLooper())
+
+    // The result of the window. When no search was waiting for it (the app was recreated meanwhile) nothing was heard: what the system holds is read again, off the main thread.
+    private fun answered(resultCode: Int) {
+        if (!companion.chooserAnswered(resultCode)) scope.launch(Dispatchers.IO) { runCatching { ask.refresh() } }
+    }
+
+    /**
+     * The rider's tap on "Permitir" of Dados da moto: the system's window, with the same reading of the mode as the row ([PodLook.podSide]: the mode of the run that goes on, else the
+     * chosen one); the dash mode has no such row and never gets here.
+     */
     fun allow() {
-        ask.ask(settings.load().tripperPodInUse())
+        val projection = ProjectionService.projection.value
+        ask.ask(PodLook.podSide(projection, settings.load().tripperPodInUse()), running = projection.phase != Phase.STOPPED)
     }
 }

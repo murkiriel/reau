@@ -165,7 +165,7 @@ internal fun RowButton(action: RowAction) {
     }
     val ink = if (action.danger && dark) colors.error else colors.onSurface
     OutlinedButton(
-        action.onClick, Modifier.heightIn(min = REauSpace.touch).testTag(action.tag), shape = RoundedCornerShape(10.dp),
+        action.onClick, Modifier.heightIn(min = REauSpace.touch).testTag(action.tag), enabled = action.enabled, shape = RoundedCornerShape(10.dp),
         border = BorderStroke(1.dp, border), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
         colors = ButtonDefaults.outlinedButtonColors(contentColor = ink),
     ) {

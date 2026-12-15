@@ -27,13 +27,13 @@ internal fun rememberPodFacts(context: Context, podMode: Boolean): PodFacts {
 
 /**
  * The row "Voltar sozinho ao REau" of the pod's data screen ([PodBack.row]): reads the system's companion service off the main thread, and only with the pod mode in force ([podMode]);
- * the dash mode never reads it. [podKept] is whether a pod is kept.
+ * the dash mode never reads it. [podKept] is whether a pod is kept, [running] whether the projection is on (the row then asks to turn REau off first).
  */
 @Composable
-internal fun rememberPodBack(back: PodBackAsk, podMode: Boolean, podKept: Boolean): PodBackRow {
+internal fun rememberPodBack(back: PodBackAsk, podMode: Boolean, podKept: Boolean, running: Boolean): PodBackRow {
     LaunchedEffect(podMode) {
         if (podMode) withContext(Dispatchers.IO) { runCatching { back.refresh() } }
     }
     val snapshot = back.snapshot.collectAsStateWithLifecycle().value
-    return PodBack.row(podMode, podKept, snapshot)
+    return PodBack.row(podMode, podKept, snapshot, running)
 }

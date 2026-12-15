@@ -30,7 +30,9 @@ class PodBackTest {
     private val said = mutableListOf<String>()
     private val port = FakePort()
     private val memory = Memory()
-    private val ask = PodBackAsk(port, memory) { said += it }
+    private var watch: (() -> Unit)? = null
+    private var watchDropped = 0
+    private val ask = PodBackAsk(port, memory, { said += it }, { ms, step -> assertEquals(60_000L, ms); watch = step; { watchDropped++ } })
 
     private val ready = PodBackSnapshot(supported = true)
 
@@ -69,6 +71,144 @@ class PodBackTest {
         assertEquals(PodBack.Verdict.NOT_SUPPORTED, PodBack.verdict(true, PodBackSnapshot(), busy = false))
         assertEquals(PodBack.Verdict.ALREADY_THERE, PodBack.verdict(true, ready.copy(associated = true), busy = false))
         assertEquals(PodBack.Verdict.BUSY, PodBack.verdict(true, ready, busy = true))
+        assertEquals(PodBack.Verdict.RUNNING, PodBack.verdict(true, ready, busy = false, running = true))
+        assertEquals("an association there wins over the projection on", PodBack.Verdict.ALREADY_THERE, PodBack.verdict(true, ready.copy(associated = true), busy = false, running = true))
+    }
+
+    @Test
+    fun `with the projection on the row asks to turn REau off, and the tap opens nothing and says so`() {
+        assertEquals(PodBackRow.STOP_FIRST, PodBack.row(true, true, ready, running = true))
+        assertEquals(PodBackRow.STOP_FIRST, PodBack.row(true, true, ready.copy(refused = true, notFound = true), running = true))
+        assertEquals("what is done stays done", PodBackRow.DONE, PodBack.row(true, true, ready.copy(associated = true), running = true))
+        assertEquals("no row at all in the dash mode, running or not", PodBackRow.HIDDEN, PodBack.row(false, true, ready, running = true))
+        ask.refresh()
+        assertFalse(ask.ask(podMode = true, running = true))
+        assertEquals(0, port.asked)
+        assertEquals(listOf("association: projection running"), said)
+        assertTrue("and once REau is off the tap asks", ask.ask(podMode = true, running = false))
+        assertEquals(1, port.asked)
+    }
+
+    @Test
+    fun `the system's result codes are read as made, refused by the rider, or failed with no refusal kept`() {
+        assertEquals(PodBackOutcome.CREATED, PodBack.outcomeOf(-1))
+        assertEquals(PodBackOutcome.REFUSED, PodBack.outcomeOf(0))
+        for (other in listOf(1, 2, 5, -2, 100)) assertEquals("code $other", PodBackOutcome.FAILED, PodBack.outcomeOf(other))
+        ask.refresh()
+        ask.ask(true)
+        port.finish!!(PodBack.outcomeOf(2))
+        assertFalse("a code that is not the rider's refusal is no refusal", memory.refused)
+        assertEquals(PodBackRow.NOT_FOUND, PodBack.row(true, true, ask.snapshot.value))
+    }
+
+    // ── the watch: no answer in a minute ────────────────────────────────────────────────────────────────────
+
+    @Test
+    fun `an answer that never comes frees the tap after the wait and the row goes back to what it was`() {
+        ask.refresh()
+        ask.ask(true)
+        assertNotNull(watch)
+        assertFalse("while waiting a second tap opens nothing", ask.ask(true))
+        watch!!()
+        assertEquals("association: no answer", said.last())
+        assertEquals(PodBackRow.OFFER, PodBack.row(true, true, ask.snapshot.value))
+        assertFalse(memory.refused)
+        assertTrue("the tap is free", ask.ask(true))
+        assertEquals(2, port.asked)
+    }
+
+    @Test
+    fun `the row after the wait is what it was before the tap, a search that found nothing before included`() {
+        ask.refresh()
+        ask.ask(true)
+        port.finish!!(PodBackOutcome.NOT_FOUND)
+        ask.ask(true)
+        assertFalse("the telling is cleared while the window is open", ask.snapshot.value.notFound)
+        watch!!()
+        assertTrue(ask.snapshot.value.notFound)
+    }
+
+    @Test
+    fun `an answer that comes after the wait, or after a newer tap, is not heard`() {
+        ask.refresh()
+        ask.ask(true)
+        val late = port.finish!!
+        watch!!()
+        late(PodBackOutcome.REFUSED)
+        assertFalse("a late refusal is not kept", memory.refused)
+        ask.ask(true)
+        val newer = port.finish!!
+        late(PodBackOutcome.CREATED)
+        assertFalse("the old window's answer is not the new one's", ask.snapshot.value.associated)
+        newer(PodBackOutcome.CREATED)
+        assertTrue(ask.snapshot.value.associated)
+        assertEquals("the watch of an answered window is dropped", 1, watchDropped)
+        assertEquals(listOf("association: no answer", "association: created"), said)
+    }
+
+    // ── one run of the window: the offer once, the end once ─────────────────────────────────────────────────
+
+    private class Run {
+        val shown = mutableListOf<String>()
+        val ends = mutableListOf<PodBackOutcome>()
+        var throwing = false
+        val run = PodAssociationRun<String>({ if (throwing) throw IllegalStateException("no") else shown += it }, { ends += it })
+    }
+
+    @Test
+    fun `the offer is shown once whichever name the system calls it by`() {
+        val r = Run()
+        r.run.offered("window")
+        r.run.offered("window again")
+        assertEquals(listOf("window"), r.shown)
+        assertTrue(r.ends.isEmpty())
+    }
+
+    @Test
+    fun `the association made before the result, or the result before it, ends the run once`() {
+        val made = Run()
+        made.run.offered("w")
+        made.run.created()
+        made.run.answered(-1)
+        made.run.answered(0)
+        assertEquals(listOf(PodBackOutcome.CREATED), made.ends)
+        assertTrue(made.run.finished)
+        val answered = Run()
+        answered.run.offered("w")
+        answered.run.answered(-1)
+        answered.run.created()
+        assertEquals(listOf(PodBackOutcome.CREATED), answered.ends)
+    }
+
+    @Test
+    fun `an offer after the end is not shown, and the nothing found, the failure and the codes end it as they say`() {
+        val ended = Run()
+        ended.run.nothingFound()
+        ended.run.offered("late")
+        assertTrue(ended.shown.isEmpty())
+        assertEquals(listOf(PodBackOutcome.NOT_FOUND), ended.ends)
+        val failed = Run()
+        failed.run.failed()
+        failed.run.nothingFound()
+        assertEquals(listOf(PodBackOutcome.FAILED), failed.ends)
+        val closed = Run()
+        closed.run.offered("w")
+        closed.run.answered(0)
+        assertEquals(listOf(PodBackOutcome.REFUSED), closed.ends)
+        val odd = Run()
+        odd.run.offered("w")
+        odd.run.answered(7)
+        assertEquals(listOf(PodBackOutcome.FAILED), odd.ends)
+    }
+
+    @Test
+    fun `a window that cannot be started is a failed attempt, once, and a later offer is not tried again`() {
+        val r = Run()
+        r.throwing = true
+        r.run.offered("w")
+        r.run.offered("w2")
+        r.run.answered(-1)
+        assertEquals(listOf(PodBackOutcome.FAILED), r.ends)
     }
 
     @Test
@@ -122,7 +262,7 @@ class PodBackTest {
         assertTrue(memory.refused)
         assertEquals(PodBackRow.RETRY, PodBack.row(true, true, ask.snapshot.value))
         assertEquals(listOf("association: refused"), said)
-        assertTrue("a screen opened later reads the refusal from the memory", PodBackAsk(port, memory) {}.also { it.refresh() }.snapshot.value.refused)
+        assertTrue("a screen opened later reads the refusal from the memory", PodBackAsk(port, memory, {}).also { it.refresh() }.snapshot.value.refused)
         assertTrue(ask.ask(true))
         assertEquals(2, port.asked)
     }
@@ -200,8 +340,8 @@ class PodBackTest {
     @Test
     fun `Android 13 and later use the call with an executor and the earlier ones the call with a handler`() {
         assertTrue("if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {" in android)
-        assertTrue("manager.associate(PodCompanionCheck.request(), context.mainExecutor, Callback33())" in android)
-        assertTrue("manager.associate(PodCompanionCheck.request(), Callback(), Handler(Looper.getMainLooper()))" in android)
+        assertTrue("manager.associate(PodCompanionCheck.request(), context.mainExecutor, Callback33(mine))" in android)
+        assertTrue("manager.associate(PodCompanionCheck.request(), Callback(mine), Handler(Looper.getMainLooper()))" in android)
         assertTrue("manager.myAssociations.isNotEmpty()" in android)
         assertTrue("manager.associations.isNotEmpty()" in android)
     }
@@ -216,9 +356,10 @@ class PodBackTest {
     fun `the pod's mode alone reads the service, the dash's screen and the main one never do`() {
         val follow = File("src/main/java/com/reau/app/ui/PodFactsFollow.kt").readText()
         assertTrue("if (podMode) withContext(Dispatchers.IO) { runCatching { back.refresh() } }" in follow)
+        assertTrue("return PodBack.row(podMode, podKept, snapshot, running)" in follow)
         val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
         assertTrue("onAllowPodBack = podBackHost::allow," in activity)
-        assertTrue("ask.ask(settings.load().tripperPodInUse())" in File("src/main/java/com/reau/app/ui/PodBackHost.kt").readText())
+        assertTrue("ask.ask(PodLook.podSide(projection, settings.load().tripperPodInUse()), running = projection.phase != Phase.STOPPED)" in File("src/main/java/com/reau/app/ui/PodBackHost.kt").readText())
         // The only user of the service besides the pod's screen is the pod's own side.
         val users = File("src/main/java/com/reau/app").walkTopDown().filter { it.extension == "kt" && "PodCompanionCheck" in it.readText() }.map { it.name }.toSet()
         assertEquals(setOf("AndroidPodCompanion.kt", "PodSides.kt"), users)
@@ -231,29 +372,31 @@ class PodBackTest {
     }
 
     @Test
-    fun `how the window ended is read as made when the rider confirmed, refused when it was closed, and a search with nothing is not found`() {
-        assertTrue("fun chooserAnswered(resultCode: Int) = finish(if (resultCode == Activity.RESULT_OK) PodBackOutcome.CREATED else PodBackOutcome.REFUSED)" in android)
-        assertTrue("override fun onFailure(error: CharSequence?) = finish(PodBackOutcome.NOT_FOUND)" in android)
-        assertTrue("override fun onAssociationCreated(associationInfo: AssociationInfo) = finish(PodBackOutcome.CREATED)" in android)
-        assertTrue("the window is started once whichever name the system calls", "if (launched) return" in android)
-        assertTrue("launched = false\n        try {" in android)
+    fun `the system's callbacks go to the run, and a result with no search waiting for it is said so`() {
+        assertTrue("override fun onFailure(error: CharSequence?) = run.nothingFound()" in android)
+        assertTrue("override fun onAssociationCreated(associationInfo: AssociationInfo) = run.created()" in android)
+        assertTrue("override fun onAssociationPending(intentSender: IntentSender) = run.offered(intentSender)" in android)
+        assertTrue("override fun onDeviceFound(chooserLauncher: IntentSender) = run.offered(chooserLauncher)" in android)
         assertTrue("when the system gives no service nothing is asked", "if (manager == null) return done(PodBackOutcome.FAILED)" in android)
         assertTrue("a service the phone does not announce is none", "hasSystemFeature(PackageManager.FEATURE_COMPANION_DEVICE_SETUP)" in android)
+        assertTrue("val waiting = run?.takeUnless { it.finished } ?: return false" in android)
+        val host = File("src/main/java/com/reau/app/ui/PodBackHost.kt").readText()
+        assertTrue("if (!companion.chooserAnswered(resultCode)) scope.launch(Dispatchers.IO) { runCatching { ask.refresh() } }" in host)
+        assertTrue("{ answered(it.resultCode) }" in host)
     }
 
     @Test
     fun `the row is drawn only when it is not hidden, its button asks, and the page hands it the pod mode and the kept pod`() {
         val groups = File("src/main/java/com/reau/app/ui/PodDataGroups.kt").readText()
         assertTrue("if (back == PodBackRow.HIDDEN) null else ({ PodBackRowView(back, onAllowBack) })," in groups)
-        assertTrue("RowAction(label, \"pod_back_allow\", onClick = onAllow)" in groups)
+        assertTrue("enabled = row != PodBackRow.STOP_FIRST, onClick = onAllow)" in groups)
         assertTrue("if (row == PodBackRow.DONE) {" in groups)
         val screens = File("src/main/java/com/reau/app/MainScreens.kt").readText()
-        assertTrue(
-            "podBack = live.state().let { podBackOf(live.activity, it) }," in screens,
-        )
-        assertTrue(
-            "com.reau.app.ui.rememberPodBack(activity.podBackHost.ask, com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse), state.podFacts.saved)" in screens,
-        )
+        assertTrue("podBack = live.state().let { podBackOf(live.activity, it) }," in screens)
+        val fn = screens.substring(screens.indexOf("private fun podBackOf("))
+        assertTrue("in the dash mode nothing is touched", fn.indexOf("return com.reau.app.pod.PodBackRow.HIDDEN") in 0 until fn.indexOf("podBackHost.ask"))
+        assertTrue("if (!com.reau.app.ui.PodLook.podSide(state.projection, state.podInUse)) return com.reau.app.pod.PodBackRow.HIDDEN" in fn)
+        assertTrue("activity.podBackHost.ask, true, state.podFacts.saved, state.projection.phase != com.reau.app.service.Phase.STOPPED)" in fn)
     }
 
     @Test
@@ -265,10 +408,21 @@ class PodBackTest {
 
     @Test
     fun `the strings of the row are in the four languages`() {
-        val names = listOf("pod_back_title", "pod_back_offer_sub", "pod_back_allow", "pod_back_try_again", "pod_back_retry_sub", "pod_back_not_found_sub", "pod_back_done", "pod_back_done_sub")
+        val names = listOf("pod_back_title", "pod_back_offer_sub", "pod_back_allow", "pod_back_try_again", "pod_back_retry_sub", "pod_back_not_found_sub", "pod_back_done", "pod_back_stop_first_sub", "pod_back_done_sub")
         for (dir in listOf("values", "values-pt", "values-es", "values-hi")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             for (name in names) assertNotNull("$dir: $name", Regex("""<string name="$name">[^<]+</string>""").find(xml))
+            val offer = Regex("""<string name="pod_back_offer_sub">([^<]+)</string>""").find(xml)!!.groupValues[1]
+            assertTrue("$dir: two short sentences at most: $offer", offer.count { it == '.' || it == '।' } <= 2 && offer.length <= 140)
         }
+        // The button's own name in each language (not Portuguese's), and Back as the rest of the app says it.
+        val en = File("src/main/res/values/strings.xml").readText()
+        val es = File("src/main/res/values-es/strings.xml").readText()
+        val hi = File("src/main/res/values-hi/strings.xml").readText()
+        for (xml in listOf(en, es, hi)) assertFalse("Ligar" in Regex("""<string name="pod_back_[a-z_]+">([^<]+)</string>""").findAll(xml).joinToString { it.value })
+        assertTrue("Turn on" in Regex("""<string name="pod_back_offer_sub">([^<]+)</string>""").find(en)!!.value)
+        assertTrue("Encender" in Regex("""<string name="pod_back_offer_sub">([^<]+)</string>""").find(es)!!.value)
+        assertTrue("चालू करें" in Regex("""<string name="pod_back_offer_sub">([^<]+)</string>""").find(hi)!!.value)
+        assertFalse("Back" in Regex("""<string name="pod_back_[a-z_]+">([^<]+)</string>""").findAll(hi).joinToString { it.value })
     }
 }
