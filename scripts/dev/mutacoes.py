@@ -16641,7 +16641,7 @@ MUTATIONS += [
      ".flatMap { com.reau.app.ui.ShortcutWords.thaiWords(it) }", "", TAILANDES_PALAVRAS),
 ]
 
-# Chamada pelo joystick (16/12/2026): o Ligar pede as permissões de Telefone quando a chave "Atender ligação pelo joystick" está ligada e elas faltam (só no modo painel; recusa desliga a chave; a página do app não abre por causa delas).
+# Chamada pelo joystick (15/12/2026): o Ligar pede as permissões de Telefone quando a chave "Atender ligação pelo joystick" está ligada e elas faltam (só no modo painel; recusa desliga a chave; a página do app não abre por causa delas).
 PHONE_ASK = MAIN + 'settings/PhoneAsk.kt'
 STARTASKS = MAIN + 'settings/StartAsks.kt'
 TELEFONE = ['PhoneAskTest']

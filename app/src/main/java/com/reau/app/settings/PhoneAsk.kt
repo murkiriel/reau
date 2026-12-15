@@ -5,13 +5,13 @@ import com.reau.app.data.RideDiagnostics
 /**
  * Ligar and the phone permissions of "Atender ligação pelo joystick" (`answerCalls`, on from the factory). With the map on the screen, the joystick's answer, refuse and end keys act only when REau knows a call
  * is there, and that is read from the phone ([com.reau.app.phone.PhoneCalls.state]), which says "no call" without ANSWER_PHONE_CALLS and READ_PHONE_STATE; until now the permissions were asked only when the rider switched
- * the switch on by hand, so a rider with the switch on from the factory had keys that did nothing. Ligar now asks for them with its other questions ([StartAsks.permissions]). The decisions (16/12/2026):
+ * the switch on by hand, so a rider with the switch on from the factory had keys that did nothing. Ligar now asks for them with its other questions ([StartAsks.permissions]). The decisions (15/12/2026):
  *  - Only the dash mode asks: the Tripper Pod has no joystick (its settings do not list the switch, [com.reau.app.ui.SettingsSection]) and the card mode shows no Android Auto, so neither reads a call.
  *  - The projection starts whatever the answer (as it always did): nothing here waits for it.
  *  - A refusal puts the switch back off ([afterStartAnswer], as the switch's own question does and as the microphone's at Ligar), so a rider who refused on purpose is not asked at every Ligar; turning the
  *    switch on again asks again. A Ligar that ran with REau off screen asks nothing and changes nothing.
  *  - The phone permissions are left out of the rule that opens the app's page after a refusal with no window ([StartAsks.openAppPageAfter]): the switch is optional and already off by then, so that page would
- *    only send the rider away from a thing he declined.
+ *    only send the rider away from a thing they declined.
  * Pure, so the JVM tests cover it; MainActivity asks Android and saves what [afterStartAnswer] says.
  */
 object PhoneAsk {
