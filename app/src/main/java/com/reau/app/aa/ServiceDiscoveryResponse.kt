@@ -25,9 +25,11 @@ import com.reau.app.aa.proto.Sensors
  *   sound it sends there is acknowledged and thrown away.
  * - **Microphone**: required for the connection. Advertised, never opened (AapControlMedia answers a request).
  *
- * Not advertised, on purpose: the media and speech audio sinks. Advertising those is what takes the navigation
- * voice off the phone's own output and sends it down this protocol; without them Waze keeps talking through the
- * phone, to the rider's headset.
+ * Advertised only when [AaConfig.audio] is on: the media, guidance (navigation voice) and speech audio sinks. It is on
+ * when the web audio setting ("webAudio") is anything but "phone only" (`REauSettings.audioSinks`, whatever the browser
+ * switch says, because the sinks are told once, when a session begins), and it is always off in the Tripper Pod mode.
+ * Left out otherwise, on purpose: advertising those is what takes the navigation voice off the phone's own output and
+ * sends it down this protocol; without them Waze keeps talking through the phone, to the rider's headset.
  */
 class ServiceDiscoveryResponse(config: AaConfig) :
     AapMessage(Channel.ID_CTR, Control.ControlMsgType.MESSAGE_SERVICE_DISCOVERY_RESPONSE_VALUE, makeProto(config)) {
