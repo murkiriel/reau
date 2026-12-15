@@ -45,6 +45,9 @@ internal class PodBackHost(activity: ComponentActivity) {
 
     private val settings by lazy { SettingsStore.open(activity) }
 
+    /** The phone's Bluetooth in the pod mode, made with the activity as this is ([PodBluetoothHost]). */
+    val bluetooth = PodBluetoothHost(activity)
+
     private val handler = Handler(Looper.getMainLooper())
 
     init {

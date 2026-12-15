@@ -18,6 +18,7 @@ class PodLinksTest {
             PodState.STANDBY to PodLink.READY,
             PodState.RETRY_WAIT to PodLink.DROPPED,
             PodState.GAVE_UP to PodLink.GAVE_UP,
+            PodState.BLUETOOTH_OFF to PodLink.BLUETOOTH_OFF,
         )
         assertEquals(PodState.entries.toSet(), expected.keys)
         for ((state, link) in expected) assertEquals("$state", link, PodLinks.of(state))

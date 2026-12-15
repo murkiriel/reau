@@ -17,7 +17,7 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_NO_VIDEO, POD_PIN,
+        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_NO_VIDEO, POD_PIN, POD_BLUETOOTH_OFF,
         BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED,
         SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
@@ -86,6 +86,7 @@ object MainLook {
         Headline.DASH_NAME_NEEDED -> R.string.sub_name_needed
         Headline.WIFI_OFF -> R.string.sub_wifi_off
         Headline.POD_SEARCHING -> R.string.sub_pod_searching
+        Headline.POD_BLUETOOTH_OFF -> R.string.sub_pod_bluetooth_off
         Headline.POD_PIN_NEEDED -> R.string.sub_pod_pin_needed
         Headline.POD_READY -> R.string.sub_pod_ready
         Headline.POD_LOST -> R.string.sub_pod_lost

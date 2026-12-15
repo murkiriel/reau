@@ -1369,6 +1369,14 @@
     <string name="pod_pin_field">PIN</string>
     <string name="pod_pin_send">Enviar PIN</string>
     <string name="pod_pin_wrong">O Pod não aceitou esse PIN. Digite o que ele mostra agora.</string>
+    <string name="link_pod_bluetooth_off">Bluetooth desligado</string>
+    <string name="headline_pod_bluetooth_off">Bluetooth desligado</string>
+    <string name="sub_pod_bluetooth_off">Ligue o Bluetooth para achar o Pod</string>
+    <string name="notif_title_pod_bluetooth_off">Bluetooth desligado</string>
+    <string name="notif_text_pod_bluetooth_off">Ligue o Bluetooth: o REau procura o Pod assim que ele ligar</string>
+    <string name="warn_pod_bluetooth_title">Bluetooth desligado</string>
+    <string name="pod_bluetooth_warning">Ligue o Bluetooth do celular: o Pod precisa dele. O REau procura o Pod assim que ele ligar.</string>
+    <string name="action_bluetooth_on">Ligar o Bluetooth</string>
     <string name="perm_nearby_title">Dispositivos próximos (Tripper Pod)</string>
     <string name="perm_nearby_why">Deixa o REau achar o Tripper Pod e conectar a ele por Bluetooth; só aparece com o Tripper Pod escolhido, e o que ele encontra fica só no celular.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

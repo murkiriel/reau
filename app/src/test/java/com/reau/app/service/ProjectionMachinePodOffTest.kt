@@ -32,7 +32,7 @@ import org.junit.Test
  */
 class ProjectionMachinePodOffTest {
     private val pod = setOf(ProjectionEffect.StartPod, ProjectionEffect.StopPod)
-    private val podHeadlines = setOf(Headline.POD_SEARCHING, Headline.POD_PIN_NEEDED, Headline.POD_READY, Headline.POD_LOST, Headline.POD_GAVE_UP)
+    private val podHeadlines = setOf(Headline.POD_SEARCHING, Headline.POD_BLUETOOTH_OFF, Headline.POD_PIN_NEEDED, Headline.POD_READY, Headline.POD_LOST, Headline.POD_GAVE_UP)
 
     private fun events(random: Random): ProjectionEvent {
         val links = DashLink.entries

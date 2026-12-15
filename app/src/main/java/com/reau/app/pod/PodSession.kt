@@ -30,6 +30,9 @@ enum class PodState {
 
     /** Stopped trying; [PodSession.failure] says why. [PodSession.start] begins again. */
     GAVE_UP,
+
+    /** The phone's Bluetooth is off: nothing is scanned or connected until [PodSession.bluetoothChanged] says it is on (no time limit runs meanwhile). */
+    BLUETOOTH_OFF,
 }
 
 /** Why a [PodSession] gave up. */
@@ -221,6 +224,31 @@ class PodSession(
         if (!before && wantsLink() && state == PodState.STANDBY) beginSearch(now)
     }
 
+    /**
+     * The phone's Bluetooth went [on] or off (the caller hears Android's broadcast while the session runs). Off: the link and the scan end and the state is [PodState.BLUETOOTH_OFF], with the same clean-up as
+     * a link that was lost. On, while it waited for that: the search starts again at once, with a scan (a pod found before the Bluetooth went off is no use) and the count of the failures from zero.
+     * Nothing happens when the session is not running ([PodState.IDLE]) or gave up ([start] looks at the Bluetooth itself).
+     */
+    @Synchronized
+    fun bluetoothChanged(on: Boolean) {
+        if (state == PodState.IDLE || state == PodState.GAVE_UP) return
+        if (!on) {
+            if (state == PodState.BLUETOOTH_OFF) return
+            transport.stopScan()
+            transport.disconnect()
+            reset()
+            log("pod: Bluetooth turned off")
+            setState(PodState.BLUETOOTH_OFF)
+        } else if (state == PodState.BLUETOOTH_OFF) {
+            val now = readClock()
+            failures = 0
+            preferScan = true
+            searchStartMs = now
+            log("pod: Bluetooth turned on, scanning again")
+            beginSearch(now)
+        }
+    }
+
     /** A call is ringing (the pod draws its overlay while `40 05` comes every second) or it is not. */
     @Synchronized
     fun setCallRinging(on: Boolean) {
@@ -262,7 +290,7 @@ class PodSession(
             PodState.PIN_NEEDED -> tickPin(now)
             PodState.READY -> tickReady(now)
             PodState.RETRY_WAIT -> if (now >= retryAtMs) beginSearch(now)
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
+            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP, PodState.BLUETOOTH_OFF -> Unit
         }
         pump(now)
     }
@@ -289,7 +317,7 @@ class PodSession(
             }
             PodState.READY -> due += readyDue()
             PodState.RETRY_WAIT -> due += retryAtMs
-            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP -> Unit
+            PodState.IDLE, PodState.STANDBY, PodState.GAVE_UP, PodState.BLUETOOTH_OFF -> Unit
         }
         writer.nextStartMs.takeIf { it != NEVER }?.let { due += it }
         if (writer.inFlightSinceMs != NEVER) due += writer.inFlightSinceMs + WATCHDOG_MS
@@ -422,7 +450,11 @@ class PodSession(
 
     private fun beginSearch(now: Long) {
         steps.clear()
-        if (transport.hasKnownPod && !preferScan) {
+        if (!transport.bluetoothOn) {
+            scanning = false
+            log("pod: Bluetooth is off, waiting for it")
+            setState(PodState.BLUETOOTH_OFF)
+        } else if (transport.hasKnownPod && !preferScan) {
             connectDeadlineMs = now + CONNECT_TIMEOUT_MS
             setState(PodState.CONNECTING)
             transport.connect()

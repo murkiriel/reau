@@ -42,6 +42,12 @@ interface PodTransport {
 
     var listener: Listener?
 
+    /**
+     * Whether the phone's Bluetooth is on, read when [PodSession] starts a search: with it off nothing can be scanned or connected, and the session waits for [PodSession.bluetoothChanged] instead of
+     * scanning for nothing. A phone with no Bluetooth at all counts as on (there is nothing to wait for; the scan says it is not there).
+     */
+    val bluetoothOn: Boolean get() = true
+
     /** Whether a scan found a pod recently (30 s or less), so that [connect] has a device to go to; an older result is not one (the pod advertises for about 30 s after the ignition). */
     val hasKnownPod: Boolean
 

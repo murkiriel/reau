@@ -32,6 +32,7 @@ object ScreenText {
         Headline.DASH_NAME_NEEDED -> R.string.headline_dash_name_needed
         Headline.WIFI_OFF -> R.string.headline_wifi_off
         Headline.POD_SEARCHING -> R.string.headline_pod_searching
+        Headline.POD_BLUETOOTH_OFF -> R.string.headline_pod_bluetooth_off
         Headline.POD_PIN_NEEDED -> R.string.headline_pod_pin_needed
         Headline.POD_READY -> R.string.headline_pod_ready
         Headline.POD_LOST -> R.string.headline_pod_lost
@@ -78,6 +79,7 @@ object ScreenText {
         PodLink.PIN_NEEDED -> R.string.link_pod_pin_needed
         PodLink.READY -> R.string.link_ready
         PodLink.GAVE_UP -> R.string.link_pod_gave_up
+        PodLink.BLUETOOTH_OFF -> R.string.link_pod_bluetooth_off
         PodLink.DROPPED -> if (p.podWasReady) R.string.link_dropped_dash else R.string.link_searching_dash
     }
 

@@ -76,6 +76,9 @@ class AndroidPodTransport(
     /** Whether a pod was found by a scan that is recent enough to connect to its device ([PodGatt.FOUND_VALID_MS]): only then does [connect] have somewhere to go. */
     override val hasKnownPod: Boolean get() = PodGatt.foundIsFresh(foundAtMs, clockMs())
 
+    /** Whether the phone's Bluetooth is on (no permission asked); a phone with no adapter counts as on, and the scan says it is not there. */
+    override val bluetoothOn: Boolean get() = adapter?.isEnabled ?: true
+
     /** Counts the links tried: a callback of an older one is not the current one's and is dropped. */
     @Volatile private var generation = 0
     private var scanCallback: ScanCallback? = null

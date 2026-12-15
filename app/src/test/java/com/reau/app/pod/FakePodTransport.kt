@@ -24,6 +24,9 @@ class FakePodTransport(private val clock: VirtualClock) : PodTransport {
     override var listener: PodTransport.Listener? = null
     override var hasKnownPod: Boolean = false
 
+    /** The phone's Bluetooth: off, nothing is found (the session does not scan then; the knob is read when it starts a search). */
+    override var bluetoothOn: Boolean = true
+
     // The pod.
     var advertising = true
     var pin = "123456"

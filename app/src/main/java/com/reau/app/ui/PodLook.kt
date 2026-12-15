@@ -24,6 +24,13 @@ object PodLook {
      */
     fun serverBadgeShown(p: Projection): Boolean = !p.card
 
+    /**
+     * The card of the phone's Bluetooth off ([bluetoothOff]), on the pod side only ([podSide]: the run's mode while it goes on, the chosen one while stopped): the Bluetooth is what the pod's link lives on;
+     * the dash mode never says it.
+     */
+    fun bluetoothWarnings(p: Projection, podInUse: Boolean, bluetoothOff: Boolean): List<MainLook.Warning> =
+        listOfNotNull(MainLook.Warning.POD_BLUETOOTH_OFF.takeIf { bluetoothOff && podSide(p, podInUse) })
+
     /** The pod side's colour: the PIN is the rider's to type, a ready link is good, the rest is on its way or off. */
     fun podKind(p: Projection): StatusKind = if (p.phase == Phase.PREPARING) {
         StatusKind.CONNECTING
@@ -32,6 +39,7 @@ object PodLook {
             PodLink.OFF -> StatusKind.IDLE
             PodLink.SCANNING, PodLink.CONNECTING, PodLink.DROPPED -> StatusKind.CONNECTING
             PodLink.PIN_NEEDED, PodLink.GAVE_UP -> StatusKind.ERROR
+            PodLink.BLUETOOTH_OFF -> StatusKind.ERROR
             PodLink.READY -> StatusKind.OK
         }
     }

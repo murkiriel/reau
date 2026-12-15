@@ -25,6 +25,8 @@ data class MainUiState(
     val locationOff: Boolean = false,
     /** The phone's Wi-Fi radio is off (as read when the screen came back and as the broadcast told it since): the card says so with the projection stopped too. */
     val wifiRadioOff: Boolean = false,
+    /** The phone's Bluetooth is off ([com.reau.app.pod.PodBluetooth]): the pod side's card says so, the pod mode's only (a debug build). */
+    val podBluetoothOff: Boolean = false,
     /** Whether the alert channel (stuck dash, refused network, hot phone) would be heard, or is muted or blocked in Android. */
     val alertLevel: com.reau.app.service.AlertChannelState.Level = com.reau.app.service.AlertChannelState.Level.LOUD,
     /** What the alert card's button does ([AlertRoute]): asking for the notification permission changes its words. */
@@ -101,6 +103,8 @@ data class MainExtras(
     val onOpenAlertSettings: () -> Unit = {},
     /** Android's Wi-Fi panel, to switch the phone's Wi-Fi on (the app cannot do it since Android 10). */
     val onOpenWifiPanel: () -> Unit = {},
+    /** Android's window to turn the phone's Bluetooth on, for the pod side's card. */
+    val onTurnOnBluetooth: () -> Unit = {},
     /** The permissions page and "O REau e os seus dados", from the main screen. */
     val onOpenPermissions: () -> Unit = {},
     val onOpenAboutData: () -> Unit = {},

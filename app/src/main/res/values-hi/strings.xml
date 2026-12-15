@@ -1327,6 +1327,14 @@
     <string name="pod_pin_field">PIN</string>
     <string name="pod_pin_send">PIN भेजें</string>
     <string name="pod_pin_wrong">Pod ने यह PIN नहीं माना। अभी जो वह दिखा रहा है, वह लिखें।</string>
+    <string name="link_pod_bluetooth_off">Bluetooth बंद</string>
+    <string name="headline_pod_bluetooth_off">Bluetooth बंद है</string>
+    <string name="sub_pod_bluetooth_off">Pod ढूँढने के लिए Bluetooth चालू करें</string>
+    <string name="notif_title_pod_bluetooth_off">Bluetooth बंद है</string>
+    <string name="notif_text_pod_bluetooth_off">Bluetooth चालू करें: चालू होते ही REau Pod को ढूँढेगा</string>
+    <string name="warn_pod_bluetooth_title">Bluetooth बंद है</string>
+    <string name="pod_bluetooth_warning">फ़ोन का Bluetooth चालू करें: Pod को इसकी ज़रूरत है। चालू होते ही REau Pod को ढूँढेगा।</string>
+    <string name="action_bluetooth_on">Bluetooth चालू करें</string>
     <string name="perm_nearby_title">आस-पास के डिवाइस (Tripper Pod)</string>
     <string name="perm_nearby_why">REau को Tripper Pod ढूँढने और Bluetooth से उससे जुड़ने देता है; यह केवल Tripper Pod चुने होने पर दिखता है, और जो मिलता है वह केवल फ़ोन में रहता है।</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

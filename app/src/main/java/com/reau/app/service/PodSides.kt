@@ -117,6 +117,8 @@ internal class PodSides(
         transport, clockMs, { LocalTime.now() }, paired = store.paired,
         clockFormat = { PodClockFormat.ofPhone(DateFormat.is24HourFormat(appContext)) }, log = ::note,
     )
+    /** The phone's Bluetooth going on or off during a run: the session stops waiting, or starts waiting, at once. Heard on the handler's thread, from [startPod] to the end of the link. */
+    private val bluetoothWatch = com.reau.app.pod.PodBluetoothWatch(appContext, handler) { on -> if (linkOpen) session.bluetoothChanged(on) }
     private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs, { session.failure }, PodReadings.shared)
 
@@ -364,6 +366,7 @@ internal class PodSides(
         if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
         handler.post {
             // Sides are used for run after run: nothing of the last one (a ringing call, a route, its counts) is in this one.
+            bluetoothWatch.start()
             drive.reset()
             events.reset()
             linkOpen = true
@@ -390,6 +393,7 @@ internal class PodSides(
         handler.removeCallbacks(ticker)
         caseHold.cancel()
         session.stop()
+        bluetoothWatch.stop()
         note(events.summary(session.counters().frames - runFramesBase))
     }
 

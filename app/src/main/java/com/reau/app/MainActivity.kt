@@ -518,6 +518,7 @@ class MainActivity : ComponentActivity() {
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
+            podBluetoothOff = podBackHost.bluetooth.off,
         )
 
     /**
@@ -573,6 +574,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
+        onTurnOnBluetooth = podBackHost.bluetooth::turnOn,
         onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
     )

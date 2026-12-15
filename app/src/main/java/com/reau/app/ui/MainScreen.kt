@@ -99,6 +99,7 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val warnings = WallpaperProblemText.warnings(state.wallpaperProblem) +
+                        PodLook.bluetoothWarnings(p, state.podInUse, state.podBluetoothOff) +
                         MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff, state.podInUse) +
                         MainLook.alertWarnings(state.alertLevel) +
                         MainLook.systemClosedWarnings(state.systemClosedAtMs != null) +

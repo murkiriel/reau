@@ -70,6 +70,10 @@ internal fun Warning(warning: Warning, state: MainUiState, onOpenAndroidAutoSett
         Warning.KEEP_ALIVE_ADVICE -> KeepAliveAdviceWarning(extras)
         Warning.WALLPAPER -> state.wallpaperProblem?.let { WallpaperWarning(it, extras) }
         Warning.POD_PIN -> PodPinWarning(state.podPinTriesLeft, extras.onPodPin)
+        Warning.POD_BLUETOOTH_OFF -> WarningCard(
+            StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_pod_bluetooth_title), stringResource(R.string.pod_bluetooth_warning),
+            null, CardAction(stringResource(R.string.action_bluetooth_on), "turn_on_bluetooth", extras.onTurnOnBluetooth), tag = "pod_bluetooth_warning",
+        )
         Warning.NAME_NEEDED -> WarningCard(
             StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_name_title), stringResource(R.string.dash_name_warning),
             null, CardAction(stringResource(R.string.action_open_bike_data_short), "name_open_settings", extras.onOpenWifi),

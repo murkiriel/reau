@@ -16,5 +16,6 @@ internal object PodLinks {
         PodState.READY, PodState.STANDBY -> PodLink.READY
         PodState.RETRY_WAIT -> PodLink.DROPPED
         PodState.GAVE_UP -> PodLink.GAVE_UP
+        PodState.BLUETOOTH_OFF -> PodLink.BLUETOOTH_OFF
     }
 }

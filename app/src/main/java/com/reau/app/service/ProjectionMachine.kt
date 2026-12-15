@@ -19,6 +19,9 @@ enum class PodLink {
      * No automatic restart is a choice of this phase; whether there should be one is for the bench of E5 to say.
      */
     GAVE_UP,
+
+    /** The phone's Bluetooth is off: the session waits for it and goes on searching when it is on again; the rider's to act on (the card and the line say so). */
+    BLUETOOTH_OFF,
 }
 
 /** Off, getting the service ready (foreground, locks), or running with both sides started. */
@@ -76,6 +79,9 @@ enum class Headline {
 
     /** The Tripper Pod mode (a debug build's experiment): the pod is being looked for or connected, with no pairing to ask for. */
     POD_SEARCHING,
+
+    /** The pod mode with the phone's Bluetooth off: the rider's to act on, before Android Auto's own wait. */
+    POD_BLUETOOTH_OFF,
 
     /** The Tripper Pod mode: the pod shows a PIN and waits for the rider to type it in. */
     POD_PIN_NEEDED,
@@ -194,6 +200,8 @@ data class Projection(
         androidAuto == AaLinkState.NOT_CALLING -> Headline.ANDROID_AUTO_NOT_CALLING
         // The pod mode has no dash to wait for: the pod's PIN is the rider's to type, then Android Auto's session, then the pod itself.
         podMode -> when {
+            // The Bluetooth is the rider's to switch on, and nothing of the pod or of Android Auto's wait is worth saying before it.
+            pod == PodLink.BLUETOOTH_OFF -> Headline.POD_BLUETOOTH_OFF
             pod == PodLink.PIN_NEEDED -> Headline.POD_PIN_NEEDED
             pod == PodLink.GAVE_UP -> Headline.POD_GAVE_UP
             androidAuto != AaLinkState.ACTIVE -> Headline.CONNECTING

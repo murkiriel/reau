@@ -30,6 +30,7 @@ class PodMainLookTest {
     fun `each pod headline has its words on the screen, its line and its notification`() {
         val expected = mapOf(
             Headline.POD_SEARCHING to Triple(R.string.headline_pod_searching, R.string.sub_pod_searching, R.string.notif_title_pod_searching to R.string.notif_text_pod_searching),
+            Headline.POD_BLUETOOTH_OFF to Triple(R.string.headline_pod_bluetooth_off, R.string.sub_pod_bluetooth_off, R.string.notif_title_pod_bluetooth_off to R.string.notif_text_pod_bluetooth_off),
             Headline.POD_PIN_NEEDED to Triple(R.string.headline_pod_pin_needed, R.string.sub_pod_pin_needed, R.string.notif_title_pod_pin_needed to R.string.notif_text_pod_pin_needed),
             Headline.POD_READY to Triple(R.string.headline_pod_ready, R.string.sub_pod_ready, R.string.notif_title_pod_ready to R.string.notif_text_pod_ready),
             Headline.POD_GAVE_UP to Triple(R.string.headline_pod_gave_up, R.string.sub_pod_gave_up, R.string.notif_title_pod_gave_up to R.string.notif_text_pod_gave_up),
@@ -44,6 +45,7 @@ class PodMainLookTest {
 
     private fun podProjectionFor(headline: Headline): Projection = when (headline) {
         Headline.POD_SEARCHING -> pod(PodLink.SCANNING)
+        Headline.POD_BLUETOOTH_OFF -> pod(PodLink.BLUETOOTH_OFF)
         Headline.POD_PIN_NEEDED -> pod(PodLink.PIN_NEEDED)
         Headline.POD_READY -> pod(PodLink.READY)
         Headline.POD_GAVE_UP -> pod(PodLink.GAVE_UP)
@@ -190,5 +192,27 @@ class PodMainLookTest {
         assertEquals(R.string.link_ready, ScreenText.dash(dash))
         assertEquals(StatusKind.OK, MainLook.dashKind(dash))
         assertEquals(emptyList<Warning>(), MainLook.warnings(dash, fine))
+    }
+
+    @Test
+    fun `Bluetooth off is the rider's to act on, the headline comes before Android Auto's wait, with the error's colour and its own words`() {
+        assertEquals(Headline.POD_BLUETOOTH_OFF, pod(PodLink.BLUETOOTH_OFF).headline)
+        assertEquals("before Android Auto's session is up", Headline.POD_BLUETOOTH_OFF, pod(PodLink.BLUETOOTH_OFF, aa = AaLinkState.CONNECTING).headline)
+        assertEquals("after a pod that was ready, it is not 'Pod lost, trying again'", Headline.POD_BLUETOOTH_OFF, pod(PodLink.BLUETOOTH_OFF, wasReady = true).headline)
+        assertEquals(StatusKind.ERROR, PodLook.podKind(pod(PodLink.BLUETOOTH_OFF)))
+        assertEquals(R.string.link_pod_bluetooth_off, ScreenText.pod(pod(PodLink.BLUETOOTH_OFF)))
+        assertEquals(ProjectionNotification.colorFor(Headline.WIFI_OFF), ProjectionNotification.colorFor(Headline.POD_BLUETOOTH_OFF))
+        assertEquals("the dash mode never has the pod's link", Headline.CONNECTING, Projection(phase = Phase.RUNNING, pod = PodLink.BLUETOOTH_OFF).headline)
+    }
+
+    @Test
+    fun `the Bluetooth card shows on the pod side only, running or stopped with the switch on, and goes when the Bluetooth is on`() {
+        assertEquals(listOf(Warning.POD_BLUETOOTH_OFF), PodLook.bluetoothWarnings(pod(PodLink.BLUETOOTH_OFF), podInUse = true, bluetoothOff = true))
+        assertEquals("stopped, with the switch on", listOf(Warning.POD_BLUETOOTH_OFF), PodLook.bluetoothWarnings(Projection(), podInUse = true, bluetoothOff = true))
+        assertEquals("running as the pod mode, whatever the switch says now", listOf(Warning.POD_BLUETOOTH_OFF), PodLook.bluetoothWarnings(pod(PodLink.SCANNING), podInUse = false, bluetoothOff = true))
+        assertEquals("Bluetooth on: no card", emptyList<Warning>(), PodLook.bluetoothWarnings(pod(PodLink.READY), podInUse = true, bluetoothOff = false))
+        assertEquals("the dash mode, stopped", emptyList<Warning>(), PodLook.bluetoothWarnings(Projection(), podInUse = false, bluetoothOff = true))
+        assertEquals("the dash mode, running", emptyList<Warning>(), PodLook.bluetoothWarnings(Projection(phase = Phase.RUNNING), podInUse = true, bluetoothOff = true))
+        assertEquals("the general list never carries it", emptyList<Warning>(), MainLook.warnings(Projection(), fine, podInUse = true))
     }
 }
