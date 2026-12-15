@@ -111,7 +111,7 @@ class LanguageChoiceTest {
             AppLanguage.EN to "The license's English text is the one that applies; any translation is only an aid.",
             AppLanguage.ES to "El texto de la licencia en inglés es el que vale; cualquier traducción es solo una ayuda.",
             AppLanguage.IT to "Il testo inglese della licenza è quello che vale; qualsiasi traduzione è solo un aiuto.",
-            AppLanguage.HI to "लाइसेंस का अंग्रेज़ी पाठ ही मान्य है; कोई भी अनुवाद केवल एक मदद है।",
+            AppLanguage.HI to "लाइसेंस का अंग्रेज़ी पाठ ही मान्य है; कोई भी अनुवाद केवल सहायता के लिए है।",
             AppLanguage.TH to "ข้อความภาษาอังกฤษของสัญญาอนุญาตคือฉบับที่มีผลใช้ คำแปลใด ๆ เป็นเพียงตัวช่วยเท่านั้น",
         )
         assertEquals(Terms.TEXTS.keys, says.keys)
