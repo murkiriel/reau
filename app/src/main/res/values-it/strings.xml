@@ -323,13 +323,13 @@
     <string name="fast_nav_entry_title">Ingresso più rapido nella modalità mappa (sperimentale)</string>
     <string name="fast_nav_entry_sub">Accorcia le pause dell\'ingresso nella modalità mappa a ogni connessione (circa 1,2 s più veloce). Se il cruscotto non entra nella mappa, spegnila</string>
     <string name="fast_nav_entry">A ogni connessione REau apre la modalità mappa sul cruscotto con quattro schede di percorso, con pause di 100, 500, 500 e 500 ms tra l\'una e l\'altra; con questa opzione attiva, ogni pausa è di 100 ms, circa 1,2 s più veloce, e nient\'altro dell\'ingresso cambia. Il cruscotto può non elaborare le schede in tempo e restare senza mappa o senza percorso: se succede, spegnila. Vale dalla prossima connessione; attiva è il predefinito e spenta è come sempre, ed è una prova e può essere tolta in una versione successiva.</string>
-    <string name="dhu_identity_title">Presentati come l\'emulatore di Google (sperimentale)</string>
-    <string name="dhu_identity_sub">Una prova, attiva di default in questa versione di prova: Android Auto può mostrare app installate da fuori dal Play Store</string>
-    <string name="dhu_identity">Una prova per vedere se Android Auto mostra le app installate da fuori dal Play Store: con questa opzione attiva, REau gli dice che l\'unità principale è il “Desktop Head Unit” di Google (l\'emulatore di unità principale) invece di “REau”. Vale dalla prossima connessione, e può servire attivare anche le “origini sconosciute” nelle impostazioni sviluppatore di Android Auto. In questa versione di prova è attiva di default (spegnila per tornare a com\'era), ed è una prova e può essere tolta in una versione successiva.</string>
+    <string name="dhu_identity_title">Presentarsi come l\'emulatore di Google (sperimentale)</string>
+    <string name="dhu_identity_sub">Una prova, attiva di default in questa versione di prova: Android Auto può mostrare app installate al di fuori del Play Store</string>
+    <string name="dhu_identity">Una prova per vedere se Android Auto mostra le app installate al di fuori del Play Store: con questa opzione attiva, REau gli dice che l\'unità principale è il “Desktop Head Unit” di Google (l\'emulatore di unità principale) invece di “REau”. Vale dalla prossima connessione, e può servire attivare anche le “origini sconosciute” nelle impostazioni sviluppatore di Android Auto. In questa versione di prova è attiva di default (spegnila per tornare a com\'era), ed è una prova e può essere tolta in una versione successiva.</string>
     <string name="contain_big_frames_title">Contieni i fotogrammi grandi (sperimentale)</string>
     <string name="contain_big_frames_sub">Fotogrammi chiave piccoli all\'apertura; un ritmo più basso dopo un grande fotogramma P, i fotogrammi grandi inviati con pacchetti più distanziati</string>
     <string name="contain_big_frames">Una prova per le raffiche che il cruscotto sopporta male: attiva, un flusso si apre con fotogrammi chiave piccoli che crescono, un fotogramma P sopra i 30 kB fa chiedere a REau all\'encoder un bitrate più basso per qualche secondo, e ogni fotogramma sopra i 30 kB esce con i pacchetti più distanziati. I fotogrammi chiave mantengono il solito limite di 50 kB e nessun fotogramma viene scartato o modificato. Vale dal prossimo flusso; attiva è il predefinito e spenta è come sempre.</string>
-    <string name="react_stalled_output_title">Reagisci a un\'uscita video bloccata (sperimentale)</string>
+    <string name="react_stalled_output_title">Reazione all\'uscita video bloccata (sperimentale)</string>
     <string name="react_stalled_output_sub">Una prova, attiva di default in questa versione di prova: se il video non esce dal telefono per 5 s con il cruscotto vivo, la connessione viene rifatta</string>
     <string name="react_stalled_output">Una prova: quando il video non esce dal telefono per 5 secondi (il thread di invio bloccato dentro un singolo invio) con il compositore che ancora disegna e il cruscotto vivo, REau chiude la connessione come un collegamento perso e la riconnessione dell\'app la rifà con nuovi socket. Al massimo una volta al minuto, e mai mentre il thread scrive la registrazione. Spenta, il registro del giro si limita a segnalare il blocco; vale dal prossimo flusso, ed è una prova e può essere tolta in una versione successiva.</string>
     <string name="group_panel_type">Tipo di pannello</string>
@@ -483,7 +483,7 @@
     <string name="group_video_profiles">Profili video</string>
     <string name="group_card">Sfondo</string>
     <string name="group_aa_head_unit">Android Auto</string>
-    <string name="announce_motorcycle_title">Presentati come moto</string>
+    <string name="announce_motorcycle_title">Presentarsi come moto</string>
     <string name="announce_motorcycle_sub">Android Auto tratta l\'unità principale di REau come una moto, non come un\'auto. La prima volta la vede come un veicolo nuovo e può chiedere di nuovo le autorizzazioni sul telefono; il microfono usato può diventare quello del telefono. Vale dalla prossima attivazione</string>
     <string name="pairing_known_title">Cruscotto noto</string>
     <string name="pairing_known_info">È il cruscotto di cui REau conosce già il nome Wi-Fi completo, che gli serve per connettersi. \"Dimentica\" elimina quel nome, tutto ciò che il cruscotto ha comunicato (i dati della moto qui sotto) e la rete suggerita ad Android; dopo, REau cerca di nuovo il cruscotto (con REau aperto il nome compare da solo) oppure scrivi tu il nome completo. Usalo quando cambi moto o cruscotto.</string>
@@ -832,7 +832,7 @@
     <string name="pod_data_forget_action">Dimentica il Pod</string>
     <string name="forget_pod_title">Dimenticare il Pod?</string>
     <string name="forget_pod_text">REau dimentica questo Pod e chiede di nuovo il PIN la prossima volta. Prima la proiezione viene disattivata. L\'abbinamento del cruscotto resta.</string>
-    <string name="pod_back_title">Torna a REau da solo</string>
+    <string name="pod_back_title">Ritorno automatico a REau</string>
     <string name="pod_back_offer_sub">Consentilo e REau torna da solo, senza toccare Indietro. Accendi la moto e tocca qui prima di toccare Attiva.</string>
     <string name="pod_back_allow">Consenti</string>
     <string name="pod_back_try_again">Riprova</string>
