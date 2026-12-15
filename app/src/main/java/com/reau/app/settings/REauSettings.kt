@@ -10,6 +10,7 @@ import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.AaMargins
 import com.reau.app.video.ButtonOverlay
 import com.reau.app.video.FrameFit
+import com.reau.app.video.PodLandscapeSize
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideoPlan
 import com.reau.app.video.RectPx
@@ -48,6 +49,11 @@ data class REauSettings(
      * choice (the owner's decision of 12/12/2026) that counts from the next Ligar and is this screen's alone.
      */
     val podOrientation: PodOrientation = PodOrientation.DEFAULT,
+    /**
+     * The size of Android Auto's controls in the Tripper Pod's full screen with the phone on its side ([PodLandscapeSize]): normal (the default, the worked out density), large or larger (the density 280 or 320).
+     * It counts only for [podOrientation] on its side and from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
+     */
+    val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
     /**
      * Where a finger on the Tripper Pod's full screen lands in Android Auto's frame ([PodTouchOffset]): a test key of the debug build that changes it with no new build, until the phone test decides which one
      * is right. Only a debug build reads it ([podTouchOffsetInUse]); a release always has the default.

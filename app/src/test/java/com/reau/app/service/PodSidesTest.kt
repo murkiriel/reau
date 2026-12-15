@@ -72,6 +72,18 @@ class PodSidesTest {
     }
 
     @Test
+    fun `the size option of the phone on its side reaches what Android Auto is told, and only on its side`() {
+        val side = REauSettings(podOrientation = com.reau.app.video.PodOrientation.DEG_90, podResolution = 720)
+        assertEquals(240, PodSides.aaConfigOf(side).density)
+        assertEquals(280, PodSides.aaConfigOf(side.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGE)).density)
+        assertEquals(320, PodSides.aaConfigOf(side.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGER)).density)
+        assertEquals("the rider's own density wins", 150, PodSides.aaConfigOf(side.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGER, podDensity = 150)).density)
+        val upright = REauSettings(podResolution = 720, podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGER)
+        assertEquals("upright ignores it", 130, PodSides.aaConfigOf(upright).density)
+        assertEquals("the dash's density is untouched", REauSettings().density, upright.aaConfig.density)
+    }
+
+    @Test
     fun `the dash's mode is not changed by the pod's keys - 800x480, its density, its margins, the centred rule`() {
         val dash = REauSettings(density = 220, marginW = 26, marginH = 4, podDensity = 130, podResolution = 1080)
         val config = dash.aaConfig
@@ -157,7 +169,7 @@ class PodSidesTest {
     @Test
     fun `the video asked of Android Auto is told in the log at each start, and the screens are told of it until the picture goes`() {
         has("override fun startAndroidAuto() {\n        note(video.logLine())\n        videoToken = PodVideoNow.set(video)")
-        has("PodScreenProbe.read(appContext), settings.podResolution, settings.podDensity,\n        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),\n        decoder = PodDecoderProbe.read(),")
+        has("PodScreenProbe.read(appContext), settings.podResolution, settings.podDensity,\n        orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),\n        decoder = PodDecoderProbe.read(), landscapeSize = settings.podLandscapeSize,")
         has("previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)")
         assertTrue("the preview line is written before the next tick is asked for", source.indexOf("previewStats.line(") < source.indexOf("handler.postDelayed(this, drive.tick())"))
     }

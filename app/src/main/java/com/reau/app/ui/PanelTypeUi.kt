@@ -54,6 +54,7 @@ import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.RowAction
 import com.reau.app.ui.components.RowButton
 import com.reau.app.ui.components.SegmentedRow
+import com.reau.app.video.PodLandscapeSize
 import com.reau.app.video.PodOrientation
 import com.reau.app.ui.components.SettingRow
 import com.reau.app.ui.components.SettingsGroup
@@ -108,6 +109,8 @@ internal fun PanelTypeGroup(
             }
             if (PanelChoice.labShown(s, debugBuild)) {
                 add { PodOrientationRow(s, change) }
+                // The size of Android Auto's controls only counts with the phone on its side: upright the row is not drawn (the orientation row's own info says that it appears on its side).
+                if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }
                 add { PodTouchOffsetRow(s, change) }
             }
         },
@@ -225,6 +228,29 @@ private fun PodOrientationRow(s: REauSettings, change: (REauSettings) -> Unit) {
         PodOrientation.entries.indexOf(s.podOrientation), { change(s.copy(podOrientation = PodOrientation.entries[it])) },
         sub = stringResource(subs.getValue(s.podOrientation)), tag = "pod_orientation",
         info = Info(stringResource(R.string.pod_orientation_title), stringResource(R.string.pod_orientation_info)),
+    )
+}
+
+/**
+ * The size of Android Auto's keys and buttons with the phone on its side ([PodLandscapeSize]): normal (the automatic one), large or larger, three buttons as the orientation's. Drawn only when the chosen position is on its side
+ * ([PodOrientation.landscape]): upright it would do nothing. It counts from the next Ligar.
+ */
+@Composable
+private fun PodLandscapeSizeRow(s: REauSettings, change: (REauSettings) -> Unit) {
+    val names = mapOf(
+        PodLandscapeSize.NORMAL to R.string.pod_landscape_size_normal, PodLandscapeSize.LARGE to R.string.pod_landscape_size_large,
+        PodLandscapeSize.LARGER to R.string.pod_landscape_size_larger,
+    )
+    val subs = mapOf(
+        PodLandscapeSize.NORMAL to R.string.pod_landscape_size_sub_normal, PodLandscapeSize.LARGE to R.string.pod_landscape_size_sub_large,
+        PodLandscapeSize.LARGER to R.string.pod_landscape_size_sub_larger,
+    )
+    val sizes = PodLandscapeSize.entries
+    SegmentedRow(
+        stringResource(R.string.pod_landscape_size_title), sizes.map { stringResource(names.getValue(it)) to "pod_landscape_size_${it.name.lowercase()}" },
+        sizes.indexOf(s.podLandscapeSize), { change(s.copy(podLandscapeSize = sizes[it])) },
+        sub = stringResource(subs.getValue(s.podLandscapeSize)), tag = "pod_landscape_size",
+        info = Info(stringResource(R.string.pod_landscape_size_title), stringResource(R.string.pod_landscape_size_info)),
     )
 }
 

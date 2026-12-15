@@ -366,7 +366,15 @@
     <string name="pod_orientation_sub_90">On its side, the top of the phone to the left</string>
     <string name="pod_orientation_sub_180">Upright and upside down, the top of the phone down</string>
     <string name="pod_orientation_sub_270">On its side, the top of the phone to the right</string>
-    <string name="pod_orientation_info">How the phone is held on the Android Auto screen that fills the display. It is a fixed choice: it counts from the next Ligar, and only that screen turns (the others stay as they are). Upright asks Android Auto for a tall picture, on its side for a wide one.</string>
+    <string name="pod_orientation_info">How the phone is held on the Android Auto screen that fills the display. It is a fixed choice: it counts from the next Ligar, and only that screen turns (the others stay as they are). Upright asks Android Auto for a tall picture, on its side for a wide one, and then a size option for Android Auto appears below.</string>
+    <string name="pod_landscape_size_title">Android Auto size</string>
+    <string name="pod_landscape_size_normal">Normal</string>
+    <string name="pod_landscape_size_large">Large</string>
+    <string name="pod_landscape_size_larger">Larger</string>
+    <string name="pod_landscape_size_sub_normal">Automatic size</string>
+    <string name="pod_landscape_size_sub_large">Keys and buttons about 17 % larger</string>
+    <string name="pod_landscape_size_sub_larger">Keys and buttons about 35 % larger</string>
+    <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are with the phone on its side. Larger means larger keys and buttons, and the side bar shows fewer apps (the others are in the app grid). It only counts on its side, not upright, and from the next Ligar, when Android Auto is told the size.</string>
     <string name="pod_touch_offset_title">Touch position (trial)</string>
     <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a key of the debug build</string>
     <string name="pod_touch_offset_none">No offset</string>

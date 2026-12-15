@@ -236,4 +236,53 @@ class PodVideoPlanTest {
         assertTrue(own.logLine(), "(chosen, phone diagonal" in own.logLine())
         assertFalse("no reason, no words after the position", "; " in plan.copy(sizeReason = "").logLine().substringBefore("margins"))
     }
+
+    @Test
+    fun `on its side the size option sets the density, 240 280 or 320, and says so in the log`() {
+        for (resolution in listOf(720, 1080)) {
+            val normal = PodVideoPlan.plan(phone(1080, 2400, 6.7), resolution, orientation = PodOrientation.DEG_90)
+            assertEquals(240, normal.density)
+            assertTrue(normal.densityAuto)
+            assertTrue(normal.logLine(), normal.densityReason.startsWith("auto"))
+            for (turn in listOf(PodOrientation.DEG_90, PodOrientation.DEG_270)) {
+                val large = PodVideoPlan.plan(phone(1080, 2400, 6.7), resolution, orientation = turn, landscapeSize = PodLandscapeSize.LARGE)
+                assertEquals("$resolution $turn", 280, large.density)
+                assertFalse(large.densityAuto)
+                assertTrue(large.logLine(), "density 280 (chosen: size large (280) for the phone on its side" in large.logLine())
+                val larger = PodVideoPlan.plan(phone(1080, 2400, 6.7), resolution, orientation = turn, landscapeSize = PodLandscapeSize.LARGER)
+                assertEquals(320, larger.density)
+                assertTrue(larger.logLine(), "density 320 (chosen: size larger (320)" in larger.logLine())
+            }
+        }
+    }
+
+    @Test
+    fun `upright the size option does nothing, the density is the worked out one`() {
+        for (turn in listOf(PodOrientation.DEG_0, PodOrientation.DEG_180)) for (resolution in listOf(720, 1080)) {
+            val base = PodVideoPlan.plan(phone(1080, 2400, 6.7), resolution, orientation = turn)
+            for (size in PodLandscapeSize.entries) {
+                val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7), resolution, orientation = turn, landscapeSize = size)
+                assertEquals("$turn $resolution $size", base, plan)
+                assertTrue(plan.densityAuto)
+            }
+        }
+    }
+
+    @Test
+    fun `the rider's own density wins over the size option, on its side too, and says it is an override`() {
+        val plan = PodVideoPlan.plan(phone(1080, 2400, 6.7), chosenDensity = 150, orientation = PodOrientation.DEG_90, landscapeSize = PodLandscapeSize.LARGER)
+        assertEquals(150, plan.density)
+        assertFalse(plan.densityAuto)
+        assertTrue(plan.logLine(), "density 150 (chosen: override of the density" in plan.logLine())
+        assertEquals(PodLandscapeSize.NORMAL, PodLandscapeSize.DEFAULT)
+        assertEquals(PodVideoPlan.MAX_DENSITY_LANDSCAPE, PodLandscapeSize.NORMAL.density)
+        assertEquals(listOf(240, 280, 320), PodLandscapeSize.entries.map { it.density })
+    }
+
+    @Test
+    fun `the size option changes nothing but the density`() {
+        val normal = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), 1080, orientation = PodOrientation.DEG_90)
+        val larger = PodVideoPlan.plan(phone(1080, 2400, 6.7, bar = 80), 1080, orientation = PodOrientation.DEG_90, landscapeSize = PodLandscapeSize.LARGER)
+        assertEquals(normal.copy(density = 320, densityAuto = false, densityReason = larger.densityReason), larger)
+    }
 }

@@ -352,7 +352,15 @@
     <string name="pod_orientation_sub_90">Deitado, com o topo do celular para a esquerda</string>
     <string name="pod_orientation_sub_180">Em pé e de cabeça para baixo, com o topo do celular para baixo</string>
     <string name="pod_orientation_sub_270">Deitado, com o topo do celular para a direita</string>
-    <string name="pod_orientation_info">Como o celular fica na tela do Android Auto que ocupa o visor. É uma escolha fixa: vale a partir do próximo Ligar, e só essa tela gira (as outras ficam como estão). Em pé pede ao Android Auto uma imagem alta, deitado uma imagem larga.</string>
+    <string name="pod_orientation_info">Como o celular fica na tela do Android Auto que ocupa o visor. É uma escolha fixa: vale a partir do próximo Ligar, e só essa tela gira (as outras ficam como estão). Em pé pede ao Android Auto uma imagem alta, deitado uma imagem larga e aparece, logo abaixo, o ajuste de tamanho do Android Auto.</string>
+    <string name="pod_landscape_size_title">Tamanho do Android Auto</string>
+    <string name="pod_landscape_size_normal">Normal</string>
+    <string name="pod_landscape_size_large">Grande</string>
+    <string name="pod_landscape_size_larger">Maior</string>
+    <string name="pod_landscape_size_sub_normal">Tamanho automático</string>
+    <string name="pod_landscape_size_sub_large">Teclas e botões cerca de 17 % maiores</string>
+    <string name="pod_landscape_size_sub_larger">Teclas e botões cerca de 35 % maiores</string>
+    <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto com o celular deitado. Maior quer dizer teclas e botões maiores, e a barra lateral mostra menos apps (os outros ficam na grade de apps). Só vale deitado, não em pé, e a partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
     <string name="pod_touch_offset_title">Posição do toque (ensaio)</string>
     <string name="pod_touch_offset_sub">Onde o dedo cai na imagem do Android Auto: uma chave da build de depuração</string>
     <string name="pod_touch_offset_none">Sem deslocamento</string>

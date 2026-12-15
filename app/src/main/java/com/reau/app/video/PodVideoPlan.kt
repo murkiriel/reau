@@ -235,7 +235,8 @@ object PodVideoPlan {
     }
 
     /**
-     * The whole decision for [screen]. [chosenDensity] is the rider's own density (0: worked out); it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
+     * The whole decision for [screen]. [landscapeSize] is the rider's size option for the phone on its side ([PodLandscapeSize]): it sets the density of a landscape frame, and does nothing for an upright one.
+     * [chosenDensity] is the rider's own density (0: worked out) and wins over it; it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
      * limits of the worked out one only (the legibility test needs values like 126 or 250). [resolution] is [RESOLUTION_AUTO] (the ladder by the screen and [decoder]: [chooseSize]) or the rider's own 720 or 1080.
      * The area given to Android Auto is the whole screen in the position of [orientation] less the bar ([barThickness], which covers the cutout): the full screen is the picture and one thin bar, the
      * picture going to the screen's other edges. [measured] is the area the full screen really gave the last time ([plausibleMeasured]), width and height in that position: the margin is then for that.
@@ -249,6 +250,7 @@ object PodVideoPlan {
         orientation: PodOrientation = PodOrientation.DEFAULT,
         measured: Pair<Int, Int>? = null,
         decoder: PodDecoderLimits = PodDecoderLimits.CAPABLE,
+        landscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
     ): PodVideo {
         val short = minOf(screen.widthPx, screen.heightPx)
         val long = maxOf(screen.widthPx, screen.heightPx)
@@ -263,13 +265,20 @@ object PodVideoPlan {
         val areaH = used?.second ?: computedH
         val diagonal = diagonalInches(screen)
         val margins = AaMargins.forAspect(size.width, size.height, areaW, areaH)
-        val auto = chosenDensity <= 0
+        val landscapeFrame = size.width > size.height
+        // The density's three origins, in this order: the rider's own number (a test key, wins over all), the size option (only with the frame on its side, and not the automatic one), the worked out one.
+        val ownSize = chosenDensity <= 0 && landscapeFrame && !landscapeSize.automatic
+        val auto = chosenDensity <= 0 && !ownSize
         val worked = autoDensity(size, diagonal, size.width - margins.marginW)
         return PodVideo(
             size = size,
             margins = margins,
             anchor = anchor,
-            density = if (auto) worked.first else chosenDensity,
+            density = when {
+                ownSize -> landscapeSize.density
+                auto -> worked.first
+                else -> chosenDensity
+            },
             densityAuto = auto,
             areaW = areaW,
             areaH = areaH,
@@ -277,7 +286,11 @@ object PodVideoPlan {
             orientation = orientation,
             barPx = bar,
             sizeReason = sized.reason,
-            densityReason = if (auto) worked.second else "chosen",
+            densityReason = when {
+                ownSize -> "chosen: size ${landscapeSize.name.lowercase()} (${landscapeSize.density}) for the phone on its side"
+                auto -> worked.second
+                else -> "chosen: override of the density"
+            },
         )
     }
 

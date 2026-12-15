@@ -124,7 +124,7 @@ internal class PodSides(
     @Volatile private var video: PodVideo = PodVideoPlan.plan(
         PodScreenProbe.read(appContext), settings.podResolution, settings.podDensity,
         orientation = settings.podOrientation, measured = PodAreaStore.open(appContext).get(settings.podOrientation.landscape),
-        decoder = PodDecoderProbe.read(),
+        decoder = PodDecoderProbe.read(), landscapeSize = settings.podLandscapeSize,
     )
 
     /**
@@ -572,6 +572,7 @@ internal class PodSides(
             settings: REauSettings,
             video: PodVideo = PodVideoPlan.plan(
                 PodVideoPlan.REFERENCE_SCREEN, settings.podResolution, settings.podDensity, orientation = settings.podOrientation,
+                landscapeSize = settings.podLandscapeSize,
             ),
         ): AaConfig {
             val upright = settings.aaConfig.copy(video = video.size, margins = video.margins, anchor = video.anchor, density = video.density)
