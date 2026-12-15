@@ -8,9 +8,10 @@ import com.reau.app.R
 
 /**
  * The terms of use: their version, the text in each language that has one (assets/terms/) and what a screen needs to draw it.
- * The same text is the file TERMS_OF_USE.pt-br.md (and TERMS_OF_USE.md, .es.md, .it.md) at the root of the repository (TermsTest holds them together). A new
- * version asks the rider to accept again: raise [VERSION] together with the "Versão N" and "Version N" lines of the texts.
- * A language that gets its terms (Thai, Hindi) is one file in assets/terms/, its four button words in strings.xml and one line in [TEXTS].
+ * The same text is the file TERMS_OF_USE.pt-br.md (and TERMS_OF_USE.md, .es.md, .it.md, .hi.md, .th.md) at the root of the repository (TermsTest holds them
+ * together). A new version asks the rider to accept again: raise [VERSION] together with the "Versão N" and "Version N" lines of the texts.
+ * A language that gets its terms is one file in assets/terms/, its four button words in strings.xml and one line in [TEXTS]. The Hindi and the Thai
+ * texts were not read by a native speaker yet (15/12/2026).
  */
 object Terms {
     const val VERSION = 4
@@ -42,9 +43,17 @@ object Terms {
             "terms/termini.it.md",
             R.string.terms_decline_it, R.string.terms_accept_it, R.string.terms_scroll_it, R.string.terms_scrolling_it,
         ),
+        AppLanguage.HI to TermsText(
+            "terms/sharten.hi.md",
+            R.string.terms_decline_hi, R.string.terms_accept_hi, R.string.terms_scroll_hi, R.string.terms_scrolling_hi,
+        ),
+        AppLanguage.TH to TermsText(
+            "terms/khokamnot.th.md",
+            R.string.terms_decline_th, R.string.terms_accept_th, R.string.terms_scroll_th, R.string.terms_scrolling_th,
+        ),
     )
 
-    /** The text of the languages that have none (Hindi, and Thai until they are translated and read by someone who speaks them). */
+    /** The text of a language that has none: every language of the app has its own today, so this is for one still to come and for a tag the app does not know. */
     val FALLBACK = AppLanguage.EN
 
     /** A piece of the text, as the screen draws it. */

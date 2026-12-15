@@ -16507,8 +16507,8 @@ MUTATIONS += [
      'O do celular, ou outro da lista', 'O do celular, ou um dos seis que o app tem', ESCOLHA),
     ("Escolha de idioma e termos: o nome do espanhol na lista vai traduzido", IT_RES + "values/strings_language.xml",
      'translatable="false">Español</string>', 'translatable="false">Spanish</string>', ESCOLHA_TERMOS),
-    ("Escolha de idioma e termos: o app em hindi deixa de abrir os termos em inglês", MAIN + "settings/Terms.kt",
-     'takeIf { it in TEXTS } ?: FALLBACK', 'takeIf { it != AppLanguage.AUTO } ?: FALLBACK', ["TermsTest"]),
+    ("Escolha de idioma e termos: o app em hindi volta a abrir os termos em inglês", MAIN + "settings/Terms.kt",
+     'takeIf { it in TEXTS } ?: FALLBACK', 'takeIf { it in TEXTS && it != AppLanguage.HI } ?: FALLBACK', ["TermsTest"]),
     ("Escolha de idioma e termos: o texto de reserva dos termos passa a ser o português", MAIN + "settings/Terms.kt",
      'val FALLBACK = AppLanguage.EN', 'val FALLBACK = AppLanguage.PT', ["TermsTest"]),
     ("Escolha de idioma e termos: os termos perdem o italiano", MAIN + "settings/Terms.kt",
@@ -16550,6 +16550,41 @@ MUTATIONS += [
      '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.it.md">Condizioni d’uso (italiano)</a></li>', '', ESCOLHA),
     ("Escolha de idioma e termos: o texto do link para outro idioma some do italiano", IT_RES + "values-it/strings.xml",
      '    <string name="terms_other_language">Leggi in un\\\'altra lingua</string>\n', '', ITALIANO_TEXTOS),
+]
+
+# Termos em hindi e em tailandês (15/12/2026): os dois idiomas que faltavam ganharam os seus termos (TERMS_OF_USE.hi.md e .th.md na raiz, sharten.hi.md e khokamnot.th.md no
+# app, as quatro palavras dos botões de cada um e a linha no Terms.TEXTS). Com isso todo idioma do app tem termos, e a mutação antiga "it in TEXTS -> it != AUTO" virou
+# equivalente: trocada acima por uma que tira só o hindi. Traduções sem revisão de falante nativo, como os textos do app nesses idiomas.
+TERMS_HI = "app/src/main/assets/terms/sharten.hi.md"
+TERMS_TH = "app/src/main/assets/terms/khokamnot.th.md"
+MUTATIONS += [
+    ("Termos em hindi e tailandês: os termos perdem o hindi", MAIN + "settings/Terms.kt",
+     '        AppLanguage.HI to TermsText(\n            "terms/sharten.hi.md",\n            R.string.terms_decline_hi, R.string.terms_accept_hi, R.string.terms_scroll_hi, R.string.terms_scrolling_hi,\n        ),\n', '',
+     ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o tailandês dos termos lê o arquivo do inglês", MAIN + "settings/Terms.kt",
+     '"terms/khokamnot.th.md",', '"terms/terms.en.md",', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: os botões dos termos em hindi usam as palavras do inglês", MAIN + "settings/Terms.kt",
+     'R.string.terms_accept_hi, ', 'R.string.terms_accept_en, ', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o botão de recusar do tailandês usa a palavra do hindi", MAIN + "settings/Terms.kt",
+     'R.string.terms_decline_th, ', 'R.string.terms_decline_hi, ', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o botão de aceitar do tailandês diz só que aceita", IT_RES + "values/strings.xml",
+     'translatable="false">อ่านแล้วและยอมรับ</string>', 'translatable="false">ยอมรับ</string>', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o tailandês da raiz sai com outra data que o do app", "TERMS_OF_USE.th.md",
+     'เวอร์ชัน 4, 25 พฤศจิกายน 2026', 'เวอร์ชัน 4, 26 พฤศจิกายน 2026', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o hindi da raiz sai com outra data que o do app", "TERMS_OF_USE.hi.md",
+     'संस्करण 4, 25 नवंबर 2026', 'संस्करण 4, 26 नवंबर 2026', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o tailandês dos termos deixa de dizer que vale a licença em inglês", TERMS_TH,
+     'ข้อความภาษาอังกฤษของสัญญาอนุญาตคือฉบับที่มีผลใช้ คำแปลใด ๆ เป็นเพียงตัวช่วยเท่านั้น', 'คำแปลใด ๆ เป็นเพียงตัวช่วยเท่านั้น', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o hindi dos termos diz que a consulta ao GitHub é semanal", TERMS_HI,
+     'दिन में एक बार, इंटरनेट होने पर', 'हफ़्ते में एक बार, इंटरनेट होने पर', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o hindi dos termos cita a lei de um país", TERMS_HI,
+     'ये जोखिम आप उठाते हैं।', 'कानून के अनुसार ये जोखिम आप उठाते हैं।', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: o tailandês dos termos cita um botão que não existe", TERMS_TH,
+     'เมื่อแตะ "อ่านแล้วและยอมรับ"', 'เมื่อแตะ "ยอมรับ"', ESCOLHA_TERMOS),
+    ("Termos em hindi e tailandês: a página de privacidade perde o link dos termos em tailandês", "docs/en/privacy.html",
+     '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.th.md">ข้อกำหนดการใช้งาน (ไทย)</a></li>', '', ESCOLHA),
+    ("Termos em hindi e tailandês: a página de privacidade em português perde o link dos termos em hindi", "docs/pt/privacy.html",
+     '<li><a href="https://github.com/Murkiriel/reau/blob/main/TERMS_OF_USE.hi.md">उपयोग की शर्तें (हिन्दी)</a></li>', '', ESCOLHA),
 ]
 
 # Tailandês (15/12/2026): o app também em tailandês (values-th, TH em AppLanguage, a lista de locais, o seletor, as novidades, a marca vermelha de "ทดลอง" e as palavras fixas dos campos do

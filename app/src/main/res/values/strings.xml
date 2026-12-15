@@ -312,6 +312,14 @@
     <string name="terms_decline_it" translatable="false">Non accetto</string>
     <string name="terms_scroll_it" translatable="false">Vai fino in fondo</string>
     <string name="terms_scrolling_it" translatable="false">Lettura delle condizioni…</string>
+    <string name="terms_accept_th" translatable="false">อ่านแล้วและยอมรับ</string>
+    <string name="terms_decline_th" translatable="false">ไม่ยอมรับ</string>
+    <string name="terms_scroll_th" translatable="false">เลื่อนไปจนสุด</string>
+    <string name="terms_scrolling_th" translatable="false">กำลังอ่านข้อกำหนด…</string>
+    <string name="terms_accept_hi" translatable="false">पढ़ लिया, स्वीकार है</string>
+    <string name="terms_decline_hi" translatable="false">स्वीकार नहीं है</string>
+    <string name="terms_scroll_hi" translatable="false">अंत तक जाएँ</string>
+    <string name="terms_scrolling_hi" translatable="false">शर्तें पढ़ी जा रही हैं…</string>
     <string name="credits_title">Credits</string>
     <string name="credits_independent">REau is an independent project, not affiliated with Royal Enfield or Google, and Royal Enfield, Tripper and the other names mentioned belong to their owners. It exists because these projects opened the way: tap one to copy its address.</string>
     <string name="credits_android_auto">Android Auto on the phone</string>

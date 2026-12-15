@@ -111,6 +111,8 @@ class LanguageChoiceTest {
             AppLanguage.EN to "The license's English text is the one that applies; any translation is only an aid.",
             AppLanguage.ES to "El texto de la licencia en inglés es el que vale; cualquier traducción es solo una ayuda.",
             AppLanguage.IT to "Il testo inglese della licenza è quello che vale; qualsiasi traduzione è solo un aiuto.",
+            AppLanguage.HI to "लाइसेंस का अंग्रेज़ी पाठ ही मान्य है; कोई भी अनुवाद केवल एक मदद है।",
+            AppLanguage.TH to "ข้อความภาษาอังกฤษของสัญญาอนุญาตคือฉบับที่มีผลใช้ คำแปลใด ๆ เป็นเพียงตัวช่วยเท่านั้น",
         )
         assertEquals(Terms.TEXTS.keys, says.keys)
         for ((language, sentence) in says) {
@@ -120,12 +122,15 @@ class LanguageChoiceTest {
     }
 
     @Test
-    fun `the privacy pages link the terms of every language, the Italian one too`() {
+    fun `the privacy pages link the terms of every language, the Italian, the Hindi and the Thai ones too`() {
         for (page in listOf("docs/en/privacy.html", "docs/pt/privacy.html", "docs/es/privacy.html")) {
             val html = File("../$page").readText()
-            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md")) {
+            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md")) {
                 assertTrue("$page does not link $file", "main/$file\"" in html)
             }
+            // Each link is written in the language of its text, as the others are.
+            assertTrue(page, "TERMS_OF_USE.hi.md\">उपयोग की शर्तें (हिन्दी)</a>" in html)
+            assertTrue(page, "TERMS_OF_USE.th.md\">ข้อกำหนดการใช้งาน (ไทย)</a>" in html)
         }
     }
 }

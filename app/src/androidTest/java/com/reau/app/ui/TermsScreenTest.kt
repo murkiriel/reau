@@ -104,13 +104,12 @@ class TermsScreenTest {
         show(gate = true)
         compose.onNodeWithTag("terms_lang_sheet").assertDoesNotExist()
         compose.onNodeWithTag("terms_other_language").performClick()
-        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano")) {
+        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano", "hi" to "हिन्दी", "th" to "ไทย")) {
             compose.onNodeWithTag("terms_lang_$option").assertIsDisplayed().assertTextEquals(name)
         }
         compose.onNodeWithTag("terms_lang_pt").assertIsSelected()
         compose.onNodeWithTag("terms_lang_en").assertIsNotSelected()
-        // Hindi has no terms of its own yet, and "the phone's own" is no language of a text: neither is offered.
-        compose.onNodeWithTag("terms_lang_hi").assertDoesNotExist()
+        // "The phone's own" is no language of a text: it is not offered.
         compose.onNodeWithTag("terms_lang_auto").assertDoesNotExist()
     }
 
@@ -154,8 +153,32 @@ class TermsScreenTest {
     }
 
     @Test
-    fun theAppInHindiOpensTheEnglishText() {
+    fun theAppInHindiOpensTheHindiTextWithItsOwnButtons() {
         show(gate = true, appLanguage = "hi")
+        compose.onAllNodesWithText("उपयोग की शर्तें").assertCountEquals(1)
+        compose.onAllNodesWithText("Terms of Use").assertCountEquals(0)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("पढ़ लिया, स्वीकार है")
+        compose.onNodeWithTag("terms_decline").assertTextContains("स्वीकार नहीं है")
+        compose.onNodeWithTag("terms_other_language").performScrollTo().performClick()
+        compose.onNodeWithTag("terms_lang_hi").assertIsSelected()
+    }
+
+    @Test
+    fun theAppInThaiOpensTheThaiTextWithItsOwnButtons() {
+        show(gate = true, appLanguage = "th")
+        compose.onAllNodesWithText("ข้อกำหนดการใช้งาน").assertCountEquals(1)
+        compose.onAllNodesWithText("Terms of Use").assertCountEquals(0)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("อ่านแล้วและยอมรับ")
+        compose.onNodeWithTag("terms_decline").assertTextContains("ไม่ยอมรับ")
+        compose.onNodeWithTag("terms_other_language").performScrollTo().performClick()
+        compose.onNodeWithTag("terms_lang_th").assertIsSelected()
+    }
+
+    @Test
+    fun aLanguageTheAppDoesNotKnowOpensTheEnglishText() {
+        show(gate = true, appLanguage = "fr")
         compose.onAllNodesWithText("Terms of Use").assertCountEquals(1)
         readToTheEnd()
         compose.onNodeWithTag("terms_accept").assertTextContains("I accept")
