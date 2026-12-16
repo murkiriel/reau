@@ -11,7 +11,7 @@ import org.junit.Test
  * [PictureLook] and [ScreenNet] on synthetic pictures only (no frame of anybody's route is in the repository). The pictures are ones the study fed to its
  * independent reference implementation in C (a small program in C, same float32 sums): the expected logits and confidences below come from it, so
  * any change to a weight, a feature or the calibration shows here. What the net gets right on real screens was measured on recorded frames of the Android Auto 17 and 18 (see [PictureLook] and [ScreenNet],
- * which also have the retrainings; the four outputs of 17/11/2026 replaced the three of 10/11/2026, and the retraining of 22/11/2026, the one of 30/11/2026 and the one of 04/12/2026 changed the weights again: the expected values below are the 04/12 net's, the same pictures run through the same C reference).
+ * which also have the retrainings; the four outputs of 17/11/2026 replaced the three of 10/11/2026, and the retraining of 22/11/2026, the one of 30/11/2026, the one of 04/12/2026 and the one of 15/12/2026 changed the weights again: the expected values below are the 15/12 net's, the same pictures run through the same C reference).
  */
 class PictureLookTest {
     private val w = PictureLook.SAMPLE_W
@@ -60,10 +60,13 @@ class PictureLookTest {
     /** Dark on top, white below: a map for the net; turned over (white on top) it is not. */
     private fun darkOverWhite() = rgba { _, y -> if (y < h / 2) 0 else 255 }
 
-    /** Black with bars of [bar] (200: white-ish) on the left and on top: about 80% black. With 100 the net is just under the limit of 0,9 (0.886, leaning to the other app). */
+    /** Black with bars of [bar] (200: white-ish) on the left and on top: about 80% black. */
     private fun bars(bar: Int = 200) = rgba { x, y -> if (x < 8 || y < 4) bar else 0 }
 
-    /** Gray [v] with a frame of [edge] on the left and on top: with [v] 148 and [edge] 122 the net is just over the limit of 0,9 (the map, 0.9106). */
+    /** Dark gray (40) with a frame of 96: the net is just under the limit of 0,9 (0.879) and leans to the other app. */
+    private fun leansToOther() = grayWithEdge(40, 96)
+
+    /** Gray [v] with a frame of [edge] on the left and on top: with [v] 106 and [edge] 174 the net is just over the limit of 0,9 (the map, 0.9104). */
     private fun grayWithEdge(v: Int, edge: Int = 96) = rgba { x, y -> if (x < 8 || y < 4) edge else v }
 
     /** Gray [v] on the top half and [v] + 40 below: well under the limit of 0,9 for the net when [v] is 48. */
@@ -81,25 +84,25 @@ class PictureLookTest {
 
     @Test
     fun `the net says what the independent C reference says on twelve synthetic pictures`() {
-        // values of the 04/12 weights (the net of 30/11 read the noise as unsure, 0.856; this one reads it as the menu, 0.938: a picture no screen has, so the change means nothing;
-        // the gradient and white-over-dark are less sure than before); synthetic pictures, not real screens
+        // values of the 15/12 weights (F17nav; the net of 04/12 read the noise as the menu, 0.938, the gradient 0.598 and the white-over-dark 0.802; the changes of this one are small
+        // and mean nothing, they are pictures no screen has: it reads the gradient as 0.531 and the white-over-dark as 0.640); synthetic pictures, not real screens
         val nav = ScreenNet.Screen.NAV
         val menu = ScreenNet.Screen.MENU
         val spotify = ScreenNet.Screen.SPOTIFY
         val other = ScreenNet.Screen.OTHER
         val unsure = ScreenNet.Screen.UNSURE
-        check("black", flat(0), Expected(PictureLook.Kind.UNSURE, unsure, 0f, floatArrayOf(0.800096929f, -0.363727123f, -4.74030113f, 4.58239698f)))
-        check("white", flat(255), Expected(PictureLook.Kind.MAP, nav, 0.999616861f, floatArrayOf(6.53449202f, -3.16576838f, -4.06358099f, -1.58720481f)))
-        check("gray 46", flat(46), Expected(PictureLook.Kind.APPS, other, 0.997074544f, floatArrayOf(-1.09551024f, -4.25028563f, -1.34099674f, 5.33743525f)))
-        check("noise", noise(), Expected(PictureLook.Kind.MENU, menu, 0.938254058f, floatArrayOf(-2.78910494f, 6.21208096f, 3.48916507f, -6.43854427f)))
-        check("gradient", gradient(), Expected(PictureLook.Kind.UNSURE, unsure, 0.598303318f, floatArrayOf(1.06728005f, 0.0920018107f, 1.79211664f, -3.65081882f)))
-        check("black with bars", bars(), Expected(PictureLook.Kind.UNSURE, unsure, 0.764977634f, floatArrayOf(1.48960519f, 0.00828546286f, -6.2328825f, 2.87497902f)))
-        check("dark over white", darkOverWhite(), Expected(PictureLook.Kind.MAP, nav, 0.984697938f, floatArrayOf(4.97578716f, -6.51015854f, -0.0894138813f, 0.289076477f)))
-        check("white over dark", rgba { _, y -> if (y < h / 2) 255 else 0 }, Expected(PictureLook.Kind.UNSURE, unsure, 0.802433848f, floatArrayOf(1.59272563f, 1.09019399f, -7.46850395f, 3.46749592f)))
-        check("gray 63 with a lighter edge", grayWithEdge(63), Expected(PictureLook.Kind.UNSURE, unsure, 0.873483419f, floatArrayOf(0.867274523f, -5.4202857f, -0.658031106f, 2.99776053f)))
-        check("dark top 48", darkTop(48), Expected(PictureLook.Kind.UNSURE, unsure, 0.560320616f, floatArrayOf(1.5991993f, -7.98666286f, 2.6555047f, 1.82752359f)))
-        check("menu grid", menuGrid(), Expected(PictureLook.Kind.MENU, menu, 0.999075711f, floatArrayOf(-4.84712982f, 7.10781765f, -2.52339029f, 0.0411673039f)))
-        check("spotify-like", spotifyLike(), Expected(PictureLook.Kind.APPS, spotify, 0.996762335f, floatArrayOf(-3.81629705f, 0.392549247f, 6.18387413f, -2.62879324f)))
+        check("black", flat(0), Expected(PictureLook.Kind.UNSURE, unsure, 0f, floatArrayOf(3.13627338f, -0.499618471f, -5.66334438f, 1.53662109f)))
+        check("white", flat(255), Expected(PictureLook.Kind.MAP, nav, 0.995147169f, floatArrayOf(4.73672438f, -4.22635698f, -4.10280037f, -0.644197345f)))
+        check("gray 46", flat(46), Expected(PictureLook.Kind.APPS, other, 0.992461264f, floatArrayOf(-1.87632573f, -4.01533365f, -0.891170979f, 4.3377533f)))
+        check("noise", noise(), Expected(PictureLook.Kind.MENU, menu, 0.944822073f, floatArrayOf(-1.87364101f, 6.0505352f, 3.20382237f, -6.46529341f)))
+        check("gradient", gradient(), Expected(PictureLook.Kind.UNSURE, unsure, 0.53076297f, floatArrayOf(0.846247017f, -1.31414521f, 1.09251583f, -3.30952239f)))
+        check("black with bars", bars(), Expected(PictureLook.Kind.UNSURE, unsure, 0.536116421f, floatArrayOf(1.37444496f, 0.647012889f, -6.72112846f, 1.91353512f)))
+        check("dark over white", darkOverWhite(), Expected(PictureLook.Kind.MAP, nav, 0.998544574f, floatArrayOf(6.12767458f, -5.58127499f, -1.29317904f, -0.941821218f)))
+        check("white over dark", rgba { _, y -> if (y < h / 2) 255 else 0 }, Expected(PictureLook.Kind.UNSURE, unsure, 0.640048802f, floatArrayOf(2.78973174f, 1.11017251f, -7.99398613f, 1.81131005f)))
+        check("gray 63 with a lighter edge", grayWithEdge(63), Expected(PictureLook.Kind.UNSURE, unsure, 0.846060753f, floatArrayOf(-0.869714499f, -4.61125565f, 0.118846446f, 2.14564228f)))
+        check("dark top 48", darkTop(48), Expected(PictureLook.Kind.UNSURE, unsure, 0.498954564f, floatArrayOf(0.209476531f, -6.81397629f, 2.11420321f, 2.24890995f)))
+        check("menu grid", menuGrid(), Expected(PictureLook.Kind.MENU, menu, 0.998670399f, floatArrayOf(-5.49310637f, 7.24791765f, -2.76569295f, 0.589875817f)))
+        check("spotify-like", spotifyLike(), Expected(PictureLook.Kind.APPS, spotify, 0.999669492f, floatArrayOf(-2.66403246f, -2.06047535f, 6.60417652f, -3.05734205f)))
     }
 
     @Test
@@ -128,7 +131,7 @@ class PictureLookTest {
 
     @Test
     fun `a look that stayed unsure keeps the class that almost won, and a gated or sure one has the plain answer`() {
-        val unsure = ScreenNet.classify(bars(100), w, h)
+        val unsure = ScreenNet.classify(leansToOther(), w, h)
         assertEquals(ScreenNet.Screen.UNSURE, unsure.screen)
         assertEquals("the net leaned to the other app", ScreenNet.Screen.OTHER, unsure.best)
         assertEquals("and the apps' kind is what the log says", PictureLook.Kind.APPS, PictureLook.bestKind(unsure))
@@ -140,10 +143,10 @@ class PictureLookTest {
         assertNull(PictureLook.bestKind(black))
         assertNull("another size", PictureLook.bestKind(ScreenNet.classify(ByteArray(3), 2, 2)))
         val into = ScreenNet.Result()
-        ScreenNet.classify(bars(100), w, h, into)
+        ScreenNet.classify(leansToOther(), w, h, into)
         ScreenNet.classify(flat(0), w, h, into)
         assertEquals("a reused result forgets the best of the look before", ScreenNet.Screen.UNSURE, into.best)
-        ScreenNet.classify(bars(100), w, h, into)
+        ScreenNet.classify(leansToOther(), w, h, into)
         ScreenNet.classify(ByteArray(3), 2, 2, into)
         assertEquals("and so does a picture of the wrong size", ScreenNet.Screen.UNSURE, into.best)
     }
@@ -163,12 +166,12 @@ class PictureLookTest {
 
     @Test
     fun `a picture that is not sure enough (confidence under 0,9) is unsure, not the class it leans to`() {
-        val result = ScreenNet.classify(bars(100), w, h)
+        val result = ScreenNet.classify(leansToOther(), w, h)
         val logits = ScreenNet.lastLogits()
         assertTrue("the leaning class would be the other app", logits[3] > logits[0] && logits[3] > logits[1] && logits[3] > logits[2])
         assertEquals(ScreenNet.Screen.UNSURE, result.screen)
         assertTrue("confidence ${result.confidence}", result.confidence < ScreenNet.MIN_CONFIDENCE && result.confidence > 0.85f)
-        val over = ScreenNet.classify(grayWithEdge(148, 122), w, h)
+        val over = ScreenNet.classify(grayWithEdge(106, 174), w, h)
         assertTrue("just over the limit it is the class: confidence ${over.confidence}", over.confidence > ScreenNet.MIN_CONFIDENCE && over.confidence < 0.92f)
         assertEquals(ScreenNet.Screen.NAV, over.screen)
     }
