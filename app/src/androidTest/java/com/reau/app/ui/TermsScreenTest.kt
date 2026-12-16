@@ -229,7 +229,7 @@ class TermsScreenTest {
 
     @Test
     fun aLanguageTheAppDoesNotKnowOpensTheEnglishText() {
-        show(gate = true, appLanguage = "fr")
+        show(gate = true, appLanguage = "ja")
         compose.onAllNodesWithText("Terms of Use").assertCountEquals(1)
         readToTheEnd()
         compose.onNodeWithTag("terms_accept").assertTextContains("I accept")
