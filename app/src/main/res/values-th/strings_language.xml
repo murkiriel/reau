@@ -3,6 +3,6 @@
 <resources>
     <string name="group_language">ภาษา</string>
     <string name="language_title">ภาษาของแอป</string>
-    <string name="language_sub">อัตโนมัติใช้ภาษาของโทรศัพท์ หรือเลือกภาษาอื่นจากรายการ</string>
+    <string name="language_sub">“อัตโนมัติ” จะใช้ภาษาของโทรศัพท์ หรือเลือกภาษาอื่นจากรายการ</string>
     <string name="language_auto">อัตโนมัติ</string>
 </resources>

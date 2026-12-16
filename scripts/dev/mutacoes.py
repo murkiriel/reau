@@ -6892,7 +6892,7 @@ MUTATIONS += [
     ("dia26/item6 Dica do destino: o texto em português perde o motivo", "app/src/main/res/values-pt/strings.xml",
      "Com a projeção ligada o Android Auto não deixa digitar.", "Com a projeção ligada o Android Auto deixa digitar.", ["HelpTest"]),
     ("dia26/item6 Dica do destino: o texto em hindi perde o Google Maps", "app/src/main/res/values-hi/strings.xml",
-     "मंज़िल फ़ोन के Google Maps में चुनें", "मंज़िल फ़ोन के नक्शे में चुनें", ["HelpTest"]),
+     "मंज़िल फ़ोन के Google Maps में चुनें", "मंज़िल फ़ोन के मैप में चुनें", ["HelpTest"]),
     ("dia26/item6 FAQ: a pergunta do pesquisar que não faz nada some do site em português", "docs/pt/faq.html",
      "o <strong>Android Auto não deixa digitar</strong>, como num carro.", "o <strong>Android Auto deixa digitar</strong>, como num carro.", ["HelpTest"]),
 ]
