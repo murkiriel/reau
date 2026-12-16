@@ -68,6 +68,8 @@ class ProtocolTextTest {
     fun `the Italian, German, French and Indonesian words that go in a field of the dash are all letters the dash reads, so they can go in their own language`() {
         for (folder in listOf("values-it", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res").walkTopDown().filter { "/$folder/" in it.path && it.extension == "xml" && "debug" !in it.path }.joinToString("") { it.readText() }
+            // "ring_title" and "ring_sub" are the titles of the maneuver ring's setting, drawn by Android on the phone's screen: they never go to the dash, so they are not field
+            // words and are left out (French writes "manœuvre" with the ligature, which is not Latin-1). The other "ring_*" ones are the words of the info ring's title.
             val names = listOf("caller_private", "echo_confirm") + Regex("""name="((?:echo|title|ring)_\w+|volume_echo_\w+)"""").findAll(xml).map { it.groupValues[1] }.filter { it != "ring_title" && it != "ring_sub" }.toList()
             assertTrue("$folder: the field words are found: ${names.size}", names.size > 40)
             for (name in names.distinct()) {
