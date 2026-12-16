@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Traduction sans relecture par un locuteur natif (16/12/2026). -->
+<resources>
+    <string name="caller_private">Privé</string>
+    <string name="problem_compositor">le compositeur vidéo (OpenGL) n\'a pas démarré : pas d\'image pour le tableau de bord</string>
+    <string name="problem_other_version">un autre REau sur ce téléphone est en train de projeter : désactivez-le d\'abord, puis activez celui-ci</string>
+    <string name="notif_mark_done">Enregistré à %2$s comme repère %1$d</string>
+    <string name="notif_resumed">Repris après la fermeture de REau par le système</string>
+    <string name="card_legibility_sample">Rue 300 m</string>
+    <string-array name="wind_points">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSO</item>
+        <item>SO</item>
+        <item>OSO</item>
+        <item>O</item>
+        <item>ONO</item>
+        <item>NO</item>
+        <item>NNO</item>
+    </string-array>
+    <string name="weather_air_pm25">PM2.5 %1$d</string>
+    <string name="stats_dash">tableau</string>
+    <string name="stats_default_mode">défaut</string>
+    <string name="stats_frame_unit">Ko/image</string>
+    <string name="stats_keyframe">IC</string>
+    <string name="credit_role_opencfmoto">récepteur Android Auto, décodeur et compositeur d\'image</string>
+    <string name="credit_role_headunit_revived">protocole d\'Android Auto (via OpenCfMoto)</string>
+    <string name="credit_role_open_headunit">réassemblage des images et récupération de la vidéo</string>
+    <string name="credit_role_headunit">l\'origine de toute la lignée</string>
+    <string name="credit_role_moto_hub">canal de navigation d\'Android Auto</string>
+    <string name="credit_role_headqlink">la pause de 1,5 s au redémarrage du serveur (une valeur, aucun code)</string>
+    <string name="credit_role_aa_proxy_rs">faits de protocole : état du téléphone et messages média (aucun code)</string>
+    <string name="credit_role_northstar">une implémentation du protocole du tableau de bord (via EstrelaAustral)</string>
+    <string name="credit_role_estrelaaustral">point de départ : le côté tableau de bord, la météo, les tests et l\'organisation</string>
+    <string name="credit_role_better_dash">référence pour le protocole K1G ; certaines parties en sont portées</string>
+    <string name="credit_role_recon_dash">l\'idée de suspendre les envois quand le réseau tombe et la forme de l\'enregistrement de télémétrie (aucun fichier copié)</string>
+    <string name="credit_role_open_dash">recherche du réseau du tableau de bord déjà rejoint par le système, et la séquence de sortie du tableau de bord (d\'une version antérieure au nettoyage du projet du 21 septembre 2026)</string>
+    <string name="credit_role_fraunces">titres</string>
+    <string name="credit_role_androidx">écrans et base de l\'appli</string>
+    <string name="credit_role_conscrypt">chiffrement de la conversation d\'Android Auto (avec BoringSSL)</string>
+    <string name="credit_role_material_symbols">icônes</string>
+    <string name="credit_role_protobuf">messages d\'Android Auto</string>
+    <string name="credit_role_hanken">texte de l\'interface</string>
+    <string name="credit_role_kotlin">le langage de l\'appli et les coroutines</string>
+    <string name="credit_role_jetbrains_mono">valeurs, étiquettes et le journal</string>
+    <string name="credit_licence_public_domain">Domaine public</string>
+    <string name="credit_role_noaa">équations pour la position du soleil (le thème selon le soleil)</string>
+    <string name="credit_role_open_meteo">données météo et de qualité de l\'air</string>
+    <string name="credit_role_jmuxer">lit la vidéo dans le navigateur (la page du serveur web)</string>
+    <string name="credit_holder_opencfmoto">© 2026 Alexandru et contributeurs</string>
+    <string name="credit_holder_headunit_revived">© andreknieriem et la lignée headunit</string>
+    <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano et contributeurs</string>
+    <string name="credit_holder_headqlink">© Michael A. Reid et les auteurs d\'open-headunit</string>
+    <string name="credit_holder_open_dash">© 2026 Subtle Sayak et contributeurs</string>
+    <string name="credit_holder_kotlin">© JetBrains et contributeurs de Kotlin</string>
+    <string name="credit_name_androidx">AndroidX et Jetpack Compose</string>
+    <string name="credit_name_kotlin">Kotlin et kotlinx-coroutines</string>
+</resources>

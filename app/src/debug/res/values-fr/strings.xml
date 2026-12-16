@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Traduction sans relecture par un locuteur natif (16/12/2026). -->
+<!-- Version de débogage uniquement (src/debug). -->
+<resources>
+    <string name="debug_warn_title">Tester les alertes</string>
+    <string name="debug_warn_sub">Chaque bouton déclenche la vraie notification. Vérifiez le son, la vibration écran éteint et dans la poche, et le canal.</string>
+    <string name="debug_warn_dash_stuck">Tableau de bord bloqué</string>
+    <string name="debug_warn_phone_hot">Téléphone chaud</string>
+    <string name="debug_warn_no_dash">Tableau de bord disparu, projection arrêtée</string>
+    <string name="debug_warn_channel">Ouvrir le canal des alertes</string>
+    <string name="debug_fault_title">Simuler des pannes</string>
+    <string name="debug_fault_sub">Projection en cours. REau devrait se rétablir tout seul.</string>
+    <string name="debug_fault_decoder">Bloquer le décodeur</string>
+    <string name="debug_fault_keyframe">Demander une image complète</string>
+    <string name="debug_fault_decoder_what">Bloquer le décodeur : la surveillance le redémarre en 3 s.</string>
+    <string name="debug_fault_keyframe_what">Demander une image complète : demande une image clé à Android Auto.</string>
+    <string name="debug_warn_pod_sub">Chaque bouton déclenche l\'avis de ce cas dans le canal des alertes, avec les mots de l\'appli ; \"Pod perdu\" prononce aussi sa phrase si les alertes vocales sont activées. Vérifiez le son, la vibration écran éteint et dans la poche, et le canal.</string>
+    <string name="debug_pod_lost">Pod perdu</string>
+    <string name="debug_pod_pin_refused">PIN du Pod refusé</string>
+    <string name="debug_pod_pin_timeout">PIN du Pod non saisi</string>
+    <string name="debug_pod_not_found">Pod introuvable</string>
+    <string name="debug_fault_pod_what">Les boutons du Pod : pendant 45 s, on dit à REau que le Pod est perdu, que son PIN a été refusé, qu\'aucun PIN n\'a été saisi ou que le Pod est introuvable, et il l\'affiche comme pour de vrai (écran, notification) ; puis l\'état réel revient. La voix ne dit \"Pod perdu\" que si la moto a bougé ces dernières secondes, donc moto garée vous ne l\'entendrez pas ici : utilisez \"Tester les alertes\". La liaison elle-même n\'est pas touchée.</string>
+    <string name="debug_pod_arrow_title">Tester les flèches du Pod</string>
+    <string name="debug_pod_arrow_sub_off">Seulement avec le Pod prêt. Lancez la projection et attendez le Pod. Parcourez les manœuvres, chacune avec sa distance, et photographiez le Pod moto à l\'arrêt ; Arrêter rend le vrai guidage.</string>
+    <string name="debug_pod_arrow_sub_idle">Seulement avec le Pod prêt. Parcourez les manœuvres, chacune avec sa distance, et photographiez le Pod moto à l\'arrêt ; Arrêter rend le vrai guidage.</string>
+    <string name="debug_arrow_title">Tester les flèches du tableau de bord</string>
+    <string name="debug_arrow_sub_off">Seulement avec le tableau de bord connecté. Lancez la projection et attendez le tableau de bord. Parcourez les flèches de manœuvre et photographiez le tableau de bord moto à l\'arrêt ; Arrêter rend la vraie flèche.</string>
+    <string name="debug_arrow_sub_idle">Seulement avec le tableau de bord connecté. Parcourez les flèches de manœuvre et photographiez le tableau de bord moto à l\'arrêt ; Arrêter rend la vraie flèche.</string>
+    <string name="debug_arrow_sending">Envoi de %1$s</string>
+    <string name="debug_arrow_previous">Précédent</string>
+    <string name="debug_arrow_next">Suivant</string>
+    <string name="debug_arrow_stop">Arrêter</string>
+    <string name="debug_arrow_unnamed">pas encore de nom : notez ce que dessine le tableau de bord</string>
+    <string name="debug_arrow_hidden">masque la bulle</string>
+    <string name="debug_brand_title">Simuler la marque du téléphone</string>
+    <string name="debug_brand_sub">Fait lire à l\'appli une autre marque, pour voir le réglage par défaut et l\'avis du mode verrouillage ainsi que la carte et la page « Garder REau actif » comme les verrait un motard de cette marque (une par famille : Xiaomi pour Redmi et POCO, realme pour OPPO et OnePlus, vivo pour iQOO, Huawei pour Honor). Le téléphone doit avoir rejoint le tableau de bord une fois pour la carte. Le journal indique, à chaque session, quand une marque est simulée. Le choix est conservé aux redémarrages de l\'appli et du téléphone, jusqu\'à ce que vous choisissiez de nouveau la vraie.</string>
+    <string name="debug_brand_real">La vraie</string>
+    <string name="debug_brand_xiaomi">En Xiaomi</string>
+    <string name="debug_brand_realme">En realme</string>
+    <string name="debug_brand_vivo">En vivo</string>
+    <string name="debug_brand_huawei">En Huawei</string>
+    <string name="debug_brand_again_title">Carte de maintien en activité</string>
+    <string name="debug_brand_again_sub">Oublie la réponse à l\'avis, pour que la carte revienne sur l\'écran principal (il faut une marque Xiaomi ou realme, simulée ou réelle). Sur un Motorola simulé en Xiaomi, le bouton Démarrage automatique échoue sur les deux écrans du fabricant et retombe sur les détails de l\'appli : c\'est la chaîne qui fonctionne, et le journal le dit.</string>
+    <string name="debug_brand_again">Afficher de nouveau la carte</string>
+</resources>

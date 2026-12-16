@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Traduction sans relecture par un locuteur natif (16/12/2026). -->
+<resources>
+    <string name="group_language">Langue</string>
+    <string name="language_title">Langue de l\'appli</string>
+    <string name="language_sub">Automatique suit la langue du téléphone, ou choisissez-en une autre dans la liste</string>
+    <string name="language_auto">Automatique</string>
+</resources>
