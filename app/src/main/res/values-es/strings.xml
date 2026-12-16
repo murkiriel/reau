@@ -430,7 +430,7 @@
     <string name="sub_name_needed">Mira el aviso de arriba</string>
     <string name="side_label_android_auto">Android Auto</string>
     <string name="side_label_picture">Imagen</string>
-    <string name="side_label_dash">Tablero</string>
+    <string name="side_label_dash">Dash</string>
     <string name="quick_start_label">Encender</string>
     <string name="quick_start_long_label">Encender REau</string>
     <string name="warn_server_title">El servidor de unidad principal está apagado</string>

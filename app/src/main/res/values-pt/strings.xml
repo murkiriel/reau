@@ -429,7 +429,7 @@
     <string name="sub_name_needed">Veja o aviso acima</string>
     <string name="side_label_android_auto">Android Auto</string>
     <string name="side_label_picture">Imagem</string>
-    <string name="side_label_dash">Painel</string>
+    <string name="side_label_dash">Dash</string>
     <string name="quick_start_label">Ligar</string>
     <string name="quick_start_long_label">Ligar o REau</string>
     <string name="warn_server_title">Servidor do Android Auto desligado</string>

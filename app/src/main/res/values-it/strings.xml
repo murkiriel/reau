@@ -423,7 +423,7 @@
     <string name="sub_name_needed">Vedi l\'avviso qui sopra</string>
     <string name="side_label_android_auto">Android Auto</string>
     <string name="side_label_picture">Immagine</string>
-    <string name="side_label_dash">Cruscotto</string>
+    <string name="side_label_dash">Dash</string>
     <string name="quick_start_label">Attiva</string>
     <string name="quick_start_long_label">Attiva REau</string>
     <string name="warn_server_title">Il server unità principale è spento</string>

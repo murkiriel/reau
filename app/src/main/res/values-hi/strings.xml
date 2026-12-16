@@ -415,7 +415,7 @@
     <string name="sub_name_needed">ऊपर दी गई चेतावनी देखें</string>
     <string name="side_label_android_auto">Android Auto</string>
     <string name="side_label_picture">तस्वीर</string>
-    <string name="side_label_dash">डैश</string>
+    <string name="side_label_dash">Dash</string>
     <string name="quick_start_label">चालू करें</string>
     <string name="quick_start_long_label">REau चालू करें</string>
     <string name="warn_server_title">हेड यूनिट सर्वर बंद है</string>
