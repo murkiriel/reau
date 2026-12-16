@@ -943,11 +943,11 @@
     <string name="weather_moon">Fase bulan</string>
     <string name="weather_moon_new">Bulan baru</string>
     <string name="weather_moon_waxing_crescent">Sabit awal</string>
-    <string name="weather_moon_first_quarter">Paruh awal</string>
+    <string name="weather_moon_first_quarter">Kuartal pertama</string>
     <string name="weather_moon_waxing_gibbous">Cembung awal</string>
     <string name="weather_moon_full">Bulan purnama</string>
     <string name="weather_moon_waning_gibbous">Cembung akhir</string>
-    <string name="weather_moon_last_quarter">Paruh akhir</string>
+    <string name="weather_moon_last_quarter">Kuartal terakhir</string>
     <string name="weather_moon_waning_crescent">Sabit akhir</string>
     <string name="weather_credit">Data cuaca oleh Open-Meteo.com (CC BY 4.0)\nopen-meteo.com</string>
     <string name="server_badge_on">Server jaringan aktif. Ketuk untuk melihat datanya.</string>
