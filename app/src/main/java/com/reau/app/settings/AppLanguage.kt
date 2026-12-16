@@ -21,8 +21,8 @@ enum class AppLanguage(val tag: String, @param:StringRes val nameRes: Int) {
     PT("pt-BR", R.string.language_pt),
     EN("en", R.string.language_en),
     ES("es", R.string.language_es),
-    HI("hi", R.string.language_hi),
     IT("it", R.string.language_it),
+    HI("hi", R.string.language_hi),
     TH("th", R.string.language_th),
 }
 

@@ -16504,7 +16504,7 @@ MUTATIONS += [
     ("Escolha de idioma e termos: a lista de idiomas volta aberta depois da escolha", MAIN + "ui/SettingsScreen.kt",
      'var choosing by remember { mutableStateOf(false) }', 'var choosing by rememberSaveable { mutableStateOf(false) }', ESCOLHA),
     ("Escolha de idioma e termos: o sub da linha volta a contar os idiomas", IT_RES + "values-pt/strings_language.xml",
-     'O do celular, ou outro da lista', 'O do celular, ou um dos seis que o app tem', ESCOLHA),
+     'Automático segue o idioma do celular, ou escolha outro da lista', 'Automático segue o idioma do celular, ou um dos seis que o app tem', ESCOLHA),
     ("Escolha de idioma e termos: o nome do espanhol na lista vai traduzido", IT_RES + "values/strings_language.xml",
      'translatable="false">Español</string>', 'translatable="false">Spanish</string>', ESCOLHA_TERMOS),
     ("Escolha de idioma e termos: o app em hindi volta a abrir os termos em inglês", MAIN + "settings/Terms.kt",

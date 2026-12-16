@@ -3,6 +3,6 @@
 <resources>
     <string name="group_language">Lingua</string>
     <string name="language_title">Lingua dell\'app</string>
-    <string name="language_sub">Quella del telefono, o un\'altra dell\'elenco</string>
-    <string name="language_auto">Quella del telefono</string>
+    <string name="language_sub">Automatica segue la lingua del telefono, o scegline un\'altra dall\'elenco</string>
+    <string name="language_auto">Automatica</string>
 </resources>

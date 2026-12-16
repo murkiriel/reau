@@ -71,12 +71,12 @@ class SettingsScreenTest {
         compose.onNodeWithTag("group_language").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("language").performScrollTo().assertIsDisplayed().assertHasClickAction()
         val now = AppLanguages.current(InstrumentationRegistry.getInstrumentation().targetContext)
-        val nowName = mapOf(AppLanguage.AUTO to "O do celular", AppLanguage.PT to "Português", AppLanguage.EN to "English").getValue(now)
+        val nowName = mapOf(AppLanguage.AUTO to "Automático", AppLanguage.PT to "Português", AppLanguage.EN to "English").getValue(now)
         compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals(nowName)
         compose.onNodeWithTag("language_sheet").assertDoesNotExist()
         tap("language")
         compose.onNodeWithTag("language_sheet").assertIsDisplayed()
-        val names = listOf("AUTO" to "O do celular", "PT" to "Português", "EN" to "English", "ES" to "Español", "HI" to "हिन्दी", "IT" to "Italiano")
+        val names = listOf("AUTO" to "Automático", "PT" to "Português", "EN" to "English", "ES" to "Español", "IT" to "Italiano", "HI" to "हिन्दी")
         for ((option, name) in names) compose.onNodeWithTag("language_$option").assertIsDisplayed().assertTextEquals(name)
         compose.onNodeWithTag("language_${now.name}").assertIsSelected()
         compose.onNodeWithTag("language_EN").assertIsNotSelected().assertIsDisplayed().assertHasClickAction()
@@ -89,7 +89,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("language_EN").assertIsSelected()
         compose.onNodeWithTag("language_AUTO").performClick()
         assertEquals(AppLanguage.AUTO, language)
-        compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals("O do celular")
+        compose.onNodeWithTag("language_value", useUnmergedTree = true).assertTextEquals("Automático")
     }
 
     /** The line does not count the languages ("one of the five"): a new one needs no new words. */

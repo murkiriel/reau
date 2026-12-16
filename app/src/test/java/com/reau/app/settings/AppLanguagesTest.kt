@@ -55,7 +55,7 @@ class AppLanguagesTest {
 
     @Test
     fun `o app tem Auto e seis idiomas, e o tailandes e o ultimo`() {
-        assertEquals(listOf("", "pt-BR", "en", "es", "hi", "it", "th"), AppLanguage.entries.map { it.tag })
+        assertEquals(listOf("", "pt-BR", "en", "es", "it", "hi", "th"), AppLanguage.entries.map { it.tag })
     }
 
     @Test
@@ -86,7 +86,7 @@ class AppLanguagesTest {
     @Test
     fun `o Android conhece os seis idiomas do app pela lista de locais, e o seletor tem o nome de cada um`() {
         val locales = Regex("""<locale android:name="([^"]+)" />""").findAll(File("src/main/res/xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("en", "pt-BR", "es", "hi", "it", "th"), locales)
+        assertEquals(listOf("en", "pt-BR", "es", "it", "hi", "th"), locales)
         assertEquals("a lista de locais tem os idiomas do app, sem o Auto", AppLanguage.entries.filter { it != AppLanguage.AUTO }.map { it.tag }.toSet(), locales.toSet())
         val names = File("src/main/res/values/strings_language.xml").readText()
         for (language in AppLanguage.entries.filter { it != AppLanguage.AUTO }) {

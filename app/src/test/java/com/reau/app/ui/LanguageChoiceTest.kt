@@ -56,8 +56,8 @@ class LanguageChoiceTest {
             assertFalse("$dir: '$sub' counts the languages", numbers.containsMatchIn(sub))
         }
         val auto = mapOf(
-            "values" to "The phone\\'s language", "values-pt" to "O do celular", "values-es" to "El del teléfono",
-            "values-hi" to "फ़ोन की भाषा", "values-it" to "Quella del telefono", "values-th" to "ภาษาของโทรศัพท์",
+            "values" to "Automatic", "values-pt" to "Automático", "values-es" to "Automático",
+            "values-hi" to "स्वचालित", "values-it" to "Automatica", "values-th" to "อัตโนมัติ",
         )
         for ((dir, text) in auto) {
             assertTrue("$dir says '$text'", """<string name="language_auto">$text</string>""" in strings(dir, "strings_language.xml"))
