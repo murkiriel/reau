@@ -17038,7 +17038,7 @@ MUTATIONS += [
     ("Doações: o toque do coração fica menor que 48 dp", DONATE_SHEET,
      'IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate"))', 'IconButton({ open = true }, Modifier.size(40.dp).testTag("open_donate"))', DOA),
     ("Doações: o coração perde o texto que o descreve", DONATE_SHEET,
-     "Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(22.dp)", "Icon(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(22.dp)", DOA),
+     "Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n    }", "Icon(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp), tint = Color.Unspecified)\n    }", DOA),
     ("Doações: o coração deixa de ser coral", "app/src/main/res/drawable/ic_donate_heart.xml",
      'android:fillColor="#F26D6D"', 'android:fillColor="#FFFFFFFF"', DOA),
     ("Doações: a folha só aparece nas versões de depuração", DONATE_SHEET,
@@ -17073,6 +17073,14 @@ MUTATIONS += [
      "BackHandler { bitcoin = false }", "BackHandler { onDismiss() }", DOA),
     ("Doações: um alvo de toque de 40 dp novo na folha passa pelo piso de legibilidade", DONATE_SHEET,
      "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp))", "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(40.dp))", ["LegibilityFloorTest"]),
+    ("Doações: o coração da barra volta a ter um quadrado com fundo e borda em volta", DONATE_SHEET,
+     "        Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n",
+     "        Box(Modifier.size(44.dp).background(Color(0xFF1C1C1C), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {\n"
+     "            Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n        }\n", DOA),
+    ("Doações: o coração da barra ganha um anel em volta (a borda)", DONATE_SHEET,
+     'IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {', 'IconButton({ open = true }, Modifier.size(48.dp).border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(24.dp)).testTag("open_donate")) {', DOA),
+    ("Doações: o coração da barra fica maior que os outros ícones", DONATE_SHEET,
+     "stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)", "stringResource(R.string.donate_title), Modifier.size(32.dp), tint = Color.Unspecified)", DOA),
     ("Doações: o espanhol volta a chamar a carteira de Cartera", "app/src/main/res/values-es/strings.xml",
      '<string name="donate_wallet">Billetera</string>', '<string name="donate_wallet">Cartera</string>', DOA),
 ]

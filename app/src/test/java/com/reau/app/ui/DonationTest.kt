@@ -97,7 +97,7 @@ class DonationTest {
     }
 
     @Test
-    fun `the heart is the first thing of the main bar, at its start, in every build, with a 48 dp touch and a 44 dp square`() {
+    fun `the heart is the first thing of the main bar, at its start, in every build, with a 48 dp touch, and only the heart, no square or ring around it`() {
         val main = source("MainScreen.kt")
         assertTrue(main.contains("}, startAction = { DonateAction() })"))
         assertFalse("not behind the debug flag", main.contains("BuildConfig.DEBUG"))
@@ -106,9 +106,12 @@ class DonationTest {
         assertTrue("at the start of the bar", bar.contains("Row(Modifier.align(Alignment.CenterStart).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically) { startAction() }"))
         val sheet = source("DonateSheet.kt")
         assertTrue(sheet.contains("IconButton({ open = true }, Modifier.size(48.dp).testTag(\"open_donate\"))"))
-        assertTrue(sheet.contains("Modifier.size(44.dp).clip(HeartSquare)"))
-        assertTrue(sheet.contains("private val HeartSquare = RoundedCornerShape(14.dp)"))
-        assertTrue(sheet.contains("private val HeartFill = Color(0xFF1C1C1C)") && sheet.contains("private val HeartBorder = Color(0xFF3A3A3A)"))
+        // The owner's word (16/12/2026): "Só deixa o coração mesmo": no plate, no border, no ring, and the size of the bar's other icons (24 dp).
+        val action = sheet.substring(sheet.indexOf("fun DonateAction()"), sheet.indexOf("if (open) DonateSheet("))
+        assertTrue(action, action.contains("Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)"))
+        for (word in listOf("Box(", ".border(", ".background(", ".clip(", "RoundedCornerShape", "CircleShape", "Surface(")) assertFalse("$word around the heart: $action", action.contains(word))
+        assertFalse("no colour or shape of a square is left in the file", Regex("HeartSquare|HeartFill|HeartBorder").containsMatchIn(sheet))
+        assertTrue("the same size as the lightbulb", main.contains("MsIcon(R.drawable.ic_ms_lightbulb, 24.dp,"))
         assertTrue("the heart is described by its words", sheet.contains("Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title)"))
         assertTrue("the heart is coral, full and smooth", File(src, "main/res/drawable/ic_donate_heart.xml").readText().let { it.contains("android:fillColor=\"#F26D6D\"") && !it.contains("fillType=\"evenOdd\"") })
         for (name in listOf("DonateSheet.kt", "Donation.kt", "MainScreen.kt")) assertFalse("$name is behind the debug flag", source(name).contains("BuildConfig.DEBUG"))

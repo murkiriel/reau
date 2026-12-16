@@ -56,29 +56,20 @@ import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.Marfim
 import com.reau.app.ui.theme.REauMono
 
-// The heart's square in the main bar: a dark button with a thin grey border, as in the approved prototype (the bar is dark in both themes).
-private val HeartFill = Color(0xFF1C1C1C)
-private val HeartBorder = Color(0xFF3A3A3A)
-private val HeartSquare = RoundedCornerShape(14.dp)
-
 /** One module of the QR drawable is this many dp: 37 modules (33 and a margin of 2 on each side) make 185 dp, which a scanner reads at arm's length. */
 private const val QR_MODULE_DP = 5
 private const val QR_MODULES = 37
 
 /**
- * The donation heart in the main screen's bar, at its start: a full coral heart in a dark rounded square of 44 dp (the touch area is 48), which opens the
+ * The donation heart in the main screen's bar, at its start: a full coral heart alone, 24 dp as the bar's other icons (the touch area is 48), which opens the
  * [DonateSheet]. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
  */
 @Composable
 fun DonateAction() {
     var open by rememberSaveable { mutableStateOf(false) }
     IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {
-        Box(
-            Modifier.size(44.dp).clip(HeartSquare).background(HeartFill, HeartSquare).border(1.dp, HeartBorder, HeartSquare),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(22.dp), tint = Color.Unspecified)
-        }
+        // Only the heart, at the size of the bar's other icons (the lightbulb and the "?" are 24 dp in a 48 dp button too).
+        Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)
     }
     if (open) DonateSheet(onDismiss = { open = false })
 }

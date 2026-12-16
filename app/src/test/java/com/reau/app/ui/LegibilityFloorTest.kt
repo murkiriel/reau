@@ -29,10 +29,9 @@ class LegibilityFloorTest {
 
     @Test
     fun `no touch target is set from 32 to 47 dp`() {
-        // The donation sheet's three drawn things that are no target, each by its whole line: the heart's square of 44 dp inside the 48 dp button that is the target, and the
-        // two badges (40 dp and 34 dp) that are pictures in a row which is itself the target. Any other size of 32 to 47 dp in that file is a finding.
+        // The donation sheet's two drawn things that are no target, each by its whole line: the two badges (40 dp and 34 dp), which are pictures in a row that is itself the target.
+        // Any other size of 32 to 47 dp in that file is a finding.
         val donateDrawn = setOf(
-            "Modifier.size(44.dp).clip(HeartSquare).background(HeartFill, HeartSquare).border(1.dp, HeartBorder, HeartSquare),",
             "Image(painterResource(badge), null, Modifier.size(40.dp))",
             "Image(painterResource(R.drawable.ic_donate_bitcoin), null, Modifier.size(34.dp))",
         )
