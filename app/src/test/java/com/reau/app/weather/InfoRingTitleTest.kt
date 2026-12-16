@@ -16,7 +16,7 @@ import org.junit.Test
  * (the phone's signal and GPS, and the sky now) never among them; the phone's battery is one of them. The place's clock is 2026-10-26 12:07, offset 0.
  */
 class InfoRingTitleTest {
-    private val languages = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "it" to "values-it")
+    private val languages = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "it" to "values-it", "de" to "values-de", "fr" to "values-fr", "id" to "values-in")
     private val ringWords = RingWords(
         "em", "min", "até", "chovendo", "sem chuva", "trovoada", "UV", "IQAr",
         skyClear = "limpo", skyPartly = "nuvens", skyCloudy = "nublado", skyFog = "neblina", skyDrizzle = "garoa", skyRain = "chuva", skySnow = "neve",

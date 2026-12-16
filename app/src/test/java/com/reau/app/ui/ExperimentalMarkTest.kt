@@ -85,7 +85,7 @@ class ExperimentalMarkTest {
             "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title",
             "react_stalled_output_title",
         )
-        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th")) assertEquals(folder, experimental, redNames(folder))
+        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
         assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
@@ -112,6 +112,9 @@ class ExperimentalMarkTest {
             "values-es" to "es una prueba y puede salir en una próxima versión", "values-hi" to "यह एक परीक्षण है और अगले संस्करण में हट सकता है",
             "values-it" to "è una prova e può essere tolta in una versione successiva",
             "values-th" to "เป็นการทดสอบและอาจถูกนำออกในเวอร์ชันถัดไป",
+            "values-de" to "ist ein Test und kann in einer späteren Version entfernt werden",
+            "values-fr" to "est un test qui peut être retiré dans une version ultérieure",
+            "values-in" to "uji coba dan dapat dihapus di versi berikutnya",
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

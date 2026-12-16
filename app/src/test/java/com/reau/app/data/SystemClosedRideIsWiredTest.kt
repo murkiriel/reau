@@ -153,6 +153,9 @@ class SystemClosedRideIsWiredTest {
             "values-hi" to ("डैश की ओर से नहीं" to "REau को बंद कर दिया"),
             "values-it" to ("non del cruscotto" to "ha chiuso REau"),
             "values-th" to ("ไม่ใช่หน้าปัด" to "ปิด REau"),
+            "values-de" to ("nicht vom Dashboard" to "hat REau während der Fahrt geschlossen"),
+            "values-fr" to ("pas du tableau de bord" to "a fermé REau"),
+            "values-in" to ("bukan dari dasbor" to "menutup REau"),
         )
         for ((folder, pair) in words) {
             val xml = File(res, "$folder/strings.xml").readText()

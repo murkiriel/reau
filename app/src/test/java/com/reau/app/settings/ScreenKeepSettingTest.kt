@@ -121,7 +121,7 @@ class ScreenKeepSettingTest {
             "Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria",
             string("values-pt", "lock_mode_sub"),
         )
-        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन टूट जाता है", "values-it" to "la proiezione cade", "values-th" to "การฉายภาพหลุด")) {
+        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन टूट जाता है", "values-it" to "la proiezione cade", "values-th" to "การฉายภาพหลุด", "values-de" to "die Projektion bricht ab", "values-fr" to "la projection se coupe", "values-in" to "proyeksi terputus")) {
             assertTrue("$folder says the aim in the short line", aim in string(folder, "lock_mode_sub"))
         }
     }
@@ -143,7 +143,7 @@ class ScreenKeepSettingTest {
         assertTrue("the pause is in Hindi", string("values-hi", "screen_keep_lock_pause").isNotBlank())
         // 0.4.1: the seal of the lock screen follows the dash's state; the amber text exists in the four languages.
         assertEquals("Reconectando ao painel", string("values-pt", "lock_reconnecting"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) assertTrue("$folder lock_reconnecting", string(folder, "lock_reconnecting").isNotBlank())
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) assertTrue("$folder lock_reconnecting", string(folder, "lock_reconnecting").isNotBlank())
         assertEquals("Apagar a tela nesta viagem", string("values-pt", "screen_keep_lock_pause"))
         assertEquals("Bloquear a tela", string("values-pt", "action_lock_screen"))
     }

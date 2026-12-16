@@ -51,12 +51,13 @@ class AaUpdatedServerOffIsWiredTest {
         val words = mapOf(
             "values" to ("updated" to "can turn"), "values-pt" to ("atualizado" to "pode desligar"),
             "values-es" to ("actualiz" to "puede apagar"), "values-hi" to ("अपडेट" to "बंद हो सकता"), "values-it" to ("aggiornato" to "può spegnere"), "values-th" to ("อัปเดต" to "อาจปิด"),
+            "values-de" to ("aktualisiert" to "Update kann"), "values-fr" to ("mis à jour" to "peut désactiver"), "values-in" to ("diperbarui" to "dapat mematikan"),
         )
         for ((folder, pair) in words) {
             val text = Regex("""<string name="aa_updated_note">(.*)</string>""").find(File(res, "$folder/strings.xml").readText())?.groupValues?.get(1)
             assertTrue("$folder has no aa_updated_note", text != null && text.isNotBlank())
             assertTrue("$folder: $text", pair.first in text!! && pair.second in text)
         }
-        assertEquals(6, words.size)
+        assertEquals(9, words.size)
     }
 }

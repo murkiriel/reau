@@ -41,7 +41,7 @@ class ProtocolTextInstrumentedTest {
 
     @Test
     fun otherLanguagesKeepTheirOwnContext() {
-        for (tag in listOf("pt-BR", "es", "en", "it")) {
+        for (tag in listOf("pt-BR", "es", "en", "it", "de", "fr", "in")) {
             val context = inLanguage(tag)
             assertSame(tag, context, ProtocolText.context(context))
         }

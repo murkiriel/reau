@@ -84,7 +84,7 @@ class PanelRecoveryUiTest {
         assertTrue("a release draws nothing", button.substringBefore("GhostButton(").contains("if (!PanelRecoveryUi.buttonShown(p.phase, p.dash, debugBuild)) return"))
         val cards = text("ui/components/Cards.kt").substringAfter("fun GhostButton(")
         assertTrue(cards, "val ink = if (experimental) colors.error else" in cards)
-        for ((folder, word) in listOf("values" to "(experimental)", "values-pt" to "(experimental)", "values-es" to "(experimental)", "values-hi" to "(प्रायोगिक)", "values-it" to "(sperimentale)", "values-th" to "(ทดลอง)")) {
+        for ((folder, word) in listOf("values" to "(experimental)", "values-pt" to "(experimental)", "values-es" to "(experimental)", "values-hi" to "(प्रायोगिक)", "values-it" to "(sperimentale)", "values-th" to "(ทดลอง)", "values-de" to "(experimentell)", "values-fr" to "(expérimental)", "values-in" to "(eksperimental)")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             val label = Regex("""<string name="recover_button">(.*?)</string>""").find(xml)!!.groupValues[1]
             assertTrue("$folder: $label", label.endsWith(word) && com.reau.app.ui.ExperimentalMark.marks(label))

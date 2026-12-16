@@ -95,6 +95,18 @@ class WallpaperExamplesTest {
                 "ถนนยามพลบค่ำ", "ถนนยามค่ำคืน", "เนินทรายยามอาทิตย์ตก", "เส้นแห่งความเร็ว", "สายธารแห่งแสง",
                 "คลื่นสีอำพัน", "ลายนูนสีทอง", "ที่ราบสีซีเปีย", "ป่าหมอก", "แสงเหนือ",
             ),
+            "values-de" to listOf(
+                "Straße in der Dämmerung", "Straße bei Nacht", "Dünen bei Sonnenuntergang", "Geschwindigkeitslinien", "Lichtströme",
+                "Bernsteinwellen", "Goldenes Relief", "Sepia-Ebene", "Nebelwald", "Nordlichter",
+            ),
+            "values-fr" to listOf(
+                "Route au crépuscule", "Route de nuit", "Dunes au coucher du soleil", "Lignes de vitesse", "Rivières de lumière",
+                "Vagues d\\'ambre", "Relief doré", "Plaine sépia", "Forêt brumeuse", "Aurores boréales",
+            ),
+            "values-in" to listOf(
+                "Jalan saat senja", "Jalan di malam hari", "Bukit pasir saat matahari terbenam", "Garis kecepatan", "Sungai cahaya",
+                "Gelombang ambar", "Relief keemasan", "Dataran sepia", "Hutan berkabut", "Aurora",
+            ),
         )
         for ((folder, titles) in expected) {
             val xml = File(res, "$folder/strings.xml").readText()

@@ -118,7 +118,7 @@ class ProjectionResumeIsWiredTest {
         val prepare = body.between("override fun prepare(): String? {", "marks.reset()")
         assertTrue(prepare, prepare.indexOf("RideDiagnostics.start(\"projection\")") < prepare.indexOf("logResume(ProjectionResume.resumedLine(it, ProjectionResume.exemptionNote(batteryExemption())))"))
         assertTrue(body, "?: resumedAttempt.takeIf { it > 0 }?.let { getString(R.string.notif_resumed) }" in body)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             assertTrue(folder, "name=\"notif_resumed\"" in File("src/main/res/$folder/strings_extra.xml").readText())
         }
     }

@@ -88,6 +88,9 @@ class WeatherNightTest {
             "values-hi" to listOf("साफ़ आसमान, रात", "आंशिक रूप से बादल, रात"),
             "values-it" to listOf("Cielo sereno, notte", "Parzialmente nuvoloso, notte"),
             "values-th" to listOf("ท้องฟ้าแจ่มใส กลางคืน", "มีเมฆบางส่วน ตอนกลางคืน"),
+            "values-de" to listOf("Klarer Himmel, Nacht", "Teils bewölkt, Nacht"),
+            "values-fr" to listOf("Ciel dégagé, nuit", "Partiellement nuageux, nuit"),
+            "values-in" to listOf("Langit cerah, malam", "Berawan sebagian, malam"),
         )
         for ((folder, want) in names) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

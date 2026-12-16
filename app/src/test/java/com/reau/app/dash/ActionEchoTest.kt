@@ -15,7 +15,7 @@ import java.io.File
  * three languages, within what the dash's street field holds and in the letters it reads (Latin-1), and one for each action the page offers.
  */
 class ActionEchoTest {
-    private val languages = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "it" to "values-it")
+    private val languages = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "it" to "values-it", "de" to "values-de", "fr" to "values-fr", "id" to "values-in")
 
     private fun strings(folder: String): Map<String, String> =
         Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)

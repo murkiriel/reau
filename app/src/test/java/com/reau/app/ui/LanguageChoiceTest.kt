@@ -50,14 +50,15 @@ class LanguageChoiceTest {
 
     @Test
     fun `the line counts no languages in any language of the app, and the phone's own is worded as such`() {
-        val numbers = Regex("""\d|\b(one of the five|cinco|cinque|five|पाँच|seis|sei|six)\b""", RegexOption.IGNORE_CASE)
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        val numbers = Regex("""\d|\b(one of the five|cinco|cinque|five|पाँच|seis|sei|six|neun|zehn|fünf|sechs|neuf|dix|cinq|sembilan|sepuluh|lima|enam)\b""", RegexOption.IGNORE_CASE)
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val sub = Regex("""name="language_sub">([^<]+)<""").find(strings(dir, "strings_language.xml"))!!.groupValues[1]
             assertFalse("$dir: '$sub' counts the languages", numbers.containsMatchIn(sub))
         }
         val auto = mapOf(
             "values" to "Automatic", "values-pt" to "Automático", "values-es" to "Automático",
             "values-hi" to "स्वचालित", "values-it" to "Automatica", "values-th" to "อัตโนมัติ",
+            "values-de" to "Automatisch", "values-fr" to "Automatique", "values-in" to "Otomatis",
         )
         for ((dir, text) in auto) {
             assertTrue("$dir says '$text'", """<string name="language_auto">$text</string>""" in strings(dir, "strings_language.xml"))
@@ -113,6 +114,9 @@ class LanguageChoiceTest {
             AppLanguage.IT to "Il testo inglese della licenza è quello che vale; qualsiasi traduzione è solo un aiuto.",
             AppLanguage.HI to "लाइसेंस का अंग्रेज़ी पाठ ही मान्य है; कोई भी अनुवाद केवल सहायता के लिए है।",
             AppLanguage.TH to "ข้อความภาษาอังกฤษของสัญญาอนุญาตคือฉบับที่มีผลใช้ คำแปลใด ๆ เป็นเพียงตัวช่วยเท่านั้น",
+            AppLanguage.DE to "Maßgeblich ist der englische Text der Lizenz; jede Übersetzung ist nur eine Hilfe.",
+            AppLanguage.FR to "Le texte anglais de la licence est celui qui fait foi ; toute traduction n'est qu'une aide.",
+            AppLanguage.ID to "Teks lisensi dalam bahasa Inggris adalah yang berlaku; terjemahan apa pun hanyalah bantuan.",
         )
         assertEquals(Terms.TEXTS.keys, says.keys)
         for ((language, sentence) in says) {
@@ -122,15 +126,18 @@ class LanguageChoiceTest {
     }
 
     @Test
-    fun `the privacy pages link the terms of every language, the Italian, the Hindi and the Thai ones too`() {
+    fun `the privacy pages link the terms of every language, the Italian, the German, the French, the Hindi, the Thai and the Indonesian ones too`() {
         for (page in listOf("docs/en/privacy.html", "docs/pt/privacy.html", "docs/es/privacy.html")) {
             val html = File("../$page").readText()
-            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md")) {
+            for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.de.md", "TERMS_OF_USE.fr.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md", "TERMS_OF_USE.id.md")) {
                 assertTrue("$page does not link $file", "main/$file\"" in html)
             }
             // Each link is written in the language of its text, as the others are.
             assertTrue(page, "TERMS_OF_USE.hi.md\">उपयोग की शर्तें (हिन्दी)</a>" in html)
             assertTrue(page, "TERMS_OF_USE.th.md\">ข้อกำหนดการใช้งาน (ไทย)</a>" in html)
+            assertTrue(page, "TERMS_OF_USE.de.md\">Nutzungsbedingungen (Deutsch)</a>" in html)
+            assertTrue(page, "TERMS_OF_USE.fr.md\">Conditions d’utilisation (français)</a>" in html)
+            assertTrue(page, "TERMS_OF_USE.id.md\">Ketentuan penggunaan (Bahasa Indonesia)</a>" in html)
         }
     }
 }

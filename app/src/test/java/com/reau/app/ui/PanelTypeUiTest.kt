@@ -16,7 +16,7 @@ import org.junit.Test
 class PanelTypeUiTest {
     private fun res(path: String) = File("src/main/res/$path")
     private fun main(path: String) = File("src/main/java/com/reau/app/$path").readText()
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
     private fun xml(folder: String) = res("$folder/strings.xml").readText()
     private fun string(folder: String, name: String) = Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(xml(folder))!!.groupValues[1]
 
@@ -91,6 +91,7 @@ class PanelTypeUiTest {
             "values-es" to "¿Qué panel tiene tu moto?", "values-hi" to "आपकी बाइक में कौन-सा पैनल है?",
             "values-it" to "Che pannello ha la tua moto?",
             "values-th" to "มอเตอร์ไซค์ของคุณใช้จอแบบไหน?",
+            "values-de" to "Welche Anzeige hat dein Motorrad?", "values-fr" to "Quel afficheur a votre moto\u00a0?", "values-in" to "Panel mana yang dimiliki motor Anda?",
         )
         for ((folder, title) in said) assertEquals(folder, title, string(folder, "panel_ask_title"))
         assertEquals("Painel da moto", string("values-pt", "panel_type_title"))

@@ -102,7 +102,7 @@ class LockModeDefaultTest {
         assertEquals("REau lock mode", string("values", "lock_mode_title"))
         assertEquals("Modo de bloqueo de REau", string("values-es", "lock_mode_title"))
         assertEquals("REau लॉक मोड", string("values-hi", "lock_mode_title"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val title = string(folder, "lock_mode_title")
             assertFalse("$folder: $title", "(" in title || "teste" in title.lowercase() || "test" in title.lowercase() || "prueba" in title || "परीक्षण" in title)
             assertFalse("$folder: not red", ExperimentalMark.marks(title, string(folder, "lock_mode_sub")))

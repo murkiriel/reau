@@ -35,7 +35,7 @@ class PodLandscapeSizeUiTest {
     @Test
     fun `every string is in the four languages`() {
         val names = listOf("title", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "info").map { "pod_landscape_size_$it" }
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             for (n in names) assertEquals("$dir $n", 1, Regex("<string name=\"$n\">[^<]+</string>").findAll(xml).count())
         }

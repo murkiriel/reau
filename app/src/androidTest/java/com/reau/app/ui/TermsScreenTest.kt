@@ -104,7 +104,7 @@ class TermsScreenTest {
         show(gate = true)
         compose.onNodeWithTag("terms_lang_sheet").assertDoesNotExist()
         compose.onNodeWithTag("terms_other_language").performClick()
-        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano", "hi" to "हिन्दी", "th" to "ไทย")) {
+        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano", "de" to "Deutsch", "fr" to "Français", "hi" to "हिन्दी", "th" to "ไทย", "id" to "Bahasa Indonesia")) {
             compose.onNodeWithTag("terms_lang_$option").assertIsDisplayed().assertTextEquals(name)
         }
         compose.onNodeWithTag("terms_lang_pt").assertIsSelected()
@@ -142,6 +142,57 @@ class TermsScreenTest {
         readToTheEnd()
         compose.onNodeWithTag("terms_accept").assertTextContains("Ho letto e accetto")
         compose.onNodeWithTag("terms_decline").assertTextContains("Non accetto")
+    }
+
+    @Test
+    fun theGermanTextIsOneTapAwayAndHasItsOwnButtons() {
+        show(gate = true)
+        readIn("terms_lang_de")
+        compose.onAllNodesWithText("Nutzungsbedingungen").assertCountEquals(1)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("Gelesen und akzeptiert")
+        compose.onNodeWithTag("terms_decline").assertTextContains("Nicht akzeptieren")
+    }
+
+    @Test
+    fun theFrenchTextIsOneTapAwayAndHasItsOwnButtons() {
+        show(gate = true)
+        readIn("terms_lang_fr")
+        compose.onAllNodesWithText("Conditions d'utilisation").assertCountEquals(1)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("J’ai lu et j’accepte")
+        compose.onNodeWithTag("terms_decline").assertTextContains("Je n’accepte pas")
+    }
+
+    @Test
+    fun theIndonesianTextIsOneTapAwayAndHasItsOwnButtons() {
+        show(gate = true)
+        readIn("terms_lang_id")
+        compose.onAllNodesWithText("Ketentuan Penggunaan").assertCountEquals(1)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("Sudah baca dan setuju")
+        compose.onNodeWithTag("terms_decline").assertTextContains("Tidak setuju")
+    }
+
+    @Test
+    fun theAppInGermanOpensTheGermanText() {
+        show(gate = true, appLanguage = "de")
+        compose.onAllNodesWithText("Nutzungsbedingungen").assertCountEquals(1)
+        compose.onAllNodesWithText("Terms of Use").assertCountEquals(0)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("Gelesen und akzeptiert")
+    }
+
+    @Test
+    fun theAppInIndonesianAsAndroidWritesItOpensTheIndonesianText() {
+        // Android's own Locale answers "in" for Indonesian: the gate must still open the Indonesian text.
+        show(gate = true, appLanguage = "in")
+        compose.onAllNodesWithText("Ketentuan Penggunaan").assertCountEquals(1)
+        compose.onAllNodesWithText("Terms of Use").assertCountEquals(0)
+        readToTheEnd()
+        compose.onNodeWithTag("terms_accept").assertTextContains("Sudah baca dan setuju")
+        compose.onNodeWithTag("terms_other_language").performScrollTo().performClick()
+        compose.onNodeWithTag("terms_lang_id").assertIsSelected()
     }
 
     @Test

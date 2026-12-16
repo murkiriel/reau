@@ -17,7 +17,7 @@ import org.junit.Test
  * are pure ([WhatsNew]); the screens and the wiring are read from the source, as the other tests of this folder do.
  */
 class WhatsNewTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File("src/main/res/$folder/strings.xml").readText()
     private fun asset(lang: String) = File("src/main/assets/novidades/$lang.md")
@@ -142,7 +142,15 @@ class WhatsNewTest {
         assertEquals("novidades/th.md", WhatsNew.asset("th"))
         assertEquals("novidades/th.md", WhatsNew.asset("th-TH"))
         assertEquals("novidades/en.md", WhatsNew.asset("en"))
-        assertEquals("novidades/en.md", WhatsNew.asset("de"))
+        assertEquals("novidades/de.md", WhatsNew.asset("de"))
+        assertEquals("novidades/de.md", WhatsNew.asset("de-AT"))
+        assertEquals("novidades/fr.md", WhatsNew.asset("fr"))
+        assertEquals("novidades/fr.md", WhatsNew.asset("fr-CA"))
+        assertEquals("novidades/id.md", WhatsNew.asset("id"))
+        assertEquals("novidades/id.md", WhatsNew.asset("id-ID"))
+        assertEquals("Android's Locale.language answers in for Indonesian", "novidades/id.md", WhatsNew.asset("in"))
+        assertEquals("novidades/id.md", WhatsNew.asset("in_ID"))
+        assertEquals("novidades/en.md", WhatsNew.asset("ja"))
         assertEquals("novidades/en.md", WhatsNew.asset(""))
     }
 
@@ -175,7 +183,7 @@ class WhatsNewTest {
     }
 
     @Test
-    fun `the text exists in the five languages, is of the version being built and has 5 to 8 short lines`() {
+    fun `the text exists in the nine languages, is of the version being built and has 5 to 8 short lines`() {
         val version = WhatsNew.baseVersion(appVersion())
         for (lang in WhatsNew.LANGUAGES) {
             assertTrue("novidades/$lang.md exists", asset(lang).isFile)
@@ -189,18 +197,18 @@ class WhatsNewTest {
     }
 
     @Test
-    fun `the English, Portuguese and Spanish texts are what the CHANGELOGs say, which scripts-novidades-py writes, and Hindi, Italian and Thai have as many lines as English`() {
+    fun `the English, Portuguese and Spanish texts are what the CHANGELOGs say, which scripts-novidades-py writes, and the other six have as many lines as English`() {
         val version = WhatsNew.baseVersion(appVersion())
         val sources = mapOf("en" to "CHANGELOG.md", "pt" to "CHANGELOG.pt-br.md", "es" to "CHANGELOG.es.md")
         for ((lang, file) in sources) {
             assertEquals("$lang follows $file", changelogLines(file, version), WhatsNew.parse(asset(lang).readText()).lines)
         }
-        for (lang in listOf("hi", "it", "th")) assertEquals(lang, WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset(lang).readText()).lines.size)
+        for (lang in listOf("hi", "it", "th", "de", "fr", "id")) assertEquals(lang, WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset(lang).readText()).lines.size)
         assertNotNull(File("../scripts/novidades.py").takeIf { it.isFile })
     }
 
     @Test
-    fun `the strings are in the five languages with the same placeholders`() {
+    fun `the strings are in the nine languages with the same placeholders`() {
         val names = listOf("whats_new_title", "whats_new_card_text", "whats_new_see", "whats_new_dismiss", "help_whats_new_button")
         for (folder in folders) for (name in names) {
             val text = Regex("""<string name="$name">([^<]+)</string>""").find(strings(folder))?.groupValues?.get(1)

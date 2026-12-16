@@ -19,7 +19,7 @@ import java.io.File
 class NativeSettingsTest {
     private fun main(path: String) = File("src/main/java/com/reau/app/$path").readText()
 
-    private val folders = listOf("values", "values-pt", "values-es", "values-it", "values-hi", "values-th")
+    private val folders = listOf("values", "values-pt", "values-es", "values-it", "values-hi", "values-th", "values-de", "values-fr", "values-in")
 
     private val goneNames = listOf("fastNavEntry", "dhuIdentity", "announceMotorcycle")
 

@@ -118,7 +118,7 @@ class PodZeroMetersTest {
         val ui = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText()
         val group = ui.substringAfter("if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }").substringBefore("tag = \"group_panel_type\"")
         assertTrue(group, "add { PodTouchOffsetRow(s, change) }\n                add { PodZeroMetersRow(s, change) }" in group)
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             assertTrue(folder, "<string name=\"pod_zero_meters_title\">" in xml && "<string name=\"pod_zero_meters_sub\">" in xml && "0 M" in xml)
         }

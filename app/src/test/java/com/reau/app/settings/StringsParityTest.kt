@@ -7,8 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The app's texts in its five languages (English is the base, `values/`; Portuguese is `values-pt/`; Spanish is `values-es/`; Hindi is `values-hi/` and Italian is `values-it/`, neither yet
- * read by a native speaker): every text is in all five, with the same placeholders (and the same escapes, tags and counts of lines, in Hindi and Italian too), and no English text is still Portuguese. A text added in one language only, or with a
+ * The app's texts in its nine languages (English is the base, `values/`; Portuguese is `values-pt/`; Spanish is `values-es/`; Hindi, Italian, Thai, German, French and Indonesian are `values-hi/`, `values-it/`, `values-th/`, `values-de/`, `values-fr/` and
+ * `values-in/` (the old code of the Indonesian folder: it is what Android's own Locale answers), none yet
+ * read by a native speaker): every text is in all nine, with the same placeholders (and the same escapes, tags and counts of lines, in Hindi and Italian too), and no English text is still Portuguese. A text added in one language only, or with a
  * `%1$s` lost in the translation, would show as a crash or as a gap in one language only.
  */
 class StringsParityTest {
@@ -35,6 +36,9 @@ class StringsParityTest {
     private val hindi = read("values-hi")
     private val italian = read("values-it")
     private val thai = read("values-th")
+    private val german = read("values-de")
+    private val french = read("values-fr")
+    private val indonesian = read("values-in")
     private val placeholder = Regex("""%(?:\d+\$)?[sdfx%]""")
 
     @Test
@@ -350,6 +354,123 @@ class StringsParityTest {
         for ((name, th) in thai) {
             if (!th.translatable || th.plural) continue
             assertFalse("$name: Thai has no full stop: ${th.value.take(80)}", Regex("""[\u0E01-\u0E5B]\.(\s|$)""").containsMatchIn(th.value.replace("กม.", "กม").replace("ม.", "ม").replace("ล.", "ล")))
+        }
+    }
+
+    // -- German, French and Indonesian (16/12/2026) -------------------------------------------------------------------------------
+
+    private val formatMark = Regex("""%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGcb%nS]""")
+    private val pluralItem = Regex("""<item quantity="(\w+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
+
+    /** Each new language: its folder, its words for the note, the plural forms CLDR gives it, the letters it must not have and the words that would give another language away. */
+    private class NewLanguage(val name: String, val folder: String, val texts: Map<String, Text>, val forms: Set<String>, val note: String, val foreignLetters: Regex, val foreignWords: Regex)
+
+    private val newLanguages = listOf(
+        NewLanguage("German", "values-de", german, setOf("one", "other"), "Übersetzung ohne Prüfung durch Muttersprachler (16/12/2026).", Regex("[ãõçñ¿¡ÃÕÇÑ]"),
+            Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
+        NewLanguage("French", "values-fr", french, setOf("one", "many", "other"), "Traduction sans relecture par un locuteur natif (16/12/2026).", Regex("[ãõñ¿¡ÃÕÑ]"),
+            Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
+        NewLanguage("Indonesian", "values-in", indonesian, setOf("other"), "Terjemahan tanpa tinjauan penutur asli (16/12/2026).", Regex("[ãõçñ¿¡ÃÕÇÑáéíóúàèìòùâêôäöü]"),
+            Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
+    )
+
+    @Test
+    fun `every translatable text is in German, French and Indonesian too, and none is a name that English does not have`() {
+        val translatableEnglish = english.filterValues { it.translatable }.keys
+        for (language in newLanguages) {
+            val translatable = language.texts.filterValues { it.translatable }.keys
+            assertEquals("${language.name}: only in English: ${translatableEnglish - translatable}", emptySet<String>(), translatableEnglish - translatable)
+            assertEquals("${language.name}: only in ${language.name}: ${translatable - translatableEnglish}", emptySet<String>(), translatable - translatableEnglish)
+            assertEquals("a text that English marks translatable=false must not be in ${language.name}", emptySet<String>(), language.texts.keys - translatableEnglish)
+            assertTrue(translatable.size > 1300)
+        }
+    }
+
+    @Test
+    fun `every format mark of a German, French or Indonesian text is the English one, the same number of times, and a plural has the forms of its language`() {
+        for (language in newLanguages) for ((name, text) in language.texts) {
+            val en = english[name] ?: continue
+            if (text.plural) {
+                val items = pluralItem.findAll(text.value).associate { m -> m.groupValues[1] to m.groupValues[2] }
+                assertEquals("$name: ${language.name} plural forms", language.forms, items.keys)
+                val expected = formatMark.findAll(Regex("""<item quantity="other">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL).find(en.value)!!.groupValues[1]).map { m -> m.value }.toSet()
+                for ((quantity, item) in items) assertEquals("${language.name} $name/$quantity: marks", expected, formatMark.findAll(item).map { m -> m.value }.toSet())
+            } else {
+                assertEquals("${language.name} $name: format marks", formatMark.findAll(en.value).map { m -> m.value }.sorted().toList(), formatMark.findAll(text.value).map { m -> m.value }.sorted().toList())
+            }
+        }
+    }
+
+    @Test
+    fun `a German, French or Indonesian text keeps the line breaks, the escaped quotes, the entities and the tags of the English one, and escapes its apostrophes`() {
+        for (language in newLanguages) for ((name, text) in language.texts) {
+            val en = english[name] ?: continue
+            if (text.plural) continue
+            fun count(of: Text, token: String) = Regex(Regex.escape(token)).findAll(of.value).count()
+            assertEquals("${language.name} $name: an escaped quote without its pair", 0, count(text, "\\\"") % 2)
+            for (token in listOf("\\n", "&amp;", "&lt;", "&gt;", "<b>", "</b>", "<i>", "</i>", "…", "⋮", "→")) {
+                assertEquals("${language.name} $name: $token", count(en, token), count(text, token))
+            }
+            assertFalse("${language.name} $name: an apostrophe not escaped", Regex("""(?<!\\)'""").containsMatchIn(text.value))
+            assertFalse("${language.name} $name: a typographic apostrophe (the apostrophes of this app's files are written \\')", text.value.contains('\u2019'))
+        }
+    }
+
+    @Test
+    fun `no German, French or Indonesian text is Portuguese, Spanish or English, and none is the English one but the names and codes that are the same word`() {
+        val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|„[^“]*“|«[^»]*»|<[^>]+>""")
+        for (language in newLanguages) {
+            for ((name, text) in language.texts) {
+                if (!text.translatable) continue
+                val outside = text.value.replace(quoted, "")
+                assertFalse("${language.name} $name has a letter it does not use: ${text.value.take(80)}", language.foreignLetters.containsMatchIn(outside))
+                assertFalse("${language.name} $name looks like another language: ${text.value.take(80)}", language.foreignWords.containsMatchIn(outside))
+            }
+            val equal = english.filter { (name, en) -> en.translatable && language.texts[name]?.value == en.value && en.value.any { c -> c.isLetter() } }
+            assertTrue("${language.name}: same as English, check they are not untranslated: ${equal.keys}", equal.size < 70)
+        }
+    }
+
+    @Test
+    fun `the wind points are the sixteen of the compass in German, French and Indonesian, with the letters each language writes`() {
+        fun points(folder: String): List<String> {
+            val extra = File("src/main/res/$folder/strings_extra.xml").readText()
+            val items = Regex("""<string-array name="wind_points">(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL).find(extra)!!.groupValues[1]
+            return Regex("""<item>(.*?)</item>""").findAll(items).map { it.groupValues[1] }.toList()
+        }
+        val de = points("values-de")
+        assertEquals(16, de.size)
+        assertEquals("the German east is O, as the German west is W", listOf("N", "NNO", "NO", "ONO", "O", "OSO", "SO", "SSO", "S", "SSW", "SW", "WSW", "W", "WNW", "NW", "NNW"), de)
+        val fr = points("values-fr")
+        assertEquals(16, fr.size)
+        assertEquals("the French west is O (ouest)", listOf("N", "NNE", "NE", "ENE", "E", "ESE", "SE", "SSE", "S", "SSO", "SO", "OSO", "O", "ONO", "NO", "NNO"), fr)
+        assertTrue("no W in French", fr.none { 'W' in it })
+        val id = points("values-in")
+        assertEquals(16, id.size)
+        assertEquals("kept as the compass letters, as in Hindi and Thai", points("values"), id)
+    }
+
+    @Test
+    fun `the German, French and Indonesian files carry the note that no native speaker has read them`() {
+        for (language in newLanguages) {
+            for (file in File("src/main/res/${language.folder}").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+                assertTrue("${language.name} ${file.name}: the note", file.readText().contains(language.note))
+            }
+            for (file in File("src/debug/res/${language.folder}").listFiles { f -> f.extension == "xml" }.orEmpty()) {
+                assertTrue("${language.name} debug ${file.name}: the note", file.readText().contains(language.note))
+            }
+        }
+    }
+
+    @Test
+    fun `the Indonesian folder is values-in, the French quotes keep their non-breaking spaces and German has its own quotes`() {
+        assertFalse("no values-id: Android's Locale answers in for Indonesian", File("src/main/res/values-id").exists())
+        assertFalse(File("src/debug/res/values-id").exists())
+        // French puts a no-break space inside « » and before : ; ? !, so a line never starts with them.
+        for ((name, text) in french) {
+            if (!text.translatable || text.plural) continue
+            assertFalse("$name: a plain space before a colon, a semicolon, a question or exclamation mark: ${text.value.take(80)}", Regex("""[^\s] [:;?!](\s|$)""").containsMatchIn(text.value))
+            assertFalse("$name: a plain space inside the guillemets: ${text.value.take(80)}", Regex("""« | »""").containsMatchIn(text.value))
         }
     }
 }

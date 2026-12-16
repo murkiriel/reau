@@ -512,7 +512,7 @@ class PodBackTest {
     @Test
     fun `the strings of the row are in the four languages`() {
         val names = listOf("pod_back_title", "pod_back_offer_sub", "pod_back_allow", "pod_back_try_again", "pod_back_retry_sub", "pod_back_not_found_sub", "pod_back_done", "pod_back_stop_first_sub", "pod_back_done_sub")
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             for (name in names) assertNotNull("$dir: $name", Regex("""<string name="$name">[^<]+</string>""").find(xml))
             val offer = Regex("""<string name="pod_back_offer_sub">([^<]+)</string>""").find(xml)!!.groupValues[1]

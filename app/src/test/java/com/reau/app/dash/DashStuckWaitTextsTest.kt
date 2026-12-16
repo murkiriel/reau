@@ -11,7 +11,7 @@ import org.junit.Test
  */
 class DashStuckWaitTextsTest {
     private val res = File("src/main/res")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
 
     private fun text(folder: String, name: String): String =
         Regex("""<string name="$name">(.*?)</string>""").find(File(res, "$folder/strings.xml").readText())?.groupValues?.get(1) ?: error("no $name in $folder")

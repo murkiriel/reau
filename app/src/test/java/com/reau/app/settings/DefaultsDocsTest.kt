@@ -222,7 +222,7 @@ class DefaultsDocsTest {
 
     @Test
     fun `the terms say which things go to the dash by default and that the log comes on`() {
-        for (file in listOf("../TERMS_OF_USE.md", "../TERMS_OF_USE.pt-br.md", "../TERMS_OF_USE.es.md", "../TERMS_OF_USE.it.md", "../TERMS_OF_USE.hi.md", "../TERMS_OF_USE.th.md")) {
+        for (file in listOf("../TERMS_OF_USE.md", "../TERMS_OF_USE.pt-br.md", "../TERMS_OF_USE.es.md", "../TERMS_OF_USE.it.md", "../TERMS_OF_USE.hi.md", "../TERMS_OF_USE.th.md", "../TERMS_OF_USE.de.md", "../TERMS_OF_USE.fr.md", "../TERMS_OF_USE.id.md")) {
             val terms = text(file)
             val goesToDash = when {
                 file.contains("pt-br") -> "Por padrão o REau manda ao painel"
@@ -230,6 +230,9 @@ class DefaultsDocsTest {
                 file.contains(".it.") -> "Di default REau invia al cruscotto"
                 file.contains(".hi.") -> "डिफ़ॉल्ट रूप से REau डैश को"
                 file.contains(".th.") -> "โดยค่าเริ่มต้น REau ส่งไปที่หน้าปัด"
+                file.contains(".de.") -> "Standardmäßig sendet REau dem Dashboard"
+                file.contains(".fr.") -> "Par défaut, REau envoie au tableau de bord"
+                file.contains(".id.") -> "Secara default REau mengirim ke dasbor"
                 else -> "By default REau sends the dash"
             }
             assertTrue("$file does not say what goes to the dash by default", goesToDash in terms)
@@ -239,6 +242,9 @@ class DefaultsDocsTest {
                 file.contains(".it.") -> "Il registro diagnostico è attivo di default"
                 file.contains(".hi.") -> "डायग्नोस्टिक लॉग डिफ़ॉल्ट रूप से चालू है"
                 file.contains(".th.") -> "บันทึกการวินิจฉัยเปิดไว้เป็นค่าเริ่มต้น"
+                file.contains(".de.") -> "Das Diagnoseprotokoll ist standardmäßig an"
+                file.contains(".fr.") -> "Le journal de diagnostic est activé par défaut"
+                file.contains(".id.") -> "Log diagnostik aktif secara default"
                 else -> "The diagnostic log is on by default"
             }
             assertTrue("$file does not say the log is on by default", logOn in terms)
@@ -255,6 +261,9 @@ class DefaultsDocsTest {
             "it" to listOf("../TERMS_OF_USE.it.md", "src/main/assets/terms/termini.it.md"),
             "hi" to listOf("../TERMS_OF_USE.hi.md", "src/main/assets/terms/sharten.hi.md"),
             "th" to listOf("../TERMS_OF_USE.th.md", "src/main/assets/terms/khokamnot.th.md"),
+            "de" to listOf("../TERMS_OF_USE.de.md", "src/main/assets/terms/bedingungen.de.md"),
+            "fr" to listOf("../TERMS_OF_USE.fr.md", "src/main/assets/terms/conditions.fr.md"),
+            "id" to listOf("../TERMS_OF_USE.id.md", "src/main/assets/terms/ketentuan.id.md"),
         )
         val says = mapOf(
             "en" to listOf("for Gemini, which is on by default", "the location (also on by default)", "(with its album art)", "and the info ring are on by default", "are optional: off by default in the app you install to ride and on in the test build", "stay on the phone only", "the map, the route and your positions"),
@@ -263,6 +272,9 @@ class DefaultsDocsTest {
             "it" to listOf("per Gemini, che è attivo di default", "la posizione (anch'essa attiva di default)", "(con la copertina dell'album)", "e l'anello informazioni sono attivi di default", "sono facoltative: di default sono disattivate nell'app che installi per guidare e attive nella versione di prova", "restano solo sul telefono", "la mappa, il percorso e le tue posizioni"),
             "hi" to listOf("Gemini के लिए, जो डिफ़ॉल्ट रूप से चालू है", "लोकेशन (यह भी डिफ़ॉल्ट रूप से चालू है)", "(उसके एल्बम आर्ट के साथ)", "और इन्फ़ो रिंग डिफ़ॉल्ट रूप से चालू हैं", "वैकल्पिक हैं: जो ऐप आप सवारी के लिए इंस्टॉल करते हैं उसमें डिफ़ॉल्ट रूप से बंद और परीक्षण संस्करण में चालू", "ये केवल फ़ोन पर रहती हैं", "मैप, रूट और आपकी लोकेशन"),
             "th" to listOf("สำหรับ Gemini ซึ่งเปิดไว้เป็นค่าเริ่มต้น", "ตำแหน่ง (ซึ่งเปิดไว้เป็นค่าเริ่มต้นเช่นกัน)", "(พร้อมปกอัลบั้ม)", "และวงแหวนข้อมูลเปิดไว้เป็นค่าเริ่มต้น", "เป็นตัวเลือก: ปิดไว้เป็นค่าเริ่มต้นในแอปที่ติดตั้งไว้ใช้ขี่ และเปิดไว้ในบิลด์ทดสอบ", "อยู่ในโทรศัพท์เท่านั้น", "แผนที่ เส้นทาง และตำแหน่งของคุณ"),
+            "de" to listOf("für Gemini, das standardmäßig an ist", "den Standort (ebenfalls standardmäßig an)", "(mit seinem Albumcover)", "und der Info-Ring sind standardmäßig an", "sind optional: Sie sind in der App, die du zum Fahren installierst, standardmäßig aus und in der Testversion an", "bleiben nur auf dem Handy", "die Karte, die Route und deine Positionen"),
+            "fr" to listOf("pour Gemini, activé par défaut", "la position (également activée par défaut)", "(avec sa pochette d'album)", "et l'anneau d'infos sont activés par défaut", "sont facultatifs : désactivés par défaut dans l'appli que vous installez pour rouler et activés dans la version de test", "restent uniquement sur le téléphone", "la carte, l'itinéraire et vos positions"),
+            "id" to listOf("untuk Gemini, yang aktif secara default", "lokasi (juga aktif secara default)", "(dengan sampul albumnya)", "dan cincin info aktif secara default", "bersifat opsional: mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji", "hanya tinggal di ponsel", "peta, rute, dan posisi Anda"),
         )
         val old = mapOf(
             "en" to listOf("if you turn Gemini on", "info ring are optional and off by default", "optional and exist only if you turn them on", "exist only in the debug build"),
@@ -272,6 +284,9 @@ class DefaultsDocsTest {
             // Written after those sentences were gone: there is no older Hindi or Thai text to come back.
             "hi" to listOf("डीबग बिल्ड में ही"),
             "th" to listOf("บิลด์ดีบัก"),
+            "de" to listOf("nur im Debug-Build"),
+            "fr" to listOf("uniquement dans la version de débogage"),
+            "id" to listOf("hanya ada di build debug"),
         )
         for ((lang, paths) in files) for (path in paths) {
             val terms = text(path)
