@@ -34,6 +34,14 @@ val buildGitCommit: String = providers.exec {
     isIgnoreExitValue = true
 }.standardOutput.asText.map { it.trim().ifEmpty { "?" } }.getOrElse("?")
 
+// The instant of that same commit (its committer date, `%ct`, in seconds, here in milliseconds), which the test build, REau Dev, compares with the instant its pre-release was
+// published at (DevRelease.verdictAt): a newer pre-release is offered, an older one is not. It depends only on the commit, so two builds of one commit still come out the same;
+// 0 (not known) outside a git checkout, where the test build then offers any other commit, as before.
+val buildGitCommitTimeMs: Long = providers.exec {
+    commandLine("git", "log", "-1", "--format=%ct")
+    isIgnoreExitValue = true
+}.standardOutput.asText.map { (it.trim().toLongOrNull()?.takeIf { seconds -> seconds > 0L } ?: 0L) * 1000L }.getOrElse(0L)
+
 // A warning of the Kotlin compiler fails the build (main code, JVM tests and instrumented tests alike), as one of lint does ("lint" below).
 // A deprecated call that cannot be avoided says why in a @Suppress next to it. Only the mutation test (scripts/dev/run_unit.py) turns this
 // off, with -PreauAllowWarnings: a mutation breaks a decision on purpose and may leave a variable unused, which is not what it is testing.
@@ -77,6 +85,7 @@ android {
         versionCode = releaseVersionCode
         versionName = appVersionName
         buildConfigField("String", "GIT_COMMIT", "\"$buildGitCommit\"")
+        buildConfigField("long", "GIT_COMMIT_TIME_MS", "${buildGitCommitTimeMs}L")
 
         testInstrumentationRunner = "com.reau.app.KeepAppStateRunner"
     }

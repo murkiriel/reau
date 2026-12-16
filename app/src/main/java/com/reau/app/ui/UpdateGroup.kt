@@ -98,7 +98,7 @@ internal fun UpdateRow(
     onOpen: (String) -> Unit,
 ) {
     val current = BuildConfig.VERSION_NAME
-    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT)
+    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT, BuildConfig.GIT_COMMIT_TIME_MS)
     // Until the next check the line and the button are the kept answer's (unless the test build was updated since it was asked: [UpdateAnswer.isStale]).
     val latest = ((state as? UpdateState.Done)?.result as? ReleaseCheck.Result.Latest)
         ?: stored?.takeIf { state == UpdateState.Idle && !it.isStale(installed) }?.asLatest()
@@ -167,7 +167,7 @@ private fun latestMessage(current: String, latest: ReleaseCheck.Result.Latest, v
  */
 @Composable
 private fun storedMessage(stored: UpdateAnswer?, current: String): String? {
-    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT)
+    val installed = ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT, BuildConfig.GIT_COMMIT_TIME_MS)
     val line = UpdateCard.line(stored, current, installed).takeIf { it != UpdateCard.Line.NONE } ?: return null
     val locale = displayLocale()
     val at = UpdateCard.stamp(checkNotNull(stored).atMs, System.currentTimeMillis(), ZoneId.systemDefault()) { dayAndTime(it, locale) }

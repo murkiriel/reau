@@ -76,7 +76,8 @@ internal object UpdateNoticeAndroid {
         // The answer is kept where "Check now" keeps it, for the Settings' line and the card of the home screen; it is not the record of what was told (KEY_LAST_TOLD, below).
         UpdateAnswer.of(result, System.currentTimeMillis(), BuildConfig.GIT_COMMIT)?.let { HomeCardsStore.open(context).saveUpdateAnswer(it) }
         val decision = UpdateNotice.decide(
-            true, BuildConfig.VERSION_NAME, result, prefs.getString(KEY_LAST_TOLD, null), ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT),
+            true, BuildConfig.VERSION_NAME, result, prefs.getString(KEY_LAST_TOLD, null),
+            ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT, BuildConfig.GIT_COMMIT_TIME_MS),
         )
         RideDiagnostics.log("update", UpdateNotice.logLine(decision, result))
         if (decision == UpdateNotice.Decision.NOTIFY && result is ReleaseCheck.Result.Latest && post(context, result)) {

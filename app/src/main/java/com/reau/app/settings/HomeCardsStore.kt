@@ -33,10 +33,11 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
             tag, prefs.getString(KEY_UPDATE_PAGE, null).orEmpty(), prefs.getString(KEY_UPDATE_COMMIT, null)?.takeIf { it.isNotBlank() },
             prefs.getLong(KEY_UPDATE_AT, 0L), prefs.getString(KEY_UPDATE_APK, null)?.takeIf { it.isNotBlank() },
             prefs.getString(KEY_UPDATE_ASKED_WITH, null)?.takeIf { it.isNotBlank() },
+            if (prefs.contains(KEY_UPDATE_PUBLISHED_AT)) prefs.getLong(KEY_UPDATE_PUBLISHED_AT, 0L) else null,
         )
     }
 
-    /** Keeps [answer] in place of the last one, the five values together. */
+    /** Keeps [answer] in place of the last one, the values together. */
     fun saveUpdateAnswer(answer: UpdateAnswer) = prefs.edit {
         putString(KEY_UPDATE_TAG, answer.tag)
         putString(KEY_UPDATE_PAGE, answer.pageUrl)
@@ -44,6 +45,8 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         putLong(KEY_UPDATE_AT, answer.atMs)
         putString(KEY_UPDATE_APK, answer.apkUrl.orEmpty())
         putString(KEY_UPDATE_ASKED_WITH, answer.askedWith.orEmpty())
+        // No instant (null: an answer kept by a version before) is no key, so the next answer leaves none of the last one behind.
+        if (answer.publishedAtMs != null) putLong(KEY_UPDATE_PUBLISHED_AT, answer.publishedAtMs) else remove(KEY_UPDATE_PUBLISHED_AT)
     }
 
     /** The key ([com.reau.app.update.UpdateAnswer.key]: the tag, with the commit for a test version) the rider dismissed the "New version" card for, or null: the card never shows for that version again, and shows for any other. */
@@ -71,9 +74,11 @@ class HomeCardsStore(private val prefs: SharedPreferences) {
         private const val KEY_UPDATE_AT = "update_at"
         private const val KEY_UPDATE_APK = "update_apk"
         private const val KEY_UPDATE_ASKED_WITH = "update_asked_with"
+        private const val KEY_UPDATE_PUBLISHED_AT = "update_published_at"
         private const val KEY_UPDATE_DISMISSED = "update_dismissed"
         private val UPDATE_KEYS = setOf(
-            KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_APK, KEY_UPDATE_ASKED_WITH, KEY_UPDATE_DISMISSED,
+            KEY_UPDATE_TAG, KEY_UPDATE_PAGE, KEY_UPDATE_COMMIT, KEY_UPDATE_AT, KEY_UPDATE_APK, KEY_UPDATE_ASKED_WITH, KEY_UPDATE_PUBLISHED_AT,
+            KEY_UPDATE_DISMISSED,
         )
 
         fun open(context: Context): HomeCardsStore = HomeCardsStore(context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE))

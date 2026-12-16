@@ -28,7 +28,7 @@ class UpdateAnswerTest {
     @Test
     fun `only an answer that names a release is kept`() {
         val latest = ReleaseCheck.Result.Latest("v0.5.0", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0")
-        assertEquals(UpdateAnswer("v0.5.0", latest.pageUrl, null, 42L), UpdateAnswer.of(latest, 42L))
+        assertEquals(UpdateAnswer("v0.5.0", latest.pageUrl, null, 42L, publishedAtMs = UpdateAnswer.NOT_GIVEN), UpdateAnswer.of(latest, 42L))
         val dev = ReleaseCheck.Result.Latest("dev-build", "https://github.com/Murkiriel/reau/releases/tag/dev-build", "684a19c1")
         assertEquals("684a19c1", UpdateAnswer.of(dev, 1L)?.commit)
         assertNull(UpdateAnswer.of(ReleaseCheck.Result.NoRelease, 1L))
@@ -200,6 +200,79 @@ class UpdateAnswerTest {
         assertEquals("0b1c2d3e0000", HomeCardsStore(prefs).updateAnswer()?.askedWith)
         HomeCardsStore(prefs).saveUpdateAnswer(asked("684a19c1", askedWith = null))
         assertNull("the next answer leaves none of the last one behind", HomeCardsStore(prefs).updateAnswer()?.askedWith)
+    }
+
+    // ── the instant of the publication (16/12/2026) ──
+
+    private val published = DevRelease.instantOf("2026-12-16T12:00:00Z")!!
+    private val hour = 3_600_000L
+    private fun dated(commit: String? = "0b1c2d3e", publishedAtMs: Long? = published) =
+        UpdateAnswer("dev-build", "https://github.com/Murkiriel/reau/releases/tag/dev-build", commit, 1L, null, "684a19c1f0e2", publishedAtMs)
+
+    @Test
+    fun `an answer keeps the instant of the publication, and none given is kept as not given, never as null`() {
+        val withDate = ReleaseCheck.Result.Latest("dev-build", "https://github.com/Murkiriel/reau/releases/tag/dev-build", "0b1c2d3e", publishedAtMs = published)
+        assertEquals(published, UpdateAnswer.of(withDate, 5L, "684a19c1f0e2")?.publishedAtMs)
+        assertEquals("the answer had no date", UpdateAnswer.NOT_GIVEN, UpdateAnswer.of(withDate.copy(publishedAtMs = null), 5L, "684a19c1f0e2")?.publishedAtMs)
+        assertEquals(0L, UpdateAnswer.NOT_GIVEN)
+        assertEquals("a release has none either", UpdateAnswer.NOT_GIVEN, UpdateAnswer.of(ReleaseCheck.Result.Latest("v0.5.0", "https://github.com/Murkiriel/reau/releases/tag/v0.5.0"), 5L)?.publishedAtMs)
+        assertEquals("the answer is given back to the comparison with its instant", published, dated().asLatest().publishedAtMs)
+        assertNull("not given is no instant", dated(publishedAtMs = UpdateAnswer.NOT_GIVEN).asLatest().publishedAtMs)
+        assertNull("nor is one kept by the version before", dated(publishedAtMs = null).asLatest().publishedAtMs)
+    }
+
+    @Test
+    fun `the instant is written and read as it was, absent when it was none, and the next answer leaves none of the last one behind`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        HomeCardsStore(prefs).saveUpdateAnswer(dated())
+        assertEquals(dated(), HomeCardsStore(prefs).updateAnswer())
+        HomeCardsStore(prefs).saveUpdateAnswer(dated(publishedAtMs = UpdateAnswer.NOT_GIVEN))
+        assertEquals(UpdateAnswer.NOT_GIVEN, HomeCardsStore(prefs).updateAnswer()?.publishedAtMs)
+        HomeCardsStore(prefs).saveUpdateAnswer(dated(publishedAtMs = null))
+        assertNull("no instant, none read", HomeCardsStore(prefs).updateAnswer()?.publishedAtMs)
+    }
+
+    @Test
+    fun `a watch hears the instant being written too`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        var heard = 0
+        HomeCardsStore(prefs).watch { heard++ }.use {
+            prefs.edit().putLong("update_published_at", 5L).apply()
+        }
+        assertTrue("the instant is one of the keys of the answer", heard > 0)
+    }
+
+    @Test
+    fun `the card and the line leave out a Dev older than the installed one, and show a newer one`() {
+        val made = published - 2 * hour
+        val newer = Installed(true, "684a19c1f0e2", made)
+        val ahead = Installed(true, "684a19c1f0e2", published + hour)
+        val card = UpdateCard.shown(dated(), "0.4.1-dev+x", newer, null)
+        assertNotNull("published after the installed commit", card)
+        assertTrue(card!!.dev)
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(dated(), "0.4.1-dev+x", newer))
+        assertNull("published before the installed commit: nothing is offered", UpdateCard.shown(dated(), "0.4.1-dev+x", ahead, null))
+        assertEquals("and it is told as the latest", Line.DEV_UP_TO_DATE, UpdateCard.line(dated(), "0.4.1-dev+x", ahead))
+        assertNotNull("an answer that gave no date is a different commit, as before", UpdateCard.shown(dated(publishedAtMs = UpdateAnswer.NOT_GIVEN), "0.4.1-dev+x", ahead, null))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(dated(publishedAtMs = UpdateAnswer.NOT_GIVEN), "0.4.1-dev+x", ahead))
+        assertNotNull("a build with no git is as before", UpdateCard.shown(dated(), "0.4.1-dev+x", Installed(true, "684a19c1f0e2"), null))
+    }
+
+    @Test
+    fun `an answer kept by the version before has no instant, and a test build that knows the instant of its commit leaves it out until the next check`() {
+        val before = dated(publishedAtMs = null)
+        val ahead = Installed(true, "684a19c1f0e2", published + hour)
+        assertTrue(before.isStale(ahead))
+        assertTrue("whatever the instant of the commit", before.isStale(Installed(true, "684a19c1f0e2", 1L)))
+        assertNull("it does not show as a new Dev", UpdateCard.shown(before, "0.4.1-dev+x", ahead, null))
+        assertEquals(Line.NONE, UpdateCard.line(before, "0.4.1-dev+x", ahead))
+        assertFalse("a build that does not know the instant keeps it, as before", before.isStale(Installed(true, "684a19c1f0e2")))
+        assertNotNull(UpdateCard.shown(before, "0.4.1-dev+x", Installed(true, "684a19c1f0e2"), null))
+        assertFalse("an answer asked by this version is not stale for that", dated().isStale(ahead))
+        assertFalse("nor one that was asked and had no date", dated(publishedAtMs = UpdateAnswer.NOT_GIVEN).isStale(ahead))
+        assertFalse("the published app is never made to leave an answer out by it", before.copy(tag = "v0.5.0", commit = null).isStale(Installed(false, "684a19c1f0e2", published)))
+        assertFalse("nor an answer of a release in the test build", before.copy(tag = "v0.5.0", commit = null).isStale(ahead))
+        assertFalse("nor the published app with a commit in the answer", before.isStale(Installed(false, "684a19c1f0e2", published)))
     }
 
     @Test

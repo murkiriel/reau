@@ -37,20 +37,24 @@ internal object ReleaseApk {
 
     /**
      * A file of a release: its [name], the address it is downloaded from, `browser_download_url`, and its [label] (GitHub's `label`, the free text of the file; null when it has none). The
-     * test build's one file carries the commit it was built from in its label ([DevRelease.commitOf]).
+     * test build's one file carries the commit it was built from in its label ([DevRelease.commitOf]) and, in [updatedAt] (GitHub's `updated_at`, ISO 8601 text; null when the answer has none), the
+     * instant it was published at ([DevRelease.instantOf]): each publication replaces the file, so the instant is new each time.
      */
-    data class Asset(val name: String, val url: String, val label: String? = null)
+    data class Asset(val name: String, val url: String, val label: String? = null, val updatedAt: String? = null)
 
     /** The files of a release out of the `assets` of GitHub's answer: what is not an object with a name and an address is left out. */
     fun assetsOf(array: JSONArray?): List<Asset> {
         array ?: return emptyList()
         return (0 until array.length()).mapNotNull { array.optJSONObject(it) }.map {
-            Asset(it.optString("name", ""), it.optString("browser_download_url", ""), labelOf(it))
+            Asset(it.optString("name", ""), it.optString("browser_download_url", ""), labelOf(it), updatedAtOf(it))
         }
     }
 
     /** The label of a file: null when GitHub gives none (`"label": null`, or no such field; `optString` would make a null into the text "null"). */
     private fun labelOf(asset: JSONObject): String? = if (asset.isNull("label")) null else asset.optString("label", "")
+
+    /** The `updated_at` of a file: null when GitHub gives none or not a text (`optString` would make a null into the text "null"). */
+    private fun updatedAtOf(asset: JSONObject): String? = if (asset.isNull("updated_at")) null else asset.optString("updated_at", "").ifEmpty { null }
 
     /**
      * [url] if it is the address of an APK of the release [tag] in the project's own repository, else null: exactly

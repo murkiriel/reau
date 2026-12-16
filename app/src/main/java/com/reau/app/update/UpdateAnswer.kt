@@ -8,7 +8,8 @@ import java.time.format.DateTimeFormatter
  * The last good answer of the check for updates (R88, 06/12/2026), kept by [com.reau.app.settings.HomeCardsStore] so that it outlives the screen: the [tag] of the release (`v0.5.0`, or
  * `dev-build` for the test build's pre-release; the older ones were `dev-latest` and, before it, `reau-dev-684a19c1`), the address of its [pageUrl], the [commit] of a test version (null for a release) and [atMs], the wall clock when it was
  * asked, the [apkUrl] of its APK (R88 of 07/12/2026; null when the release had none that may be opened) and [askedWith], the commit that was installed when it was asked
- * (`BuildConfig.GIT_COMMIT`; null in an answer kept by the version before), which tells the test build that the answer is stale once the app was updated ([isStale]). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
+ * (`BuildConfig.GIT_COMMIT`; null in an answer kept by the version before), which tells the test build that the answer is stale once the app was updated ([isStale]). The instant the test pre-release's file was published at is kept too, [publishedAtMs] (16/12/2026: [ReleaseCheck.Result.Latest.publishedAtMs]; [NOT_GIVEN] when the check was asked and the answer gave no date; null in an answer kept by a version before
+ * this one, which cannot tell a Dev older than the installed one from a newer one, so the test build leaves it out: [isStale]). "Check now" and the daily job write the same one. Only an answer that names a release is kept ([of]); a failure or "nothing published" leaves the last good one in place.
  */
 data class UpdateAnswer(
     val tag: String,
@@ -17,6 +18,7 @@ data class UpdateAnswer(
     val atMs: Long,
     val apkUrl: String? = null,
     val askedWith: String? = null,
+    val publishedAtMs: Long? = null,
 ) {
     /**
      * Whether this answer of a TEST build is old news, and to be left out until the next check. Two cases, both only for the test build (the one that compares commits) and only for an answer that names a commit
@@ -25,23 +27,31 @@ data class UpdateAnswer(
      *    "newest" file is no newer than the app that is running and their commit would be called new for nothing, and the address in them (the frozen file) is not to be offered;
      * 2. it was asked when another commit was installed ([askedWith], 07/12/2026), so the app was updated since (the fixed file the "Download" opens is always the newest, so the rider installs the Dev the
      *    answer is about, or a newer one) and the answer's "different commit" would call the commit now installed new again, for up to a day. A stored answer with no [askedWith] or a commit that is not
-     *    known ("?") cannot be told stale this way.
+     *    known ("?") cannot be told stale this way;
+     * 3. (16/12/2026) the test build knows the instant of its commit ([ReleaseCheck.Installed.commitTimeMs]) and the answer has no [publishedAtMs] at all (null: kept by the version before), so its "different commit"
+     *    may be a Dev OLDER than the installed one, called new for nothing; the next check writes the instant (or [NOT_GIVEN], and then it is compared as it always was).
      * The card and the Settings' line leave such an answer out until the next check, which writes an answer of the right tag.
      */
     internal fun isStale(installed: ReleaseCheck.Installed): Boolean =
         installed.debugBuild && commit != null &&
-            (tag != DevRelease.TAG || (askedWith != null && DevRelease.verdict(installed.commit, askedWith) == ReleaseCheck.Verdict.NEWER))
+            ((tag != DevRelease.TAG || (askedWith != null && DevRelease.verdict(installed.commit, askedWith) == ReleaseCheck.Verdict.NEWER)) ||
+                (publishedAtMs == null && installed.commitTimeMs > 0L))
 
     /** What identifies the version in the card dismissed and the version told ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
     val key: String get() = DevRelease.keyOf(tag, commit)
 
     /** The answer as the check gives it, to be compared with the installed app again; the kept APK address is checked again for this tag ([ReleaseApk.apkUrlOf]), as anything stored. */
-    internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit, apkUrl?.let { ReleaseApk.apkUrlOf(tag, it) })
+    internal fun asLatest() = ReleaseCheck.Result.Latest(tag, pageUrl, commit, apkUrl?.let { ReleaseApk.apkUrlOf(tag, it) }, publishedAtMs?.takeIf { it > 0L })
 
     internal companion object {
         /** The answer to keep for [result] at [atMs] by the app that has [installedCommit] (`BuildConfig.GIT_COMMIT`), or null when [result] names no release. */
         fun of(result: ReleaseCheck.Result, atMs: Long, installedCommit: String? = null): UpdateAnswer? =
-            (result as? ReleaseCheck.Result.Latest)?.let { UpdateAnswer(it.tag, it.pageUrl, it.commit, atMs, it.apkUrl, installedCommit) }
+            (result as? ReleaseCheck.Result.Latest)?.let {
+                UpdateAnswer(it.tag, it.pageUrl, it.commit, atMs, it.apkUrl, installedCommit, it.publishedAtMs ?: NOT_GIVEN)
+            }
+
+        /** The [publishedAtMs] of an answer that was asked now and whose release gave no date: not null (it is not one kept by a version before), and not an instant. */
+        const val NOT_GIVEN = 0L
     }
 }
 

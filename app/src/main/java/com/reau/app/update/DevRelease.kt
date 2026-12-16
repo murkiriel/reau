@@ -3,6 +3,7 @@ package com.reau.app.update
 import com.reau.app.update.ReleaseCheck.Verdict
 import com.reau.app.update.ReleaseCheck.Why
 import org.json.JSONObject
+import java.time.Instant
 
 /**
  * The test build's own question (R87, 06/12/2026; the fixed release, 07/12/2026; one file with the commit in its label, 08/12/2026; the label written like the file's name, 09/12/2026). The test build, "REau Dev" (a debug build, `BuildConfig.DEBUG`), does not ask for the published
@@ -56,8 +57,12 @@ internal object DevRelease {
         val file = release.assets.firstOrNull { it.name == ReleaseApk.DEV_FIXED_APK } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val commit = commitOf(file.label) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val page = release.htmlUrl.trim().takeIf { ReleaseApk.isOwn(it) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
-        return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true))
+        return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true), instantOf(file.updatedAt))
     }
+
+    /** The instant of a GitHub date (`2026-12-16T03:04:05Z`, the `updated_at` of the file) in milliseconds since 1970; null when there is none or it is not a date, or is before 1970 (a date that cannot be right). */
+    fun instantOf(text: String?): Long? =
+        text?.let { runCatching { Instant.parse(it.trim()).toEpochMilli() }.getOrNull() }?.takeIf { it > 0L }
 
     /** The commit a test build's file is labelled with (`REau-Dev.apk (684a19c1)` gives `684a19c1`): 7 to 40 characters of a hash in hexadecimal, lower case, and nothing else in the label; null for any other label, or none. */
     fun commitOf(label: String?): String? = label?.let { LABEL.matchEntire(it)?.groupValues?.get(1) }
@@ -78,5 +83,17 @@ internal object DevRelease {
         val there = published.trim().lowercase()
         if (have.length < MIN_HASH || there.length < MIN_HASH) return Verdict.UNKNOWN
         return if (have.startsWith(there) || there.startsWith(have)) Verdict.UP_TO_DATE else Verdict.NEWER
+    }
+
+    /**
+     * [verdict] with the instants (16/12/2026): a different commit is "new" only when the pre-release was published AFTER the instant of the commit the installed test build was built from
+     * ([installedAtMs], `BuildConfig.GIT_COMMIT_TIME_MS`); one published at that instant or before it is older than the installed build (a build made at the desk, or newer than the pre-release), and
+     * nothing is offered: it is told as up to date. With either instant not known (0 or null: a build outside a git checkout, an answer with no date) it is as [verdict] always was: a different commit is new
+     * (an installed instant that is 0 is before any publication, so it needs no word of its own).
+     */
+    fun verdictAt(installed: String, published: String, installedAtMs: Long, publishedAtMs: Long?): Verdict {
+        val byCommit = verdict(installed, published)
+        if (byCommit != Verdict.NEWER || publishedAtMs == null || publishedAtMs <= 0L) return byCommit
+        return if (publishedAtMs > installedAtMs) Verdict.NEWER else Verdict.UP_TO_DATE
     }
 }

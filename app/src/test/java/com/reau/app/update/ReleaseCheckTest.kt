@@ -76,8 +76,8 @@ class ReleaseCheckTest {
 
     // ── the test build's own pre-release (R87, 06/12/2026) ──
 
-    private fun devAsset(label: String? = "REau-Dev.apk (684a19c1)", name: String = "REau-Dev.apk", tag: String = "dev-build") =
-        ReleaseApk.Asset(name, "https://github.com/Murkiriel/reau/releases/download/$tag/$name", label)
+    private fun devAsset(label: String? = "REau-Dev.apk (684a19c1)", name: String = "REau-Dev.apk", tag: String = "dev-build", updatedAt: String? = null) =
+        ReleaseApk.Asset(name, "https://github.com/Murkiriel/reau/releases/download/$tag/$name", label, updatedAt)
     private fun release(
         tag: String = "dev-build", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(devAsset()),
     ) = DevRelease.Entry(tag, url, prerelease, draft, assets)
@@ -192,6 +192,84 @@ class ReleaseCheckTest {
         assertEquals("a test build with an answer that has no commit reads it by number", ReleaseCheck.verdict("0.4.1", "v0.5.0"), ReleaseCheck.verdictFor("0.4.1", ReleaseCheck.Installed(true, "684a19c1f0e2"), ReleaseCheck.Result.Latest("v0.5.0", page("v0.5.0"))))
     }
 
+    // ── the instant of the commit against the instant of the publication (16/12/2026) ──
+
+    private val published = DevRelease.instantOf("2026-12-16T12:00:00Z")!!
+    private val hour = 3_600_000L
+
+    @Test
+    fun `the instant the pre-release's file was published at is the updated_at of that file, and none when there is none or it is no date`() {
+        assertEquals(1_797_422_400_000L, published)
+        val latest = DevRelease.fromRelease(release(assets = listOf(devAsset(updatedAt = "2026-12-16T12:00:00Z")))) as ReleaseCheck.Result.Latest
+        assertEquals(published, latest.publishedAtMs)
+        assertNull("no date in the answer", (DevRelease.fromRelease(release()) as ReleaseCheck.Result.Latest).publishedAtMs)
+        for (bad in listOf("", " ", "yesterday", "2026-12-16", "2026-12-16 12:00:00", "1970-01-01T00:00:00Z", "1969-12-31T23:59:59Z", "null")) {
+            assertNull("[$bad]", DevRelease.instantOf(bad))
+            assertNull("[$bad]", (DevRelease.fromRelease(release(assets = listOf(devAsset(updatedAt = bad)))) as ReleaseCheck.Result.Latest).publishedAtMs)
+        }
+        assertNull(DevRelease.instantOf(null))
+        assertEquals("blanks around the date do not matter", published, DevRelease.instantOf(" 2026-12-16T12:00:00Z "))
+        assertEquals("a date with an offset is the same instant", published, DevRelease.instantOf("2026-12-16T09:00:00-03:00"))
+    }
+
+    @Test
+    fun `only the file REau-Dev dot apk gives the instant, not another file of the release`() {
+        val other = ReleaseApk.Asset("notes.txt", "https://github.com/Murkiriel/reau/releases/download/dev-build/notes.txt", null, "2030-01-01T00:00:00Z")
+        val latest = DevRelease.fromRelease(release(assets = listOf(other, devAsset(updatedAt = "2026-12-16T12:00:00Z")))) as ReleaseCheck.Result.Latest
+        assertEquals(published, latest.publishedAtMs)
+    }
+
+    @Test
+    fun `a different commit is new only when it was published after the instant of the installed commit, and an older one is told as up to date`() {
+        val installedAt = published - 2 * hour
+        assertEquals("published later than the commit", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", installedAt, published))
+        assertEquals("published one millisecond later", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", published - 1L, published))
+        assertEquals("published at the very instant of the commit", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", published, published))
+        assertEquals("published before the commit: the installed one is newer", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", published + hour, published))
+        assertEquals("the same commit is up to date whatever the instants", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "684a19c1", installedAt, published))
+        assertEquals("the same commit even when the instants say newer", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "684a19c1", 1L, published))
+        assertEquals("a commit that is not known cannot be compared", Verdict.UNKNOWN, DevRelease.verdictAt("?", "0b1c2d3e", installedAt, published))
+    }
+
+    @Test
+    fun `with no instant on one side the verdict is the commit's, as it always was`() {
+        for (installedAt in listOf(0L, -1L)) assertEquals("no instant of the commit [$installedAt]", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", installedAt, published))
+        for (publishedAt in listOf(null, 0L, -5L)) assertEquals("no instant of the publication [$publishedAt]", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", published, publishedAt))
+        assertEquals(Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", 0L, null))
+        assertEquals(DevRelease.verdict("684a19c1f0e2", "0b1c2d3e"), DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", 0L, null))
+    }
+
+    @Test
+    fun `the test build's verdict goes through the instants, the published app's never does`() {
+        val dev = ReleaseCheck.Result.Latest("dev-build", page("dev-build"), "0b1c2d3e", publishedAtMs = published)
+        assertEquals(Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2", published - hour), dev))
+        assertEquals("a Dev made after the pre-release", Verdict.UP_TO_DATE, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2", published + hour), dev))
+        assertEquals("a build that does not know its commit's instant", Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2"), dev))
+        val noDate = dev.copy(publishedAtMs = null)
+        assertEquals("an answer with no date", Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2", published + hour), noDate))
+        val release = ReleaseCheck.Result.Latest("v0.5.0", page("v0.5.0"), "684a19c1", publishedAtMs = published)
+        assertEquals("the published app reads the number", Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1", ReleaseCheck.Installed(false, "684a19c1f0e2", published + hour), release))
+        assertEquals(ReleaseCheck.Installed(false, "?", 0L), ReleaseCheck.Installed())
+    }
+
+    @Test
+    fun `the instant of the commit is in the build and the screens and the job hand it over, and the date is read from the file`() {
+        val build = java.io.File("build.gradle.kts").readText()
+        assertTrue(build.contains("""commandLine("git", "log", "-1", "--format=%ct")"""))
+        assertTrue(build.contains("""buildConfigField("long", "GIT_COMMIT_TIME_MS", "${'$'}{buildGitCommitTimeMs}L")"""))
+        assertTrue("the instant of no git is 0", build.contains(".getOrElse(0L)"))
+        assertTrue("git's seconds become milliseconds", build.contains("seconds > 0L } ?: 0L) * 1000L"))
+        for (path in listOf("ui/UpdateGroup.kt", "ui/HomeCardsFollow.kt", "update/UpdateNoticeAndroid.kt")) {
+            val code = java.io.File("src/main/java/com/reau/app/$path").readText()
+            val handed = Regex("""Installed\(\s*(com\.reau\.app\.)?BuildConfig\.DEBUG, (com\.reau\.app\.)?BuildConfig\.GIT_COMMIT, (com\.reau\.app\.)?BuildConfig\.GIT_COMMIT_TIME_MS,?\s*\)""")
+            assertEquals(path, if (path == "ui/UpdateGroup.kt") 2 else 1, handed.findAll(code).count())
+        }
+        val code = java.io.File("src/main/java/com/reau/app/update/ReleaseApk.kt").readText()
+        assertTrue(code.contains("""if (asset.isNull("updated_at")) null else asset.optString("updated_at", "").ifEmpty { null }"""))
+        assertTrue("the date goes into the file", code.contains("""labelOf(it), updatedAtOf(it))"""))
+        assertTrue(java.io.File("src/main/java/com/reau/app/update/DevRelease.kt").readText().contains("instantOf(file.updatedAt)"))
+    }
+
     @Test
     fun `the published app keeps asking for the latest release, and only a debug build asks for the fixed pre-release`() {
         assertEquals("https://api.github.com/repos/Murkiriel/reau/releases/latest", DevRelease.urlFor(false))
@@ -208,7 +286,7 @@ class ReleaseCheckTest {
     fun `the label of a file is read from the JSON as null when GitHub gives none, never as the text null`() {
         val code = java.io.File("src/main/java/com/reau/app/update/ReleaseApk.kt").readText()
         assertTrue(code.contains("""if (asset.isNull("label")) null else asset.optString("label", "")"""))
-        assertTrue("the label goes into the file", code.contains("""it.optString("browser_download_url", ""), labelOf(it))"""))
+        assertTrue("the label goes into the file", code.contains("""it.optString("browser_download_url", ""), labelOf(it), updatedAtOf(it))"""))
         assertNull("a file has no label unless it is given one", ReleaseApk.Asset("REau-Dev.apk", "https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk").label)
     }
 
@@ -219,7 +297,7 @@ class ReleaseCheckTest {
             assertTrue(path, code.contains("""ReleaseCheck.fetch("REau/${'$'}{BuildConfig.VERSION_NAME}", BuildConfig.DEBUG)"""))
         }
         val job = java.io.File("src/main/java/com/reau/app/update/UpdateNoticeAndroid.kt").readText()
-        assertTrue(job, job.contains("ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT)"))
+        assertTrue(job, job.contains("ReleaseCheck.Installed(BuildConfig.DEBUG, BuildConfig.GIT_COMMIT, BuildConfig.GIT_COMMIT_TIME_MS)"))
         assertTrue("the Dev's notice has its own title", job.contains("if (BuildConfig.DEBUG) {\n                    context.getString(R.string.notif_update_dev_title)"))
     }
 

@@ -33,8 +33,15 @@ internal object ReleaseCheck {
         /**
          * The latest release: its tag (`v0.1.0`) and the address of its page. For the test build's pre-release, [commit] is the hash its tag ends with (`684a19c1`); null for a release.
          * [apkUrl] is the address of its APK, already checked ([ReleaseApk.apkUrlOf]); null when the release has none that may be opened (the page is opened then).
+         * [publishedAtMs] is, for the test build's pre-release, the instant its file was published at (milliseconds since 1970, [DevRelease.instantOf]); null for a release, or when the answer gave none.
          */
-        data class Latest(val tag: String, val pageUrl: String, val commit: String? = null, val apkUrl: String? = null) : Result {
+        data class Latest(
+            val tag: String,
+            val pageUrl: String,
+            val commit: String? = null,
+            val apkUrl: String? = null,
+            val publishedAtMs: Long? = null,
+        ) : Result {
             /** What identifies this version in what the app keeps ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
             val key: String get() = DevRelease.keyOf(tag, commit)
         }
@@ -63,8 +70,11 @@ internal object ReleaseCheck {
         return Result.Latest(tag, safePage, apkUrl = ReleaseApk.chooseApk(tag, assets, dev = false))
     }
 
-    /** What the app that asks is: a test build or the published one, and the commit it was built from (the 12 characters of `BuildConfig.GIT_COMMIT`, `?` when unknown). */
-    data class Installed(val debugBuild: Boolean = false, val commit: String = "?")
+    /**
+     * What the app that asks is: a test build or the published one, the commit it was built from (the 12 characters of `BuildConfig.GIT_COMMIT`, `?` when unknown) and the instant of that commit
+     * ([commitTimeMs], `BuildConfig.GIT_COMMIT_TIME_MS`, milliseconds since 1970; 0 when unknown, outside a git checkout).
+     */
+    data class Installed(val debugBuild: Boolean = false, val commit: String = "?", val commitTimeMs: Long = 0L)
 
     /**
      * What to tell about a [latest] answer for the build named [current] that is [installed]: by number for the published app ([verdict], exactly as before) and by commit for
@@ -73,7 +83,7 @@ internal object ReleaseCheck {
      */
     fun verdictFor(current: String, installed: Installed, latest: Result.Latest): Verdict {
         val commit = latest.commit.takeIf { installed.debugBuild } ?: return verdict(current, latest.tag)
-        return DevRelease.verdict(installed.commit, commit)
+        return DevRelease.verdictAt(installed.commit, commit, installed.commitTimeMs, latest.publishedAtMs)
     }
 
     /** What an HTTP status means before the body is read: null means "read the body". */

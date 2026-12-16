@@ -35,7 +35,9 @@ internal fun rememberUpdateCard(homeCards: com.reau.app.settings.HomeCardsStore,
         }
         onDispose { watch.close() }
     }
-    val installed = com.reau.app.update.ReleaseCheck.Installed(com.reau.app.BuildConfig.DEBUG, com.reau.app.BuildConfig.GIT_COMMIT)
+    val installed = com.reau.app.update.ReleaseCheck.Installed(
+        com.reau.app.BuildConfig.DEBUG, com.reau.app.BuildConfig.GIT_COMMIT, com.reau.app.BuildConfig.GIT_COMMIT_TIME_MS,
+    )
     val card = com.reau.app.update.UpdateCard.shown(answer, com.reau.app.BuildConfig.VERSION_NAME, installed, dismissed)
     return card to {
         card?.let {
