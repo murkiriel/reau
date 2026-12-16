@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">En attente d\'Android Auto</string>
     <string name="notif_text_connecting_wallpaper">En attente du tableau de bord</string>
     <string name="notif_title_server_off">Serveur d\'Android Auto désactivé</string>
-    <string name="notif_text_server_off">Activez \"Démarrer le serveur de l\'unité centrale\" dans les paramètres développeur d\'Android Auto</string>
+    <string name="notif_text_server_off">Activez \"Start head unit server\" dans les paramètres développeur d\'Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto bloqué</string>
     <string name="notif_text_unresponsive">Il accepte les connexions mais ne répond pas : arrêtez puis démarrez son serveur de l\'unité centrale dans le menu ⋮ d\'Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto ferme la session précédente</string>
@@ -99,7 +99,7 @@
     <string name="action_start">Activer</string>
     <string name="action_stop">Désactiver</string>
     <string name="action_settings">Paramètres</string>
-    <string name="server_warning">Android Auto n\'accepte pas la connexion. Activez à la main son serveur de l\'unité centrale : dans les paramètres d\'Android Auto, touchez environ dix fois \"Version\" pour débloquer les paramètres développeur, puis, dans le menu ⋮, touchez \"Démarrer le serveur de l\'unité centrale\". REau se connecte tout seul dès qu\'il est actif. Le serveur se désactive à la fin de la session (quand vous touchez Désactiver, par exemple) et après un redémarrage du téléphone : réactivez-le à chaque fois.</string>
+    <string name="server_warning">Android Auto n\'accepte pas la connexion. Activez à la main son serveur de l\'unité centrale : dans les paramètres d\'Android Auto, touchez environ dix fois \"Version\" pour débloquer les paramètres développeur, puis, dans le menu ⋮, touchez \"Start head unit server\". REau se connecte tout seul dès qu\'il est actif. Le serveur se désactive à la fin de la session (quand vous touchez Désactiver, par exemple) et après un redémarrage du téléphone : réactivez-le à chaque fois.</string>
     <string name="aa_screen_title">Écran d\'Android Auto</string>
     <string name="battery_not_exempt">Android peut mettre REau en pause quand l\'écran est éteint pour économiser la batterie. Excluez REau de l\'optimisation de la batterie pour que la projection ne coupe pas.</string>
     <string name="action_battery_exemption">Exclure REau de l\'optimisation</string>
@@ -110,7 +110,7 @@
     <string name="action_allow_alerts">Autoriser les alertes</string>
     <string name="aa_screen_mask">Masque du tableau de bord : assombrit ce qui n\'atteint pas la vitre ronde du tableau de bord, selon l\'ajustement choisi plus bas, et montre où se trouve l\'anneau du tableau de bord</string>
     <string name="gemini">Gemini au joystick : il écoute par le kit Bluetooth du casque ou, sans kit, par le micro du téléphone. Activé par défaut, mais le micro reste fermé tant que l\'autorisation n\'est pas accordée (raccourci Autorisations). Ce réglage fait fonctionner l\'action \"Gemini\" de la page Joystick, et un changement s\'applique à la prochaine activation.</string>
-    <string name="aa_screen_view_only">Lecture seule : un toucher ici n\'atteint pas Android Auto. Le tableau de bord continue de recevoir l\'image normalement.</string>
+    <string name="aa_screen_view_only">Lecture seule : un appui ici n\'atteint pas Android Auto. Le tableau de bord continue de recevoir l\'image normalement.</string>
     <string name="action_open_aa_settings">Ouvrir les paramètres d\'Android Auto</string>
     <string name="action_get_aa">Obtenir Android Auto</string>
     <string name="aa_missing_note">Android Auto n\'est pas installé sur ce téléphone. Touchez \"Obtenir Android Auto\" pour l\'installer depuis Google Play, ouvrez-le une fois pour terminer sa configuration, puis revenez.</string>
@@ -168,8 +168,8 @@
     <string name="headline_android_auto_image_stale">Android Auto : image figée</string>
     <string name="headline_android_auto_no_video">Android Auto : pas d\'image</string>
     <string name="aa_no_video_warning">Android Auto est connecté mais n\'envoie pas d\'image, et le tableau de bord reste noir. Forcez son arrêt (Paramètres › Applications › Android Auto › Forcer l\'arrêt), puis désactivez et réactivez REau. Avec Android Auto 17.4 ou plus récent, vérifiez aussi que son serveur de l\'unité centrale est activé.</string>
-    <string name="aa_unresponsive_warning">Android Auto accepte la connexion mais ne répond pas. Dans les paramètres développeur d\'Android Auto, touchez ⋮ et choisissez \"Arrêter le serveur de l\'unité centrale\", puis ⋮ et \"Démarrer le serveur de l\'unité centrale\" ; REau réessaie tout seul.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto accepte la connexion mais ne répond pas. Touchez le bouton puis, dans les paramètres développeur d\'Android Auto, touchez ⋮ et choisissez \"Arrêter le serveur de l\'unité centrale\", puis ⋮ et \"Démarrer le serveur de l\'unité centrale\" (pas \"Quitter le mode développeur\", juste en dessous). REau réessaie tout seul.</string>
+    <string name="aa_unresponsive_warning">Android Auto accepte la connexion mais ne répond pas. Dans les paramètres développeur d\'Android Auto, touchez ⋮ et choisissez \"Stop head unit server\", puis ⋮ et \"Start head unit server\" ; REau réessaie tout seul.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto accepte la connexion mais ne répond pas. Touchez le bouton puis, dans les paramètres développeur d\'Android Auto, touchez ⋮ et choisissez \"Stop head unit server\", puis ⋮ et \"Start head unit server\" (pas \"Exit developer mode\", juste en dessous). REau réessaie tout seul.</string>
     <string name="joystick_title">Joystick du tableau de bord</string>
     <string name="joystick_intro">Choisissez ce que fait chaque appui du joystick. S\'applique tout de suite, même projection activée.</string>
     <string name="joystick_music_on">Le tableau de bord affiche la chanson en cours (carte musique) : un bouton a une commande musicale.</string>
@@ -235,7 +235,7 @@
     <string name="perm_location_title">Position (approximative et précise)</string>
     <string name="perm_location_why">Permet à REau de trouver le tableau de bord dans la liste Wi-Fi derrière une autre appli ; avec \"Utiliser la position\", la position arrondie à 11 km pour le soleil et la météo, et le cap GPS sur l\'anneau.</string>
     <string name="perm_internet_title">Connexions réseau ouvertes</string>
-    <string name="perm_internet_why">Android l\'exige pour toute connexion, mais REau n\'utilise internet que pour la météo facultative (Open-Meteo) et la vérification des mises à jour (GitHub), sur un toucher ou une fois par jour.</string>
+    <string name="perm_internet_why">Android l\'exige pour toute connexion, mais REau n\'utilise internet que pour la météo facultative (Open-Meteo) et la vérification des mises à jour (GitHub), sur un appui ou une fois par jour.</string>
     <string name="perm_network_state_title">Voir les réseaux</string>
     <string name="perm_network_state_why">Savoir si le Wi-Fi du tableau de bord est connecté et remarquer quand il coupe, pour se reconnecter.</string>
     <string name="perm_wifi_state_title">Voir le Wi-Fi</string>
@@ -271,13 +271,13 @@
     <string name="about_data_what_title">Ce qu\'est REau</string>
     <string name="about_data_what">Un pont local entre l\'Android Auto du téléphone et le tableau de bord de la moto : il adapte l\'image, avec la musique, l\'appelant et l\'état du téléphone, et l\'envoie par le Wi-Fi du tableau de bord.</string>
     <string name="about_data_leaves_title">Ce qui sort du téléphone</string>
-    <string name="about_data_leaves">Vers le tableau de bord, par son Wi-Fi : l\'image et, réglages activés, la musique, l\'appelant et l\'état du téléphone ; vers internet, seulement la météo facultative et la vérification des mises à jour, sur un toucher ou chaque jour.</string>
+    <string name="about_data_leaves">Vers le tableau de bord, par son Wi-Fi : l\'image et, réglages activés, la musique, l\'appelant et l\'état du téléphone ; vers internet, seulement la météo facultative et la vérification des mises à jour, sur un appui ou chaque jour.</string>
     <string name="about_data_abroad_title">Services à l\'étranger</string>
     <string name="about_data_abroad">La position arrondie et l\'adresse IP vont à Open-Meteo, en Europe ; la version de REau et l\'adresse IP vont à GitHub, aux États-Unis : les deux hors de votre pays.</string>
     <string name="about_data_web_title">Le navigateur (seulement si vous l\'activez)</string>
     <string name="about_data_web">Avec \"Activer le serveur réseau\" activé (désactivé par défaut), toute personne de votre réseau qui saisit le PIN voit l\'image d\'Android Auto, non chiffrée : ne l\'utilisez donc pas sur le réseau d\'inconnus.</string>
     <string name="about_data_stays_title">Ce qui reste sur le téléphone</string>
-    <string name="about_data_stays">Le journal de diagnostic ne contient ni position, ni rues, ni chansons, ni appelant ; les enregistrements facultatifs (désactivés par défaut) si ; tout reste sur le téléphone, le rapport de plantage même journal désactivé, et ne part que par \"Partager\".</string>
+    <string name="about_data_stays">Le journal de diagnostic ne contient ni position, ni rues, ni chansons, ni appelant ; les enregistrements facultatifs (désactivés par défaut) en contiennent ; tout reste sur le téléphone, le rapport de plantage même journal désactivé, et ne part que par \"Partager\".</string>
     <string name="about_data_sensors_title">Les capteurs du téléphone</string>
     <string name="about_data_sensors">Le mode verrouillage lit la proximité et la lumière sur le téléphone seulement ; rien n\'en sort, et le journal garde le nom, le fabricant, le type et les mesures de chaque capteur (proche/loin, lumière), jamais une position ni rien qui vous identifie.</string>
     <string name="about_data_kept_title">Ce que REau retient du tableau de bord</string>
@@ -631,7 +631,7 @@
     <string name="web_view_long">Projection en cours, REau ouvre un serveur sur le réseau local : un ordinateur ou un écran de voiture avec navigateur, sur le même réseau, ouvre l\'adresse, saisit le PIN à 4 chiffres et voit Android Auto. Activé, REau ne cherche pas le tableau de bord ; le PIN change à chaque fois, et après 5 essais ratés l\'appareil attend 5 minutes. L\'image est envoyée sans chiffrement, à deux navigateurs au plus, et le serveur se désactive à la fin de la projection.</string>
     <string name="web_view_sub_pod">Activé, un navigateur du réseau voit l\'écran du Pod</string>
     <string name="web_view_long_pod">Projection en cours, REau ouvre un serveur sur le réseau local : un ordinateur avec navigateur, sur le même réseau, ouvre l\'adresse, saisit le PIN à 4 chiffres et voit la même image d\'Android Auto que le plein écran du téléphone. Le Pod continue de fonctionner comme d\'habitude ; le PIN change à chaque fois, et après 5 essais ratés l\'appareil attend 5 minutes. L\'image est envoyée sans chiffrement, à deux navigateurs au plus, et le serveur se désactive à la fin de la projection.</string>
-    <string name="web_touch_title">Autoriser le toucher depuis le navigateur</string>
+    <string name="web_touch_title">Autoriser la commande tactile depuis le navigateur</string>
     <string name="web_touch_sub">Sans cela, le navigateur peut seulement regarder</string>
     <string name="web_touch_sub_pod">Sans cela, le navigateur peut seulement regarder. Reste enregistré pour la prochaine fois.</string>
     <string name="web_touch_long">Ce réglage activé, le navigateur peut aussi toucher l\'écran d\'Android Auto : ouvrir des applis, passer et répondre à des appels, changer l\'itinéraire. Ne l\'activez que sur un réseau de confiance.</string>
@@ -639,11 +639,11 @@
     <string name="web_audio_phone">Téléphone</string>
     <string name="web_audio_browser">Navigateur</string>
     <string name="web_audio_both">Les deux</string>
-    <string name="web_audio_long">Téléphone : le son reste sur le téléphone seulement (la voix de Waze va au kit du casque) ; Navigateur : le son va seulement au navigateur et le téléphone est muet (avec \"Activer le serveur réseau\" désactivé, le téléphone joue) ; Les deux : les deux jouent. Passer de Téléphone aux autres options redémarre Android Auto un instant. Le navigateur ne joue qu\'après un toucher sur la page.</string>
+    <string name="web_audio_long">Téléphone : le son reste sur le téléphone seulement (la voix de Waze va au kit du casque) ; Navigateur : le son va seulement au navigateur et le téléphone est muet (avec \"Activer le serveur réseau\" désactivé, le téléphone joue) ; Les deux : les deux jouent. Passer de Téléphone aux autres options redémarre Android Auto un instant. Le navigateur ne joue qu\'après un appui sur la page.</string>
     <string name="web_waiting">L\'adresse et le PIN apparaissent dans un instant, dès que le serveur est actif.</string>
     <string name="web_no_address">Ce téléphone n\'est sur aucun réseau local pour le moment. Connectez-vous à un réseau Wi-Fi pour obtenir une adresse.</string>
     <string name="web_warning">Toute personne ayant cette adresse et le PIN, sur le même réseau, peut voir l\'écran d\'Android Auto (carte, itinéraire, qui appelle).</string>
-    <string name="web_network_notice">Ne l\'utilisez que sur un réseau à vous, comme votre domicile ou le point d\'accès du téléphone lui-même. Jamais sur le Wi-Fi public ou celui d\'un autre : le serveur n\'est pas chiffré, si bien que tout le monde sur le réseau peut voir le PIN, l\'image et les touchers.</string>
+    <string name="web_network_notice">Ne l\'utilisez que sur un réseau à vous, comme votre domicile ou le point d\'accès du téléphone lui-même. Jamais sur le Wi-Fi public ou celui d\'un autre : le serveur n\'est pas chiffré, si bien que tout le monde sur le réseau peut voir le PIN, l\'image et les appuis.</string>
     <string name="web_pin_label">PIN</string>
     <string name="web_copy">Copier</string>
     <string name="web_copied">Copié</string>
@@ -718,8 +718,8 @@
     <string name="fit_assistant_density">L\'ajustement d\'usine a été mesuré à DPI %2$d. Le vôtre est à %1$d, il a donc plus de chances d\'avoir besoin d\'être ajusté.</string>
     <string name="fit_assistant_maneuver_text">La flèche de manœuvre et la distance s\'affichent-elles entières dans la partie claire de l\'image ci-dessus ?</string>
     <string name="fit_assistant_speed_text">La vitesse s\'affiche-t-elle entière dans la partie claire de l\'image ci-dessus ? Si votre appli de navigation n\'affiche pas la vitesse, répondez oui.</string>
-    <string name="fit_assistant_adjust_tip">Modifiez-le jusqu\'à ce qu\'il s\'affiche en entier. Chaque toucher s\'applique tout de suite, dans l\'image ci-dessus et sur le tableau de bord, et est déjà enregistré.</string>
-    <string name="fit_assistant_size_tip">Un recadrage plus petit montre plus de l\'écran, en lettres plus petites. Chaque toucher s\'applique tout de suite, dans l\'image ci-dessus et sur le tableau de bord, et est déjà enregistré.</string>
+    <string name="fit_assistant_adjust_tip">Modifiez-le jusqu\'à ce qu\'il s\'affiche en entier. Chaque appui s\'applique tout de suite, dans l\'image ci-dessus et sur le tableau de bord, et est déjà enregistré.</string>
+    <string name="fit_assistant_size_tip">Un recadrage plus petit montre plus de l\'écran, en lettres plus petites. Chaque appui s\'applique tout de suite, dans l\'image ci-dessus et sur le tableau de bord, et est déjà enregistré.</string>
     <string name="fit_assistant_end_text">Terminé. L\'ajustement de la navigation est déjà enregistré. Vérifiez-le sur le tableau de bord, moto à l\'arrêt. Pour le refaire, touchez Assistant d\'ajustement ; toutes les commandes sont encore plus bas, sur l\'onglet Navigation.</string>
     <string name="fit_assistant_begin">Démarrer</string>
     <string name="fit_assistant_skip">Passer</string>
@@ -775,7 +775,7 @@
     <string name="permissions_ask_all_n">Demander celles qui manquent (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
 
-    <string name="about_summary_internet">N\'utilise internet que pour la météo (sur le tableau de bord ou dans l\'anneau d\'infos), une fois la position autorisée, et pour vérifier s\'il existe une nouvelle version, sur un toucher ou une fois par jour.</string>
+    <string name="about_summary_internet">N\'utilise internet que pour la météo (sur le tableau de bord ou dans l\'anneau d\'infos), une fois la position autorisée, et pour vérifier s\'il existe une nouvelle version, sur un appui ou une fois par jour.</string>
     <string name="about_summary_dash">N\'envoie des données qu\'au tableau de bord de votre moto (et, si vous activez le serveur réseau, à votre réseau local).</string>
     <string name="about_summary_log">Le journal reste sur le téléphone, sans votre position.</string>
     <string name="about_open_all">Tout développer</string>
@@ -962,7 +962,7 @@
     <string name="server_badge_off">Serveur réseau désactivé. Touchez pour voir les données.</string>
     <string name="server_screen_title">Android Auto sur le réseau</string>
     <string name="server_screen_info">Montre Android Auto hors du tableau de bord : avec le serveur réseau activé, un ordinateur ou un vieil autoradio avec navigateur, sur le même réseau, ouvre l\'adresse, saisit le PIN, et voit et touche Android Auto. Tant qu\'il est activé, REau ne cherche pas le tableau de bord, car le but est de fonctionner sur autre chose que le tableau de bord ; désactivé, REau cherche de nouveau le tableau de bord. Vous choisissez aussi ici où va le son.</string>
-    <string name="server_screen_info_pod">Montre l\'image d\'Android Auto du Pod dans un navigateur : avec le serveur réseau activé, un ordinateur avec navigateur, sur le même réseau, ouvre l\'adresse, saisit le PIN et voit Android Auto, et le touche si vous autorisez le toucher. Rien ne change pour le Pod. L\'image est celle du plein écran du téléphone (la position, la taille et la densité du Pod), à un rythme plus bas, et il n\'y a pas de son dans le navigateur dans ce mode.</string>
+    <string name="server_screen_info_pod">Montre l\'image d\'Android Auto du Pod dans un navigateur : avec le serveur réseau activé, un ordinateur avec navigateur, sur le même réseau, ouvre l\'adresse, saisit le PIN et voit Android Auto, et le touche si vous autorisez la commande tactile. Rien ne change pour le Pod. L\'image est celle du plein écran du téléphone (la position, la taille et la densité du Pod), à un rythme plus bas, et il n\'y a pas de son dans le navigateur dans ce mode.</string>
     <string name="server_group_sound">Son</string>
     <string name="server_group_network">Serveur réseau</string>
     <string name="server_network_on">Sur le réseau</string>
@@ -1076,7 +1076,7 @@
     <string name="help_screen_permissions">Autorisations et batterie</string>
     <string name="first_steps_title">Premiers pas</string>
     <string name="first_steps_1">Moto allumée, ouvrez REau et touchez Activer.</string>
-    <string name="first_steps_2">Dans l\'Android Auto qui s\'ouvre, touchez « Version » 10 fois (la première fois seulement) et, dans le menu ⋮, touchez « Démarrer le serveur de l\'unité centrale ».</string>
+    <string name="first_steps_2">Dans l\'Android Auto qui s\'ouvre, touchez « Version » 10 fois (la première fois seulement) et, dans le menu ⋮, touchez « Start head unit server ».</string>
     <string name="first_steps_3">Quand Android demande « Se connecter à l\'appareil », touchez Se connecter.</string>
     <string name="first_steps_4">Accordez les Autorisations, gardez REau hors de l\'optimisation de la batterie et réglez l\'itinéraire dans Waze.</string>
     <string name="first_steps_pod_1">Activez le Pod et le Bluetooth du téléphone, ouvrez REau et touchez Activer.</string>
@@ -1235,11 +1235,11 @@
     <string name="lock_card_battery">Batterie</string>
 
     <string name="notif_title_aa_repair">Android Auto figé</string>
-    <string name="notif_text_aa_repair">Android Auto a cessé de répondre après le changement d\'USB. Touchez ici, puis ⋮ → Arrêter le serveur de l\'unité centrale et ⋮ → Démarrer le serveur de l\'unité centrale.</string>
+    <string name="notif_text_aa_repair">Android Auto a cessé de répondre après le changement d\'USB. Touchez ici, puis ⋮ → Stop head unit server et ⋮ → Start head unit server.</string>
     <string name="headline_android_auto_repair">Android Auto figé : redémarrez son serveur</string>
     <string name="sub_aa_repair">Ouvrez ses paramètres et arrêtez puis démarrez son serveur de l\'unité centrale dans le menu ⋮</string>
     <string name="warn_aa_repair_title">Android Auto figé</string>
-    <string name="aa_repair_warning">Android Auto a cessé de répondre après le changement d\'USB (le câble ou le chargeur). Touchez le bouton, puis dans les paramètres développeur d\'Android Auto touchez ⋮ et choisissez \"Arrêter le serveur de l\'unité centrale\", puis ⋮ et \"Démarrer le serveur de l\'unité centrale\" (pas \"Quitter le mode développeur\", juste en dessous). REau se reconnecte tout seul.</string>
+    <string name="aa_repair_warning">Android Auto a cessé de répondre après le changement d\'USB (le câble ou le chargeur). Touchez le bouton, puis dans les paramètres développeur d\'Android Auto touchez ⋮ et choisissez \"Stop head unit server\", puis ⋮ et \"Start head unit server\" (pas \"Exit developer mode\", juste en dessous). REau se reconnecte tout seul.</string>
     <string name="lock_aa_repair">Android Auto s\'est figé. Arrêtez la moto et déverrouillez pour le réparer.</string>
     <string name="update_dev_newer">Il y a un nouveau REau Dev (%1$s). Vous avez %2$s.</string>
     <string name="update_dev_up_to_date">Vous avez le dernier REau Dev (%1$s).</string>
