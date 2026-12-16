@@ -160,7 +160,10 @@ fun StatusSide(
             }
         } else if (phoneArt) {
             Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
-                Image(painterResource(PanelArt.androidAuto(dark)), contentDescription = null, modifier = Modifier.requiredSize(ART_DP.dp).testTag(PHONE_ART_TAG))
+                Image(
+                    painterResource(PanelArt.androidAuto(dark)), contentDescription = null,
+                    modifier = Modifier.requiredSize(ART_DP.dp).testTag(PHONE_ART_TAG),
+                )
             }
         } else {
             Box(Modifier.size(46.dp).background(status.chrome, CircleShape), contentAlignment = Alignment.Center) {
