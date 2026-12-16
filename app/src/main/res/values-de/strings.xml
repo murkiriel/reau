@@ -261,8 +261,8 @@
     <string name="perm_library_why">Von einer Android-Bibliothek (AndroidX) hinzugefügt, die REau nutzt, um die internen Hinweise der App zu schützen; sie gibt Zugriff auf nichts auf dem Handy.</string>
     <string name="ride_log">Diagnoseprotokoll (standardmäßig an): zeichnet auf dem Handy selbst auf, was in REau passiert, um später Fehler zu finden; nichts verlässt das Handy, es sei denn, du teilst es. Ist es aus, zeichnet REau nichts auf (weder das detaillierte Protokoll noch die Kopie der Systemmeldungen über REau), außer dem Absturzbericht der App, der auch dann auf dem Handy geschrieben wird, nur dort bleibt und nie von selbst weggeht; was schon aufgezeichnet ist, bleibt, bis du es löschst (oder bis der unter \"Automatisch löschen\" eingestellte Zeitraum endet)</string>
     <string name="delete_logs_title">Protokolle löschen?</string>
-    <string name="delete_logs_text">Löscht alle auf dem Handy gespeicherten Protokolle und die zuletzt geteilte Datei. Ist das Protokoll an, beginnt es in einer neuen Datei von vorn. Das lässt sich nicht rückgängig machen.</string>
-    <string name="delete_logs_recordings_text">Löscht alle auf dem Handy gespeicherten Protokolle, die zuletzt geteilte Datei und die Aufnahmen des Videos und der Android-Auto-Sitzungen. Ist das Protokoll an, beginnt es in einer neuen Datei von vorn. Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_logs_text">Löscht alle auf dem Handy gespeicherten Protokolle und die zum Teilen erstellten Dateien. Ist das Protokoll an, beginnt es in einer neuen Datei von vorn. Das lässt sich nicht rückgängig machen.</string>
+    <string name="delete_logs_recordings_text">Löscht alle auf dem Handy gespeicherten Protokolle, die zum Teilen erstellten Dateien und die Aufnahmen des Videos und der Android-Auto-Sitzungen. Ist das Protokoll an, beginnt es in einer neuen Datei von vorn. Das lässt sich nicht rückgängig machen.</string>
     <string name="action_delete">Löschen</string>
     <string name="action_cancel">Abbrechen</string>
     <string name="logs_deleted">Gelöscht. Dateien: %1$d; Größe in KB: %2$d</string>

@@ -262,8 +262,8 @@
     <string name="perm_library_why">Ajoutée par une bibliothèque Android (AndroidX) que REau utilise, pour protéger les avis internes de l\'appli ; elle ne donne accès à rien sur le téléphone.</string>
     <string name="ride_log">Journal de diagnostic (activé par défaut) : enregistre sur le téléphone même ce qui se passe dans REau, pour trouver des bogues plus tard ; rien ne quitte le téléphone sauf si vous le partagez. Désactivé, REau n\'enregistre rien (ni le journal détaillé ni la copie des messages système sur REau), sauf le rapport de plantage de l\'appli, qui est écrit sur le téléphone même alors, reste uniquement sur le téléphone et ne part jamais tout seul ; ce qui a déjà été enregistré reste jusqu\'à ce que vous le supprimiez (ou que la période réglée dans \"Supprimer automatiquement\" prenne fin)</string>
     <string name="delete_logs_title">Supprimer les journaux ?</string>
-    <string name="delete_logs_text">Supprime tous les journaux enregistrés sur le téléphone et le dernier fichier partagé. Si le journal est activé, il repart dans un nouveau fichier. Cette action est irréversible.</string>
-    <string name="delete_logs_recordings_text">Supprime tous les journaux enregistrés sur le téléphone, le dernier fichier partagé et les enregistrements de la vidéo et des sessions d\'Android Auto. Si le journal est activé, il repart dans un nouveau fichier. Cette action est irréversible.</string>
+    <string name="delete_logs_text">Supprime tous les journaux enregistrés sur le téléphone et les fichiers créés pour le partage. Si le journal est activé, il repart dans un nouveau fichier. Cette action est irréversible.</string>
+    <string name="delete_logs_recordings_text">Supprime tous les journaux enregistrés sur le téléphone, les fichiers créés pour le partage et les enregistrements de la vidéo et des sessions d\'Android Auto. Si le journal est activé, il repart dans un nouveau fichier. Cette action est irréversible.</string>
     <string name="action_delete">Supprimer</string>
     <string name="action_cancel">Annuler</string>
     <string name="logs_deleted">Supprimé. Fichiers : %1$d ; taille en Ko : %2$d</string>

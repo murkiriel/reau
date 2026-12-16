@@ -58,17 +58,20 @@ class DiagnosticsExportTest {
         File(dir, "diagnostics-logs-$name.zip").apply { java.io.RandomAccessFile(this, "rw").use { it.setLength(bytes.toLong()) }; setLastModified(now - ageMs) }
 
     @Test
-    fun `a zip shared a moment ago is still there when a projection starts, and a half-written one is not`() {
+    fun `a zip shared a moment ago is still there when a projection starts, and a half-written one nobody writes to any more is not`() {
         val dir = tmp.newFolder("shared")
         val now = 10 * day
         val fresh = zip(dir, "a", 5 * 60_000L, now)
-        File(dir, "diagnostics-logs.part").writeText("half")
+        val stale = File(dir, "diagnostics-logs-stale.part").apply { writeText("half"); setLastModified(now - DiagnosticsExport.PART_GRACE_MS) }
+        val writing = File(dir, "diagnostics-logs-writing.part").apply { writeText("half"); setLastModified(now - DiagnosticsExport.PART_GRACE_MS + 1) }
         File(dir, "something-else.txt").writeText("not ours to touch")
 
-        assertEquals("only the .part", 1, DiagnosticsExport.forgetZips(dir, now))
+        assertEquals("only the stale .part", 1, DiagnosticsExport.forgetZips(dir, now))
 
         assertTrue("the zip the messenger may still be reading", fresh.exists())
-        assertEquals(listOf(fresh.name, "something-else.txt"), dir.list()!!.sorted())
+        assertFalse(stale.exists())
+        assertTrue("a share still writing its .part is not stopped by a projection starting", writing.exists())
+        assertEquals(listOf(fresh.name, writing.name, "something-else.txt"), dir.list()!!.sorted())
         assertEquals("no folder, nothing to forget", 0, DiagnosticsExport.forgetZips(File(tmp.root, "absent"), now))
     }
 
@@ -124,7 +127,7 @@ class DiagnosticsExportTest {
     }
 
     @Test
-    fun `the zip just written is kept and counted first even when its time is odd, and nothing is kept when the disk is short`() {
+    fun `the zip just written is kept and counted first even when its time is odd`() {
         val dir = tmp.newFolder("shared")
         val now = 10 * day
         val written = zip(dir, "w", 5 * day, now) // a clock that went back: it is old by the clock, new by the share
@@ -134,9 +137,32 @@ class DiagnosticsExportTest {
         val o4 = zip(dir, "o4", 2 * day, now)
         assertEquals(2, DiagnosticsExport.forgetZips(dir, now, newest = written))
         assertEquals(listOf(true, true, true, false, false), listOf(written, o1, o2, o3, o4).map { it.exists() })
+    }
 
-        assertEquals(3, DiagnosticsExport.forgetZips(dir, now, keepNothing = true))
-        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    @Test
+    fun `zips dated in the future do not push the real newest out, but a few seconds ahead is only a clock's skew`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val real = zip(dir, "real", 60_000L, now)
+        val future = (1..3).map { zip(dir, "future$it", -(60L * 60_000 + it), now) } // an hour ahead: a clock that was set forward and corrected
+        val skew = zip(dir, "skew", -(DiagnosticsExport.CLOCK_SKEW_MS - 1), now)
+        val over = zip(dir, "over", -(DiagnosticsExport.CLOCK_SKEW_MS + 1), now)
+
+        assertEquals(4, DiagnosticsExport.forgetZips(dir, now))
+
+        assertTrue("the real newest stays", real.exists())
+        assertTrue("a little ahead is not from a wrong clock", skew.exists())
+        assertFalse("a little too far ahead", over.exists())
+        assertEquals(listOf(false, false, false), future.map { it.exists() })
+    }
+
+    @Test
+    fun `a stale half-written file dated in the future goes too`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val part = File(dir, "diagnostics-logs-x.part").apply { writeText("half"); setLastModified(now + 2 * day) }
+        assertEquals(1, DiagnosticsExport.forgetZips(dir, now))
+        assertFalse(part.exists())
     }
 
     @Test

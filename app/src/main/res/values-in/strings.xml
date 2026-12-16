@@ -260,8 +260,8 @@
     <string name="perm_library_why">Ditambahkan oleh pustaka Android (AndroidX) yang dipakai REau, untuk melindungi pemberitahuan internal aplikasi, dan tidak memberi akses ke apa pun di ponsel.</string>
     <string name="ride_log">Log diagnostik (aktif secara default): merekam di ponsel itu sendiri apa yang terjadi di REau, untuk menemukan bug nanti; tidak ada yang keluar dari ponsel kecuali Anda membagikannya. Saat mati, REau tidak merekam apa pun (baik log terperinci maupun salinan pesan sistem tentang REau), kecuali laporan crash aplikasi, yang tetap ditulis di ponsel, hanya ada di ponsel, dan tidak pernah keluar sendiri; yang sudah direkam tetap ada sampai Anda menghapusnya (atau sampai berakhirnya periode yang diatur di \"Hapus otomatis\")</string>
     <string name="delete_logs_title">Hapus log?</string>
-    <string name="delete_logs_text">Menghapus semua log yang tersimpan di ponsel dan file yang terakhir dibagikan. Jika log aktif, log dimulai lagi di file baru. Tindakan ini tidak dapat dibatalkan.</string>
-    <string name="delete_logs_recordings_text">Menghapus semua log yang tersimpan di ponsel, file yang terakhir dibagikan, dan rekaman video serta sesi Android Auto. Jika log aktif, log dimulai lagi di file baru. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="delete_logs_text">Menghapus semua log yang tersimpan di ponsel dan file yang dibuat untuk dibagikan. Jika log aktif, log dimulai lagi di file baru. Tindakan ini tidak dapat dibatalkan.</string>
+    <string name="delete_logs_recordings_text">Menghapus semua log yang tersimpan di ponsel, file yang dibuat untuk dibagikan, dan rekaman video serta sesi Android Auto. Jika log aktif, log dimulai lagi di file baru. Tindakan ini tidak dapat dibatalkan.</string>
     <string name="action_delete">Hapus</string>
     <string name="action_cancel">Batal</string>
     <string name="logs_deleted">Terhapus. File: %1$d; ukuran dalam KB: %2$d</string>

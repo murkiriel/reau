@@ -268,8 +268,8 @@
     <string name="perm_library_why">Added by an Android library (AndroidX) that REau uses, to protect the app’s internal notices, and it gives access to nothing on the phone.</string>
     <string name="ride_log">Diagnostic log (on by default): records on the phone itself what happens in REau, to find bugs later; nothing leaves the phone unless you share it. When off, REau records nothing (neither the detailed log nor the copy of the system messages about REau), except the app’s crash report, which is written on the phone even then, stays only on the phone and never leaves by itself; what was already recorded stays until you delete it (or until the period set in \"Automatically delete\" ends)</string>
     <string name="delete_logs_title">Delete the logs?</string>
-    <string name="delete_logs_text">Deletes all the logs stored on the phone and the last shared file. If the log is on, it starts again in a new file. This can’t be undone.</string>
-    <string name="delete_logs_recordings_text">Deletes all the logs stored on the phone, the last shared file and the recordings of the video and of the Android Auto sessions. If the log is on, it starts again in a new file. This can’t be undone.</string>
+    <string name="delete_logs_text">Deletes all the logs stored on the phone and the files made for sharing. If the log is on, it starts again in a new file. This can’t be undone.</string>
+    <string name="delete_logs_recordings_text">Deletes all the logs stored on the phone, the files made for sharing and the recordings of the video and of the Android Auto sessions. If the log is on, it starts again in a new file. This can’t be undone.</string>
     <string name="action_delete">Delete</string>
     <string name="action_cancel">Cancel</string>
     <string name="logs_deleted">Deleted. Files: %1$d; size in KB: %2$d</string>

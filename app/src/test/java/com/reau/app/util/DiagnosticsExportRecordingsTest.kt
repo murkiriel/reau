@@ -69,26 +69,26 @@ class DiagnosticsExportRecordingsTest {
         }
     }
 
+    private fun share(out: File, diag: File, nowMs: Long, free: (File) -> Long = { Long.MAX_VALUE }) =
+        DiagnosticsExport.export(listOf("" to diag), out, freeBytes = free, nowMs = nowMs)!!
+
     @Test
     fun `every export has a name of its own, and the earlier ones are kept for a while, the newest few`() {
         val (out, diag) = room()
         val day = DiagnosticsExport.KEEP_MS
         val t0 = 100 * day
-        val first = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0)!!
-        first.setLastModified(t0)
-        val second = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 1_000L)!!
-        second.setLastModified(t0 + 1_000L)
-        val sameMoment = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 1_000L)!!
-        sameMoment.setLastModified(t0 + 1_001L)
+        val first = share(out, diag, t0)
+        val second = share(out, diag, t0 + 1_000L)
+        val sameMoment = share(out, diag, t0 + 1_000L)
         org.junit.Assert.assertNotEquals(first.name, second.name)
         org.junit.Assert.assertNotEquals("the same instant never overwrites", second.name, sameMoment.name)
+        assertEquals("the zip is dated by the same clock as its name", t0 + 1_000L, second.lastModified())
         assertEquals("the app handed the first link may still be reading it, and no .part is left", setOf(first.name, second.name, sameMoment.name), out.list()!!.toSet())
 
-        val fourth = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 2_000L)!!
-        fourth.setLastModified(t0 + 2_000L)
+        val fourth = share(out, diag, t0 + 2_000L)
         assertEquals("the oldest of four goes", setOf(second.name, sameMoment.name, fourth.name), out.list()!!.toSet())
 
-        val later = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 2 * day)!!
+        val later = share(out, diag, t0 + 2 * day)
         assertEquals("a day later only the new one is left", setOf(later.name), out.list()!!.toSet())
     }
 
@@ -96,29 +96,55 @@ class DiagnosticsExportRecordingsTest {
     fun `the zip that was shared a minute ago is still readable when the next one is shared, as an app that reads the link late would`() {
         val (out, diag) = room()
         val t0 = 100 * DiagnosticsExport.KEEP_MS
-        val without = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0)!!
-        without.setLastModified(t0)
-        val link = without.absoluteFile // what the FileProvider's content link stands for
-        DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 60_000L)!!
+        val link = share(out, diag, t0).absoluteFile // what the FileProvider's content link stands for
+        share(out, diag, t0 + 60_000L)
         DiagnosticsExport.forgetZips(out, t0 + 90_000L) // and a projection starting
         assertEquals("the first share is readable", true, link.exists() && link.length() > 0)
     }
 
     @Test
-    fun `a short disk lets go of the zips kept to write this one when that makes room, and otherwise leaves them`() {
+    fun `a share does not touch the half-written file of another share, and writes to a file of its own`() {
+        val (out, diag) = room()
+        val t0 = 100 * DiagnosticsExport.KEEP_MS
+        val other = File(out, "diagnostics-logs.part").apply { writeText("another share is writing this"); setLastModified(t0) }
+        val zip = share(out, diag, t0)
+        assertEquals("another share is writing this", other.readText())
+        assertEquals(setOf(other.name, zip.name), out.list()!!.toSet())
+        assertEquals(listOf("ride-1.log"), names(zip).filter { it.endsWith(".log") })
+    }
+
+    private fun keptZips(out: File, count: Int, t0: Long) = (1..count).map { i ->
+        File(out, "diagnostics-logs-2026010$i-000000-000.zip").apply { writeBytes(ByteArray(100)); setLastModified(t0 - (count - i + 1) * 1_000L) } // 1 is the oldest
+    }
+
+    @Test
+    fun `a short disk lets go of the kept zips from the oldest, reading the room after each, and stops when it fits`() {
         val (out, diag) = room()
         val margin = 16L * 1024 * 1024
-        val kept = File(out, "diagnostics-logs-20260101-000000-000.zip").apply { writeBytes(ByteArray(100)) }
-        // a disk that has room only once the kept zip is gone
-        val zip = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { if (kept.exists()) margin else Long.MAX_VALUE }, nowMs = kept.lastModified())
-        org.junit.Assert.assertNotNull(zip)
-        assertEquals(listOf(zip!!.name), out.list()!!.toList())
+        val t0 = 100 * DiagnosticsExport.KEEP_MS
+        val (z1, z2, z3) = keptZips(out, 3, t0)
+        val asked = mutableListOf<Int>()
+        // every kept zip that is gone is 100 bytes of room; the six bytes of the log need 6 over the margin
+        val zip = share(out, diag, t0) { dir ->
+            val kept = dir.list()!!.count { it.endsWith(".zip") }
+            asked += kept
+            margin + 100L * (3 - kept)
+        }
+        assertEquals("the room asked before and after the oldest went, and no more", listOf(3, 2), asked)
+        assertEquals(listOf(false, true, true), listOf(z1, z2, z3).map { it.exists() })
+        assertEquals(setOf(z2.name, z3.name, zip.name), out.list()!!.toSet())
+    }
 
+    @Test
+    fun `a short disk where not even all the kept zips would make room leaves them all and says so`() {
+        val (out, diag) = room()
+        val t0 = 100 * DiagnosticsExport.KEEP_MS
+        val kept = keptZips(out, 3, t0)
         try {
-            DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { 0L }, nowMs = kept.lastModified())
+            share(out, diag, t0) { 0L }
             org.junit.Assert.fail("expected NotEnoughSpace")
         } catch (e: DiagnosticsExport.NotEnoughSpace) {
-            assertEquals("not even all of it would do: the last good one stays, and no .part", listOf(zip.name), out.list()!!.toList())
+            assertEquals("nothing deleted, and no .part", kept.map { it.name }.toSet(), out.list()!!.toSet())
         }
     }
 

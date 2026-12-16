@@ -266,8 +266,8 @@
     <string name="perm_library_why">Acrescentada por uma biblioteca do Android (AndroidX) que o REau usa, para proteger avisos internos do app, e não dá acesso a nada do celular.</string>
     <string name="ride_log">Registro de diagnóstico (ligado por padrão): grava no próprio celular o que acontece no REau, para achar defeitos depois; nada sai do celular sem você compartilhar. Desligado, o REau não grava nada (nem o registro detalhado, nem a cópia das mensagens do sistema sobre o REau), exceto o relatório de queda do app, que é gravado no celular mesmo assim, fica só nele e não sai sozinho; o que já foi gravado fica até você apagar (ou até o prazo de \"Apagar sozinho\")</string>
     <string name="delete_logs_title">Apagar os registros?</string>
-    <string name="delete_logs_text">Apaga todos os registros guardados no celular e o último arquivo compartilhado. Se o registro estiver ligado, ele recomeça num arquivo novo. Não dá para desfazer.</string>
-    <string name="delete_logs_recordings_text">Apaga todos os registros guardados no celular, o último arquivo compartilhado e as gravações do vídeo e das sessões do Android Auto. Se o registro estiver ligado, ele recomeça num arquivo novo. Não dá para desfazer.</string>
+    <string name="delete_logs_text">Apaga todos os registros guardados no celular e os arquivos gerados para compartilhar. Se o registro estiver ligado, ele recomeça num arquivo novo. Não dá para desfazer.</string>
+    <string name="delete_logs_recordings_text">Apaga todos os registros guardados no celular, os arquivos gerados para compartilhar e as gravações do vídeo e das sessões do Android Auto. Se o registro estiver ligado, ele recomeça num arquivo novo. Não dá para desfazer.</string>
     <string name="action_delete">Apagar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="logs_deleted">Apagado. Arquivos: %1$d; tamanho em KB: %2$d</string>

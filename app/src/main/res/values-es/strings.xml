@@ -266,8 +266,8 @@
     <string name="perm_library_why">La añade una librería de Android (AndroidX) que REau usa, para proteger los avisos internos de la app, y no da acceso a nada del teléfono.</string>
     <string name="ride_log">Registro de diagnóstico (activado por defecto): graba en el propio teléfono lo que pasa en REau, para encontrar errores después; nada sale del teléfono si no lo compartes. Cuando está apagado, REau no graba nada (ni el registro detallado ni la copia de los mensajes del sistema sobre REau), salvo el informe de caída de la app, que se graba en el teléfono aun así, queda solo en él y no sale por sí solo; lo que ya se grabó queda hasta que lo borres (o hasta que termine el plazo de \"Borrar automáticamente\")</string>
     <string name="delete_logs_title">¿Borrar los registros?</string>
-    <string name="delete_logs_text">Borra todos los registros guardados en el teléfono y el último archivo compartido. Si el registro está activado, empieza de nuevo en un archivo nuevo. Esto no se puede deshacer.</string>
-    <string name="delete_logs_recordings_text">Borra todos los registros guardados en el teléfono, el último archivo compartido y las grabaciones del video y de las sesiones de Android Auto. Si el registro está activado, empieza de nuevo en un archivo nuevo. Esto no se puede deshacer.</string>
+    <string name="delete_logs_text">Borra todos los registros guardados en el teléfono y los archivos generados para compartir. Si el registro está activado, empieza de nuevo en un archivo nuevo. Esto no se puede deshacer.</string>
+    <string name="delete_logs_recordings_text">Borra todos los registros guardados en el teléfono, los archivos generados para compartir y las grabaciones del video y de las sesiones de Android Auto. Si el registro está activado, empieza de nuevo en un archivo nuevo. Esto no se puede deshacer.</string>
     <string name="action_delete">Borrar</string>
     <string name="action_cancel">Cancelar</string>
     <string name="logs_deleted">Borrado. Archivos: %1$d; tamaño en KB: %2$d</string>

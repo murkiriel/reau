@@ -262,8 +262,8 @@
     <string name="perm_library_why">Aggiunta da una libreria di Android (AndroidX) che REau usa, per proteggere gli avvisi interni dell\'app; non dà accesso a nulla sul telefono.</string>
     <string name="ride_log">Registro diagnostico (attivo di default): registra sul telefono stesso ciò che succede in REau, per trovare errori più tardi; nulla lascia il telefono se non lo condividi. Quando è spento, REau non registra nulla (né il registro dettagliato né la copia dei messaggi di sistema su REau), tranne il rapporto di arresto anomalo dell\'app, che viene scritto sul telefono anche allora, resta solo sul telefono e non esce mai da solo; ciò che era già registrato resta finché non lo elimini (o finché non scade il periodo scelto in \"Elimina automaticamente\")</string>
     <string name="delete_logs_title">Eliminare i registri?</string>
-    <string name="delete_logs_text">Elimina tutti i registri salvati sul telefono e l\'ultimo file condiviso. Se il registro è attivo, ricomincia in un nuovo file. L\'operazione non si può annullare.</string>
-    <string name="delete_logs_recordings_text">Elimina tutti i registri salvati sul telefono, l\'ultimo file condiviso e le registrazioni del video e delle sessioni di Android Auto. Se il registro è attivo, ricomincia in un nuovo file. L\'operazione non si può annullare.</string>
+    <string name="delete_logs_text">Elimina tutti i registri salvati sul telefono e i file creati per la condivisione. Se il registro è attivo, ricomincia in un nuovo file. L\'operazione non si può annullare.</string>
+    <string name="delete_logs_recordings_text">Elimina tutti i registri salvati sul telefono, i file creati per la condivisione e le registrazioni del video e delle sessioni di Android Auto. Se il registro è attivo, ricomincia in un nuovo file. L\'operazione non si può annullare.</string>
     <string name="action_delete">Elimina</string>
     <string name="action_cancel">Annulla</string>
     <string name="logs_deleted">Eliminati. File: %1$d; dimensione in KB: %2$d</string>
