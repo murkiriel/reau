@@ -59,7 +59,7 @@ class ReleaseCheckJsonTest {
     fun theInstantTheFileWasPublishedAtIsItsUpdatedAtAndNoneWhenTheAnswerGivesNoneOrNoDate() {
         val published = DevRelease.instantOf("2026-12-16T12:00:00Z")
         assertEquals(published, (DevRelease.parse(devRelease()) as ReleaseCheck.Result.Latest).publishedAtMs)
-        for (updatedAt in listOf(""""updated_at":null""", """"updated_at":"""", """"updated_at":"yesterday"""", """"updated_at":12345""")) {
+        for (updatedAt in listOf(""""updated_at":null""", "\"updated_at\":\"\"", """"updated_at":"yesterday"""", """"updated_at":12345""")) {
             val latest = DevRelease.parse(devRelease(updatedAt = updatedAt)) as ReleaseCheck.Result.Latest
             assertEquals(updatedAt, null, latest.publishedAtMs)
             assertEquals("the rest of the answer is read as before", "684a19c1", latest.commit)
