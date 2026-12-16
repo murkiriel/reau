@@ -11667,7 +11667,7 @@ MUTATIONS += [
     ("Data da REau Dev: o botão dos Ajustes não diz o instante do commit", MAIN + "ui/UpdateGroup.kt",
      "GIT_COMMIT_TIME_MS)\n    // Until the next check", "GIT_COMMIT_TIME_MS.coerceAtMost(0L))\n    // Until the next check", ["ReleaseCheckTest"]),
     ("Data da REau Dev: o instante do commit sai de outra data do git", "app/build.gradle.kts",
-     'commandLine("git", "log", "-1", "--format=%ct")', 'commandLine("git", "log", "-1", "--format=%at")', ["ReleaseCheckTest"]),
+     'commandLine("git", "log", "-1", "--no-show-signature", "--format=%ct")', 'commandLine("git", "log", "-1", "--no-show-signature", "--format=%at")', ["ReleaseCheckTest"]),
     ("Data da REau Dev: o instante do commit vai para o BuildConfig em segundos", "app/build.gradle.kts",
      "toLongOrNull()?.takeIf { seconds -> seconds > 0L } ?: 0L) * 1000L", "toLongOrNull()?.takeIf { seconds -> seconds > 0L } ?: 0L)", ["ReleaseCheckTest"]),
     ("Data da REau Dev: o BuildConfig não leva o instante do commit", "app/build.gradle.kts",

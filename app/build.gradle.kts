@@ -38,7 +38,7 @@ val buildGitCommit: String = providers.exec {
 // published at (DevRelease.verdictAt): a newer pre-release is offered, an older one is not. It depends only on the commit, so two builds of one commit still come out the same;
 // 0 (not known) outside a git checkout, where the test build then offers any other commit, as before.
 val buildGitCommitTimeMs: Long = providers.exec {
-    commandLine("git", "log", "-1", "--format=%ct")
+    commandLine("git", "log", "-1", "--no-show-signature", "--format=%ct")
     isIgnoreExitValue = true
 }.standardOutput.asText.map { (it.trim().toLongOrNull()?.takeIf { seconds -> seconds > 0L } ?: 0L) * 1000L }.getOrElse(0L)
 

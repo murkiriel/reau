@@ -215,8 +215,10 @@ class ReleaseCheckTest {
     @Test
     fun `only the file REau-Dev dot apk gives the instant, not another file of the release`() {
         val other = ReleaseApk.Asset("notes.txt", "https://github.com/Murkiriel/reau/releases/download/dev-build/notes.txt", null, "2030-01-01T00:00:00Z")
-        val latest = DevRelease.fromRelease(release(assets = listOf(other, devAsset(updatedAt = "2026-12-16T12:00:00Z")))) as ReleaseCheck.Result.Latest
-        assertEquals(published, latest.publishedAtMs)
+        for (assets in listOf(listOf(other, devAsset(updatedAt = "2026-12-16T12:00:00Z")), listOf(devAsset(updatedAt = "2026-12-16T12:00:00Z"), other))) {
+            val latest = DevRelease.fromRelease(release(assets = assets)) as ReleaseCheck.Result.Latest
+            assertEquals("whatever the order of the files", published, latest.publishedAtMs)
+        }
     }
 
     @Test
@@ -255,10 +257,13 @@ class ReleaseCheckTest {
     @Test
     fun `the instant of the commit is in the build and the screens and the job hand it over, and the date is read from the file`() {
         val build = java.io.File("build.gradle.kts").readText()
-        assertTrue(build.contains("""commandLine("git", "log", "-1", "--format=%ct")"""))
+        assertTrue(build.contains("""commandLine("git", "log", "-1", "--no-show-signature", "--format=%ct")"""))
         assertTrue(build.contains("""buildConfigField("long", "GIT_COMMIT_TIME_MS", "${'$'}{buildGitCommitTimeMs}L")"""))
         assertTrue("the instant of no git is 0", build.contains(".getOrElse(0L)"))
         assertTrue("git's seconds become milliseconds", build.contains("seconds > 0L } ?: 0L) * 1000L"))
+        val built = com.reau.app.BuildConfig.GIT_COMMIT_TIME_MS
+        val since2026 = 1_767_225_600_000L
+        assertTrue("the instant of this very build is 0 (no git) or milliseconds of a commit since 2026: $built", built == 0L || built in since2026..System.currentTimeMillis() + 24 * hour)
         for (path in listOf("ui/UpdateGroup.kt", "ui/HomeCardsFollow.kt", "update/UpdateNoticeAndroid.kt")) {
             val code = java.io.File("src/main/java/com/reau/app/$path").readText()
             val handed = Regex("""Installed\(\s*(com\.reau\.app\.)?BuildConfig\.DEBUG, (com\.reau\.app\.)?BuildConfig\.GIT_COMMIT, (com\.reau\.app\.)?BuildConfig\.GIT_COMMIT_TIME_MS,?\s*\)""")
