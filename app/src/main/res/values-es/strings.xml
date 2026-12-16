@@ -1391,9 +1391,9 @@
     <string name="donate_kofi_sub">Tarjeta o PayPal, en el navegador</string>
     <string name="donate_back">Otras formas</string>
     <string name="donate_copy">Copiar</string>
-    <string name="donate_wallet">Cartera</string>
+    <string name="donate_wallet">Billetera</string>
     <string name="donate_copied">Dirección copiada</string>
-    <string name="donate_no_wallet">No se encontró ninguna cartera de Bitcoin. Copia la dirección y pégala en tu cartera.</string>
+    <string name="donate_no_wallet">No se encontró ninguna billetera de Bitcoin. Copia la dirección y pégala en tu billetera.</string>
     <string name="donate_hint">Al pegarla, comprueba el principio y el final de la dirección.</string>
     <string name="donate_qr_description">Código QR con la dirección de Bitcoin para apoyar a REau</string>
 </resources>

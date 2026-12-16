@@ -74,6 +74,16 @@ class DonationTest {
     }
 
     @Test
+    fun `the system's Back leaves the Bitcoin way for the two ways, and only while the Bitcoin way is shown`() {
+        val sheet = source("DonateSheet.kt")
+        assertTrue(sheet.contains("import androidx.activity.compose.BackHandler"))
+        val branch = sheet.indexOf("if (bitcoin) {")
+        val handler = sheet.indexOf("BackHandler { bitcoin = false }")
+        assertTrue("the handler is in the Bitcoin branch, before its content: $branch $handler", branch in 0 until handler && handler < sheet.indexOf("BitcoinWay(\n"))
+        assertEquals("one handler only", 1, Regex("BackHandler \\{").findAll(code("DonateSheet.kt")).count())
+    }
+
+    @Test
     fun `Ko-fi opens in the browser the way the Help links do, and nothing is opened by itself`() {
         val sheet = source("DonateSheet.kt")
         assertTrue(sheet.contains("runCatching { uri.openUri(Donation.KOFI_URL) }"))
@@ -139,6 +149,8 @@ class DonationTest {
         assertEquals("Carteira", text("values-pt", "donate_wallet"))
         assertEquals("Endereço copiado", text("values-pt", "donate_copied"))
         assertEquals("Ao colar, confira o começo e o fim do endereço.", text("values-pt", "donate_hint"))
+        assertEquals("Billetera", text("values-es", "donate_wallet"))
+        for (key in keys) assertFalse("values-es/$key says cartera, the word of Spain; the sheet says billetera", text("values-es", key).lowercase().contains("cartera"))
         assertEquals("Support REau", text("values", "donate_title"))
         assertEquals("Address copied", text("values", "donate_copied"))
     }

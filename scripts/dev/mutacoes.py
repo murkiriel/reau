@@ -17067,6 +17067,14 @@ MUTATIONS += [
      "M2,2h7v1h-7z", "M1,2h8v1h-8z", DOA),
     ("Doações: o fundo do QR deixa de ser o marfim", QR_XML,
      'android:fillColor="#ECE7DD"', 'android:fillColor="#FFFFFF"', DOA),
+    ("Doações: o Voltar do sistema deixa de voltar do Bitcoin para as duas formas", DONATE_SHEET,
+     "                BackHandler { bitcoin = false }\n", "", DOA),
+    ("Doações: o Voltar do sistema no Bitcoin fecha a folha inteira", DONATE_SHEET,
+     "BackHandler { bitcoin = false }", "BackHandler { onDismiss() }", DOA),
+    ("Doações: um alvo de toque de 40 dp novo na folha passa pelo piso de legibilidade", DONATE_SHEET,
+     "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp))", "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(40.dp))", ["LegibilityFloorTest"]),
+    ("Doações: o espanhol volta a chamar a carteira de Cartera", "app/src/main/res/values-es/strings.xml",
+     '<string name="donate_wallet">Billetera</string>', '<string name="donate_wallet">Cartera</string>', DOA),
 ]
 
 if __name__ == "__main__":

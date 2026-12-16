@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.R
@@ -24,6 +25,7 @@ import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
 import com.reau.app.service.Projection
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -91,6 +93,24 @@ class DonateSheetTest {
         compose.onNodeWithTag("donate_back").performClick()
         compose.onNodeWithTag("donate_qr").assertDoesNotExist()
         compose.onNodeWithTag("donate_kofi").assertIsDisplayed()
+    }
+
+    @Test
+    fun theSystemBackLeavesBitcoinForTheTwoWaysAndThenClosesTheSheet() {
+        var closed = false
+        compose.setContent { AppTheme { DonateSheet(onDismiss = { closed = true }) } }
+        compose.onNodeWithTag("donate_bitcoin").performClick()
+        compose.onNodeWithTag("donate_qr").assertIsDisplayed()
+        Espresso.pressBack()
+        compose.waitForIdle()
+        compose.onNodeWithTag("donate_qr").assertDoesNotExist()
+        compose.onNodeWithTag("donate_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("donate_bitcoin").assertIsDisplayed()
+        compose.onNodeWithTag("donate_kofi").assertIsDisplayed()
+        assertFalse("the first Back only went back to the two ways", closed)
+        Espresso.pressBack()
+        compose.waitUntil(timeoutMillis = 5_000) { closed }
+        assertTrue("on the two ways, Back closes the sheet", closed)
     }
 
     @Test

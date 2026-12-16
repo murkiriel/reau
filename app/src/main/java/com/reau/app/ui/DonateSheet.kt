@@ -1,6 +1,7 @@
 package com.reau.app.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -86,7 +87,7 @@ fun DonateAction() {
  * The sheet that rises over the main screen: "Apoie o REau" with the heart, a few words, and two ways, in this order: Bitcoin (tag `donate_bitcoin`) and Ko-fi
  * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
  * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
- * is marked as the preferred one. [wallet], [copy] and [notify] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * is marked as the preferred one. The system's Back leaves the Bitcoin way for the two ways (`BackHandler`), and closes the sheet from the two ways. [wallet], [copy] and [notify] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
  * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
  */
 @Composable
@@ -105,6 +106,9 @@ fun DonateSheet(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             if (bitcoin) {
+                // The system's Back (the gesture or the button) goes back to the two ways, as "Outras formas" does; on the first page it closes the sheet. The handler is only
+                // in the composition while the Bitcoin way is shown, so it is registered after the sheet's own and takes the Back first.
+                BackHandler { bitcoin = false }
                 BitcoinWay(
                     onBack = { bitcoin = false },
                     onCopy = { copy(context)?.let { notify(context, it) } },

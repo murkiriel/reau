@@ -29,17 +29,28 @@ class LegibilityFloorTest {
 
     @Test
     fun `no touch target is set from 32 to 47 dp`() {
+        // The donation sheet's three drawn things that are no target, each by its whole line: the heart's square of 44 dp inside the 48 dp button that is the target, and the
+        // two badges (40 dp and 34 dp) that are pictures in a row which is itself the target. Any other size of 32 to 47 dp in that file is a finding.
+        val donateDrawn = setOf(
+            "Modifier.size(44.dp).clip(HeartSquare).background(HeartFill, HeartSquare).border(1.dp, HeartBorder, HeartSquare),",
+            "Image(painterResource(badge), null, Modifier.size(40.dp))",
+            "Image(painterResource(R.drawable.ic_donate_bitcoin), null, Modifier.size(34.dp))",
+        )
         val found = sources.flatMap { file ->
-            Regex("""(?:heightIn\(min\s*=\s*|\.size\(|\.height\(|\.width\()(3[2-9]|4[0-7])\.dp""").findAll(file.readText())
+            val text = file.readText()
+            Regex("""(?:heightIn\(min\s*=\s*|\.size\(|\.height\(|\.width\()(3[2-9]|4[0-7])\.dp""").findAll(text)
+                .filterNot { m -> file.name == "DonateSheet.kt" && lineOf(text, m.range.first) in donateDrawn }
                 .map { "${file.name}: ${it.value}" }.toList()
         }
-        // Drawn things that are no target (the donation sheet's, below): a bridge-side avatar of 46 dp, a round icon of 40 dp, the sheet's grip of 36 dp, a shortcut's plate of 36 dp.
-        val allowed = listOf("Bridge.kt: .size(46.dp", "Sheets.kt: .size(40.dp", "Sheets.kt: .size(36.dp", "Cards.kt: .size(36.dp",
-            // The donation sheet: the heart's square of 44 dp is drawn inside the 48 dp button that is the target, and the two badges (40 dp and 34 dp) are pictures of a row that is itself the target.
-            "DonateSheet.kt: .size(44.dp", "DonateSheet.kt: .size(40.dp", "DonateSheet.kt: .size(34.dp")
+        // Drawn things that are no target: a bridge-side avatar of 46 dp, a round icon of 40 dp, the sheet's grip of 36 dp, a shortcut's plate of 36 dp.
+        val allowed = listOf("Bridge.kt: .size(46.dp", "Sheets.kt: .size(40.dp", "Sheets.kt: .size(36.dp", "Cards.kt: .size(36.dp")
         val rest = found.filterNot { f -> allowed.any { f.startsWith(it) } }
         assertTrue("touch targets under 48 dp: $rest", rest.isEmpty())
     }
+
+    /** The trimmed line of [text] that holds the character at [index]. */
+    private fun lineOf(text: String, index: Int): String =
+        text.substring(text.lastIndexOf('\n', index) + 1, text.indexOf('\n', index).let { if (it < 0) text.length else it }).trim()
 
     @Test
     fun `a state written as letters takes the tone made for text, never the icon's colour`() {
