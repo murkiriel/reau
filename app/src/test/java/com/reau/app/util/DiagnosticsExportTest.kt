@@ -157,12 +157,23 @@ class DiagnosticsExportTest {
     }
 
     @Test
-    fun `a stale half-written file dated in the future goes too`() {
+    fun `a half-written file dated in the future is left alone, it may be a share writing now`() {
         val dir = tmp.newFolder("shared")
         val now = 10 * day
         val part = File(dir, "diagnostics-logs-x.part").apply { writeText("half"); setLastModified(now + 2 * day) }
+        assertEquals(0, DiagnosticsExport.forgetZips(dir, now))
+        assertTrue(part.exists())
+    }
+
+    @Test
+    fun `of two zips of the same moment the one with the higher number is the newer, even past nine`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val stamp = "diagnostics-logs-20260101-000000-000"
+        val names = listOf("$stamp.zip", "$stamp-2.zip", "$stamp-3.zip", "$stamp-10.zip")
+        val zips = names.map { File(dir, it).apply { writeText("z"); setLastModified(now - 1_000L) } }
         assertEquals(1, DiagnosticsExport.forgetZips(dir, now))
-        assertFalse(part.exists())
+        assertEquals(listOf(false, true, true, true), zips.map { it.exists() })
     }
 
     @Test

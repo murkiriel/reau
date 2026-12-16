@@ -86,23 +86,29 @@ object DiagnosticsExport {
      * The zip of [sources] in [dir], under a name of its own (`diagnostics-logs-<date>-<time>.zip`): written to a
      * `.part` file of its own name first and renamed when whole, and the earlier zips that [forgetZips] no longer keeps
      * are deleted only then, so a crash halfway leaves the last good one as it was. Checks [freeBytes] of [dir] against
-     * the files' size (plus a margin) before writing a byte. When short, and only if every kept zip together would make
-     * the room, the kept zips are let go from the oldest, reading the free space after each, until it fits; if not even
-     * all of them would do, none is touched. Throws [NotEnoughSpace] when still short. Null when there is nothing to export.
+     * the files' size (plus a margin) before writing a byte, after deleting the `.part` that nobody has written to for [PART_GRACE_MS]
+     * (an orphan of hundreds of MB must not be what makes the room short). When short, and only if every kept zip together would make
+     * the room, the kept zips are let go, the invalid ones and then the oldest first, reading the free space after each, until it fits;
+     * if not even all of them would do, none is touched. Throws [NotEnoughSpace] when still short. Null when there is nothing to export.
+     *
+     * [clock] is the time, read when it is needed: a share of the recordings takes minutes, and another may start and end meanwhile, so the
+     * zip is named, dated and the old ones forgotten by the time of its publication, not of its start.
      */
     internal fun export(
         sources: List<Pair<String, File>>,
         dir: File,
         freeBytes: (File) -> Long = ::freeOn,
-        nowMs: Long = System.currentTimeMillis(),
+        clock: () -> Long = System::currentTimeMillis,
         extras: ExportExtras = ExportExtras(),
     ): File? {
         val header = extras.header
         val files = filesOf(sources)
         if (files.isEmpty()) return null
         val needed = files.sumOf { it.length() } + (header?.length ?: 0) + SPACE_MARGIN
+        val startedMs = clock()
+        forgetParts(dir, startedMs)
         var free = freeBytes(dir)
-        if (free < needed) free = letGoForRoom(dir, free, needed, freeBytes)
+        if (free < needed) free = letGoForRoom(dir, free, needed, startedMs, freeBytes)
         if (free < needed) throw NotEnoughSpace(needed, free)
 
         val part = File(dir, "$ZIP_PREFIX-${UUID.randomUUID()}.part") // its own name: two shares at once do not write over each other
@@ -112,11 +118,12 @@ object DiagnosticsExport {
         } finally {
             if (count == 0) part.delete()           // failed halfway, or nothing went in
         }
-        return if (count == 0) null else publish(part, dir, nowMs)
+        return if (count == 0) null else publish(part, dir, clock)
     }
 
     /** [part] renamed to the next free name of [dir], and only then the earlier zips that [forgetZips] no longer keeps deleted. */
-    private fun publish(part: File, dir: File, nowMs: Long): File {
+    private fun publish(part: File, dir: File, clock: () -> Long): File {
+        val nowMs = clock()
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(nowMs))
         var zip = File(dir, "$ZIP_PREFIX-$stamp.zip")
         var n = 1
@@ -148,14 +155,16 @@ object DiagnosticsExport {
     /**
      * The zips of earlier shares that are no longer wanted in [dir], and the `.part` nobody has written to for [PART_GRACE_MS], deleted: they hold logs and would sit in the cache.
      * A zip is kept while it is younger than [KEEP_MS] (by [nowMs]; one dated more than [CLOCK_SKEW_MS] in the future is not young, it is from a clock that was wrong),
-     * among the [KEEP_COUNT] newest, and, but for the newest, inside [KEEP_BYTES] together.
+     * among the [KEEP_COUNT] newest, and, but for the newest, inside [KEEP_BYTES] together. A `.part` dated in the future is left alone: it may be a share writing now.
      * [newest] (the zip just written) is always kept. Returns how many files went.
      */
     internal fun forgetZips(dir: File, nowMs: Long = System.currentTimeMillis(), newest: File? = null): Int {
-        val all = dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && (f.name.endsWith(".zip") || f.name.endsWith(".part")) } ?: return 0
-        var gone = all.filter { it.name.endsWith(".part") && isOlder(it.lastModified(), nowMs, PART_GRACE_MS) }.count { it.delete() }
-        val zips = all.filter { it.name.endsWith(".zip") }.map { it to it.lastModified() }
-            .sortedWith(compareByDescending<Pair<File, Long>> { it.first == newest }.thenByDescending { it.second }.thenByDescending { it.first.name })
+        val all = dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(".zip") } ?: return 0
+        var gone = forgetParts(dir, nowMs)
+        val zips = all.map { it to it.lastModified() }.sortedWith(
+            compareByDescending<Pair<File, Long>> { it.first == newest }.thenByDescending { it.second }
+                .thenByDescending { it.first.name.length }.thenByDescending { it.first.name },
+        )
         var kept = 0
         var weight = 0L
         for ((zip, modified) in zips) {
@@ -224,19 +233,32 @@ object DiagnosticsExport {
     }
 }
 
+/** The `.part` of [dir] that nobody has written to for [DiagnosticsExport.PART_GRACE_MS] (by [nowMs]) deleted; one dated in the future may be a share writing now, and stays. */
+private fun forgetParts(dir: File, nowMs: Long): Int =
+    dir.listFiles { f -> f.name.startsWith(DiagnosticsExport.ZIP_PREFIX) && f.name.endsWith(".part") }.orEmpty()
+        .count { nowMs - it.lastModified() >= DiagnosticsExport.PART_GRACE_MS && it.delete() }
+
 /**
- * The zips kept in [dir] let go from the oldest, reading the free space ([freeBytes]) after each, until [needed] fits; returns the free space then.
- * The zips kept for the app that is still reading them are what takes the room: this share is the one that counts now, but only the oldest go,
- * and none at all when even all of them would not make room (a failed share leaves the last good one as it was).
+ * The zips kept in [dir] let go, the ones that are not valid any more ([isOlder]: too old, or dated in the future by a wrong clock) first and then the oldest,
+ * reading the free space ([freeBytes]) after each, until [needed] fits; returns the free space then.
+ * The zips kept for the app that is still reading them are what takes the room: this share is the one that counts now, but only as many go as it takes,
+ * and none at all when even all of them would not make room (a failed share leaves the last good one as it was): it stops as soon as what is left of the
+ * kept zips could no longer make the room. The same stop covers the room getting worse while it goes (something else on the phone writes): the last ones are
+ * not deleted for nothing; the ones already gone stay gone and the share fails, an edge that is accepted.
  */
-private fun letGoForRoom(dir: File, free: Long, needed: Long, freeBytes: (File) -> Long): Long {
+private fun letGoForRoom(dir: File, free: Long, needed: Long, nowMs: Long, freeBytes: (File) -> Long): Long {
     val held = dir.listFiles { f -> f.name.startsWith(DiagnosticsExport.ZIP_PREFIX) && f.name.endsWith(".zip") }.orEmpty().map { it to it.lastModified() }
-        .sortedWith(compareBy({ it.second }, { it.first.name }))
-    if (free + held.sumOf { it.first.length() } < needed) return free
+        .sortedWith(
+            compareByDescending<Pair<File, Long>> { isOlder(it.second, nowMs, DiagnosticsExport.KEEP_MS) }
+                .thenBy { it.second }.thenBy { it.first.name.length }.thenBy { it.first.name },
+        )
+    var remaining = held.sumOf { it.first.length() }
     var room = free
     for ((zip, _) in held) {
-        if (room >= needed) break
+        if (room >= needed || room + remaining < needed) break
+        val size = zip.length()
         zip.delete()
+        remaining -= size
         room = freeBytes(dir)
     }
     return room
