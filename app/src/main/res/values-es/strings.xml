@@ -358,7 +358,7 @@
     <string name="pod_landscape_size_sub_larger">Teclas y botones un 35 % más grandes</string>
     <string name="pod_landscape_size_info">Qué tamaño tienen las teclas y los botones de Android Auto con el teléfono en horizontal. Mayor significa teclas y botones más grandes, y la barra lateral muestra menos apps (las demás quedan en la cuadrícula de apps). Solo vale en horizontal, no en vertical, y desde el próximo \"Encender\", cuando Android Auto recibe el tamaño.</string>
     <string name="pod_touch_offset_title">Posición del toque (ensayo)</string>
-    <string name="pod_touch_offset_sub">Dónde cae el dedo en la imagen de Android Auto: una llave de la versión de depuración</string>
+    <string name="pod_touch_offset_sub">Dónde cae el dedo en la imagen de Android Auto: un interruptor de la versión de depuración</string>
     <string name="pod_touch_offset_none">Sin desplazamiento</string>
     <string name="pod_touch_offset_center">Desplazamiento del centro</string>
     <string name="pod_zero_meters_title">Flecha sin distancia, como 0 m (ensayo)</string>

@@ -5,7 +5,7 @@ Version 4, 25 novembre 2026
 ## En bref
 
 - REau est une appli libre, gratuite et indépendante. Elle n'a aucun lien avec Royal Enfield, Google, Waze, Meta ni aucune autre entreprise citée ici. Les noms et les marques appartiennent à leurs propriétaires.
-- Vous l'utilisez à vos risques. L'auteur ne donne aucune garantie, de quelque nature que ce soit, et n'est pas responsable, dans la mesure maximale du possible, de tout ce que REau cause ou ne fait pas : à votre téléphone, à votre tableau de bord, à votre moto, à vos données, à vos comptes ou à quoi que ce soit d'autre, ni des accidents, des blessures ou des amendes.
+- Vous l'utilisez à vos risques. L'auteur ne donne aucune garantie, de quelque nature que ce soit, et n'est pas responsable, dans toute la mesure du possible, de tout ce que REau cause ou ne fait pas : à votre téléphone, à votre tableau de bord, à votre moto, à vos données, à vos comptes ou à quoi que ce soit d'autre, ni des accidents, des blessures ou des amendes.
 - REau peut tomber en panne. L'image peut avoir du retard, se figer, devenir noire, afficher quelque chose de faux ou disparaître. Ne vous y fiez jamais pour rouler en sécurité.
 - Ne manipulez pas le téléphone en roulant.
 
@@ -19,7 +19,7 @@ REau est un logiciel libre sous licence GNU Affero General Public License, versi
 
 Ces conditions ne retirent ni ne limitent aucun droit que l'AGPL-3.0 vous donne : utiliser, étudier, copier, modifier et redistribuer REau, y compris à des fins commerciales, aux conditions de la licence. Si quoi que ce soit dans ces conditions contredit l'AGPL-3.0, l'AGPL-3.0 l'emporte. Le texte anglais de la licence est celui qui fait foi ; toute traduction n'est qu'une aide.
 
-Toute personne qui reçoit REau peut demander le Corresponding Source, qui se trouve dans le dépôt public du projet.
+Toute personne qui reçoit REau peut demander le code source correspondant (« Corresponding Source »), qui se trouve dans le dépôt public du projet.
 
 ## 3. Acceptation
 
@@ -36,7 +36,7 @@ En touchant "J’ai lu et j’accepte", vous déclarez avoir lu et compris ces c
 
 REau utilise des fonctions qui n'ont pas été conçues pour cet usage et que personne ne prend en charge :
 
-- Il se présente à Android Auto comme l'unité centrale d'une voiture, en utilisant le serveur de l'unité centrale du mode développeur d'Android Auto et des identifiants de référence de tiers. Cela peut cesser de fonctionner à tout moment, après une mise à jour d'Android Auto, des services Google Play ou du téléphone, et peut aller à l'encontre des conditions d'utilisation de tiers.
+- Il se présente à Android Auto comme l'unité principale d'une voiture, en utilisant le serveur de l'unité principale du mode développeur d'Android Auto et des identifiants de référence de tiers. Cela peut cesser de fonctionner à tout moment, après une mise à jour d'Android Auto, des services Google Play ou du téléphone, et peut aller à l'encontre des conditions d'utilisation de tiers.
 - Il dialogue avec le tableau de bord par un protocole reconstitué par des projets ouverts de la communauté et par des essais de compatibilité. La compatibilité a été vérifiée avec le Tripper Dash. Sur un autre tableau de bord ou un autre micrologiciel, rien n'est garanti.
 - Il utilise le réseau Wi-Fi du tableau de bord, le micro (pour Gemini, activé par défaut), les données d'appel et la position (également activée par défaut), chacun seulement une fois que vous en accordez l'autorisation.
 
@@ -69,16 +69,16 @@ Le passage suivant est la section 16 de l'AGPL-3.0, mot pour mot, et fait partie
 
 En termes simples : aucun auteur, titulaire de droits ni personne qui modifie ou distribue REau n'est responsable envers vous des dommages, qu'ils soient généraux, spéciaux, accessoires ou consécutifs, découlant de l'utilisation ou de l'impossibilité d'utiliser le programme. Cela comprend la perte de données, des données devenues fausses, des pertes subies par vous ou par des tiers et le fait que le programme ne fonctionne pas avec d'autres programmes, même si la possibilité de tels dommages a été signalée.
 
-En outre, et dans la mesure maximale du possible, l'auteur n'est pas non plus responsable des dommages au téléphone, au tableau de bord, à la moto, aux accessoires ou à tout autre équipement, de la perte de garantie, des actions de tiers sur vos comptes ou vos applis, des accidents, blessures, décès, amendes ou autres conséquences de l'utilisation de REau, ni de quoi que ce soit d'autre qui s'y rapporte.
+En outre, et dans toute la mesure du possible, l'auteur n'est pas non plus responsable des dommages au téléphone, au tableau de bord, à la moto, aux accessoires ou à tout autre équipement, de la perte de garantie, des actions de tiers sur vos comptes ou vos applis, des accidents, blessures, décès, amendes ou autres conséquences de l'utilisation de REau, ni de quoi que ce soit d'autre qui s'y rapporte.
 
 ## 9. Versions modifiées
 
-Quiconque modifie et distribue REau est responsable de sa propre version et doit indiquer clairement qu'elle est modifiée, comme l'exige l'AGPL-3.0. L'auteur de ce projet n'est pas responsable des versions d'autrui, ni des programmes qui se font passer pour lui.
+Quiconque modifie et distribue REau est responsable de sa propre version et doit indiquer clairement qu'elle est modifiée, comme l'exige l'AGPL-3.0. L'auteur de ce projet n'est pas responsable des versions d'autrui, ni des programmes qui se font passer pour REau.
 
 ## 10. Changements et contact
 
 Ces conditions peuvent changer. La version figure en haut, et l'appli demande de nouveau l'acceptation quand elle change. Les questions et les problèmes peuvent être portés sur le dépôt public du projet.
 
-## 11. Si une partie ne tient pas
+## 11. Si une partie ne s'applique pas
 
-Si une partie de ces conditions ne peut pas tenir, le reste continue de tenir.
+Si une partie de ces conditions ne peut pas s'appliquer, le reste continue de s'appliquer.

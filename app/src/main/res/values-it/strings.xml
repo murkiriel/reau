@@ -353,7 +353,7 @@
     <string name="pod_landscape_size_sub_larger">Tasti e pulsanti circa il 35 % più grandi</string>
     <string name="pod_landscape_size_info">Quanto sono grandi i tasti e i pulsanti di Android Auto con il telefono di lato. Più grande significa tasti e pulsanti più grandi, e la barra laterale mostra meno app (le altre sono nella griglia delle app). Vale solo di lato, non in verticale, e dal prossimo \"Attiva\", quando ad Android Auto viene detta la dimensione.</string>
     <string name="pod_touch_offset_title">Posizione del tocco (prova)</string>
-    <string name="pod_touch_offset_sub">Dove cade un dito sull\'immagine di Android Auto: un tasto della versione di debug</string>
+    <string name="pod_touch_offset_sub">Dove cade un dito sull\'immagine di Android Auto: un interruttore della versione di debug</string>
     <string name="pod_touch_offset_none">Nessuno scostamento</string>
     <string name="pod_touch_offset_center">Scostamento al centro</string>
     <string name="pod_zero_meters_title">Freccia senza distanza, come 0 m (prova)</string>

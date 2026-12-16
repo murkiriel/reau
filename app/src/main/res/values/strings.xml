@@ -395,7 +395,7 @@
     <string name="pod_landscape_size_sub_larger">Keys and buttons about 35 % larger</string>
     <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are with the phone on its side. Larger means larger keys and buttons, and the side bar shows fewer apps (the others are in the app grid). It only counts on its side, not upright, and from the next \"Turn on\", when Android Auto is told the size.</string>
     <string name="pod_touch_offset_title">Touch position (trial)</string>
-    <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a key of the debug build</string>
+    <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a switch of the debug build</string>
     <string name="pod_touch_offset_none">No offset</string>
     <string name="pod_touch_offset_center">Centre offset</string>
     <string name="pod_zero_meters_title">Arrow with no distance, as 0 m (trial)</string>

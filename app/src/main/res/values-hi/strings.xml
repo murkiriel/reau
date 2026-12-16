@@ -347,7 +347,7 @@
     <string name="pod_landscape_size_sub_larger">कुंजियाँ और बटन लगभग 35 % बड़े</string>
     <string name="pod_landscape_size_info">फ़ोन के लेटे होने पर Android Auto की कुंजियाँ और बटन कितने बड़े हों। बड़ा मतलब बड़ी कुंजियाँ और बटन, और साइड बार में कम ऐप दिखते हैं (बाकी ऐप ग्रिड में रहते हैं)। यह केवल लेटे हुए रुख़ में लागू होता है, सीधे में नहीं, और अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
     <string name="pod_touch_offset_title">स्पर्श की जगह (ट्रायल)</string>
-    <string name="pod_touch_offset_sub">उँगली Android Auto की तस्वीर पर कहाँ पड़ती है: परीक्षण संस्करण की एक कुंजी</string>
+    <string name="pod_touch_offset_sub">उँगली Android Auto की तस्वीर पर कहाँ पड़ती है: परीक्षण संस्करण का एक स्विच</string>
     <string name="pod_touch_offset_none">कोई खिसकाव नहीं</string>
     <string name="pod_touch_offset_center">केंद्र का खिसकाव</string>
     <string name="pod_zero_meters_title">बिना दूरी का तीर, 0 m के रूप में (ट्रायल)</string>
