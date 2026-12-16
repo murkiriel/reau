@@ -68,12 +68,13 @@ private const val QR_MODULES = 37
 /**
  * The donation heart in the main screen's bar, at its start: a full coral heart alone, 24 dp as the bar's other icons (the touch area is 48), which opens the
  * [DonateSheet]. It beats softly ([HeartPulse]: a double beat of 0.6 s and a rest of 2 s), drawn in the layer and so with no recomposition and no change of layout, and also where
- * Android's animations are off. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
+ * Android's animations are off, except while [beating] is false: something is over the main screen, which is composed but not seen (the lock mode's dark screen), and
+ * a beat there would ask for frames all the ride with the phone in a pocket. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
  */
 @Composable
-fun DonateAction() {
+fun DonateAction(beating: Boolean = true) {
     var open by rememberSaveable { mutableStateOf(false) }
-    val beat = rememberHeartScale()
+    val beat = rememberHeartScale(beating)
     IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {
         // Only the heart, at the size of the bar's other icons (the lightbulb and the "?" are 24 dp in a 48 dp button too).
         Icon(
@@ -141,12 +142,13 @@ fun DonateSheet(
  * bar: it leaves with it, and while the window is stopped (the app is not on the screen) the frames do not come, so nothing runs.
  */
 @Composable
-private fun rememberHeartScale(): () -> Float {
+internal fun rememberHeartScale(beating: Boolean): () -> Float {
     val scale = remember { mutableFloatStateOf(1f) }
-    LaunchedEffect(Unit) {
-        HeartPulse.run({ scale.floatValue = it }, ::nextFrameMs, { delay(it) })
+    // Keyed by [beating]: when something covers the screen the loop is cancelled (no frame is asked), the heart stands at 1, and it starts again when the cover goes.
+    LaunchedEffect(beating) {
+        if (beating) HeartPulse.run({ scale.floatValue = it }, ::nextFrameMs, { delay(it) }) else scale.floatValue = 1f
     }
-    return { scale.floatValue }
+    return remember { { scale.floatValue } }
 }
 
 /** The sheet's title: the coral heart and "Apoie o REau". */

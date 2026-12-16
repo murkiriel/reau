@@ -434,7 +434,8 @@ class MainActivity : ComponentActivity() {
                 onOpenWifi = { live.reload(); nav.page = SettingsPage.WIFI },
                 onOpenWeather = { nav.page = SettingsPage.WEATHER },
                 onOpenServer = { nav.page = SettingsPage.SERVER },
-                onOpenHelp = { nav.page = SettingsPage.HELP },
+                // The lock mode's screen goes over this one in another view while this one stays composed: the heart's beat waits for it to leave.
+                onOpenHelp = { nav.page = SettingsPage.HELP }, screenCovered = lockMode.active,
                 firstStepsShown = home.firstStepsShown,
                 whatsNewShown = home.whatsNew.cardShown, whatsNewSheet = home.whatsNew.sheetOpen,
                 onSeeWhatsNew = home.whatsNew.onSee, onDismissWhatsNew = home.whatsNew.onDismiss, onCloseWhatsNew = home.whatsNew.onCloseSheet,

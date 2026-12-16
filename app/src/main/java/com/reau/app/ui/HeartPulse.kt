@@ -5,7 +5,7 @@ import androidx.compose.ui.platform.InfiniteAnimationPolicy
 import kotlin.coroutines.coroutineContext
 
 /**
- * The beat of the donation heart in the main bar: a soft double beat, "tum-tum", 1.00 → 1.08 → 1.00 → 1.05 → 1.00 in [BEAT_MS], then [PAUSE_MS] of rest, in a loop.
+ * The beat of the donation heart in the main bar: a soft double beat, "tum-tum", 1.00 → 1.10 → 1.00 → 1.06 → 1.00 in [BEAT_MS], then [PAUSE_MS] of rest, in a loop.
  *
  * It is made by hand and not with Compose's animation API on purpose: that API follows Android's "remove animations" (scale 0) and would leave the heart still, and the owner
  * wants the heart to beat anyway (16/12/2026: "o coração é pequeno então não vai ter problema"). Here the scale is a function of the milliseconds that went by, read from the
@@ -20,7 +20,7 @@ object HeartPulse {
     const val PAUSE_MS = 2000L
 
     /** The first beat's top, the dip between the beats, the second beat's top (softer), and the end, as (time in ms, scale). */
-    private val KEYS = listOf(0L to 1.00f, 150L to 1.08f, 300L to 1.00f, 420L to 1.05f, BEAT_MS to 1.00f)
+    private val KEYS = listOf(0L to 1.00f, 150L to 1.10f, 300L to 1.00f, 420L to 1.06f, BEAT_MS to 1.00f)
 
     /** The scale [ms] after the beat began: 1 outside the beat, and between two keys a smooth step from one to the other. */
     fun scaleAt(ms: Long): Float {

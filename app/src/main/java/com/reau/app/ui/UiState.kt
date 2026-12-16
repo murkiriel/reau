@@ -116,6 +116,8 @@ data class MainExtras(
     val onOpenServer: () -> Unit = {},
     /** The Help page, from the lightbulb in the main screen's bar. */
     val onOpenHelp: () -> Unit = {},
+    /** Something is over the main screen, which stays composed but is not seen (the lock mode's dark screen, [ScreenLockMode]): what only moves to be seen, the donation heart's beat, stops. */
+    val screenCovered: Boolean = false,
     /** The "First steps" card is drawn ([com.reau.app.settings.FirstSteps.shown]), and "Dismiss" on it: it never comes back. */
     val firstStepsShown: Boolean = false,
     val onDismissFirstSteps: () -> Unit = {},

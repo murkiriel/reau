@@ -91,7 +91,7 @@ fun MainScreen(
                 IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {
                     MsIcon(R.drawable.ic_ms_lightbulb, 24.dp, LocalContentColor.current, description = stringResource(R.string.help_title))
                 }
-            }, startAction = { DonateAction() })
+            }, startAction = { DonateAction(beating = !extras.screenCovered) })
             Box(Modifier.fillMaxWidth().weight(1f)) {
                 Column(
                     Modifier.fillMaxSize().testTag("main_scroll").verticalScroll(rememberScrollState())

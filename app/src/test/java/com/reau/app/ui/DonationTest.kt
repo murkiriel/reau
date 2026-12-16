@@ -69,8 +69,8 @@ class DonationTest {
         assertTrue(sheet.contains("onWallet = { if (!wallet(context)) notify(context, R.string.donate_no_wallet) }"))
         val donation = source("Donation.kt")
         assertTrue(donation.contains("Intent(Intent.ACTION_VIEW, WALLET_URI.toUri())"))
-        assertTrue("no wallet at all is an exception of the start, which answers false", donation.contains("} catch (_: ActivityNotFoundException) {\n        false"))
-        assertTrue("a wallet that refuses to start is a missing one too", donation.contains("} catch (_: SecurityException) {\n        false"))
+        assertTrue("no wallet at all is an exception of the start, which answers false", Regex("""catch \(_: ActivityNotFoundException\) \{\s*false""").containsMatchIn(donation))
+        assertTrue("a wallet that refuses to start is a missing one too", Regex("""catch \(_: SecurityException\) \{\s*false""").containsMatchIn(donation))
     }
 
     @Test
@@ -79,7 +79,7 @@ class DonationTest {
         assertTrue(sheet.contains("import androidx.activity.compose.BackHandler"))
         val branch = sheet.indexOf("if (bitcoin) {")
         val handler = sheet.indexOf("BackHandler { bitcoin = false }")
-        assertTrue("the handler is in the Bitcoin branch, before its content: $branch $handler", branch in 0 until handler && handler < sheet.indexOf("BitcoinWay(\n"))
+        assertTrue("the handler is in the Bitcoin branch, before its content: $branch $handler", branch in 0 until handler && handler < sheet.indexOf("BitcoinWay("))
         assertEquals("one handler only", 1, Regex("BackHandler \\{").findAll(code("DonateSheet.kt")).count())
     }
 
@@ -99,7 +99,7 @@ class DonationTest {
     @Test
     fun `the heart is the first thing of the main bar, at its start, in every build, with a 48 dp touch, and only the heart, no square or ring around it`() {
         val main = source("MainScreen.kt")
-        assertTrue(main.contains("}, startAction = { DonateAction() })"))
+        assertTrue(main.contains("}, startAction = { DonateAction(beating = !extras.screenCovered) })"))
         assertFalse("not behind the debug flag", main.contains("BuildConfig.DEBUG"))
         val bar = source("components/TopBar.kt")
         assertTrue(bar.contains("startAction: @Composable () -> Unit = {},"))
@@ -107,12 +107,12 @@ class DonationTest {
         val sheet = source("DonateSheet.kt")
         assertTrue(sheet.contains("IconButton({ open = true }, Modifier.size(48.dp).testTag(\"open_donate\"))"))
         // The owner's word (16/12/2026): "Só deixa o coração mesmo": no plate, no border, no ring, and the size of the bar's other icons (24 dp).
-        val action = sheet.substring(sheet.indexOf("fun DonateAction()"), sheet.indexOf("if (open) DonateSheet("))
-        assertTrue(action, action.contains("Icon(\n            painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n            Modifier.size(24.dp).graphicsLayer { scaleX = beat(); scaleY = beat() }, tint = Color.Unspecified,\n        )"))
+        val action = sheet.substring(sheet.indexOf("fun DonateAction("), sheet.indexOf("if (open) DonateSheet("))
+        assertTrue(action, Regex("""Icon\(\s*painterResource\(R\.drawable\.ic_donate_heart\),\s*stringResource\(R\.string\.donate_title\),\s*Modifier\.size\(24\.dp\)\.graphicsLayer \{ scaleX = beat\(\); scaleY = beat\(\) \}, tint = Color\.Unspecified,""").containsMatchIn(action))
         for (word in listOf("Box(", ".border(", ".background(", ".clip(", "RoundedCornerShape", "CircleShape", "Surface(")) assertFalse("$word around the heart: $action", action.contains(word))
         assertFalse("no colour or shape of a square is left in the file", Regex("HeartSquare|HeartFill|HeartBorder").containsMatchIn(sheet))
         assertTrue("the same size as the lightbulb", main.contains("MsIcon(R.drawable.ic_ms_lightbulb, 24.dp,"))
-        assertTrue("the heart is described by its words", sheet.contains("painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n"))
+        assertTrue("the heart is described by its words", Regex("""painterResource\(R\.drawable\.ic_donate_heart\),\s*stringResource\(R\.string\.donate_title\)""").containsMatchIn(sheet))
         assertTrue("the heart is coral, full and smooth", File(src, "main/res/drawable/ic_donate_heart.xml").readText().let { it.contains("android:fillColor=\"#F26D6D\"") && !it.contains("fillType=\"evenOdd\"") })
         for (name in listOf("DonateSheet.kt", "Donation.kt", "MainScreen.kt")) assertFalse("$name is behind the debug flag", source(name).contains("BuildConfig.DEBUG"))
     }
