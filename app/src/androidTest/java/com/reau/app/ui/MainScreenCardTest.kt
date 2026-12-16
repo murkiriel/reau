@@ -53,7 +53,7 @@ class MainScreenCardTest {
         show(MainUiState(cardRunning()))
         text("status", "Wallpaper no painel")
         side("side_picture", "IMAGEM", "wallpaper de legibilidade")
-        side("side_dash", "PAINEL", "Pronto")
+        side("side_dash", "DASH", "Pronto")
         compose.onNodeWithTag("side_android_auto").assertDoesNotExist()
         compose.onNodeWithTag("server_warning").assertDoesNotExist()
     }

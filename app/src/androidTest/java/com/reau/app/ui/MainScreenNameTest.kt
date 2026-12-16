@@ -33,7 +33,7 @@ class MainScreenNameTest {
             MainScreen(MainUiState(Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, dash = DashLink.NAME_NEEDED)), {}, {}, {})
         }
         text("status", "Falta o nome inteiro do Wi-Fi do painel")
-        compose.onNodeWithTag("side_dash").performScrollTo().assertTextContains("PAINEL").assertTextContains("Falta o nome do Wi-Fi")
+        compose.onNodeWithTag("side_dash").performScrollTo().assertTextContains("DASH").assertTextContains("Falta o nome do Wi-Fi")
         compose.onNodeWithTag("dash_name_warning").performScrollTo().assertIsDisplayed()
             .assertTextContains("Esquecer", substring = true)
             // A made-up example, not a real dash's name.
