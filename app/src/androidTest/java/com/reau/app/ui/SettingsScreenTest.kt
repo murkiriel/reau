@@ -95,7 +95,7 @@ class SettingsScreenTest {
     /** The line does not count the languages ("one of the five"): a new one needs no new words. */
     @Test
     fun theLanguageLineCountsNoLanguages() {
-        compose.onNodeWithTag("language").performScrollTo().assertTextContains("ou outro da lista", substring = true)
+        compose.onNodeWithTag("language").performScrollTo().assertTextContains("ou escolha outro da lista", substring = true)
     }
 
     // ── the map and the location ───────────────────────────────────────────────────────────────────────────
