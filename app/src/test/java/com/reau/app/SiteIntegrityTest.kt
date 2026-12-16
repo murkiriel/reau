@@ -202,6 +202,10 @@ class SiteIntegrityTest {
             val faq = File(docs, "$language/faq.html").readText()
             val section = faq.substringAfter("id=\"s17\"").substringBefore("id=\"none\"")
             assertTrue("$language: section 17", "id=\"s17\"" in faq && section.length > 3000)
+            // The notice that it is a test version only is the first thing after the title, and says the published APK has no Pod mode.
+            val notice = section.substringAfter("</h2>").substringBefore("</div>")
+            assertTrue("$language: the notice right after the heading: $notice", section.substringAfter("</h2>").startsWith("<div class=\"box note\">"))
+            assertTrue("$language: the notice says the published REau.apk has no Pod mode", "<code>REau.apk</code>" in notice && "REau Dev" in notice)
             assertTrue("$language: the test version is named in the section", "REau Dev" in section)
             assertTrue("$language: the file of the test build is linked in the section", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in section)
             assertTrue("$language: the Bluetooth link", "Bluetooth" in section)

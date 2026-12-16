@@ -61,10 +61,10 @@ object Help {
             HelpQuestion("pocket", R.string.help_pocket_title, R.string.help_pocket_text, faq = "s6-q7", serves = Serves.DASH),
             HelpQuestion("one_app", R.string.help_one_app_title, R.string.help_one_app_text, faq = "s5-q6", serves = Serves.DASH),
             HelpQuestion("frozen", R.string.help_frozen_title, R.string.help_frozen_text, faq = "s5-q8", serves = Serves.DASH),
-            HelpQuestion("pod_pairing", R.string.help_pod_pairing_title, R.string.help_pod_pairing_text, serves = Serves.POD),
-            HelpQuestion("pod_pin", R.string.help_pod_pin_title, R.string.help_pod_pin_text, serves = Serves.POD),
-            HelpQuestion("pod_not_found", R.string.help_pod_not_found_title, R.string.help_pod_not_found_text, serves = Serves.POD),
-            HelpQuestion("pod_gave_up", R.string.help_pod_gave_up_title, R.string.help_pod_gave_up_text, serves = Serves.POD),
+            HelpQuestion("pod_pairing", R.string.help_pod_pairing_title, R.string.help_pod_pairing_text, faq = "s17-q3", serves = Serves.POD),
+            HelpQuestion("pod_pin", R.string.help_pod_pin_title, R.string.help_pod_pin_text, faq = "s17-q3", serves = Serves.POD),
+            HelpQuestion("pod_not_found", R.string.help_pod_not_found_title, R.string.help_pod_not_found_text, faq = "s17-q7", serves = Serves.POD),
+            HelpQuestion("pod_gave_up", R.string.help_pod_gave_up_title, R.string.help_pod_gave_up_text, faq = "s17-q3", serves = Serves.POD),
             HelpQuestion("helmet", R.string.help_helmet_title, R.string.help_helmet_text),
         ),
         HelpScreenId.AA_SCREEN to listOf(
@@ -72,11 +72,11 @@ object Help {
             // 26/11/2026: a rider tapped search and nothing happened: with the projection on, Android Auto blocks typing (its normal rule for a car).
             HelpQuestion("destination", R.string.help_destination_title, R.string.help_destination_text, faq = "s6-q11", serves = Serves.DASH),
             // 13/12/2026: on the pod's full screen the same search is typed on the phone's keyboard, which Android Auto's own keyboard opens by a key (measured on the owner's phone).
-            HelpQuestion("destination_pod", R.string.help_destination_pod_title, R.string.help_destination_pod_text, serves = Serves.POD),
+            HelpQuestion("destination_pod", R.string.help_destination_pod_title, R.string.help_destination_pod_text, faq = "s17-q5", serves = Serves.POD),
             // The joystick's "Route first, offline map" is the dash's there; the pod has no joystick page, so the same advice is here, with the Android Auto screen.
             HelpQuestion("offline_route_pod", R.string.help_offline_route_pod_title, R.string.help_offline_route_pod_text, serves = Serves.POD),
             // 14/12/2026: the pod's sound is the phone's own (the helmet by Bluetooth); the assistant listens through the helmet's headset or, without one, the phone, where the wind may disturb it.
-            HelpQuestion("pod_sound", R.string.help_pod_sound_title, R.string.help_pod_sound_text, serves = Serves.POD),
+            HelpQuestion("pod_sound", R.string.help_pod_sound_title, R.string.help_pod_sound_text, faq = "s17-q6", serves = Serves.POD),
             HelpQuestion("mask", R.string.help_mask_title, R.string.help_mask_text, faq = "s7-q4", serves = Serves.DASH),
             HelpQuestion("notifications", R.string.help_notifications_title, R.string.help_notifications_text,
                 podTitle = R.string.help_notifications_pod_title),
@@ -104,7 +104,7 @@ object Help {
             HelpQuestion("battery", R.string.help_battery_title, R.string.help_battery_text, faq = "s10-q2"),
             HelpQuestion("brand_steps", R.string.help_brand_steps_title, R.string.help_brand_steps_text),
             HelpQuestion("closed", R.string.help_closed_title, R.string.help_closed_text, faq = "s6-q8"),
-            HelpQuestion("pod_bluetooth", R.string.help_pod_bluetooth_title, R.string.help_pod_bluetooth_text, serves = Serves.POD),
+            HelpQuestion("pod_bluetooth", R.string.help_pod_bluetooth_title, R.string.help_pod_bluetooth_text, faq = "s17-q2", serves = Serves.POD),
         ),
     )
 
@@ -120,7 +120,7 @@ object HelpLinks {
     const val SITE = "https://murkiriel.github.io/reau/"
 
     /** The folder of the site for the app's [language] (`pt`, `es`, `en`, `hi`...): its own when the site has it, English otherwise. */
-    fun siteLanguage(language: String): String = when (language.trim().lowercase().take(2)) {
+    fun siteLanguage(language: String): String = when (language.trim().lowercase().substringBefore('-').substringBefore('_')) {
         "pt" -> "pt"
         "es" -> "es"
         "it" -> "it"

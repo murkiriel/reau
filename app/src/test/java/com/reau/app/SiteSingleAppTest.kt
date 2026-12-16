@@ -20,7 +20,11 @@ import org.junit.Test
 class SiteSingleAppTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val docs = File(root, "docs")
-    private val languages = listOf("pt", "en", "es")
+    /** The languages of the narrated videos, and so of the subtitles and of the install pages' players. */
+    private val narrations = listOf("pt", "en", "es")
+
+    /** The nine languages of the site: the other six use the English video with the English subtitles. */
+    private val languages = narrations + listOf("it", "de", "fr", "hi", "th", "id")
     private val videos = listOf("instalacao", "problemas", "uso")
     private fun pages(language: String) = File(docs, language).listFiles { f -> f.extension == "html" }!!.sortedBy { it.name }
 
@@ -35,6 +39,12 @@ class SiteSingleAppTest {
         "es" to listOf(
             Regex("""\bLite\b"""), Regex("""\bCompleta\b"""), Regex("""accesibilidad""", RegexOption.IGNORE_CASE), Regex("""Intentar de nuevo|Reintentar"""),
         ),
+        "it" to listOf(Regex("""\bLite\b"""), Regex("""accessibilità""", RegexOption.IGNORE_CASE)),
+        "de" to listOf(Regex("""\bLite\b"""), Regex("""Bedienungshilfe""", RegexOption.IGNORE_CASE)),
+        "fr" to listOf(Regex("""\bLite\b"""), Regex("""accessibilité""", RegexOption.IGNORE_CASE)),
+        "hi" to listOf(Regex("""\bLite\b"""), Regex("""एक्सेसिबिलिटी""")),
+        "th" to listOf(Regex("""\bLite\b"""), Regex("""การช่วยเหลือพิเศษ""")),
+        "id" to listOf(Regex("""\bLite\b"""), Regex("""aksesibilitas""", RegexOption.IGNORE_CASE)),
     )
 
     /** The only phrases that may carry one of the forbidden words: history, never a step of today. */
@@ -42,6 +52,12 @@ class SiteSingleAppTest {
         "pt" to listOf("antiga REau Lite", "Lite antiga", "a Lite tinha o pacote", "serviço de acessibilidade que as versões anteriores usavam", "configurações de Acessibilidade do Android"),
         "en" to listOf("old REau Lite", "old Lite", "the Lite had the package", "accessibility service that earlier versions used", "Android’s Accessibility settings"),
         "es" to listOf("antigua REau Lite", "Lite antigua", "la Lite tenía el paquete", "servicio de accesibilidad que usaban las versiones anteriores", "ajustes de Accesibilidad de Android"),
+        "it" to listOf("vecchio REau Lite", "vecchio Lite", "il Lite aveva il pacchetto", "servizio di accessibilità usato dalle versioni precedenti", "impostazioni di Accessibilità di Android"),
+        "de" to listOf("alten REau Lite", "alte REau Lite", "alte Lite", "das Lite hatte das Paket", "Bedienungshilfen-Dienst, den frühere Versionen nutzten", "Bedienungshilfen von Android"),
+        "fr" to listOf("ancien REau Lite", "ancien Lite", "le Lite avait le paquet", "service d’accessibilité utilisé par les versions précédentes", "réglages d’Accessibilité d’Android"),
+        "hi" to listOf("पुराने REau Lite", "पुराना REau Lite", "पुराना Lite", "Lite का पैकेज", "एक्सेसिबिलिटी सेवा", "एक्सेसिबिलिटी सेटिंग्स"),
+        "th" to listOf("REau Lite เวอร์ชันเก่า", "Lite เดิม", "Lite ใช้แพ็กเกจ", "บริการการช่วยเหลือพิเศษ", "การตั้งค่าการช่วยเหลือพิเศษ"),
+        "id" to listOf("REau Lite yang lama", "Lite yang lama", "Lite memakai paket", "Layanan aksesibilitas yang dipakai versi sebelumnya", "setelan Aksesibilitas Android"),
     )
 
     private fun offenders(language: String, html: String): List<String> {
@@ -74,6 +90,12 @@ class SiteSingleAppTest {
             "pt" to listOf("Escolha a edição Lite", "Ligue a Acessibilidade", "Toque em Tentar de novo", "edição Completa"),
             "en" to listOf("Choose the Lite edition", "Turn on Accessibility", "Tap Try again", "the Full edition"),
             "es" to listOf("Elige la edición Lite", "Activa Accesibilidad", "Toca Intentar de nuevo", "edición Completa"),
+            "it" to listOf("Scegli l’edizione Lite", "Attiva l’accessibilità"),
+            "de" to listOf("Wähle die Edition Lite", "Schalte die Bedienungshilfen ein"),
+            "fr" to listOf("Choisissez l’édition Lite", "Activez l’accessibilité"),
+            "hi" to listOf("Lite संस्करण चुनें", "एक्सेसिबिलिटी चालू करें"),
+            "th" to listOf("เลือกรุ่น Lite", "เปิดการช่วยเหลือพิเศษ"),
+            "id" to listOf("Pilih edisi Lite", "Aktifkan aksesibilitas"),
         )
         for (language in languages) {
             for (sample in old.getValue(language)) assertTrue("$language: $sample", offenders(language, sample).isNotEmpty())
@@ -83,7 +105,7 @@ class SiteSingleAppTest {
 
     @Test
     fun `every video exists once per narration language, small enough, with a poster and subtitles in the three languages on the same timing`() {
-        for (video in videos) for (narration in languages) {
+        for (video in videos) for (narration in narrations) {
             val name = "$video.$narration"
             val mp4 = File(docs, "videos/$name.mp4")
             assertTrue("$name.mp4 is there", mp4.isFile)
@@ -91,7 +113,7 @@ class SiteSingleAppTest {
             assertTrue("$name.jpg poster", File(docs, "videos/$name.jpg").isFile)
             val own = cuesOf(File(docs, "videos/$name.vtt"))
             assertEquals("$name.vtt", emptyList<String>(), problemsOf(own))
-            for (sub in languages - narration) {
+            for (sub in narrations - narration) {
                 val other = cuesOf(File(docs, "videos/$name.$sub.vtt"))
                 assertEquals("$name.$sub.vtt: cue by cue the times of the narration", own.map { it.from to it.to }, other.map { it.from to it.to })
                 assertTrue("$name.$sub.vtt: another language", other.map { it.text } != own.map { it.text })
@@ -106,7 +128,7 @@ class SiteSingleAppTest {
             "en" to "Each page has the narration in its own language",
             "es" to "Cada página tiene la narración en su propio idioma",
         )
-        for (language in languages) {
+        for (language in narrations) {
             val html = File(docs, "$language/install.html").readText()
             assertTrue("$language: says the narration is in its language", said.getValue(language) in html)
             val players = Regex("""<video [^>]*>.*?</video>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.value }.toList()
@@ -119,14 +141,30 @@ class SiteSingleAppTest {
                 }
                 assertTrue("$language/$video: the narrated file of its language", "<source src=\"../videos/$video.$language.mp4\" type=\"video/mp4\">" in player)
                 val tracks = Regex("""<track [^>]*>""").findAll(player).map { it.value }.toList()
-                assertEquals("$language/$video: tracks", languages.size, tracks.size)
+                assertEquals("$language/$video: tracks", narrations.size, tracks.size)
                 val own = tracks.first()
                 assertTrue("$language/$video: its own subtitles first and chosen: $own", "src=\"../videos/$video.$language.vtt\"" in own && "srclang=\"$language\"" in own && own.endsWith(" default>") && "label=" in own)
-                for (sub in languages - language) {
+                for (sub in narrations - language) {
                     val found = tracks.count { "src=\"../videos/$video.$language.$sub.vtt\"" in it && "srclang=\"$sub\"" in it && "label=" in it && "default" !in it }
                     assertEquals("$language/$video: the $sub subtitles as an option", 1, found)
                 }
             }
+        }
+    }
+
+    @Test
+    fun `the install pages of the six languages with no narration show the English video, with the English subtitles chosen, and say so`() {
+        for (language in languages - narrations) {
+            val html = File(docs, "$language/install.html").readText()
+            val players = Regex("""<video [^>]*>.*?</video>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.value }.toList()
+            assertEquals("$language: players", videos.size, players.size)
+            for ((index, video) in videos.withIndex()) {
+                val player = players[index]
+                assertTrue("$language/$video: the English file", "<source src=\"../videos/$video.en.mp4\" type=\"video/mp4\">" in player)
+                assertTrue("$language/$video: the English poster", "poster=\"../videos/$video.en.jpg\"" in player)
+                assertTrue("$language/$video: the English subtitles first and chosen", Regex("""<track [^>]*src="../videos/$video\.en\.vtt"[^>]*srclang="en"[^>]*default>""").containsMatchIn(player))
+            }
+            assertTrue("$language: the line that says the videos are English", "<p class=\"lead\">" in html && html.substringAfter("<p class=\"lead\">").substringBefore("</p>").isNotBlank())
         }
     }
 
@@ -160,7 +198,7 @@ class SiteSingleAppTest {
             for (page in pages(language)) {
                 val html = page.readText()
                 assertFalse("${page.relativeTo(docs)}: a notice class", "class=\"old\"" in html)
-                assertFalse("${page.relativeTo(docs)}: a notice text", notice.getValue(language) in html)
+                assertFalse("${page.relativeTo(docs)}: a notice text", notice[language]?.let { it in html } ?: false)
             }
         }
     }

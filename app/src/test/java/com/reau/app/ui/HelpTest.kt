@@ -156,6 +156,8 @@ class HelpTest {
         assertEquals("id", HelpLinks.siteLanguage("id"))
         assertEquals("https://murkiriel.github.io/reau/id/faq.html#s6-q4", HelpLinks.faqUrl("in", "s6-q4"))
         assertEquals("a region and a case do not matter", "pt", HelpLinks.siteLanguage("PT-br"))
+        assertEquals("an underscore does as well", "pt", HelpLinks.siteLanguage("pt_BR"))
+        for (other in listOf("ina", "inh", "ita", "dee", "fra", "ptx")) assertEquals("the whole code is compared, not its first two letters: $other", "en", HelpLinks.siteLanguage(other))
         assertEquals("a language the app does not have goes to English", "en", HelpLinks.siteLanguage("ja"))
         assertEquals("https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("ja"))
         assertEquals("en", HelpLinks.siteLanguage(""))
