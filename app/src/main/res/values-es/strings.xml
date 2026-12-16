@@ -1384,4 +1384,16 @@
     <string name="sub_pod_pin_timeout">No se escribió el PIN a tiempo. Apaga y vuelve a encender REau para intentar de nuevo</string>
     <string name="notif_title_pod_gave_up">Pod sin conexión</string>
     <string name="notif_text_pod_gave_up">REau dejó de intentar conectarse al Pod. Apaga y vuelve a encender REau para intentar de nuevo</string>
+    <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
+    <string name="donate_title">Apoya a REau</string>
+    <string name="donate_intro">REau es gratuito, sin anuncios y de código abierto. Si te acompaña en la carretera, una donación de cualquier importe ayuda a mantenerlo.</string>
+    <string name="donate_bitcoin_sub">Va directo, sin intermediarios</string>
+    <string name="donate_kofi_sub">Tarjeta o PayPal, en el navegador</string>
+    <string name="donate_back">Otras formas</string>
+    <string name="donate_copy">Copiar</string>
+    <string name="donate_wallet">Cartera</string>
+    <string name="donate_copied">Dirección copiada</string>
+    <string name="donate_no_wallet">No se encontró ninguna cartera de Bitcoin. Copia la dirección y pégala en tu cartera.</string>
+    <string name="donate_hint">Al pegarla, comprueba el principio y el final de la dirección.</string>
+    <string name="donate_qr_description">Código QR con la dirección de Bitcoin para apoyar a REau</string>
 </resources>

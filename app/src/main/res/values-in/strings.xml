@@ -1348,4 +1348,16 @@
     <string name="sub_pod_pin_timeout">Tidak ada PIN yang diketik tepat waktu. Nonaktifkan lalu aktifkan REau untuk mencoba lagi</string>
     <string name="notif_title_pod_gave_up">Pod tidak tersambung</string>
     <string name="notif_text_pod_gave_up">REau berhenti mencoba menyambung ke Pod. Nonaktifkan lalu aktifkan REau untuk mencoba lagi</string>
+    <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
+    <string name="donate_title">Dukung REau</string>
+    <string name="donate_intro">REau gratis, bebas iklan, dan bersumber terbuka. Jika REau menemani Anda di jalan, donasi berapa pun membantu menjaganya tetap berjalan.</string>
+    <string name="donate_bitcoin_sub">Langsung, tanpa perantara</string>
+    <string name="donate_kofi_sub">Kartu atau PayPal, di browser</string>
+    <string name="donate_back">Cara lain</string>
+    <string name="donate_copy">Salin</string>
+    <string name="donate_wallet">Dompet</string>
+    <string name="donate_copied">Alamat disalin</string>
+    <string name="donate_no_wallet">Dompet Bitcoin tidak ditemukan. Salin alamatnya, lalu tempel di dompet Anda.</string>
+    <string name="donate_hint">Saat menempel, periksa awal dan akhir alamatnya.</string>
+    <string name="donate_qr_description">Kode QR berisi alamat Bitcoin untuk mendukung REau</string>
 </resources>

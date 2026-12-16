@@ -1421,4 +1421,18 @@
     <string name="sub_pod_pin_timeout">No PIN was typed in time. Switch REau off and on to try again</string>
     <string name="notif_title_pod_gave_up">Pod not connected</string>
     <string name="notif_text_pod_gave_up">REau stopped trying to connect to the Pod. Switch REau off and on to try again</string>
+    <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
+    <string name="donate_bitcoin" translatable="false">Bitcoin</string>
+    <string name="donate_kofi" translatable="false">Ko-fi</string>
+    <string name="donate_title">Support REau</string>
+    <string name="donate_intro">REau is free, ad-free and open source. If it rides with you on the road, a donation of any amount helps keep it going.</string>
+    <string name="donate_bitcoin_sub">Goes direct, no middleman</string>
+    <string name="donate_kofi_sub">Card or PayPal, in the browser</string>
+    <string name="donate_back">Other ways</string>
+    <string name="donate_copy">Copy</string>
+    <string name="donate_wallet">Wallet</string>
+    <string name="donate_copied">Address copied</string>
+    <string name="donate_no_wallet">No Bitcoin wallet found. Copy the address and paste it into your wallet.</string>
+    <string name="donate_hint">When you paste it, check the start and the end of the address.</string>
+    <string name="donate_qr_description">QR code with the Bitcoin address to support REau</string>
 </resources>

@@ -1329,4 +1329,16 @@
     <string name="sub_pod_pin_timeout">ไม่มีการใส่ PIN ทันเวลา ปิดแล้วเปิด REau ใหม่เพื่อลองอีกครั้ง</string>
     <string name="notif_title_pod_gave_up">Pod ไม่เชื่อมต่อ</string>
     <string name="notif_text_pod_gave_up">REau หยุดลองเชื่อมต่อกับ Pod ปิดแล้วเปิด REau ใหม่เพื่อลองอีกครั้ง</string>
+    <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
+    <string name="donate_title">สนับสนุน REau</string>
+    <string name="donate_intro">REau ใช้ฟรี ไม่มีโฆษณา และเป็นโอเพนซอร์ส หากมันเป็นเพื่อนร่วมทางของคุณบนท้องถนน การบริจาคเท่าไรก็ช่วยให้ REau ไปต่อได้</string>
+    <string name="donate_bitcoin_sub">ส่งตรง ไม่ผ่านตัวกลาง</string>
+    <string name="donate_kofi_sub">บัตรหรือ PayPal ผ่านเบราว์เซอร์</string>
+    <string name="donate_back">วิธีอื่น</string>
+    <string name="donate_copy">คัดลอก</string>
+    <string name="donate_wallet">กระเป๋าเงิน</string>
+    <string name="donate_copied">คัดลอกที่อยู่แล้ว</string>
+    <string name="donate_no_wallet">ไม่พบกระเป๋าเงิน Bitcoin คัดลอกที่อยู่แล้ววางในกระเป๋าเงินของคุณ</string>
+    <string name="donate_hint">เมื่อวาง ให้ตรวจต้นและท้ายของที่อยู่</string>
+    <string name="donate_qr_description">QR code ที่อยู่ Bitcoin เพื่อสนับสนุน REau</string>
 </resources>

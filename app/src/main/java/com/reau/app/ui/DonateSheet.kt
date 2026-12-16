@@ -1,0 +1,207 @@
+package com.reau.app.ui
+
+import android.content.Context
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.reau.app.R
+import com.reau.app.ui.components.CardAction
+import com.reau.app.ui.components.GhostButton
+import com.reau.app.ui.components.GoldButton
+import com.reau.app.ui.components.MsIcon
+import com.reau.app.ui.components.REauSheet
+import com.reau.app.ui.components.SupportButton
+import com.reau.app.ui.components.accentTint
+import com.reau.app.ui.components.hairline
+import com.reau.app.ui.theme.LocalREauDark
+import com.reau.app.ui.theme.Marfim
+import com.reau.app.ui.theme.REauMono
+
+// The heart's square in the main bar: a dark button with a thin grey border, as in the approved prototype (the bar is dark in both themes).
+private val HeartFill = Color(0xFF1C1C1C)
+private val HeartBorder = Color(0xFF3A3A3A)
+private val HeartSquare = RoundedCornerShape(14.dp)
+
+/** One module of the QR drawable is this many dp: 37 modules (33 and a margin of 2 on each side) make 185 dp, which a scanner reads at arm's length. */
+private const val QR_MODULE_DP = 5
+private const val QR_MODULES = 37
+
+/**
+ * The donation heart in the main screen's bar, at its start: a full coral heart in a dark rounded square of 44 dp (the touch area is 48), which opens the
+ * [DonateSheet]. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
+ */
+@Composable
+fun DonateAction() {
+    var open by rememberSaveable { mutableStateOf(false) }
+    IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {
+        Box(
+            Modifier.size(44.dp).clip(HeartSquare).background(HeartFill, HeartSquare).border(1.dp, HeartBorder, HeartSquare),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(22.dp), tint = Color.Unspecified)
+        }
+    }
+    if (open) DonateSheet(onDismiss = { open = false })
+}
+
+/**
+ * The sheet that rises over the main screen: "Apoie o REau" with the heart, a few words, and two ways, in this order: Bitcoin (tag `donate_bitcoin`) and Ko-fi
+ * (`donate_kofi`). Ko-fi opens [Donation.KOFI_URL] in the browser. Bitcoin shows, in the sheet itself, the QR code (`donate_qr`), the address in groups of four (`donate_address`),
+ * "Copiar" (`donate_copy`), "Carteira" (`donate_wallet`, the wallet link) and, to go back, `donate_back`; `donate_hint` is the line about checking the address. No way
+ * is marked as the preferred one. [wallet], [copy] and [notify] are what the buttons do (what a test puts in their place): [wallet] says whether a wallet opened,
+ * [copy] returns the notice to show ([Donation.noticeAfterCopy]).
+ */
+@Composable
+fun DonateSheet(
+    onDismiss: () -> Unit,
+    wallet: (Context) -> Boolean = Donation::openWallet,
+    copy: (Context) -> Int? = Donation::copyAddress,
+    notify: (Context, Int) -> Unit = Donation::say,
+) {
+    val context = LocalContext.current
+    val uri = LocalUriHandler.current
+    var bitcoin by rememberSaveable { mutableStateOf(false) }
+    REauSheet(onDismiss, "donate_sheet") {
+        Column(
+            Modifier.padding(start = 24.dp, end = 24.dp, bottom = 40.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            if (bitcoin) {
+                BitcoinWay(
+                    onBack = { bitcoin = false },
+                    onCopy = { copy(context)?.let { notify(context, it) } },
+                    onWallet = { if (!wallet(context)) notify(context, R.string.donate_no_wallet) },
+                )
+            } else {
+                Title()
+                Text(
+                    stringResource(R.string.donate_intro), color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.5.sp, lineHeight = 22.sp), modifier = Modifier.testTag("donate_intro"),
+                )
+                for (way in Donation.ORDER) when (way) {
+                    Donation.Way.BITCOIN -> WayRow(
+                        "donate_bitcoin", R.drawable.ic_donate_bitcoin, stringResource(R.string.donate_bitcoin), stringResource(R.string.donate_bitcoin_sub),
+                        R.drawable.ic_ms_chevron_right, true,
+                    ) { bitcoin = true }
+                    Donation.Way.KOFI -> WayRow(
+                        "donate_kofi", R.drawable.ic_donate_kofi, stringResource(R.string.donate_kofi), stringResource(R.string.donate_kofi_sub),
+                        R.drawable.ic_ms_open_in_new, false,
+                    ) { runCatching { uri.openUri(Donation.KOFI_URL) } }
+                }
+            }
+        }
+    }
+}
+
+/** The sheet's title: the coral heart and "Apoie o REau". */
+@Composable
+private fun Title() {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp))
+        Text(
+            stringResource(R.string.donate_title), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }.testTag("donate_title"),
+        )
+    }
+}
+
+/**
+ * One way to give: the [badge], its [name] and the line under it, and an arrow at the end ([trailing]: forward, or out to the browser). [gold] gives it the
+ * golden border (the Bitcoin's); it says nothing else, no word, no chip.
+ */
+@Composable
+private fun WayRow(tag: String, @DrawableRes badge: Int, name: String, sub: String, @DrawableRes trailing: Int, gold: Boolean, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val shape = MaterialTheme.shapes.medium
+    val border = if (gold) (if (LocalREauDark.current) colors.primary else colors.secondary) else hairline(0.22f)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(colors.surface).border(if (gold) 1.5.dp else 1.dp, border, shape)
+            .clickable(role = Role.Button, onClick = onClick).padding(14.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Image(painterResource(badge), null, Modifier.size(40.dp))
+        Column(Modifier.weight(1f)) {
+            Text(name, style = MaterialTheme.typography.titleMedium, color = colors.onSurface)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        }
+        MsIcon(trailing, 22.dp, accentTint())
+    }
+}
+
+/** The Bitcoin way, in the sheet: the way back, the QR code, the address in groups of four, the two buttons and the line about checking the address. */
+@Composable
+private fun ColumnScope.BitcoinWay(onBack: () -> Unit, onCopy: () -> Unit, onWallet: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    GhostButton(R.drawable.ic_ms_keyboard_arrow_left, stringResource(R.string.donate_back), "donate_back", onBack)
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Image(painterResource(R.drawable.ic_donate_bitcoin), null, Modifier.size(34.dp))
+        Text(
+            stringResource(R.string.donate_bitcoin), style = MaterialTheme.typography.titleLarge, color = colors.onSurface,
+            modifier = Modifier.semantics { heading() }.testTag("donate_bitcoin_title"),
+        )
+    }
+    // The code is always dark on Marfim, in both themes (a scanner wants that), on a Marfim plate that adds its own margin to the drawable's two modules.
+    Box(Modifier.align(Alignment.CenterHorizontally).background(Marfim, RoundedCornerShape(14.dp)).padding(6.dp)) {
+        Image(
+            painterResource(R.drawable.donate_qr), stringResource(R.string.donate_qr_description),
+            Modifier.size((QR_MODULES * QR_MODULE_DP).dp).testTag("donate_qr"),
+        )
+    }
+    Box(
+        Modifier.fillMaxWidth().clip(MaterialTheme.shapes.small).background(colors.background)
+            .border(1.dp, hairline(0.22f), MaterialTheme.shapes.small).padding(horizontal = 10.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            Donation.grouped(), style = REauMono.copy(fontSize = 14.sp, lineHeight = 22.sp), color = colors.onSurface, textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().testTag("donate_address"),
+        )
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        GoldButton(CardAction(stringResource(R.string.donate_copy), "donate_copy", onCopy), Modifier.weight(1f))
+        SupportButton(CardAction(stringResource(R.string.donate_wallet), "donate_wallet", onWallet), Modifier.weight(1f))
+    }
+    Text(
+        stringResource(R.string.donate_hint), style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant, textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().testTag("donate_hint"),
+    )
+}
