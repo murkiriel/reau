@@ -945,7 +945,7 @@ class ProjectionService : Service() {
             if (testOnlyHousekeepingMs > 0) Thread.sleep(testOnlyHousekeepingMs)
             CrashHandler.reportPrevious(this@ProjectionService)
             ExitHistory.reportPrevious(this@ProjectionService)
-            // the zip of the last share holds logs; it does not wait in the cache
+            // the zips of earlier shares hold logs; they do not wait in the cache for ever (but a day: the app they went to may still be reading one)
             DiagnosticsExport.forgetZips(java.io.File(cacheDir, DiagnosticsExport.SHARED_DIR))
             val reported = SystemClock.elapsedRealtime()
             // Switched off before this came (Desligar right after Ligar): nothing to hold.

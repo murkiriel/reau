@@ -1,6 +1,7 @@
 package com.reau.app.util
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -51,16 +52,103 @@ class DiagnosticsExportTest {
         assertEquals(1, count)
     }
 
+    private val day = DiagnosticsExport.KEEP_MS
+
+    private fun zip(dir: File, name: String, ageMs: Long, now: Long, bytes: Int = 4): File =
+        File(dir, "diagnostics-logs-$name.zip").apply { java.io.RandomAccessFile(this, "rw").use { it.setLength(bytes.toLong()) }; setLastModified(now - ageMs) }
+
     @Test
-    fun `the zips of an earlier share are forgotten, and nothing else in the folder is touched`() {
+    fun `a zip shared a moment ago is still there when a projection starts, and a half-written one is not`() {
         val dir = tmp.newFolder("shared")
-        File(dir, "diagnostics-logs-20261026-101010-000.zip").writeText("logs")
+        val now = 10 * day
+        val fresh = zip(dir, "a", 5 * 60_000L, now)
         File(dir, "diagnostics-logs.part").writeText("half")
         File(dir, "something-else.txt").writeText("not ours to touch")
 
-        assertEquals(2, DiagnosticsExport.forgetZips(dir))
+        assertEquals("only the .part", 1, DiagnosticsExport.forgetZips(dir, now))
 
-        assertEquals(listOf("something-else.txt"), dir.list()!!.toList())
-        assertEquals("no folder, nothing to forget", 0, DiagnosticsExport.forgetZips(File(tmp.root, "absent")))
+        assertTrue("the zip the messenger may still be reading", fresh.exists())
+        assertEquals(listOf(fresh.name, "something-else.txt"), dir.list()!!.sorted())
+        assertEquals("no folder, nothing to forget", 0, DiagnosticsExport.forgetZips(File(tmp.root, "absent"), now))
+    }
+
+    @Test
+    fun `the zips older than the keeping time are forgotten, to the minute`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val justInside = zip(dir, "inside", day - 1, now)
+        val justOutside = zip(dir, "outside", day, now)
+        val old = zip(dir, "old", 3 * day, now)
+
+        assertEquals(2, DiagnosticsExport.forgetZips(dir, now))
+
+        assertTrue(justInside.exists())
+        assertFalse(justOutside.exists())
+        assertFalse(old.exists())
+    }
+
+    @Test
+    fun `only the newest few are kept, the newest first`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val zips = (1..5).map { zip(dir, "z$it", it * 60_000L, now) } // z1 is the newest
+        assertEquals(2, DiagnosticsExport.forgetZips(dir, now))
+        assertEquals(listOf(true, true, true, false, false), zips.map { it.exists() })
+    }
+
+    @Test
+    fun `the older zips go when together with the newest they weigh too much, but the newest stays however big`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val big = DiagnosticsExport.KEEP_BYTES.toInt() / 2 + 1
+        val newest = zip(dir, "n", 1_000L, now, big)
+        val second = zip(dir, "s", 2_000L, now, big)
+        val small = zip(dir, "t", 3_000L, now, 3)
+
+        assertEquals(1, DiagnosticsExport.forgetZips(dir, now))
+
+        assertTrue(newest.exists())
+        assertFalse("too much with the newest", second.exists())
+        assertTrue("a small one still fits", small.exists())
+    }
+
+    @Test
+    fun `a newest zip over the whole allowance still stays`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val huge = zip(dir, "h", 1_000L, now, DiagnosticsExport.KEEP_BYTES.toInt() + 1)
+        val small = zip(dir, "s", 2_000L, now, 3)
+        assertEquals(1, DiagnosticsExport.forgetZips(dir, now))
+        assertTrue(huge.exists())
+        assertFalse(small.exists())
+    }
+
+    @Test
+    fun `the zip just written is kept and counted first even when its time is odd, and nothing is kept when the disk is short`() {
+        val dir = tmp.newFolder("shared")
+        val now = 10 * day
+        val written = zip(dir, "w", 5 * day, now) // a clock that went back: it is old by the clock, new by the share
+        val o1 = zip(dir, "o1", 1_000L, now)
+        val o2 = zip(dir, "o2", 2_000L, now)
+        val o3 = zip(dir, "o3", 3_000L, now)
+        val o4 = zip(dir, "o4", 2 * day, now)
+        assertEquals(2, DiagnosticsExport.forgetZips(dir, now, newest = written))
+        assertEquals(listOf(true, true, true, false, false), listOf(written, o1, o2, o3, o4).map { it.exists() })
+
+        assertEquals(3, DiagnosticsExport.forgetZips(dir, now, keepNothing = true))
+        assertEquals(emptyList<String>(), dir.list()!!.toList())
+    }
+
+    @Test
+    fun `the policy is a day, three zips and half a gigabyte`() {
+        assertEquals(24L * 60 * 60 * 1000, DiagnosticsExport.KEEP_MS)
+        assertEquals(3, DiagnosticsExport.KEEP_COUNT)
+        assertEquals(512L * 1024 * 1024, DiagnosticsExport.KEEP_BYTES)
+    }
+
+    @Test
+    fun `a projection starting forgets with the default policy, not everything`() {
+        val src = File("src/main/java/com/reau/app/service/ProjectionService.kt").readText()
+        assertTrue(src.contains("DiagnosticsExport.forgetZips(java.io.File(cacheDir, DiagnosticsExport.SHARED_DIR))"))
     }
 }

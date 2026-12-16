@@ -17123,5 +17123,42 @@ MUTATIONS += [
      '<string name="donate_wallet">Billetera</string>', '<string name="donate_wallet">Cartera</string>', DOA),
 ]
 
+
+# Zips compartilhados (16/12/2026): the zip handed to a messenger stays for a day (the three newest, inside half a gigabyte) instead of going at the next share or projection start.
+ZIPS = ["DiagnosticsExportTest"]
+ZIPS_EXPORT = ["DiagnosticsExportRecordingsTest"]
+MUTATIONS += [
+    ("Zips compartilhados: um zip velho demais fica para sempre", MAIN + "util/DiagnosticsExport.kt",
+     "nowMs - zip.lastModified() < KEEP_MS && kept < KEEP_COUNT", "kept < KEEP_COUNT", ZIPS),
+    ("Zips compartilhados: o prazo de um dia cai a zero", MAIN + "util/DiagnosticsExport.kt",
+     "KEEP_MS = 24L * 60 * 60 * 1000", "KEEP_MS = 0L", ZIPS),
+    ("Zips compartilhados: o teto de três zips some", MAIN + "util/DiagnosticsExport.kt",
+     "&& kept < KEEP_COUNT &&", "&&", ZIPS),
+    ("Zips compartilhados: o teto de três vira um só (a pergunta sem gravações e depois com)", MAIN + "util/DiagnosticsExport.kt",
+     "KEEP_COUNT = 3", "KEEP_COUNT = 1", ZIPS + ZIPS_EXPORT),
+    ("Zips compartilhados: o teto de peso some", MAIN + "util/DiagnosticsExport.kt",
+     "(first || weight + zip.length() <= KEEP_BYTES)", "true", ZIPS),
+    ("Zips compartilhados: o zip mais novo também cai quando passa do teto de peso", MAIN + "util/DiagnosticsExport.kt",
+     "(first || weight + zip.length() <= KEEP_BYTES)", "weight + zip.length() <= KEEP_BYTES", ZIPS),
+    ("Zips compartilhados: ficam os mais velhos, não os mais novos", MAIN + "util/DiagnosticsExport.kt",
+     "thenByDescending { it.lastModified() }", "thenBy { it.lastModified() }", ZIPS + ZIPS_EXPORT),
+    ("Zips compartilhados: o zip recém-escrito não vai à frente da fila", MAIN + "util/DiagnosticsExport.kt",
+     "compareByDescending<File> { it == newest }", "compareByDescending<File> { false }", ZIPS),
+    ("Zips compartilhados: o zip recém-escrito pode cair pela idade", MAIN + "util/DiagnosticsExport.kt",
+     "zip == newest || fits)", "fits)", ZIPS + ZIPS_EXPORT),
+    ("Zips compartilhados: o disco curto não solta os zips guardados", MAIN + "util/DiagnosticsExport.kt",
+     "            forgetZips(dir, nowMs, keepNothing = true)\n", "", ZIPS_EXPORT),
+    ("Zips compartilhados: o disco curto apaga os zips mesmo quando não bastaria", MAIN + "util/DiagnosticsExport.kt",
+     "free < needed && free + dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(\".zip\") }.orEmpty().sumOf { it.length() } >= needed", "free < needed", ZIPS_EXPORT),
+    ("Zips compartilhados: soltar os zips não guarda nenhum (a chave que vale para todos)", MAIN + "util/DiagnosticsExport.kt",
+     "val keep = !keepNothing && (", "val keep = (", ZIPS + ZIPS_EXPORT),
+    ("Zips compartilhados: um novo compartilhamento apaga os zips anteriores (como antes)", MAIN + "util/DiagnosticsExport.kt",
+     "forgetZips(dir, nowMs, newest = zip)\n        return zip", "forgetZips(dir, Long.MAX_VALUE / 2, newest = zip)\n        return zip", ZIPS_EXPORT),
+    ("Zips compartilhados: o começo da projeção apaga todos os zips (como antes)", MAIN + "service/ProjectionService.kt",
+     "DiagnosticsExport.forgetZips(java.io.File(cacheDir, DiagnosticsExport.SHARED_DIR))", "DiagnosticsExport.forgetZips(java.io.File(cacheDir, DiagnosticsExport.SHARED_DIR), keepNothing = true)", ZIPS),
+    ("Zips compartilhados: o zip meio escrito fica no cache depois do começo da projeção", MAIN + "util/DiagnosticsExport.kt",
+     "all.filter { it.name.endsWith(\".part\") }.count { it.delete() }", "0", ZIPS),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

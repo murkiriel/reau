@@ -4,6 +4,7 @@ package com.reau.app.util
 
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.content.ClipData
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -97,7 +98,13 @@ object DiagnosticsExport {
         val files = filesOf(sources)
         if (files.isEmpty()) return null
         val needed = files.sumOf { it.length() } + (header?.length ?: 0) + SPACE_MARGIN
-        val free = freeBytes(dir)
+        var free = freeBytes(dir)
+        if (free < needed && free + dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(".zip") }.orEmpty().sumOf { it.length() } >= needed) {
+            // The zips kept for the app that is still reading them are what takes the room: this share is the one that counts now. (With them gone and still
+            // short, they stay: a failed share leaves the last good one as it was.)
+            forgetZips(dir, nowMs, keepNothing = true)
+            free = freeBytes(dir)
+        }
         if (free < needed) throw NotEnoughSpace(needed, free)
 
         val part = File(dir, "$ZIP_PREFIX.part")
@@ -110,7 +117,7 @@ object DiagnosticsExport {
         return if (count == 0) null else publish(part, dir, nowMs)
     }
 
-    /** [part] renamed to the next free name of [dir], and only then the earlier zips deleted. */
+    /** [part] renamed to the next free name of [dir], and only then the earlier zips that [forgetZips] no longer keeps deleted. */
     private fun publish(part: File, dir: File, nowMs: Long): File {
         val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date(nowMs))
         var zip = File(dir, "$ZIP_PREFIX-$stamp.zip")
@@ -120,16 +127,46 @@ object DiagnosticsExport {
             part.delete()
             throw IOException("could not name the exported zip")
         }
-        dir.listFiles { f -> f != zip && f.name.startsWith(ZIP_PREFIX) && f.name.endsWith(".zip") }?.forEach { it.delete() }
+        forgetZips(dir, nowMs, newest = zip)
         return zip
     }
 
-    /** The zips left in [dir] by an earlier share, and any half-written one, deleted: they hold logs and would sit in the cache until the next share. */
-    internal fun forgetZips(dir: File): Int =
-        dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && (f.name.endsWith(".zip") || f.name.endsWith(".part")) }
-            ?.count { it.delete() } ?: 0
+    /** How long a shared zip is kept: the app that was handed its link (a messenger with a queue, a big upload, a conversation picked minutes later) reads the file when it gets to it. */
+    internal const val KEEP_MS = 24L * 60 * 60 * 1000
 
-    /** The folder of the cache the zips are written to and shared from (`<cacheDir>/shared`); a new projection forgets what an earlier share left in it. */
+    /** The most zips kept, newest first: the rider shares "without" and then "with" the recordings, and each is for a different message. */
+    internal const val KEEP_COUNT = 3
+
+    /** The most the kept zips may weigh together: the newest always stays, and an older one stays only while this holds (the recordings make a zip of hundreds of MB). */
+    internal const val KEEP_BYTES = 512L * 1024 * 1024
+
+    /**
+     * The zips of earlier shares that are no longer wanted in [dir], and any half-written one, deleted: they hold logs and would sit in the cache.
+     * A zip is kept while it is younger than [KEEP_MS] (by [nowMs]), among the [KEEP_COUNT] newest, and, but for the newest, inside [KEEP_BYTES] together.
+     * [newest] (the zip just written) is always kept; [keepNothing] deletes every zip (the disk is short). Returns how many files went.
+     */
+    internal fun forgetZips(dir: File, nowMs: Long = System.currentTimeMillis(), newest: File? = null, keepNothing: Boolean = false): Int {
+        val all = dir.listFiles { f -> f.name.startsWith(ZIP_PREFIX) && (f.name.endsWith(".zip") || f.name.endsWith(".part")) } ?: return 0
+        var gone = all.filter { it.name.endsWith(".part") }.count { it.delete() }
+        val zips = all.filter { it.name.endsWith(".zip") }
+            .sortedWith(compareByDescending<File> { it == newest }.thenByDescending { it.lastModified() }.thenByDescending { it.name })
+        var kept = 0
+        var weight = 0L
+        for (zip in zips) {
+            val first = kept == 0
+            val fits = nowMs - zip.lastModified() < KEEP_MS && kept < KEEP_COUNT && (first || weight + zip.length() <= KEEP_BYTES)
+            val keep = !keepNothing && (zip == newest || fits)
+            if (keep) {
+                kept++
+                weight += zip.length()
+            } else if (zip.delete()) {
+                gone++
+            }
+        }
+        return gone
+    }
+
+    /** The folder of the cache the zips are written to and shared from (`<cacheDir>/shared`); a new projection forgets what an earlier share left in it after [KEEP_MS]. */
     const val SHARED_DIR = "shared"
 
     /** Writes `<cacheDir>/shared/diagnostics-logs-<stamp>.zip` from the current diag log dir (and the recordings, with
@@ -170,12 +207,15 @@ object DiagnosticsExport {
         }
     }
 
-    /** The Android share sheet's intent for [zip], readable by the app the rider picks. */
-    fun shareIntent(context: Context, zip: File): Intent =
-        Intent(Intent.ACTION_SEND)
+    /** The Android share sheet's intent for [zip], readable by the app the rider picks (the link is also the intent's ClipData, which is what the grant of the read flag follows). */
+    fun shareIntent(context: Context, zip: File): Intent {
+        val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip)
+        return Intent(Intent.ACTION_SEND)
             .setType("application/zip")
-            .putExtra(Intent.EXTRA_STREAM, FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", zip))
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .apply { clipData = ClipData.newRawUri(zip.name, uri) }
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
 }
 
 /**

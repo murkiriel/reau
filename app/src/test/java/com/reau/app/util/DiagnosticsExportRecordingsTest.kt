@@ -70,15 +70,56 @@ class DiagnosticsExportRecordingsTest {
     }
 
     @Test
-    fun `every export has a name of its own, and the earlier ones go only once the new one is whole`() {
+    fun `every export has a name of its own, and the earlier ones are kept for a while, the newest few`() {
         val (out, diag) = room()
-        val first = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = 1_000_000L)!!
-        val second = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = 2_000_000L)!!
-        val sameMoment = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = 2_000_000L)!!
+        val day = DiagnosticsExport.KEEP_MS
+        val t0 = 100 * day
+        val first = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0)!!
+        first.setLastModified(t0)
+        val second = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 1_000L)!!
+        second.setLastModified(t0 + 1_000L)
+        val sameMoment = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 1_000L)!!
+        sameMoment.setLastModified(t0 + 1_001L)
         org.junit.Assert.assertNotEquals(first.name, second.name)
         org.junit.Assert.assertNotEquals("the same instant never overwrites", second.name, sameMoment.name)
-        org.junit.Assert.assertTrue(sameMoment.exists())
-        assertEquals("only the newest is kept, and no .part is left", listOf(sameMoment.name), out.list()!!.toList())
+        assertEquals("the app handed the first link may still be reading it, and no .part is left", setOf(first.name, second.name, sameMoment.name), out.list()!!.toSet())
+
+        val fourth = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 2_000L)!!
+        fourth.setLastModified(t0 + 2_000L)
+        assertEquals("the oldest of four goes", setOf(second.name, sameMoment.name, fourth.name), out.list()!!.toSet())
+
+        val later = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 2 * day)!!
+        assertEquals("a day later only the new one is left", setOf(later.name), out.list()!!.toSet())
+    }
+
+    @Test
+    fun `the zip that was shared a minute ago is still readable when the next one is shared, as an app that reads the link late would`() {
+        val (out, diag) = room()
+        val t0 = 100 * DiagnosticsExport.KEEP_MS
+        val without = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0)!!
+        without.setLastModified(t0)
+        val link = without.absoluteFile // what the FileProvider's content link stands for
+        DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { Long.MAX_VALUE }, nowMs = t0 + 60_000L)!!
+        DiagnosticsExport.forgetZips(out, t0 + 90_000L) // and a projection starting
+        assertEquals("the first share is readable", true, link.exists() && link.length() > 0)
+    }
+
+    @Test
+    fun `a short disk lets go of the zips kept to write this one when that makes room, and otherwise leaves them`() {
+        val (out, diag) = room()
+        val margin = 16L * 1024 * 1024
+        val kept = File(out, "diagnostics-logs-20260101-000000-000.zip").apply { writeBytes(ByteArray(100)) }
+        // a disk that has room only once the kept zip is gone
+        val zip = DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { if (kept.exists()) margin else Long.MAX_VALUE }, nowMs = kept.lastModified())
+        org.junit.Assert.assertNotNull(zip)
+        assertEquals(listOf(zip!!.name), out.list()!!.toList())
+
+        try {
+            DiagnosticsExport.export(listOf("" to diag), out, freeBytes = { 0L }, nowMs = kept.lastModified())
+            org.junit.Assert.fail("expected NotEnoughSpace")
+        } catch (e: DiagnosticsExport.NotEnoughSpace) {
+            assertEquals("not even all of it would do: the last good one stays, and no .part", listOf(zip.name), out.list()!!.toList())
+        }
     }
 
     @Test

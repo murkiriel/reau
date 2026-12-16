@@ -66,6 +66,40 @@ class DiagnosticsExportOnDeviceTest {
         }
     }
 
+    /**
+     * The riders' case: a messenger is handed the link, reads it late (a queue, a big upload, a conversation picked minutes later), and meanwhile the
+     * rider shares again ("without", then "with" the recordings) and a projection starts. The first link has to read still.
+     */
+    @Test
+    fun aLinkAlreadyHandedOutStillReadsAfterTheNextShareAndAProjectionStart() {
+        RideDiagnostics.startProcess("test")
+        val first = DiagnosticsExport.write(context)!!
+        @Suppress("DEPRECATION") val uri = DiagnosticsExport.shareIntent(context, first).getParcelableExtra<Uri>(Intent.EXTRA_STREAM)!!
+        val before = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().size }
+
+        val second = DiagnosticsExport.write(context, withRecordings = true)!!
+        DiagnosticsExport.forgetZips(File(context.cacheDir, DiagnosticsExport.SHARED_DIR)) // what ProjectionService.housekeeping does
+
+        assertTrue("the second share is not the first", second.name != first.name)
+        val after = context.contentResolver.openInputStream(uri)!!.use { it.readBytes().size } // FileNotFoundException before the zips were kept
+        assertEquals("the very same file", before, after)
+        assertTrue("and the second is there too", second.exists())
+    }
+
+    /** The grant the picked app gets follows the intent's ClipData with the read flag: the link is in both the extra and the clip. */
+    @Test
+    fun theLinkIsAlsoTheClipDataThatTheGrantFollows() {
+        RideDiagnostics.startProcess("test")
+        val zip = DiagnosticsExport.write(context)!!
+        val intent = DiagnosticsExport.shareIntent(context, zip)
+        @Suppress("DEPRECATION") val extra = intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)
+        assertEquals(1, intent.clipData?.itemCount)
+        assertEquals(extra, intent.clipData?.getItemAt(0)?.uri)
+        val chooser = Intent.createChooser(intent, "Compartilhar registros")
+        assertTrue("the read flag on the chooser too", chooser.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        assertEquals("the link in the chooser's clip", extra, chooser.clipData?.getItemAt(0)?.uri)
+    }
+
     @Test
     fun theShareSheetOpens() {
         RideDiagnostics.startProcess("test")
