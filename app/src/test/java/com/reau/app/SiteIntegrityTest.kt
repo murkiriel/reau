@@ -6,32 +6,31 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The site (docs/) holds together in its three languages: the same pages, the same questions under the same ids, no link to a page, a file
+ * The site (docs/) holds together in its nine languages (the three that were first, and the six of the app that came after): the same pages, the same questions under the same ids, no link to a page, a file
  * or an anchor that is not there, every picture with its text, each page saying its own language, and the sitemap listing every page.
  * Read from the files, as [SpanishDocsTest] does; what the pages say is not judged here.
  */
 class SiteIntegrityTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val docs = File(root, "docs")
-    private val languages = listOf("pt", "en", "es")
+    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+    private val firstThree = listOf("pt", "en", "es")
     private fun pages(language: String) = File(docs, language).listFiles { f -> f.extension == "html" }!!.sortedBy { it.name }
     private val all: List<File> get() = languages.flatMap(::pages) + File(docs, "index.html")
     private fun ids(html: String) = Regex("""\sid="([^"]+)"""").findAll(html).map { it.groupValues[1] }.toList()
 
     @Test
-    fun `the three languages have the same pages`() {
+    fun `the nine languages have the same pages`() {
         val names = languages.associateWith { pages(it).map(File::getName) }
-        assertEquals(names.getValue("pt"), names.getValue("en"))
-        assertEquals(names.getValue("pt"), names.getValue("es"))
+        for (language in languages) assertEquals(language, names.getValue("pt"), names.getValue(language))
         assertTrue("some pages", names.getValue("pt").size >= 4)
     }
 
     @Test
-    fun `every page has the same ids, in the same order, in the three languages, and none twice`() {
+    fun `every page has the same ids, in the same order, in the nine languages, and none twice`() {
         for (page in pages("pt").map(File::getName)) {
             val byLanguage = languages.associateWith { ids(File(docs, "$it/$page").readText()) }
-            assertEquals("$page: en", byLanguage.getValue("pt"), byLanguage.getValue("en"))
-            assertEquals("$page: es", byLanguage.getValue("pt"), byLanguage.getValue("es"))
+            for (language in languages) assertEquals("$page: $language", byLanguage.getValue("pt"), byLanguage.getValue(language))
             assertEquals("$page: an id twice", byLanguage.getValue("pt").distinct(), byLanguage.getValue("pt"))
         }
         assertTrue("the questions are there", ids(File(docs, "pt/faq.html").readText()).count { Regex("""s\d+-q\d+""").matches(it) } > 50)
@@ -62,7 +61,7 @@ class SiteIntegrityTest {
             val bare = Regex("""<img\b[^>]*>""").findAll(html).map { it.value }.filterNot { Regex("""\salt="""").containsMatchIn(it) }.toList()
             assertEquals("${page.relativeTo(docs)}: pictures with no alt", emptyList<String>(), bare)
         }
-        val said = mapOf("pt" to "pt-BR", "en" to "en", "es" to "es")
+        val said = mapOf("pt" to "pt-BR", "en" to "en", "es" to "es", "it" to "it", "de" to "de", "fr" to "fr", "hi" to "hi", "th" to "th", "id" to "id")
         for (language in languages) for (page in pages(language)) {
             val lang = Regex("""<html[^>]*\slang="([^"]+)"""").find(page.readText())?.groupValues?.get(1)
             assertEquals("${page.relativeTo(docs)}", said.getValue(language), lang)
@@ -70,7 +69,7 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the sitemap lists every page of the three languages once, and no page that is not there`() {
+    fun `the sitemap lists every page of the nine languages once, and no page that is not there`() {
         val listed = Regex("""<loc>https://murkiriel\.github\.io/reau/([^<]*)</loc>""").findAll(File(docs, "sitemap.xml").readText())
             .map { it.groupValues[1] }.toList()
         val expected = listOf("") + languages.flatMap { language -> pages(language).map { "$language/" + if (it.name == "index.html") "" else it.name } }
@@ -78,15 +77,18 @@ class SiteIntegrityTest {
     }
 
     @Test
-    fun `the questions page says when it was last brought up to date, the same day in the three languages`() {
-        val days = mapOf("pt" to Regex("""atualizado em (\d{2})/(\d{2})/2026"""), "en" to Regex("""updated on (\d{1,2}) (\w{3}) 2026"""), "es" to Regex("""actualizada el (\d{1,2}) (\w{3}) 2026"""))
+    fun `the questions page says when it was last brought up to date, the same day in the nine languages`() {
+        val days = mapOf(
+            "pt" to Regex("""atualizado em (\d{2})/(\d{2})/2026"""), "en" to Regex("""updated on (\d{1,2}) (\w{3}) 2026"""), "es" to Regex("""actualizada el (\d{1,2}) (\w{3}) 2026"""),
+            "it" to Regex("""aggiornata il (\d{1,2}) dic 2026"""), "de" to Regex("""aktualisiert am (\d{1,2})\. Dez\. 2026"""), "fr" to Regex("""mis à jour le (\d{1,2}) déc\. 2026"""),
+            "hi" to Regex("""(\d{1,2}) दिसंबर 2026 को अपडेट"""), "th" to Regex("""อัปเดตเมื่อ (\d{1,2}) ธ\.ค\. 2026"""), "id" to Regex("""diperbarui pada (\d{1,2}) Des 2026"""),
+        )
         // The page says it three times (its description twice, for search engines, and its opening line): the three must agree.
         val day = days.mapValues { (language, pattern) ->
             pattern.findAll(File(docs, "$language/faq.html").readText()).map { it.groupValues[1].toInt() }.toList()
         }
         for (language in languages) assertEquals("$language: said three times, the same day", 1 to 3, day.getValue(language).let { it.distinct().size to it.size })
-        assertEquals(day.getValue("pt").first(), day.getValue("en").first())
-        assertEquals(day.getValue("pt").first(), day.getValue("es").first())
+        for (language in languages) assertEquals(language, day.getValue("pt").first(), day.getValue(language).first())
     }
 
     /** The page's visible text: tags dropped, whitespace and non-breaking spaces made single spaces. */
@@ -98,21 +100,39 @@ class SiteIntegrityTest {
      * phrases are kept here whole, so rewording one in a single language, or in a single page, is seen.
      */
     @Test
-    fun `the AGPL sentences are on the install page, the home page and every footer, in the three languages`() {
+    fun `the AGPL sentences are on the install page, the home page and every footer, in the nine languages`() {
         val install = mapOf(
             "en" to "They are the exact source code of the APK in the same Release (the tag of that version in the repository), as the AGPL-3.0 license asks",
             "pt" to "Eles são o código-fonte exato do APK da mesma Release (a etiqueta, ou tag, dessa versão no repositório), como a licença AGPL-3.0 pede",
             "es" to "Son el código fuente exacto del APK de la misma Release (la etiqueta, o tag, de esa versión en el repositorio), como pide la licencia AGPL-3.0",
+            "it" to "Sono il codice sorgente esatto dell’APK della stessa Release (il tag di quella versione nel repository), come richiede la licenza AGPL-3.0",
+            "de" to "Sie sind der genaue Quellcode der APK im selben Release (der Tag dieser Version im Repository), wie es die Lizenz AGPL-3.0 verlangt",
+            "fr" to "Ils sont le code source exact de l’APK de la même Release (le tag de cette version dans le dépôt), comme l’exige la licence AGPL-3.0",
+            "hi" to "वे उसी रिलीज़ के APK का सटीक सोर्स कोड हैं (रिपॉज़िटरी में उस वर्शन का टैग), जैसा AGPL-3.0 लाइसेंस माँगता है",
+            "th" to "ทั้งสองเป็นซอร์สโค้ดที่ตรงกับ APK ในรีลีสเดียวกันทุกประการ (แท็กของเวอร์ชันนั้นในรีโพซิทอรี) ตามที่สัญญาอนุญาต AGPL-3.0 กำหนด",
+            "id" to "Keduanya adalah kode sumber persis dari APK pada Release yang sama (tag versi itu di repositori), seperti yang diminta lisensi AGPL-3.0",
         )
         val home = mapOf(
             "en" to "Each APK published on the Releases page comes with its exact source code: the “Source code” items of the same Release (the tag of that version).",
             "pt" to "Cada APK publicado na página de Releases vem com o código-fonte exato dele: os itens “Source code” da mesma Release (a etiqueta da versão).",
             "es" to "Cada APK publicado en la página de Releases viene con su código fuente exacto: los elementos “Source code” de la misma Release (la etiqueta de esa versión).",
+            "it" to "Ogni APK pubblicato nella pagina delle Release arriva con il suo codice sorgente esatto: gli elementi “Source code” della stessa Release (il tag di quella versione).",
+            "de" to "Jede auf der Seite Releases veröffentlichte APK kommt mit ihrem genauen Quellcode: den Einträgen „Source code“ desselben Releases (dem Tag dieser Version).",
+            "fr" to "Chaque APK publié sur la page des Releases vient avec son code source exact : les éléments « Source code » de la même Release (le tag de cette version).",
+            "hi" to "रिलीज़ पेज पर प्रकाशित हर APK अपने सटीक सोर्स कोड के साथ आता है: उसी रिलीज़ के “Source code” आइटम (उस वर्शन का टैग)।",
+            "th" to "APK ทุกไฟล์ที่เผยแพร่ในหน้ารีลีสมาพร้อมซอร์สโค้ดที่ตรงกันทุกประการ: รายการ “Source code” ของรีลีสเดียวกัน (แท็กของเวอร์ชันนั้น)",
+            "id" to "Setiap APK yang dipublikasikan di halaman Releases dilengkapi kode sumber persisnya: item “Source code” pada Release yang sama (tag versi itu).",
         )
         val footer = mapOf(
             "en" to "Free software under the AGPL-3.0 license.",
             "pt" to "Software livre sob a licença AGPL-3.0.",
             "es" to "Software libre bajo la licencia AGPL-3.0.",
+            "it" to "Software libero con licenza AGPL-3.0.",
+            "de" to "Freie Software unter der Lizenz AGPL-3.0.",
+            "fr" to "Logiciel libre sous licence AGPL-3.0.",
+            "hi" to "AGPL-3.0 लाइसेंस के तहत मुक्त सॉफ़्टवेयर।",
+            "th" to "ซอฟต์แวร์เสรีภายใต้สัญญาอนุญาต AGPL-3.0",
+            "id" to "Perangkat lunak bebas berlisensi AGPL-3.0.",
         )
         for (language in languages) {
             assertTrue("$language/install.html: the exact-source sentence", install.getValue(language) in text(File(docs, "$language/install.html")))
@@ -121,8 +141,54 @@ class SiteIntegrityTest {
                 assertTrue("${page.relativeTo(docs)}: the footer names the license", footer.getValue(language) in text(page))
             }
         }
-        // The page for an address that is not there says it in the three languages at once.
+        // The page for an address that is not there says it in the nine languages at once.
         val notFound = text(File(docs, "404.html"))
         for (language in languages) assertTrue("404.html: the footer in $language", footer.getValue(language) in notFound)
+    }
+
+    private val tag = Regex("<([a-zA-Z][a-zA-Z0-9]*)")
+    private fun tagCounts(file: File) = tag.findAll(file.readText()).groupingBy { it.groupValues[1].lowercase() }.eachCount()
+
+    /**
+     * The six pages of each language that came after the three are the English page translated, with the same tags: the only addition is the note that the translation has not been read by a native speaker
+     * (a paragraph). The pictures and the video are the English ones (there is no narration in those languages yet).
+     */
+    @Test
+    fun `the pages of the six newer languages have the English page's tags, and a note that the translation is not reviewed`() {
+        for (language in languages - firstThree) for (page in pages("en")) {
+            val own = File(docs, "$language/${page.name}")
+            val expected = tagCounts(page).toMutableMap().also { it["p"] = it.getValue("p") + 1 }
+            assertEquals("$language/${page.name}", expected, tagCounts(own))
+            assertTrue("$language/${page.name}: the note of the unreviewed translation", own.readText().contains("""<p class="note-small" style="color:var(--muted)">"""))
+        }
+    }
+
+    @Test
+    fun `every page links its twin in each of the nine languages, in the same order, and says its own language was chosen`() {
+        val order = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+        assertEquals(order, languages)
+        for (language in languages) for (page in pages(language)) {
+            val html = page.readText()
+            val bar = html.substringAfter("<div class=\"langs\"").substringBefore("</div>")
+            val targets = Regex("""<a href="([^"]+)" hreflang""").findAll(bar).map { it.groupValues[1] }.toList()
+            assertEquals("${page.relativeTo(docs)}: the switcher", order.map { if (it == language) page.name else "../$it/${page.name}" }, targets)
+            assertEquals("${page.relativeTo(docs)}: only its own language is marked", 1, Regex("aria-current").findAll(bar).count())
+        }
+    }
+
+    @Test
+    fun `the hreflang of every page lists the nine pages, each as the page itself does, and the home page as the default`() {
+        for (language in languages) for (page in pages(language)) {
+            val html = page.readText()
+            val alternates = Regex("""<link rel="alternate" hreflang="([^"]+)" href="([^"]+)">""").findAll(html).associate { it.groupValues[1] to it.groupValues[2] }
+            for (other in languages) {
+                val code = if (other == "pt") "pt-BR" else other
+                val tail = if (page.name == "index.html") "" else page.name
+                assertEquals("${page.relativeTo(docs)}: hreflang $code", "https://murkiriel.github.io/reau/$other/$tail", alternates[code])
+            }
+            assertEquals("https://murkiriel.github.io/reau/", alternates["x-default"])
+        }
+        val home = File(docs, "index.html").readText()
+        for (language in languages) assertTrue("the home page links $language/", "href=\"$language/\"" in home)
     }
 }

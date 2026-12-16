@@ -113,8 +113,8 @@ object Help {
 }
 
 /**
- * The addresses the help leads to, on the project's site. The site has three languages (`pt`, `en`, `es`); Hindi, which the app has and the site has not, goes to the English
- * pages. Pure, so the JVM tests cover it.
+ * The addresses the help leads to, on the project's site. The site has the nine languages of the app (`pt`, `en`, `es`, `it`, `de`, `fr`, `hi`, `th` and `id`, the last one being
+ * Android's `in` for Indonesian); a language the app does not have goes to the English pages. Pure, so the JVM tests cover it.
  */
 object HelpLinks {
     const val SITE = "https://murkiriel.github.io/reau/"
@@ -123,6 +123,13 @@ object HelpLinks {
     fun siteLanguage(language: String): String = when (language.trim().lowercase().take(2)) {
         "pt" -> "pt"
         "es" -> "es"
+        "it" -> "it"
+        "de" -> "de"
+        "fr" -> "fr"
+        "hi" -> "hi"
+        "th" -> "th"
+        // Android's Locale still says "in" for Indonesian (the language tag, and the folder of the site, are "id").
+        "in", "id" -> "id"
         else -> "en"
     }
 

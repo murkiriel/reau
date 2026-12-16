@@ -127,7 +127,7 @@ class LanguageChoiceTest {
 
     @Test
     fun `the privacy pages link the terms of every language, the Italian, the German, the French, the Hindi, the Thai and the Indonesian ones too`() {
-        for (page in listOf("docs/en/privacy.html", "docs/pt/privacy.html", "docs/es/privacy.html")) {
+        for (page in listOf("en", "pt", "es", "it", "de", "fr", "hi", "th", "id").map { "docs/$it/privacy.html" }) {
             val html = File("../$page").readText()
             for (file in listOf("TERMS_OF_USE.md", "TERMS_OF_USE.pt-br.md", "TERMS_OF_USE.es.md", "TERMS_OF_USE.it.md", "TERMS_OF_USE.de.md", "TERMS_OF_USE.fr.md", "TERMS_OF_USE.hi.md", "TERMS_OF_USE.th.md", "TERMS_OF_USE.id.md")) {
                 assertTrue("$page does not link $file", "main/$file\"" in html)
