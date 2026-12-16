@@ -16993,10 +16993,11 @@ MUTATIONS += [
 ]
 
 # A tela de doações (16/12/2026): o coração na barra, a folha com Bitcoin antes do Ko-fi, o endereço do dono, o QR, os avisos e os textos.
-DOA = ["DonationTest", "DonationQrTest"]
+DOA = ["DonationTest", "DonationQrTest", "HeartPulseTest"]
 DONATION = MAIN + "ui/Donation.kt"
 DONATE_SHEET = MAIN + "ui/DonateSheet.kt"
 QR_XML = "app/src/main/res/drawable/donate_qr.xml"
+HEART_PULSE = MAIN + "ui/HeartPulse.kt"
 MUTATIONS += [
     ("Doações: o endereço do dono ganha um dígito a mais no fim", DONATION,
      'const val ADDRESS = "bc1qy9hkl6gdr279hhfsymqfyfqy7qwl59azld2852"', 'const val ADDRESS = "bc1qy9hkl6gdr279hhfsymqfyfqy7qwl59azld28521"', DOA),
@@ -17038,7 +17039,7 @@ MUTATIONS += [
     ("Doações: o toque do coração fica menor que 48 dp", DONATE_SHEET,
      'IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate"))', 'IconButton({ open = true }, Modifier.size(40.dp).testTag("open_donate"))', DOA),
     ("Doações: o coração perde o texto que o descreve", DONATE_SHEET,
-     "Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n    }", "Icon(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp), tint = Color.Unspecified)\n    }", DOA),
+     "stringResource(R.string.donate_title),\n            Modifier.size(24.dp).graphicsLayer {", "null,\n            Modifier.size(24.dp).graphicsLayer {", DOA),
     ("Doações: o coração deixa de ser coral", "app/src/main/res/drawable/ic_donate_heart.xml",
      'android:fillColor="#F26D6D"', 'android:fillColor="#FFFFFFFF"', DOA),
     ("Doações: a folha só aparece nas versões de depuração", DONATE_SHEET,
@@ -17074,13 +17075,33 @@ MUTATIONS += [
     ("Doações: um alvo de toque de 40 dp novo na folha passa pelo piso de legibilidade", DONATE_SHEET,
      "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp))", "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(40.dp))", ["LegibilityFloorTest"]),
     ("Doações: o coração da barra volta a ter um quadrado com fundo e borda em volta", DONATE_SHEET,
-     "        Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n",
-     "        Box(Modifier.size(44.dp).background(Color(0xFF1C1C1C), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(14.dp)), contentAlignment = Alignment.Center) {\n"
-     "            Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)\n        }\n", DOA),
+     "        Icon(\n            painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n",
+     "        Box(Modifier.size(44.dp).background(Color(0xFF1C1C1C), RoundedCornerShape(14.dp)).border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(14.dp)))\n        Icon(\n            painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n", DOA),
     ("Doações: o coração da barra ganha um anel em volta (a borda)", DONATE_SHEET,
      'IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {', 'IconButton({ open = true }, Modifier.size(48.dp).border(1.dp, Color(0xFF3A3A3A), RoundedCornerShape(24.dp)).testTag("open_donate")) {', DOA),
     ("Doações: o coração da barra fica maior que os outros ícones", DONATE_SHEET,
-     "stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)", "stringResource(R.string.donate_title), Modifier.size(32.dp), tint = Color.Unspecified)", DOA),
+     "Modifier.size(24.dp).graphicsLayer {", "Modifier.size(32.dp).graphicsLayer {", DOA),
+    ("Doações: o pulso do coração é removido (a batida nunca roda)", DONATE_SHEET,
+     "        HeartPulse.run({ scale.floatValue = it }, ::nextFrameMs, { delay(it) })\n", "", ["DonationTest", "HeartPulseTest"]),
+    ("Doações: o pulso do coração não chega à camada do ícone", DONATE_SHEET,
+     ".graphicsLayer { scaleX = beat(); scaleY = beat() }", "", ["DonationTest", "HeartPulseTest"]),
+    ("Doações: o pulso segue o Remover animações do sistema (parado com a escala 0)", HEART_PULSE,
+     "        while (true) {\n            val start = frameMs()",
+     "        if (kotlin.coroutines.coroutineContext[androidx.compose.ui.MotionDurationScale]?.scaleFactor == 0f) return\n        while (true) {\n            val start = frameMs()", ["HeartPulseTest"]),
+    ("Doações: o pulso do coração pergunta ao sistema se as animações estão ligadas", DONATE_SHEET,
+     "    val scale = remember { mutableFloatStateOf(1f) }\n", "    val scale = remember { mutableFloatStateOf(1f) }\n    if (!com.reau.app.ui.components.rememberAnimationsOn()) return { 1f }\n", ["HeartPulseTest"]),
+    ("Doações: o coração do título da folha também pulsa", DONATE_SHEET,
+     "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp))", "Image(painterResource(R.drawable.ic_donate_heart), null, Modifier.size(24.dp).graphicsLayer { scaleX = 1.1f })", ["HeartPulseTest"]),
+    ("Doações: os quadros do pulso não passam pela política de animação infinita dos testes", HEART_PULSE,
+     "return coroutineContext[InfiniteAnimationPolicy]?.onInfiniteOperation(frame) ?: frame()", "return frame()", ["HeartPulseTest"]),
+    ("Doações: o segundo toque da batida é do tamanho do primeiro", HEART_PULSE,
+     "420L to 1.05f", "420L to 1.08f", ["HeartPulseTest"]),
+    ("Doações: o primeiro toque da batida passa de 8%", HEART_PULSE,
+     "150L to 1.08f", "150L to 1.2f", ["HeartPulseTest"]),
+    ("Doações: a pausa entre as batidas cai para meio segundo", HEART_PULSE,
+     "const val PAUSE_MS = 2000L", "const val PAUSE_MS = 500L", ["HeartPulseTest"]),
+    ("Doações: a batida passa de 600 ms", HEART_PULSE,
+     "const val BEAT_MS = 600L", "const val BEAT_MS = 900L", ["HeartPulseTest"]),
     ("Doações: o espanhol volta a chamar a carteira de Cartera", "app/src/main/res/values-es/strings.xml",
      '<string name="donate_wallet">Billetera</string>', '<string name="donate_wallet">Cartera</string>', DOA),
 ]

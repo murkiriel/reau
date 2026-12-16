@@ -57,6 +57,16 @@ class DonateSheetTest {
     }
 
     @Test
+    fun theHeartsBeatNeverKeepsTheScreenBusyAndTheTouchAreaStaysAt48Dp() {
+        main()
+        // The beat asks for frames as an infinite animation: the test rule cancels it, so the screen goes idle (a beat that is never cancelled would hang this call).
+        compose.waitForIdle()
+        compose.onNodeWithTag("open_donate").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp).assertIsDisplayed()
+        compose.mainClock.advanceTimeBy(5_000)
+        compose.onNodeWithTag("open_donate").assertWidthIsAtLeast(48.dp).assertHeightIsAtLeast(48.dp)
+    }
+
+    @Test
     fun theHeartIsInTheTripperPodModeToo() {
         main(Projection(phase = Phase.RUNNING, androidAuto = AaLinkState.ACTIVE, podMode = true, pod = PodLink.READY))
         compose.onNodeWithTag("open_donate").assertIsDisplayed()

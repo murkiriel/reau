@@ -108,11 +108,11 @@ class DonationTest {
         assertTrue(sheet.contains("IconButton({ open = true }, Modifier.size(48.dp).testTag(\"open_donate\"))"))
         // The owner's word (16/12/2026): "Só deixa o coração mesmo": no plate, no border, no ring, and the size of the bar's other icons (24 dp).
         val action = sheet.substring(sheet.indexOf("fun DonateAction()"), sheet.indexOf("if (open) DonateSheet("))
-        assertTrue(action, action.contains("Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)"))
+        assertTrue(action, action.contains("Icon(\n            painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n            Modifier.size(24.dp).graphicsLayer { scaleX = beat(); scaleY = beat() }, tint = Color.Unspecified,\n        )"))
         for (word in listOf("Box(", ".border(", ".background(", ".clip(", "RoundedCornerShape", "CircleShape", "Surface(")) assertFalse("$word around the heart: $action", action.contains(word))
         assertFalse("no colour or shape of a square is left in the file", Regex("HeartSquare|HeartFill|HeartBorder").containsMatchIn(sheet))
         assertTrue("the same size as the lightbulb", main.contains("MsIcon(R.drawable.ic_ms_lightbulb, 24.dp,"))
-        assertTrue("the heart is described by its words", sheet.contains("Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title)"))
+        assertTrue("the heart is described by its words", sheet.contains("painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),\n"))
         assertTrue("the heart is coral, full and smooth", File(src, "main/res/drawable/ic_donate_heart.xml").readText().let { it.contains("android:fillColor=\"#F26D6D\"") && !it.contains("fillType=\"evenOdd\"") })
         for (name in listOf("DonateSheet.kt", "Donation.kt", "MainScreen.kt")) assertFalse("$name is behind the debug flag", source(name).contains("BuildConfig.DEBUG"))
     }

@@ -24,14 +24,18 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
@@ -55,6 +59,7 @@ import com.reau.app.ui.components.hairline
 import com.reau.app.ui.theme.LocalREauDark
 import com.reau.app.ui.theme.Marfim
 import com.reau.app.ui.theme.REauMono
+import kotlinx.coroutines.delay
 
 /** One module of the QR drawable is this many dp: 37 modules (33 and a margin of 2 on each side) make 185 dp, which a scanner reads at arm's length. */
 private const val QR_MODULE_DP = 5
@@ -62,14 +67,19 @@ private const val QR_MODULES = 37
 
 /**
  * The donation heart in the main screen's bar, at its start: a full coral heart alone, 24 dp as the bar's other icons (the touch area is 48), which opens the
- * [DonateSheet]. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
+ * [DonateSheet]. It beats softly ([HeartPulse]: a double beat of 0.6 s and a rest of 2 s), drawn in the layer and so with no recomposition and no change of layout, and also where
+ * Android's animations are off. Tags `open_donate` and, open, `donate_sheet`. It is in every build and in both modes (the dash's and the Tripper Pod's), since it is in the main screen.
  */
 @Composable
 fun DonateAction() {
     var open by rememberSaveable { mutableStateOf(false) }
+    val beat = rememberHeartScale()
     IconButton({ open = true }, Modifier.size(48.dp).testTag("open_donate")) {
         // Only the heart, at the size of the bar's other icons (the lightbulb and the "?" are 24 dp in a 48 dp button too).
-        Icon(painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title), Modifier.size(24.dp), tint = Color.Unspecified)
+        Icon(
+            painterResource(R.drawable.ic_donate_heart), stringResource(R.string.donate_title),
+            Modifier.size(24.dp).graphicsLayer { scaleX = beat(); scaleY = beat() }, tint = Color.Unspecified,
+        )
     }
     if (open) DonateSheet(onDismiss = { open = false })
 }
@@ -124,6 +134,19 @@ fun DonateSheet(
             }
         }
     }
+}
+
+/**
+ * The heart's scale as a function, read in the icon's layer (the draw step): each frame of the beat redraws the heart and recomposes nothing. The loop lives in the composition of the
+ * bar: it leaves with it, and while the window is stopped (the app is not on the screen) the frames do not come, so nothing runs.
+ */
+@Composable
+private fun rememberHeartScale(): () -> Float {
+    val scale = remember { mutableFloatStateOf(1f) }
+    LaunchedEffect(Unit) {
+        HeartPulse.run({ scale.floatValue = it }, ::nextFrameMs, { delay(it) })
+    }
+    return { scale.floatValue }
 }
 
 /** The sheet's title: the coral heart and "Apoie o REau". */
