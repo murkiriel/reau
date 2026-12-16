@@ -235,7 +235,7 @@ internal class StreamGovernor(
      */
     fun periodicPaceSummary(nowMs: Long): String? = paceLog.periodicLine(nowMs)
 
-    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the exact half of A's pace, A's bitrate or its own lighter one). */
+    /** Both profiles as the stream starts, for the "video loop start" line: pace and bitrate of A and of B (the pace's own B, A's bitrate or its own lighter one). */
     val profilesText: String
         get() = "profile A $fullFps fps / ${activeBitrateBps / 1000} kbps, B ${profileBFps(fullFps)} fps / ${profileBBps / 1000} kbps" +
             if (profileBBitrateBps != null) " (lighter B)" else ""

@@ -26,7 +26,7 @@ import com.reau.app.video.StatsOverlay
  * card. (Up to 0.4.1 it was the content address the rider picked: it is carried over to a copy at the next opening, [com.reau.app.card.WallpaperMigration].)
  *
  * The video to the dash (it lagged at speed with more) is one fixed envelope, the same in a debug and in a release build, measured on this dash: the pace of [videoPace] ([fpsCeiling]: 4 frames a second by default, 6 in
- * REau's own pace; the reduced profile is half of it), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
+ * REau's own pace; the reduced profile is 2 in the original pace and 4 in REau's), [streamBitrateBps] 400 kbps at a constant [bitrateMode], a keyframe every [keyframeSec] second, in the 528x304 frame (the profiles are in [com.reau.app.dash.DashConfig]).
  * None of it is a choice: [sanitized] sets it whatever an older build stored.
  */
 @Suppress("TooManyFunctions") // one small reading per derived value of the settings; splitting them would only scatter the same data
