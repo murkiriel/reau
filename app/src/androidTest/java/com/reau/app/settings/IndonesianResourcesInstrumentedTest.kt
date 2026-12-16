@@ -19,11 +19,14 @@ import org.junit.runner.RunWith
 class IndonesianResourcesInstrumentedTest {
     private val target = InstrumentationRegistry.getInstrumentation().targetContext
 
+    /** The Locale of the old code: the constructor that made it is deprecated, the builder is not (and Android keeps "in" as the language). */
+    private val oldIn: Locale = Locale.Builder().setLanguage("in").build()
+
     private fun inLocale(locale: Locale) = target.createConfigurationContext(Configuration(target.resources.configuration).also { it.setLocales(LocaleList(locale)) })
 
     @Test
     fun theOldLocaleInFindsTheIndonesianTexts() {
-        val context = inLocale(Locale("in"))
+        val context = inLocale(oldIn)
         assertEquals("Otomatis", context.getString(R.string.language_auto))
         assertNotEquals(inLocale(Locale.ENGLISH).getString(R.string.action_start), context.getString(R.string.action_start))
     }
@@ -32,15 +35,15 @@ class IndonesianResourcesInstrumentedTest {
     fun theBcp47TagIdFindsTheIndonesianTexts() {
         val context = inLocale(Locale.forLanguageTag("id"))
         assertEquals("Otomatis", context.getString(R.string.language_auto))
-        assertEquals(inLocale(Locale("in")).getString(R.string.action_start), context.getString(R.string.action_start))
+        assertEquals(inLocale(oldIn).getString(R.string.action_start), context.getString(R.string.action_start))
     }
 
     @Test
     fun theTagTheAppStoresIsTheSameLocaleAsTheOldCode() {
         val stored = Locale.forLanguageTag(AppLanguage.ID.tag)
-        assertEquals(inLocale(Locale("in")).getString(R.string.language_auto), inLocale(stored).getString(R.string.language_auto))
+        assertEquals(inLocale(oldIn).getString(R.string.language_auto), inLocale(stored).getString(R.string.language_auto))
         // And what the system reports back, as a tag, is read as Indonesian by the app.
         assertEquals(AppLanguage.ID, AppLanguages.fromTag(stored.toLanguageTag()))
-        assertEquals(AppLanguage.ID, AppLanguages.fromTag(Locale("in").language))
+        assertEquals(AppLanguage.ID, AppLanguages.fromTag(oldIn.language))
     }
 }
