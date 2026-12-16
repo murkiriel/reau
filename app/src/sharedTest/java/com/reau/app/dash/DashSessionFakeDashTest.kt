@@ -539,12 +539,15 @@ class DashSessionFakeDashTest {
         val jpeg = ByteArray(60_000) { (it % 251).toByte() }
         val slices = com.reau.app.dash.protocol.DashCommands.albumArtChunks(jpeg).size
         s.updateNowPlaying("Song", "Album", "Band", coverJpeg = jpeg)
-        waitUntil(state = { fake.countOf(0x05, 0x40) }, predicate = { it >= 1 })
-        val callsBefore = fake.countOf(0x05, 0x21)
+        val firstSlices = waitUntil(state = { fake.countOf(0x05, 0x40) }, predicate = { it >= 1 })
+        assertTrue("the picture's first slice went out (else the test proves nothing): $firstSlices of $slices", firstSlices >= 1)
+        // The call card's own packet (05 4D, sent only with the card): the 1 Hz heartbeat also carries a 05 21, out of the monitor, so counting that
+        // would see a "call" while the picture still held the card back.
+        val callsBefore = fake.countOf(0x05, 0x4D)
 
         s.showCaller("Ana")
 
-        waitUntil(state = { fake.countOf(0x05, 0x21) }, predicate = { it > callsBefore })
+        waitUntil(state = { fake.countOf(0x05, 0x4D) }, predicate = { it > callsBefore })
         assertTrue("the call card came before the picture's last slice", fake.countOf(0x05, 0x40) < slices)
     }
 
