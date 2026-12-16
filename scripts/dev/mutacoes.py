@@ -7838,7 +7838,7 @@ MUTATIONS += [
     ('0.4.1/U59 Recepção: a porta que recusa não tira o pedido de reparo', MAIN + "aa/AaReceiver.kt",
      "            repairChanged(mutes.refused())\n", "", ["DialPaceIsWiredTest"]),
     ('0.4.1/U60 Recepção: o acordar não sabe o que o USB explica', MAIN + "aa/AaReceiver.kt",
-     "            usbExplains = mutes::usbExplains,\n", "", ["DialPaceIsWiredTest"]),
+     "            usbExplains = mutes::usbExplains,\n", "            usbExplains = { false },\n", ["DialPaceIsWiredTest"]),
     ('0.4.1/U61 Recepção: o tempo até o aperto de mão respondido não vai ao registro', MAIN + "aa/AaReceiver.kt",
      "            AaLog.i(DialLog.answered(dials, SystemClock.elapsedRealtime() - dialAcceptedAtMs, usb.sinceLastChangeMs()))\n", "", ["DialPaceIsWiredTest"]),
     ('0.4.1/U62 Recepção: a discagem aceita não vai ao registro', MAIN + "aa/AaReceiver.kt",

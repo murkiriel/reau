@@ -90,7 +90,10 @@ class TripperPodSettingTest {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue("the selector is above the experimental group", screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") in 0 until screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
         val group = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText().substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
-        assertTrue("the lab's button is under the tiles only with the Pod chosen", "if (PanelChoice.labShown(s, debugBuild)) {" in group)
+        assertTrue(
+            "the lab's button is under the tiles only with the Pod chosen",
+            Regex("""if \(PanelChoice\.labShown\(s, debugBuild\)\) \{\s+val lab = stringResource\(R\.string\.tripper_pod_open_lab\)""").containsMatchIn(group),
+        )
         assertTrue(group, "PodLabEntry.open(context)" in group)
         assertFalse("it will count from the next Ligar: no chip", "now = true" in group || "NowChip" in group)
     }
