@@ -432,7 +432,7 @@ class StringsParityTest {
     }
 
     @Test
-    fun `the wind points are the sixteen of the compass in German, French and Indonesian, with the letters each language writes`() {
+    fun `the wind points are the sixteen of the compass in German, French and Indonesian, as each language writes them`() {
         fun points(folder: String): List<String> {
             val extra = File("src/main/res/$folder/strings_extra.xml").readText()
             val items = Regex("""<string-array name="wind_points">(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL).find(extra)!!.groupValues[1]
@@ -447,7 +447,12 @@ class StringsParityTest {
         assertTrue("no W in French", fr.none { 'W' in it })
         val id = points("values-in")
         assertEquals(16, id.size)
-        assertEquals("kept as the compass letters, as in Hindi and Thai", points("values"), id)
+        assertEquals(
+            "the Indonesian way: Utara, Timur, Selatan, Barat and the in-betweens Timur Laut, Tenggara, Barat Daya and Barat Laut",
+            listOf("U", "UTL", "TL", "TTL", "T", "TTG", "TG", "STG", "S", "SBD", "BD", "BBD", "B", "BBL", "BL", "UBL"), id,
+        )
+        assertTrue("no letter of English's compass left but S, the south of both", id.none { 'N' in it || 'E' in it || 'W' in it })
+        assertTrue("short, plain Latin letters: they can go to the dash too", id.all { it.length <= 3 && it.all { c -> c in 'A'..'Z' } })
     }
 
     @Test
