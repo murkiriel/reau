@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Terjemahan tanpa tinjauan penutur asli (16/12/2026). -->
+<resources>
+    <string name="caller_private">Pribadi</string>
+    <string name="problem_compositor">compositor video (OpenGL) tidak mulai: tidak ada gambar untuk dasbor</string>
+    <string name="problem_other_version">REau lain di ponsel ini sedang memproyeksikan: nonaktifkan dulu, lalu aktifkan yang ini</string>
+    <string name="notif_mark_done">Disimpan pukul %2$s sebagai tanda %1$d</string>
+    <string name="notif_resumed">Dilanjutkan setelah sistem menutup REau</string>
+    <string name="card_legibility_sample">Jalan 300 m</string>
+    <string-array name="wind_points">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSW</item>
+        <item>SW</item>
+        <item>WSW</item>
+        <item>W</item>
+        <item>WNW</item>
+        <item>NW</item>
+        <item>NNW</item>
+    </string-array>
+    <string name="weather_air_pm25">PM2.5 %1$d</string>
+    <string name="stats_dash">dasbor</string>
+    <string name="stats_default_mode">default</string>
+    <string name="stats_frame_unit">KB/frame</string>
+    <string name="stats_keyframe">KF</string>
+    <string name="credit_role_opencfmoto">penerima Android Auto, dekoder, dan kompositor gambar</string>
+    <string name="credit_role_headunit_revived">protokol Android Auto (lewat OpenCfMoto)</string>
+    <string name="credit_role_open_headunit">perakitan ulang frame dan pemulihan video</string>
+    <string name="credit_role_headunit">asal-usul seluruh garis keturunan</string>
+    <string name="credit_role_moto_hub">kanal navigasi Android Auto</string>
+    <string name="credit_role_headqlink">jeda 1,5 dtk saat server dimulai ulang (satu nilai, tanpa kode)</string>
+    <string name="credit_role_aa_proxy_rs">fakta protokol: status ponsel dan pesan media (tanpa kode)</string>
+    <string name="credit_role_northstar">implementasi protokol dasbor (lewat EstrelaAustral)</string>
+    <string name="credit_role_estrelaaustral">titik awal: sisi dasbor, cuaca, pengujian, dan pengorganisasian</string>
+    <string name="credit_role_better_dash">acuan untuk protokol K1G; beberapa bagian dipindahkan dari sana</string>
+    <string name="credit_role_recon_dash">gagasan menjeda pengiriman saat jaringan terputus dan bentuk catatan telemetri (tanpa file yang disalin)</string>
+    <string name="credit_role_open_dash">pencarian jaringan dasbor yang sudah disambungkan sistem, dan urutan keluar dari dasbor (dari versi sebelum pembersihan proyek pada 21 September 2026)</string>
+    <string name="credit_role_fraunces">judul</string>
+    <string name="credit_role_androidx">layar dan dasar aplikasi</string>
+    <string name="credit_role_conscrypt">enkripsi percakapan Android Auto (dengan BoringSSL)</string>
+    <string name="credit_role_material_symbols">ikon</string>
+    <string name="credit_role_protobuf">pesan Android Auto</string>
+    <string name="credit_role_hanken">teks antarmuka</string>
+    <string name="credit_role_kotlin">bahasa aplikasi dan coroutine</string>
+    <string name="credit_role_jetbrains_mono">nilai, label, dan log</string>
+    <string name="credit_licence_public_domain">Domain publik</string>
+    <string name="credit_role_noaa">persamaan untuk posisi matahari (tema menurut matahari)</string>
+    <string name="credit_role_open_meteo">data cuaca dan kualitas udara</string>
+    <string name="credit_role_jmuxer">memutar video di browser (halaman server web)</string>
+    <string name="credit_holder_opencfmoto">© 2026 Alexandru dan kontributor</string>
+    <string name="credit_holder_headunit_revived">© andreknieriem dan garis keturunan headunit</string>
+    <string name="credit_holder_moto_hub">© 2026 Vincenzo Buonomano dan kontributor</string>
+    <string name="credit_holder_headqlink">© Michael A. Reid dan penulis open-headunit</string>
+    <string name="credit_holder_open_dash">© 2026 Subtle Sayak dan kontributor</string>
+    <string name="credit_holder_kotlin">© JetBrains dan kontributor Kotlin</string>
+    <string name="credit_name_androidx">AndroidX dan Jetpack Compose</string>
+    <string name="credit_name_kotlin">Kotlin dan kotlinx-coroutines</string>
+</resources>
