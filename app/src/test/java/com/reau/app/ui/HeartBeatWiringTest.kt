@@ -4,6 +4,8 @@ import androidx.compose.runtime.AbstractApplier
 import androidx.compose.runtime.BroadcastFrameClock
 import androidx.compose.runtime.Composition
 import androidx.compose.runtime.Recomposer
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.platform.InfiniteAnimationPolicy
 import java.io.File
@@ -25,7 +27,20 @@ import org.junit.Test
 class HeartBeatWiringTest {
     private class Beat(val scales: List<Float>, val asked: Int, val awaiting: Boolean)
 
-    private fun drive(beating: Boolean, frames: Int = 40, animationScale: Float = 1f, withPolicy: Boolean = true): Beat = runBlocking {
+    /** What a test sees of a composed heart: the frame clock it sends frames with, the scale the layer would read, and how many frames were asked as infinite ones. */
+    private class Heart(val clock: BroadcastFrameClock, val read: () -> Float, val asked: () -> Int) {
+        private var now = 0L
+
+        /** Sends one frame of 16 ms to the composition and answers the scale after it. */
+        fun frame(): Float {
+            now += 16_000_000L
+            clock.sendFrame(now)
+            return read()
+        }
+    }
+
+    /** Composes `rememberHeartScale(beating())` (the runtime without its UI), runs [body] with it, and takes everything down. */
+    private fun <R> composed(beating: () -> Boolean, animationScale: Float = 1f, withPolicy: Boolean = true, body: (Heart) -> R): R = runBlocking {
         val clock = BroadcastFrameClock()
         var asked = 0
         val policy = object : InfiniteAnimationPolicy {
@@ -49,20 +64,21 @@ class HeartBeatWiringTest {
         }
         val composition = Composition(applier, recomposer)
         var read: () -> Float = { -1f }
-        composition.setContent { read = rememberHeartScale(beating) }
-        val seen = ArrayList<Float>()
-        var now = 0L
-        repeat(frames) {
-            now += 16_000_000L
-            clock.sendFrame(now)
-            seen += read()
+        composition.setContent { read = rememberHeartScale(beating()) }
+        try {
+            body(Heart(clock, { read() }, { asked }))
+        } finally {
+            composition.dispose()
+            recomposer.cancel()
+            loop.cancelAndJoin()
         }
-        val awaiting = clock.hasAwaiters
-        composition.dispose()
-        recomposer.cancel()
-        loop.cancelAndJoin()
-        Beat(seen, asked, awaiting)
     }
+
+    private fun drive(beating: Boolean, frames: Int = 40, animationScale: Float = 1f, withPolicy: Boolean = true): Beat =
+        composed({ beating }, animationScale, withPolicy) { heart ->
+            val seen = List(frames) { heart.frame() }
+            Beat(seen, heart.asked(), heart.clock.hasAwaiters)
+        }
 
     private fun tops(scales: List<Float>) = scales.indices.filter { i -> i > 0 && i < scales.size - 1 && scales[i] > scales[i - 1] && scales[i] >= scales[i + 1] && scales[i] > 1.02f }
 
@@ -90,6 +106,32 @@ class HeartBeatWiringTest {
         assertTrue("still: ${covered.scales}", covered.scales.all { it == 1f })
         assertEquals("no frame asked", 0, covered.asked)
         assertFalse("and none waiting for the next one", covered.awaiting)
+    }
+
+    @Test
+    fun `the beat stops in the middle when the lock mode's screen comes and begins again when it leaves`() {
+        val beating = mutableStateOf(true)
+        composed({ beating.value }) { heart ->
+            // It beats: a few frames, and the scale is above 1.
+            val rising = List(8) { heart.frame() }
+            assertTrue("it beats: $rising", rising.max() > 1.03f)
+            assertTrue("in the middle of the beat, with frames being asked: ${heart.asked()}", heart.asked() > 0 && heart.clock.hasAwaiters)
+            // The cover comes in the middle of the beat: the next frame puts the heart back at 1 and the loop is gone.
+            beating.value = false
+            Snapshot.sendApplyNotifications()
+            assertEquals("back at rest at once", 1f, heart.frame(), 0f)
+            assertFalse("no frame awaited by the beat", heart.clock.hasAwaiters)
+            val askedWhenCovered = heart.asked()
+            repeat(5) { assertEquals(1f, heart.frame(), 0f) }
+            assertEquals("no frame asked while it is covered", askedWhenCovered, heart.asked())
+            assertFalse(heart.clock.hasAwaiters)
+            // The cover goes: it begins again, from the start of a beat.
+            beating.value = true
+            Snapshot.sendApplyNotifications()
+            val again = List(12) { heart.frame() }
+            assertTrue("it beats again: $again", again.max() > 1.03f)
+            assertTrue("and asks for frames again", heart.asked() > askedWhenCovered)
+        }
     }
 
     @Test
