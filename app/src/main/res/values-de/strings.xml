@@ -526,7 +526,7 @@
     <string name="speed_fps_title">Profil nach Geschwindigkeit</string>
     <string name="speed_profile_info">Wählt das Videoprofil nach der Geschwindigkeit auf der Route: bis etwa 55 km/h A; ab etwa 65 km/h B; dazwischen bleibt es, wie es war. Es entscheidet nur, solange eine Route aktiv ist. Verlangt das Manöverprofil B, gewinnt B.</string>
     <string name="card_title">Dashboard-Bild</string>
-    <string name="card_info">Das Hintergrundbild ist ein Standbild, das das Dashboard anstelle von Android Auto zeigt. Füge ein eigenes Foto hinzu oder wähle eines aus der Galerie, dann verschiebst, zoomst und drehst du es mit \"Bild anpassen\"; markiere ein Bild, um es auf dem Dashboard zu behalten, oder zwei oder mehr, damit sie sich abwechseln. Alles bleibt auf dem Handy, \"Auf Standard zurücksetzen\" hebt alle Markierungen auf, und bei eingeschaltetem Hintergrundbild kommt eine Änderung sofort am Dashboard an.</string>
+    <string name="card_info">Das Hintergrundbild ist ein Standbild, das auf dem Dashboard anstelle von Android Auto erscheint. Füge ein eigenes Foto hinzu oder wähle eines aus der Galerie, dann verschiebst, zoomst und drehst du es mit \"Bild anpassen\"; markiere ein Bild, um es auf dem Dashboard zu behalten, oder zwei oder mehr, damit sie sich abwechseln. Alles bleibt auf dem Handy, \"Auf Standard zurücksetzen\" hebt alle Markierungen auf, und bei eingeschaltetem Hintergrundbild kommt eine Änderung sofort am Dashboard an.</string>
     <string name="debug_title">Debug</string>
     <string name="debug_sub">Protokolle und Aufnahmen</string>
     <string name="stats_title">FPS und Bitrate im Video</string>
@@ -569,7 +569,7 @@
     <string name="info_ring_data_sky_info">Der Himmel jetzt in einem Wort (klar, Wolken, bewölkt, Nebel, Regen, Schnee) oder \"trocken\", wenn in der nächsten Stunde kein Regen erwartet wird. Niedrige Priorität: Er erscheint, wenn nichts Dringenderes da ist.</string>
     <string name="info_ring_data_temps_info">Höchst- und Tiefstwert von heute (etwa 28/19°). Niedrige Priorität.</string>
     <string name="info_ring_data_battery_info">Die Ladung des Handys als große Zahl, mit \"lädt\", \"Sparmodus\" oder \"Akku\". Die Farbe folgt der Ladung: grün ab 50, gelb über 20, orange über 10, darunter rot (Prozent). Wird nicht geladen, ist 20 oder weniger Vorsicht; 10 oder weniger ist Gefahr: fünf von sechs Durchgängen.</string>
-    <string name="info_ring_data_link_info">Das Netz, über das das Handy Daten überträgt: Generation (5G, 4G…) und Anbieter, Wi-Fi, Starlink, Satellit, Flugmodus oder kein Netz. Die Balken gehen von grün (3 bis 4) bis rot (1). Flugmodus und kein Netz sind Vorsicht.</string>
+    <string name="info_ring_data_link_info">Das Netz der Datenverbindung des Handys: Generation (5G, 4G…) und Anbieter, Wi-Fi, Starlink, Satellit, Flugmodus oder kein Netz. Die Balken gehen von grün (3 bis 4) bis rot (1). Flugmodus und kein Netz sind Vorsicht.</string>
     <string name="info_ring_data_gps_info">Das GPS-Signal in 4 Balken, aus dem Positionsfehler: bis 5 m 4 Balken; bis 12 m 3; bis 25 m 2; schlechter 1. Kein Satellit ist 0 Balken und Vorsicht. Die Richtung (Himmelsrichtung) wird erst ab 3,6 km/h gezeigt.</string>
     <string name="info_ring_carousel_title">Karussell</string>
     <string name="info_ring_carousel_sub">Springt alle paar Sekunden zur nächsten Angabe. Aus, bleibt es bei der dringendsten. Eine Gefahr bekommt so oder so fünf von sechs Durchgängen, und einer geht an die nächste Angabe</string>
@@ -1176,7 +1176,7 @@
     <string name="aa_no_video_warning_pod">Der Android-Auto-Bildschirm ist schwarz: Android Auto ist verbunden, sendet aber kein Bild. Der Pod kann der Route weiter mit seinen Pfeilen folgen. Beende Android Auto erzwungen (Einstellungen › Apps › Android Auto › Beenden erzwingen) und schalte dann REau aus und wieder ein. Prüfe bei Android Auto 17.4 oder neuer außerdem, ob sein Head-Unit-Server läuft.</string>
     <string name="keepalive_open_autostart">Autostart-Bildschirm öffnen</string>
     <string name="keepalive_battery_exempt">REau ist schon von der Akku-Optimierung ausgenommen, was es als Erstes verlangt. Die Schritte unten sind die des Handyherstellers, und diese Ausnahme ersetzt sie nicht.</string>
-    <string name="keepalive_battery_not_exempt">REau ist noch nicht von der Akku-Optimierung ausgenommen: Mach das zuerst (der Startbildschirm fragt danach, und die Berechtigungsseite zeigt es). Dann folge den Schritten unten, die die des Handyherstellers sind.</string>
+    <string name="keepalive_battery_not_exempt">REau ist noch nicht von der Akku-Optimierung ausgenommen: Mach das zuerst (der Startbildschirm fragt danach, und die Berechtigungsseite zeigt es). Dann folge den Schritten unten, den eigenen Schritten des Handyherstellers.</string>
     <string name="keepalive_check_title">Was du getan hast</string>
     <string name="keepalive_check_hint">Hake ab, was du getan hast. REau kann es nicht prüfen: Deine Antwort bleibt auf diesem Handy und kommt ins Fahrtprotokoll, um herauszufinden, warum eine Fahrt beendet wurde.</string>
     <string name="keepalive_item_autostart">Autostart ist an</string>
