@@ -51,8 +51,9 @@ class PodVisualTest {
         assertTrue("Android Auto's side keeps the phone", "\"side_android_auto\")" in screen && "\"side_picture\")" in screen)
         val bridge = main("ui/components/Bridge.kt")
         assertTrue("StatusSide(panel.label, panel.value, panel.kind, R.drawable.ic_ms_two_wheeler, Modifier.weight(1f).fillMaxHeight(), panel.tag, panel.art)" in bridge)
-        assertTrue("StatusSide(aa.label, aa.value, aa.kind, R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag)" in bridge)
-        val art = bridge.substringAfter("if (art != null) {").substringBefore("} else {")
+        // Android Auto's side has its own drawing since 15/12/2026 (AndroidAutoSideArtTest), never the panel's.
+        assertTrue("StatusSide(aa.label, aa.value, aa.kind, R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag, phoneArt = true)" in bridge)
+        val art = bridge.substringAfter("if (art != null) {").substringBefore("} else if (phoneArt) {")
         assertTrue(art, "painterResource(PanelArt.drawable(art, dark))" in art && "artTag(art)" in art)
         assertFalse("no disc behind the drawing", "CircleShape" in art || "background(" in art)
         assertTrue("the theme in force picks the variant", "val dark = LocalREauDark.current" in bridge)
