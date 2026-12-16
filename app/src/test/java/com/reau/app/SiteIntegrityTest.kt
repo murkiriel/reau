@@ -191,4 +191,49 @@ class SiteIntegrityTest {
         val home = File(docs, "index.html").readText()
         for (language in languages) assertTrue("the home page links $language/", "href=\"$language/\"" in home)
     }
+
+    /**
+     * The Tripper Pod mode exists only in the test build (REau Dev, the debug build): the site says so, in every language, and leads the reader to it: the home page has its short section, the
+     * install page points to the FAQ's section 17, and the section itself names REau Dev, the Bluetooth link and the test build's file.
+     */
+    @Test
+    fun `every language describes the Tripper Pod as a mode of the test version only, with the way to the test build`() {
+        for (language in languages) {
+            val faq = File(docs, "$language/faq.html").readText()
+            val section = faq.substringAfter("id=\"s17\"").substringBefore("id=\"none\"")
+            assertTrue("$language: section 17", "id=\"s17\"" in faq && section.length > 3000)
+            assertTrue("$language: the test version is named in the section", "REau Dev" in section)
+            assertTrue("$language: the file of the test build is linked in the section", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in section)
+            assertTrue("$language: the Bluetooth link", "Bluetooth" in section)
+            assertTrue("$language: the table of contents lists it", "<a href=\"#s17\">17." in faq)
+            for (question in 1..8) assertTrue("$language: s17-q$question", "id=\"s17-q$question\"" in section)
+            val home = File(docs, "$language/index.html").readText()
+            assertTrue("$language: the home page's section", "id=\"pod\"" in home && "faq.html#s17" in home)
+            assertTrue("$language: the install page leads to the section", "faq.html#s17" in File(docs, "$language/install.html").readText())
+            assertTrue("$language: the privacy page says what goes to the Pod", "Bluetooth" in File(docs, "$language/privacy.html").readText() && "REau Dev" in File(docs, "$language/privacy.html").readText())
+        }
+    }
+
+    /** The script that swaps the language of the page without a reload knows the nine, and a language with no subtitle of its own (the narrated videos are pt, en and es) keeps the English one. */
+    @Test
+    fun `the script of the site knows the nine languages and keeps the English subtitles for a language with none`() {
+        val js = File(docs, "assets/site.js").readText()
+        assertTrue("the nine, in order", "var LANGS=['pt','en','es','it','de','fr','hi','th','id'],LRE='(pt|en|es|it|de|fr|hi|th|id)';" in js)
+        assertTrue("an unknown language is Portuguese, the site's first", "function known(g){return LANGS.indexOf(g)>-1?g:'pt';}" in js)
+        assertTrue("the subtitle of a language with none is the English one", "===l;})?l:'en';" in js)
+        assertTrue("the label of the button that goes back to the top is in each language", Regex("""it:'[^']+',de:'[^']+',fr:'[^']+',hi:'[^']+',th:'[^']+',id:'[^']+'""").containsMatchIn(js))
+    }
+
+    /** The page for an address that is not there, and the home page that sends to a language, know the nine as well. */
+    @Test
+    fun `the 404 page and the home page name the nine languages`() {
+        val notFound = File(docs, "404.html").readText()
+        val home = File(docs, "index.html").readText()
+        for (language in languages) {
+            assertTrue("404: a block in $language", Regex("""<section lang="[^"]+" data-l="$language" """).containsMatchIn(notFound))
+            assertTrue("404: the way back to /reau/$language/", "href=\"/reau/$language/\"" in notFound)
+            assertTrue("home: the redirect knows $language", "'$language'" in home)
+        }
+        assertTrue("an Indonesian browser can say \"in\"", "if(l==='in')l='id';" in home && "if(n==='in')n='id';" in notFound)
+    }
 }
