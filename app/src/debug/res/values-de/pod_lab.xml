@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Übersetzung ohne Prüfung durch Muttersprachler (16/12/2026). -->
+<!-- Nur Debug-Build (src/debug). -->
+<resources>
+    <string name="pod_lab_title">Labor des Tripper Pods</string>
+    <string name="pod_lab_off">Der Schalter „Tripper Pod statt des Dashboards“ ist aus. Schalte ihn in den Einstellungen ein, um diesen Bildschirm zu nutzen.</string>
+    <string name="pod_lab_state">Status</string>
+    <string name="pod_lab_permission">Die Bluetooth-Berechtigung fehlt.</string>
+    <string name="pod_lab_allow">Erlauben</string>
+    <string name="pod_lab_location">Android 10 und 11 brauchen außerdem den Standortschalter des Handys, damit ein Scan den Pod findet.</string>
+    <string name="pod_lab_scan">Scannen</string>
+    <string name="pod_lab_stop">Scan beenden</string>
+    <string name="pod_lab_connect">Verbinden</string>
+    <string name="pod_lab_disconnect">Trennen</string>
+    <string name="pod_lab_forget">Pod vergessen</string>
+    <string name="pod_lab_send_title">Senden</string>
+    <string name="pod_lab_pin_title">Vom Pod gezeigte PIN</string>
+    <string name="pod_lab_send_pin">PIN senden</string>
+    <string name="pod_lab_send_show_pin">PIN anfordern (21 01)</string>
+    <string name="pod_lab_send_resume">Fortsetzen (21 00)</string>
+    <string name="pod_lab_send_ping">Versions-Ping (03)</string>
+    <string name="pod_lab_send_time">Uhr stellen</string>
+    <string name="pod_lab_send_test">Testpfeil: links, 200 m</string>
+    <string name="pod_lab_characteristic">Die Charakteristik des Pods</string>
+    <string name="pod_lab_heard_title">Was der Pod gesagt hat</string>
+    <string name="pod_lab_notes_title">Was die Verbindung getan hat</string>
+    <string name="pod_lab_none_yet">Noch nichts</string>
+    <string name="pod_lab_others">Andere Geräte, die den Dienst anbieten: %1$d</string>
+    <string name="pod_lab_kept">Ein Pod ist gespeichert, daher sucht ein Scan nur nach ihm: Ein anderer wird erst nach „Pod vergessen“ gefunden.</string>
+</resources>

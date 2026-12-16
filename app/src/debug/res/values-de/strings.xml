@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Übersetzung ohne Prüfung durch Muttersprachler (16/12/2026). -->
+<!-- Nur Debug-Build (src/debug). -->
+<resources>
+    <string name="debug_warn_title">Warnungen testen</string>
+    <string name="debug_warn_sub">Jeder Button löst die echte Benachrichtigung aus. Prüfe den Ton, die Vibration bei ausgeschaltetem Bildschirm und in der Tasche sowie den Kanal.</string>
+    <string name="debug_warn_dash_stuck">Dashboard hängt</string>
+    <string name="debug_warn_phone_hot">Handy heiß</string>
+    <string name="debug_warn_no_dash">Dashboard weg, Projektion gestoppt</string>
+    <string name="debug_warn_channel">Warnkanal öffnen</string>
+    <string name="debug_fault_title">Fehler simulieren</string>
+    <string name="debug_fault_sub">Bei laufender Projektion. REau sollte sich von selbst erholen.</string>
+    <string name="debug_fault_decoder">Decoder blockieren</string>
+    <string name="debug_fault_keyframe">Vollbild anfordern</string>
+    <string name="debug_fault_decoder_what">Decoder blockieren: Die Überwachung startet ihn in 3 s neu.</string>
+    <string name="debug_fault_keyframe_what">Vollbild anfordern: Bittet Android Auto um einen Keyframe.</string>
+    <string name="debug_warn_pod_sub">Jeder Button löst den Hinweis dieses Falls im Warnkanal aus, mit den Worten der App; \"Pod verloren\" spricht auch seinen Satz, wenn die gesprochenen Warnungen an sind. Prüfe den Ton, die Vibration bei ausgeschaltetem Bildschirm und in der Tasche sowie den Kanal.</string>
+    <string name="debug_pod_lost">Pod verloren</string>
+    <string name="debug_pod_pin_refused">PIN des Pods abgelehnt</string>
+    <string name="debug_pod_pin_timeout">PIN des Pods nicht eingegeben</string>
+    <string name="debug_pod_not_found">Pod nicht gefunden</string>
+    <string name="debug_fault_pod_what">Die Buttons des Pods: 45 s lang wird REau gesagt, der Pod sei verloren, seine PIN sei abgelehnt worden, keine PIN sei eingegeben worden oder der Pod sei nicht gefunden worden, und es zeigt das so, wie es echt wäre (Bildschirm, Benachrichtigung); dann kehrt der echte Zustand zurück. Die Stimme sagt \"Pod verloren\" nur, wenn sich das Motorrad in den letzten Sekunden bewegt hat; bei geparktem Motorrad hörst du sie hier also nicht: Nutze \"Warnungen testen\". Die Verbindung selbst bleibt unberührt.</string>
+    <string name="debug_pod_arrow_title">Pfeile des Pods testen</string>
+    <string name="debug_pod_arrow_sub_off">Nur bei bereitem Pod. Starte die Projektion und warte auf den Pod. Gehe die Manöver mit ihrer jeweiligen Entfernung durch und fotografiere den Pod bei stehendem Motorrad; Stopp gibt die echte Führung zurück.</string>
+    <string name="debug_pod_arrow_sub_idle">Nur bei bereitem Pod. Gehe die Manöver mit ihrer jeweiligen Entfernung durch und fotografiere den Pod bei stehendem Motorrad; Stopp gibt die echte Führung zurück.</string>
+    <string name="debug_arrow_title">Pfeile des Dashboards testen</string>
+    <string name="debug_arrow_sub_off">Nur bei verbundenem Dashboard. Starte die Projektion und warte auf das Dashboard. Gehe die Manöverpfeile durch und fotografiere das Dashboard bei stehendem Motorrad; Stopp gibt den echten Pfeil zurück.</string>
+    <string name="debug_arrow_sub_idle">Nur bei verbundenem Dashboard. Gehe die Manöverpfeile durch und fotografiere das Dashboard bei stehendem Motorrad; Stopp gibt den echten Pfeil zurück.</string>
+    <string name="debug_arrow_sending">%1$s wird gesendet</string>
+    <string name="debug_arrow_previous">Zurück</string>
+    <string name="debug_arrow_next">Weiter</string>
+    <string name="debug_arrow_stop">Stopp</string>
+    <string name="debug_arrow_unnamed">noch ohne Namen: Notiere, was das Dashboard zeichnet</string>
+    <string name="debug_arrow_hidden">verbirgt die Blase</string>
+    <string name="debug_brand_title">Handymarke vortäuschen</string>
+    <string name="debug_brand_sub">Lässt die App eine andere Marke lesen, um den Standard und den Hinweis des Sperrmodus sowie die Karte und Seite „REau am Laufen halten“ so zu sehen, wie sie ein Fahrer dieser Marke sähe (eine pro Familie: Xiaomi für Redmi und POCO, realme für OPPO und OnePlus, vivo für iQOO, Huawei für Honor). Das Handy muss dem Dashboard einmal beigetreten sein, damit die Karte erscheint. Das Protokoll sagt in jeder Sitzung, wenn eine Marke vorgetäuscht wird. Die Wahl bleibt über Neustarts der App und des Handys erhalten, bis du wieder die echte wählst.</string>
+    <string name="debug_brand_real">Die echte</string>
+    <string name="debug_brand_xiaomi">Als Xiaomi</string>
+    <string name="debug_brand_realme">Als realme</string>
+    <string name="debug_brand_vivo">Als vivo</string>
+    <string name="debug_brand_huawei">Als Huawei</string>
+    <string name="debug_brand_again_title">Keep-alive-Karte</string>
+    <string name="debug_brand_again_sub">Vergisst die Antwort auf den Hinweis, damit die Karte auf dem Startbildschirm zurückkommt (sie braucht eine Xiaomi- oder realme-Marke, vorgetäuscht oder echt). Auf einem als Xiaomi vorgetäuschten Motorola scheitert der Button Autostart auf den beiden Bildschirmen des Herstellers und fällt auf die Details der App zurück: Das ist die funktionierende Kette, und das Protokoll sagt es.</string>
+    <string name="debug_brand_again">Karte erneut zeigen</string>
+</resources>

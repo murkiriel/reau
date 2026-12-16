@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Übersetzung ohne Prüfung durch Muttersprachler (16/12/2026). -->
+<resources>
+    <string name="group_language">Sprache</string>
+    <string name="language_title">App-Sprache</string>
+    <string name="language_sub">Automatisch folgt der Sprache des Handys, oder wähle eine andere aus der Liste</string>
+    <string name="language_auto">Automatisch</string>
+</resources>
