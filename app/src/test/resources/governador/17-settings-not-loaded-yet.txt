@@ -13,16 +13,16 @@
    1250  stats=7.0fps/360kbps
    2250  stats=6.0fps/320kbps
 # the settings are loaded: both switches on
-   3250  log: nav profile: none -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+   3250  log: nav profile: none -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-   4250  stats=3.0fps/200kbps
-   5000  sync=pace
-   5250  stats=3.0fps/200kbps
-   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=400k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-   6250  sync=pace
-         stats=3.0fps/120kbps
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+   4250  stats=4.0fps/240kbps
+   4750  sync=pace
+   5250  stats=4.0fps/240kbps
+   5500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=400k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
+   6000  sync=pace
+   6250  stats=4.0fps/240kbps
    7000  end, 28 polls
 
 == 200 kbps ==
@@ -36,14 +36,14 @@
    1250  stats=7.0fps/360kbps
    2250  stats=6.0fps/320kbps
 # the settings are loaded: both switches on
-   3250  log: nav profile: none -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+   3250  log: nav profile: none -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-   4250  stats=3.0fps/200kbps
-   5000  sync=pace
-   5250  stats=3.0fps/200kbps
-   5500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=300k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-   6250  sync=pace
-         stats=3.0fps/120kbps
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+   4250  stats=4.0fps/240kbps
+   4750  sync=pace
+   5250  stats=4.0fps/240kbps
+   5500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=300k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~70km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[stream start:1,pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
+   6000  sync=pace
+   6250  stats=4.0fps/240kbps
    7000  end, 28 polls

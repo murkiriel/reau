@@ -57,8 +57,8 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
 }
 
 /**
- * "Vídeo mais forte" (R86, the owner's request of 06/12/2026): profile A at 6 fps / 512 kbps and B at 4 fps / 256 kbps instead of 400 and 200 kbps, off by default. An experiment of the debug
- * build only, to compare the drops of the two on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the numbers
+ * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and B at 256 kbps instead of 400 and 200 kbps, in either video pace, off by default. An experiment of the debug
+ * build only, to compare the drops of the two on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the bitrates
  * ([REauSettings.strongerVideoInUse]). A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
  */
 @Composable
@@ -68,36 +68,6 @@ internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode
         mode = mode,
     ) {
         change(s.copy(strongerVideo = it))
-    }
-}
-
-/**
- * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): the pauses between the four route cards of the nav mode's entry are 100 ms each instead of 100, 500, 500 and 500, on by
- * default since 10/12/2026 (see [REauSettings.fastNavEntry]). An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the short pauses
- * ([REauSettings.fastNavEntryInUse]). It is read when the nav mode opens, so a change counts from the next connection: the row has no "now" chip.
- */
-@Composable
-internal fun FastNavEntry(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
-    SettingSwitch(
-        R.string.fast_nav_entry_title, R.string.fast_nav_entry_sub, R.string.fast_nav_entry, s.fastNavEntry, "fast_nav_entry",
-        mode = mode,
-    ) {
-        change(s.copy(fastNavEntry = it))
-    }
-}
-
-/**
- * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): the head unit announces itself to Android Auto as Google's "Desktop Head Unit" instead of "REau", to see whether Android Auto
- * then shows the apps installed from outside the Play Store; off by default. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the
- * row nor the identity ([REauSettings.dhuIdentityInUse]). It is read when an Android Auto session begins, so a change counts from the next connection: the row has no "now" chip.
- */
-@Composable
-internal fun DhuIdentity(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
-    SettingSwitch(
-        R.string.dhu_identity_title, R.string.dhu_identity_sub, R.string.dhu_identity, s.dhuIdentity, "dhu_identity",
-        mode = mode,
-    ) {
-        change(s.copy(dhuIdentity = it))
     }
 }
 

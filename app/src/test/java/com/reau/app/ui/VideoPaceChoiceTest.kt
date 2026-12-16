@@ -64,16 +64,16 @@ class VideoPaceChoiceTest {
     @Test
     fun `the title, the subtitle, the options and the info are in the three languages, as asked`() {
         val expected = mapOf(
-            "values-pt" to listOf("Ritmo do vídeo", "Original (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 3, mais fluido."),
-            "values" to listOf("Video pace", "Original (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 3, smoother."),
-            "values-es" to listOf("Ritmo del video", "Original (de fábrica): 4 fps en el A y 2 en el B, más liviano. REau: 6 y 3, más fluido."),
+            "values-pt" to listOf("Ritmo do vídeo", "Original (de fábrica): 4 fps no A e 2 no B, mais leve. REau: 6 e 4, mais fluido."),
+            "values" to listOf("Video pace", "Original (factory): 4 fps on A and 2 on B, lighter. REau: 6 and 4, smoother."),
+            "values-es" to listOf("Ritmo del video", "Original (de fábrica): 4 fps en el A y 2 en el B, más liviano. REau: 6 y 4, más fluido."),
         )
         for ((folder, want) in expected) {
             assertEquals(folder, want, listOf(text(folder, "video_pace_title"), text(folder, "video_pace_sub")))
             assertEquals(folder, "REau", text(folder, "video_pace_reau"))
             assertEquals(folder, "Original", text(folder, "video_pace_original"))
             val info = text(folder, "video_pace_info")!!
-            assertTrue("$folder: $info", info.isNotBlank() && "6" in info && "3" in info && "4" in info && "2" in info)
+            assertTrue("$folder: $info", info.isNotBlank() && "6" in info && "4" in info && "2" in info)
         }
         assertTrue(text("values-es", "video_pace_info")!!.contains("tablero"))
         assertFalse(text("values-es", "video_pace_info")!!.contains("panel"))

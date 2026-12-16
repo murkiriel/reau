@@ -154,27 +154,12 @@ data class REauSettings(
      */
     val quietReaction: Boolean = true,
     /**
-     * "Vídeo mais forte" (R86, the owner's request of 06/12/2026): profile A at 6 fps / 512 kbps and profile B at 4 fps / 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]); off by default, to
-     * compare the drops of the two on the rides. An experiment of the debug build only: what a release uses is [strongerVideoInUse], off whatever is stored here. A change counts at once: it is a
-     * new stream to the dash with the new numbers ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
+     * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and profile B at 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]), in the two video paces, whose
+     * frames a second it never changes; off by default, to compare the drops of the two on the rides. An experiment of the debug build only: what a release uses is [strongerVideoInUse], off whatever is stored here. A change counts at once: it is a
+     * new stream to the dash with the new bitrates ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
      * not touched by it).
      */
     val strongerVideo: Boolean = false,
-    /**
-     * "Entrada rápida no modo mapa" (the owner's request of 09/12/2026): on every connection the nav mode opens with four route cards, and the pauses between them are 100, 500, 500 and 500 ms;
-     * on, they are 100 ms each, about 1.2 s less per connection ([com.reau.app.dash.DashSession.navEntryPausesMs]). Everything else of the entry is as it was, and the risk is the dash not
-     * processing the cards in time and showing no map or no route. On by default since 10/12/2026 (the owner's request); the store keeps it under a new key, so the off that every save of an
-     * older test build wrote under the old one is not read as a choice (see [SettingsStore]). An experiment of the debug build only: what a release uses is [fastNavEntryInUse], off whatever is
-     * stored here. Read when the nav mode opens, so a change counts from the next connection (no "now" chip).
-     */
-    val fastNavEntry: Boolean = true,
-    /**
-     * "Aparecer como o emulador do Google" (the owner's request of 10/12/2026): the head unit tells Android Auto its maker is "Google" and its model "Desktop Head Unit" (the head unit emulator Google ships)
-     * instead of "REau", under a vehicle id of its own ([com.reau.app.aa.ServiceDiscoveryResponse.vehicleIdOf]), in the car and in the motorcycle announcement, to see whether Android Auto then shows the apps installed
-     * from outside the Play Store (it may also need "unknown sources" in the developer settings of Android Auto). On by default in the test build (the owner's decision of 15/12/2026; a phone that stored it off gets the on once, see [SettingsStore]), off in a release. An experiment of the debug build only: what a release uses is
-     * [dhuIdentityInUse], off whatever is stored here, so a release never announces it. Told when a session begins ([aaConfig]), so a change counts from the next connection (no "now" chip).
-     */
-    val dhuIdentity: Boolean = com.reau.app.BuildConfig.DEBUG,
     /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
      * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
@@ -377,12 +362,6 @@ data class REauSettings(
      */
     val videoFrame: String = DashConfig.VIDEO_FRAME.id,
     /**
-     * "Anunciar como moto", in every build and on by default (20/11/2026; it was a debug build's experiment before): the head unit tells Android Auto it is a MOTORCYCLE,
-     * under a vehicle id of its own ([com.reau.app.aa.ServiceDiscoveryResponse.VEHICLE_ID_MOTORCYCLE]), see [aaConfig]. It counts from the next Android Auto session.
-     * Off, the announcement is the one it always was (a car).
-     */
-    val announceMotorcycle: Boolean = true,
-    /**
      * "Modo de bloqueio do REau", an official feature since 0.4.1 (it was a test of the 0.3.9x builds): one switch for the whole function. Its default depends on the phone's
      * maker since 0.4.1 ([lockModeDefault]: on for the makers of the list, off for the others; 0.3.100 had it on for all), which the store applies when nothing was chosen
      * ([SettingsStore]); the value here is the one of a phone that is not of the list. On, it shows the main screen's button
@@ -412,12 +391,6 @@ data class REauSettings(
 
     /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]) in a debug build, where the row is; never in a release (the owner's request of 06/12/2026). */
     fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo
-
-    /** Whether "Entrada rápida no modo mapa" is in force: the rider's choice ([fastNavEntry]) in a debug build, where the row is; never in a release (the owner's request of 09/12/2026). */
-    fun fastNavEntryInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && fastNavEntry
-
-    /** Whether "Aparecer como o emulador do Google" is in force: the rider's choice ([dhuIdentity]) in a debug build, where the row is; never in a release (the owner's request of 10/12/2026). */
-    fun dhuIdentityInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && dhuIdentity
 
     /** Whether "Seta sem distância, como 0 m" is in force: the rider's choice ([podZeroMeters]) in a debug build, where the row is; never in a release (the owner's decision of 15/12/2026). */
     fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && podZeroMeters
@@ -491,15 +464,14 @@ data class REauSettings(
      */
     val soundOnPhoneViaReau: Boolean get() = audioSinks && (webAudio == WebAudioMode.BOTH || !webView)
 
-    val aaConfig: AaConfig get() = aaConfigOf()
-
-    /** [aaConfig] for a build: the emulator identity ([dhuIdentityInUse]) is the debug build's only, so a release's configuration never carries it. */
-    fun aaConfigOf(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): AaConfig = AaConfig(
+    /**
+     * What Android Auto is told about this head unit's settings. Its identity is no setting: the announcement is a motorcycle of Google's "Desktop Head Unit" in every build ([com.reau.app.aa.ServiceDiscoveryResponse],
+     * the owner's decision of 16/12/2026; the "Anunciar como moto", "Aparecer como o emulador do Google" and "Entrada rápida no modo mapa" switches are gone).
+     */
+    val aaConfig: AaConfig get() = AaConfig(
         density, AaMargins(marginW, marginH), navigation = maneuverData, touch = phoneTouch, audio = audioSinks,
         media = dashMusic, phone = dashCaller,
         protocolMinor = if (aaNewProtocol) com.reau.app.aa.Messages.MINOR_NEWER else com.reau.app.aa.Messages.MINOR_DEFAULT,
-        motorcycle = announceMotorcycle,
-        dhuIdentity = dhuIdentityInUse(debugBuild),
     )
 
     /**
@@ -571,7 +543,7 @@ data class REauSettings(
      * instrument cluster experiment went from the code itself); the newer protocol and the focus clearing are fixed on. The two texts over
      * the dash's video are kept only when [debugBuild] is true (the recordings are kept as stored in both builds). Five more are fixed, in a debug and in a release build alike, the stream's
      * rate ceiling, bitrate, picture, bitrate mode and keyframe: profile A is 4 fps (6 in REau's pace) / 400 kbps / constant / 1 s in 528x304 and profile B,
-     * its half in pace, 2 fps (3 in REau's pace) (the navigation profiles choose between them, [DashConfig.PROFILE_FULL_FPS]); whatever an older build stored for the pace, the ceiling or the
+     * 2 fps (4 in REau's pace) (the navigation profiles choose between them, [DashConfig.PROFILE_FULL_FPS]); whatever an older build stored for the pace, the ceiling or the
      * picture (`video_fps`, `video_cap_bps`, `video_frame`, `video_profile`, `video_pace_fps`, `experiment_fps63`, `fps_ceiling`, `stream_bitrate`) is ignored. The
      * maneuver data and the two navigation profiles (by maneuver, by speed) are always on, the pessimistic one winning when they disagree
      * ([navProfileMode]).
@@ -591,10 +563,6 @@ data class REauSettings(
             quietReaction = quietReactionInUse(debugBuild),
             // "Vídeo mais forte" is a debug build's too: a release reads, logs and stores it off.
             strongerVideo = strongerVideoInUse(debugBuild),
-            // "Entrada rápida no modo mapa" is a debug build's too: a release reads, logs and stores it off.
-            fastNavEntry = fastNavEntryInUse(debugBuild),
-            // "Aparecer como o emulador do Google" is a debug build's too: a release reads, logs and stores it off.
-            dhuIdentity = dhuIdentityInUse(debugBuild),
             // "Conter quadros grandes" is a debug build's too: a release reads, logs and stores it off.
             containBigFrames = containBigFramesInUse(debugBuild),
             // The panel's type is a debug build's too (PanelChoice): a release reads, logs and stores it off.
@@ -698,7 +666,7 @@ data class REauSettings(
         const val POD_DENSITY_MAX = 320
 
         /**
-         * The paces the FPS test card is offered at: the four the video really runs at (Original 4 and 2 fps, REau 6 and 3 fps), never above 6
+         * The paces the FPS test card is offered at: the ones the video runs at (Original 4 and 2 fps, REau 6 and 4 fps; 3, REau's profile B until 16/12/2026, is kept as an offer), never above 6
          * (the project's rule since 20/11/2026: the dash failed above it on the bike; the 8, 10 and 12 of the first card went on 25/11/2026).
          */
         val FPS_TEST_CARD_RATES = listOf(2, 3, 4, 6)

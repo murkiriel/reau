@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class ServiceDiscoveryNavigationTest {
 
-    /** The response of AaConfig() as it was before the navigation switch existed, with the head unit's model "REau". */
+    /** The response of AaConfig() as it was before the navigation switch existed, with the head unit's model "REau" (the identity it announces now is another one, see [beforeWithJoystickKeys]). */
     private val before =
         "000B00F000060A0C080112080A02080D0A02080A0A1908021A1508031000220D080110021800200028A001500328010A1408032210088080" +
             "040813081408150816081708040A1108051A0D080110021A0708807D101018010A0F08072A0B0801120708807D101018011204524561751A" +
@@ -27,15 +27,20 @@ class ServiceDiscoveryNavigationTest {
 
     /**
      * [before] with the one change made on purpose since: the input service
-     * also announces home (3) and assistant (84), for the dash's joystick. Everything else must still be identical.
+     * also announces home (3) and assistant (84), for the dash's joystick. Everything else must still be identical, but the identity (the maker and the model of the head unit, the
+     * display name, the vehicle id and the head unit info), which since 16/12/2026 is the motorcycle of Google's "Desktop Head Unit" in every build (GoogleMotorcycleAnnouncementTest says it byte by
+     * byte); the services, the driver position and every other field are still the bytes of the original.
      */
     private val beforeWithJoystickKeys: String by lazy {
         val bytes = before.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
         val old = Control.ServiceDiscoveryResponse.parseFrom(bytes.copyOfRange(HEADER, bytes.size))
+        val now = Control.ServiceDiscoveryResponse.parseFrom(ServiceDiscoveryResponse(AaConfig()).data.let { it.copyOfRange(HEADER, it.size) })
         val withKeys = old.toBuilder().apply {
+            // The identity of 16/12/2026: Google's emulator, as a motorcycle, in every build.
+            setMake(now.make).setModel(now.model).setHeadUnitMake(now.headUnitMake).setHeadUnitModel(now.headUnitModel).setDisplayName(now.displayName).setVehicleId(now.vehicleId)
+            setHeadunitInfo(now.headunitInfo)
             // The other change made on purpose (28/10/2026): the software version is the app's own, not a fixed "0.1.0".
             setHeadUnitSoftwareVersion(com.reau.app.BuildConfig.VERSION_NAME)
-            setHeadunitInfo(headunitInfo.toBuilder().setHeadUnitSoftwareVersion(com.reau.app.BuildConfig.VERSION_NAME))
             val i = servicesList.indexOfFirst { it.id == Channel.ID_INP }
             setServices(i, getServices(i).toBuilder().apply {
                 inputSourceService = inputSourceService.toBuilder().addKeycodesSupported(3).addKeycodesSupported(84)

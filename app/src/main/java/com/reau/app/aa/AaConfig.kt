@@ -63,17 +63,6 @@ data class AaConfig(
     val audio: Boolean = false,
     val protocolMinor: Int = Messages.MINOR_DEFAULT,
     val versionRequests: Int = VERSION_REQUESTS,
-    /**
-     * The head unit tells Android Auto it is a MOTORCYCLE ([ServiceDiscoveryResponse.VEHICLE_TYPE_MOTORCYCLE]) with a
-     * vehicle id of its own ([ServiceDiscoveryResponse.VEHICLE_ID_MOTORCYCLE]). Like the rest of this class it is told once, when a session begins.
-     */
-    val motorcycle: Boolean = false,
-    /**
-     * An experiment of the debug build only ([com.reau.app.settings.REauSettings.dhuIdentityInUse], never true in a release): the head unit tells Android Auto it is Google's "Desktop Head Unit"
-     * (the emulator of a head unit) instead of "REau", under a vehicle id of its own ([ServiceDiscoveryResponse.vehicleIdOf]), to see whether Android Auto then shows the apps installed from outside the Play Store.
-     * Told once, when a session begins, like the rest of this class: it counts from the next connection. Off, the response is byte for byte the one of always.
-     */
-    val dhuIdentity: Boolean = false,
 ) {
     companion object {
         /**

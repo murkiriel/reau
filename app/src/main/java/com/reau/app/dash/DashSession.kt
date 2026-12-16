@@ -584,12 +584,6 @@ class DashSession(
             if (!musicCardAllowed) sendCardsNow()
         }
 
-    /**
-     * Whether the nav mode's entry uses the short pauses between its four route cards ("Entrada rápida no modo mapa", an experiment of the debug build only): read when the entry
-     * starts, at each connection, so a change counts from the next one. Off (the default), the pauses are the usual ones ([navEntryPausesMs]).
-     */
-    @Volatile var fastNavEntry: () -> Boolean = { false }
-
     /** How the nav mode's entry waits after each of its four route cards ([navEntryPausesMs]); a test replaces it to read the pauses asked for, with no clock. */
     @Volatile internal var navEntryDelay: suspend (Long) -> Unit = { delay(it) }
 
@@ -1839,10 +1833,8 @@ class DashSession(
         sock.send(DashCommands.navContext()); delay(40)
         sock.send(DashCommands.emptyLists()); delay(40)
 
-        val fast = runCatching { fastNavEntry() }.getOrDefault(false)
-        val pauses = navEntryPausesMs(fast)
-        com.reau.app.data.RideDiagnostics.log("session", navEntryLine(fast))
-        for (pause in pauses) {
+        com.reau.app.data.RideDiagnostics.log("session", NAV_ENTRY_LINE)
+        for (pause in navEntryPausesMs()) {
             sock.send(entryRouteCard(projectionOn = false))
             navEntryDelay(pause)
         }
@@ -2810,12 +2802,14 @@ class DashSession(
             else -> "Auth timed out — not a single packet from the dash (bike off, or its Wi-Fi gone?)."
         }
 
-        /** The pauses, in ms, after each of the four route cards of the nav mode's entry: 100/500/500/500, or 100 each with the experiment "Entrada rápida no modo mapa" on. */
-        internal fun navEntryPausesMs(fast: Boolean): List<Long> = if (fast) List(NAV_ENTRY_CARDS) { 100L } else listOf(100L, 500L, 500L, 500L)
+        /**
+         * The pauses, in ms, after each of the four route cards of the nav mode's entry: 100 each, in every build since 16/12/2026 (the owner's decision: "Entrada rápida no modo mapa" is native, with no switch). They were
+         * 100, 500, 500 and 500 before, so the entry is about 1.2 s shorter per connection; the risk it was tested for is the dash not processing the cards in time and showing no map or no route.
+         */
+        internal fun navEntryPausesMs(): List<Long> = List(NAV_ENTRY_CARDS) { 100L }
 
-        /** The ride log's line for the entry sequence in use, so a log says afterwards which one a connection had (`nav entry: fast (4×100 ms)` or `normal (100/500/500/500 ms)`). */
-        internal fun navEntryLine(fast: Boolean): String =
-            "nav entry: " + if (fast) "fast (${NAV_ENTRY_CARDS}×100 ms)" else "normal (${navEntryPausesMs(false).joinToString("/")} ms)"
+        /** The ride log's line for the entry sequence, written at each connection (`nav entry: fast (4×100 ms)`; the older builds also wrote `normal (100/500/500/500 ms)`). */
+        internal const val NAV_ENTRY_LINE = "nav entry: fast (4×100 ms)"
 
         private const val NAV_ENTRY_CARDS = 4
 

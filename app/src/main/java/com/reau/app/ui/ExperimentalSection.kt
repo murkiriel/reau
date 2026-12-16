@@ -16,8 +16,8 @@ import com.reau.app.ui.components.SettingsGroup
 
 /**
  * The rows of the section "Experimental" ([ExperimentalGroup]): every setting whose title says "(experimental)" and that is not yet the app's standard, in red
- * ([ExperimentalMark]). Only a debug build has any (the owner's decision of 03/12/2026); a release has none, so no section. Today: "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]), "Vídeo mais forte" ([StrongerVideo]), "Entrada rápida no modo mapa" ([FastNavEntry]) "Aparecer como o emulador do Google" ([DhuIdentity]), "Conter quadros grandes" ([ContainBigFrames]), "Reagir à saída de vídeo parada" ([ReactToStalledOutput]) (the old switch "Tripper Pod em vez do painel" is now the choice of the panel's type, [PanelTypeGroup], above this section).
- * All of them are in the pod mode too ([pod]), none hidden: the ones that serve both panels ("Retomar sozinho", the Google emulator's identity) as they are, the dash's four dimmed ([ExperimentalMode]).
+ * ([ExperimentalMark]). Only a debug build has any (the owner's decision of 03/12/2026); a release has none, so no section. Today: "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]), "Vídeo mais forte" ([StrongerVideo]), "Conter quadros grandes" ([ContainBigFrames]), "Reagir à saída de vídeo parada" ([ReactToStalledOutput]) (the old switch "Tripper Pod em vez do painel" is now the choice of the panel's type, [PanelTypeGroup], above this section).
+ * All of them are in the pod mode too ([pod]), none hidden: the one that serves both panels ("Retomar sozinho") as it is, the dash's four dimmed ([ExperimentalMode]).
  */
 internal fun experimentalRows(
     s: REauSettings, change: (REauSettings) -> Unit, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, pod: Boolean = false,
@@ -28,8 +28,6 @@ internal fun experimentalRows(
             ModeRow("resume_after_kill", Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },
             ModeRow("quiet_reaction", Serves.DASH) { QuietReaction(s, change, mode(Serves.DASH)) },
             ModeRow("stronger_video", Serves.DASH) { StrongerVideo(s, change, mode(Serves.DASH)) },
-            ModeRow("fast_nav_entry", Serves.DASH) { FastNavEntry(s, change, mode(Serves.DASH)) },
-            ModeRow("dhu_identity", Serves.BOTH) { DhuIdentity(s, change, mode(Serves.BOTH)) },
             ModeRow("contain_big_frames", Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) },
             ModeRow("react_stalled_output", Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) },
         )

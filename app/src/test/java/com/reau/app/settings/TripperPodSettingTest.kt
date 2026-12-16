@@ -73,7 +73,7 @@ class TripperPodSettingTest {
     @Test
     fun `a change of the switch asks for no live step, and nothing the dash's code reads knows it`() {
         assertTrue(com.reau.app.service.LiveTuning.steps(off, on).isEmpty())
-        assertEquals("the configuration Android Auto is told", off.aaConfigOf(debugBuild = true), on.aaConfigOf(debugBuild = true))
+        assertEquals("the configuration Android Auto is told", off.aaConfig, on.aaConfig)
         assertEquals("the video's settings", com.reau.app.stream.VideoLoop.Settings().withRider(off), com.reau.app.stream.VideoLoop.Settings().withRider(on))
         for (name in listOf("service/ProjectionMachine.kt", "service/ProjectionService.kt", "service/LiveSides.kt", "dash/DashSession.kt", "stream/VideoLoop.kt")) {
             assertFalse("$name reads the switch: only the choice of the sides does (SidesChoice)", Regex("""tripperPod""", RegexOption.IGNORE_CASE).containsMatchIn(File("src/main/java/com/reau/app/$name").readText()))
@@ -82,7 +82,7 @@ class TripperPodSettingTest {
 
     @Test
     fun `the old row is gone from the experimental section, the selector of the type is the group above it, and the lab's button is by the selector`() {
-        assertEquals(7, experimentalRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(5, experimentalRows(REauSettings(), {}, debugBuild = true).size)
         assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
         val section = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
         assertFalse(section, "{ TripperPod(s, change) }" in section)

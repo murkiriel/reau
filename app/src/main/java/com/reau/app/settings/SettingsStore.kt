@@ -25,8 +25,6 @@ class SettingsStore(
     private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
-    /** Whether this is the test build ([com.reau.app.BuildConfig.DEBUG]), the only one where "Aparecer como o emulador do Google" comes on ([dhuIdentityOnce]); a test passes its own. */
-    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
 
     /**
@@ -41,7 +39,6 @@ class SettingsStore(
         ringCardsOnce()
         lockModeOnce()
         videoEncoderOnce()
-        dhuIdentityOnce()
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
@@ -94,20 +91,6 @@ class SettingsStore(
         prefs.edit {
             putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
-        }
-    }
-
-    /**
-     * "Aparecer como o emulador do Google" came on by default in the test build (the owner's decision of 15/12/2026), but every save of an older test build stored it off, so a phone that
-     * already has the test build would never see the new default. A debug build with settings stored and no [KEY_DHU_IDENTITY_0_5_0] turns it on once and writes the mark; from then on (the
-     * mark is also written by every save of a debug build) the stored value is the rider's, on or off, and is never touched again. A release does nothing (it never uses the identity, and
-     * writes no mark), and a new install (nothing stored) reads the default until its first save.
-     */
-    private fun dhuIdentityOnce() {
-        if (!debugBuild || prefs.contains(KEY_DHU_IDENTITY_0_5_0) || prefs.all.isEmpty()) return
-        prefs.edit {
-            putBoolean(KEY_DHU_IDENTITY, true)
-            putBoolean(KEY_DHU_IDENTITY_0_5_0, true)
         }
     }
 
@@ -306,8 +289,6 @@ class SettingsStore(
             resumeAfterKill = prefs.getBoolean(KEY_RESUME_AFTER_KILL, defaults.resumeAfterKill),
             quietReaction = prefs.getBoolean(KEY_QUIET_REACTION, defaults.quietReaction),
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
-            fastNavEntry = prefs.getBoolean(KEY_FAST_NAV_ENTRY, defaults.fastNavEntry),
-            dhuIdentity = prefs.getBoolean(KEY_DHU_IDENTITY, defaults.dhuIdentity),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
@@ -361,7 +342,6 @@ class SettingsStore(
             webView = prefs.getBoolean(KEY_WEB_VIEW, defaults.webView),
             webTouch = prefs.getBoolean(KEY_WEB_TOUCH, defaults.webTouch),
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
-            announceMotorcycle = prefs.getBoolean(KEY_ANNOUNCE_MOTORCYCLE, defaults.announceMotorcycle),
             lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
         ).sanitized()
@@ -396,8 +376,12 @@ class SettingsStore(
             remove(OLD_KEY_PACE_PACKETS)
             remove(OLD_KEY_SEND_ON_CHANGE)
             remove(OLD_KEY_LIGHT_VIDEO)
-            // "Entrada rápida no modo mapa" came on by default on 10/12/2026 under a new key, so the off every save of an older test build wrote under the old one is not read as a choice; what it saved goes.
+            // "Entrada rápida no modo mapa", "Aparecer como o emulador do Google" and "Anunciar como moto" became native, with no switch, on 16/12/2026; what they saved goes (with the keys of their own history).
             remove(OLD_KEY_FAST_NAV_ENTRY)
+            remove(OLD_KEY_FAST_NAV_ENTRY_ON)
+            remove(OLD_KEY_DHU_IDENTITY)
+            remove(OLD_KEY_DHU_IDENTITY_0_5_0)
+            remove(OLD_KEY_ANNOUNCE_MOTORCYCLE)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_POD_DENSITY, s.podDensity)
             putInt(KEY_POD_RESOLUTION, s.podResolution)
@@ -449,9 +433,6 @@ class SettingsStore(
             putBoolean(KEY_RESUME_AFTER_KILL, s.resumeAfterKill)
             putBoolean(KEY_QUIET_REACTION, s.quietReaction)
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
-            putBoolean(KEY_FAST_NAV_ENTRY, s.fastNavEntry)
-            putBoolean(KEY_DHU_IDENTITY, s.dhuIdentity)
-            if (debugBuild) putBoolean(KEY_DHU_IDENTITY_0_5_0, true)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
@@ -502,7 +483,6 @@ class SettingsStore(
             putBoolean(KEY_WEB_VIEW, s.webView)
             putBoolean(KEY_WEB_TOUCH, s.webTouch)
             putString(KEY_WEB_AUDIO, s.webAudio.name)
-            putBoolean(KEY_ANNOUNCE_MOTORCYCLE, s.announceMotorcycle)
             putBoolean(KEY_LOCK_MODE, s.lockMode)
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
             putBoolean(KEY_UPDATE_NOTICE, s.updateNotice)
@@ -632,8 +612,8 @@ class SettingsStore(
         private const val KEY_WEB_TOUCH = "web_touch"
         private const val KEY_WEB_AUDIO = "web_audio"
         private const val KEY_GEMINI = "gemini"
-        /** "Anunciar como moto" (20/11/2026). The key of the debug build's experiment it came from, `experiment_motorcycle`, is ignored: everyone starts with it on. */
-        private const val KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
+        /** "Anunciar como moto" (20/11/2026 to 16/12/2026), native now: never read, and the next save removes it. */
+        private const val OLD_KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
         // A new name in 0.3.96: the three choices of the lit screen became one switch that is off by default, and what the 0.3.9x builds saved with every other setting
         // (`screen_keep`, `screen_keep_on`, `screen_keep_lock_ui`, `screen_keep_mode`) must not hold it: they stay in the file unread.
         private const val KEY_LOCK_MODE = "lock_mode_on"
@@ -643,14 +623,14 @@ class SettingsStore(
         private const val KEY_RESUME_AFTER_KILL = "resume_after_kill"
         private const val KEY_QUIET_REACTION = "quiet_reaction"
         private const val KEY_STRONGER_VIDEO = "stronger_video"
-        /** The switch of "Entrada rápida no modo mapa" since it came on by default (10/12/2026): the key is new on purpose, see [OLD_KEY_FAST_NAV_ENTRY]. */
-        private const val KEY_FAST_NAV_ENTRY = "fast_nav_entry_on"
-        /** The key before 10/12/2026: every save wrote it, off included, so it says nothing about a choice; it is never read, and the next save removes it. */
+        /** The switch of "Entrada rápida no modo mapa" from 10/12/2026 to 16/12/2026, native now: never read, and the next save removes it. */
+        private const val OLD_KEY_FAST_NAV_ENTRY_ON = "fast_nav_entry_on"
+        /** The key of that switch before 10/12/2026; the same. */
         private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
-        /** "Aparecer como o emulador do Google" (10/12/2026), an experiment of the debug build only. */
-        private const val KEY_DHU_IDENTITY = "dhu_identity"
-        /** The mark that the identity was turned on once for the test builds that stored it off before it came on by default ([dhuIdentityOnce]); only a debug build writes it. */
-        private const val KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
+        /** "Aparecer como o emulador do Google" (10/12/2026 to 16/12/2026), native now: never read, and the next save removes it. */
+        private const val OLD_KEY_DHU_IDENTITY = "dhu_identity"
+        /** The mark that the identity was turned on once for the test builds ([OLD_KEY_DHU_IDENTITY]); the same. */
+        private const val OLD_KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
         /** "Reagir à saída de vídeo parada" (15/12/2026), an experiment of the debug build only, on by default there (a file with no key reads on). */
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
         /** "Seta sem distância, como 0 m" (15/12/2026), a test key of the debug build, off by default. */

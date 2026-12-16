@@ -115,7 +115,8 @@ class LiveTuningTest {
     }
 
     @Test
-    fun `Anunciar como moto restarts nothing, it counts from the next Android Auto session`() {
-        assertEquals(emptySet<Step>(), LiveTuning.steps(before, before.copy(announceMotorcycle = !before.announceMotorcycle)))
+    fun `what Android Auto is told about the head unit is no setting, so nothing of it restarts anything`() {
+        // the announcement (a motorcycle of Google's "Desktop Head Unit") is fixed since 16/12/2026: GoogleMotorcycleAnnouncementTest
+        assertEquals(emptySet<Step>(), LiveTuning.steps(before, before))
     }
 }

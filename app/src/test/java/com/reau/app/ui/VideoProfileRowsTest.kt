@@ -94,6 +94,6 @@ class VideoProfileRowsTest {
     fun `the values themselves are the fixed ones`() {
         val d = com.reau.app.dash.DashConfig
         assertEquals(listOf(6, 400_000, 1), listOf(d.PROFILE_FULL_FPS, d.PROFILE_FULL_BPS, d.PROFILE_KEYFRAME_SEC))
-        assertEquals(3, d.PROFILE_REDUCED_FPS)
+        assertEquals(4, d.PROFILE_REDUCED_FPS)
     }
 }

@@ -135,18 +135,18 @@ class ServiceDiscoveryResponseTest {
     }
 
     @Test
-    fun `the head unit says who it is, with the driver on the left`() {
+    fun `the head unit says who it is (Google's Desktop Head Unit, since 16-12-2026), with the driver on the left`() {
         val r = response()
-        assertEquals("REau", r.make)
-        assertEquals("REau", r.displayName)
-        assertEquals("REau", r.model)
-        assertEquals("REau", r.headUnitMake)
-        assertEquals("REau", r.headUnitModel)
+        assertEquals("Google", r.make)
+        assertEquals("Google", r.displayName)
+        assertEquals("Desktop Head Unit", r.model)
+        assertEquals("Google", r.headUnitMake)
+        assertEquals("Desktop Head Unit", r.headUnitModel)
         assertEquals(Control.DriverPosition.DRIVER_POSITION_LEFT, r.driverPosition)
         assertFalse(r.canPlayNativeMediaDuringVr)
         assertFalse(r.hideProjectedClock)
-        assertEquals("the same identity in the newer field", r.make, r.headunitInfo.make)
-        assertEquals(r.headUnitModel, r.headunitInfo.headUnitModel)
+        // The head unit info is in Android Auto's own numbering (GoogleMotorcycleAnnouncementTest reads it byte by byte), so this app's names for its fields say other things.
+        assertEquals(r.headUnitMake, r.headunitInfo.headUnitMake)
         assertTrue("every required field must be set", r.isInitialized)
     }
 }

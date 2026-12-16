@@ -39,7 +39,7 @@ class EntradaMapa(unittest.TestCase):
     def test_varias_conexoes_da_mesma_projecao_sao_contadas_por_sequencia(self):
         b = bloco(entrada("10:00:01.000", RAPIDA), entrada("10:05:01.000", RAPIDA), entrada("10:10:01.000", NORMAL))
         self.assertEqual({"rápida (4×100 ms)": 2, "normal (100/500/500/500 ms)": 1}, entrada_mapa.analise(b)["entradas"])
-        self.assertEqual([f"entrada no modo mapa: rápida (4×100 ms) ×2, normal (100/500/500/500 ms) ×1 (chave experimental «{CHAVE}» sem a linha da chave)"], entrada_mapa.texto(b))
+        self.assertEqual([f"entrada no modo mapa: rápida (4×100 ms) ×2, normal (100/500/500/500 ms) ×1 (chave experimental «{CHAVE}» sem a linha da chave, que não existe mais desde 16/12/2026)"], entrada_mapa.texto(b))
 
     def test_o_texto_diz_a_sequencia_e_a_chave(self):
         t = entrada_mapa.texto(bloco(chave("10:00:00.500", "true"), entrada("10:00:01.000", RAPIDA)))
@@ -68,9 +68,10 @@ class EntradaMapa(unittest.TestCase):
         self.assertNotIn("entrada no modo mapa", texto)
 
     def test_o_texto_do_app_e_o_que_o_leitor_espera(self):
-        # The two lines the app writes (`DashSession.navEntryLine`) are the ones read here: a change of one without the other fails the Kotlin and this test.
+        # The line the app writes (`DashSession.NAV_ENTRY_LINE`, since 16/12/2026 the only one; the older builds also wrote `normal`) is the one read here: a change of one without the other fails the Kotlin and this test.
         kt = (AQUI.parent.parent / "app/src/main/java/com/reau/app/dash/DashSession.kt").read_text(encoding="utf-8")
-        self.assertIn('"nav entry: " + if (fast) "fast (${NAV_ENTRY_CARDS}×100 ms)" else "normal (${navEntryPausesMs(false).joinToString("/")} ms)"', kt)
+        self.assertIn('internal const val NAV_ENTRY_LINE = "nav entry: fast (4×100 ms)"', kt)
+        self.assertTrue(entrada_mapa.ENTRADA.match("nav entry: fast (4×100 ms)"))
 
 
 if __name__ == "__main__":

@@ -17,7 +17,11 @@ import org.junit.Test
  * the time an answer takes (a poll or two) is part of the interval: a codec that answers each request gets one keyframe every 1.25 to 1.5 s, not every second.
  */
 class KeyframeRateTest {
-    private val config = GovernorConfig.REAL_400
+    /**
+     * The rules of the pace's keyframe request, tried at the plain case of a pace below the encoder's, B as the half of A (3 fps under the encoder's 6): the timings below are those of 6 frames at 3 fps. REau's own B
+     * is 4 fps since 16/12/2026 (the golden traces of GovernadorOuroTest have that one, and the rules are the same ones).
+     */
+    private val config = GovernorConfig.REAL_400.copy(reducedFps = null)
 
     /** A stream on the bench with [codec], run to the profile B pace and held there. */
     private class Run(val bench: GovernorBench) {

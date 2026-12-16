@@ -35,6 +35,10 @@ import java.security.MessageDigest
  *    9000 to 8333 B in cases 4, 5 and 8; 264 to 248 kbps in case 17) and the kbps of the `stats=` of the second that followed (280 to 200 kbps, or 200 to 120).
  * The traces with no change but the new fields are 1, 2, 3, 6, 9, 11, 12, 13, 14 and 16 (`KeyframeRateTest` has the codecs that do not restart their count).
  *
+ * RECORDED AGAIN a third time on 16/12/2026, when the owner made REau's profile B 4 fps (it was 3, half of A): the bench's governor is given the pace of B that the video loop gives it
+ * ([GovernorConfig.reducedFps]), so profile B is 4 fps (250 ms between pictures, 500 ms idle) where it was 3 (333/666) in every trace that reduces, the bitrate and the keyframe rules being as they were;
+ * the cases and the checks below changed only in those numbers (the heat case, where A is held at 4, keeps B at half of it, 2 fps). The files were recorded from the code, never edited.
+ *
  * To record (only when a case is added, or the bench itself changes, on code whose behaviour is known to be the wanted one; say so in the
  * commit, and never together with a change of `app/src/main`, except for two: the fixed video of plan 32, and R59, whose change of `app/src/main` IS what the files show, and
  * is the one that adds fields to the window line and moves the pace's keyframe requests. The justification of R59 is that every difference of the files was listed and explained
@@ -141,7 +145,7 @@ class GovernadorOuroTest {
     @Test
     fun `the table really shows the paces of the fixed video, the bitrate set once, the kinds of keyframe request and a rebuild after a failure`() {
         val all = GovernorCases.ALL.flatMap { case -> GovernorConfig.REAL.flatMap { trace(it, case.steps) } }.joinToString("\n")
-        // The fixed video: the start ramp (334 ms), profile A (167 ms), profile B (333 ms, the exact half of the pace), and the bitrate set once, at the start, whatever the picture does.
+        // The fixed video: the start ramp (334 ms), profile A (167 ms), profile B (250 ms since 16/12/2026, 4 fps; it was 333 ms, the half of the pace), and the bitrate set once, at the start, whatever the picture does.
         assertEquals("the bitrate is set once per stream and nothing moves it", 2 * GovernorCases.ALL.size, Regex("""bitrate=\d+""").findAll(all).count())
         assertTrue("no bitrate below the ceilings (400 kbps; 300 for the 200 kbps experiment, raised to give a 6 fps frame its bits)", "bitrate=100000" !in all && "bitrate=200000" !in all)
         // No idle sync: the encoder's own keyframes do at the idle pace. One exception since R59: the pace's requests count from the encoder's own keyframes too, so those of case 15 moved,
@@ -151,11 +155,11 @@ class GovernadorOuroTest {
             assertEquals("${case.file}: idle syncs", if (case.file == "15-encoder-failed") GovernorConfig.REAL.size else 0, idle)
         }
         for (shown in listOf(
-            "pace=334/334", "pace=167/334", "pace=333/666", "bitrate=400000", "bitrate=300000",
+            "pace=334/334", "pace=167/334", "pace=250/500", "bitrate=400000", "bitrate=300000",
             "sync=stream start", "sync=pace", "syncRequested(withheld)", "encoder failed, rebuildAction(): rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)",
             "nav profile: none -> FULL", "nav profile: FULL -> REDUCED", "nav profile: REDUCED -> FULL", "nav profile: REDUCED -> none (no data for 7 s)",
-            "light screen: pace up to 6 fps", "light screen: pace back to the profile's 3 fps", " dash=", "thermal=OK",
-            "fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1", "fps=6 profileFps=3", "fps=6 profileFps=6",
+            "light screen: pace up to 6 fps", "light screen: pace back to the profile's 4 fps", " dash=", "thermal=OK",
+            "fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1", "fps=6 profileFps=4", "fps=6 profileFps=6",
         )) {
             assertTrue("no trace shows `$shown`", shown in all)
         }

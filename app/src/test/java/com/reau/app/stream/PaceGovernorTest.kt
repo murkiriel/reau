@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * The fixed video of plan 32 (20/11/2026) as the stream governor lives it, in a debug and in a release build alike: profile A is 6 fps at 400 kbps,
- * profile B (the navigation's reduced tier) is the exact half of the pace, 3 fps, at the SAME 400 kbps (a tier, a still picture and the start ramp
+ * profile B (the navigation's reduced tier) is, for the plain governor of these tests, the exact half of the pace, 3 fps (REau's own B is 4 fps since 16/12/2026, VideoPaceGovernorTest), at the SAME 400 kbps (a tier, a still picture and the start ramp
  * change the pace and never the bits), the start ramp stays, the light screens are never above 6 fps, and none of it ever rebuilds the encoder. The
  * reserve has no ceiling any more (the most any pace is, 6 fps, is the ceiling the reserve used to have). What reaches the governor from the settings
  * is VideoChoiceStoreTest's.
@@ -58,8 +58,10 @@ class PaceGovernorTest {
     // ---- profile A, and the exact half of its pace for B at the same bitrate
 
     @Test
-    fun `the fixed video is 6 fps and 400 kbps for A, 3 fps for B`() {
-        assertEquals(listOf(6, 400_000, 3), listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_FULL_BPS, DashConfig.PROFILE_REDUCED_FPS))
+    fun `the fixed video is 6 fps and 400 kbps for A, and B is the exact half of it in a governor given no pace of B's own`() {
+        assertEquals(listOf(6, 400_000), listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_FULL_BPS))
+        // REau's own B is 4 fps since 16/12/2026 (DashConfig.PROFILE_REDUCED_FPS, given to the governor by the video loop: VideoPaceGovernorTest); this plain governor, as the golden traces use it, halves A.
+        assertEquals(4, DashConfig.PROFILE_REDUCED_FPS)
         val g = started()
         assertEquals(A_FPS, g.fps)
         assertEquals("the encoder is built for it", A_FPS, g.encoderFps)

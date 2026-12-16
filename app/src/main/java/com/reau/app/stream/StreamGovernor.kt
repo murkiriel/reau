@@ -56,7 +56,7 @@ internal class StreamGovernor(
      */
     private val profileBBitrateBps: Int? = null,
     /**
-     * Profile B's own pace (R86, the debug build's "Vídeo mais forte": 4 fps against A's 6, which is not the half of it): B runs at this while it is under A's, else (null, or A lowered
+     * Profile B's own pace (the rider's [com.reau.app.settings.VideoPace]: 4 fps against A's 6 in REau's pace, which is not the half of it): B runs at this while it is under A's, else (null, or A lowered
      * by the heat to this or less) at the exact half of A as always.
      */
     private val reducedFpsOverride: Int? = null,
@@ -297,9 +297,9 @@ internal class StreamGovernor(
     val activeBitrateBps: Int get() = DashLogic.effectiveActiveBitrate(bitrateCeilingBps, encoderFps)
 
     /**
-     * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is half of it ([profileBFps]), allowed down to [NAV_MIN_FPS] (2, REau's idle
-     * pace too, `DashEncoder.kt`'s idle pace), below [DashConfig.MIN_STREAM_FPS] on purpose: that floor is about the full pace, not this deliberate, bounded
-     * reduction. Profile B is always the EXACT half of A, odd or not (6/3, 4/2 on a hot phone), from the same floor.
+     * FULL is the full pace, never above what the dash has already shown it can hold. REDUCED is B's pace ([profileBFps]): the pace of the rider's choice when it is under A's (4 of 6 in REau's, 2 of 4 in the Original's),
+     * else half of A, allowed down to [NAV_MIN_FPS] (2, REau's idle pace too, `DashEncoder.kt`'s idle pace), below [DashConfig.MIN_STREAM_FPS] on purpose: that floor is about the full pace, not this deliberate, bounded
+     * reduction. Without an own pace of B (the plain settings of the tests) or with A lowered by the heat to B's, B is the EXACT half of A, odd or not (4/2 on a hot phone), from the same floor.
      */
     private fun tierFps(tier: QualityTier): Int = when (tier) {
         QualityTier.FULL -> fullFps

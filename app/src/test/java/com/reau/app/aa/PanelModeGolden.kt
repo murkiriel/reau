@@ -8,8 +8,11 @@ import java.security.MessageDigest
 /**
  * The dash mode's announcement to Android Auto, written down: for every combination of the settings that reach it, the sha256 of the bytes of the whole [ServiceDiscoveryResponse] (the video's
  * size, margins and density, the touch screen, the services), plus the whole bytes for a few combinations, plus the cut of the picture that the same settings make (`content` and `mapping`).
- * The file `golden/panel-mode-42d36718.txt` was made with the code of 42d36718, before the Tripper Pod's upright picture existed; [PanelModeGoldenTest] makes the lines again with the code of
- * now and compares. Only what both versions have is used here (no field of the pod). The software version, which carries the build's time stamp, is replaced by as many `V` before hashing.
+ * The file `golden/panel-mode-42d36718.txt` was made with the code of 42d36718, before the Tripper Pod's upright picture existed, over 2304 combinations that included "Anunciar como moto" and
+ * "Aparecer como o emulador do Google" on and off. On 16/12/2026 the owner made both native (a motorcycle of Google's "Desktop Head Unit" in every build, no switch), so the file now is
+ * `golden/panel-mode-20261216.txt`: the 576 combinations of the rest, each line the same sha256 and length as the line of the old file with both switches on (checked when it was made), and the
+ * whole bytes for the combinations of [whole]. [PanelModeGoldenTest] makes the lines again with the code of now and compares. Only what both versions have is used here (no field of the pod).
+ * The software version, which carries the build's time stamp, is replaced by as many `V` before hashing.
  */
 object PanelModeGolden {
     private val DENSITIES = listOf(180, 200, 220)
@@ -23,16 +26,16 @@ object PanelModeGolden {
         val out = ArrayList<String>()
         var index = 0
         for (density in DENSITIES) for ((mw, mh) in MARGINS) for (nav in BOOLS) for (touch in BOOLS) for (audio in BOOLS) for (media in BOOLS) for (phone in BOOLS) {
-            for (newer in BOOLS) for (moto in BOOLS) for (dhu in BOOLS) {
+            for (newer in BOOLS) {
                 val settings = settingsOf(
                     REauSettings(
                         density = density, marginW = mw, marginH = mh, maneuverData = nav, phoneTouch = touch, webAudio = if (audio) WebAudioMode.BOTH else WebAudioMode.PHONE, dashMusic = media, dashCaller = phone,
-                        aaNewProtocol = newer, announceMotorcycle = moto, dhuIdentity = dhu,
+                        aaNewProtocol = newer,
                     ),
                 )
-                val config = settings.aaConfigOf(debugBuild = true)
+                val config = settings.aaConfig
                 val bytes = normalized(ServiceDiscoveryResponse(config).parse(Control.ServiceDiscoveryResponse.newBuilder()).build().toByteArray())
-                val key = "d$density m${mw}x$mh n${b(nav)} t${b(touch)} a${b(audio)} md${b(media)} p${b(phone)} v${b(newer)} mo${b(moto)} dhu${b(dhu)}"
+                val key = "d$density m${mw}x$mh n${b(nav)} t${b(touch)} a${b(audio)} md${b(media)} p${b(phone)} v${b(newer)}"
                 val announced = ServiceDiscoveryResponse.announcedChannels(config).sorted().joinToString(",")
                 out += "$key sha256=${sha(bytes)} len=${bytes.size} channels=$announced minor=${config.protocolMinor}"
                 if (whole(index++)) out += "$key bytes=" + bytes.joinToString("") { "%02x".format(it) }
@@ -42,7 +45,7 @@ object PanelModeGolden {
             val settings = settingsOf(REauSettings(marginW = mw, marginH = mh))
             out += "cut m${mw}x$mh content=${settings.content} mapping=${settings.mapping}"
         }
-        out += "defaults config=${settingsOf(REauSettings()).aaConfigOf(debugBuild = true).let { "density=${it.density} margins=${it.margins} touch=${it.touch} nav=${it.navigation}" }}"
+        out += "defaults config=${settingsOf(REauSettings()).aaConfig.let { "density=${it.density} margins=${it.margins} touch=${it.touch} nav=${it.navigation}" }}"
         return out
     }
 
@@ -66,5 +69,5 @@ object PanelModeGolden {
         return out
     }
 
-    private const val WHOLE_EVERY = 97 // 24 of the 2304 combinations are held whole
+    private const val WHOLE_EVERY = 97 // 6 of the 576 combinations are held whole
 }

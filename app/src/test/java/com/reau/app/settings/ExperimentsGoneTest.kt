@@ -13,8 +13,8 @@ import java.util.TimeZone
 /**
  * The experimental switches went on 20/11/2026 (the logs of 10 to 20/11 showed none of them acting, and one making the freeze last longer): the
  * settings, the store, the ride log, the screen, the texts and the code behind them are gone, and each behaviour stayed as it was with the switch off.
- * "Anunciar como moto" (AnnounceMotorcycleTest) and the wake of Android Auto (AaWakeTest, always on) are the two that stayed, with no switch to speak of.
- * Their old keys lie in the phones' files and are ignored (AnnounceMotorcycleTest).
+ * "Anunciar como moto" and the wake of Android Auto (AaWakeTest, always on) were the two that stayed, with no switch to speak of; "Anunciar como moto" went native on 16/12/2026 (NativeSettingsTest).
+ * Their old keys lie in the phones' files and are ignored (a save removes the ones of "Anunciar como moto", NativeSettingsTest).
  */
 class ExperimentsGoneTest {
     private val removed = listOf(
@@ -33,13 +33,13 @@ class ExperimentsGoneTest {
     fun `the settings have no experimental field, and sanitized has nothing to say about one`() {
         val names = REauSettings::class.java.declaredFields.map { it.name }
         for (gone in removed) assertFalse(gone, gone in names)
-        assertTrue("announceMotorcycle" in names)
+        assertFalse("announceMotorcycle" in names)
         assertEquals(emptyList<String>(), names.filter { it.startsWith("experiment") })
         val sanitized = text("settings/REauSettings.kt").substringAfter("fun sanitized(").substringBefore("private fun FitParams.within")
         assertFalse(sanitized.contains("xperiment"))
         for (debug in listOf(true, false)) {
             val s = REauSettings().sanitized(debug)
-            assertTrue("announceMotorcycle" in s.fieldsOf(s.toString()).keys)
+            assertFalse("announceMotorcycle" in s.fieldsOf(s.toString()).keys)
             assertEquals(emptyList<String>(), s.fieldsOf(s.toString()).keys.filter { it.startsWith("experiment") })
         }
     }
@@ -125,7 +125,7 @@ class ExperimentsGoneTest {
         // every group the screen draws has rows: none is given an empty list
         assertFalse(Regex("""SettingsGroup\([^\n]*(emptyList|listOf\(\))""").containsMatchIn(ui))
         assertTrue("the groups left, in the order of the screen",
-            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "CardGroup", "AndroidAutoGroup", "DebugGroup", "UpdateGroup")
+            listOf("MapGroup", "OnDashGroup", "JoystickGroup", "VideoProfilesGroup", "CardGroup", "DebugGroup", "UpdateGroup")
                 .map { screen.indexOf("$it(") }.let { at -> at.all { it >= 0 } && at == at.sorted() },
         )
     }

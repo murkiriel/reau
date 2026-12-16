@@ -27,7 +27,7 @@ class SettingsByPanelTest {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
-                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.CARD, SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG,
+                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.CARD, SettingsSection.DEBUG,
                 SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = false),
@@ -39,7 +39,7 @@ class SettingsByPanelTest {
         assertEquals(
             listOf(
                 SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
-                SettingsSection.VOICE, SettingsSection.ANDROID_AUTO, SettingsSection.DEBUG, SettingsSection.UPDATE,
+                SettingsSection.VOICE, SettingsSection.DEBUG, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
         )
@@ -48,7 +48,7 @@ class SettingsByPanelTest {
         val common = SettingsSection.of(true).filter { it != SettingsSection.VOICE }
         assertEquals(SettingsSection.of(false).filter { it in common }, common)
         val pod = SettingsSection.of(true)
-        assertEquals("right after the lines of the panel and before Android Auto's", SettingsSection.ON_DASH to SettingsSection.ANDROID_AUTO, pod[pod.indexOf(SettingsSection.VOICE) - 1] to pod[pod.indexOf(SettingsSection.VOICE) + 1])
+        assertEquals("right after the lines of the panel and before the debug group", SettingsSection.ON_DASH to SettingsSection.DEBUG, pod[pod.indexOf(SettingsSection.VOICE) - 1] to pod[pod.indexOf(SettingsSection.VOICE) + 1])
         // The voice's group is the pod's (its session passes the voice to Android Auto behind the switch): in the dash mode the same switch is in the joystick's group.
         assertTrue(SettingsSection.VOICE in SettingsSection.of(true))
         assertFalse(SettingsSection.VOICE in SettingsSection.of(false))
@@ -62,7 +62,7 @@ class SettingsByPanelTest {
         val calls = listOf(
             "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
-            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)", "AndroidAutoGroup(settings, change)",
+            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
         )
         val at = calls.map { screen.indexOf("-> $it") }
@@ -104,13 +104,13 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the experimental lines are all there in both modes, the dash's five dimmed in the pod mode`() {
-        val tags = listOf("resume_after_kill", "quiet_reaction", "stronger_video", "fast_nav_entry", "dhu_identity", "contain_big_frames", "react_stalled_output")
+    fun `the experimental lines are all there in both modes, the dash's four dimmed in the pod mode`() {
+        val tags = listOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output")
         assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = false).map { it.tag })
         assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
-            mapOf("resume_after_kill" to Serves.BOTH, "dhu_identity" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
-                "fast_nav_entry" to Serves.DASH, "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
+            mapOf("resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
+                "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
             experimentalRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
         assertEquals("a release has none", 0, experimentalRows(s, {}, debugBuild = false, pod = true).size)

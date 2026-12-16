@@ -39,7 +39,6 @@ internal enum class SettingsSection(val serves: Serves) {
     VOICE(Serves.POD),
     VIDEO_PROFILES(Serves.DASH),
     CARD(Serves.DASH),
-    ANDROID_AUTO(Serves.BOTH),
     DEBUG(Serves.BOTH),
     UPDATE(Serves.BOTH);
 

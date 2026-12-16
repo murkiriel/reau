@@ -21,15 +21,19 @@ import java.util.Random
  */
 
 /** One stream configuration. [REAL_400] is what `REauSettings.sanitized()` leaves; [REAL_200] is the same with a 200 kbps ceiling, which no setting gives any more (the adaptive bitrate experiment went on 20/11/2026) and the bench keeps as the governor's lower-ceiling case. */
-internal data class GovernorConfig(val name: String, val ceilingFps: Int, val bitrateBps: Int, val keyframeSec: Int, val lightScreenFps: Int) {
+internal data class GovernorConfig(
+    val name: String, val ceilingFps: Int, val bitrateBps: Int, val keyframeSec: Int, val lightScreenFps: Int,
+    /** Profile B's own pace, as the video loop gives it to the governor ([VideoLoop.Settings.profileBFps]); null, the exact half of A. */
+    val reducedFps: Int? = null,
+) {
     companion object {
         /**
-         * The stream at REau's own pace, the one the golden traces were made at (profile A 6 fps, B 3, 400 kbps; since 21/11/2026 a fresh install starts at Original, 4/2, which VideoPaceGovernorTest
+         * The stream at REau's own pace, the one the golden traces were made at (profile A 6 fps, B 3 until 16/12/2026 and B 4 since then, 400 kbps; since 21/11/2026 a fresh install starts at Original, 4/2, which VideoPaceGovernorTest
          * covers): the rider's settings, sanitized, through `VideoLoop.Settings.withRider`, in a debug and in a release build alike. PaceGovernorTest has the rest.
          */
         fun real(): GovernorConfig {
             val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = false))
-            return GovernorConfig("${s.bitrateBps / 1000} kbps", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps)
+            return GovernorConfig("${s.bitrateBps / 1000} kbps", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps, s.profileBFps)
         }
 
         val REAL_400 = real()
@@ -47,7 +51,7 @@ internal data class GovernorConfig(val name: String, val ceilingFps: Int, val bi
      */
     fun governor(): StreamGovernor {
         val ceiling = ThermalCeiling.capFor(COOL, ceilingFps)
-        return StreamGovernor(ceiling, 0, StreamGovernor.WINDOW_MS, bitrateBps, keyframeSec, lightScreenFps = lightScreenFps)
+        return StreamGovernor(ceiling, 0, StreamGovernor.WINDOW_MS, bitrateBps, keyframeSec, lightScreenFps = lightScreenFps, reducedFpsOverride = reducedFps)
     }
 }
 

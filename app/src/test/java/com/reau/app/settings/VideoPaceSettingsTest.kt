@@ -21,13 +21,15 @@ class VideoPaceSettingsTest {
     @Test
     fun `there are two paces, REau first, with the numbers the owner asked for`() {
         assertEquals(listOf(VideoPace.REAU, VideoPace.ORIGINAL), VideoPace.entries)
-        assertEquals(listOf(6, 3), listOf(VideoPace.REAU.fullFps, VideoPace.REAU.reducedFps))
+        assertEquals(listOf(6, 4), listOf(VideoPace.REAU.fullFps, VideoPace.REAU.reducedFps))
         assertEquals(listOf(4, 2), listOf(VideoPace.ORIGINAL.fullFps, VideoPace.ORIGINAL.reducedFps))
         for (pace in VideoPace.entries) {
-            assertEquals("$pace: B is the exact half of A", pace.fullFps / 2, pace.reducedFps)
+            // Original's B is the exact half of A; REau's is 4 of 6 since 16/12/2026 (the owner's decision), under A's either way.
+            assertEquals("$pace: B", if (pace == VideoPace.ORIGINAL) pace.fullFps / 2 else 4, pace.reducedFps)
+            assertTrue("$pace: B is under A", pace.reducedFps < pace.fullFps)
             assertEquals("$pace: the light screens are never above A", pace.fullFps, pace.lightScreenFps)
         }
-        assertEquals("REau is DashConfig's profile pair", listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_REDUCED_FPS), listOf(6, 3))
+        assertEquals("REau is DashConfig's profile pair", listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_REDUCED_FPS), listOf(6, 4))
     }
 
     @Test
@@ -136,7 +138,7 @@ class VideoPaceSettingsTest {
 
     @Test
     fun `the ride log's line says the pace, and the settings line carries it`() {
-        assertEquals("video pace: REAU (A 6 fps / B 3 fps)", VideoPace.REAU.logLine())
+        assertEquals("video pace: REAU (A 6 fps / B 4 fps)", VideoPace.REAU.logLine())
         assertEquals("video pace: ORIGINAL (A 4 fps / B 2 fps)", VideoPace.ORIGINAL.logLine())
         assertTrue(SettingsInUse.line(REauSettings()).contains(" videoPace=ORIGINAL "))
         assertTrue(SettingsInUse.line(REauSettings(videoPace = VideoPace.REAU)).contains(" videoPace=REAU "))

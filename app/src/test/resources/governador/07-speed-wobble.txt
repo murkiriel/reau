@@ -21,39 +21,39 @@
    7250  stats=6.0fps/320kbps
    8250  stats=6.0fps/320kbps
    9250  stats=6.0fps/320kbps
-  10250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  10250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-  10500  log: video fps target=3 sent=5.8 (29frames/5.0s) composed=5.8 kbps=296 set=400k frame=6379B source=29 drawn=29 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=29(5.8/s) idr/s=0.80[encoder:4,asked:0] keygap_max=1000
-  11250  stats=3.0fps/200kbps
-  12000  sync=pace
-  12250  stats=3.0fps/200kbps
-  13250  sync=pace
-         stats=3.0fps/120kbps
-  14250  stats=3.0fps/200kbps
-  14750  sync=pace
-  15250  stats=3.0fps/200kbps
-  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=400k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
-  16000  sync=pace
-  16250  stats=3.0fps/200kbps
-  17250  sync=pace
-         stats=3.0fps/120kbps
-  18250  stats=3.0fps/200kbps
-  18750  sync=pace
-  19250  stats=3.0fps/200kbps
-  20000  sync=pace
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+  10500  log: video fps target=4 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  11250  stats=4.0fps/240kbps
+  11750  sync=pace
+  12250  stats=4.0fps/240kbps
+  13000  sync=pace
+  13250  stats=4.0fps/240kbps
+  14250  sync=pace
+         stats=4.0fps/160kbps
+  15250  stats=4.0fps/240kbps
+  15500  sync=pace
+         log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=208 set=400k frame=6500B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.60[encoder:0,asked:3] keygap_max=1500
+  16250  stats=4.0fps/240kbps
+  16750  sync=pace
+  17250  stats=4.0fps/240kbps
+  18000  sync=pace
+  18250  stats=4.0fps/240kbps
+  19250  sync=pace
+         stats=4.0fps/160kbps
   20250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-  20500  log: video fps target=6 sent=3.2 (16frames/5.0s) composed=3.2 kbps=192 set=400k frame=7500B source=16 drawn=16 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=16(3.2/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
+  20500  log: video fps target=6 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   21250  stats=6.0fps/320kbps
   22250  stats=6.0fps/320kbps
   23250  stats=6.0fps/320kbps
   24250  stats=6.0fps/320kbps
   25250  stats=6.0fps/320kbps
-  25500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  25500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1250
   26250  stats=6.0fps/320kbps
   27250  stats=6.0fps/320kbps
   28250  stats=6.0fps/320kbps
@@ -62,35 +62,35 @@
   30500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
   31250  stats=6.0fps/320kbps
   32250  stats=6.0fps/320kbps
-  33250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  33250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-  34250  stats=3.0fps/120kbps
-  34500  sync=pace
-  35250  stats=3.0fps/200kbps
-  35500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=400k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-  35750  sync=pace
-  36250  stats=3.0fps/200kbps
-  37000  sync=pace
-  37250  stats=3.0fps/200kbps
-  38250  sync=pace
-         stats=3.0fps/120kbps
-  39250  stats=3.0fps/200kbps
-  39750  sync=pace
-  40250  stats=3.0fps/200kbps
-  40500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=400k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
-  41000  sync=pace
-  41250  stats=3.0fps/200kbps
-  42250  sync=pace
-         stats=3.0fps/120kbps
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+  34250  stats=4.0fps/240kbps
+  35250  sync=pace
+         stats=4.0fps/160kbps
+  35500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=288 set=400k frame=6923B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=1.00[encoder:4,asked:1] keygap_max=1500
+  36250  stats=4.0fps/240kbps
+  36500  sync=pace
+  37250  stats=4.0fps/240kbps
+  37750  sync=pace
+  38250  stats=4.0fps/240kbps
+  39000  sync=pace
+  39250  stats=4.0fps/240kbps
+  40250  sync=pace
+         stats=4.0fps/160kbps
+  40500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
+  41250  stats=4.0fps/240kbps
+  41500  sync=pace
+  42250  stats=4.0fps/240kbps
+  42750  sync=pace
   43250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
   44250  stats=6.0fps/320kbps
   45250  stats=6.0fps/320kbps
-  45500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=240 set=400k frame=6818B source=22 drawn=22 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=22(4.4/s) idr/s=0.80[encoder:2,asked:2] keygap_max=1500
+  45500  log: video fps target=6 sent=4.8 (24frames/5.0s) composed=4.8 kbps=256 set=400k frame=6666B source=24 drawn=24 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=24(4.8/s) idr/s=0.80[encoder:2,asked:2] keygap_max=1250
   46250  stats=6.0fps/320kbps
   47250  stats=6.0fps/320kbps
   48250  stats=6.0fps/320kbps
@@ -99,38 +99,38 @@
   50500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
   51250  stats=6.0fps/320kbps
   52250  stats=6.0fps/320kbps
-  53250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  53250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-  54000  sync=pace
-  54250  stats=3.0fps/200kbps
-  55250  sync=pace
-         stats=3.0fps/120kbps
-  55500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=400k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1250
-  56250  stats=3.0fps/200kbps
-  56750  sync=pace
-  57250  stats=3.0fps/200kbps
-  58000  sync=pace
-  58250  stats=3.0fps/200kbps
-  59250  sync=pace
-         stats=3.0fps/120kbps
-  60250  stats=3.0fps/200kbps
-  60500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=400k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+  54250  stats=4.0fps/160kbps
+  54500  sync=pace
+  55250  stats=4.0fps/240kbps
+  55500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=400k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
+  55750  sync=pace
+  56250  stats=4.0fps/240kbps
+  57000  sync=pace
+  57250  stats=4.0fps/240kbps
+  58250  sync=pace
+         stats=4.0fps/160kbps
+  59250  stats=4.0fps/240kbps
+  59500  sync=pace
+  60250  stats=4.0fps/240kbps
+  60500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   60750  sync=pace
-  61250  stats=3.0fps/200kbps
+  61250  stats=4.0fps/240kbps
   62000  sync=pace
-  62250  stats=3.0fps/200kbps
+  62250  stats=4.0fps/240kbps
   63250  sync=pace
-         stats=3.0fps/120kbps
-  64250  stats=3.0fps/200kbps
-  64750  sync=pace
-  65250  stats=3.0fps/200kbps
-  65500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=400k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
-  66000  sync=pace
+         stats=4.0fps/160kbps
+  64250  stats=4.0fps/240kbps
+  64500  sync=pace
+  65250  stats=4.0fps/240kbps
+  65500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
+  65750  sync=pace
   66250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
   67250  stats=6.0fps/320kbps
   68250  stats=6.0fps/320kbps
@@ -141,33 +141,33 @@
   72250  stats=6.0fps/320kbps
   73250  stats=6.0fps/320kbps
   74250  stats=6.0fps/320kbps
-  75250  stats=6.0fps/320kbps
-  75500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
-  76250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  75250  stats=5.0fps/200kbps
+  75500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=400k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1250
+  76250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
-  77250  stats=3.0fps/120kbps
-  77500  sync=pace
-  78250  stats=3.0fps/200kbps
-  78750  sync=pace
-  79250  stats=3.0fps/200kbps
-  80000  sync=pace
-  80250  stats=3.0fps/200kbps
-  80500  log: video fps target=3 sent=3.4 (17frames/5.0s) composed=3.4 kbps=200 set=400k frame=7352B source=17 drawn=17 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=17(3.4/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
-  81250  sync=pace
-         stats=3.0fps/120kbps
-  82250  stats=3.0fps/200kbps
-  82750  sync=pace
-  83250  stats=3.0fps/200kbps
-  84000  sync=pace
-  84250  stats=3.0fps/200kbps
-  85250  sync=pace
-         stats=3.0fps/120kbps
-  85500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=400k frame=7000B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.60[encoder:0,asked:3] keygap_max=1500
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
+  77250  stats=4.0fps/240kbps
+  78000  sync=pace
+  78250  stats=4.0fps/240kbps
+  79250  sync=pace
+         stats=4.0fps/160kbps
+  80250  stats=4.0fps/240kbps
+  80500  sync=pace
+         log: video fps target=4 sent=4.2 (21frames/5.0s) composed=4.2 kbps=216 set=400k frame=6428B source=21 drawn=21 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=21(4.2/s) idr/s=0.60[encoder:1,asked:2] keygap_max=1500
+  81250  stats=4.0fps/240kbps
+  81750  sync=pace
+  82250  stats=4.0fps/240kbps
+  83000  sync=pace
+  83250  stats=4.0fps/240kbps
+  84250  sync=pace
+         stats=4.0fps/160kbps
+  85250  stats=4.0fps/240kbps
+  85500  sync=pace
+         log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=400k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   86250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=400000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=400000 encoderKeyframeSec=1)
   87250  stats=6.0fps/320kbps
   88250  stats=6.0fps/320kbps
@@ -193,39 +193,39 @@
    7250  stats=6.0fps/320kbps
    8250  stats=6.0fps/320kbps
    9250  stats=6.0fps/320kbps
-  10250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  10250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-  10500  log: video fps target=3 sent=5.8 (29frames/5.0s) composed=5.8 kbps=296 set=300k frame=6379B source=29 drawn=29 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=29(5.8/s) idr/s=0.80[encoder:4,asked:0] keygap_max=1000
-  11250  stats=3.0fps/200kbps
-  12000  sync=pace
-  12250  stats=3.0fps/200kbps
-  13250  sync=pace
-         stats=3.0fps/120kbps
-  14250  stats=3.0fps/200kbps
-  14750  sync=pace
-  15250  stats=3.0fps/200kbps
-  15500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=300k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
-  16000  sync=pace
-  16250  stats=3.0fps/200kbps
-  17250  sync=pace
-         stats=3.0fps/120kbps
-  18250  stats=3.0fps/200kbps
-  18750  sync=pace
-  19250  stats=3.0fps/200kbps
-  20000  sync=pace
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+  10500  log: video fps target=4 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  11250  stats=4.0fps/240kbps
+  11750  sync=pace
+  12250  stats=4.0fps/240kbps
+  13000  sync=pace
+  13250  stats=4.0fps/240kbps
+  14250  sync=pace
+         stats=4.0fps/160kbps
+  15250  stats=4.0fps/240kbps
+  15500  sync=pace
+         log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=208 set=300k frame=6500B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.60[encoder:0,asked:3] keygap_max=1500
+  16250  stats=4.0fps/240kbps
+  16750  sync=pace
+  17250  stats=4.0fps/240kbps
+  18000  sync=pace
+  18250  stats=4.0fps/240kbps
+  19250  sync=pace
+         stats=4.0fps/160kbps
   20250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-  20500  log: video fps target=6 sent=3.2 (16frames/5.0s) composed=3.2 kbps=192 set=300k frame=7500B source=16 drawn=16 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=16(3.2/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
+  20500  log: video fps target=6 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   21250  stats=6.0fps/320kbps
   22250  stats=6.0fps/320kbps
   23250  stats=6.0fps/320kbps
   24250  stats=6.0fps/320kbps
   25250  stats=6.0fps/320kbps
-  25500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
+  25500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1250
   26250  stats=6.0fps/320kbps
   27250  stats=6.0fps/320kbps
   28250  stats=6.0fps/320kbps
@@ -234,35 +234,35 @@
   30500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
   31250  stats=6.0fps/320kbps
   32250  stats=6.0fps/320kbps
-  33250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  33250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-  34250  stats=3.0fps/120kbps
-  34500  sync=pace
-  35250  stats=3.0fps/200kbps
-  35500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=300k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
-  35750  sync=pace
-  36250  stats=3.0fps/200kbps
-  37000  sync=pace
-  37250  stats=3.0fps/200kbps
-  38250  sync=pace
-         stats=3.0fps/120kbps
-  39250  stats=3.0fps/200kbps
-  39750  sync=pace
-  40250  stats=3.0fps/200kbps
-  40500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=300k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
-  41000  sync=pace
-  41250  stats=3.0fps/200kbps
-  42250  sync=pace
-         stats=3.0fps/120kbps
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+  34250  stats=4.0fps/240kbps
+  35250  sync=pace
+         stats=4.0fps/160kbps
+  35500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=288 set=300k frame=6923B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=1.00[encoder:4,asked:1] keygap_max=1500
+  36250  stats=4.0fps/240kbps
+  36500  sync=pace
+  37250  stats=4.0fps/240kbps
+  37750  sync=pace
+  38250  stats=4.0fps/240kbps
+  39000  sync=pace
+  39250  stats=4.0fps/240kbps
+  40250  sync=pace
+         stats=4.0fps/160kbps
+  40500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
+  41250  stats=4.0fps/240kbps
+  41500  sync=pace
+  42250  stats=4.0fps/240kbps
+  42750  sync=pace
   43250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
   44250  stats=6.0fps/320kbps
   45250  stats=6.0fps/320kbps
-  45500  log: video fps target=6 sent=4.4 (22frames/5.0s) composed=4.4 kbps=240 set=300k frame=6818B source=22 drawn=22 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=22(4.4/s) idr/s=0.80[encoder:2,asked:2] keygap_max=1500
+  45500  log: video fps target=6 sent=4.8 (24frames/5.0s) composed=4.8 kbps=256 set=300k frame=6666B source=24 drawn=24 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=false thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=24(4.8/s) idr/s=0.80[encoder:2,asked:2] keygap_max=1250
   46250  stats=6.0fps/320kbps
   47250  stats=6.0fps/320kbps
   48250  stats=6.0fps/320kbps
@@ -271,38 +271,38 @@
   50500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
   51250  stats=6.0fps/320kbps
   52250  stats=6.0fps/320kbps
-  53250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  53250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-  54000  sync=pace
-  54250  stats=3.0fps/200kbps
-  55250  sync=pace
-         stats=3.0fps/120kbps
-  55500  log: video fps target=3 sent=4.6 (23frames/5.0s) composed=4.6 kbps=248 set=300k frame=6739B source=23 drawn=23 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=2[pace:2] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=23(4.6/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1250
-  56250  stats=3.0fps/200kbps
-  56750  sync=pace
-  57250  stats=3.0fps/200kbps
-  58000  sync=pace
-  58250  stats=3.0fps/200kbps
-  59250  sync=pace
-         stats=3.0fps/120kbps
-  60250  stats=3.0fps/200kbps
-  60500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=300k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+  54250  stats=4.0fps/160kbps
+  54500  sync=pace
+  55250  stats=4.0fps/240kbps
+  55500  log: video fps target=4 sent=5.2 (26frames/5.0s) composed=5.2 kbps=272 set=300k frame=6538B source=26 drawn=26 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=1[pace:1] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=26(5.2/s) idr/s=0.80[encoder:3,asked:1] keygap_max=1500
+  55750  sync=pace
+  56250  stats=4.0fps/240kbps
+  57000  sync=pace
+  57250  stats=4.0fps/240kbps
+  58250  sync=pace
+         stats=4.0fps/160kbps
+  59250  stats=4.0fps/240kbps
+  59500  sync=pace
+  60250  stats=4.0fps/240kbps
+  60500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   60750  sync=pace
-  61250  stats=3.0fps/200kbps
+  61250  stats=4.0fps/240kbps
   62000  sync=pace
-  62250  stats=3.0fps/200kbps
+  62250  stats=4.0fps/240kbps
   63250  sync=pace
-         stats=3.0fps/120kbps
-  64250  stats=3.0fps/200kbps
-  64750  sync=pace
-  65250  stats=3.0fps/200kbps
-  65500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=184 set=300k frame=7666B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1500
-  66000  sync=pace
+         stats=4.0fps/160kbps
+  64250  stats=4.0fps/240kbps
+  64500  sync=pace
+  65250  stats=4.0fps/240kbps
+  65500  log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
+  65750  sync=pace
   66250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
   67250  stats=6.0fps/320kbps
   68250  stats=6.0fps/320kbps
@@ -313,33 +313,33 @@
   72250  stats=6.0fps/320kbps
   73250  stats=6.0fps/320kbps
   74250  stats=6.0fps/320kbps
-  75250  stats=6.0fps/320kbps
-  75500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1000
-  76250  log: nav profile: FULL -> REDUCED (data), pace 3 fps, encoder 6 fps
-         pace=333/666
+  75250  stats=5.0fps/200kbps
+  75500  log: video fps target=6 sent=6.0 (30frames/5.0s) composed=6.0 kbps=320 set=300k frame=6666B source=30 drawn=30 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~58km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=5(max 15000B/11pkt) sync=0 auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=30(6.0/s) idr/s=1.00[encoder:5,asked:0] keygap_max=1250
+  76250  log: nav profile: FULL -> REDUCED (data), pace 4 fps, encoder 6 fps
+         pace=250/500
          stats=6.0fps/320kbps
-         reads: fps=3 profileFps=3 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
-  77250  stats=3.0fps/120kbps
-  77500  sync=pace
-  78250  stats=3.0fps/200kbps
-  78750  sync=pace
-  79250  stats=3.0fps/200kbps
-  80000  sync=pace
-  80250  stats=3.0fps/200kbps
-  80500  log: video fps target=3 sent=3.4 (17frames/5.0s) composed=3.4 kbps=200 set=300k frame=7352B source=17 drawn=17 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=17(3.4/s) idr/s=0.80[encoder:1,asked:3] keygap_max=1500
-  81250  sync=pace
-         stats=3.0fps/120kbps
-  82250  stats=3.0fps/200kbps
-  82750  sync=pace
-  83250  stats=3.0fps/200kbps
-  84000  sync=pace
-  84250  stats=3.0fps/200kbps
-  85250  sync=pace
-         stats=3.0fps/120kbps
-  85500  log: video fps target=3 sent=3.0 (15frames/5.0s) composed=3.0 kbps=168 set=300k frame=7000B source=15 drawn=15 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=15(3.0/s) idr/s=0.60[encoder:0,asked:3] keygap_max=1500
+         reads: fps=4 profileFps=4 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
+  77250  stats=4.0fps/240kbps
+  78000  sync=pace
+  78250  stats=4.0fps/240kbps
+  79250  sync=pace
+         stats=4.0fps/160kbps
+  80250  stats=4.0fps/240kbps
+  80500  sync=pace
+         log: video fps target=4 sent=4.2 (21frames/5.0s) composed=4.2 kbps=216 set=300k frame=6428B source=21 drawn=21 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~60km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=3(max 15000B/11pkt) sync=3[pace:3] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=21(4.2/s) idr/s=0.60[encoder:1,asked:2] keygap_max=1500
+  81250  stats=4.0fps/240kbps
+  81750  sync=pace
+  82250  stats=4.0fps/240kbps
+  83000  sync=pace
+  83250  stats=4.0fps/240kbps
+  84250  sync=pace
+         stats=4.0fps/160kbps
+  85250  stats=4.0fps/240kbps
+  85500  sync=pace
+         log: video fps target=4 sent=4.0 (20frames/5.0s) composed=4.0 kbps=224 set=300k frame=7000B source=20 drawn=20 repeated=0 compose=2.0ms encode=8.0ms late=0 tickwait=- full=true thermal=OK speed~62km/h(max 70) wifi=-58dBm/72Mbps(worst) kf=1s idr=4(max 15000B/11pkt) sync=4[pace:4] auto=6fps [*] compose_max=- compose_p95=- encode_max=- encode_p95=- look=0 latch=0 wake=20(4.0/s) idr/s=0.80[encoder:0,asked:4] keygap_max=1250
   86250  log: nav profile: REDUCED -> FULL (data), pace 6 fps, encoder 6 fps
          pace=167/334
-         stats=3.0fps/200kbps
+         stats=4.0fps/240kbps
          reads: fps=6 profileFps=6 encoderFps=6 gopFps=6 encoderKeyframeSec=1 keyframeSec=1 activeBitrateBps=300000 rebuildAction=rebuild(fps=6 keyframeSec=1 bitrateBps=300000 encoderKeyframeSec=1)
   87250  stats=6.0fps/320kbps
   88250  stats=6.0fps/320kbps

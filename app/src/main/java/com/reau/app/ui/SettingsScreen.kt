@@ -122,7 +122,6 @@ fun SettingsScreen(
                                 SettingsSection.VOICE -> VoiceGroup(settings, change)
                                 SettingsSection.VIDEO_PROFILES -> VideoProfilesGroup(settings, change)
                                 SettingsSection.CARD -> CardGroup(settings, change, actions)
-                                SettingsSection.ANDROID_AUTO -> AndroidAutoGroup(settings, change)
                                 SettingsSection.DEBUG -> DebugGroup(settings, change, actions, say, pod)
                                 SettingsSection.UPDATE -> UpdateGroup(settings, change)
                             }

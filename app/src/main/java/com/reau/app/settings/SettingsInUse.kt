@@ -19,7 +19,7 @@ object SettingsInUse {
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
         "noDashStopMinutes",
         // The experiments of the debug build, then the video encoder (a line of its own, which keeps the lines under the limit).
-        "resumeAfterKill", "quietReaction", "strongerVideo", "fastNavEntry", "dhuIdentity", "containBigFrames", "tripperPod", "videoEncoder",
+        "resumeAfterKill", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod", "videoEncoder",
         "podZeroMeters", "reactToStalledOutput",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
@@ -28,7 +28,6 @@ object SettingsInUse {
         "infoRingInPlace", "infoTitle",
         "maneuverRing", "webView", "webTouch", "webAudio",
         "videoFrame",
-        "announceMotorcycle",
         "lockMode",
     )
 

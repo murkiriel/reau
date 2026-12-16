@@ -149,10 +149,10 @@ internal class VideoLoop(
          */
         val analogReturn: Boolean = false,
         /**
-         * Profile B's own pace (R86, the debug build's "Vídeo mais forte": 4 fps against A's 6, not its half); null: B is the exact half of A, as always. See [StreamGovernor].
+         * Profile B's own pace, the one of the rider's [com.reau.app.settings.VideoPace] (4 fps against A's 6 in REau's pace, not its half; 2 against 4 in the Original one); null (what the plain `Settings()` of the tests have): B is the exact half of A. See [StreamGovernor].
          */
         val profileBFps: Int? = null,
-        /** The debug build's "Vídeo mais forte" is in force (R86): only for the ride log's line of the stream's start, the numbers are in [bitrateBps], [profileBBps] and [profileBFps]. */
+        /** The debug build's "Vídeo mais forte" is in force (R86): only for the ride log's line of the stream's start, its bitrates are in [bitrateBps] and [profileBBps]. */
         val strongerVideo: Boolean = false,
         /**
          * "Conter quadros grandes" is in force for the stream ([REauSettings.containBigFramesInUse], the debug build's switch; [com.reau.app.dash.video.BigFrames]): the opening starts its keyframes small and climbing like a
@@ -190,9 +190,9 @@ internal class VideoLoop(
             frame = rider.frameSize,
             // Fixed since 01/12/2026 (the owner validated both on the rides of 28 to 30/11): the keyframe's cap and profile B's own 200 kbps, with no switch.
             keyframeCap = true,
-            // A's and B's numbers come from the profiles of the rider's pace and of the debug build's "Vídeo mais forte" (R86); with it off they are the ones of always.
+            // A's and B's numbers come from the profiles of the rider's pace (the frames a second) and of the debug build's "Vídeo mais forte" (R86, the bitrates only); with it off the bitrates are the ones of always.
             profileBBps = profiles.reducedBps,
-            profileBFps = profiles.reducedFps.takeIf { profiles.stronger },
+            profileBFps = profiles.reducedFps,
             strongerVideo = profiles.stronger,
             containBigFrames = rider.containBigFramesInUse(),
             reactToStall = rider.stalledOutputReactionInUse(),

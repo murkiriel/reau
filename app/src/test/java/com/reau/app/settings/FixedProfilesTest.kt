@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * The stream has two profiles and nothing else, in a debug and in a release build alike (plan 32, 20/11/2026). Profile A is 6 frames a second at
- * 400 kbps, a constant bitrate, a keyframe every second, in the 528x304 picture; profile B is half of the pace, 3 frames a second, at the same 400 kbps.
+ * 400 kbps, a constant bitrate, a keyframe every second, in the 528x304 picture; profile B is 4 frames a second in REau's pace (3 until 16/12/2026), at the 200 kbps of its own.
  * The five settings that were choices (frame ceiling, bitrate, picture, mode, keyframe) are fixed to profile A, whatever a phone had stored before;
  * the navigation profiles are what moves the stream to profile B and back.
  */
@@ -33,8 +33,8 @@ class FixedProfilesTest {
     @Test
     fun `the constants are the two profiles`() {
         assertEquals(listOf(6, 400_000, 1), listOf(DashConfig.PROFILE_FULL_FPS, DashConfig.PROFILE_FULL_BPS, DashConfig.PROFILE_KEYFRAME_SEC))
-        assertEquals(3, DashConfig.PROFILE_REDUCED_FPS)
-        assertEquals("profile B is half of profile A in pace", DashConfig.PROFILE_FULL_FPS / 2, DashConfig.PROFILE_REDUCED_FPS)
+        assertEquals(4, DashConfig.PROFILE_REDUCED_FPS)
+        assertEquals("profile B is two thirds of profile A in REau's pace, no longer the half", DashConfig.PROFILE_FULL_FPS * 2 / 3, DashConfig.PROFILE_REDUCED_FPS)
         assertEquals("and the light screens are never above A", DashConfig.PROFILE_FULL_FPS, DashConfig.LIGHT_SCREEN_FPS)
     }
 

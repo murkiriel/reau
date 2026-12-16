@@ -7,12 +7,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The dash mode, byte for byte as it was before the Tripper Pod's upright picture (the owner's requirement of 12/12/2026): what [ServiceDiscoveryResponse] announces to Android Auto (the video's
- * size, margins and density, the touch screen, every service) for 2304 combinations of the dash's settings, and the cut of the picture the same settings make, are the ones that the code of
- * `pod` 42d36718 produced (`golden/panel-mode-42d36718.txt`, made by [PanelModeGolden] there). The pod's own keys, set to anything, change nothing of it.
+ * The dash mode, byte for byte as it was before the Tripper Pod's upright picture (the owner's requirement of 12/12/2026), with the one change the owner decided on 16/12/2026: what
+ * [ServiceDiscoveryResponse] announces to Android Auto (the video's size, margins and density, the touch screen, every service) for 576 combinations of the dash's settings, and the cut of the picture
+ * the same settings make, are the ones of `golden/panel-mode-20261216.txt` (made by [PanelModeGolden]). Each of its 576 lines is the line that the code of `pod` 42d36718 produced with "Anunciar como moto" and
+ * "Aparecer como o emulador do Google" both on (same sha256 and length); the 1728 combinations of the old file with either off are gone with the two switches, which are no longer settings: since that
+ * day the announcement is a motorcycle of Google's "Desktop Head Unit" in every build, the Dev build's own and the published one's. The pod's own keys, set to anything, change nothing of it.
  */
 class PanelModeGoldenTest {
-    private val golden: List<String> = checkNotNull(javaClass.classLoader!!.getResourceAsStream("golden/panel-mode-42d36718.txt")) { "no golden file" }
+    private val golden: List<String> = checkNotNull(javaClass.classLoader!!.getResourceAsStream("golden/panel-mode-20261216.txt")) { "no golden file" }
         .bufferedReader().readLines()
 
     private fun assertSame(now: List<String>) {
@@ -36,8 +38,8 @@ class PanelModeGoldenTest {
 
     @Test
     fun `the golden is not empty, says 800x480 whole for some combinations, and holds the cut and the defaults`() {
-        assertEquals(2304 + 24 + 3 + 1, golden.size)
-        assertEquals(24, golden.count { " bytes=" in it })
+        assertEquals(576 + 6 + 3 + 1, golden.size)
+        assertEquals(6, golden.count { " bytes=" in it })
         assertTrue(golden.any { it.startsWith("cut m26x4 ") })
         assertTrue(golden.any { it.startsWith("defaults config=density=180 ") })
         assertFalse("a golden of the pod's size would be a golden of something else", golden.any { "720x1280" in it })

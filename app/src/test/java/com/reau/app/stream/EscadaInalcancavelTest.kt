@@ -104,7 +104,7 @@ class EscadaInalcancavelTest {
     }
 
     @Test
-    fun `the governor with the real settings never asks for a rebuild in a poll, and its rates never leave 3 and 6`() {
+    fun `the governor with the real settings never asks for a rebuild in a poll, and its rates never leave 4 and 6`() {
         var windows = 0
         val paces = HashSet<Int>()
         val states = HashSet<String>()
@@ -117,7 +117,7 @@ class EscadaInalcancavelTest {
                     val said = "${config.name}, seed $seed, poll $poll (${bench.nowMs} ms): $actions"
                     assertTrue(said, actions.none { it is Action.Rebuild })
                     assertEquals(said, 6, g.encoderFps)
-                    assertTrue(said, g.fps in RealRates.PACES && g.profileFps in setOf(3, 6))
+                    assertTrue(said, g.fps in RealRates.PACES && g.profileFps in setOf(4, 6))
                     paces += g.fps
                     assertEquals(said, 1, g.keyframeSec)
                     assertEquals(said, 1, g.encoderKeyframeSec)

@@ -35,7 +35,7 @@ class PodModeAjustesAjudaTest {
     fun theDashModeHasEveryGroupItAlwaysHad() {
         settings(pod = false)
         there(
-            "group_experimental", "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "group_aa_head_unit", "debug",
+            "group_experimental", "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "debug",
         )
         there("lock_mode", "video_encoder", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card", "dash_call_card", "no_dash_stop", "spoken_alerts")
         there("open_joystick", "answer_calls", "gemini", "actionEcho", "joystickLegend", "video_pace", "profile_a_locked")
@@ -47,8 +47,8 @@ class PodModeAjustesAjudaTest {
     @Test
     fun thePodModeDrawsOnlyWhatServesIt() {
         settings(pod = true)
-        there("group_experimental", "group_language", "group_map", "group_on_pod", "group_aa_head_unit", "debug")
-        there("dash_caller", "driving_side", "spoken_alerts", "announce_motorcycle", "use_location")
+        there("group_experimental", "group_language", "group_map", "group_on_pod", "debug")
+        there("dash_caller", "driving_side", "spoken_alerts", "use_location")
         gone(
             "group_screen_keep", "lock_mode", "video_encoder", "group_on_dash", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card",
             "dash_call_card", "no_dash_stop", "group_joystick", "open_joystick", "answer_calls", "actionEcho", "joystickLegend", "group_video_profiles", "video_pace", "profile_a_locked",
@@ -64,12 +64,11 @@ class PodModeAjustesAjudaTest {
     fun theExperimentalLinesAreAllThereAndTheDashOnesAreDimmed() {
         settings(pod = true)
         compose.onNodeWithTag("resume_after_kill").performScrollTo().assertIsEnabled()
-        compose.onNodeWithTag("dhu_identity").performScrollTo().assertIsEnabled()
-        for (tag in listOf("quiet_reaction", "stronger_video", "fast_nav_entry", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
+        for (tag in listOf("quiet_reaction", "stronger_video", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")
         // The dimmed ones have no "NA HORA" chip (they count for nothing in the pod mode); the one that serves both keeps its own.
         // The chip is inside the row (merged into it), so it is looked for in the unmerged tree.
-        for (tag in listOf("stronger_video_now_chip", "quiet_reaction_now_chip", "fast_nav_entry_now_chip")) compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
+        for (tag in listOf("stronger_video_now_chip", "quiet_reaction_now_chip")) compose.onNodeWithTag(tag, useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithTag("resume_after_kill_now_chip", useUnmergedTree = true).assertExists()
     }
 
