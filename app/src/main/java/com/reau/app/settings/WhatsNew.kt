@@ -21,14 +21,14 @@ object WhatsNew {
     const val ASSET_DIR = "novidades"
 
     /** The languages that have a text of their own; the others read the English one. */
-    val LANGUAGES = listOf("pt", "en", "es", "hi", "it", "th")
+    val LANGUAGES = listOf("pt", "en", "es", "hi", "it", "th", "de", "fr", "id")
 
     /** `0.5.0` for `0.5.0` and for `0.5.0-dev+26.12.08-09.37`. */
     fun baseVersion(versionName: String): String = versionName.trim().substringBefore('-').substringBefore('+')
 
-    /** The asset of [appLanguage] (`pt`, `pt-BR`, `es`, `hi`, `it`, `th`...); anything else is English. */
+    /** The asset of [appLanguage] (`pt`, `pt-BR`, `es`, `hi`, `it`, `th`, `de`, `fr`, `id`...); anything else is English. Android's own `Locale.language` answers `in` for Indonesian (the old code), which is the `id` text. */
     fun asset(appLanguage: String): String {
-        val lang = appLanguage.substringBefore('-').substringBefore('_').lowercase()
+        val lang = appLanguage.substringBefore('-').substringBefore('_').lowercase().let { if (it == "in") "id" else it }
         return "$ASSET_DIR/${if (lang in LANGUAGES) lang else "en"}.md"
     }
 

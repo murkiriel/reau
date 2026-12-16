@@ -22,8 +22,11 @@ enum class AppLanguage(val tag: String, @param:StringRes val nameRes: Int) {
     EN("en", R.string.language_en),
     ES("es", R.string.language_es),
     IT("it", R.string.language_it),
+    DE("de", R.string.language_de),
+    FR("fr", R.string.language_fr),
     HI("hi", R.string.language_hi),
     TH("th", R.string.language_th),
+    ID("id", R.string.language_id),
 }
 
 /**
@@ -35,7 +38,7 @@ object AppLanguages {
     private const val PREFS = "reau_language"
     private const val KEY = "tag"
 
-    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, the rest (and none) AUTO. */
+    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, anything German is DE, anything French is FR, anything Indonesian is ID ("id", and "in", the old code that Android's own `Locale.language` still answers), the rest (and none) AUTO. */
     fun fromTag(tag: String?): AppLanguage = when {
         tag.isNullOrBlank() -> AppLanguage.AUTO
         tag.startsWith("pt", ignoreCase = true) -> AppLanguage.PT
@@ -44,8 +47,17 @@ object AppLanguages {
         tag.startsWith("hi", ignoreCase = true) -> AppLanguage.HI
         tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT
         tag.startsWith("th", ignoreCase = true) -> AppLanguage.TH
+        tag.startsWith("de", ignoreCase = true) -> AppLanguage.DE
+        tag.startsWith("fr", ignoreCase = true) -> AppLanguage.FR
+        isIndonesian(tag) -> AppLanguage.ID
         else -> AppLanguage.AUTO
     }
+
+    /**
+     * Indonesian is "id" in a tag but "in" in what Android's `Locale.language` answers (the old ISO code, which the platform keeps, and which is also the name of the resource folder
+     * `values-in`). Only the language part counts, so "in" does not catch another language that merely begins with those letters.
+     */
+    private fun isIndonesian(tag: String): Boolean = tag.substringBefore('-').substringBefore('_').lowercase() in setOf("id", "in")
 
     fun current(context: Context): AppLanguage = fromTag(savedTag(context))
 
