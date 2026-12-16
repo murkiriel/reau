@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">Warten auf Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Warten auf das Dashboard</string>
     <string name="notif_title_server_off">Android-Auto-Server aus</string>
-    <string name="notif_text_server_off">Schalte \"Head-Unit-Server starten\" in den Entwicklereinstellungen von Android Auto ein</string>
+    <string name="notif_text_server_off">Schalte \"Start head unit server\" in den Entwicklereinstellungen von Android Auto ein</string>
     <string name="notif_title_unresponsive">Android Auto hängt</string>
     <string name="notif_text_unresponsive">Es nimmt Verbindungen an, antwortet aber nicht: Stoppe und starte seinen Head-Unit-Server im ⋮-Menü von Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto beendet die vorherige Sitzung</string>
@@ -98,7 +98,7 @@
     <string name="action_start">Einschalten</string>
     <string name="action_stop">Ausschalten</string>
     <string name="action_settings">Einstellungen</string>
-    <string name="server_warning">Android Auto nimmt die Verbindung nicht an. Schalte seinen Head-Unit-Server von Hand ein: Tippe in den Einstellungen von Android Auto etwa zehnmal auf \"Version\", um die Entwicklereinstellungen freizuschalten, und tippe dann im ⋮-Menü auf \"Head-Unit-Server starten\". REau verbindet sich von selbst, sobald er läuft. Der Server schaltet sich aus, wenn die Sitzung endet (zum Beispiel wenn du auf Ausschalten tippst) und nach einem Neustart des Handys: Schalte ihn jedes Mal wieder ein.</string>
+    <string name="server_warning">Android Auto nimmt die Verbindung nicht an. Schalte seinen Head-Unit-Server von Hand ein: Tippe in den Einstellungen von Android Auto etwa zehnmal auf \"Version\", um die Entwicklereinstellungen freizuschalten, und tippe dann im ⋮-Menü auf \"Start head unit server\". REau verbindet sich von selbst, sobald er läuft. Der Server schaltet sich aus, wenn die Sitzung endet (zum Beispiel wenn du auf Ausschalten tippst) und nach einem Neustart des Handys: Schalte ihn jedes Mal wieder ein.</string>
     <string name="aa_screen_title">Android-Auto-Bildschirm</string>
     <string name="battery_not_exempt">Android kann REau anhalten, während der Bildschirm aus ist, um Akku zu sparen. Nimm REau von der Akku-Optimierung aus, damit die Projektion nicht abbricht.</string>
     <string name="action_battery_exemption">REau von der Optimierung ausnehmen</string>
@@ -167,8 +167,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: Bild hängt</string>
     <string name="headline_android_auto_no_video">Android Auto: kein Bild</string>
     <string name="aa_no_video_warning">Android Auto ist verbunden, sendet aber kein Bild, und das Dashboard bleibt schwarz. Beende es erzwungen (Einstellungen › Apps › Android Auto › Beenden erzwingen) und schalte dann REau aus und wieder ein. Prüfe bei Android Auto 17.4 oder neuer außerdem, ob sein Head-Unit-Server läuft.</string>
-    <string name="aa_unresponsive_warning">Android Auto nimmt die Verbindung an, antwortet aber nicht. Tippe in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Head-Unit-Server stoppen\", dann auf ⋮ und \"Head-Unit-Server starten\"; REau versucht es von selbst erneut.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto nimmt die Verbindung an, antwortet aber nicht. Tippe auf den Button und dann in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Head-Unit-Server stoppen\", dann auf ⋮ und \"Head-Unit-Server starten\" (nicht \"Entwicklermodus beenden\", das steht direkt darunter). REau versucht es von selbst erneut.</string>
+    <string name="aa_unresponsive_warning">Android Auto nimmt die Verbindung an, antwortet aber nicht. Tippe in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Stop head unit server\", dann auf ⋮ und \"Start head unit server\"; REau versucht es von selbst erneut.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto nimmt die Verbindung an, antwortet aber nicht. Tippe auf den Button und dann in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Stop head unit server\", dann auf ⋮ und \"Start head unit server\" (nicht \"Exit developer mode\", das steht direkt darunter). REau versucht es von selbst erneut.</string>
     <string name="joystick_title">Dashboard-Joystick</string>
     <string name="joystick_intro">Wähle, was jeder Joystick-Druck bewirkt. Gilt sofort, auch bei eingeschalteter Projektion.</string>
     <string name="joystick_music_on">Das Dashboard zeigt den laufenden Song (Musikkarte): Ein Button hat eine Musiksteuerung.</string>
@@ -1072,7 +1072,7 @@
     <string name="help_screen_permissions">Berechtigungen und Akku</string>
     <string name="first_steps_title">Erste Schritte</string>
     <string name="first_steps_1">Öffne bei eingeschaltetem Motorrad REau und tippe auf Einschalten.</string>
-    <string name="first_steps_2">Tippe in dem Android Auto, das sich öffnet, 10-mal auf „Version“ (nur beim ersten Mal) und tippe im ⋮-Menü auf „Head-Unit-Server starten“.</string>
+    <string name="first_steps_2">Tippe in dem Android Auto, das sich öffnet, 10-mal auf „Version“ (nur beim ersten Mal) und tippe im ⋮-Menü auf „Start head unit server“.</string>
     <string name="first_steps_3">Fragt Android „Mit Gerät verbinden“, tippe auf Verbinden.</string>
     <string name="first_steps_4">Erlaube die Berechtigungen, nimm REau von der Akku-Optimierung aus und lege die Route in Waze fest.</string>
     <string name="first_steps_pod_1">Schalte den Pod und das Bluetooth des Handys ein, öffne REau und tippe auf Einschalten.</string>
@@ -1231,11 +1231,11 @@
     <string name="lock_card_battery">Akku</string>
 
     <string name="notif_title_aa_repair">Android Auto hängt</string>
-    <string name="notif_text_aa_repair">Android Auto hat nach dem Wechsel des USB nicht mehr geantwortet. Tippe hier, dann auf ⋮ → Head-Unit-Server stoppen und ⋮ → Head-Unit-Server starten.</string>
+    <string name="notif_text_aa_repair">Android Auto hat nach dem Wechsel des USB nicht mehr geantwortet. Tippe hier, dann auf ⋮ → Stop head unit server und ⋮ → Start head unit server.</string>
     <string name="headline_android_auto_repair">Android Auto hängt: Starte seinen Server neu</string>
     <string name="sub_aa_repair">Öffne seine Einstellungen und stoppe und starte seinen Head-Unit-Server im ⋮-Menü</string>
     <string name="warn_aa_repair_title">Android Auto hängt</string>
-    <string name="aa_repair_warning">Android Auto hat nach dem Wechsel des USB (Kabel oder Ladegerät) nicht mehr geantwortet. Tippe auf den Button, tippe dann in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Head-Unit-Server stoppen\", dann ⋮ und \"Head-Unit-Server starten\" (nicht \"Entwicklermodus beenden\", das steht direkt darunter). REau verbindet sich von selbst neu.</string>
+    <string name="aa_repair_warning">Android Auto hat nach dem Wechsel des USB (Kabel oder Ladegerät) nicht mehr geantwortet. Tippe auf den Button, tippe dann in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Stop head unit server\", dann ⋮ und \"Start head unit server\" (nicht \"Exit developer mode\", das steht direkt darunter). REau verbindet sich von selbst neu.</string>
     <string name="lock_aa_repair">Android Auto hängt. Halte das Motorrad an und entsperre, um es zu beheben.</string>
     <string name="update_dev_newer">Es gibt ein neues REau Dev (%1$s). Du hast %2$s.</string>
     <string name="update_dev_up_to_date">Du hast das neueste REau Dev (%1$s).</string>
