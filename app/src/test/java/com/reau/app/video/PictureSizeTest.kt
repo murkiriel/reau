@@ -145,7 +145,7 @@ class PictureSizeTest {
         assertTrue("the log line says the output", compositor.contains("output \${size.width}x\${size.height} (1:1)"))
         val gl = source("video/CompositorGl.kt")
         assertTrue(gl.contains("outputW = size.width\n        outputH = size.height"))
-        assertTrue("the picture, in its own viewport", gl.contains("drawQuad(window, viewport)"))
+        assertTrue("the picture, in its own viewport", gl.contains("if (window == null) return\n        drawQuad(window, viewport)\n"))
         assertTrue("the rider's cover, in the output's pixels", gl.contains("GLES20.glScissor(r.x, r.y, r.w, r.h)"))
         assertTrue("the overlays, the ring, the legend: the output's size", gl.contains("CompositorMath.overlayQuad(RectPx(x, y, width, height), outputW, outputH)"))
         assertEquals("the overlays and the clear cover the whole output", 2, Regex("""glViewport\(0, 0, outputW, outputH\)""").findAll(gl).count())
