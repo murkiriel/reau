@@ -125,6 +125,8 @@ class DiagnosticsExportRecordingsTest {
 
     private val margin = 16L * 1024 * 1024
 
+    private fun room2(): Pair<File, File> = tmp.newFolder("shared2") to tmp.newFolder("diag2").apply { File(this, "ride-1.log").writeText("abcdef") }
+
     @Test
     fun `a short disk lets go of the kept zips from the oldest, reading the room after each, and stops when it fits`() {
         val (out, diag) = room()
@@ -140,6 +142,23 @@ class DiagnosticsExportRecordingsTest {
         assertEquals("the room asked before and after the oldest went, and no more", listOf(3, 2), asked)
         assertEquals(listOf(false, true, true), listOf(z1, z2, z3).map { it.exists() })
         assertEquals(setOf(z2.name, z3.name, zip.name), out.list()!!.toSet())
+    }
+
+    @Test
+    fun `a short disk lets go of the plain zip before the numbered ones of the same moment, the numbers by their value`() {
+        val (out, diag) = room()
+        val t0 = 100 * DiagnosticsExport.KEEP_MS
+        val stamp = "diagnostics-logs-20260101-000000-000"
+        val (plain, two, ten) = listOf("$stamp.zip", "$stamp-2.zip", "$stamp-10.zip").map { File(out, it).apply { writeBytes(ByteArray(100)); setLastModified(t0 - 1_000L) } }
+        share(out, diag, t0) { dir -> margin + 100L * (3 - dir.list()!!.count { it.endsWith(".zip") }) }
+        assertEquals("the plain one is the oldest of the three", listOf(false, true, true), listOf(plain, two, ten).map { it.exists() })
+
+        // and with the plain one gone, the "-2" goes before the "-10"
+        val (out2, diag2) = room2()
+        val two2 = File(out2, "$stamp-2.zip").apply { writeBytes(ByteArray(100)); setLastModified(t0 - 1_000L) }
+        val ten2 = File(out2, "$stamp-10.zip").apply { writeBytes(ByteArray(100)); setLastModified(t0 - 1_000L) }
+        share(out2, diag2, t0) { dir -> margin + 100L * (2 - dir.list()!!.count { it.endsWith(".zip") }) }
+        assertEquals(listOf(false, true), listOf(two2, ten2).map { it.exists() })
     }
 
     @Test
@@ -192,18 +211,21 @@ class DiagnosticsExportRecordingsTest {
 
     /** A share of the recordings that takes minutes, with another that starts and even ends in the meantime: the clock is read when each one publishes. */
     @Test
-    fun `a long share does not delete the half-written file of one that began meanwhile`() {
+    fun `the half-written files are judged by the time of the publication, one that began meanwhile stays and one that went stale meanwhile goes`() {
         val (out, diag) = room()
         val t0 = 100 * DiagnosticsExport.KEEP_MS
         var now = t0
-        lateinit var other: File
+        lateinit var began: File
+        lateinit var stale: File
         val zip = share(out, diag, { now }) { dir ->
-            now = t0 + 5 * 60_000L // the long one is still being written; another began a minute ago
-            other = File(dir, "diagnostics-logs-other.part").apply { writeText("half"); setLastModified(t0 + 4 * 60_000L) }
+            now = t0 + 5 * 60_000L // the long one is still being written
+            began = File(dir, "diagnostics-logs-began.part").apply { writeText("half"); setLastModified(t0 + 4 * 60_000L) } // a minute ago, by the publication's clock
+            stale = File(dir, "diagnostics-logs-stale.part").apply { writeText("half"); setLastModified(t0 - 9 * 60_000L) } // 9 min at the start, 14 at the publication
             Long.MAX_VALUE
         }
         assertEquals("named by the time it was published", t0 + 5 * 60_000L, zip.lastModified())
-        assertEquals(true, other.exists())
+        assertEquals(true, began.exists())
+        assertEquals("past its ten minutes by the clock of the publication, not of the start", false, stale.exists())
     }
 
     @Test
