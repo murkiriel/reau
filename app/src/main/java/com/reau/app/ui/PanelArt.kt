@@ -18,6 +18,10 @@ internal object PanelArt {
         PanelType.POD -> if (dark) R.drawable.panel_pod_dark else R.drawable.panel_pod_light
     }
 
+    /** The drawing of Android Auto's side of the bridge (the owner's choice of 15/12/2026: the phone sending its picture), in the same two variants. */
+    @DrawableRes
+    fun androidAuto(dark: Boolean): Int = if (dark) R.drawable.side_android_auto_dark else R.drawable.side_android_auto_light
+
     /** The name of [type] ("Tripper Dash", "Tripper Pod"). */
     @StringRes
     fun name(type: PanelType): Int = if (type == PanelType.DASH) R.string.panel_dash_name else R.string.panel_pod_name

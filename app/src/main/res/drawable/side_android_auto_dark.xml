@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- side_android_auto_dark: the drawing of Android Auto's side of the bridge (the owner's choice "B, the phone sending its picture", 15/12/2026), for the dark theme, in the family of the
+     approved drawings of the Tripper Dash and the Tripper Pod (panel_dash_*, panel_pod_*). Strokes only, nothing behind them: the card shows through. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="96dp"
+    android:height="96dp"
+    android:viewportWidth="240"
+    android:viewportHeight="240">
+    <group android:translateX="-8">
+        <path android:pathData="M69,46H113a17,17 0 0 1 17,17V177a17,17 0 0 1 -17,17H69a17,17 0 0 1 -17,-17V63a17,17 0 0 1 17,-17Z" android:strokeColor="#ECE7DD" android:strokeWidth="9" />
+        <path android:pathData="M69,64H113a4,4 0 0 1 4,4V160a4,4 0 0 1 -4,4H69a4,4 0 0 1 -4,-4V68a4,4 0 0 1 4,-4Z" android:strokeColor="#ECE7DD" android:strokeAlpha="0.5" android:strokeWidth="3" />
+        <path android:pathData="M87,179a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z" android:fillColor="#ECE7DD" />
+        <path android:pathData="M150.3,99.9A30,30 0 0 1 150.3,140.1" android:strokeColor="#E1AD01" android:strokeWidth="9" android:strokeLineCap="round" />
+        <path android:pathData="M169.4,85.3A54,54 0 0 1 169.4,154.7" android:strokeColor="#E1AD01" android:strokeWidth="9" android:strokeLineCap="round" />
+        <path android:pathData="M189.5,72.0A78,78 0 0 1 189.5,168.0" android:strokeColor="#C5A059" android:strokeWidth="6" android:strokeLineCap="round" />
+    </group>
+</vector>

@@ -16670,6 +16670,10 @@ MUTATIONS += [
     ('Telefone no Ligar: a resposta do Telefone vem depois de a projeção partir', MAIN + 'MainActivity.kt', '        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n', '        if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)\n        if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++\n', TELEFONE_FIO),
     ('Telefone no Ligar: a linha do Telefone não vai ao log do início', MAIN + 'service/ProjectionService.kt', '            if (dashMode) RideDiagnostics.log("settings", PhoneAsk.line(inUse.answerCalls, PhoneCalls(this@ProjectionService).permitted()))\n', '', TELEFONE_FIO),
     ('Telefone no Ligar: a linha do Telefone também no Pod', MAIN + 'service/ProjectionService.kt', 'if (dashMode) RideDiagnostics.log("settings", PhoneAsk.line(', 'RideDiagnostics.log("settings", PhoneAsk.line(', TELEFONE_FIO),
+    # Ícone do Android Auto (15/12/2026): o lado do Android Auto da ponte tem desenho próprio ("B", o celular mandando a imagem), nas duas variantes do tema do app.
+    ('Ícone do Android Auto: o lado do Android Auto volta ao ícone de celular', MAIN + 'ui/components/Bridge.kt', 'aa.tag, phoneArt = true)', 'aa.tag)', ['AndroidAutoSideArtTest']),
+    ('Ícone do Android Auto: as variantes do tema trocadas', MAIN + 'ui/PanelArt.kt', 'if (dark) R.drawable.side_android_auto_dark else R.drawable.side_android_auto_light', 'if (dark) R.drawable.side_android_auto_light else R.drawable.side_android_auto_dark', ['AndroidAutoSideArtTest']),
+    ('Ícone do Android Auto: o tema claro desenha com a tinta do escuro', 'app/src/main/res/drawable/side_android_auto_light.xml', 'android:strokeColor="#211D16" android:strokeWidth="9"', 'android:strokeColor="#ECE7DD" android:strokeWidth="9"', ['AndroidAutoSideArtTest']),
 ]
 
 if __name__ == "__main__":

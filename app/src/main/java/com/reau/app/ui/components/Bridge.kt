@@ -105,7 +105,7 @@ fun BridgeCard(
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f).fillMaxHeight()) {
-                StatusSide(aa.label, aa.value, aa.kind, R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag)
+                StatusSide(aa.label, aa.value, aa.kind, R.drawable.ic_ms_smartphone, Modifier.fillMaxSize(), aa.tag, phoneArt = true)
                 aaOverlay()
             }
             BridgeLine(ComponentLogic.bridgeKind(aa.kind, panel.kind), Modifier.width(26.dp).padding(horizontal = 2.dp))
@@ -131,6 +131,8 @@ private fun SubLine(sub: () -> String) {
 @Composable
 fun StatusSide(
     label: String, value: String, kind: StatusKind, @DrawableRes device: Int, modifier: Modifier = Modifier, tag: String = "", art: PanelType? = null,
+    /** Android Auto's side: its own drawing ([PanelArt.androidAuto], the phone sending its picture), in the family of the panels' drawings, instead of the [device] icon in a disc. */
+    phoneArt: Boolean = false,
 ) {
     val dark = LocalREauDark.current
     val colors = MaterialTheme.colorScheme
@@ -155,6 +157,10 @@ fun StatusSide(
                     painterResource(PanelArt.drawable(art, dark)), contentDescription = null,
                     modifier = Modifier.requiredSize(ART_DP.dp).testTag(artTag(art)),
                 )
+            }
+        } else if (phoneArt) {
+            Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+                Image(painterResource(PanelArt.androidAuto(dark)), contentDescription = null, modifier = Modifier.requiredSize(ART_DP.dp).testTag(PHONE_ART_TAG))
             }
         } else {
             Box(Modifier.size(46.dp).background(status.chrome, CircleShape), contentAlignment = Alignment.Center) {
@@ -258,6 +264,9 @@ fun GoldBigButton(
 
 private const val DASH_PERIOD_DP = 10f
 private const val ART_DP = 60
+
+/** The tag of the drawing of Android Auto's side. */
+internal const val PHONE_ART_TAG = "side_art_android_auto"
 
 /** The test tag of the panel's drawing on the bridge's panel side. */
 internal fun artTag(art: PanelType): String = if (art == PanelType.POD) "side_art_pod" else "side_art_dash"
