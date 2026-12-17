@@ -31,8 +31,10 @@ class StringsParityTest {
     }
 
     /** [text] without the names of people, which are the same in every language and keep their own accents. */
-    /** Only the credits' texts drop the people's names (André Rinas, and who is thanked): anywhere else a name-like word is still checked. */
-    private fun names(key: String, text: String) = if (!key.startsWith("credit")) text else (Credits.THANKED + "André Rinas").fold(text) { left, name -> left.replace(name, "") }
+    /** Only the credits' texts drop the people's names (André Rinas, and who is thanked) and the Instagram handle of the group's creator: anywhere else a name-like word is still checked. */
+    private fun names(key: String, text: String) =
+        if (!key.startsWith("credit")) text
+        else (Credits.THANKED + "André Rinas" + "(IG: @pessoa.trips)" + "(IG\u00A0: @pessoa.trips)").fold(text) { left, name -> left.replace(name, "") }
 
     private val english = read("values")
     private val portuguese = read("values-pt")

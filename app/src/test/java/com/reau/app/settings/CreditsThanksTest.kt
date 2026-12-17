@@ -49,6 +49,18 @@ class CreditsThanksTest {
     }
 
     @Test
+    fun `the Instagram handle of the group's creator comes right after his bold name, outside the bold, the same in every language but for the French space`() {
+        for (folder in folders) {
+            val road = text(folder, "credits_thanks_road")
+            val handle = if (folder == "values-fr") "(IG\u00A0: @pessoa.trips)" else "(IG: @pessoa.trips)"
+            assertEquals("$folder: the handle is there once", 1, road.split("@pessoa.trips").size - 1)
+            assertTrue("$folder: right after Marcus Pessoa", road.contains("<b>Marcus Pessoa</b> $handle"))
+            assertFalse("$folder: not in the bold", Regex("""<b>[^<]*@[^<]*</b>""").containsMatchIn(road))
+            assertFalse("$folder: not in the second paragraph", text(folder, "credits_thanks_help").contains("@"))
+        }
+    }
+
+    @Test
     fun `an apostrophe is escaped in the strings and the French signs keep the space that does not break`() {
         for (folder in folders) {
             for (name in listOf("credits_thanks_group", "credits_thanks_road", "credits_thanks_help")) {
@@ -56,7 +68,8 @@ class CreditsThanksTest {
             }
         }
         val fr = text("values-fr", "credits_thanks_road") + text("values-fr", "credits_thanks_help")
-        assertEquals("the signs ; and : in French", 3, Regex(" [;:]").findAll(fr).count())
+        assertEquals("the signs : in French (the Instagram handle and the end of the second paragraph)", 2, Regex("\u00A0:").findAll(fr).count())
+        assertEquals("no semicolon any more", 0, fr.count { it == ';' })
         assertFalse("no ordinary space before ; or :", Regex(" [;:]").containsMatchIn(fr))
         assertTrue(text("values-fr", "credits_thanks_help").contains("l\\'aide"))
         assertTrue(text("values-it", "credits_thanks_road").contains("dall\\'inizio"))

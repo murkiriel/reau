@@ -836,7 +836,7 @@
     <string name="credits_source_group">Source code</string>
     <string name="credits_source_role">REau is free software under the AGPL-3.0. Its source code is published here: tap to copy the address.</string>
     <string name="credits_thanks_group">Who tested it on the road</string>
-    <string name="credits_thanks_road">Tested on the road by riders from the <b>Brazil Riders Community</b>. Special thanks to <b>Marcus Pessoa</b>, who created the group; to <b>Benjamim Vilela</b>, administrator and a tester since the beginning; and to <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> and <b>Léo Amato</b>.</string>
+    <string name="credits_thanks_road">Tested on the road by riders from the <b>Brazil Riders Community</b>. Special thanks to <b>Marcus Pessoa</b> (IG: @pessoa.trips), who created the support group, to <b>Benjamim Vilela</b>, administrator and a tester since the beginning, and to <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> and <b>Léo Amato</b>.</string>
     <string name="credits_thanks_help">Separately, to <b>Matheus Castellar</b>, for the technical help. And to everyone who tested: each of you made REau better.</string>
 
     <!-- The redesign's log page. -->

@@ -767,7 +767,7 @@
     <string name="credits_source_group">ซอร์สโค้ด</string>
     <string name="credits_source_role">REau เป็นซอฟต์แวร์เสรีภายใต้ AGPL-3.0 เผยแพร่ซอร์สโค้ดไว้ที่นี่: แตะเพื่อคัดลอกที่อยู่</string>
     <string name="credits_thanks_group">ผู้ที่ช่วยทดสอบบนถนนจริง</string>
-    <string name="credits_thanks_road">ทดสอบบนถนนจริงโดยเหล่าไบค์เกอร์จาก <b>Brazil Riders Community</b> ขอบคุณเป็นพิเศษถึง <b>Marcus Pessoa</b> ผู้ก่อตั้งกลุ่ม <b>Benjamim Vilela</b> ผู้ดูแลและผู้ทดสอบมาตั้งแต่แรกเริ่ม รวมถึง <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> และ <b>Léo Amato</b></string>
+    <string name="credits_thanks_road">ทดสอบบนถนนจริงโดยเหล่าไบค์เกอร์จาก <b>Brazil Riders Community</b> ขอบคุณเป็นพิเศษถึง <b>Marcus Pessoa</b> (IG: @pessoa.trips) ผู้ก่อตั้งกลุ่มสนับสนุน <b>Benjamim Vilela</b> ผู้ดูแลและผู้ทดสอบมาตั้งแต่แรกเริ่ม รวมถึง <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> และ <b>Léo Amato</b></string>
     <string name="credits_thanks_help">ขอบคุณ <b>Matheus Castellar</b> เป็นการเฉพาะ สำหรับความช่วยเหลือด้านเทคนิค และขอบคุณทุกคนที่ช่วยทดสอบ ทุกคนมีส่วนทำให้ REau ดีขึ้น</string>
     <string name="log_viewer_end_title">สิ้นสุดไฟล์</string>
     <plurals name="log_viewer_summary">
