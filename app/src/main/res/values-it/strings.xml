@@ -146,7 +146,6 @@
     <string name="theme_night">Scuro</string>
     <string name="auto_join_wifi">Android si collega da solo al Wi-Fi del cruscotto quando compare, senza il selettore di rete e senza che REau debba cercare la rete. Android chiede una volta se accetti la rete suggerita da REau. Funziona solo quando si conosce il nome completo del cruscotto.</string>
     <string name="card_legibility">sfondo di leggibilità</string>
-    <string name="card_picture">immagine scelta (%1$s)</string>
     <string name="card_default">Sfondo</string>
     <string name="action_card_pick">Scegli un\'immagine</string>
     <string name="action_card_legibility">Ripristina predefinito</string>

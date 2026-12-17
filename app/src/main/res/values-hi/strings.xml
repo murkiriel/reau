@@ -142,7 +142,6 @@
     <string name="theme_night">गहरी</string>
     <string name="auto_join_wifi">डैश का वाई-फ़ाई दिखते ही Android अपने आप उससे जुड़ जाता है, नेटवर्क चुनने की स्क्रीन के बिना और REau को नेटवर्क ढूँढे बिना। Android एक बार पूछता है कि क्या आप REau का सुझाया नेटवर्क मानते हैं। यह तभी काम करता है जब डैश का पूरा नाम पता हो।</string>
     <string name="card_legibility">आसानी से पढ़ने वाला वॉलपेपर</string>
-    <string name="card_picture">चुनी हुई तस्वीर (%1$s)</string>
     <string name="card_default">वॉलपेपर</string>
     <string name="action_card_pick">तस्वीर चुनें</string>
     <string name="action_card_legibility">डिफ़ॉल्ट पर लौटें</string>

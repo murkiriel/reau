@@ -144,7 +144,6 @@
     <string name="theme_night">Gelap</string>
     <string name="auto_join_wifi">Android menyambung sendiri ke Wi-Fi dasbor saat muncul, tanpa pemilih jaringan dan tanpa REau harus mencari jaringannya. Android bertanya sekali apakah Anda menerima jaringan yang disarankan REau. Hanya berfungsi setelah nama lengkap dasbor diketahui.</string>
     <string name="card_legibility">wallpaper keterbacaan</string>
-    <string name="card_picture">gambar pilihan (%1$s)</string>
     <string name="card_default">Wallpaper</string>
     <string name="action_card_pick">Pilih gambar</string>
     <string name="action_card_legibility">Kembalikan ke default</string>

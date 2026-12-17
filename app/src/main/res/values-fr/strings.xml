@@ -146,7 +146,6 @@
     <string name="theme_night">Sombre</string>
     <string name="auto_join_wifi">Android se connecte tout seul au Wi-Fi du tableau de bord quand il apparaît, sans sélecteur de réseau et sans que REau ait à chercher le réseau. Android demande une fois si vous acceptez le réseau suggéré par REau. Ne fonctionne qu\'une fois le nom complet du tableau de bord connu.</string>
     <string name="card_legibility">fond d\'écran de lisibilité</string>
-    <string name="card_picture">image choisie (%1$s)</string>
     <string name="card_default">Fond d\'écran</string>
     <string name="action_card_pick">Choisir une image</string>
     <string name="action_card_legibility">Rétablir par défaut</string>

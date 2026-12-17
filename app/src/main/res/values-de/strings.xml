@@ -145,7 +145,6 @@
     <string name="theme_night">Dunkel</string>
     <string name="auto_join_wifi">Android verbindet sich von selbst mit dem WLAN des Dashboards, sobald es auftaucht, ohne Netzwerkauswahl und ohne dass REau nach dem Netzwerk suchen muss. Android fragt einmal, ob du das von REau vorgeschlagene Netzwerk akzeptierst. Funktioniert erst, wenn der vollständige Name des Dashboards bekannt ist.</string>
     <string name="card_legibility">Lesbarkeits-Hintergrundbild</string>
-    <string name="card_picture">gewähltes Bild (%1$s)</string>
     <string name="card_default">Hintergrundbild</string>
     <string name="action_card_pick">Bild auswählen</string>
     <string name="action_card_legibility">Auf Standard zurücksetzen</string>

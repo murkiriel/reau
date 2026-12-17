@@ -141,7 +141,6 @@
     <string name="theme_night">มืด</string>
     <string name="auto_join_wifi">Android เชื่อมต่อ Wi-Fi ของหน้าปัดเองเมื่อพบ โดยไม่ต้องใช้หน้าเลือกเครือข่ายและไม่ต้องให้ REau ค้นหาเครือข่าย Android จะถามครั้งเดียวว่ายอมรับเครือข่ายที่ REau เสนอหรือไม่ ใช้ได้ต่อเมื่อทราบชื่อเต็มของหน้าปัดแล้วเท่านั้น</string>
     <string name="card_legibility">วอลเปเปอร์ที่อ่านง่าย</string>
-    <string name="card_picture">ภาพที่เลือก (%1$s)</string>
     <string name="card_default">วอลเปเปอร์</string>
     <string name="action_card_pick">เลือกภาพ</string>
     <string name="action_card_legibility">คืนค่าเริ่มต้น</string>

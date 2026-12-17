@@ -148,7 +148,6 @@
     <string name="theme_night">Escuro</string>
     <string name="auto_join_wifi">O Android entra sozinho no Wi-Fi da moto quando ele aparece, sem a janela de escolha e sem o REau precisar procurar a rede. O Android pergunta uma vez se você aceita a rede sugerida pelo REau. Só funciona com o nome inteiro do painel já conhecido.</string>
     <string name="card_legibility">wallpaper de legibilidade</string>
-    <string name="card_picture">imagem escolhida (%1$s)</string>
     <string name="card_default">Wallpaper</string>
     <string name="action_card_pick">Escolher uma imagem</string>
     <string name="action_card_legibility">Voltar ao padrão</string>

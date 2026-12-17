@@ -184,15 +184,12 @@ private fun dashSide(state: MainUiState): BridgeSide {
 }
 
 /**
- * Which picture the card mode sends: our own default one, "Wallpaper", the picked one, by [name], or the
- * legibility card.
+ * Which picture the card mode sends, as the home screen names it: "Wallpaper" for any picture, the built-in one or the rider's own (the owner's decision of
+ * 17/12/2026: no "chosen picture (name)"), or the legibility card.
  */
 @Composable
-internal fun cardText(name: String?): String = when {
-    name == null -> stringResource(R.string.card_legibility)
-    name == com.reau.app.card.CardName.of(com.reau.app.settings.REauSettings.DEFAULT_CARD) -> stringResource(R.string.card_default)
-    else -> stringResource(R.string.card_picture, name)
-}
+internal fun cardText(name: String?): String =
+    if (name == null) stringResource(R.string.card_legibility) else stringResource(R.string.card_default)
 
 @Composable
 private fun headlineText(p: Projection): String = stringResource(ScreenText.headline(p.headline))

@@ -150,7 +150,6 @@
     <string name="theme_night">Dark</string>
     <string name="auto_join_wifi">Android joins the dash’s Wi-Fi on its own when it appears, without the network picker and without REau having to look for the network. Android asks once whether you accept the network suggested by REau. Only works once the full dash name is known.</string>
     <string name="card_legibility">legibility wallpaper</string>
-    <string name="card_picture">chosen picture (%1$s)</string>
     <string name="card_default">Wallpaper</string>
     <string name="action_card_pick">Choose a picture</string>
     <string name="action_card_legibility">Reset to default</string>

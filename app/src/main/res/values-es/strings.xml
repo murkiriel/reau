@@ -148,7 +148,6 @@
     <string name="theme_night">Oscuro</string>
     <string name="auto_join_wifi">Android se une al Wi-Fi del tablero por su cuenta cuando aparece, sin el selector de redes y sin que REau tenga que buscar la red. Android pregunta una vez si aceptas la red sugerida por REau. Solo funciona cuando ya se conoce el nombre completo del tablero.</string>
     <string name="card_legibility">fondo de legibilidad</string>
-    <string name="card_picture">imagen elegida (%1$s)</string>
     <string name="card_default">Fondo</string>
     <string name="action_card_pick">Elegir una imagen</string>
     <string name="action_card_legibility">Restablecer al valor por defecto</string>
