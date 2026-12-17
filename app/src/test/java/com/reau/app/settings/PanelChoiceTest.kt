@@ -203,6 +203,35 @@ class PanelChoiceTest {
         assertFalse("before the terms there is no search at all, the terms hold it", PanelOpening.searchWaits(Question.OPENING, termsAccepted = false, dismissedNow = false, debugBuild = true))
     }
 
+    @Test
+    fun `the activity's decision of the Wi-Fi search reads the real stores, for each combination, and the published app reads nothing`() {
+        fun decide(question: String?, terms: Int, dismissed: Boolean, debug: Boolean = true): Boolean {
+            val q = FakePrefs().also { if (question != null) it.map["question"] = question }
+            val t = FakePrefs().also { if (terms > 0) it.map["accepted_version"] = terms }
+            return PanelOpening.searchWaitsRead(
+                { PanelQuestionStore(q).question() }, { !Terms.needsAcceptance(TermsStore(t).accepted()) }, dismissed, debug,
+            )
+        }
+        val v = Terms.VERSION
+        assertTrue("the question of the opening, the terms accepted: the search waits", decide("OPENING", v, dismissed = false))
+        assertFalse("no terms: the terms hold everything", decide("OPENING", 0, dismissed = false))
+        assertFalse("an old version of the terms is not accepted terms", decide("OPENING", v - 1, dismissed = false))
+        assertFalse("answered", decide("DONE", v, dismissed = false))
+        assertFalse("the Ligar-only question never holds the search", decide("PENDING", v, dismissed = false))
+        assertFalse("not looked at yet", decide(null, v, dismissed = false))
+        assertFalse("closed without an answer in this run: the search goes on", decide("OPENING", v, dismissed = true))
+        assertFalse("the published app", decide("OPENING", v, dismissed = false, debug = false))
+        var reads = 0
+        assertFalse(PanelOpening.searchWaitsRead({ reads++; Question.OPENING }, { reads++; true }, dismissedNow = false, debugBuild = false))
+        assertFalse(PanelOpening.searchWaitsRead({ reads++; Question.OPENING }, { reads++; true }, dismissedNow = true, debugBuild = true))
+        assertEquals("the published app and a closed question open no file", 0, reads)
+        assertFalse(
+            "a read that fails does not hold the search back",
+            PanelOpening.searchWaitsRead({ error("broken file") }, { true }, dismissedNow = false, debugBuild = true),
+        )
+        assertFalse(PanelOpening.searchWaitsRead({ Question.OPENING }, { error("broken file") }, dismissedNow = false, debugBuild = true))
+    }
+
     // ── Migration of the old experimental switch ────────────────────────────────────────────────────────
 
     @Test

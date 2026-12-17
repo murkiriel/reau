@@ -118,6 +118,18 @@ object PanelOpening {
         question: PanelChoice.Question, termsAccepted: Boolean, dismissedNow: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
     ): Boolean =
         !dismissedNow && mustAsk(question, termsAccepted, debugBuild)
+
+    /**
+     * [searchWaits] with its two reads as lambdas, for the activity's decision of the Wi-Fi search (it runs at every decision of [com.reau.app.dash.DashSearch], on a thread that is not the main one): a build
+     * without the choice, or a question already closed in this run ([dismissedNow]), answers `false` before it opens any file ([question] is the question's file, [termsAccepted] the terms'); a read that fails
+     * counts as "does not wait", as the screens' reads of the Pod mode do, so a broken file can never hold the search back.
+     */
+    fun searchWaitsRead(
+        question: () -> PanelChoice.Question, termsAccepted: () -> Boolean, dismissedNow: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    ): Boolean {
+        if (!PanelChoice.enabled(debugBuild) || dismissedNow) return false
+        return runCatching { searchWaits(question(), termsAccepted(), dismissedNow, debugBuild) }.getOrDefault(false)
+    }
 }
 
 /**

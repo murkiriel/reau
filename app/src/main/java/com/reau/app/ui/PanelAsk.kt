@@ -52,9 +52,14 @@ internal object PanelAsk {
         }
     }
 
-    /** Whether the dash's Wi-Fi search waits for the question of the opening ([PanelOpening.searchWaits]); read off the main thread. */
-    fun searchWaits(context: Context): Boolean = PanelOpening.searchWaits(
-        PanelQuestionStore.open(context).question(), !com.reau.app.settings.Terms.needsAcceptance(TermsStore.open(context).accepted()), closedUnanswered,
+    /**
+     * Whether the dash's Wi-Fi search waits for the question of the opening ([PanelOpening.searchWaitsRead]); read off the main thread. A release (or a question already closed in this run) answers `false`
+     * without opening the files of the question or of the terms, and a failed read counts as "does not wait".
+     */
+    fun searchWaits(context: Context): Boolean = PanelOpening.searchWaitsRead(
+        question = { PanelQuestionStore.open(context).question() },
+        termsAccepted = { !com.reau.app.settings.Terms.needsAcceptance(TermsStore.open(context).accepted()) },
+        dismissedNow = closedUnanswered,
     )
 
     /** Whether the question of the panel's type is on the screen (right after the terms of a clean install, or at the first Ligar, Dev build only). */
@@ -63,7 +68,10 @@ internal object PanelAsk {
     /** A Ligar is waiting for the answer: the answer starts it. Without it the question was the opening's, and the answer only closes it. */
     @Volatile var ligarWaits = false
 
-    /** The question was closed without an answer in this run: the dash's Wi-Fi search no longer waits for it (it asks again at the next opening). */
+    /**
+     * The question was closed without an answer in this run: the dash's Wi-Fi search no longer waits for it (it asks again at the next opening). It is process-wide state, so it is cleared when the screen that
+     * closed the question goes ([PanelAskHost]'s disposal), not only when the next opening asks again ([atOpening]): the next activity of the same process may decide the search in its onResume before that.
+     */
     @Volatile var closedUnanswered = false
 
     /** The rider left the question with back: nothing is kept, and the Ligar that asked (if any) does not start. */

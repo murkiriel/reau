@@ -130,6 +130,65 @@ class PanelTypeScreenTest {
         assertEquals("a Continuar after that could only start the projection of a screen that is gone", false, PanelAsk.asking.value)
     }
 
+    private fun keep(question: com.reau.app.settings.PanelChoice.Question) {
+        context.getSharedPreferences(com.reau.app.settings.PanelQuestionStore.FILE, 0).edit().putString("question", question.name).commit()
+    }
+
+    /** Runs [body] with the terms of the real file as [accepted] says, and puts back what the install held. */
+    private fun withTerms(accepted: Boolean, body: () -> Unit) {
+        val file = context.getSharedPreferences(com.reau.app.settings.TermsStore.NAME, 0)
+        val before = file.all.toMap()
+        file.edit().clear().apply { if (accepted) putInt("accepted_version", com.reau.app.settings.Terms.VERSION) }.commit()
+        try { body() } finally {
+            file.edit().clear().apply { before.forEach { (k, v) -> if (v is Int) putInt(k, v) } }.commit()
+        }
+    }
+
+    @Test
+    fun aCleanInstallThatAcceptedTheTermsIsAskedAtOnceAndTheWifiSearchWaitsMeanwhile() {
+        keep(com.reau.app.settings.PanelChoice.Question.OPENING)
+        withTerms(accepted = true) {
+            assertEquals("the location window waits for the question", true, PanelAsk.searchWaits(context))
+            compose.setContent { REauTheme(dark = true) { PanelAskHost(true) {} } }
+            compose.waitUntil(5_000) { PanelAsk.asking.value }
+            compose.onNodeWithTag("panel_choice").assertIsDisplayed()
+            compose.onNodeWithTag("panel_type_pod").performClick()
+            compose.onNodeWithTag("panel_choice_continue").performClick()
+            compose.waitForIdle()
+            assertEquals(true, answered())
+            assertEquals("answered: the search goes on", false, PanelAsk.searchWaits(context))
+        }
+    }
+
+    @Test
+    fun beforeTheTermsThereIsNoQuestionAndTheSearchDoesNotWait() {
+        keep(com.reau.app.settings.PanelChoice.Question.OPENING)
+        withTerms(accepted = false) {
+            assertEquals(false, PanelAsk.searchWaits(context))
+            compose.setContent { REauTheme(dark = true) { PanelAskHost(false) {} } }
+            compose.waitForIdle()
+            assertEquals(false, PanelAsk.asking.value)
+            compose.onNodeWithTag("panel_choice").assertDoesNotExist()
+        }
+    }
+
+    @Test
+    fun aQuestionClosedWithBackLetsTheSearchGoOnButAWarmReopeningWaitsForItAgain() {
+        keep(com.reau.app.settings.PanelChoice.Question.OPENING)
+        withTerms(accepted = true) {
+            var shown by mutableStateOf(true)
+            compose.setContent { if (shown) REauTheme(dark = true) { PanelAskHost(true) {} } }
+            compose.waitUntil(5_000) { PanelAsk.asking.value }
+            androidx.test.espresso.Espresso.pressBack()
+            compose.waitForIdle()
+            assertEquals("closed without an answer: not answered, the search goes on", false, answered() || PanelAsk.searchWaits(context))
+            // The activity goes (back out of the app): the next one of the same process decides the search before the question is looked for again.
+            shown = false
+            compose.waitForIdle()
+            assertEquals("the new activity's onResume finds the search waiting for the question again", true, PanelAsk.searchWaits(context))
+        }
+    }
+
     @org.junit.After
     fun closeQuestion() {
         PanelAsk.asking.value = false

@@ -46,7 +46,8 @@ class PanelAskWiredTest {
     @Test
     fun `the question goes with the composition of the screen, so a destroyed activity cannot be followed by a Continuar that starts the projection`() {
         val host = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost(")
-        assertTrue(host, host.indexOf("DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false } }") in 0 until host.indexOf("if (!PanelAsk.asking.value || !termsAccepted) return"))
+        assertTrue("the process-wide flag of a question closed with back goes with the screen too: a warm reopening decides the Wi-Fi search in onResume before atOpening runs", "PanelAsk.ligarWaits = false; PanelAsk.closedUnanswered = false } }" in host)
+        assertTrue(host, host.indexOf("DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false; PanelAsk.closedUnanswered = false } }") in 0 until host.indexOf("if (!PanelAsk.asking.value || !termsAccepted) return"))
     }
 
     @Test
@@ -59,12 +60,20 @@ class PanelAskWiredTest {
         val accept = activity.substringAfter("onAccept = {").substringBefore("onDecline")
         assertTrue(accept, accept.indexOf("termsStore.accept()") in 0 until accept.indexOf("termsAccepted = true"))
         val ask = main("ui/PanelAsk.kt")
-        val opening = ask.substringAfter("suspend fun atOpening(").substringBefore("/** Whether the dash's Wi-Fi search waits")
+        val opening = ask.substringAfter("suspend fun atOpening(").substringBefore("fun searchWaits(")
         assertTrue(opening, "withContext(Dispatchers.IO) { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted) }" in opening)
         assertTrue(opening, opening.indexOf("if (due) {") in 0 until opening.indexOf("asking.value = true"))
         val choose = ask.substringAfter("fun choose(")
         assertTrue("the Ligar waiting is read before the question closes", choose.indexOf("val ligar = ligarWaits") in 0 until choose.indexOf("then(ligar)"))
         assertTrue("a Ligar waiting is told to the host", "then(ligar)" in choose)
+        val waits = ask.substringAfter("fun searchWaits(").substringBefore("/** Whether the question of the panel's type is on")
+        assertTrue("the activity's decision reads the real files through the lambdas, and only after the build and the closed question are checked", "PanelOpening.searchWaitsRead(" in waits)
+        assertTrue(waits, "question = { PanelQuestionStore.open(context).question() }" in waits)
+        assertTrue(waits, "termsAccepted = { !com.reau.app.settings.Terms.needsAcceptance(TermsStore.open(context).accepted()) }" in waits)
+        assertTrue(waits, "dismissedNow = closedUnanswered" in waits)
+        val read = main("settings/PanelChoice.kt").substringAfter("fun searchWaitsRead(")
+        assertTrue(read, "if (!PanelChoice.enabled(debugBuild) || dismissedNow) return false" in read)
+        assertTrue(read, "runCatching { searchWaits(question(), termsAccepted(), dismissedNow, debugBuild) }.getOrDefault(false)" in read)
         val dismiss = ask.substringAfter("fun dismiss()").substringBefore("/**")
         assertTrue(dismiss, "ligarWaits = false" in dismiss && "closedUnanswered = true" in dismiss && "asking.value = false" in dismiss)
     }

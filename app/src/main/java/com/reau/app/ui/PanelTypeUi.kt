@@ -208,8 +208,9 @@ private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun PanelAskHost(termsAccepted: Boolean, then: (startLigar: Boolean) -> Unit) {
     // The question belongs to this screen's composition: when the activity is destroyed (or recreated) it goes with it, so a "Continuar" can only come from a tap of this activity, never start the
-    // projection for a screen that is no longer there ([PanelAsk.asking] outlives the activity: it is a process-wide state).
-    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false } }
+    // projection for a screen that is no longer there ([PanelAsk.asking] outlives the activity: it is a process-wide state). [PanelAsk.closedUnanswered] goes too: a warm reopening (back out of the app, in again, same process) must find
+    // the Wi-Fi search waiting for the question again before the new activity's onResume decides it, not after atOpening runs.
+    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false; PanelAsk.closedUnanswered = false } }
     val context = LocalContext.current
     LaunchedEffect(termsAccepted) { PanelAsk.atOpening(context, termsAccepted) }
     if (!PanelAsk.asking.value || !termsAccepted) return
