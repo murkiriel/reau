@@ -148,17 +148,18 @@ class SiteIntegrityTest {
 
     private val tag = Regex("<([a-zA-Z][a-zA-Z0-9]*)")
     private fun tagCounts(file: File) = tag.findAll(file.readText()).groupingBy { it.groupValues[1].lowercase() }.eachCount()
+    private fun tagCountsWithoutTracks(file: File) = tagCounts(file) - "track"
 
     /**
      * The six pages of each language that came after the three are the English page translated, with the same tags: the only addition is the note that the translation has not been read by a native speaker
-     * (a paragraph). The pictures and the video are the English ones (there is no narration in those languages yet).
+     * (a paragraph). The pictures are the English ones, and so are the videos' tags: only the subtitle tracks, which are the language's own, are left out of the count (SiteSingleAppTest keeps them).
      */
     @Test
     fun `the pages of the six newer languages have the English page's tags, and a note that the translation is not reviewed`() {
         for (language in languages - firstThree) for (page in pages("en")) {
             val own = File(docs, "$language/${page.name}")
-            val expected = tagCounts(page).toMutableMap().also { it["p"] = it.getValue("p") + 1 }
-            assertEquals("$language/${page.name}", expected, tagCounts(own))
+            val expected = tagCountsWithoutTracks(page).toMutableMap().also { it["p"] = it.getValue("p") + 1 }
+            assertEquals("$language/${page.name}", expected, tagCountsWithoutTracks(own))
             assertTrue("$language/${page.name}: the note of the unreviewed translation", own.readText().contains("""<p class="note-small" style="color:var(--muted)">"""))
         }
     }
@@ -218,7 +219,7 @@ class SiteIntegrityTest {
         }
     }
 
-    /** The script that swaps the language of the page without a reload knows the nine, and a language with no subtitle of its own (the narrated videos are pt, en and es) keeps the English one. */
+    /** The script that swaps the language of the page without a reload knows the nine, and a language with no subtitle of its own in the player keeps the English one. */
     @Test
     fun `the script of the site knows the nine languages and keeps the English subtitles for a language with none`() {
         val js = File(docs, "assets/site.js").readText()

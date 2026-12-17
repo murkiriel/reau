@@ -1,0 +1,118 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.667
+Instalação do REau, passo a passo
+
+2
+00:00:03.667 --> 00:00:11.533
+1. Baixe o APK na página de Releases do projeto e abra o arquivo para instalar
+
+3
+00:00:11.533 --> 00:00:20.000
+Se o Play Protect avisar que bloqueou o app, toque em Entendi
+
+4
+00:00:20.000 --> 00:00:32.400
+Para instalar mesmo assim, na Play Store toque na foto do perfil, em Play Protect e na engrenagem. Pause a verificação, instale o APK e religue o Play Protect
+
+5
+00:00:32.400 --> 00:00:40.133
+2. Abra o REau e role os termos de uso até o fim, ou toque em Descer até o fim
+
+6
+00:00:40.133 --> 00:00:43.800
+Depois, toque em Li e aceito
+
+7
+00:00:43.800 --> 00:00:52.600
+3. Permita a localização durante o uso do app. Ela serve só para achar o Wi-Fi do painel
+
+8
+00:00:52.600 --> 00:00:58.667
+Se o Android perguntar, permita também as redes Wi-Fi sugeridas
+
+9
+00:00:58.667 --> 00:01:02.267
+4. Toque em Ligar
+
+10
+00:01:02.267 --> 00:01:06.867
+Permita as notificações: toque em Permitir
+
+11
+00:01:06.867 --> 00:01:15.267
+5. O servidor do Android Auto se liga à mão: toque em Abrir as configurações do Android Auto
+
+12
+00:01:15.267 --> 00:01:21.333
+Na primeira vez, role até o fim e toque dez vezes em Versão
+
+13
+00:01:21.333 --> 00:01:28.133
+Aparece Ativar as configurações de desenvolvimento. Toque em OK
+
+14
+00:01:28.133 --> 00:01:32.333
+Agora toque nos três pontos, no alto da tela
+
+15
+00:01:32.333 --> 00:01:37.200
+Toque em Iniciar servidor da unidade principal
+
+16
+00:01:37.200 --> 00:01:44.933
+O modo desenvolvedor é só da primeira vez. Depois, a cada uso, basta o menu de três pontos
+
+17
+00:01:44.933 --> 00:01:53.400
+6. Volte ao REau. Na primeira vez, o Android pergunta Conectar ao dispositivo: toque em Conectar
+
+18
+00:01:53.400 --> 00:01:59.067
+O REau entra no Wi-Fi do painel e mostra Conectando
+
+19
+00:01:59.067 --> 00:02:06.067
+Com o Android Auto Ativo e o painel Pronto, o REau está Transmitindo
+
+20
+00:02:06.067 --> 00:02:10.467
+7. Na tela inicial, toque em Permissões
+
+21
+00:02:10.467 --> 00:02:14.267
+Toque em Pedir as que faltam
+
+22
+00:02:14.267 --> 00:02:21.800
+O Android pergunta pelo microfone: toque em Durante o uso do app
+
+23
+00:02:21.800 --> 00:02:26.067
+E pelas chamadas: toque em Permitir
+
+24
+00:02:26.067 --> 00:02:35.867
+8. Para o Android não pausar o app com a tela apagada, toque em Deixar o REau fora da otimização
+
+25
+00:02:35.867 --> 00:02:40.200
+No aviso do Android, toque em Permitir
+
+26
+00:02:40.200 --> 00:02:46.467
+Para conferir, na tela de Permissões tudo deve aparecer como Liberada
+
+27
+00:02:46.467 --> 00:02:51.467
+9. Na tela inicial, toque em Tela do Android Auto
+
+28
+00:02:51.467 --> 00:02:59.600
+O Assistente de encaixe confere se a seta da manobra e a velocidade aparecem inteiras no painel. Toque em Começar
+
+29
+00:02:59.600 --> 00:03:06.800
+Pronto. Coloque a rota no Waze e guarde o celular. Para encerrar, toque em Desligar
+

@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:05.467
+REau installation and Wi-Fi problems, and how to fix them
+
+2
+00:00:05.467 --> 00:00:13.867
+1. Play Protect blocked the installation. Tap the button at the bottom, Got it
+
+3
+00:00:13.867 --> 00:00:21.600
+In the Play Store, pause app scanning, install the APK again and turn Play Protect back on
+
+4
+00:00:21.600 --> 00:00:28.733
+2. Android Auto server off: REau warns that Android Auto didn’t start
+
+5
+00:00:28.733 --> 00:00:32.867
+Tap Open Android Auto settings
+
+6
+00:00:32.867 --> 00:00:39.467
+In the three-dot menu, tap Start head unit server
+
+7
+00:00:39.467 --> 00:00:51.000
+Restarted the phone? The server turns off and the warning returns: start it again by hand. REau connects by itself when it answers
+
+8
+00:00:51.000 --> 00:01:03.333
+3. The menu doesn’t show Start server? Android Auto’s developer mode is off. Scroll to the bottom and tap Version ten times
+
+9
+00:01:03.333 --> 00:01:10.600
+Confirm with OK. The phone’s developer mode doesn’t count: it has to be Android Auto’s
+
+10
+00:01:10.600 --> 00:01:22.000
+4. After Turn off, Android Auto takes up to a minute to close the previous session. REau warns you and retries by itself
+
+11
+00:01:22.000 --> 00:01:32.267
+To skip the wait, in the three-dot menu tap Stop head unit server and then Start
+
+12
+00:01:32.267 --> 00:01:42.467
+5. Android Auto not answering or with no picture: in Settings, Apps, Android Auto, tap Force stop
+
+13
+00:01:42.467 --> 00:01:49.667
+Then turn REau off and on. In Battery, choose Unrestricted
+
+14
+00:01:49.667 --> 00:01:56.000
+6. If REau shows this warning, a VPN is holding it back
+
+15
+00:01:56.000 --> 00:02:03.933
+Turn the VPN off or leave REau out of it, with split tunneling, and reconnect the VPN
+
+16
+00:02:03.933 --> 00:02:12.400
+7. Dash Wi-Fi not found: turn the bike’s key on and check the phone’s Wi-Fi and location
+
+17
+00:02:12.400 --> 00:02:18.400
+In Bike data, tap Show to check the full network name
+
+18
+00:02:18.400 --> 00:02:26.200
+If you changed bikes or there is more than one dash nearby, tap Forget and search again
+
+19
+00:02:26.200 --> 00:02:32.800
+The first time, Android asks Connect to device: tap Connect
+
+20
+00:02:32.800 --> 00:02:42.800
+8. If you see Another app has the dash, stop the other app’s streaming to the dash. REau retries by itself
+
+21
+00:02:42.800 --> 00:02:50.933
+The dash may have hung: switch the bike off with the key, wait about twenty seconds and switch it on again
+
+22
+00:02:50.933 --> 00:03:03.400
+9. If the dash shows PICTURE STUCK or the app says No new picture, Android Auto stopped sending the picture. It usually comes back by itself
+
+23
+00:03:03.400 --> 00:03:13.467
+10. If you turned on the network server, REau doesn’t look for the dash: turn that switch off to use the bike
+
+24
+00:03:13.467 --> 00:03:19.000
+More answers are in REau’s frequently asked questions
+

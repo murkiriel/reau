@@ -13,18 +13,32 @@ import org.junit.Test
  * statements that the Accessibility service is gone. A page that says anything else about them fails here.
  *
  * The three videos (installation, problems, everyday use) were remade for 0.3.0, one narrated file per language (`video.pt.mp4`, `.en.mp4`,
- * `.es.mp4`), so no video says it is from an earlier version any more; the pictures were all redone for 0.4.1 (01/12/2026), so none does either. Each narrated video has its own subtitles and the other two
- * languages' subtitles on the same timing, and each install page offers the video of its own language, with its own subtitles first and chosen.
+ * `.es.mp4`; French, Italian and Hindi came on 17/12/2026), so no video says it is from an earlier version any more; the pictures were all redone for 0.4.1 (01/12/2026), so none does either. Each narrated video has its own subtitles and
+ * the subtitles of other languages on the same timing, and each install page offers the video of its own language, with its own subtitles first and chosen; German, Thai and Indonesian have no narration of their own: their pages show
+ * the English video with the subtitles of their language first and chosen. The chapters of each player start where a scene of the narration starts.
  * Read from the files, as [SiteIntegrityTest] does.
  */
 class SiteSingleAppTest {
     private val root = listOf(File(".."), File(".")).first { File(it, "gradle/wrapper").isDirectory }
     private val docs = File(root, "docs")
-    /** The languages of the narrated videos, and so of the subtitles and of the install pages' players. */
-    private val narrations = listOf("pt", "en", "es")
+    /** The languages of the narrated videos, and so of the files `video.<language>.mp4`. */
+    private val narrations = listOf("pt", "en", "es", "fr", "it", "hi")
 
-    /** The nine languages of the site: the other six use the English video with the English subtitles. */
-    private val languages = narrations + listOf("it", "de", "fr", "hi", "th", "id")
+    /** The nine languages of the site, in the order of the switcher: German, Thai and Indonesian use the English video. */
+    private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
+
+    /** The subtitles each narrated video carries besides its own (`video.<narration>.<language>.vtt`), and no others. */
+    private val otherSubtitles = mapOf(
+        "pt" to listOf("en", "es"), "en" to listOf("pt", "es", "de", "th", "id"), "es" to listOf("pt", "en"),
+        "fr" to listOf("en", "pt", "es"), "it" to listOf("en", "pt", "es"), "hi" to listOf("en", "pt", "es"),
+    )
+
+    /** What each install page offers: the narration of its video and the subtitle languages in the player, the first one chosen. */
+    private val players = mapOf(
+        "pt" to ("pt" to listOf("pt", "en", "es")), "en" to ("en" to listOf("en", "pt", "es")), "es" to ("es" to listOf("es", "pt", "en")),
+        "fr" to ("fr" to listOf("fr", "en", "pt", "es")), "it" to ("it" to listOf("it", "en", "pt", "es")), "hi" to ("hi" to listOf("hi", "en", "pt", "es")),
+        "de" to ("en" to listOf("de", "en", "pt", "es")), "th" to ("en" to listOf("th", "en", "pt", "es")), "id" to ("en" to listOf("id", "en", "pt", "es")),
+    )
     private val videos = listOf("instalacao", "problemas", "uso")
     private fun pages(language: String) = File(docs, language).listFiles { f -> f.extension == "html" }!!.sortedBy { it.name }
 
@@ -104,16 +118,18 @@ class SiteSingleAppTest {
     }
 
     @Test
-    fun `every video exists once per narration language, small enough, with a poster and subtitles in the three languages on the same timing`() {
+    fun `every video exists once per narration language, small enough, with a poster and subtitles in the other languages on the same timing`() {
         for (video in videos) for (narration in narrations) {
             val name = "$video.$narration"
             val mp4 = File(docs, "videos/$name.mp4")
             assertTrue("$name.mp4 is there", mp4.isFile)
-            assertTrue("$name.mp4 is under 6.5 MB (the repository carries nine of them): ${mp4.length()}", mp4.length() in 1_000_000L..6_500_000L)
+            assertTrue("$name.mp4 is under 6.5 MB (the repository carries eighteen of them): ${mp4.length()}", mp4.length() in 1_000_000L..6_500_000L)
             assertTrue("$name.jpg poster", File(docs, "videos/$name.jpg").isFile)
             val own = cuesOf(File(docs, "videos/$name.vtt"))
             assertEquals("$name.vtt", emptyList<String>(), problemsOf(own))
-            for (sub in narrations - narration) {
+            val found = File(docs, "videos").list { _, file -> file.startsWith("$name.") && file.endsWith(".vtt") }!!.map { it.removePrefix("$name.") }.filter { it != "vtt" }.map { it.removeSuffix(".vtt") }.sorted()
+            assertEquals("$name: the subtitle files of the other languages", otherSubtitles.getValue(narration).sorted(), found)
+            for (sub in otherSubtitles.getValue(narration)) {
                 val other = cuesOf(File(docs, "videos/$name.$sub.vtt"))
                 assertEquals("$name.$sub.vtt: cue by cue the times of the narration", own.map { it.from to it.to }, other.map { it.from to it.to })
                 assertTrue("$name.$sub.vtt: another language", other.map { it.text } != own.map { it.text })
@@ -122,49 +138,73 @@ class SiteSingleAppTest {
     }
 
     @Test
-    fun `each install page offers the video of its own language, with the poster, its subtitles chosen and the other two as options`() {
-        val said = mapOf(
-            "pt" to "Cada página tem a narração no seu idioma",
-            "en" to "Each page has the narration in its own language",
-            "es" to "Cada página tiene la narración en su propio idioma",
-        )
-        for (language in narrations) {
+    fun `each install page offers the video of its language, with the poster, its subtitles chosen and the others as options`() {
+        for (language in languages) {
+            val (narration, subtitles) = players.getValue(language)
             val html = File(docs, "$language/install.html").readText()
-            assertTrue("$language: says the narration is in its language", said.getValue(language) in html)
-            val players = Regex("""<video [^>]*>.*?</video>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.value }.toList()
-            assertEquals("$language: players", videos.size, players.size)
+            val found = Regex("""<video [^>]*>.*?</video>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.value }.toList()
+            assertEquals("$language: players", videos.size, found.size)
             for ((index, video) in videos.withIndex()) {
-                val player = players[index]
+                val player = found[index]
                 val opening = player.substringBefore(">") + ">"
-                for (attribute in listOf("controls", "playsinline", "preload=\"metadata\"", "poster=\"../videos/$video.$language.jpg\"", "aria-label=\"")) {
+                for (attribute in listOf("controls", "playsinline", "preload=\"metadata\"", "poster=\"../videos/$video.$narration.jpg\"", "aria-label=\"")) {
                     assertTrue("$language/$video: $attribute", attribute in opening)
                 }
-                assertTrue("$language/$video: the narrated file of its language", "<source src=\"../videos/$video.$language.mp4\" type=\"video/mp4\">" in player)
+                assertTrue("$language/$video: the narrated file", "<source src=\"../videos/$video.$narration.mp4\" type=\"video/mp4\">" in player)
                 val tracks = Regex("""<track [^>]*>""").findAll(player).map { it.value }.toList()
-                assertEquals("$language/$video: tracks", narrations.size, tracks.size)
-                val own = tracks.first()
-                assertTrue("$language/$video: its own subtitles first and chosen: $own", "src=\"../videos/$video.$language.vtt\"" in own && "srclang=\"$language\"" in own && own.endsWith(" default>") && "label=" in own)
-                for (sub in narrations - language) {
-                    val found = tracks.count { "src=\"../videos/$video.$language.$sub.vtt\"" in it && "srclang=\"$sub\"" in it && "label=" in it && "default" !in it }
-                    assertEquals("$language/$video: the $sub subtitles as an option", 1, found)
+                assertEquals("$language/$video: tracks", subtitles.size, tracks.size)
+                for ((position, sub) in subtitles.withIndex()) {
+                    val file = if (sub == narration) "$video.$narration.vtt" else "$video.$narration.$sub.vtt"
+                    val track = tracks[position]
+                    assertTrue("$language/$video: track ${position + 1} is $file in $sub with a label: $track", "src=\"../videos/$file\"" in track && "srclang=\"$sub\"" in track && "label=\"" in track)
+                    assertEquals("$language/$video: only the first track is chosen: $track", position == 0, track.endsWith(" default>"))
                 }
             }
         }
     }
 
     @Test
-    fun `the install pages of the six languages with no narration show the English video, with the English subtitles chosen, and say so`() {
-        for (language in languages - narrations) {
+    fun `the chapters of every player start where a scene of the narration starts, in order, with the time they show`() {
+        for (language in languages) {
+            val (narration, _) = players.getValue(language)
             val html = File(docs, "$language/install.html").readText()
-            val players = Regex("""<video [^>]*>.*?</video>""", RegexOption.DOT_MATCHES_ALL).findAll(html).map { it.value }.toList()
-            assertEquals("$language: players", videos.size, players.size)
+            val blocks = html.substringAfter("<div class=\"videos\">").substringBefore("<p class=\"note-small\"").split("<div class=\"vid\">").drop(1)
+            assertEquals("$language: blocks", videos.size, blocks.size)
             for ((index, video) in videos.withIndex()) {
-                val player = players[index]
-                assertTrue("$language/$video: the English file", "<source src=\"../videos/$video.en.mp4\" type=\"video/mp4\">" in player)
-                assertTrue("$language/$video: the English poster", "poster=\"../videos/$video.en.jpg\"" in player)
-                assertTrue("$language/$video: the English subtitles first and chosen", Regex("""<track [^>]*src="../videos/$video\.en\.vtt"[^>]*srclang="en"[^>]*default>""").containsMatchIn(player))
+                val starts = cuesOf(File(docs, "videos/$video.$narration.vtt")).map { it.from }
+                val chapters = Regex("""data-t="([\d.]+)"><span class="tm">(\d+):(\d\d)</span>""").findAll(blocks[index]).map { Triple(it.groupValues[1].toDouble(), it.groupValues[2].toInt(), it.groupValues[3].toInt()) }.toList()
+                assertTrue("$language/$video: chapters", chapters.size >= 9)
+                assertEquals("$language/$video: in order", chapters.map { it.first }.sorted(), chapters.map { it.first })
+                for ((time, minutes, seconds) in chapters) {
+                    assertTrue("$language/$video: the chapter at $time is not the start of a scene of $video.$narration.vtt", starts.any { kotlin.math.abs(it - time * 1000) <= 60 })
+                    assertEquals("$language/$video: the time shown for $time", time.toInt(), minutes * 60 + seconds)
+                }
             }
-            assertTrue("$language: the line that says the videos are English", "<p class=\"lead\">" in html && html.substringAfter("<p class=\"lead\">").substringBefore("</p>").isNotBlank())
+        }
+    }
+
+    @Test
+    fun `each install page says in what language its videos are spoken and which subtitles are on, and none says there are no videos yet`() {
+        val said = mapOf(
+            "pt" to "Cada página tem a narração no seu idioma",
+            "en" to "Each page has the narration in its own language",
+            "es" to "Cada página tiene la narración en su propio idioma",
+            "fr" to "Elles sont narrées en français, avec les sous-titres français activés par défaut",
+            "it" to "Sono narrati in italiano, con i sottotitoli in italiano attivi per impostazione predefinita",
+            "hi" to "उनकी आवाज़ हिन्दी में है, और हिन्दी सबटाइटल डिफ़ॉल्ट रूप से चालू हैं",
+            "de" to "Sie sind auf Englisch gesprochen, mit deutschen Untertiteln, die standardmäßig eingeschaltet sind",
+            "th" to "บรรยายเป็นภาษาอังกฤษ และเปิดคำบรรยายภาษาไทยไว้เป็นค่าเริ่มต้น",
+            "id" to "Video dinarasikan dalam bahasa Inggris, dengan subtitel bahasa Indonesia yang aktif secara bawaan",
+        )
+        val notYet = mapOf(
+            "de" to "noch keine Videos", "fr" to "pas encore de vidéos", "it" to "non ci sono ancora video",
+            "hi" to "अभी वीडियो नहीं", "th" to "ยังไม่มีวิดีโอ", "id" to "belum ada video",
+        )
+        for (language in languages) {
+            val html = File(docs, "$language/install.html").readText()
+            val lead = html.substringAfter("<p class=\"lead\">").substringBefore("</p>")
+            assertTrue("$language: the lead says the language of the videos and of the subtitles: $lead", said.getValue(language) in lead)
+            notYet[language]?.let { assertFalse("$language: says there are no videos yet", it in html) }
         }
     }
 
@@ -175,6 +215,17 @@ class SiteSingleAppTest {
         val body = js.substringAfter("function syncVideo(a,b){").substringBefore("function sync(a,b){")
         for (part in listOf("poster", "source,track", "a.load()", "currentTime", "textTracks")) assertTrue("syncVideo: $part", part in body)
         assertTrue("sync calls it for a video", "if(a.tagName==='VIDEO'){syncVideo(a,b);return;}" in js)
+    }
+
+    @Test
+    fun `the script changes the subtitles alone when two languages share the same video file`() {
+        val js = File(docs, "assets/site.js").readText()
+        val body = js.substringAfter("function syncVideo(a,b){").substringBefore("function sync(a,b){")
+        val same = body.substringAfter("if(sa.getAttribute('src')===sb.getAttribute('src')){").substringBefore("var frac=")
+        assertTrue("same file: the tracks are compared and swapped", "if(ta!==tb){" in same && "removeChild" in same && "importNode" in same && ".track.mode=" in same)
+        assertTrue("same file: it leaves before the video is loaded again", same.trimEnd().endsWith("return;}"))
+        assertFalse("same file: the video is not loaded again", "a.load()" in same)
+        assertTrue("the video of another file still loads again", "a.load()" in body.substringAfter("var frac="))
     }
 
     @Test

@@ -1,0 +1,118 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:03.533
+Installing REau, step by step
+
+2
+00:00:03.533 --> 00:00:10.067
+1. Download the APK from the project’s Releases page and open the file to install it
+
+3
+00:00:10.067 --> 00:00:16.133
+If Play Protect warns that it blocked the app, tap the button at the bottom, Got it
+
+4
+00:00:16.133 --> 00:00:26.400
+To install anyway, in the Play Store tap your profile picture, Play Protect and the gear. Pause scanning, install the APK and turn Play Protect back on
+
+5
+00:00:26.400 --> 00:00:32.800
+2. Open REau and scroll the terms of use to the end, or tap Scroll to the end
+
+6
+00:00:32.800 --> 00:00:35.667
+Then tap I accept
+
+7
+00:00:35.667 --> 00:00:42.133
+3. Allow location while using the app. It is only used to find the dash’s Wi-Fi
+
+8
+00:00:42.133 --> 00:00:46.667
+If Android asks, also allow the suggested Wi-Fi networks
+
+9
+00:00:46.667 --> 00:00:49.467
+4. Tap Turn on
+
+10
+00:00:49.467 --> 00:00:52.800
+Allow notifications: tap Allow
+
+11
+00:00:52.800 --> 00:00:59.467
+5. The Android Auto server is turned on by hand: tap Open Android Auto settings
+
+12
+00:00:59.467 --> 00:01:04.000
+The first time, scroll to the bottom and tap Version ten times
+
+13
+00:01:04.000 --> 00:01:09.133
+Enable development settings appears. Tap OK
+
+14
+00:01:09.133 --> 00:01:12.733
+Now tap the three dots at the top of the screen
+
+15
+00:01:12.733 --> 00:01:16.000
+Tap Start head unit server
+
+16
+00:01:16.000 --> 00:01:23.133
+Developer mode is only the first time. After that, each time, the three-dot menu is enough
+
+17
+00:01:23.133 --> 00:01:29.667
+6. Go back to REau. The first time, Android asks Connect to device: tap Connect
+
+18
+00:01:29.667 --> 00:01:33.933
+REau joins the dash’s Wi-Fi and shows Connecting
+
+19
+00:01:33.933 --> 00:01:38.733
+With Android Auto Active and the dash Ready, REau is Streaming
+
+20
+00:01:38.733 --> 00:01:43.333
+7. On the home screen, tap Permissions
+
+21
+00:01:43.333 --> 00:01:46.133
+Tap Ask for the missing ones
+
+22
+00:01:46.133 --> 00:01:50.000
+Android asks about the microphone: tap While using the app
+
+23
+00:01:50.000 --> 00:01:53.067
+And about calls: tap Allow
+
+24
+00:01:53.067 --> 00:02:00.800
+8. So Android doesn’t pause the app with the screen off, tap Exclude REau from optimization
+
+25
+00:02:00.800 --> 00:02:04.267
+In Android’s prompt, tap Allow
+
+26
+00:02:04.267 --> 00:02:09.933
+To check, on the Permissions screen everything should read Allowed
+
+27
+00:02:09.933 --> 00:02:14.733
+9. On the home screen, tap Android Auto screen
+
+28
+00:02:14.733 --> 00:02:22.467
+The Fit assistant checks that the maneuver arrow and the speed show whole on the dash. Tap Start
+
+29
+00:02:22.467 --> 00:02:28.733
+All set. Set the route in Waze and put the phone away. To stop, tap Turn off
+

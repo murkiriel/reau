@@ -22,8 +22,16 @@ var out=[];i=0;j=0;while(i<n&&j<m){if(sig(A[i])===sig(B[j])){out.push([A[i],B[j]
 while(i<n)out.push([A[i++],null]);while(j<m)out.push([null,B[j++]]);return out;}
 // cada idioma tem o seu vídeo narrado: ao trocar de idioma, troca a fonte, o pôster e as legendas e continua do mesmo ponto (pela fração do vídeo), tocando se estava tocando
 function syncVideo(a,b){var sa=a.querySelector('source'),sb=b.querySelector('source');
-if(!sa||!sb||sa.getAttribute('src')===sb.getAttribute('src'))return;
-var frac=a.duration>0?a.currentTime/a.duration:0,play=!a.paused&&!a.ended,on=[].some.call(a.textTracks,function(t){return t.mode==='showing';});
+if(!sa||!sb)return;
+var on=[].some.call(a.textTracks,function(t){return t.mode==='showing';});
+// the same file with other subtitles (the English video serves the English, German, Thai and Indonesian pages): only the tracks change and the video goes on
+if(sa.getAttribute('src')===sb.getAttribute('src')){
+var ta=[].map.call(a.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join(),tb=[].map.call(b.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join();
+if(ta!==tb){[].slice.call(a.querySelectorAll('track')).forEach(function(n){a.removeChild(n);});
+[].slice.call(b.querySelectorAll('track')).forEach(function(n){a.appendChild(document.importNode(n,true));});
+[].forEach.call(a.querySelectorAll('track'),function(n){if(n.track)n.track.mode=on&&n.hasAttribute('default')?'showing':'disabled';});}
+return;}
+var frac=a.duration>0?a.currentTime/a.duration:0,play=!a.paused&&!a.ended;
 if(b.hasAttribute('poster'))a.setAttribute('poster',b.getAttribute('poster'));
 [].slice.call(a.querySelectorAll('source,track')).forEach(function(n){a.removeChild(n);});
 [].slice.call(b.querySelectorAll('source,track')).forEach(function(n){a.appendChild(document.importNode(n,true));});

@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.667
+Probleme bei Installation und WLAN von REau, und wie du sie löst
+
+2
+00:00:04.667 --> 00:00:10.867
+1. Play Protect hat die Installation blockiert. Tippe unten auf die Schaltfläche „Got it“
+
+3
+00:00:10.867 --> 00:00:17.667
+Pausiere im Play Store die App-Prüfung, installiere die APK noch einmal und schalte Play Protect wieder ein
+
+4
+00:00:17.667 --> 00:00:23.867
+2. Android-Auto-Server aus: REau meldet, dass Android Auto nicht gestartet ist
+
+5
+00:00:23.867 --> 00:00:26.800
+Tippe auf „Open Android Auto settings“ (Einstellungen von Android Auto öffnen)
+
+6
+00:00:26.800 --> 00:00:30.733
+Tippe im Drei-Punkte-Menü auf „Start head unit server“
+
+7
+00:00:30.733 --> 00:00:39.733
+Handy neu gestartet? Der Server geht aus, und die Warnung kommt zurück: Starte ihn wieder von Hand. REau verbindet sich von selbst, sobald er antwortet
+
+8
+00:00:39.733 --> 00:00:49.000
+3. Das Menü zeigt „Start head unit server“ nicht? Der Entwicklermodus von Android Auto ist aus. Scrolle ganz nach unten und tippe zehnmal auf „Version“
+
+9
+00:00:49.000 --> 00:00:55.533
+Bestätige mit OK. Der Entwicklermodus des Handys zählt nicht: Es muss der von Android Auto sein
+
+10
+00:00:55.533 --> 00:01:04.867
+4. Nach „Turn off“ (Ausschalten) braucht Android Auto bis zu einer Minute, um die vorherige Sitzung zu beenden. REau warnt dich und versucht es von selbst erneut
+
+11
+00:01:04.867 --> 00:01:10.733
+Um nicht zu warten, tippe im Drei-Punkte-Menü auf „Stop head unit server“ und dann auf „Start head unit server“
+
+12
+00:01:10.733 --> 00:01:19.000
+5. Android Auto antwortet nicht oder zeigt kein Bild: Tippe unter Einstellungen, Apps, Android Auto auf „Force stop“ (Beenden erzwingen)
+
+13
+00:01:19.000 --> 00:01:23.800
+Schalte dann REau aus und wieder ein. Wähle unter Akku „Unrestricted“ (Uneingeschränkt)
+
+14
+00:01:23.800 --> 00:01:29.133
+6. Wenn REau diese Warnung zeigt, hält ein VPN es zurück
+
+15
+00:01:29.133 --> 00:01:35.933
+Schalte das VPN aus oder nimm REau per Split-Tunneling davon aus, und verbinde das VPN neu
+
+16
+00:01:35.933 --> 00:01:43.200
+7. WLAN des Dashboards nicht gefunden: Schalte die Zündung des Motorrads ein und prüfe WLAN und Standort des Handys
+
+17
+00:01:43.200 --> 00:01:47.200
+Tippe in „Bike data“ (Motorraddaten) auf „Show“ (Anzeigen), um den vollständigen Netzwerknamen zu prüfen
+
+18
+00:01:47.200 --> 00:01:53.000
+Wenn du das Motorrad gewechselt hast oder mehrere Dashboards in der Nähe sind, tippe auf „Forget“ (Vergessen) und suche erneut
+
+19
+00:01:53.000 --> 00:01:57.800
+Beim ersten Mal fragt Android „Connect to device“ (Mit Gerät verbinden): Tippe auf „Connect“ (Verbinden)
+
+20
+00:01:57.800 --> 00:02:05.800
+8. Wenn „Another app has the dash“ (Eine andere App belegt das Dashboard) erscheint, stoppe das Streaming der anderen App zum Dashboard. REau versucht es von selbst erneut
+
+21
+00:02:05.800 --> 00:02:12.400
+Das Dashboard hängt vielleicht: Schalte das Motorrad mit dem Schlüssel aus, warte etwa zwanzig Sekunden und schalte es wieder ein
+
+22
+00:02:12.400 --> 00:02:22.667
+9. Wenn das Dashboard „PICTURE STUCK“ (BILD HÄNGT) zeigt oder die App „No new picture“ (Kein neues Bild) meldet, sendet Android Auto kein Bild mehr. Meist kommt es von selbst zurück
+
+23
+00:02:22.667 --> 00:02:30.267
+10. Wenn du den Netzwerkserver („Network server“) eingeschaltet hast, sucht REau das Dashboard nicht: Schalte diesen Schalter aus, um das Motorrad zu nutzen
+
+24
+00:02:30.267 --> 00:02:34.533
+Mehr Antworten findest du in den häufig gestellten Fragen zu REau
+

@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.667
+Masalah pemasangan dan Wi-Fi REau, dan cara mengatasinya
+
+2
+00:00:04.667 --> 00:00:10.867
+1. Play Protect memblokir pemasangan. Ketuk tombol di bawah, “Got it”
+
+3
+00:00:10.867 --> 00:00:17.667
+Di Play Store, jeda pemindaian aplikasi, pasang lagi APK, dan aktifkan kembali Play Protect
+
+4
+00:00:17.667 --> 00:00:23.867
+2. Server Android Auto mati: REau memberi tahu bahwa Android Auto tidak menyala
+
+5
+00:00:23.867 --> 00:00:26.800
+Ketuk “Open Android Auto settings” (Buka setelan Android Auto)
+
+6
+00:00:26.800 --> 00:00:30.733
+Di menu tiga titik, ketuk “Start head unit server”
+
+7
+00:00:30.733 --> 00:00:39.733
+Ponsel dimulai ulang? Server mati dan peringatan muncul lagi: nyalakan lagi secara manual. REau tersambung sendiri begitu server merespons
+
+8
+00:00:39.733 --> 00:00:49.000
+3. Menu tidak menampilkan “Start head unit server”? Mode developer Android Auto mati. Gulir sampai bawah dan ketuk “Version” sepuluh kali
+
+9
+00:00:49.000 --> 00:00:55.533
+Konfirmasi dengan OK. Mode developer ponsel tidak berlaku: harus yang milik Android Auto
+
+10
+00:00:55.533 --> 00:01:04.867
+4. Setelah “Turn off” (Nonaktifkan), Android Auto butuh hingga satu menit untuk menutup sesi sebelumnya. REau memberi tahu dan mencoba lagi sendiri
+
+11
+00:01:04.867 --> 00:01:10.733
+Agar tidak menunggu, di menu tiga titik ketuk “Stop head unit server” lalu “Start head unit server”
+
+12
+00:01:10.733 --> 00:01:19.000
+5. Android Auto tidak merespons atau tanpa gambar: di Setelan, Aplikasi, Android Auto, ketuk “Force stop” (Paksa berhenti)
+
+13
+00:01:19.000 --> 00:01:23.800
+Lalu nonaktifkan dan aktifkan lagi REau. Di Baterai, pilih “Unrestricted” (Tidak dibatasi)
+
+14
+00:01:23.800 --> 00:01:29.133
+6. Jika REau menampilkan peringatan ini, sebuah VPN sedang menahannya
+
+15
+00:01:29.133 --> 00:01:35.933
+Matikan VPN atau keluarkan REau darinya, dengan split tunneling, lalu sambungkan ulang VPN
+
+16
+00:01:35.933 --> 00:01:43.200
+7. Wi-Fi dasbor tidak ditemukan: putar kunci kontak motor ke posisi on dan periksa Wi-Fi serta lokasi ponsel
+
+17
+00:01:43.200 --> 00:01:47.200
+Di “Bike data” (Data motor), ketuk “Show” (Tampilkan) untuk memeriksa nama lengkap jaringan
+
+18
+00:01:47.200 --> 00:01:53.000
+Jika Anda berganti motor atau ada lebih dari satu dasbor di dekat Anda, ketuk “Forget” (Lupakan) dan cari lagi
+
+19
+00:01:53.000 --> 00:01:57.800
+Pertama kali, Android menanyakan “Connect to device” (Sambungkan ke perangkat): ketuk “Connect” (Sambungkan)
+
+20
+00:01:57.800 --> 00:02:05.800
+8. Jika muncul “Another app has the dash” (Aplikasi lain memakai dasbor), hentikan streaming aplikasi lain itu ke dasbor. REau mencoba lagi sendiri
+
+21
+00:02:05.800 --> 00:02:12.400
+Dasbor mungkin macet: matikan motor dengan kunci, tunggu sekitar dua puluh detik, lalu nyalakan lagi
+
+22
+00:02:12.400 --> 00:02:22.667
+9. Jika dasbor menampilkan “PICTURE STUCK” (GAMBAR MACET) atau aplikasi menyebut “No new picture” (Tidak ada gambar baru), Android Auto berhenti mengirim gambar. Biasanya gambar kembali sendiri
+
+23
+00:02:22.667 --> 00:02:30.267
+10. Jika Anda menyalakan server jaringan (“Network server”), REau tidak mencari dasbor: matikan sakelar itu untuk memakai motor
+
+24
+00:02:30.267 --> 00:02:34.533
+Jawaban lainnya ada di pertanyaan umum REau
+

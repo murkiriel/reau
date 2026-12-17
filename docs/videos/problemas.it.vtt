@@ -1,0 +1,98 @@
+WEBVTT
+
+1
+00:00:00.000 --> 00:00:04.533
+Problemi di installazione e di Wi-Fi di REau, e come risolverli
+
+2
+00:00:04.533 --> 00:00:11.067
+1. Play Protect ha bloccato l'installazione. Tocca il pulsante in basso per chiudere l'avviso
+
+3
+00:00:11.067 --> 00:00:17.933
+Nel Play Store, metti in pausa la scansione delle app, installa di nuovo l'APK e riattiva Play Protect
+
+4
+00:00:17.933 --> 00:00:24.000
+2. Server di Android Auto spento: REau avvisa che Android Auto non si è avviato
+
+5
+00:00:24.000 --> 00:00:27.533
+Tocca Apri le impostazioni di Android Auto
+
+6
+00:00:27.533 --> 00:00:32.267
+Nel menu con i tre puntini, tocca Avvia server unità principale
+
+7
+00:00:32.267 --> 00:00:40.200
+Hai riavviato il telefono? Il server si spegne e l'avviso torna: riattivalo a mano. REau si connette da solo quando risponde
+
+8
+00:00:40.200 --> 00:00:49.933
+3. Il menu non mostra Avvia server? La modalità sviluppatore di Android Auto è disattivata. Scorri fino in fondo e tocca dieci volte Versione
+
+9
+00:00:49.933 --> 00:00:56.800
+Conferma con OK. La modalità sviluppatore del telefono non serve: deve essere quella di Android Auto
+
+10
+00:00:56.800 --> 00:01:05.467
+4. Dopo Disattiva, Android Auto impiega fino a un minuto per chiudere la sessione precedente. REau avvisa e riprova da solo
+
+11
+00:01:05.467 --> 00:01:11.933
+Per non aspettare, nel menu con i tre puntini tocca Interrompi server unità principale e poi Avvia
+
+12
+00:01:11.933 --> 00:01:20.400
+5. Android Auto non risponde o è senza immagine: in Impostazioni, App, Android Auto, tocca Forza interruzione
+
+13
+00:01:20.400 --> 00:01:25.533
+Poi disattiva e riattiva REau. In Batteria, scegli Senza limitazioni
+
+14
+00:01:25.533 --> 00:01:30.600
+6. Se REau mostra questo avviso, una VPN lo sta trattenendo
+
+15
+00:01:30.600 --> 00:01:36.933
+Disattiva la VPN oppure lascia fuori REau, con lo split tunneling, e riconnetti la VPN
+
+16
+00:01:36.933 --> 00:01:45.067
+7. Wi-Fi del cruscotto non trovato: gira la chiave della moto e controlla il Wi-Fi e la posizione del telefono
+
+17
+00:01:45.067 --> 00:01:50.267
+In Dati della moto, tocca Mostra per controllare il nome completo della rete
+
+18
+00:01:50.267 --> 00:01:56.667
+Se hai cambiato moto o c'è più di un cruscotto nelle vicinanze, tocca Dimentica e cerca di nuovo
+
+19
+00:01:56.667 --> 00:02:01.733
+La prima volta, Android chiede Connetti al dispositivo: tocca Connetti
+
+20
+00:02:01.733 --> 00:02:09.867
+8. Se compare Un'altra app ha il cruscotto, ferma la trasmissione dell'altra app verso il cruscotto. REau riprova da solo
+
+21
+00:02:09.867 --> 00:02:17.533
+Il cruscotto potrebbe essersi bloccato: spegni la moto con la chiave, aspetta una ventina di secondi e riaccendila
+
+22
+00:02:17.533 --> 00:02:27.733
+9. Se il cruscotto mostra IMMAGINE BLOCCATA o l'app dice Nessuna immagine nuova, Android Auto ha smesso di inviare l'immagine. Di solito torna da sola
+
+23
+00:02:27.733 --> 00:02:35.867
+10. Se hai attivato il server di rete, REau non cerca il cruscotto: disattiva quell'interruttore per usare la moto
+
+24
+00:02:35.867 --> 00:02:40.133
+Altre risposte si trovano nelle domande frequenti di REau
+
