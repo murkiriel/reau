@@ -47,7 +47,6 @@ class MainLineFollowsLanguageTest {
     fun `no text of the main screen is resolved once and kept without the language as a key`() {
         // A text kept by remember or by a state, outside the composition, is the way a line stays in the old language.
         val main = source("MainScreen.kt")
-        assertFalse(Regex("""remember\s*\{[^}]*getString""").containsMatchIn(main))
-        assertFalse(Regex("""remember\s*\(\s*\)\s*\{[^}]*stringResource""").containsMatchIn(main))
+        assertFalse(Regex("""remember\s*(\([^)]*\))?\s*\{[^}]*(getString|stringResource)""").containsMatchIn(main))
     }
 }
