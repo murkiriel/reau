@@ -49,12 +49,14 @@ class CreditsThanksTest {
     }
 
     @Test
-    fun `the Instagram handle of the group's creator comes right after his bold name, outside the bold, the same in every language but for the French space`() {
+    fun `the Instagram handle of the group's creator comes right after his bold name, outside the bold, the same in every language but for the French space before the colon, and never broken after it`() {
         for (folder in folders) {
             val road = text(folder, "credits_thanks_road")
-            val handle = if (folder == "values-fr") "(IG\u00A0: @pessoa.trips)" else "(IG: @pessoa.trips)"
+            val handle = if (folder == "values-fr") "(IG\u00A0:\u00A0@pessoa.trips)" else "(IG:\u00A0@pessoa.trips)"
             assertEquals("$folder: the handle is there once", 1, road.split("@pessoa.trips").size - 1)
             assertTrue("$folder: right after Marcus Pessoa", road.contains("<b>Marcus Pessoa</b> $handle"))
+            assertFalse("$folder: no ordinary space inside the handle, so it never breaks between IG: and @pessoa.trips", road.contains(": @pessoa"))
+            assertTrue("$folder: the space after the colon does not break", road.contains(":\u00A0@pessoa.trips)"))
             assertFalse("$folder: not in the bold", Regex("""<b>[^<]*@[^<]*</b>""").containsMatchIn(road))
             assertFalse("$folder: not in the second paragraph", text(folder, "credits_thanks_help").contains("@"))
         }

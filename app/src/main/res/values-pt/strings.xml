@@ -798,7 +798,7 @@
     <string name="credits_source_group">Código-fonte</string>
     <string name="credits_source_role">O REau é software livre sob a AGPL-3.0. O código-fonte está publicado aqui: toque para copiar o endereço.</string>
     <string name="credits_thanks_group">Quem testou na estrada</string>
-    <string name="credits_thanks_road">Testado na estrada por motociclistas da <b>Brazil Riders Community</b>. Em especial ao <b>Marcus Pessoa</b> (IG: @pessoa.trips) que criou o grupo de apoio, ao <b>Benjamim Vilela</b>, administrador e testador desde o começo, e ao <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> e <b>Léo Amato</b>.</string>
+    <string name="credits_thanks_road">Testado na estrada por motociclistas da <b>Brazil Riders Community</b>. Em especial ao <b>Marcus Pessoa</b> (IG: @pessoa.trips) que criou o grupo de apoio, ao <b>Benjamim Vilela</b>, administrador e testador desde o começo, e ao <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> e <b>Léo Amato</b>.</string>
     <string name="credits_thanks_help">À parte, ao <b>Matheus Castellar</b>, pela ajuda técnica. E a todos que testaram: cada um fez o REau melhor.</string>
 
     <!-- The redesign's log page. -->
