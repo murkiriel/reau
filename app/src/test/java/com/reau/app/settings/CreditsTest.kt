@@ -11,7 +11,7 @@ import org.junit.Test
 class CreditsTest {
     private val all = Credits.groups.flatMap { it.entries }
 
-    /** The one line with no address to copy: HeadQLink's repository is not known here (the NOTICE says so). */
+    /** The one line with no address to copy: EstrelaAustral's repository is private (the NOTICE says so). */
     private val NO_ADDRESS = "EstrelaAustral"
 
     @Test
@@ -32,7 +32,7 @@ class CreditsTest {
         assertEquals(libs.sortedWith(compareBy({ maker(it) }, { it.name.lowercase() })), libs)
         assertEquals(
             listOf(
-                "Fraunces", "AndroidX and Jetpack Compose", "Conscrypt", "Material Symbols", "protobuf-java", "Hanken Grotesk",
+                "AndroidX and Jetpack Compose", "Conscrypt", "Fraunces", "protobuf-java", "Material Symbols", "Hanken Grotesk",
                 "Kotlin and kotlinx-coroutines", "JetBrains Mono", "NOAA solar position equations", "Open-Meteo", "JMuxer",
             ),
             libs.map { it.name },
@@ -42,9 +42,12 @@ class CreditsTest {
     @Test
     fun `every project REau uses is credited with its licence`() {
         val expected = mapOf(
-            "OpenCfMoto" to "AGPL-3.0", "headunit-revived" to "AGPL-3.0", "open-headunit" to "AGPL-3.0", "headunit" to "AGPL-3.0",
-            "MOTO-HUB" to "AGPL-3.0", "HeadQLink" to "AGPL-3.0", "aa-proxy-rs" to "GPL-2.0", "NorthStar" to "Apache-2.0", "better-dash" to "Apache-2.0",
-            "recon-dash" to "AGPL-3.0", "open-dash" to "Apache-2.0",
+            // The AGPL as each project states it: "or later" in OpenCfMoto (and its fork) and in Reid's original, "only" in MOTO-HUB.
+            "OpenCfMoto" to "AGPL-3.0-or-later", "ridescreen-aa" to "AGPL-3.0-or-later", "headunit-revived" to "AGPL-3.0", "open-headunit" to "AGPL-3.0",
+            "headunit" to "AGPL-3.0-or-later", "MOTO-HUB" to "AGPL-3.0-only", "aa-proxy-rs" to "GPL-2.0", "NorthStar" to "Apache-2.0",
+            "better-dash" to "Apache-2.0", "recon-dash" to "AGPL-3.0", "open-dash" to "Apache-2.0",
+            // Facts only, no code: the glyph scan's licence does not allow commercial use, the Pod's protocol document is Apache.
+            "TripperDashPlusPlus" to "PolyForm-Noncommercial-1.0.0", "WazeTripper" to "Apache-2.0",
             "EstrelaAustral" to "Apache-2.0", "AndroidX and Jetpack Compose" to "Apache-2.0", "protobuf-java" to "BSD-3-Clause",
             "Conscrypt" to "Apache-2.0",
             // The language and the coroutines inside the APK, and the weather's data (CC BY asks for the credit).
@@ -77,7 +80,9 @@ class CreditsTest {
         assertEquals("https://github.com/aa-proxy/aa-proxy-rs", urls["aa-proxy-rs"])
         assertEquals("https://github.com/OpenMotoDash/better-dash", urls["better-dash"])
         assertEquals("https://github.com/webstream-labs/jmuxer", urls["JMuxer"])
-        assertEquals("https://github.com/ryazrm/headqlink_devel", urls["HeadQLink"])
+        assertEquals("https://github.com/mgb1982/ridescreen-aa", urls["ridescreen-aa"])
+        assertEquals("https://github.com/jnsdias/wazetripper", urls["WazeTripper"])
+        assertEquals("https://github.com/kolaCZek/TripperDashPlusPlus", urls["TripperDashPlusPlus"])
         val notice = java.io.File("../NOTICE").readText()
         assertTrue("the NOTICE says EstrelaAustral's repository is private", "a private repository" in notice.substringAfter("EstrelaAustral (Apache License 2.0)"))
     }
@@ -102,7 +107,7 @@ class CreditsTest {
 
     @Test
     fun `the fonts and protobuf carry the year their own font tables and licence files state`() {
-        val years = mapOf("Fraunces" to "2020", "Hanken Grotesk" to "2021", "JetBrains Mono" to "2020", "protobuf-java" to "2008", "JMuxer" to "2018")
+        val years = mapOf("Fraunces" to "2020", "Hanken Grotesk" to "2021", "JetBrains Mono" to "2020", "protobuf-java" to "2008", "JMuxer" to "2018", "Conscrypt" to "2013")
         for ((name, year) in years) assertTrue(name, all.single { it.name == name }.holder.startsWith("© $year "))
     }
 
@@ -120,7 +125,79 @@ class CreditsTest {
     fun `the NOTICE names the holder the Credits screen gives open-headunit`() {
         val notice = java.io.File("../NOTICE").readText()
         val block = notice.substringAfter("open-headunit (GNU Affero").substringBefore("headunit-revived (GNU Affero")
-        assertTrue(all.single { it.name == "open-headunit" }.holder, "Copyright andreknieriem" in block)
+        assertTrue(all.single { it.name == "open-headunit" }.holder, "Copyright André Rinas (andreknieriem)" in block)
+    }
+
+    /** Audit of 17/12/2026: the two projects of that lineage are signed by the person, not by the GitHub user alone, on the screen and in the NOTICE. */
+    @Test
+    fun `headunit-revived and open-headunit are credited to André Rinas, as the projects sign it, and open-headunit's role says the handshake`() {
+        for (name in listOf("headunit-revived", "open-headunit")) assertTrue(name, all.single { it.name == name }.holder.contains("André Rinas (andreknieriem)"))
+        val en = java.io.File("src/main/res/values/strings_extra.xml").readText()
+        assertTrue(en, "name=\"credit_holder_headunit_revived\">© André Rinas (andreknieriem) and the headunit lineage<" in en)
+        assertTrue(en, "name=\"credit_role_open_headunit\">frame reassembly, video recovery and the handshake fix<" in en)
+    }
+
+    /** Audit of 17/12/2026: the Google projects carry the holder their own notice names, the same on the screen and in the NOTICE. */
+    @Test
+    fun `the holders of the Google projects are the ones the NOTICE gives`() {
+        val notice = java.io.File("../NOTICE").readText()
+        for (name in listOf("AndroidX and Jetpack Compose", "Conscrypt", "Material Symbols", "protobuf-java")) {
+            val holder = all.single { it.name == name }.holder.removePrefix("© ")
+            assertTrue("$name: Copyright $holder", "Copyright $holder" in notice)
+        }
+    }
+
+    /** The AGPL's version is said as each project states it, and the NOTICE's headings say the same. */
+    @Test
+    fun `the AGPL versions on the screen are the ones the NOTICE headings give`() {
+        val notice = java.io.File("../NOTICE").readText()
+        val heading = mapOf("OpenCfMoto" to "or later", "ridescreen-aa" to "or later", "MOTO-HUB" to "only")
+        for ((name, suffix) in heading) {
+            assertTrue(name, Regex("""\n${Regex.escape(name)} \(GNU Affero General Public License v3\.0 $suffix\)\n""").containsMatchIn(notice))
+        }
+        assertEquals("AGPL-3.0-or-later", all.single { it.name == "OpenCfMoto" }.licence)
+        assertEquals("AGPL-3.0-only", all.single { it.name == "MOTO-HUB" }.licence)
+    }
+
+    /** The projects whose ideas or facts REau uses, with no code of theirs: each has its entry, with the words that say so, and its address. */
+    @Test
+    fun `the idea-only and facts-only projects are in the NOTICE, with no code copied`() {
+        val notice = java.io.File("../NOTICE").readText().replace(Regex("\\s+"), " ")
+        val ridescreen = notice.substringAfter("ridescreen-aa (GNU Affero General Public License v3.0 or later)").substringBefore("open-headunit (GNU Affero")
+        assertTrue("the address", "https://github.com/mgb1982/ridescreen-aa" in ridescreen)
+        assertTrue("ideas only", "What REau took are ideas, and no code of it is in the repository or in the APK" in ridescreen)
+        for (file in listOf("util/BoundedRelease.kt", "aa/VideoDecoder.kt", "aa/DecoderStartGuard.kt")) assertTrue(file, file in ridescreen)
+        val waze = notice.substringAfter("WazeTripper (Apache License 2.0)").substringBefore("The full text of the Apache License 2.0")
+        assertTrue("the address", "https://github.com/jnsdias/wazetripper" in waze)
+        assertTrue("facts only", "no code copied" in waze && "No file, text or image of that project is in the repository or in the APK" in waze)
+        for (file in listOf("pod/PodProtocol.kt", "pod/PodManeuverMap.kt")) assertTrue(file, file in waze)
+        assertTrue(java.io.File("src/main/java/com/reau/app/pod/PodProtocol.kt").isFile)
+        assertTrue(java.io.File("src/main/java/com/reau/app/pod/PodManeuverMap.kt").isFile)
+    }
+
+    /** Audit of 17/12/2026: the file HeadQLink's value lived in was removed in 0.3.1, so the credit left the screen, the NOTICE and the resources. */
+    @Test
+    fun `HeadQLink is gone from the screen, the NOTICE and the resources of every language`() {
+        assertTrue(all.none { it.name == "HeadQLink" })
+        assertTrue(!java.io.File("../NOTICE").readText().contains("HeadQLink", ignoreCase = true))
+        val dirs = java.io.File("src/main/res").listFiles { f -> f.isDirectory && f.name.startsWith("values") }.orEmpty()
+        assertEquals(9, dirs.count { java.io.File(it, "strings_extra.xml").isFile })
+        for (d in dirs) {
+            val f = java.io.File(d, "strings_extra.xml")
+            if (f.isFile) assertTrue(d.name, !f.readText().contains("headqlink", ignoreCase = true))
+        }
+    }
+
+    @Test
+    fun `the new credits have their role in the nine languages, and the headunit-revived holder names André Rinas in each`() {
+        val dirs = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in")
+        for (d in dirs) {
+            val text = java.io.File("src/main/res/$d/strings_extra.xml").readText()
+            for (key in listOf("credit_role_ridescreen_aa", "credit_role_tripperdashplusplus", "credit_role_wazetripper")) {
+                assertTrue("$d $key", Regex("""name="$key">[^<]{10,}<""").containsMatchIn(text))
+            }
+            assertTrue("$d: the holder names André Rinas", "André Rinas (andreknieriem)" in text)
+        }
     }
 
     @Test

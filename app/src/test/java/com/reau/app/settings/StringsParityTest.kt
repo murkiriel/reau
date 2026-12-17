@@ -320,7 +320,8 @@ class StringsParityTest {
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, th) in thai) {
             if (!th.translatable) continue
-            val text = th.value.replace(quoted, "")
+            // A person's name is the same in every language (André Rinas, in the credits).
+            val text = th.value.replace(quoted, "").replace("André", "")
             assertFalse("$name has a letter the Thai text does not use: ${th.value.take(80)}", foreignLetters.containsMatchIn(text))
             assertTrue("$name has no Thai letter: ${th.value.take(80)}", th.value.any { c -> c in '\u0E01'..'\u0E5B' } || english[name]?.value == th.value)
             assertFalse("$name looks like another language: ${th.value.take(80)}", Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
@@ -422,7 +423,7 @@ class StringsParityTest {
         for (language in newLanguages) {
             for ((name, text) in language.texts) {
                 if (!text.translatable) continue
-                val outside = text.value.replace(quoted, "")
+                val outside = text.value.replace(quoted, "").replace("André", "") // a person's name is the same in every language
                 assertFalse("${language.name} $name has a letter it does not use: ${text.value.take(80)}", language.foreignLetters.containsMatchIn(outside))
                 assertFalse("${language.name} $name looks like another language: ${text.value.take(80)}", language.foreignWords.containsMatchIn(outside))
             }

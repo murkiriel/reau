@@ -92,7 +92,7 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
                                 val line = if (holder.isBlank()) licence else "$holder · $licence"
                                 val name = if (entry.nameText != 0) stringResource(entry.nameText) else entry.name
                                 CreditRow(name, line, stringResource(entry.role), {
-                                    // A line with no address (HeadQLink's is not known) has nothing to copy.
+                                    // A line with no address (EstrelaAustral's repository is private) has nothing to copy.
                                     if (entry.url.isNotBlank()) {
                                         shown = shown + entry.name
                                         onCopy(entry.url)

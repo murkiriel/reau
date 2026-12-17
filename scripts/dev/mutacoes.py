@@ -17251,5 +17251,62 @@ MUTATIONS += [
      "FitParams(Fit.CROP, DEFAULT_CROP, 96, 62, 0, 0)", "FitParams(Fit.CROP, DEFAULT_CROP, 96, 68, 0, 0)", ["NavFitWindowTest", "AppDefaultsTest"]),
 ]
 
+# Créditos (17/12/2026): a revisão da tela de Créditos e do NOTICE (HeadQLink sai; ridescreen-aa, TripperDashPlusPlus e WazeTripper entram; titulares e versões da AGPL como cada projeto os declara).
+CK = MAIN + "settings/Credits.kt"
+CR = "Créditos 17/12: "
+CT = ["CreditsTest"]
+RES = "app/src/main/res/"
+MUTATIONS += [
+    (CR + "o ridescreen-aa perde o 'ou posterior' da AGPL", CK,
+     'Entry("ridescreen-aa", "© mgb1982", AGPL_LATER,', 'Entry("ridescreen-aa", "© mgb1982", AGPL,', CT),
+    (CR + "o OpenCfMoto perde o 'ou posterior' da AGPL", CK,
+     'Entry("OpenCfMoto", "© 2026 Alexandru", AGPL_LATER,', 'Entry("OpenCfMoto", "© 2026 Alexandru", AGPL,', CT),
+    (CR + "o MOTO-HUB passa a 'ou posterior' (a licença dele é só a versão 3)", CK,
+     'Entry("MOTO-HUB", "© 2026 Vincenzo Buonomano", AGPL_ONLY,', 'Entry("MOTO-HUB", "© 2026 Vincenzo Buonomano", AGPL_LATER,', CT),
+    (CR + "o headunit-revived volta a ser creditado só ao usuário do GitHub", CK,
+     'Entry("headunit-revived", "© André Rinas (andreknieriem)", AGPL,', 'Entry("headunit-revived", "© andreknieriem", AGPL,', CT),
+    (CR + "o open-headunit volta a ser creditado só ao usuário do GitHub", CK,
+     'Entry("open-headunit", "© André Rinas (andreknieriem)", AGPL,', 'Entry("open-headunit", "© andreknieriem", AGPL,', CT),
+    (CR + "o endereço do WazeTripper na tela não é o do projeto", CK,
+     '"https://github.com/jnsdias/wazetripper"),', '"https://github.com/jnsdias/waze-tripper"),', CT),
+    (CR + "a licença do WazeTripper na tela não é a Apache-2.0", CK,
+     'Entry("WazeTripper", "© jnsdias", APACHE,', 'Entry("WazeTripper", "© jnsdias", MIT,', CT),
+    (CR + "a licença do TripperDashPlusPlus na tela é a AGPL e não a PolyForm", CK,
+     'Entry("TripperDashPlusPlus", "© 2026 Martin Kolací", POLYFORM_NC,', 'Entry("TripperDashPlusPlus", "© 2026 Martin Kolací", AGPL,', CT),
+    (CR + "o TripperDashPlusPlus sai da tela", CK,
+     '                Entry("TripperDashPlusPlus", "© 2026 Martin Kolací", POLYFORM_NC,\n                    R.string.credit_role_tripperdashplusplus, "https://github.com/kolaCZek/TripperDashPlusPlus"),\n', "", CT),
+    (CR + "o Conscrypt volta a ter o titular 'Google' na tela e o NOTICE diz outro", CK,
+     'Entry("Conscrypt", "© 2013 The Android Open Source Project", APACHE', 'Entry("Conscrypt", "© 2013 Google", APACHE', CT),
+    (CR + "o AndroidX perde o 'The' do titular que o NOTICE dá", CK,
+     'Entry("AndroidX and Jetpack Compose", "© The Android Open Source Project", APACHE', 'Entry("AndroidX and Jetpack Compose", "© Android Open Source Project", APACHE', CT),
+    (CR + "o Material Symbols passa a 'Google Inc.' e o NOTICE diz 'Google LLC'", CK,
+     'Entry("Material Symbols", "© Google LLC", APACHE', 'Entry("Material Symbols", "© Google Inc.", APACHE', CT),
+    (CR + "o protobuf-java perde o ano que o próprio LICENSE dá", CK,
+     'Entry("protobuf-java", "© 2008 Google Inc."', 'Entry("protobuf-java", "© 2009 Google Inc."', CT),
+    (CR + "NOTICE: o OpenCfMoto perde o 'ou posterior' no título", "NOTICE",
+     "OpenCfMoto (GNU Affero General Public License v3.0 or later)\n", "OpenCfMoto (GNU Affero General Public License v3.0)\n", CT),
+    (CR + "NOTICE: o ridescreen-aa passa a ter código copiado", "NOTICE",
+     "What REau took are ideas, and no code of it is in the repository or in the\n", "What REau took is code of it, in the repository or in the\n", CT),
+    (CR + "NOTICE: o WazeTripper passa a ter arquivos no repositório", "NOTICE",
+     "No file, text or image of\n  that project is in the repository", "Files of\n  that project are in the repository", CT),
+    (CR + "NOTICE: o WazeTripper não diz o arquivo do mapa de ícones", "NOTICE",
+     "(pod/PodProtocol.kt and pod/PodManeuverMap.kt, written", "(pod/PodProtocol.kt, written", CT),
+    (CR + "NOTICE: o endereço do WazeTripper some", "NOTICE",
+     "https://github.com/jnsdias/wazetripper (GitHub user", "github.com/jnsdias/wazetripper (GitHub user", CT),
+    (CR + "NOTICE: o HeadQLink volta", "NOTICE",
+     "aa-proxy-rs (GNU General Public License v2.0)\n", "HeadQLink (GNU Affero General Public License v3.0)\n  https://github.com/ryazrm/headqlink_devel\n\naa-proxy-rs (GNU General Public License v2.0)\n", CT),
+    (CR + "NOTICE: o open-headunit volta a ser creditado só ao usuário do GitHub", "NOTICE",
+     "Copyright André Rinas (andreknieriem) and contributors (as the project signs", "Copyright andreknieriem and contributors (as the project signs", CT),
+    (CR + "strings: o papel do open-headunit perde o handshake", RES + "values/strings_extra.xml",
+     "frame reassembly, video recovery and the handshake fix", "frame reassembly and video recovery", CT),
+    (CR + "strings: o tailandês fica sem o papel do ridescreen-aa", RES + "values-th/strings_extra.xml",
+     '<string name="credit_role_ridescreen_aa">แนวคิดเลิกใช้ตัวถอดรหัสที่ค้าง และปล่อยโคเดกที่ค้างภายในเวลาที่กำหนด (ไม่มีโค้ด)</string>',
+     '<string name="credit_role_ridescreen_aa"></string>', CT),
+    (CR + "strings: o HeadQLink volta nos recursos do francês", RES + "values-fr/strings_extra.xml",
+     '<string name="credit_role_aa_proxy_rs">faits de protocole', '<string name="credit_role_headqlink">x</string>\n    <string name="credit_role_aa_proxy_rs">faits de protocole', CT),
+    (CR + "strings: o hindi volta ao titular só do usuário do GitHub no headunit-revived", RES + "values-hi/strings_extra.xml",
+     "© André Rinas (andreknieriem) और headunit वंश", "© andreknieriem और headunit वंश", CT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

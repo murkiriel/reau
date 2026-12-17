@@ -30,7 +30,11 @@ object Credits {
 
     data class Group(val side: Side, val entries: List<Entry>)
 
+    // The AGPL as each project states it: "or later" where its NOTICE or file headers say so (REau itself is version 3 only, which both combine with).
     private const val AGPL = "AGPL-3.0"
+    private const val AGPL_ONLY = "AGPL-3.0-only"
+    private const val AGPL_LATER = "AGPL-3.0-or-later"
+    private const val POLYFORM_NC = "PolyForm-Noncommercial-1.0.0"
     private const val GPL2 = "GPL-2.0"
     private const val APACHE = "Apache-2.0"
     private const val OFL = "OFL-1.1"
@@ -46,20 +50,21 @@ object Credits {
         Group(
             Side.ANDROID_AUTO,
             listOf(
-                Entry("OpenCfMoto", "© 2026 Alexandru", AGPL,
+                Entry("OpenCfMoto", "© 2026 Alexandru", AGPL_LATER,
                     R.string.credit_role_opencfmoto, "https://github.com/zanderp/open-cfmoto", holderText = R.string.credit_holder_opencfmoto),
-                Entry("headunit-revived", "© andreknieriem", AGPL,
+                // A fork of OpenCfMoto: REau took ideas from it, no code (the NOTICE says which). The project carries no copyright line of its own.
+                Entry("ridescreen-aa", "© mgb1982", AGPL_LATER,
+                    R.string.credit_role_ridescreen_aa, "https://github.com/mgb1982/ridescreen-aa"),
+                // The holder as the project signs it (André Rinas; andreknieriem is his name on GitHub).
+                Entry("headunit-revived", "© André Rinas (andreknieriem)", AGPL,
                     R.string.credit_role_headunit_revived, "https://github.com/andreknieriem/headunit-revived",
                     holderText = R.string.credit_holder_headunit_revived),
-                Entry("open-headunit", "© andreknieriem", AGPL,
+                Entry("open-headunit", "© André Rinas (andreknieriem)", AGPL,
                     R.string.credit_role_open_headunit, "https://github.com/andreknieriem/open-headunit"),
-                Entry("headunit", "© 2011-2015 Michael A. Reid", AGPL,
+                Entry("headunit", "© 2011-2015 Michael A. Reid", AGPL_LATER,
                     R.string.credit_role_headunit, "https://github.com/mikereidis/headunit"),
-                Entry("MOTO-HUB", "© 2026 Vincenzo Buonomano", AGPL,
+                Entry("MOTO-HUB", "© 2026 Vincenzo Buonomano", AGPL_ONLY,
                     R.string.credit_role_moto_hub, "https://github.com/vincenzobpt/MOTO-HUB", holderText = R.string.credit_holder_moto_hub),
-                // A fork of open-headunit for a car's screen (the NOTICE says what is known of it). REau took one value and an order from it, no code.
-                Entry("HeadQLink", "© Michael A. Reid and the open-headunit authors", AGPL,
-                    R.string.credit_role_headqlink, "https://github.com/ryazrm/headqlink_devel", holderText = R.string.credit_holder_headqlink),
                 // Protocol facts only (GPL-2.0 does not combine with the AGPL-3.0, so no code is taken from it).
                 Entry("aa-proxy-rs", "© Mariusz Białończyk", GPL2,
                     R.string.credit_role_aa_proxy_rs, "https://github.com/aa-proxy/aa-proxy-rs"),
@@ -80,6 +85,14 @@ object Credits {
                     R.string.credit_role_recon_dash, "https://github.com/dubey44/recon-dash"),
                 Entry("open-dash", "© 2026 Subtle Sayak", APACHE,
                     R.string.credit_role_open_dash, "https://github.com/subtlesayak/open-dash", holderText = R.string.credit_holder_open_dash),
+                // Facts only: which byte draws which maneuver arrow, from its published glyph scan. Its licence does not allow commercial use
+                // and does not combine with the AGPL-3.0, so nothing but facts is taken (the NOTICE says so).
+                Entry("TripperDashPlusPlus", "© 2026 Martin Kolací", POLYFORM_NC,
+                    R.string.credit_role_tripperdashplusplus, "https://github.com/kolaCZek/TripperDashPlusPlus"),
+                // The Tripper Pod's protocol, as its docs/PROTOCOL.md sets it out: facts only, no code. The repository's LICENSE has no copyright line
+                // of the project's own (the one in it is of the pipeline it was built on), so the holder is the repository's owner on GitHub.
+                Entry("WazeTripper", "© jnsdias", APACHE,
+                    R.string.credit_role_wazetripper, "https://github.com/jnsdias/wazetripper"),
             ),
         ),
         Group(
@@ -88,15 +101,15 @@ object Credits {
             // fonts and the icons are the ones inside the APK (NOTICE, licenses/). A year shows only where the project
             // states one: the fonts' in their own name tables, protobuf's in its LICENSE.
             listOf(
+                Entry("AndroidX and Jetpack Compose", "© The Android Open Source Project", APACHE, R.string.credit_role_androidx,
+                    "https://developer.android.com/jetpack/androidx", nameText = R.string.credit_name_androidx),
+                Entry("Conscrypt", "© 2013 The Android Open Source Project", APACHE, R.string.credit_role_conscrypt, "https://github.com/google/conscrypt"),
                 Entry(
                     "Fraunces", "© 2020 The Fraunces Project Authors (Undercase Type)", OFL, R.string.credit_role_fraunces,
                     "https://github.com/undercasetype/Fraunces",
                 ),
-                Entry("AndroidX and Jetpack Compose", "© Google", APACHE, R.string.credit_role_androidx, "https://developer.android.com/jetpack/androidx",
-                    nameText = R.string.credit_name_androidx),
-                Entry("Conscrypt", "© Google", APACHE, R.string.credit_role_conscrypt, "https://github.com/google/conscrypt"),
-                Entry("Material Symbols", "© Google", APACHE, R.string.credit_role_material_symbols, "https://github.com/google/material-design-icons"),
-                Entry("protobuf-java", "© 2008 Google", "BSD-3-Clause", R.string.credit_role_protobuf, "https://github.com/protocolbuffers/protobuf"),
+                Entry("protobuf-java", "© 2008 Google Inc.", "BSD-3-Clause", R.string.credit_role_protobuf, "https://github.com/protocolbuffers/protobuf"),
+                Entry("Material Symbols", "© Google LLC", APACHE, R.string.credit_role_material_symbols, "https://github.com/google/material-design-icons"),
                 Entry(
                     "Hanken Grotesk", "© 2021 The Hanken Grotesk Project Authors", OFL, R.string.credit_role_hanken,
                     "https://github.com/marcologous/hanken-grotesk",
