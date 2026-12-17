@@ -270,8 +270,8 @@
     <string name="about_data_what">Jembatan lokal antara Android Auto di ponsel dan dasbor motor: menyesuaikan gambar, dengan musik, penelepon, dan status ponsel, lalu mengirimkannya lewat Wi-Fi dasbor.</string>
     <string name="about_data_leaves_title">Yang keluar dari ponsel</string>
     <string name="about_data_leaves">Ke dasbor, lewat Wi-Fi-nya: gambar dan, dengan sakelar aktif, musik, penelepon, dan status ponsel; ke internet hanya cuaca opsional dan pemeriksaan pembaruan, saat diketuk atau setiap hari.</string>
-    <string name="about_data_abroad_title">Layanan di luar negeri</string>
-    <string name="about_data_abroad">Posisi yang dibulatkan dan alamat IP dikirim ke Open-Meteo di Eropa; versi REau dan alamat IP dikirim ke GitHub di Amerika Serikat: keduanya di luar negara Anda.</string>
+    <string name="about_data_abroad_title">Layanan di internet</string>
+    <string name="about_data_abroad">Posisi yang dibulatkan dan alamat IP dikirim ke Open-Meteo di Eropa; versi REau dan alamat IP dikirim ke GitHub di Amerika Serikat.</string>
     <string name="about_data_web_title">Browser (hanya jika Anda mengaktifkannya)</string>
     <string name="about_data_web">Dengan \"Aktifkan server jaringan\" menyala (mati secara default), siapa pun di jaringan Anda yang memasukkan PIN dapat melihat gambar Android Auto tanpa enkripsi, jadi jangan gunakan di jaringan orang asing.</string>
     <string name="about_data_stays_title">Yang tetap di ponsel</string>

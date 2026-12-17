@@ -272,8 +272,8 @@
     <string name="about_data_what">Un ponte locale tra l\'Android Auto del telefono e il cruscotto della moto: adatta l\'immagine, con musica, chiamante e stato del telefono, e la invia sul Wi-Fi del cruscotto.</string>
     <string name="about_data_leaves_title">Cosa esce dal telefono</string>
     <string name="about_data_leaves">Al cruscotto, sul suo Wi-Fi: l\'immagine e, con gli interruttori attivi, musica, chiamante e stato del telefono; a internet, solo il meteo facoltativo e il controllo degli aggiornamenti, con un tocco o ogni giorno.</string>
-    <string name="about_data_abroad_title">Servizi all\'estero</string>
-    <string name="about_data_abroad">La posizione arrotondata e l\'indirizzo IP vanno a Open-Meteo, in Europa; la versione di REau e l\'indirizzo IP vanno a GitHub, negli Stati Uniti: entrambi sono fuori dal tuo Paese.</string>
+    <string name="about_data_abroad_title">Servizi su internet</string>
+    <string name="about_data_abroad">La posizione arrotondata e l\'indirizzo IP vanno a Open-Meteo, in Europa; la versione di REau e l\'indirizzo IP vanno a GitHub, negli Stati Uniti.</string>
     <string name="about_data_web_title">Il browser (solo se lo attivi)</string>
     <string name="about_data_web">Con \"Attiva il server di rete\" acceso (spento di default), chiunque sia sulla tua rete e inserisca il PIN vede l\'immagine di Android Auto, non cifrata: non usarlo su reti di sconosciuti.</string>
     <string name="about_data_stays_title">Cosa resta sul telefono</string>

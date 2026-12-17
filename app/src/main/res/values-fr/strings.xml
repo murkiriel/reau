@@ -272,8 +272,8 @@
     <string name="about_data_what">Un pont local entre l\'Android Auto du téléphone et le tableau de bord de la moto : il adapte l\'image, avec la musique, l\'appelant et l\'état du téléphone, et l\'envoie par le Wi-Fi du tableau de bord.</string>
     <string name="about_data_leaves_title">Ce qui sort du téléphone</string>
     <string name="about_data_leaves">Vers le tableau de bord, par son Wi-Fi : l\'image et, réglages activés, la musique, l\'appelant et l\'état du téléphone ; vers internet, seulement la météo facultative et la vérification des mises à jour, sur un appui ou chaque jour.</string>
-    <string name="about_data_abroad_title">Services à l\'étranger</string>
-    <string name="about_data_abroad">La position arrondie et l\'adresse IP vont à Open-Meteo, en Europe ; la version de REau et l\'adresse IP vont à GitHub, aux États-Unis : les deux hors de votre pays.</string>
+    <string name="about_data_abroad_title">Services sur internet</string>
+    <string name="about_data_abroad">La position arrondie et l\'adresse IP vont à Open-Meteo, en Europe ; la version de REau et l\'adresse IP vont à GitHub, aux États-Unis.</string>
     <string name="about_data_web_title">Le navigateur (seulement si vous l\'activez)</string>
     <string name="about_data_web">Avec \"Activer le serveur réseau\" activé (désactivé par défaut), toute personne de votre réseau qui saisit le PIN voit l\'image d\'Android Auto, non chiffrée : ne l\'utilisez donc pas sur le réseau d\'inconnus.</string>
     <string name="about_data_stays_title">Ce qui reste sur le téléphone</string>

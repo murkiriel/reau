@@ -271,8 +271,8 @@
     <string name="about_data_what">Eine lokale Brücke zwischen dem Android Auto des Handys und dem Dashboard des Motorrads: Es passt das Bild an, mit Musik, Anrufer und Handystatus, und sendet es über das WLAN des Dashboards.</string>
     <string name="about_data_leaves_title">Was das Handy verlässt</string>
     <string name="about_data_leaves">Ans Dashboard, über dessen WLAN: das Bild und, bei eingeschalteten Schaltern, Musik, Anrufer und Handystatus; ins Internet nur das optionale Wetter und die Update-Prüfung, auf Tippen oder täglich.</string>
-    <string name="about_data_abroad_title">Dienste im Ausland</string>
-    <string name="about_data_abroad">Die gerundete Position und die IP-Adresse gehen an Open-Meteo in Europa; die REau-Version und die IP-Adresse gehen an GitHub in den Vereinigten Staaten: beide außerhalb deines Landes.</string>
+    <string name="about_data_abroad_title">Dienste im Internet</string>
+    <string name="about_data_abroad">Die gerundete Position und die IP-Adresse gehen an Open-Meteo in Europa; die REau-Version und die IP-Adresse gehen an GitHub in den Vereinigten Staaten.</string>
     <string name="about_data_web_title">Der Browser (nur wenn du ihn einschaltest)</string>
     <string name="about_data_web">Bei eingeschaltetem \"Netzwerkserver einschalten\" (standardmäßig aus) sieht jeder in deinem Netzwerk, der die PIN eingibt, das Android-Auto-Bild unverschlüsselt; nutze es also nicht in fremden Netzwerken.</string>
     <string name="about_data_stays_title">Was auf dem Handy bleibt</string>
