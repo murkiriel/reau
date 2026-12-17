@@ -212,8 +212,8 @@ class SiteSingleAppTest {
         )
         for (language in languages) {
             val html = File(docs, "$language/install.html").readText()
-            val lead = html.substringAfter("<p class=\"lead\">").substringBefore("</p>")
-            assertTrue("$language: the lead says the language of the videos and of the subtitles: $lead", said.getValue(language) in lead)
+            val lead = html.substringAfter("<p class=\"subs\" style=\"color:var(--muted)\">").substringBefore("</p>")
+            assertTrue("$language: the note under the first video says the language of the videos and of the subtitles: $lead", said.getValue(language) in lead)
             notYet[language]?.let { assertFalse("$language: says there are no videos yet", it in html) }
         }
     }

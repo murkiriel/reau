@@ -56,7 +56,7 @@ class ApkAttestationTest {
         val official = "63f5c3ba687699b0b4288a878bd8372bed2c9632222d7f673ea71073aa208970"
         for (language in listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")) {
             val page = File(root, "docs/$language/install.html").readText()
-            val section = page.substringAfter("id=\"conferir-apk\"").substringBefore("id=\"migracao\"")
+            val section = page.substringAfter("id=\"conferir-apk\"").substringBefore("</main>")
             assertTrue("$language: the section", "id=\"conferir-apk\"" in page && section.isNotBlank())
             assertTrue("$language: the whole fingerprint of the project's key", "<code>$official</code>" in section)
             assertTrue("$language: the command for the computer", "apksigner verify --print-certs" in section)

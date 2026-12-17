@@ -17861,6 +17861,42 @@ MUTATIONS += [
     (SITE + "o FAQ em português volta a Dispositivos próximos", "docs/pt/faq.html", "A permissão Dispositivos por perto serve só para encontrar o Pod", "A permissão Dispositivos próximos serve só para encontrar o Pod", SITEG),
     (SITE + "a privacidade em português volta a Dispositivos próximos", "docs/pt/privacy.html", "A permissão Dispositivos por perto", "A permissão Dispositivos próximos", SITEG),
 ]
+# Instalação direta (17/12/2026): a página de instalação do site, nos nove idiomas: linha curta e botão, o vídeo de instalação logo abaixo, "Qual APK baixar" em duas linhas,
+# o resumo, os vídeos de problemas e de uso, as dicas, e a conferência do APK no fim.
+ID = "Instalação direta: "
+IDT = ["SiteInstallOrderTest"]
+RELEASE_PAGE = "https://github.com/Murkiriel/reau/releases/latest"
+MUTATIONS += [
+    (ID + "o botão do português baixa o arquivo fixo, que só existe quando uma Release o traz", "docs/pt/install.html",
+     f'<a class="btn p" href="{RELEASE_PAGE}">Baixar o APK</a>', '<a class="btn p" href="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk">Baixar o APK</a>', IDT),
+    (ID + "o botão do inglês aponta para a página de todas as Releases", "docs/en/install.html",
+     f'<a class="btn p" href="{RELEASE_PAGE}">Download the APK</a>', '<a class="btn p" href="https://github.com/Murkiriel/reau/releases">Download the APK</a>', IDT),
+    (ID + "o alto do inglês cita a REau Dev", "docs/en/install.html",
+     '<p class="lead">Download the APK, then follow the video to install it.</p>',
+     '<p class="lead">Download the APK, then follow the video to install it. <a href="https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk">REau Dev</a>.</p>', IDT),
+    (ID + "o espanhol ganha um parágrafo a mais antes do vídeo", "docs/es/install.html",
+     f'<a class="btn p" href="{RELEASE_PAGE}">Descargar el APK</a></p>\n<div class="videos">', f'<a class="btn p" href="{RELEASE_PAGE}">Descargar el APK</a></p><p>Antes del video.</p>\n<div class="videos">', IDT),
+    (ID + "o francês abre uma seção antes do vídeo", "docs/fr/install.html",
+     '<div class="videos"><div class="vid"><video controls preload="metadata" playsinline width="720" height="1600" aria-label="Installer REau"', '<h2>Avant</h2><div class="videos"><div class="vid"><video controls preload="metadata" playsinline width="720" height="1600" aria-label="Installer REau"', IDT),
+    (ID + "o vídeo de instalação do francês deixa de ser o primeiro", "docs/fr/install.html",
+     'poster="../videos/instalacao.fr.jpg"', 'poster="../videos/uso.fr.jpg"', IDT),
+    (ID + "uma seção nova vem depois da conferência do APK no italiano", "docs/it/install.html",
+     "</main>", '<h2 id="fim">Fine</h2></main>', IDT),
+    (ID + "a conferência do APK do alemão perde o seu lugar no fim", "docs/de/install.html",
+     '<h2 id="conferir-apk">Die APK prüfen (optional)</h2>', '<h2 id="verificar-apk">Die APK prüfen (optional)</h2>', IDT),
+    (ID + "o resumo do inglês perde o título que pergunta se o leitor prefere ler", "docs/en/install.html",
+     '<h2 id="resumo">Prefer to read? The path in short</h2>', '<h2 id="resumo">The path in short</h2>', IDT),
+    (ID + "a nota das legendas do tailandês deixa de ser a nota sob o vídeo", "docs/th/install.html",
+     'class="subs" style="color:var(--muted)"', 'class="note" style="color:var(--muted)"', IDT),
+    (ID + "o português tem uma terceira linha em Qual APK baixar", "docs/pt/install.html",
+     '(<code>REau-&lt;versão&gt;.apk</code>).</p><p>Ignore os itens', '(<code>REau-&lt;versão&gt;.apk</code>).</p><p>Outra linha.</p><p>Ignore os itens', IDT),
+    (ID + "Qual APK baixar em hindi deixa de apontar para os Assets", "docs/hi/install.html",
+     "<strong>Assets</strong> खोलें", "खोलें", IDT),
+    (ID + "Qual APK baixar em indonésio cita a REau Dev", "docs/id/install.html",
+     '(<code>REau-&lt;version&gt;.apk</code>).</p><p>Abaikan item',
+     '(<code>REau-&lt;version&gt;.apk</code>; <a href="https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk">REau Dev</a>).</p><p>Abaikan item', IDT),
+]
+
 
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))
