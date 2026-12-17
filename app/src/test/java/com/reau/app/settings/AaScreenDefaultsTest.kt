@@ -20,7 +20,7 @@ class AaScreenDefaultsTest {
     /** The values of the owner's phone (the keys it had stored for this screen); what it never changed is the default of before, marked. */
     private fun table(s: REauSettings): Map<String, Any?> = mapOf(
         "density" to s.density, "marginW" to s.marginW, "marginH" to s.marginH,
-        // The "Navegação" tab (Waze, Google Maps): crop of the centre, 74%.
+        // The "Navegação" tab (Waze, Google Maps): crop of the centre, 75% (74% up to 16/12/2026).
         "navFit" to s.navFit,
         // The "Outros" tab: the whole picture, a crop of 64% placed at (-34, 54); the apps' move is 0 and 0 since 21/11/2026 (it was 20 and 0).
         "appsFit" to s.appsFit,
@@ -39,7 +39,7 @@ class AaScreenDefaultsTest {
 
     private val expected: Map<String, Any?> = mapOf(
         "density" to 180, "marginW" to 0, "marginH" to 0,
-        "navFit" to FitParams(Fit.CROP, 74, 90, 62, 0, 0, 100, none),
+        "navFit" to FitParams(Fit.CROP, 75, 96, 62, 0, 0, 100, none),
         "appsFit" to FitParams(Fit.WHOLE_VISIBLE, 64, -34, 54, 0, 0, 100, none),
         "menuFit" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),
         "menuFitKept" to FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0, 100, none),

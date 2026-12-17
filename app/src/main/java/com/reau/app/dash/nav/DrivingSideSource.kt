@@ -47,11 +47,7 @@ class DrivingSideSource(
     @Synchronized
     fun refresh(): DrivingSide {
         val current = mode()
-        val now = when (current) {
-            DrivingSideMode.RIGHT_HAND -> DrivingSide.RIGHT_HAND to From.SETTINGS
-            DrivingSideMode.LEFT_HAND -> DrivingSide.LEFT_HAND to From.SETTINGS
-            DrivingSideMode.AUTO -> fromTheNetwork()
-        }
+        val now = decide(current)
         decidedMode = current
         readAtMs = clockMs()
         if (now != decided) {
@@ -59,6 +55,19 @@ class DrivingSideSource(
             log("driving side: ${now.first.name} (${now.second.why})")
         }
         return now.first
+    }
+
+    /**
+     * The side only when something says it: the rider's choice in settings, or the country of the mobile network or of the SIM. Null in automatic with neither (the right-hand
+     * traffic [side] falls back to is a guess, not a fact). Reads now and says nothing to the log; used by the one-time check of the navigation fit.
+     */
+    @Synchronized
+    fun known(): DrivingSide? = decide(mode()).takeIf { it.second != From.NONE }?.first
+
+    private fun decide(current: DrivingSideMode): Pair<DrivingSide, From> = when (current) {
+        DrivingSideMode.RIGHT_HAND -> DrivingSide.RIGHT_HAND to From.SETTINGS
+        DrivingSideMode.LEFT_HAND -> DrivingSide.LEFT_HAND to From.SETTINGS
+        DrivingSideMode.AUTO -> fromTheNetwork()
     }
 
     private fun fromTheNetwork(): Pair<DrivingSide, From> {

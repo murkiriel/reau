@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
 import com.reau.app.aa.PodTouchOffset
+import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
 import com.reau.app.video.PodLandscapeSize
@@ -60,7 +61,7 @@ class SettingsStore(
      * the rest stays as it was. Everything saved from then on carries the mark, and is kept.
      */
     private fun conservativeVideoOnce() {
-        if (prefs.contains(KEY_CONSERVATIVE_VIDEO) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_CONSERVATIVE_VIDEO) || newInstall()) return
         val d = REauSettings()
         prefs.edit {
             putVideo(d)
@@ -75,7 +76,7 @@ class SettingsStore(
      * before, so the setting is never touched by this again.
      */
     private fun ringCardsOnce() {
-        if (prefs.contains(KEY_RING_CARDS) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_RING_CARDS) || newInstall()) return
         prefs.edit { putBoolean(KEY_RING_CARDS, true) }
     }
 
@@ -87,7 +88,7 @@ class SettingsStore(
      * save, which stores it with the mark.
      */
     private fun lockModeOnce() {
-        if (prefs.contains(KEY_LOCK_MODE_0_3_100) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_LOCK_MODE_0_3_100) || newInstall()) return
         prefs.edit {
             putBoolean(KEY_LOCK_MODE, REauSettings.lockModeDefault(lockListed()))
             putBoolean(KEY_LOCK_MODE_0_3_100, true)
@@ -103,11 +104,38 @@ class SettingsStore(
      * reads the default until its first save, which writes the rule's mark and no choice.
      */
     private fun videoEncoderOnce() {
-        if (prefs.contains(KEY_VIDEO_ENCODER_0_4_1) || prefs.all.isEmpty()) return
+        if (prefs.contains(KEY_VIDEO_ENCODER_0_4_1) || newInstall()) return
         prefs.edit {
             if (prefs.getString(KEY_VIDEO_ENCODER, null) == VideoEncoder.SOFTWARE.name) putBoolean(KEY_VIDEO_ENCODER_CHOSEN, true)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
         }
+    }
+
+    /**
+     * Whether nothing of the rider's settings is stored: an empty file, or one that holds only what [navFitLeftHandOnce] writes at the very first start (its mark and the crop's place), which
+     * makes no install an old one for the once-only steps above.
+     */
+    private fun newInstall(): Boolean = prefs.all.keys.all { it in WRITTEN_BY_FIRST_START }
+
+    /**
+     * The one-time check of the navigation fit in left-hand traffic ([LeftHandNavFit]), made at the start of the app ([com.reau.app.REauApp]). Once the check has decided (the mark
+     * [KEY_NAV_LEFT_HAND_CHECKED]) it never runs again, and [side] is not even read. [side] is the side of the road when something says it (the rider's choice, the mobile network's
+     * country, the SIM's) and null when nothing does: then nothing is decided and nothing is marked, so the next start tries again. [log] gets the verdict's line.
+     *
+     * On the factory fit in left-hand traffic only the crop's place goes to 0 px ([LeftHandNavFit.LEFT_HAND_CROP_X]); the rest of the fit and of the settings is not touched, and the fit
+     * assistant's "never saved a fit" state is not changed by this write (it writes the crop's place alone, not the fit's mode). The factory fit is judged on what [load] gives, so a fit
+     * the settings clamp to the frame is not the factory one. Returns whether the crop's place was changed.
+     */
+    fun navFitLeftHandOnce(side: () -> DrivingSide?, log: (String) -> Unit): Boolean {
+        if (prefs.getBoolean(KEY_NAV_LEFT_HAND_CHECKED, false)) return false
+        val verdict = LeftHandNavFit.verdict(load().navFit, side())
+        log(verdict.line)
+        if (!verdict.marked) return false
+        prefs.edit {
+            if (verdict == LeftHandNavFit.Verdict.MOVE) putInt(NAV_KEYS.x, LeftHandNavFit.LEFT_HAND_CROP_X)
+            putBoolean(KEY_NAV_LEFT_HAND_CHECKED, true)
+        }
+        return verdict == LeftHandNavFit.Verdict.MOVE
     }
 
     /** The encoder in force: the rider's when he chose one, else the phone's default ([MediaTekPhone.encoderDefault]). An unknown stored name is no choice either. */
@@ -517,6 +545,7 @@ class SettingsStore(
         private const val KEY_CROP_CENTER_X = "crop_center_x"
         private const val KEY_CROP_CENTER_Y = "crop_center_y"
         private const val KEY_FIT_ASSISTANT = "fit_assistant_done_20261113"
+        private const val KEY_NAV_LEFT_HAND_CHECKED = "nav_fit_left_hand_checked_20261216"
         private const val KEY_NOTIFICATIONS_ASKED = "notifications_asked_20261124"
         private const val KEY_START_APP_PAGE_OPENED = "start_app_page_opened_20261124"
         private const val KEY_MOVE_X = "move_x"
@@ -536,6 +565,9 @@ class SettingsStore(
 
         /** The preferences that say a fit was saved: the apps', the navigation apps' and the app menu's mode. */
         private val FIT_KEYS = listOf(KEY_FIT, NAV_KEYS.fit, MENU_KEYS.fit)
+
+        /** What [navFitLeftHandOnce] can be the first to write in a new install. */
+        private val WRITTEN_BY_FIRST_START = setOf(KEY_NAV_LEFT_HAND_CHECKED, NAV_KEYS.x)
 
         /** No key: a fit that never had old percent keys to read (the place is stored in pixels from the start). */
         private const val NO_KEY = ""

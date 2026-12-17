@@ -834,9 +834,9 @@ class REauSettingsTest {
         val s = REauSettings()
         assertEquals(REauSettings.DEFAULT_NAV_FIT, s.navFit)
         assertEquals(s.navMapping, s.mappingFor(com.reau.app.aa.AaScreen.NAV))
-        assertEquals("the owner's phone's crop", FrameFit.cropAt(s.content, 74, 90, 62, s.frameSize), s.navMapping)
-        assertEquals("the window the owner's phone logged on 30/10/2026 (in the dash's own 526x300)", RectPx(90, 62, 711, 405), s.copy(videoFrame = DashConfig.FULL_FRAME.id).navMapping.source)
-        assertEquals("and in the 528x304 of both builds", RectPx(90, 62, 714, 411), s.navMapping.source)
+        assertEquals("the owner's phone's crop", FrameFit.cropAt(s.content, 75, 96, 62, s.frameSize), s.navMapping)
+        assertEquals("the factory window (75% from x 96 since 16/12/2026; 74% from x 90, 711x405, before) in the dash's own 526x300", RectPx(96, 62, 701, 400), s.copy(videoFrame = DashConfig.FULL_FRAME.id).navMapping.source)
+        assertEquals("and in the 528x304 of both builds", RectPx(96, 62, 704, 405), s.navMapping.source)
         assertEquals(s.navMapping.source, s.sanitized(debugBuild = false).navMapping.source)
         assertTrue("not the apps' fit", s.mapping != s.navMapping)
     }

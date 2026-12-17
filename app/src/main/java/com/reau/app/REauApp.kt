@@ -28,6 +28,21 @@ class REauApp : Application() {
         runCatching { com.reau.app.data.MemoryPressure.signals.lowMemory(com.reau.app.util.MonotonicClock.nowMs()) }
     }
 
+    /** The one-time check of the navigation fit in left-hand traffic ([com.reau.app.settings.LeftHandNavFit]); the side is read only while the check is open. True when it moved the crop's place. */
+    private fun leftHandNavFitOnce(mode: com.reau.app.settings.DrivingSideMode): Boolean {
+        val telephony = { getSystemService(android.telephony.TelephonyManager::class.java) }
+        val source = com.reau.app.dash.nav.DrivingSideSource(
+            clockMs = { android.os.SystemClock.elapsedRealtime() },
+            networkCountry = { telephony()?.networkCountryIso },
+            simCountry = { telephony()?.simCountryIso },
+            log = {},
+            mode = { mode },
+        )
+        return runCatching {
+            SettingsStore.open(this).navFitLeftHandOnce(source::known) { RideDiagnostics.log("settings", it) }
+        }.getOrDefault(false)
+    }
+
     private fun create() {
         // Before anything of this process writes a file: what the install holds says whether it is a clean one, where the first Ligar asks which panel the motorcycle has (Dev build only).
         runCatching { com.reau.app.settings.PanelQuestionStore.lookAtStart(this) }
@@ -41,11 +56,13 @@ class REauApp : Application() {
             room?.lines()?.forEach { RideDiagnostics.log("diag", it) }
         }
         RideDiagnostics.init(this)
-        val settings = SettingsStore.open(this).load()
+        var settings = SettingsStore.open(this).load()
         // The log as the rider left it (on by default; off, nothing is written).
         RideDiagnostics.enabled = settings.rideLog
         // The browser server is off by default; a new process has no server, so a switch left on is turned off.
         com.reau.app.web.WebSwitch.atStart(SettingsStore.open(this)) { RideDiagnostics.log("app", it) }
+        // The navigation fit once, in left-hand traffic: the crop's place of the factory fit goes to 0 px (a rider's own fit is never touched; nothing is decided while the side is unknown).
+        if (leftHandNavFitOnce(settings.drivingSideMode)) settings = SettingsStore.open(this).load()
         // Privacy: what is older than the rider's choice of days goes when the log file opens.
         RideDiagnostics.keepDays = settings.logKeepDays
         // One log for as long as the process lives; the projection marks itself inside it.

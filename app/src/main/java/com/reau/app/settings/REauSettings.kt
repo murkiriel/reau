@@ -18,7 +18,7 @@ import com.reau.app.video.StatsOverlay
 
 /**
  * The rider's settings, read when the projection starts. The defaults (AppDefaultsTest): Android Auto (always
- * 800×480, [com.reau.app.aa.AaVideo]) at density 180 with no margins, the apps cropped to 64%, the navigation to 74% and the app menu to 90%
+ * 800×480, [com.reau.app.aa.AaVideo]) at density 180 with no margins, the apps cropped to 64%, the navigation to 75% and the app menu to 90%
  * in their own places (the owner's own phone, 28/10/2026), the dash's cards and the weather on (the info ring and the maneuver ring off), the joystick's
  * calls and Gemini on, Android Auto's server and the bike's Wi-Fi by themselves; the debug recordings and the detailed log on in a debug build and
  * off in a release. [cardImage] is the picture the card mode
@@ -691,7 +691,7 @@ data class REauSettings(
         const val STEP_MARGIN = 10
         const val STEP_MOVE = 1
         private const val DEFAULT_DENSITY = 180
-        private const val DEFAULT_CROP = 74
+        private const val DEFAULT_CROP = 75
         private const val DEFAULT_APPS_CROP = 64
 
         private const val DEFAULT_STREAM_BITRATE = DashConfig.PROFILE_FULL_BPS
@@ -721,9 +721,11 @@ data class REauSettings(
 
         /**
          * The navigation apps' default fit: where Waze's and Google Maps' own fit starts (the owner's phone's: 25/10/2026, and 30/10/2026 with the
-         * window's left at 90, which is what the phone ended up with after the rider's own adjusting; read from its settings, not from this code).
+         * window's left at 90, which is what the phone ended up with after the rider's own adjusting; read from its settings, not from this code). Since 16/12/2026 it is 75% with the window's left
+         * at 96 px: the 704 px window then ends at the picture's right edge (800) and keeps clear of Android Auto 18.3's floating bar at the left (10 to 90 px). In left-hand traffic the bar is on the
+         * right (from 710 px) and the first start puts the window's left at 0 ([LeftHandNavFit]).
          */
-        val DEFAULT_NAV_FIT = FitParams(Fit.CROP, DEFAULT_CROP, 90, 62, 0, 0)
+        val DEFAULT_NAV_FIT = FitParams(Fit.CROP, DEFAULT_CROP, 96, 62, 0, 0)
 
         /** The default app menu fit (the owner's phone's, 25/10/2026). */
         val DEFAULT_MENU_FIT = FitParams(Fit.WHOLE_VISIBLE, 90, 32, 20, 20, 0)
