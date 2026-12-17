@@ -24,7 +24,7 @@
     <!-- "Brazil Riders Community" is the name of the group thanked in the credits (credits_thanks_road, in the Portuguese texts too): a name is
          written as its owners write it, so the spelling Portuguese lint would correct ("Brasil") is not the one. Only that word is exempt. -->
     <issue id="Typos">
-        <ignore regexp="&quot;Brazil&quot; is a common misspelling" />
+        <ignore regexp="&quot;Brazil&quot; is a common misspelling" path="src/main/res/values-pt/strings.xml" />
     </issue>
 
     <!-- res/raw/aa_privkey is the head-unit identity that every open Android Auto receiver ships: a key that has
