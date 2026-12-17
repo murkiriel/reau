@@ -22,9 +22,10 @@ data class PodFacts(val version: String? = null, val serial: String? = null, val
  * Where the pod's answers wait for the screen, in memory only (it is read by the main screen and written by the pod mode's sides, as the [PodPinDesk] is): the version and the serial
  * the session heard, and whether a pod is kept. A new run starts with no answers ([clearAnswers]): they are the next link's to say. Forgetting the pod clears them too.
  * Written from several threads (the session's, the store's, the screen's forgetting): each change is one atomic [update], never a read and a write apart.
+ * The internal constructor lets a test hand in the flow it watches, to cut in between a read and a write on purpose; the app uses the one without arguments.
  */
-class PodReadings {
-    private val facts = MutableStateFlow(PodFacts())
+class PodReadings internal constructor(private val facts: MutableStateFlow<PodFacts>) {
+    constructor() : this(MutableStateFlow(PodFacts()))
 
     /** What is known now. */
     val state: StateFlow<PodFacts> = facts

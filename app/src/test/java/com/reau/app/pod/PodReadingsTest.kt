@@ -1,5 +1,7 @@
 package com.reau.app.pod
 
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -84,38 +86,56 @@ class PodReadingsTest {
     }
 
     @Test
-    fun `changes from several threads are not lost, and a pod forgotten stays forgotten`() {
-        repeat(200) {
-            val r = PodReadings()
+    fun `a change to one field never writes over a change of another made meanwhile`() {
+        val version = Change("the version", { it.setVersion("07.05.01") }) { it.version == "07.05.01" }
+        val serialChange = Change("the serial", { it.setSerial(serial) }) { it.serial == serial }
+        val forgotten = Change("the forgetting", { it.setSaved(false) }) { !it.saved }
+        val all = listOf(version, serialChange, forgotten)
+        for (late in all) for (between in all) {
+            if (late === between) continue
+            val flow = CutInFlow()
+            val r = PodReadings(flow)
             r.setSaved(true)
-            val start = java.util.concurrent.CountDownLatch(1)
-            val writers = listOf(
-                Thread { start.await(); r.setVersion("07.05.01") },
-                Thread { start.await(); r.setSerial(serial) },
-                Thread { start.await(); r.setSaved(false) },
-            ).onEach { it.start() }
-            start.countDown()
-            writers.forEach { it.join() }
+            flow.cutIn = { between.apply(r) }
+            late.apply(r)
+            assertTrue("the cut-in happened", flow.cutIn == null)
             val facts = r.state.value
-            assertEquals("07.05.01", facts.version)
-            assertEquals(serial, facts.serial)
-            assertFalse("the forgetting is not written over by another field's write", facts.saved)
+            assertTrue("${late.name} made while ${between.name} was made is kept", late.holds(facts))
+            assertTrue("${between.name} made while ${late.name} was made is kept", between.holds(facts))
         }
     }
 
     @Test
-    fun `clearing the answers while the other threads write keeps what was saved last`() {
-        repeat(200) {
-            val r = PodReadings()
-            val start = java.util.concurrent.CountDownLatch(1)
-            val writers = listOf(
-                Thread { start.await(); repeat(20) { r.setVersion("07.05.01") } },
-                Thread { start.await(); r.setSaved(true) },
-                Thread { start.await(); repeat(20) { r.clearAnswers() } },
-            ).onEach { it.start() }
-            start.countDown()
-            writers.forEach { it.join() }
-            assertTrue("saved is never lost by a clear", r.state.value.saved)
-        }
+    fun `clearing the answers while a pod is kept meanwhile keeps what was saved last`() {
+        val flow = CutInFlow()
+        val r = PodReadings(flow)
+        r.setVersion("07.05.01")
+        flow.cutIn = { r.setSaved(true) }
+        r.clearAnswers()
+        assertTrue("the cut-in happened", flow.cutIn == null)
+        assertTrue("saved is never lost by a clear", r.state.value.saved)
+        assertFalse("the answers are cleared", r.state.value.answered)
+    }
+
+    /** One change of the readings and what it leaves true. */
+    private class Change(val name: String, val apply: (PodReadings) -> Unit, val holds: (PodFacts) -> Boolean)
+
+    /**
+     * The flow of the readings, with a cut-in: the next time a writer has read the facts, [cutIn] runs (once) before it goes on, as if another thread had written in between.
+     * That puts the interleaving of two threads on one thread, in the exact order, with nothing to wait for.
+     */
+    @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+    private class CutInFlow(private val inner: MutableStateFlow<PodFacts> = MutableStateFlow(PodFacts())) : MutableStateFlow<PodFacts> by inner {
+        var cutIn: (() -> Unit)? = null
+
+        override var value: PodFacts
+            get() {
+                val seen = inner.value
+                cutIn?.let { cut -> cutIn = null; cut() }
+                return seen
+            }
+            set(next) {
+                inner.value = next
+            }
     }
 }
