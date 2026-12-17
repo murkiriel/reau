@@ -30,10 +30,13 @@ class StringsParityTest {
         return texts
     }
 
-    /** [text] without the names of people, which are the same in every language and keep their own accents. */
-    /** Only the credits' texts drop the people's names (André Rinas, and who is thanked) and the Instagram handle of the group's creator: anywhere else a name-like word is still checked. */
+    /**
+     * [text] without the names of people, which are the same in every language and keep their own accents. Only the credits' texts drop the people's names (André Rinas, and who is thanked) and the Instagram
+     * handle of the group's creator: anywhere else a name-like word is still checked. The credits' keys are `credits_*` (the page's texts) and `credit_*` (`credit_role_*`, `credit_holder_*`, `credit_name_*`,
+     * `credit_licence`: the rows of the projects); a key that merely starts with those letters ("creditor_...") is not one of them.
+     */
     private fun names(key: String, text: String) =
-        if (!key.startsWith("credit")) text
+        if (!key.startsWith("credit_") && !key.startsWith("credits_")) text
         else (Credits.THANKED + "André Rinas" + "(IG:\u00A0@pessoa.trips)" + "(IG\u00A0:\u00A0@pessoa.trips)").fold(text) { left, name -> left.replace(name, "") }
 
     private val english = read("values")
@@ -46,6 +49,19 @@ class StringsParityTest {
     private val french = read("values-fr")
     private val indonesian = read("values-in")
     private val placeholder = Regex("""%(?:\d+\$)?[sdfx%]""")
+
+    @Test
+    fun `a name is dropped only from the credits' texts, in a text of any other key it is still checked`() {
+        val thanks = "Obrigado, <b>João Henrique</b> e <b>Léo Amato</b> (IG:\u00A0@pessoa.trips), André Rinas"
+        for (key in listOf("credits_thanks_road", "credit_role_x", "credit_holder_x", "credit_name_x", "credit_licence")) {
+            assertFalse("$key: the names go", Regex("[ãõçéáÃÕÇ]").containsMatchIn(names(key, thanks).replace("Obrigado", "")))
+            assertFalse("$key: the Instagram handle goes", names(key, thanks).contains("@pessoa.trips"))
+        }
+        for (key in listOf("faq_a1", "settings_title", "creditor_note", "credited_by", "credit", "support_credits_x")) {
+            assertEquals("$key: nothing is dropped", thanks, names(key, thanks))
+            assertTrue("$key: the accents of the name are still there to be checked", Regex("[ãõçÃÕÇ]").containsMatchIn(names(key, "<b>João Henrique</b>")))
+        }
+    }
 
     @Test
     fun `every translatable text is in both languages`() {

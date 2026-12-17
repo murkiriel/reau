@@ -39,7 +39,7 @@ class CreditsThanksTest {
     }
 
     @Test
-    fun `the people thanked are seven, with Latin letters in the languages that do not write them`() {
+    fun `the group and seven people are thanked, eight names in all, with Latin letters in the languages that do not write them`() {
         assertEquals(8, Credits.THANKED.size)
         assertEquals(Credits.THANKED.size, Credits.THANKED.toSet().size)
         for (name in Credits.THANKED) assertTrue(name, name.all { it.isLetter() && it.code < 0x250 || it == ' ' })
@@ -54,6 +54,7 @@ class CreditsThanksTest {
             val road = text(folder, "credits_thanks_road")
             val handle = if (folder == "values-fr") "(IG\u00A0:\u00A0@pessoa.trips)" else "(IG:\u00A0@pessoa.trips)"
             assertEquals("$folder: the handle is there once", 1, road.split("@pessoa.trips").size - 1)
+            assertEquals("$folder: no other @ in the first paragraph, an Instagram handle for another name would be a decision to be made", 1, road.count { it == '@' })
             assertTrue("$folder: right after Marcus Pessoa", road.contains("<b>Marcus Pessoa</b> $handle"))
             assertFalse("$folder: no ordinary space inside the handle, so it never breaks between IG: and @pessoa.trips", road.contains(": @pessoa"))
             assertTrue("$folder: the space after the colon does not break", road.contains(":\u00A0@pessoa.trips)"))

@@ -17531,6 +17531,12 @@ MUTATIONS += [
      "(IG\u00a0:\u00a0@pessoa.trips)", "(IG : @pessoa.trips)", AGT),
     (AG + "strings: o espanhol grafa o identificador do Instagram de outro jeito", RES + "values-es/strings.xml",
      "(IG:\u00a0@pessoa.trips)", "(IG: @pessoa_trips)", AGT),
+    (AG + "strings: o espanhol põe um identificador do Instagram para o João Henrique", RES + "values-es/strings.xml",
+     " y a <b>João Henrique</b>, que crearon", " y a <b>João Henrique</b> (IG:\u00a0@joao), que crearon", AGT),
+    (AG + "teste de idiomas: os nomes saem de qualquer chave e não só dos créditos", "app/src/test/java/com/reau/app/settings/StringsParityTest.kt",
+     'if (!key.startsWith("credit_") && !key.startsWith("credits_")) text', "if (false) text", ["StringsParityTest"]),
+    (AG + "teste de idiomas: os nomes saem de qualquer chave que comece com credit", "app/src/test/java/com/reau/app/settings/StringsParityTest.kt",
+     'if (!key.startsWith("credit_") && !key.startsWith("credits_")) text', 'if (!key.startsWith("credit")) text', ["StringsParityTest"]),
     (AG + "tela: a seção vem antes do código-fonte", AGS,
      '                    Group(stringResource(R.string.credits_source_group), "credits_group_source") {',
      '                    Group(stringResource(R.string.credits_thanks_group), "credits_group_thanks") { Thanks() }\n'
