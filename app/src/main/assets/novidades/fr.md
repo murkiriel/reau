@@ -1,7 +1,7 @@
 # 0.5.0
 
 - Nouvelle page « Aide » : touchez le « ? » d’un écran pour des réponses courtes, ou l’ampoule pour les voir toutes.
-- Le joystick a trois profils : Complet, Carte et musique, et Carte seule avec commande média.
+- Le joystick a trois profils : « Complet », « Carte et musique, sans navigation » et « Carte seule, avec commande média ».
 - Une carte vous prévient quand une nouvelle version est disponible et propose un bouton « Télécharger ».
 - L’alerte de batterie faible arrive maintenant à 15 % et est aussi annoncée dans le casque.
 - Le fond d’écran n’affiche que votre image, et votre photo est enregistrée dès que vous la choisissez.

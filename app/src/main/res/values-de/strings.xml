@@ -514,7 +514,7 @@
     <string name="driving_side_auto">Automatisch</string>
     <string name="driving_side_right">Rechtsverkehr</string>
     <string name="driving_side_left">Linksverkehr</string>
-    <string name="driving_side_info">Automatisch nutzt das Land des Mobilfunknetzes (oder, falls nicht vorhanden, der SIM) und liest nichts, wenn du selbst eine Seite wählst. Die Seite ändert nur die Pfeile, die Android Auto nicht festlegt, etwa einen Kreisverkehr ohne Richtung oder eine Wende. Von Hand zu wählen ist zum Testen oder für den Fall ohne Netz oder SIM. Bei Linksverkehr setzt REau beim ersten Mal auch den Kartenausschnitt an den linken Rand.</string>
+    <string name="driving_side_info">Automatisch nutzt das Land des Mobilfunknetzes (oder, falls nicht vorhanden, der SIM) und liest nichts, wenn du selbst eine Seite wählst. Die Seite ändert nur die Pfeile, die Android Auto nicht festlegt, etwa einen Kreisverkehr ohne Richtung oder eine Wende; bei Linksverkehr setzt REau beim ersten Mal auch den Kartenausschnitt an den linken Rand. Von Hand zu wählen ist zum Testen oder für den Fall ohne Netz oder SIM.</string>
     <string name="video_pace_title">Videotempo</string>
     <string name="video_pace_sub">Original (Werk): 4 fps bei A und 2 bei B, schonender. REau: 6 und 4, flüssiger.</string>
     <string name="video_pace_reau">REau</string>
@@ -1105,11 +1105,11 @@
     <string name="help_waze_zoom_title">Seltsamer Zoom in Waze</string>
     <string name="help_waze_zoom_text">Schalte den automatischen Zoom von Waze aus. Standardmäßig verkleinert „Links“ die Karte und „Rechts“ vergrößert sie.</string>
     <string name="help_joystick_profile_title">Drei Joystick-Profile</string>
-    <string name="help_joystick_profile_text">Oben auf der Joystick-Seite wählst du Vollständig, Karte und Musik oder Nur Karte mit Mediensteuerung. Jedes belegt die Buttons neu.</string>
+    <string name="help_joystick_profile_text">Oben auf der Joystick-Seite wählst du „Vollständig“, „Karte und Musik, ohne Navigation“ oder „Nur Karte, mit Mediensteuerung“. Jedes belegt die Buttons neu.</string>
     <string name="help_fixed_buttons_title">Buttons, die sich nicht ändern</string>
-    <string name="help_fixed_buttons_text">Im Kartenmodus gehören „Oben“ (Navigation beenden?) und die „Mitteltaste“ dem Dashboard. Bestätigst du das Beenden, kommt das Bild erst mit einer neuen Route zurück.</string>
+    <string name="help_fixed_buttons_text">Im Kartenmodus gehören „Oben“ (Navigation beenden?) und die „Mitteltaste“ dem Dashboard. Bestätigst du, kommt das Bild mit einer neuen Route oder beim erneuten Einschalten des Motorrads zurück.</string>
     <string name="help_music_title">Wiedergabe/Pause tut nichts</string>
-    <string name="help_music_text">Im Kartenmodus öffnet die Mitte nur die Medien. Außerhalb von Spotify lege „Wiedergabe/Pause“ auf die „Mitteltaste“ des Tabs Medien. Lautstärke berührt? 5 s warten.</string>
+    <string name="help_music_text">Im Kartenmodus öffnet die Mitte nur die Medien. Lege „Wiedergabe/Pause“ auf die „Mitteltaste“ des Tabs Medien. Lautstärke am Joystick, bei eingeschaltetem Lautstärkehinweis: 5 s warten.</string>
     <string name="help_screen_off_title">Bildschirm ging in der Tasche aus</string>
     <string name="help_screen_off_text">In einer Tasche schaltet der Näherungssensor den Bildschirm aus, ohne das Handy zu sperren. Außerhalb der Tasche leuchtet er auf.</string>
     <string name="help_black_screen_title">Bildschirm ganz schwarz</string>

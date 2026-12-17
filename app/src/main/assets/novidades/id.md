@@ -1,7 +1,7 @@
 # 0.5.0
 
 - Halaman “Bantuan” baru: ketuk “?” di sebuah layar untuk jawaban singkat, atau ikon bohlam untuk melihat semuanya.
-- Joystick punya tiga profil: Lengkap, Peta dan musik, serta Hanya peta dengan kontrol media.
+- Joystick punya tiga profil: “Lengkap”, “Peta dan musik, tanpa navigasi”, serta “Hanya peta, dengan kontrol media”.
 - Sebuah kartu memberi tahu saat versi baru tersedia dan punya tombol “Unduh”.
 - Peringatan baterai lemah kini muncul di 15% dan juga diucapkan lewat headset.
 - Wallpaper hanya menampilkan gambar Anda, dan foto Anda disimpan begitu dipilih.

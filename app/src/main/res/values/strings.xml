@@ -1169,11 +1169,11 @@
     <string name="help_waze_zoom_title">Odd zoom in Waze</string>
     <string name="help_waze_zoom_text">Turn off Waze’s automatic zoom. By default, “Left” zooms the map out and “Right” zooms in.</string>
     <string name="help_joystick_profile_title">Three joystick profiles</string>
-    <string name="help_joystick_profile_text">At the top of the Joystick page, choose Full, Map and music or Map only with media control. Each one rewrites the buttons.</string>
+    <string name="help_joystick_profile_text">At the top of the Joystick page, choose “Full”, “Map and music, no navigation” or “Map only, with media control”. Each one rewrites the buttons.</string>
     <string name="help_fixed_buttons_title">Buttons that do not change</string>
-    <string name="help_fixed_buttons_text">In Map mode, “Up” (Exit navigation?) and the “Center button” belong to the dash. If you confirm the exit, the picture only returns on a new route.</string>
+    <string name="help_fixed_buttons_text">In Map mode, “Up” (Exit navigation?) and the “Center button” belong to the dash. If you confirm, the picture returns on a new route or when the bike is turned on again.</string>
     <string name="help_music_title">Play/pause does nothing</string>
-    <string name="help_music_text">In Map mode the center only opens the media. Outside Spotify, put “Play/pause” on the “Center button” of the Media tab. Touched the volume? Wait 5 s.</string>
+    <string name="help_music_text">In Map mode the center only opens the media. Put “Play/pause” on the “Center button” of the Media tab. Volume tap on the joystick, with the volume notice on: wait 5 s.</string>
     <string name="help_screen_off_title">Screen went off in the pocket</string>
     <string name="help_screen_off_text">In a pocket, the proximity sensor turns the screen off without locking the phone. Out of the pocket, it lights up.</string>
     <string name="help_black_screen_title">Screen all black</string>

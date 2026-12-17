@@ -1133,11 +1133,11 @@
     <string name="help_waze_zoom_title">Zoom raro en Waze</string>
     <string name="help_waze_zoom_text">Desactiva el zoom automático de Waze. Por defecto, “Izquierda” aleja el mapa y “Derecha” lo acerca.</string>
     <string name="help_joystick_profile_title">Tres perfiles del joystick</string>
-    <string name="help_joystick_profile_text">Arriba en la página del joystick, elige Completo, Mapa y música o Solo mapa con control multimedia. Cada uno reescribe los botones.</string>
+    <string name="help_joystick_profile_text">Arriba en la página del joystick, elige “Completo”, “Mapa y música, sin navegación” o “Solo mapa, con control multimedia”. Cada uno reescribe los botones.</string>
     <string name="help_fixed_buttons_title">Botones que no cambian</string>
-    <string name="help_fixed_buttons_text">En el Modo mapa, “Arriba” (¿Salir de la navegación?) y el “Botón central” son del tablero. Si confirmas la salida, la imagen solo vuelve con una ruta nueva.</string>
+    <string name="help_fixed_buttons_text">En el Modo mapa, “Arriba” (¿Salir de la navegación?) y el “Botón central” son del tablero. Si confirmas, la imagen vuelve con una ruta nueva o al volver a encender la moto.</string>
     <string name="help_music_title">Reproducir/pausar no responde</string>
-    <string name="help_music_text">En el Modo mapa el centro solo abre el multimedia. Fuera de Spotify, pon “Reproducir/pausar” en el “Botón central” de la pestaña Multimedia. ¿Tocaste el volumen? Espera 5 s.</string>
+    <string name="help_music_text">En el Modo mapa el centro solo abre el multimedia. Pon “Reproducir/pausar” en el “Botón central” de la pestaña Multimedia. Volumen en el joystick, con el aviso activado: espera 5 s.</string>
     <string name="help_screen_off_title">La pantalla se apagó en el bolsillo</string>
     <string name="help_screen_off_text">En el bolsillo, el sensor de proximidad apaga la pantalla sin bloquear el celular. Fuera del bolsillo, se enciende.</string>
     <string name="help_black_screen_title">Pantalla toda negra</string>

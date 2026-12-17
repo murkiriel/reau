@@ -517,7 +517,7 @@
     <string name="driving_side_auto">Automatico</string>
     <string name="driving_side_right">Guida a destra</string>
     <string name="driving_side_left">Guida a sinistra</string>
-    <string name="driving_side_info">Automatico usa il Paese della rete mobile (o, in mancanza, della SIM), e non legge nulla quando scegli tu il lato. Il lato cambia solo le frecce che Android Auto non definisce, come una rotatoria senza direzione o un\'inversione a U. Sceglierlo a mano serve per le prove o quando non c\'è rete né SIM. Con la guida a sinistra, la prima volta REau mette anche il ritaglio della mappa sul bordo sinistro.</string>
+    <string name="driving_side_info">Automatico usa il Paese della rete mobile (o, in mancanza, della SIM), e non legge nulla quando scegli tu il lato. Il lato cambia solo le frecce che Android Auto non definisce, come una rotatoria senza direzione o un\'inversione a U; con la guida a sinistra, la prima volta REau mette anche il ritaglio della mappa sul bordo sinistro. Sceglierlo a mano serve per le prove o quando non c\'è rete né SIM.</string>
     <string name="video_pace_title">Ritmo del video</string>
     <string name="video_pace_sub">Originale (di fabbrica): 4 fps su A e 2 su B, più leggero. REau: 6 e 4, più fluido.</string>
     <string name="video_pace_reau">REau</string>
@@ -1109,11 +1109,11 @@
     <string name="help_waze_zoom_title">Zoom strano in Waze</string>
     <string name="help_waze_zoom_text">Disattiva lo zoom automatico di Waze. Di default, “Sinistra” allontana la mappa e “Destra” la avvicina.</string>
     <string name="help_joystick_profile_title">Tre profili del joystick</string>
-    <string name="help_joystick_profile_text">In alto nella pagina Joystick, scegli Completo, Mappa e musica o Solo mappa con controllo dei media. Ognuno riscrive i pulsanti.</string>
+    <string name="help_joystick_profile_text">In alto nella pagina Joystick, scegli “Completo”, “Mappa e musica, senza navigazione” o “Solo mappa, con controllo dei media”. Ognuno riscrive i pulsanti.</string>
     <string name="help_fixed_buttons_title">Pulsanti che non cambiano</string>
-    <string name="help_fixed_buttons_text">In modalità mappa, “Su” (Esci dal percorso?) e il “Pulsante centrale” sono del cruscotto. Se confermi l\'uscita, l\'immagine torna solo con un nuovo percorso.</string>
+    <string name="help_fixed_buttons_text">In modalità mappa, “Su” (Esci dal percorso?) e il “Pulsante centrale” sono del cruscotto. Se confermi, l\'immagine torna con un nuovo percorso o riaccendendo la moto.</string>
     <string name="help_music_title">Play/pausa non fa nulla</string>
-    <string name="help_music_text">In modalità mappa il centro apre solo i media. Fuori da Spotify, assegna “Play/pausa” al “Pulsante centrale” della scheda Media. Hai toccato il volume? Aspetta 5 s.</string>
+    <string name="help_music_text">In modalità mappa il centro apre solo i media. Assegna “Play/pausa” al “Pulsante centrale” della scheda Media. Volume sul joystick, con l\'avviso attivo: aspetta 5 s.</string>
     <string name="help_screen_off_title">Lo schermo si è spento in tasca</string>
     <string name="help_screen_off_text">In tasca, il sensore di prossimità spegne lo schermo senza bloccare il telefono. Fuori dalla tasca, si riaccende.</string>
     <string name="help_black_screen_title">Schermo tutto nero</string>

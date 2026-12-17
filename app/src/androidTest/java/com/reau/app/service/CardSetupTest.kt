@@ -15,6 +15,7 @@ import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
@@ -55,16 +56,19 @@ class CardSetupTest {
 
     /** The built-in wallpaper (the road at dusk; the resource keeps the grid's old name) is the card's default. */
     @Test
-    fun withNothingPickedItIsTheBuiltInGrid() {
+    fun withNothingPickedItIsTheBuiltInWallpaper() {
         SettingsStore.open(context).save(REauSettings())
-        val grid = android.graphics.BitmapFactory.decodeResource(
+        val wallpaper = android.graphics.BitmapFactory.decodeResource(
             context.resources, com.reau.app.R.drawable.grade_medicao, android.graphics.BitmapFactory.Options().apply { inScaled = false },
         )
-        assertEquals(526 to 300, grid.width to grid.height)
+        assertEquals(526 to 300, wallpaper.width to wallpaper.height)
         val bitmap = sent()
-        for ((x, y) in listOf(0 to 0, 263 to 150, 100 to 50, 500 to 290, 40 to 260)) {
-            assertEquals("pixel $x,$y", grid.getPixel(x, y), bitmap.getPixel(x, y))
+        // Points inside the glass (centre 263,263, radius 263): the sun at the horizon, the road's centre stripe and three more; outside it (corners) the frame is black whatever the picture.
+        for ((x, y) in listOf(263 to 170, 263 to 264, 263 to 150, 500 to 290, 40 to 260)) {
+            assertEquals("pixel $x,$y", wallpaper.getPixel(x, y), bitmap.getPixel(x, y))
         }
+        assertTrue("the sun is not the frame's black: the picture was drawn", bitmap.getPixel(263, 170) != Color.BLACK && bitmap.getPixel(263, 264) != Color.BLACK)
+        assertEquals("black where the glass hides the picture", Color.BLACK, bitmap.getPixel(0, 0))
     }
 
     /** What the dash is sent: the first picture of the card's tries that can be drawn, as the ride does it. */
@@ -98,20 +102,21 @@ class CardSetupTest {
     }
 
     @Test
-    fun aCopyThatIsGoneIsSaidAndTheGridIsSentInItsPlace() {
+    fun aCopyThatIsGoneIsSaidAndTheDefaultWallpaperIsSentInItsPlace() {
         clearGallery()
         SettingsStore.open(context).save(REauSettings(cardImage = REauSettings.OWN_CARD))
 
         val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
         assertEquals(WallpaperProblem.MISSING, (failure as WallpaperFailure).problem)
-        val grid = android.graphics.BitmapFactory.decodeResource(
+        val wallpaper = android.graphics.BitmapFactory.decodeResource(
             context.resources, com.reau.app.R.drawable.grade_medicao, android.graphics.BitmapFactory.Options().apply { inScaled = false },
         )
-        assertEquals(grid.getPixel(100, 50), firstDrawn().getPixel(100, 50))
+        assertEquals(wallpaper.getPixel(263, 170), firstDrawn().getPixel(263, 170))
+        assertEquals(wallpaper.getPixel(263, 264), firstDrawn().getPixel(263, 264))
     }
 
     @Test
-    fun anAddressOfAnEarlierVersionIsNotReadAndTheGridIsSentInItsPlace() {
+    fun anAddressOfAnEarlierVersionIsNotReadAndTheDefaultWallpaperIsSentInItsPlace() {
         SettingsStore.open(context).save(REauSettings(cardImage = Uri.fromFile(file).toString()))
         val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
         assertEquals(WallpaperProblem.OLD_PICTURE, (failure as WallpaperFailure).problem)

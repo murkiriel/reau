@@ -511,7 +511,7 @@
     <string name="driving_side_auto">Otomatis</string>
     <string name="driving_side_right">Kanan</string>
     <string name="driving_side_left">Kiri</string>
-    <string name="driving_side_info">Otomatis memakai negara jaringan seluler (atau, jika tidak ada, SIM), dan tidak membaca apa pun saat Anda memilih sisi sendiri. Sisi ini hanya mengubah panah yang tidak ditentukan Android Auto, seperti bundaran tanpa arah atau putar balik. Memilihnya manual untuk pengujian atau saat tidak ada jaringan atau SIM. Pada lalu lintas sisi kiri, saat pertama kali REau juga menaruh potongan peta di tepi kiri.</string>
+    <string name="driving_side_info">Otomatis memakai negara jaringan seluler (atau, jika tidak ada, SIM), dan tidak membaca apa pun saat Anda memilih sisi sendiri. Sisi ini hanya mengubah panah yang tidak ditentukan Android Auto, seperti bundaran tanpa arah atau putar balik; pada lalu lintas sisi kiri, saat pertama kali REau juga menaruh potongan peta di tepi kiri. Memilihnya manual untuk pengujian atau saat tidak ada jaringan atau SIM.</string>
     <string name="video_pace_title">Laju video</string>
     <string name="video_pace_sub">Asli (pabrik): 4 fps di A dan 2 di B, lebih ringan. REau: 6 dan 4, lebih mulus.</string>
     <string name="video_pace_reau">REau</string>
@@ -1101,11 +1101,11 @@
     <string name="help_waze_zoom_title">Zoom aneh di Waze</string>
     <string name="help_waze_zoom_text">Matikan zoom otomatis Waze. Secara default, “Kiri” memperkecil peta dan “Kanan” memperbesar.</string>
     <string name="help_joystick_profile_title">Tiga profil joystick</string>
-    <string name="help_joystick_profile_text">Di bagian atas halaman Joystick, pilih Lengkap, Peta dan musik, atau Hanya peta dengan kontrol media. Masing-masing menulis ulang tombolnya.</string>
+    <string name="help_joystick_profile_text">Di bagian atas halaman Joystick, pilih “Lengkap”, “Peta dan musik, tanpa navigasi”, atau “Hanya peta, dengan kontrol media”. Masing-masing menulis ulang tombolnya.</string>
     <string name="help_fixed_buttons_title">Tombol yang tidak berubah</string>
-    <string name="help_fixed_buttons_text">Di Mode peta, “Atas” (Keluar dari navigasi?) dan “Tombol tengah” milik dasbor. Jika Anda mengonfirmasi keluar, gambar baru kembali dengan rute baru.</string>
+    <string name="help_fixed_buttons_text">Di Mode peta, “Atas” (Keluar dari navigasi?) dan “Tombol tengah” milik dasbor. Jika Anda mengonfirmasi, gambar kembali dengan rute baru atau saat motor dinyalakan lagi.</string>
     <string name="help_music_title">Putar/jeda tidak berfungsi</string>
-    <string name="help_music_text">Di Mode peta, tombol tengah hanya membuka media. Di luar Spotify, pasang “Putar/jeda” pada “Tombol tengah” di tab Media. Baru mengubah volume? Tunggu 5 dtk.</string>
+    <string name="help_music_text">Di Mode peta, tombol tengah hanya membuka media. Pasang “Putar/jeda” pada “Tombol tengah” di tab Media. Volume di joystick, dengan pemberitahuan volume aktif: tunggu 5 dtk.</string>
     <string name="help_screen_off_title">Layar mati di saku</string>
     <string name="help_screen_off_text">Di saku, sensor jarak mematikan layar tanpa mengunci ponsel. Di luar saku, layar menyala.</string>
     <string name="help_black_screen_title">Layar hitam sepenuhnya</string>

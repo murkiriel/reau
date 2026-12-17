@@ -310,7 +310,7 @@ class SettingsStore(
             clockSlowPercent = prefs.getInt(KEY_CLOCK, defaults.clockSlowPercent),
             recordVideo = prefs.getBoolean(KEY_RECORD_VIDEO, defaults.recordVideo),
             recordSessions = prefs.getBoolean(KEY_RECORD_SESSIONS, defaults.recordSessions),
-            // Nothing stored is the built-in grid; the legibility card chosen is stored as "".
+            // Nothing stored is the built-in wallpaper; the legibility card chosen is stored as "".
             cardImage = if (!prefs.contains(KEY_CARD_IMAGE)) defaults.cardImage else prefs.getString(KEY_CARD_IMAGE, null)?.ifEmpty { null },
             mapTheme = enumOr(prefs.getString(KEY_MAP_THEME, null), defaults.mapTheme),
             drivingSideMode = enumOr(prefs.getString(KEY_DRIVING_SIDE, null), defaults.drivingSideMode),

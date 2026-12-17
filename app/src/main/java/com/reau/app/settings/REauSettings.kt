@@ -22,7 +22,7 @@ import com.reau.app.video.StatsOverlay
  * in their own places (the owner's own phone, 28/10/2026), the dash's cards and the weather on (the info ring and the maneuver ring off), the joystick's
  * calls and Gemini on, Android Auto's server and the bike's Wi-Fi by themselves; the debug recordings and the detailed log on in a debug build and
  * off in a release. [cardImage] is the picture the card mode
- * sends: the rider's own, kept as a copy in the app's folder ([OWN_CARD]), or the measuring grid built in ([DEFAULT_CARD]); null sends the legibility
+ * sends: the rider's own, kept as a copy in the app's folder ([OWN_CARD]), or the default wallpaper built in ([DEFAULT_CARD], the road at dusk); null sends the legibility
  * card. (Up to 0.4.1 it was the content address the rider picked: it is carried over to a copy at the next opening, [com.reau.app.card.WallpaperMigration].)
  *
  * The video to the dash (it lagged at speed with more) is one fixed envelope, the same in a debug and in a release build, measured on this dash: the pace of [videoPace] ([fpsCeiling]: 4 frames a second by default, 6 in

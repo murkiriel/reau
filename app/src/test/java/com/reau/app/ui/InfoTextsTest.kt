@@ -65,6 +65,28 @@ class InfoTextsTest {
         assertEquals("more than $maxSentences sentences: $over", emptyList<String>(), over)
     }
 
+    /**
+     * The sentences of the rule, counted in the nine languages (the owner's, 17/12/2026: at most 3 in every "i"). Only the sentences: the words' limit has old overruns in French and Hindi.
+     * A sentence ends in `.`, `!`, `?` or Hindi's `।` followed by a space. Thai is left out: it writes no stop between its sentences (a space) and its abbreviations ("ม.", "กม./ชม.") would count as ends, so the count of the other eight stands for it.
+     */
+    @Test
+    fun `an info text has at most 3 sentences in each of the eight languages that mark their sentences`() {
+        fun count(text: String) = text.trim().replace("\\n", " ").split(Regex("""(?<=[.!?।])["”’)]?\s+""")).count { it.isNotBlank() }
+        val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-in")
+        val over = mutableListOf<String>()
+        var found = 0
+        for (folder in folders) {
+            val file = File(src, "main/res/$folder/strings.xml")
+            for (m in Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(file.readText())) {
+                if (m.groupValues[1] !in infoNames || m.groupValues[2].isBlank()) continue
+                found++
+                if (count(m.groupValues[2]) > maxSentences) over += "$folder/${m.groupValues[1]}: ${count(m.groupValues[2])}"
+            }
+        }
+        assertTrue("$found info texts in eight languages", found >= 44 * 8)
+        assertEquals("more than $maxSentences sentences: $over", emptyList<String>(), over)
+    }
+
     @Test
     fun `an info text has at most 100 words`() {
         val over = texts.filter { words(it.third) > maxWords }.map { "${it.first.parentFile?.name}/${it.second}: ${words(it.third)}" }

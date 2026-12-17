@@ -517,7 +517,7 @@
     <string name="driving_side_auto">Automatique</string>
     <string name="driving_side_right">Conduite à droite</string>
     <string name="driving_side_left">Conduite à gauche</string>
-    <string name="driving_side_info">Automatique utilise le pays du réseau mobile (ou, à défaut, de la SIM), et ne lit rien quand vous choisissez un côté vous-même. Le côté ne change que les flèches qu\'Android Auto ne définit pas, comme un rond-point sans direction ou un demi-tour. Le choisir à la main sert pour les essais ou quand il n\'y a ni réseau ni SIM. En conduite à gauche, la première fois, REau place aussi le recadrage de la carte sur le bord gauche.</string>
+    <string name="driving_side_info">Automatique utilise le pays du réseau mobile (ou, à défaut, de la SIM), et ne lit rien quand vous choisissez un côté vous-même. Le côté ne change que les flèches qu\'Android Auto ne définit pas, comme un rond-point sans direction ou un demi-tour ; en conduite à gauche, la première fois, REau place aussi le recadrage de la carte sur le bord gauche. Le choisir à la main sert pour les essais ou quand il n\'y a ni réseau ni SIM.</string>
     <string name="video_pace_title">Rythme vidéo</string>
     <string name="video_pace_sub">Original (usine) : 4 i/s sur A et 2 sur B, plus léger. REau : 6 et 4, plus fluide.</string>
     <string name="video_pace_reau">REau</string>
@@ -1109,11 +1109,11 @@
     <string name="help_waze_zoom_title">Zoom étrange dans Waze</string>
     <string name="help_waze_zoom_text">Désactivez le zoom automatique de Waze. Par défaut, « Gauche » dézoome la carte et « Droite » zoome.</string>
     <string name="help_joystick_profile_title">Trois profils du joystick</string>
-    <string name="help_joystick_profile_text">En haut de la page Joystick, choisissez Complet, Carte et musique ou Carte seule avec commande média. Chacun réécrit les boutons.</string>
+    <string name="help_joystick_profile_text">En haut de la page Joystick, choisissez « Complet », « Carte et musique, sans navigation » ou « Carte seule, avec commande média ». Chacun réécrit les boutons.</string>
     <string name="help_fixed_buttons_title">Boutons qui ne changent pas</string>
-    <string name="help_fixed_buttons_text">En mode Carte, « Haut » (Quitter le guidage ?) et le « Bouton central » appartiennent au tableau de bord. Si vous confirmez la sortie, l\'image ne revient qu\'avec un nouvel itinéraire.</string>
+    <string name="help_fixed_buttons_text">En mode Carte, « Haut » (Quitter le guidage ?) et le « Bouton central » appartiennent au tableau de bord. Si vous confirmez, l\'image revient avec un nouvel itinéraire ou en rallumant la moto.</string>
     <string name="help_music_title">Lecture/pause ne fait rien</string>
-    <string name="help_music_text">En mode Carte, le centre ouvre seulement le média. Hors Spotify, mettez « Lecture/pause » sur le « Bouton central » de l\'onglet Média. Volume touché ? Attendez 5 s.</string>
+    <string name="help_music_text">En mode Carte, le centre ouvre seulement le média. Mettez « Lecture/pause » sur le « Bouton central » de l\'onglet Média. Volume au joystick, avec l\'indicateur de volume activé : attendez 5 s.</string>
     <string name="help_screen_off_title">L\'écran s\'est éteint dans la poche</string>
     <string name="help_screen_off_text">Dans une poche, le capteur de proximité éteint l\'écran sans verrouiller le téléphone. Hors de la poche, il se rallume.</string>
     <string name="help_black_screen_title">Écran tout noir</string>

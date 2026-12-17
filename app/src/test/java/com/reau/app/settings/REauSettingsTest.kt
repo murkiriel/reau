@@ -573,7 +573,7 @@ class REauSettingsTest {
     }
 
     @Test
-    fun `the card is the built-in grid until the rider picks a picture or the legibility card`() {
+    fun `the card is the built-in wallpaper until the rider picks a picture or the legibility card`() {
         assertEquals(REauSettings.DEFAULT_CARD, REauSettings().cardImage)
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
         val store = SettingsStore(prefs)

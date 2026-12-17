@@ -119,9 +119,9 @@ object CardPainter {
 
     /** The default wallpaper built in (the road at dusk; the resource keeps the old grid's name), placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). */
     fun defaultPicture(context: Context): Bitmap {
-        val grid = BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
+        val wallpaper = BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
             ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)
-        return picture(grid)
+        return picture(wallpaper)
     }
 
     private fun frame(): Bitmap = createBitmap(DashGlass.FRAME_W, DashGlass.FRAME_H).apply { eraseColor(LegibilityCard.BLACK) }

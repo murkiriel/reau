@@ -13,12 +13,12 @@ class CardChoiceTest {
     private fun kinds(image: String?, kept: Boolean) = CardChoice.tries(image, kept).map { it.kind }
 
     @Test
-    fun `the rider's own picture is tried first, then the grid, then the legibility card`() {
+    fun `the rider's own picture is tried first, then the default wallpaper, then the legibility card`() {
         assertEquals(listOf(CardKind.OWN, CardKind.DEFAULT, CardKind.LEGIBILITY), kinds(own, kept = true))
     }
 
     @Test
-    fun `the default is the grid, and the legibility card behind it`() {
+    fun `the default is the built-in wallpaper, and the legibility card behind it`() {
         assertEquals(listOf(CardKind.DEFAULT, CardKind.LEGIBILITY), kinds(default, kept = true))
         assertEquals(listOf(CardKind.DEFAULT, CardKind.LEGIBILITY), kinds(default, kept = false))
     }
@@ -30,14 +30,14 @@ class CardChoiceTest {
     }
 
     @Test
-    fun `a copy that is gone is said first and the grid goes in its place`() {
+    fun `a copy that is gone is said first and the default wallpaper goes in its place`() {
         val tries = CardChoice.tries(own, ownKept = false)
         assertEquals(CardTry(null, WallpaperProblem.MISSING), tries.first())
         assertEquals(listOf(CardKind.DEFAULT, CardKind.LEGIBILITY), tries.drop(1).map { it.kind })
     }
 
     @Test
-    fun `an address of an earlier version is never read by the ride, it is said and the grid goes in its place`() {
+    fun `an address of an earlier version is never read by the ride, it is said and the default wallpaper goes in its place`() {
         for (old in listOf("content://media/external/images/media/42", "file:///sdcard/Download/grade.png", "anything else")) {
             val tries = CardChoice.tries(old, ownKept = true)
             assertEquals(old, CardTry(null, WallpaperProblem.OLD_PICTURE), tries.first())

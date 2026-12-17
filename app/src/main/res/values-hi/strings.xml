@@ -507,7 +507,7 @@
     <string name="driving_side_auto">स्वचालित</string>
     <string name="driving_side_right">दाएँ हाथ</string>
     <string name="driving_side_left">बाएँ हाथ</string>
-    <string name="driving_side_info">स्वचालित मोबाइल नेटवर्क के देश (या वह न मिले तो SIM के देश) का इस्तेमाल करता है, और जब आप खुद तरफ़ चुनते हैं तो कुछ नहीं पढ़ता। तरफ़ सिर्फ़ उन तीरों को बदलती है जिन्हें Android Auto तय नहीं करता, जैसे बिना दिशा का गोल चक्कर या यू-टर्न। हाथ से चुनना टेस्ट के लिए है या तब के लिए जब नेटवर्क या SIM न हो। बाएँ हाथ के ट्रैफ़िक में REau पहली बार मैप का क्रॉप भी बाईं किनारी पर रखता है।</string>
+    <string name="driving_side_info">स्वचालित मोबाइल नेटवर्क के देश (या वह न मिले तो SIM के देश) का इस्तेमाल करता है, और जब आप खुद तरफ़ चुनते हैं तो कुछ नहीं पढ़ता। तरफ़ सिर्फ़ उन तीरों को बदलती है जिन्हें Android Auto तय नहीं करता, जैसे बिना दिशा का गोल चक्कर या यू-टर्न; बाएँ हाथ के ट्रैफ़िक में REau पहली बार मैप का क्रॉप भी बाईं किनारी पर रखता है। हाथ से चुनना टेस्ट के लिए है या तब के लिए जब नेटवर्क या SIM न हो।</string>
     <string name="video_pace_title">वीडियो की गति</string>
     <string name="video_pace_sub">ओरिजिनल (फ़ैक्टरी): A पर 4 fps और B पर 2, हल्का। REau: 6 और 4, ज़्यादा स्मूद।</string>
     <string name="video_pace_reau">REau</string>
@@ -1089,11 +1089,11 @@
     <string name="help_waze_zoom_title">Waze में अजीब ज़ूम</string>
     <string name="help_waze_zoom_text">Waze का ऑटो ज़ूम बंद करें। डिफ़ॉल्ट रूप से “बायाँ” मैप दूर करता है और “दायाँ” पास लाता है।</string>
     <string name="help_joystick_profile_title">जॉयस्टिक के तीन प्रोफ़ाइल</string>
-    <string name="help_joystick_profile_text">जॉयस्टिक पेज के ऊपर पूरा, मैप और संगीत, या सिर्फ़ मैप, मीडिया कंट्रोल के साथ चुनें। हर एक बटन नए सिरे से सेट करता है।</string>
+    <string name="help_joystick_profile_text">जॉयस्टिक पेज के ऊपर “पूरा”, “मैप और संगीत, बिना नेविगेशन” या “सिर्फ़ मैप, मीडिया कंट्रोल के साथ” चुनें। हर एक बटन नए सिरे से सेट करता है।</string>
     <string name="help_fixed_buttons_title">जो बटन नहीं बदलते</string>
-    <string name="help_fixed_buttons_text">मैप मोड में “ऊपर” (नेविगेशन से बाहर?) और “बीच का बटन” डैश के हैं। बाहर निकलना मान लें तो तस्वीर नए रूट पर ही लौटती है।</string>
+    <string name="help_fixed_buttons_text">मैप मोड में “ऊपर” (नेविगेशन से बाहर?) और “बीच का बटन” डैश के हैं। बाहर निकलना मान लें तो तस्वीर नए रूट पर या बाइक फिर चालू करने पर लौटती है।</string>
     <string name="help_music_title">चलाएँ/रोकें काम नहीं करता</string>
-    <string name="help_music_text">मैप मोड में बीच का बटन सिर्फ़ मीडिया खोलता है। Spotify के बाहर मीडिया टैब में “बीच का बटन” पर “चलाएँ/रोकें” रखें। वॉल्यूम छुआ? 5 सेकंड रुकें।</string>
+    <string name="help_music_text">मैप मोड में बीच का बटन सिर्फ़ मीडिया खोलता है। मीडिया टैब में “बीच का बटन” पर “चलाएँ/रोकें” रखें। जॉयस्टिक से वॉल्यूम दबाया और वॉल्यूम सूचना चालू है? 5 सेकंड रुकें।</string>
     <string name="help_screen_off_title">जेब में स्क्रीन बंद हुई</string>
     <string name="help_screen_off_text">जेब में प्रॉक्सिमिटी सेंसर फ़ोन को लॉक किए बिना स्क्रीन बंद कर देता है। जेब से निकालने पर स्क्रीन जल जाती है।</string>
     <string name="help_black_screen_title">स्क्रीन पूरी काली</string>

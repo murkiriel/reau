@@ -17,7 +17,7 @@ object CardChoice {
         cardImage != null && cardImage != REauSettings.DEFAULT_CARD && cardImage != REauSettings.OWN_CARD
 
     /**
-     * The pictures to try for [cardImage], in order, [ownKept] saying whether the kept copy is there (or can be drawn again): the rider's own, else the default grid, else the legibility
+     * The pictures to try for [cardImage], in order, [ownKept] saying whether the kept copy is there (or can be drawn again): the rider's own, else the default wallpaper, else the legibility
      * card, which is only a drawing and needs nothing. A picture that cannot be had is the first entry, with its reason, so that it is said and the next one is sent.
      */
     fun tries(cardImage: String?, ownKept: Boolean): List<CardTry> {

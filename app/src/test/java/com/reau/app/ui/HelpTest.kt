@@ -72,10 +72,10 @@ class HelpTest {
             "mask" to ("Tela escura: a Máscara" to "Ela escurece o que não chega ao vidro redondo do painel. Para usar o Android Auto no celular, desligue a “Máscara” no alto."),
             "notifications" to ("Notificações no painel" to "Desligue as notificações nas configurações do Android Auto (atalho “Android Auto” na tela inicial)."),
             "waze_zoom" to ("Zoom estranho no Waze" to "Desligue o zoom automático do Waze. No padrão, “Pra esquerda” afasta o mapa e “Pra direita” aproxima."),
-            "joystick_profile" to ("Três perfis do joystick" to "No alto da página do Joystick, escolha Completo, Mapa e música ou Só mapa com controle de mídia. Cada um regrava os botões."),
-            "fixed_buttons" to ("Botões que não mudam" to "No Modo mapa, “Pra cima” (Sair da navegação?) e o “Botão central” são do painel. Se confirmar a saída, a imagem só volta numa rota nova."),
+            "joystick_profile" to ("Três perfis do joystick" to "No alto da página do Joystick, escolha “Completo”, “Mapa e música, sem navegação” ou “Só mapa com controle de mídia”. Cada um regrava os botões."),
+            "fixed_buttons" to ("Botões que não mudam" to "No Modo mapa, “Pra cima” (Sair da navegação?) e “Botão central” são do painel. Confirmando, a imagem volta numa rota nova ou ao religar a moto."),
             // R32 (08/12/2026): the question about the music is now the one the owner said was a user's mistake ("play/pause does nothing"); the music card is told by the Media tab.
-            "music" to ("Tocar/pausar não responde" to "No Modo mapa o centro só abre a mídia. Fora do Spotify, ponha “Tocar/pausar” no “Botão central” da aba Mídia. Mexeu no volume? Espere 5 s."),
+            "music" to ("Tocar/pausar não responde" to "No Modo mapa o centro só abre a mídia. Ponha “Tocar/pausar” no “Botão central” da aba Mídia. Volume no joystick, com aviso ligado: espere 5 s."),
             "screen_off" to ("Tela apagou no bolso" to "No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Fora do bolso, ela acende."),
             "black_screen" to ("Tela toda preta" to "Sem sentir o bolso, o celular deixa a tela preta após 5 s no escuro. Para voltar, deslize o dedo em linha reta, bem longe."),
             "unlock" to ("Como sair do bloqueio" to "Pare a moto e arraste o círculo até o fim, em “Arraste para desbloquear”."),

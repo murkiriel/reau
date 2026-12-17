@@ -1,7 +1,7 @@
 # 0.5.0
 
 - Neue Seite „Hilfe“: Tippe auf das „?“ in einem Bildschirm für kurze Antworten oder auf die Glühbirne, um alle zu sehen.
-- Der Joystick hat drei Profile: Vollständig, Karte und Musik sowie Nur Karte mit Mediensteuerung.
+- Der Joystick hat drei Profile: „Vollständig“, „Karte und Musik, ohne Navigation“ sowie „Nur Karte, mit Mediensteuerung“.
 - Eine Karte meldet, wenn eine neue Version erschienen ist, und hat einen Button „Herunterladen“.
 - Die Warnung bei niedrigem Akkustand kommt jetzt bei 15 % und wird auch im Headset gesprochen.
 - Das Hintergrundbild zeigt nur dein Bild, und dein Foto wird gespeichert, sobald du es auswählst.

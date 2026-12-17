@@ -1,7 +1,7 @@
 # 0.5.0
 
 - Nuova pagina “Aiuto”: tocca il “?” in una schermata per risposte brevi, o la lampadina per vederle tutte.
-- Il joystick ha tre profili: Completo, Mappa e musica, e Solo mappa con controllo dei media.
+- Il joystick ha tre profili: “Completo”, “Mappa e musica, senza navigazione” e “Solo mappa, con controllo dei media”.
 - Una scheda avvisa quando esce una nuova versione e ha un pulsante “Scarica”.
 - L'avviso di batteria scarica ora arriva al 15% e viene anche detto a voce nell'auricolare.
 - Lo sfondo mostra solo la tua immagine, e la tua foto viene salvata appena la scegli.

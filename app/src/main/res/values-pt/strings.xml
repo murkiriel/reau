@@ -1132,11 +1132,11 @@
     <string name="help_waze_zoom_title">Zoom estranho no Waze</string>
     <string name="help_waze_zoom_text">Desligue o zoom automático do Waze. No padrão, “Pra esquerda” afasta o mapa e “Pra direita” aproxima.</string>
     <string name="help_joystick_profile_title">Três perfis do joystick</string>
-    <string name="help_joystick_profile_text">No alto da página do Joystick, escolha Completo, Mapa e música ou Só mapa com controle de mídia. Cada um regrava os botões.</string>
+    <string name="help_joystick_profile_text">No alto da página do Joystick, escolha “Completo”, “Mapa e música, sem navegação” ou “Só mapa com controle de mídia”. Cada um regrava os botões.</string>
     <string name="help_fixed_buttons_title">Botões que não mudam</string>
-    <string name="help_fixed_buttons_text">No Modo mapa, “Pra cima” (Sair da navegação?) e o “Botão central” são do painel. Se confirmar a saída, a imagem só volta numa rota nova.</string>
+    <string name="help_fixed_buttons_text">No Modo mapa, “Pra cima” (Sair da navegação?) e “Botão central” são do painel. Confirmando, a imagem volta numa rota nova ou ao religar a moto.</string>
     <string name="help_music_title">Tocar/pausar não responde</string>
-    <string name="help_music_text">No Modo mapa o centro só abre a mídia. Fora do Spotify, ponha “Tocar/pausar” no “Botão central” da aba Mídia. Mexeu no volume? Espere 5 s.</string>
+    <string name="help_music_text">No Modo mapa o centro só abre a mídia. Ponha “Tocar/pausar” no “Botão central” da aba Mídia. Volume no joystick, com aviso ligado: espere 5 s.</string>
     <string name="help_screen_off_title">Tela apagou no bolso</string>
     <string name="help_screen_off_text">No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Fora do bolso, ela acende.</string>
     <string name="help_black_screen_title">Tela toda preta</string>

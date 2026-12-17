@@ -45,21 +45,13 @@ class HelpRevisedTest {
             assertFalse("$language: the dash's offline-route texts are gone", folder.contains("name=\"help_offline_route_title\"") || folder.contains("name=\"help_offline_route_text\""))
             assertTrue("$language: the title is there", text(language, "help_joystick_profile_title").isNotBlank())
         }
-        // The three names are the app's own, in each language (the page's profile titles), so that the question does not make up its own.
-        val names = mapOf(
-            "pt" to listOf("Completo", "Mapa e música", "Só mapa com controle de mídia"),
-            "en" to listOf("Full", "Map and music", "Map only with media control"),
-            "es" to listOf("Completo", "Mapa y música", "Solo mapa con control multimedia"),
-            "it" to listOf("Completo", "Mappa e musica", "Solo mappa con controllo dei media"),
-            "de" to listOf("Vollständig", "Karte und Musik", "Nur Karte mit Mediensteuerung"),
-            "fr" to listOf("Complet", "Carte et musique", "Carte seule avec commande média"),
-            "hi" to listOf("पूरा", "मैप और संगीत", "सिर्फ़ मैप, मीडिया कंट्रोल के साथ"),
-            "th" to listOf("เต็มรูปแบบ", "แผนที่และเพลง", "แผนที่อย่างเดียวพร้อมควบคุมมีเดีย"),
-            "id" to listOf("Lengkap", "Peta dan musik", "Hanya peta dengan kontrol media"),
-        )
-        for ((language, three) in names) {
+        // The three names are the app's own, in each language, exactly as the page's profile titles say them (the commas inside two of them are why the text puts each between quotes).
+        for (language in folders.keys) {
             val body = text(language, "help_joystick_profile_text")
-            for (name in three) assertTrue("$language: $name in $body", body.contains(name))
+            for (key in listOf("joystick_profile_full", "joystick_profile_map_music", "joystick_profile_map_only")) {
+                val label = text(language, key)
+                assertTrue("$language: $label in $body", body.contains(label))
+            }
         }
         assertEquals("the profile titles of the page are the ones the text calls", "Só mapa com controle de mídia", text("pt", "joystick_profile_map_only"))
     }
@@ -195,6 +187,43 @@ class HelpRevisedTest {
         val stop = text("pt", "no_dash_stop_info")
         assertFalse(stop, stop.contains("Com isto ligado"))
         assertTrue(stop.contains("Se você escolher um tempo"))
+    }
+
+    @Test
+    fun `the lock mode's 5, 10 and 20 minutes and the video pace's 6 and 12 fps are told in each language (the code's numbers are checked in the pt test above)`() {
+        val digits = { n: Int, body: String -> Regex("""(?<!\d)$n(?!\d)""").containsMatchIn(body) }
+        for (language in folders.keys) {
+            val lock = text(language, "help_lock_mode_text")
+            for (n in listOf(5, 10, 20)) assertTrue("$language: help_lock_mode_text has $n: $lock", digits(n, lock))
+            val fps = text(language, "help_fps_text")
+            for (n in listOf(6, 12)) assertTrue("$language: help_fps_text has $n: $fps", digits(n, fps))
+        }
+    }
+
+    @Test
+    fun `the fixed buttons' text says the picture comes back on a new route or when the bike is turned on again, not only on a new route, in each language`() {
+        val again = mapOf(
+            "pt" to "ao religar a moto", "en" to "when the bike is turned on again", "es" to "al volver a encender la moto", "it" to "riaccendendo la moto", "de" to "beim erneuten Einschalten des Motorrads",
+            "fr" to "en rallumant la moto", "hi" to "बाइक फिर चालू करने पर", "th" to "เปิดมอเตอร์ไซค์อีกครั้ง", "id" to "motor dinyalakan lagi",
+        )
+        for ((language, phrase) in again) assertTrue("$language: ${text(language, "help_fixed_buttons_text")}", text(language, "help_fixed_buttons_text").contains(phrase))
+        assertFalse("pt: the old line, too strict", text("pt", "help_fixed_buttons_text").contains("só volta"))
+    }
+
+    @Test
+    fun `no questions page calls the default wallpaper a test grid, the reset brings back the road at dusk, in each language`() {
+        val grid = mapOf(
+            "pt" to "grade de teste", "en" to "test grid", "es" to "cuadrícula de prueba", "it" to "griglia di prova", "de" to "Testgitter", "fr" to "grille de test", "hi" to "टेस्ट ग्रिड", "th" to "ตารางทดสอบ", "id" to "kisi uji",
+        )
+        val road = mapOf(
+            "pt" to "estrada ao entardecer", "en" to "road at dusk", "es" to "carretera al atardecer", "it" to "strada al tramonto", "de" to "Straße bei Sonnenuntergang", "fr" to "route au crépuscule",
+            "hi" to "शाम की सड़क", "th" to "ถนนยามเย็น", "id" to "jalan saat senja",
+        )
+        for (language in folders.keys) {
+            val page = File(docs, "$language/faq.html").readText()
+            assertFalse("$language: the FAQ says '${grid.getValue(language)}'", page.contains(grid.getValue(language)))
+            assertTrue("$language: s7-q8 says the road at dusk", faq(language, "s7-q8").contains(road.getValue(language)))
+        }
     }
 
     @Test

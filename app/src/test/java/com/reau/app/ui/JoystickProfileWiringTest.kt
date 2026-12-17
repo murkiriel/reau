@@ -72,7 +72,19 @@ class JoystickProfileWiringTest {
         assertTrue(hint, "fora do Spotify" in hint && "“Tocar/pausar”" in hint && "abre o controle de mídia" in hint && "Com o aviso de volume ligado" in hint && "5 s" in hint)
         assertFalse("the map centre is no 'only' of a control", "só abre" in hint)
         assertTrue(text("values-pt", "volume_card")!!.contains("5 s o joystick só aceita volume"))
-        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("Mexeu no volume? Espere 5 s"))
+        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("“Botão central” da aba Mídia"))
+        // The help of the music says the 5 s with its two conditions, in each language: it comes from the joystick's own volume taps, and only with the volume notice on (VolumeLock.enabled).
+        val joystickAndNotice = mapOf(
+            "values-pt" to listOf("joystick", "aviso ligado"), "values" to listOf("joystick", "volume notice on"), "values-es" to listOf("joystick", "aviso activado"),
+            "values-it" to listOf("joystick", "avviso attivo"), "values-de" to listOf("Joystick", "eingeschaltetem Lautstärkehinweis"), "values-fr" to listOf("joystick", "indicateur de volume activé"),
+            "values-hi" to listOf("जॉयस्टिक", "वॉल्यूम सूचना चालू"), "values-th" to listOf("จอยสติ๊ก", "เปิดการแจ้งระดับเสียง"), "values-in" to listOf("joystick", "pemberitahuan volume aktif"),
+        )
+        for ((folder, words) in joystickAndNotice) {
+            val help = text(folder, "help_music_text")!!
+            for (word in words) assertTrue("$folder: help_music_text says \"$word\": $help", help.contains(word))
+            assertTrue("$folder: help_music_text has the 5 s", Regex("""(?<!\d)5(?!\d)""").containsMatchIn(help))
+        }
+        assertFalse("pt: the old line, with no condition", text("values-pt", "help_music_text")!!.contains("Mexeu no volume"))
         for (folder in folders) assertTrue("$folder: the 5 s", text(folder, "volume_card")!!.contains("5") && text(folder, "joystick_media_hint")!!.contains("5"))
     }
 
