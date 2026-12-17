@@ -118,24 +118,31 @@ class SettingsStore(
     private fun newInstall(): Boolean = prefs.all.keys.all { it in WRITTEN_BY_FIRST_START }
 
     /**
-     * The one-time check of the navigation fit in left-hand traffic ([LeftHandNavFit]), made at the start of the app ([com.reau.app.REauApp]). Once the check has decided (the mark
-     * [KEY_NAV_LEFT_HAND_CHECKED]) it never runs again, and [side] is not even read. [side] is the side of the road when something says it (the rider's choice, the mobile network's
-     * country, the SIM's) and null when nothing does: then nothing is decided and nothing is marked, so the next start tries again. [log] gets the verdict's line.
+     * The one-time check of the navigation fit ([LeftHandNavFit]), made at the start of the app ([com.reau.app.REauApp]). Once the check has decided (the mark [KEY_NAV_LEFT_HAND_CHECKED])
+     * it never runs again, and [side] is not even read. [side] is the side of the road when something says it (the rider's choice, the SIM's country, the mobile network's) and null when nothing
+     * does: then nothing is decided and nothing is marked, so the next start tries again. [log] gets the verdict's line.
      *
-     * On the factory fit in left-hand traffic only the crop's place goes to 0 px ([LeftHandNavFit.LEFT_HAND_CROP_X]); the rest of the fit and of the settings is not touched, and the fit
-     * assistant's "never saved a fit" state is not changed by this write (it writes the crop's place alone, not the fit's mode). The factory fit is judged on what [load] gives, so a fit
-     * the settings clamp to the frame is not the factory one. Returns whether the crop's place was changed.
+     * On a factory fit (the new one, or the old one every phone that saved before has stored) the fit goes to [LeftHandNavFit.target]: in left-hand traffic 75% with the crop's place at 0 px,
+     * in right-hand traffic (old factory fit only) the new factory fit; a fit of the rider's own and the new factory fit in right-hand traffic are not touched. Only the keys that differ are
+     * written (the crop's size, its place), with the mark: the rest of the fit and of the settings stays, and the fit assistant's "never saved a fit" state is not changed by this (the fit's mode
+     * is never written here). The factory fit is judged on what [load] gives. Returns whether the fit was changed.
      */
     fun navFitLeftHandOnce(side: () -> DrivingSide?, log: (String) -> Unit): Boolean {
         if (prefs.getBoolean(KEY_NAV_LEFT_HAND_CHECKED, false)) return false
-        val verdict = LeftHandNavFit.verdict(load().navFit, side())
+        val current = load().navFit
+        val verdict = LeftHandNavFit.verdict(current, side())
         log(verdict.line)
         if (!verdict.marked) return false
+        val target = LeftHandNavFit.target(verdict)
         prefs.edit {
-            if (verdict == LeftHandNavFit.Verdict.MOVE) putInt(NAV_KEYS.x, LeftHandNavFit.LEFT_HAND_CROP_X)
+            if (target != null) {
+                if (target.cropPercent != current.cropPercent) putInt(NAV_KEYS.crop, target.cropPercent)
+                if (target.cropX != current.cropX) putPlace(NAV_KEYS.x, target.cropX)
+                if (target.cropY != current.cropY) putPlace(NAV_KEYS.y, target.cropY)
+            }
             putBoolean(KEY_NAV_LEFT_HAND_CHECKED, true)
         }
-        return verdict == LeftHandNavFit.Verdict.MOVE
+        return target != null
     }
 
     /** The encoder in force: the rider's when he chose one, else the phone's default ([MediaTekPhone.encoderDefault]). An unknown stored name is no choice either. */
@@ -190,10 +197,13 @@ class SettingsStore(
         else -> FIT_KEYS.any { prefs.contains(it) }
     }
 
-    /** Whether [s] carries a fit of the rider's own: any of the three fits is not the factory one (the menu's kept fit follows the menu's while that is on). */
+    /**
+     * Whether [s] carries a fit of the rider's own: any of the three fits is not the factory one (the menu's kept fit follows the menu's while that is on). The navigation's factory fit
+     * in left-hand traffic ([LeftHandNavFit.LEFT_HAND_FIT], which the first-start check puts there) is a factory fit too, so a save of anything else does not end the fit assistant.
+     */
     private fun ownFit(s: REauSettings): Boolean {
         val factory = REauSettings()
-        return s.appsFit != factory.appsFit || s.navFit != factory.navFit || s.menuFit != factory.menuFit
+        return s.appsFit != factory.appsFit || (s.navFit != factory.navFit && s.navFit != LeftHandNavFit.LEFT_HAND_FIT) || s.menuFit != factory.menuFit
     }
 
     /** The stream's own settings, with the mark that the conservative video was given. */

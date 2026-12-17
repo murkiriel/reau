@@ -28,18 +28,13 @@ class REauApp : Application() {
         runCatching { com.reau.app.data.MemoryPressure.signals.lowMemory(com.reau.app.util.MonotonicClock.nowMs()) }
     }
 
-    /** The one-time check of the navigation fit in left-hand traffic ([com.reau.app.settings.LeftHandNavFit]); the side is read only while the check is open. True when it moved the crop's place. */
+    /** The one-time check of the navigation fit ([com.reau.app.settings.LeftHandNavFit]); the side is read only while the check is open. True when it changed the fit. */
     private fun leftHandNavFitOnce(mode: com.reau.app.settings.DrivingSideMode): Boolean {
         val telephony = { getSystemService(android.telephony.TelephonyManager::class.java) }
-        val source = com.reau.app.dash.nav.DrivingSideSource(
-            clockMs = { android.os.SystemClock.elapsedRealtime() },
-            networkCountry = { telephony()?.networkCountryIso },
-            simCountry = { telephony()?.simCountryIso },
-            log = {},
-            mode = { mode },
-        )
         return runCatching {
-            SettingsStore.open(this).navFitLeftHandOnce(source::known) { RideDiagnostics.log("settings", it) }
+            com.reau.app.settings.LeftHandNavFit.atStart(
+                SettingsStore.open(this), mode, { telephony()?.networkCountryIso }, { telephony()?.simCountryIso },
+            ) { RideDiagnostics.log("settings", it) }
         }.getOrDefault(false)
     }
 

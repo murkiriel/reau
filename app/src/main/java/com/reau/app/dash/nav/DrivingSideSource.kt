@@ -15,6 +15,7 @@ import com.reau.app.settings.DrivingSideMode
  * mode changed; [refresh] reads now (the start of the projection). [log] gets one line when the side is first decided and each time it or its source
  * changes: the side and where it came from, never the country, which is the rider's whereabouts.
  */
+@Suppress("LongParameterList") // the clock, the two readers, the log, the mode, the refresh and the order: each is read by a test
 class DrivingSideSource(
     private val clockMs: () -> Long,
     private val networkCountry: () -> String?,
@@ -22,6 +23,8 @@ class DrivingSideSource(
     private val log: (String) -> Unit,
     private val mode: () -> DrivingSideMode = { DrivingSideMode.AUTO },
     private val refreshMs: Long = REFRESH_MS,
+    /** The SIM's country before the mobile network's (the one-time check of the navigation fit, [com.reau.app.settings.LeftHandNavFit]: a rider in roaming has a foreign network and his own SIM). The maneuvers keep the network first. */
+    private val simFirst: Boolean = false,
 ) {
     private enum class From(val why: String) {
         SETTINGS("chosen in settings"),
@@ -71,10 +74,10 @@ class DrivingSideSource(
     }
 
     private fun fromTheNetwork(): Pair<DrivingSide, From> {
-        val network = read(networkCountry)
-        if (network != null) return DrivingSide.forCountry(network) to From.NETWORK
-        val sim = read(simCountry)
-        return if (sim != null) DrivingSide.forCountry(sim) to From.SIM else DrivingSide.RIGHT_HAND to From.NONE
+        val network = { read(networkCountry)?.let { DrivingSide.forCountry(it) to From.NETWORK } }
+        val sim = { read(simCountry)?.let { DrivingSide.forCountry(it) to From.SIM } }
+        val (first, second) = if (simFirst) sim to network else network to sim
+        return first() ?: second() ?: (DrivingSide.RIGHT_HAND to From.NONE)
     }
 
     // A country reader that fails (no telephony on a tablet, a service that dies) is a country not known, never an error for the ride.

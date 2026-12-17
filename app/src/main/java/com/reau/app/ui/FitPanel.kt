@@ -33,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -46,7 +47,9 @@ import com.reau.app.dash.DashConfig
 import com.reau.app.aa.AaScreen
 import com.reau.app.aa.AaVideo
 import com.reau.app.settings.Fit
+import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.settings.FitParams
+import com.reau.app.settings.LeftHandNavFit
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.FineStepper
 import com.reau.app.ui.components.GhostButton
@@ -86,12 +89,13 @@ internal fun FitPanel(s: REauSettings, change: (REauSettings) -> Unit, screen: A
     // Which screen Android Auto shows is read from the picture (the little neural net, PictureLook).
     var tab by remember(screen) { mutableStateOf(FitTab.opening(screen)) }
     var asking by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
     // Read once, when the screen opens: saving a counter of the assistant ends the wait, and must not close it in the rider's hands.
     var assisting by rememberSaveable { mutableStateOf(assistant.pending) }
     if (asking) {
         FitResetDialog(tab, onCancel = { asking = false }) {
             asking = false
-            change(tab.restored(s))
+            change(tab.restored(s, LeftHandNavFit.knownSide(context, s.drivingSideMode)))
         }
     }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SECTION_GAP)) {
@@ -135,10 +139,11 @@ internal enum class FitTab(val tag: String) {
 
     /**
      * [s] with this tab's fit (the mode, the crop and its place, the move, the zoom and the margins) back to the factory values; the other tab's fit
-     * and every other setting (the density, the mask, the rest) stay as they are.
+     * and every other setting (the density, the mask, the rest) stay as they are. The navigation's factory fit is that of the [side] of the road ([LeftHandNavFit.factoryFor]: the crop's place at
+     * 0 px in left-hand traffic); with no side known, the usual one.
      */
-    fun restored(s: REauSettings): REauSettings = when (this) {
-        NAV -> s.copy(navFit = REauSettings.DEFAULT_NAV_FIT)
+    fun restored(s: REauSettings, side: DrivingSide? = null): REauSettings = when (this) {
+        NAV -> s.copy(navFit = LeftHandNavFit.factoryFor(side))
         APPS -> s.withAppsFit(REauSettings().appsFit)
     }
 }
