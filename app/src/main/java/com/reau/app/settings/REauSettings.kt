@@ -705,8 +705,10 @@ data class REauSettings(
         const val DEFAULT_JOYSTICK = "media.up.once=HOME;media.down.once=ASSISTANT;map.left.once=ZOOM_OUT;map.right.once=ZOOM_IN"
 
         /**
-         * The default card, the 526×300 measuring grid, built in (res/drawable-nodpi). The package in it is the full
-         * edition's: a card shown reads the app's own (LiveSides.cardPicture).
+         * The default card, built in (res/drawable-nodpi): since 17/12/2026 the owner's chosen REau wallpaper, a road at dusk under the brand (526×300, already
+         * cut to the dash's glass); it was the measuring grid before, kept outside the app for tests (reau_docs). The resource keeps the grid's old name, so the
+         * address the settings keep stays the same and no rider's choice needs carrying over. The package in it is the full edition's: a card shown reads the
+         * app's own (LiveSides.cardPicture).
          */
         const val DEFAULT_CARD = "android.resource://com.reau.app/drawable/grade_medicao"
 

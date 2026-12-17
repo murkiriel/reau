@@ -2,6 +2,7 @@ package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
@@ -62,9 +63,25 @@ class AppDefaultsTest {
         assertEquals(null to null, back.menuFit?.cropX to back.menuFit?.cropY)
     }
 
-    /** The 526×300 measuring grid goes inside the app as the card's default. */
+    /**
+     * The default wallpaper (the owner's choice of 17/12/2026, a road at dusk) is the dash's frame size and already cut to the glass: black outside the dome, the picture
+     * inside it; and it is no longer the measuring grid (whose frame had a red border in the corners).
+     */
     @Test
-    fun `the card starts with the measuring grid built in, and the legibility card once chosen stays`() {
+    fun `the default wallpaper is the road at dusk, 526 by 300 and cut to the glass`() {
+        val image = javax.imageio.ImageIO.read(java.io.File("src/main/res/drawable-nodpi/grade_medicao.png"))
+        assertEquals(526 to 300, image.width to image.height)
+        fun rgb(x: Int, y: Int) = image.getRGB(x, y) and 0xFFFFFF
+        for ((x, y) in listOf(0 to 0, 525 to 0, 0 to 120, 525 to 120)) assertEquals("outside the glass at $x,$y", 0, rgb(x, y))
+        val sun = rgb(263, 170)
+        assertTrue("the sun at the horizon is warm and bright", (sun shr 16 and 0xFF) > 200 && (sun shr 8 and 0xFF) > 150)
+        val stripe = rgb(263, 264)
+        assertTrue("the road's centre stripe is gold", (stripe shr 16 and 0xFF) > 180 && (stripe and 0xFF) < 80)
+    }
+
+    /** The default wallpaper goes inside the app as the card's default (the resource keeps the name of the grid it replaced). */
+    @Test
+    fun `the card starts with the built-in wallpaper, and the legibility card once chosen stays`() {
         assertEquals("android.resource://com.reau.app/drawable/grade_medicao", REauSettings().cardImage)
         assertEquals("grade_medicao", com.reau.app.card.CardName.of(REauSettings().cardImage!!))
         assertEquals(REauSettings().cardImage, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().cardImage)

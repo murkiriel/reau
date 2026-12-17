@@ -117,7 +117,7 @@ object CardPainter {
         return kind?.let { of(it, context, store) }
     }
 
-    /** The measuring grid built in, placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). */
+    /** The default wallpaper built in (the road at dusk; the resource keeps the old grid's name), placed on the frame as any picture of the rider's would be (it is made for the frame's own size, so it fills it). */
     fun defaultPicture(context: Context): Bitmap {
         val grid = BitmapFactory.decodeResource(context.resources, R.drawable.grade_medicao, BitmapFactory.Options().apply { inScaled = false })
             ?: throw WallpaperFailure(WallpaperProblem.DRAW_FAILED)

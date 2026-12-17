@@ -20,7 +20,7 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * What the card mode sends on the phone: the measuring grid built in, the legibility card, or the
+ * What the card mode sends on the phone: the built-in wallpaper (the road at dusk), the legibility card, or the
  * picture picked in the settings.
  */
 @RunWith(AndroidJUnit4::class)
@@ -53,7 +53,7 @@ class CardSetupTest {
         isTheLegibilityCard(sent())
     }
 
-    /** A measuring grid, built in, is the card's default. */
+    /** The built-in wallpaper (the road at dusk; the resource keeps the grid's old name) is the card's default. */
     @Test
     fun withNothingPickedItIsTheBuiltInGrid() {
         SettingsStore.open(context).save(REauSettings())

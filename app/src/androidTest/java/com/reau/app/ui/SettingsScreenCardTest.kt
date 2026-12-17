@@ -25,7 +25,7 @@ import org.junit.runner.RunWith
 class SettingsScreenCardTest {
     @get:Rule val compose = createComposeRule()
 
-    // The first defaults (no picture picked); the app's default card is now the built-in measuring grid.
+    // The first defaults (no picture picked); the app's default card is the built-in wallpaper (the road at dusk).
     private var settings by mutableStateOf(PlanSettings.PLAN)
     private var picks = 0
 
