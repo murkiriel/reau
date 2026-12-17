@@ -95,7 +95,7 @@
     <string name="action_start">เปิด</string>
     <string name="action_stop">ปิด</string>
     <string name="action_settings">การตั้งค่า</string>
-    <string name="server_warning">Android Auto ไม่รับการเชื่อมต่อ ให้เปิดเซิร์ฟเวอร์เฮดยูนิตด้วยตนเอง: ในการตั้งค่าของ Android Auto แตะ \"Version\" ประมาณสิบครั้งเพื่อปลดล็อกการตั้งค่านักพัฒนาซอฟต์แวร์ จากนั้นที่เมนู ⋮ แตะ \"Start head unit server\" REau จะเชื่อมต่อเองทันทีที่เซิร์ฟเวอร์เปิด เมื่อเปิดแล้ว เซิร์ฟเวอร์จะเปิดอยู่จนกว่าโทรศัพท์จะรีสตาร์ต (หรือจนกว่า Android Auto จะอัปเดต) แล้วจึงต้องเปิดใหม่</string>
+    <string name="server_warning">Android Auto ไม่รับการเชื่อมต่อ ให้เปิดเซิร์ฟเวอร์เฮดยูนิตด้วยตนเอง: ในการตั้งค่าของ Android Auto แตะ \"Version\" ประมาณสิบครั้งเพื่อปลดล็อกการตั้งค่านักพัฒนาซอฟต์แวร์ จากนั้นที่เมนู ⋮ แตะ \"Start head unit server\" REau จะเชื่อมต่อเองทันทีที่เซิร์ฟเวอร์เปิด เมื่อเปิดแล้ว เซิร์ฟเวอร์จะเปิดอยู่จนกว่าโทรศัพท์จะรีสตาร์ต (หรือจนกว่า Android Auto จะอัปเดต) เมื่อถึงตอนนั้นให้เปิดใหม่</string>
     <string name="aa_screen_title">หน้าจอ Android Auto</string>
     <string name="battery_not_exempt">Android อาจหยุด REau ชั่วคราวขณะปิดหน้าจอเพื่อประหยัดแบตเตอรี่ ยกเว้น REau จากการเพิ่มประสิทธิภาพแบตเตอรี่ เพื่อไม่ให้การฉายภาพหลุด</string>
     <string name="action_battery_exemption">ยกเว้น REau จากการเพิ่มประสิทธิภาพ</string>
