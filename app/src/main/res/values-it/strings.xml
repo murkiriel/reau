@@ -666,10 +666,10 @@
     <string name="ride_log_sub_on">Registra sul telefono</string>
     <string name="ride_log_sub_off">Spento: non si registra nulla</string>
     <string name="record_video_sub">Per il debug</string>
-    <string name="record_video_info">Tiene sul telefono una copia del video inviato al cruscotto, con la mappa, il percorso e le schede che mostra, per indagare sui problemi dell\'immagine. È spento di default nell\'app che installi per guidare e attivo nella versione di prova; resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni arrivano a 200 MB (1024 MB nella versione di prova), le più vecchie per prime, e seguono anche il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
+    <string name="record_video_info">Tiene sul telefono una copia del video inviato al cruscotto, con la mappa, il percorso e le schede che mostra, per indagare sui problemi dell\'immagine. È spento di default nell\'app che installi per guidare e attivo nella versione di prova; resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni occupano al massimo 200 MB (1024 MB nella versione di prova), eliminando prima le più vecchie, e seguono anche il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
     <string name="record_sessions_title">Registra le sessioni di Android Auto</string>
     <string name="record_sessions_sub">Salva la mappa e il percorso</string>
-    <string name="record_sessions_info">Registra tutto ciò che Android Auto invia in una connessione (immagine, percorso, musica, chiamante, messaggi), tenendo gli ultimi 50–100 MB, da 3 a 15 minuti di giro (768 MB nella versione di prova). Spento di default nell\'app che installi per guidare e attivo nella versione di prova, rivela dove sei passato: resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni arrivano a 200 MB (1024 MB nella versione di prova) e seguono il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
+    <string name="record_sessions_info">Registra tutto ciò che Android Auto invia in una connessione (immagine, percorso, musica, chiamante, messaggi), tenendo gli ultimi 50–100 MB, da 3 a 15 minuti di giro (768 MB nella versione di prova). Spento di default nell\'app che installi per guidare e attivo nella versione di prova, rivela dove sei passato: resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni occupano al massimo 200 MB (1024 MB nella versione di prova) e seguono il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
     <string name="detailed_title">Registro dettagliato</string>
     <string name="detailed_sub">File molto più grande</string>
     <string name="share_title">Condividi</string>
@@ -1116,7 +1116,7 @@
     <string name="help_screen_off_title">Lo schermo si è spento in tasca</string>
     <string name="help_screen_off_text">In tasca, il sensore di prossimità spegne lo schermo senza bloccare il telefono. Fuori dalla tasca, si riaccende.</string>
     <string name="help_black_screen_title">Schermo tutto nero</string>
-    <string name="help_black_screen_text">Se non sente la tasca, il telefono rende lo schermo nero dopo 5 s al buio. Per tornare, scorri un dito in linea retta, molto lontano.</string>
+    <string name="help_black_screen_text">Se non sente la tasca, il telefono rende lo schermo nero dopo 5 s al buio. Per tornare, scorri con un dito in linea retta, a lungo.</string>
     <string name="help_unlock_title">Come uscire dal blocco</string>
     <string name="help_unlock_text">Ferma la moto e trascina il cerchio fino in fondo, su “Scorri per sbloccare”.</string>
     <string name="help_power_button_title">Tasto di blocco del telefono</string>

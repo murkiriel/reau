@@ -363,7 +363,7 @@
     <string name="video_encoder_sub">Wer das Video für das Dashboard erzeugt</string>
     <string name="video_encoder_phone">Vom Handy</string>
     <string name="video_encoder_software">Android-Software</string>
-    <string name="video_encoder_info">Wer das Video für das Dashboard erzeugt: das Handy selbst (Standard) oder die Software von Android (Standard bei MediaTek-Handys). Wenn das Bild oft hängt, probiere die andere. Gilt ab dem nächsten Öffnen des Videos.</string>
+    <string name="video_encoder_info">Wer das Video für das Dashboard erzeugt: das Handy selbst (Standard) oder die Software von Android (Standard bei MediaTek-Handys). Wenn das Bild oft hängt, probiere die andere Option. Gilt ab dem nächsten Öffnen des Videos.</string>
     <string name="action_view_logs">Protokoll ansehen</string>
     <string name="log_viewer_title">Protokoll</string>
     <string name="log_viewer_none">Noch keine Protokolle.</string>
@@ -492,7 +492,7 @@
     <string name="theme_auto_short">Nach der Sonne</string>
     <string name="music_title">Aktuelle Wiedergabe</string>
     <string name="music_sub">Titel, Album und Interpret auf dem Dashboard</string>
-    <string name="dash_music">Zeigt Titel, Album und Interpret des Songs auf der Musikkarte des Dashboards, standardmäßig an; eine Änderung gilt ab dem nächsten Einschalten. Die Daten kommen von Android Auto, daher wird weder Zugriff auf Benachrichtigungen noch auf Kontakte verlangt. Die Karte erscheint nur, wenn ein Button der Mediensteuerung oder des Kartenmodus des Joysticks vorheriger Song, Wiedergabe/Pause oder nächster Song hat; die Standardseite hat keinen: Füge einen auf der Joystick-Seite hinzu.</string>
+    <string name="dash_music">Zeigt Titel, Album und Interpret des Songs auf der Musikkarte des Dashboards, standardmäßig eingeschaltet; eine Änderung gilt ab dem nächsten Einschalten. Die Daten kommen von Android Auto, daher wird weder Zugriff auf Benachrichtigungen noch auf Kontakte verlangt. Die Karte erscheint nur, wenn ein Button der Mediensteuerung oder des Kartenmodus des Joysticks vorheriger Song, Wiedergabe/Pause oder nächster Song hat; die Standardseite hat keinen: Füge einen auf der Joystick-Seite hinzu.</string>
     <string name="caller_title">Wer anruft</string>
     <string name="caller_sub">Name (oder Nummer) des Anrufers auf dem Dashboard</string>
     <string name="joystick_nav_title">Dashboard-Joystick</string>
@@ -541,7 +541,7 @@
     <string name="section_info_ring">Info-Ring auf dem Dashboard</string>
     <string name="info_ring_title">Info-Ring</string>
     <string name="info_ring_sub">Jede Karte standardmäßig an (Regen, Wind, Gewitter, UV, Luft, Sonne, Temperaturen, Handystatus), im Titel des Dashboards; entferne den Haken bei dem, was du nicht willst</string>
-    <string name="info_ring_info">Zeichnet einen Ring rechts im Dashboard-Bild, wo das Dashboard nichts zeichnet, mit jeweils einer Sache, die unterwegs zählt: das Wetter (Regen, Wind, Gewitter, UV, Luftqualität, Sonne, Temperaturen) und Akku, Signal und GPS des Handys. Die Taste „Unten“ des Dashboards im Kartenmodus zeigt und verbirgt ihn; eine gestrichelte Kontur bedeutet eine alte Vorhersage. Er fragt Open-Meteo alle 10 Minuten nach dem Wetter, vom gerundeten Ort von \"Standort verwenden\"; aus, wird nichts abgefragt oder behalten, außer \"Wetter auf dem Dashboard\" ist an.</string>
+    <string name="info_ring_info">Zeichnet einen Ring rechts im Dashboard-Bild, wo das Dashboard nichts zeichnet, mit jeweils einer Sache, die unterwegs zählt: das Wetter (Regen, Wind, Gewitter, UV, Luftqualität, Sonne, Temperaturen) und Akku, Signal und GPS des Handys. Die Taste „Unten“ des Dashboards im Kartenmodus zeigt und verbirgt ihn; eine gestrichelte Kontur bedeutet eine alte Vorhersage. Er fragt Open-Meteo alle 10 Minuten nach dem Wetter, vom gerundeten Ort von \"Standort verwenden\"; ist er aus, wird nichts abgefragt oder behalten, außer \"Wetter auf dem Dashboard\" ist an.</string>
     <string name="info_ring_needs_location">Braucht \"Standort verwenden\" an (Einstellungen \u2192 Design) und eine Internetverbindung des Handys.</string>
     <string name="info_ring_place_title">Anstelle des Manöver-Rings</string>
     <string name="info_ring_place_sub">Links, wo das Dashboard die Manöver zeichnet. Beide wechseln sich ab</string>

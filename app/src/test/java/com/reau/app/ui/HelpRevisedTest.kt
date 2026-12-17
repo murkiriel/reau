@@ -142,7 +142,7 @@ class HelpRevisedTest {
             assertTrue("$language: the reset button is the app's own, by name", answer.contains(text(language, "fit_reset").replace("\\'", "’")))
         }
         val side = mapOf(
-            "pt" to "borda esquerda", "en" to "left edge", "es" to "borde izquierdo", "it" to "bordo sinistro", "de" to "linken Rand", "fr" to "bord gauche", "hi" to "बाईं किनारी", "th" to "ขอบซ้าย", "id" to "tepi kiri",
+            "pt" to "borda esquerda", "en" to "left edge", "es" to "borde izquierdo", "it" to "bordo sinistro", "de" to "linken Rand", "fr" to "bord gauche", "hi" to "बाएँ किनारे", "th" to "ขอบซ้าย", "id" to "tepi kiri",
         )
         for ((language, phrase) in side) assertTrue("$language: driving_side_info", text(language, "driving_side_info").contains(phrase))
     }

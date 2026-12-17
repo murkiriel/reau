@@ -489,7 +489,7 @@
     <string name="theme_auto_short">Menurut matahari</string>
     <string name="music_title">Sedang diputar</string>
     <string name="music_sub">Judul, album, dan artis di dasbor</string>
-    <string name="dash_music">Menampilkan judul, album, dan artis lagu di kartu musik dasbor, aktif secara default; perubahan berlaku mulai Anda mengaktifkan berikutnya. Datanya berasal dari Android Auto, sehingga tidak diminta akses notifikasi atau kontak. Kartu hanya tampil jika tombol Kontrol media atau Mode peta pada joystick punya lagu sebelumnya, putar/jeda, atau lagu berikutnya; halaman standar tidak punya: tambahkan satu di halaman Joystick.</string>
+    <string name="dash_music">Menampilkan judul, album, dan artis lagu di kartu musik dasbor, aktif secara default; perubahan berlaku saat Anda mengaktifkan berikutnya. Datanya berasal dari Android Auto, sehingga tidak diminta akses notifikasi atau kontak. Kartu hanya tampil jika tombol Kontrol media atau Mode peta pada joystick punya lagu sebelumnya, putar/jeda, atau lagu berikutnya; halaman standar tidak punya: tambahkan satu di halaman Joystick.</string>
     <string name="caller_title">Siapa yang menelepon</string>
     <string name="caller_sub">Nama (atau nomor) penelepon di dasbor</string>
     <string name="joystick_nav_title">Joystick dasbor</string>
@@ -542,7 +542,7 @@
     <string name="info_ring_needs_location">Memerlukan \"Gunakan lokasi\" aktif (Setelan \u2192 Tema) dan koneksi internet di ponsel.</string>
     <string name="info_ring_place_title">Di tempat cincin manuver</string>
     <string name="info_ring_place_sub">Di kiri, tempat dasbor menggambar manuver. Keduanya bergantian</string>
-    <string name="info_ring_place_info">Dengan cincin info aktif, tombol “Bawah” dasbor di mode peta (di layar joystick bisa diberi aksi lain) menampilkan dan menyembunyikan cincin lagi; cincin manuver tetap punya aturannya sendiri. Dengan sakelar ini aktif, cincin info menempati tempat cincin manuver, di kiri, dan keduanya bergantian; biarkan mati jika Anda ingin selalu melihat manuver. Cincin info hilang di menu aplikasi dan di aplikasi lain, dan pilihan disimpan untuk lain kali.</string>
+    <string name="info_ring_place_info">Dengan cincin info aktif, tombol “Bawah” dasbor di mode peta (di layar joystick bisa diberi aksi lain) menampilkan cincin dan menyembunyikannya lagi; cincin manuver tetap punya aturannya sendiri. Dengan sakelar ini aktif, cincin info menempati tempat cincin manuver, di kiri, dan keduanya bergantian; biarkan mati jika Anda ingin selalu melihat manuver. Cincin info hilang di menu aplikasi dan di aplikasi lain, dan pilihan disimpan untuk lain kali.</string>
     <string name="info_ring_data_title">Apa yang dikatakan cincin</string>
     <string name="info_ring_data_rain">Hujan</string>
     <string name="info_ring_data_wind">Angin</string>
@@ -660,10 +660,10 @@
     <string name="ride_log_sub_on">Merekam di ponsel</string>
     <string name="ride_log_sub_off">Mati: tidak ada yang direkam</string>
     <string name="record_video_sub">Untuk debugging</string>
-    <string name="record_video_info">Menyimpan di ponsel salinan video yang dikirim ke dasbor, dengan peta, rute, dan kartu yang ditampilkannya, untuk menyelidiki masalah gambar. Mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji; tersimpan di folder aplikasi dan hanya keluar jika Anda memakai \"Bagikan › Dengan rekaman\". Rekaman berjumlah hingga 200 MB (1024 MB di versi uji), yang tertua dihapus lebih dulu, dan juga mengikuti periode di \"Hapus otomatis yang lebih lama dari\"; berlaku saat Anda mengaktifkan berikutnya.</string>
+    <string name="record_video_info">Menyimpan di ponsel salinan video yang dikirim ke dasbor, dengan peta, rute, dan kartu yang ditampilkannya, untuk menyelidiki masalah gambar. Mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji; tersimpan di folder aplikasi dan hanya keluar jika Anda memakai \"Bagikan › Dengan rekaman\". Total rekaman paling banyak 200 MB (1024 MB di versi uji), yang tertua dihapus lebih dulu, dan juga mengikuti periode di \"Hapus otomatis yang lebih lama dari\"; berlaku saat Anda mengaktifkan berikutnya.</string>
     <string name="record_sessions_title">Rekam sesi Android Auto</string>
     <string name="record_sessions_sub">Menyimpan peta dan rute</string>
-    <string name="record_sessions_info">Merekam semua yang dikirim Android Auto dalam satu sambungan (gambar, rute, musik, penelepon, pesan), menyimpan 50 sampai 100 MB terakhir, 3 sampai 15 menit perjalanan (768 MB di versi uji). Mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji, ini mengungkap ke mana Anda berkendara: tersimpan di folder aplikasi dan hanya keluar jika Anda memakai \"Bagikan › Dengan rekaman\". Rekaman berjumlah hingga 200 MB (1024 MB di versi uji) dan mengikuti periode di \"Hapus otomatis yang lebih lama dari\"; berlaku saat Anda mengaktifkan berikutnya.</string>
+    <string name="record_sessions_info">Merekam semua yang dikirim Android Auto dalam satu sambungan (gambar, rute, musik, penelepon, pesan), menyimpan 50 sampai 100 MB terakhir, 3 sampai 15 menit perjalanan (768 MB di versi uji). Mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji, ini mengungkap ke mana Anda berkendara: tersimpan di folder aplikasi dan hanya keluar jika Anda memakai \"Bagikan › Dengan rekaman\". Total rekaman paling banyak 200 MB (1024 MB di versi uji) dan mengikuti periode di \"Hapus otomatis yang lebih lama dari\"; berlaku saat Anda mengaktifkan berikutnya.</string>
     <string name="detailed_title">Log terperinci</string>
     <string name="detailed_sub">File jauh lebih besar</string>
     <string name="share_title">Bagikan</string>
