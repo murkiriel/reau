@@ -18,7 +18,7 @@
     <string name="notif_title_closing_previous">Android Auto sta chiudendo la sessione precedente</string>
     <string name="notif_text_closing_previous">Ci vuole fino a un minuto; REau riprova da solo</string>
     <string name="notif_title_no_video">Android Auto senza immagine</string>
-    <string name="notif_text_no_video">Il cruscotto resta nero: forza l\'arresto di Android Auto</string>
+    <string name="notif_text_no_video">Il cruscotto resta nero: forza l\'interruzione di Android Auto</string>
     <string name="notif_title_dash_lost">Cruscotto perso</string>
     <string name="notif_text_dash_lost">La connessione al cruscotto è caduta. REau si riconnette da solo; se passa più di un minuto con la moto accesa, spegnila e riaccendila con la chiave</string>
     <string name="notif_alert_channel_name">Avvisi del cruscotto</string>
@@ -163,15 +163,15 @@
     <string name="link_unresponsive">Non risponde</string>
     <string name="link_closing_previous">Chiusura della sessione precedente</string>
     <string name="headline_android_auto_closing_previous">Android Auto sta chiudendo la sessione precedente</string>
-    <string name="aa_closing_previous_warning">Android Auto sta ancora chiudendo la sessione precedente, oppure Android l\'ha congelato (batteria limitata). Ci vuole fino a circa 1 minuto e REau riprova da solo; aprire Android Auto di solito lo sblocca. Per saltare l\'attesa, nelle impostazioni di Android Auto ferma e riavvia il server unità principale.</string>
+    <string name="aa_closing_previous_warning">Android Auto sta ancora chiudendo la sessione precedente, oppure Android l\'ha congelato (batteria con limitazioni). Ci vuole fino a circa 1 minuto e REau riprova da solo; aprire Android Auto di solito lo sblocca. Per saltare l\'attesa, nelle impostazioni di Android Auto ferma e riavvia il server unità principale.</string>
     <string name="headline_android_auto_unresponsive">Android Auto non risponde</string>
     <string name="headline_android_auto_image_stale">Android Auto: immagine bloccata</string>
     <string name="headline_android_auto_no_video">Android Auto: nessuna immagine</string>
-    <string name="aa_no_video_warning">Android Auto è connesso ma non invia l\'immagine, e il cruscotto resta nero. Forzane l\'arresto (Impostazioni › App › Android Auto › Forza arresto), poi disattiva e riattiva REau. Con Android Auto 17.4 o successivo, controlla anche che il suo server unità principale sia attivo.</string>
+    <string name="aa_no_video_warning">Android Auto è connesso ma non invia l\'immagine, e il cruscotto resta nero. Forzane l\'interruzione (Impostazioni › App › Android Auto › Forza interruzione), poi disattiva e riattiva REau. Con Android Auto 17.4 o successivo, controlla anche che il suo server unità principale sia attivo.</string>
     <string name="aa_unresponsive_warning">Android Auto accetta la connessione ma non risponde. Nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Interrompi server unità principale\", poi ⋮ e \"Avvia server unità principale\"; REau riprova da solo.</string>
     <string name="aa_unresponsive_warning_pod">Android Auto accetta la connessione ma non risponde. Tocca il pulsante e, nelle impostazioni sviluppatore di Android Auto, tocca ⋮ e scegli \"Interrompi server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci dalla modalità sviluppatore\", che è subito sotto). REau riprova da solo.</string>
     <string name="joystick_title">Joystick del cruscotto</string>
-    <string name="joystick_intro">Scegli cosa fa ogni tocco del joystick. Vale subito, anche con la proiezione attiva.</string>
+    <string name="joystick_intro">Scegli cosa fa ogni pressione del joystick. Vale subito, anche con la proiezione attiva.</string>
     <string name="joystick_music_on">Il cruscotto mostra il brano in riproduzione (scheda musica): un pulsante ha un comando musicale.</string>
     <string name="joystick_music_off">Il cruscotto non mostra il brano: assegna brano precedente, play/pausa o brano successivo a un pulsante della modalità media o della modalità mappa.</string>
     <string name="joystick_music_switch_off">La scheda musica è disattivata nelle Impostazioni (In riproduzione).</string>
@@ -185,7 +185,7 @@
     <string name="joystick_profile_map_music_about">Zoom sulla mappa; musica e volume nella modalità media. Niente che sposti il focus o i menu di Android Auto.</string>
     <string name="joystick_profile_map_only">Solo mappa, con controllo dei media</string>
     <string name="joystick_profile_map_only_about">Musica sulla mappa stessa: precedente, successivo e play/pausa, senza zoom. Musica e volume anche nella modalità media.</string>
-    <string name="joystick_media_hint">In questa modalità il centro fa ciò che dice questa pagina, quindi fuori da Spotify scegli “Play/pausa” per il centro (i profili diversi da Completo lo fanno). Il centro della modalità mappa apre il controllo dei media. Con l\'avviso del volume attivo, dopo un tocco sul volume per 5 s si prende solo il volume.</string>
+    <string name="joystick_media_hint">In questa modalità il centro fa ciò che dice questa pagina, quindi fuori da Spotify scegli “Play/pausa” per il centro (i profili diversi da Completo lo fanno). Il centro della modalità mappa apre il controllo dei media. Con l\'avviso del volume attivo, dopo una pressione sul volume, per 5 s si prende solo il volume.</string>
     <string name="joystick_control_left">Sinistra</string>
     <string name="joystick_control_right">Destra</string>
     <string name="joystick_control_up">Su</string>
@@ -253,7 +253,7 @@
     <string name="perm_foreground_mic_title">Servizio microfono</string>
     <string name="perm_foreground_mic_why">Lo stesso servizio con il tipo microfono, solo per Gemini con il joystick: senza, Android consegna silenzio a schermo spento.</string>
     <string name="perm_wake_lock_title">Tenere sveglio il telefono</string>
-    <string name="perm_wake_lock_why">Tiene svegli processore e Wi-Fi a schermo spento mentre la proiezione è attiva; viene rilasciato quando si disattiva.</string>
+    <string name="perm_wake_lock_why">Tenere svegli processore e Wi-Fi a schermo spento mentre la proiezione è attiva; viene rilasciato quando si disattiva.</string>
     <string name="perm_audio_settings_title">Impostazioni audio</string>
     <string name="perm_audio_settings_why">Scegliere il microfono dell\'auricolare Bluetooth per Gemini con il joystick.</string>
     <string name="perm_battery_request_title">Chiedere di uscire dall\'ottimizzazione della batteria</string>
@@ -295,7 +295,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Librerie e caratteri</string>
     <string name="permissions_ask_all_note">Chiede in una volta le autorizzazioni che Android richiede; la batteria ha un pulsante suo nella sua riga. Se Android non mostra la richiesta (l\'hai rifiutata prima), usa \"Apri le autorizzazioni di REau in Android\".</string>
-    <string name="use_location">Attiva di default, ma funziona solo dopo aver concesso l\'autorizzazione di posizione di Android. REau legge l\'ultima posizione che Android ha quando lo apri e, con il meteo attivo, ne chiede una attuale prima di aggiornarla (circa ogni 10 minuti durante la proiezione), per il tema col sole e per il meteo; arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Quell\'autorizzazione permette inoltre a REau di vedere le reti Wi-Fi per trovare il cruscotto, senza leggere la tua posizione; Android può mostrare l\'icona della posizione.</string>
+    <string name="use_location">Attiva di default, ma funziona solo dopo aver concesso l\'autorizzazione alla posizione di Android. REau legge l\'ultima posizione che Android ha quando lo apri e, con il meteo attivo, ne chiede una attuale prima di aggiornarlo (circa ogni 10 minuti durante la proiezione), per il tema col sole e per il meteo; arrotondata a circa 11 km, lascia il telefono solo verso il servizio meteo, non va mai nel registro e viene dimenticata quando questa opzione è spenta. Quell\'autorizzazione permette inoltre a REau di vedere le reti Wi-Fi per trovare il cruscotto, senza leggere la tua posizione; Android può mostrare l\'icona della posizione.</string>
     <string name="log_keep_days">Elimina automaticamente il registro e le registrazioni più vecchi del tempo scelto (vale subito quando scegli, e di nuovo quando apri l\'app e a ogni nuovo file). Oltre %1$d MB, i registri più vecchi vanno via per primi qualunque sia la scelta; le registrazioni hanno un limite loro, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d giorno</item>
@@ -311,7 +311,7 @@
     <string name="no_dash_stop_never">Nessun limite</string>
     <string name="resume_after_kill_title">Riprendi da solo (sperimentale)</string>
     <string name="resume_after_kill_sub">Se il sistema del telefono chiude REau durante un giro, la proiezione riparte da sola</string>
-    <string name="resume_after_kill">Quando il sistema del telefono chiude REau durante un giro e riavvia il suo servizio, la proiezione si riattiva da sola, come se avessi toccato Attiva: fino a 3 volte in 30 minuti, mai dopo che l\'hai disattivata tu. Non può ripartire dopo un arresto forzato (alcuni telefoni Xiaomi lo fanno), e mentre è ripresa non ha microfono (Gemini) né posizione per l\'elenco Wi-Fi. Attiva di default, ma è una prova e può essere tolta in una versione successiva.</string>
+    <string name="resume_after_kill">Quando il sistema del telefono chiude REau durante un giro e riavvia il suo servizio, la proiezione si riattiva da sola, come se avessi toccato Attiva: fino a 3 volte in 30 minuti, mai dopo che l\'hai disattivata tu. Non può ripartire dopo un\'interruzione forzata (alcuni telefoni Xiaomi lo fanno), e mentre è ripresa non ha microfono (Gemini) né posizione per l\'elenco Wi-Fi. Attiva di default, ma è una prova e può essere tolta in una versione successiva.</string>
     <string name="quiet_reaction_title">Reazione al cruscotto muto (sperimentale)</string>
     <string name="quiet_reaction_sub">Quando il cruscotto tace, ferma il video e dagli il tempo di riavviarsi prima di riconnettere</string>
     <string name="quiet_reaction">Quando il cruscotto smette di rispondere con il Wi-Fi ancora collegato, REau smette di inviare video dopo 2 s (il segnale di vita continua) e, se il cruscotto parla di nuovo, lo invia ancora con i primi fotogrammi chiave più piccoli. Se non parla, dopo 10 s REau si fa da parte fino a 80 s dopo il suo ultimo segnale (nessuna connessione, nessuna richiesta Wi-Fi dell\'app), così può riavviarsi da solo. Spenta, riconnette dopo 4 s con il video che continua; è una prova e può essere tolta in una versione successiva, per confrontare le due strade nei giri.</string>
@@ -322,7 +322,7 @@
     <string name="contain_big_frames_sub">Fotogrammi chiave piccoli all\'apertura; un ritmo più basso dopo un grande fotogramma P, i fotogrammi grandi inviati con pacchetti più distanziati</string>
     <string name="contain_big_frames">Una prova per le raffiche che il cruscotto sopporta male: attiva, un flusso si apre con fotogrammi chiave piccoli che crescono, un fotogramma P sopra i 30 kB fa chiedere a REau all\'encoder un bitrate più basso per qualche secondo, e ogni fotogramma sopra i 30 kB esce con i pacchetti più distanziati. I fotogrammi chiave mantengono il solito limite di 50 kB e nessun fotogramma viene scartato o modificato. Vale dal prossimo flusso; attiva è il predefinito e spenta è come sempre.</string>
     <string name="react_stalled_output_title">Reazione all\'uscita video bloccata (sperimentale)</string>
-    <string name="react_stalled_output_sub">Una prova, attiva di default in questa versione di prova: se il video non esce dal telefono per 5 s con il cruscotto vivo, la connessione viene rifatta</string>
+    <string name="react_stalled_output_sub">Una prova, attiva di default in questa versione di test: se il video non esce dal telefono per 5 s con il cruscotto vivo, la connessione viene rifatta</string>
     <string name="react_stalled_output">Una prova: quando il video non esce dal telefono per 5 secondi (il thread di invio bloccato dentro un singolo invio) con il compositore che ancora disegna e il cruscotto vivo, REau chiude la connessione come un collegamento perso e la riconnessione dell\'app la rifà con nuovi socket. Al massimo una volta al minuto, e mai mentre il thread scrive la registrazione. Spenta, il registro del giro si limita a segnalare il blocco; vale dal prossimo flusso, ed è una prova e può essere tolta in una versione successiva.</string>
     <string name="group_panel_type">Tipo di pannello</string>
     <string name="panel_type_title">Pannello della moto</string>
@@ -405,7 +405,7 @@
     <string name="sub_image_stale">Il cruscotto mostra l\'ultima immagine mentre la moto si muove</string>
     <string name="stale_badge">IMMAGINE BLOCCATA</string>
     <string name="waiting_badge">In attesa di Android Auto</string>
-    <string name="sub_no_video">Il cruscotto è nero: forza l\'arresto di Android Auto</string>
+    <string name="sub_no_video">Il cruscotto è nero: forza l\'interruzione di Android Auto</string>
     <string name="sub_dash_lost">La connessione al cruscotto è caduta. REau si riconnette da solo quando risponde di nuovo. Se la moto è accesa e passa più di un minuto, spegnila e riaccendila con la chiave</string>
     <string name="sub_dash_lost_for">Il cruscotto ha smesso di rispondere %1$d s fa. REau si riconnette da solo quando risponde di nuovo. Se la moto è accesa e passa più di un minuto, spegnila e riaccendila con la chiave</string>
     <string name="forget_dash_running_title">Dimenticare il cruscotto adesso?</string>
@@ -417,7 +417,7 @@
     <string name="sub_name_needed">Vedi l\'avviso qui sopra</string>
     <string name="side_label_android_auto">Android Auto</string>
     <string name="side_label_picture">Immagine</string>
-    <string name="side_label_dash">Dash</string>
+    <string name="side_label_dash">Cruscotto</string>
     <string name="quick_start_label">Attiva</string>
     <string name="quick_start_long_label">Attiva REau</string>
     <string name="warn_server_title">Il server unità principale è spento</string>
@@ -479,7 +479,7 @@
     <string name="pairing_unknown_title">Nessun cruscotto noto</string>
     <string name="pairing_unknown_sub">Ricerca del Wi-Fi del cruscotto</string>
     <string name="action_forget">Dimentica</string>
-    <string name="find_dash_help">REau non conosce ancora il nome Wi-Fi completo del tuo cruscotto, e senza di esso il cruscotto non accetta la connessione. Per trovarlo in automatico, Android richiede l\'autorizzazione di posizione: REau la usa solo per vedere l\'elenco delle reti Wi-Fi, mai la tua posizione. Oppure scrivi il nome completo qui sotto. Se c\'è più di un cruscotto nelle vicinanze, controlla il nome e usa Dimentica.</string>
+    <string name="find_dash_help">REau non conosce ancora il nome Wi-Fi completo del tuo cruscotto, e senza di esso il cruscotto non accetta la connessione. Per trovarlo in automatico, Android richiede l\'autorizzazione alla posizione: REau la usa solo per vedere l\'elenco delle reti Wi-Fi, mai la tua posizione. Oppure scrivi il nome completo qui sotto. Se c\'è più di un cruscotto nelle vicinanze, controlla il nome e usa Dimentica.</string>
     <string name="dash_searching">Ricerca del Wi-Fi del cruscotto… Accendi la moto vicino al telefono, con REau aperto: il nome comparirà qui da solo.</string>
     <string name="action_show_name">Mostra</string>
     <string name="action_hide_name">Nascondi</string>
@@ -500,7 +500,7 @@
     <string name="caller_title">Chi chiama</string>
     <string name="caller_sub">Nome (o numero) di chi chiama sul cruscotto</string>
     <string name="joystick_nav_title">Joystick del cruscotto</string>
-    <string name="joystick_nav_sub">Cosa fa ogni tocco</string>
+    <string name="joystick_nav_sub">Cosa fa ogni pressione</string>
     <string name="answer_title">Rispondi alle chiamate</string>
     <string name="gemini_title">Gemini</string>
     <string name="by_joystick_sub">Con il joystick del manubrio</string>
@@ -517,7 +517,7 @@
     <string name="driving_side_auto">Automatico</string>
     <string name="driving_side_right">Guida a destra</string>
     <string name="driving_side_left">Guida a sinistra</string>
-    <string name="driving_side_info">Automatico usa il Paese della rete mobile (o, in mancanza, della SIM), e non legge nulla quando scegli tu il lato. Il lato cambia solo le frecce che Android Auto non definisce, come una rotonda senza direzione o un\'inversione a U. Sceglierlo a mano serve per le prove o quando non c\'è rete né SIM.</string>
+    <string name="driving_side_info">Automatico usa il Paese della rete mobile (o, in mancanza, della SIM), e non legge nulla quando scegli tu il lato. Il lato cambia solo le frecce che Android Auto non definisce, come una rotatoria senza direzione o un\'inversione a U. Sceglierlo a mano serve per le prove o quando non c\'è rete né SIM.</string>
     <string name="video_pace_title">Ritmo del video</string>
     <string name="video_pace_sub">Originale (di fabbrica): 4 fps su A e 2 su B, più leggero. REau: 6 e 4, più fluido.</string>
     <string name="video_pace_reau">REau</string>
@@ -567,7 +567,7 @@
     <string name="info_ring_data_wind_info">La raffica più forte da ora a 1 ora avanti. Compare da 40 km/h (attenzione, giallo); 55 è allerta (arancione); 70 è pericolo (rosso): finché un pericolo dura, l\'anello gli dà cinque turni su sei.</string>
     <string name="info_ring_data_storm_info">Un temporale ora o nella prossima ora, dal codice meteo della previsione. Sempre pericolo: il disco diventa rosso e, finché dura, ha cinque turni su sei.</string>
     <string name="info_ring_data_uv_info">L\'indice UV dell\'ora corrente. Compare solo da 6 (alto, arancione); 8 è molto alto (rosso); 11 o più è estremo (viola).</string>
-    <string name="info_ring_data_air_info">L\'indice statunitense della qualità dell\'aria (AQI). Compare solo sopra 100: fino a 150 è dannoso per le persone sensibili (arancione), fino a 200 dannoso (rosso), fino a 300 molto dannoso (viola), oltre è pericoloso (marrone).</string>
+    <string name="info_ring_data_air_info">L\'indice statunitense della qualità dell\'aria (AQI). Compare solo sopra 100: fino a 150 è dannoso per le persone sensibili (arancione), fino a 200 dannoso (rosso), fino a 300 molto dannoso (viola), oltre è pericoloso (bordeaux).</string>
     <string name="info_ring_data_sun_info">Il tempo al tramonto o all\'alba. Compare solo quando manca un\'ora o meno.</string>
     <string name="info_ring_data_sky_info">Il cielo ora in una parola (sereno, nuvole, nuvoloso, nebbia, pioggia, neve) oppure \"asciutto\" quando non è prevista pioggia nella prossima ora. Bassa priorità: compare quando non c\'è nulla di più urgente.</string>
     <string name="info_ring_data_temps_info">La massima e la minima di oggi (per esempio 28/19°). Bassa priorità.</string>
@@ -581,7 +581,7 @@
     <string name="info_ring_seconds_value">%1$d s</string>
     <string name="info_title_title">Info nel titolo (al posto dell\'anello)</string>
     <string name="info_title_sub">L\'anello lascia il video; i suoi dati vanno nel titolo del cruscotto, alternandosi con la strada</string>
-    <string name="info_title_info">Scrive i dati dell\'anello informazioni (pioggia, vento, temporali e ciò che spunti qui sotto) nel titolo della fascia dorata del cruscotto al posto dell\'anello, che non viene più disegnato sul video. Senza percorso il titolo alterna REau e i dati, per il tempo dell\'anello su ciascuno; durante la guida, 20 s di strada e 7 s di dati, solo la strada entro 500 m dalla manovra e per 15 s dopo. Segnale, GPS e cielo restano fuori, perché il cruscotto li mostra già; la batteria del telefono entra se la spunti.</string>
+    <string name="info_title_info">Scrive i dati dell\'anello informazioni (pioggia, vento, temporali e ciò che spunti qui sotto) nel titolo della fascia dorata del cruscotto al posto dell\'anello, che non viene più disegnato sul video. Senza percorso il titolo alterna REau e i dati, per il tempo dell\'anello su ciascuno; con un percorso attivo, 20 s di strada e 7 s di dati, solo la strada entro 500 m dalla manovra e per 15 s dopo. Segnale, GPS e cielo restano fuori, perché il cruscotto li mostra già; la batteria del telefono entra se la spunti.</string>
     <string name="info_title_replaces_ring">Info nel titolo attivo: l\'anello non viene disegnato sul video. Segnale, GPS e cielo non vanno nel titolo.</string>
     <string name="title_rain_now">Piove adesso</string>
     <string name="title_rain_until">Piove per %1$s min</string>
@@ -670,7 +670,7 @@
     <string name="record_video_info">Tiene sul telefono una copia del video inviato al cruscotto, con la mappa, il percorso e le schede che mostra, per indagare sui problemi dell\'immagine. È spento di default nell\'app che installi per guidare e attivo nella versione di debug; resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni arrivano a 200 MB (1024 MB nella versione di debug), le più vecchie per prime, e seguono anche il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
     <string name="record_sessions_title">Registra le sessioni di Android Auto</string>
     <string name="record_sessions_sub">Salva la mappa e il percorso</string>
-    <string name="record_sessions_info">Registra tutto ciò che Android Auto invia in una connessione (immagine, percorso, musica, chiamante, messaggi), tenendo gli ultimi 50 a 100 MB, da 3 a 15 minuti di giro (768 MB nella versione di debug). Spento di default nell\'app che installi per guidare e attivo nella versione di debug, rivela dove sei passato: resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni arrivano a 200 MB (1024 MB nella versione di debug) e seguono il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
+    <string name="record_sessions_info">Registra tutto ciò che Android Auto invia in una connessione (immagine, percorso, musica, chiamante, messaggi), tenendo gli ultimi 50–100 MB, da 3 a 15 minuti di giro (768 MB nella versione di debug). Spento di default nell\'app che installi per guidare e attivo nella versione di debug, rivela dove sei passato: resta nella cartella dell\'app ed esce solo se usi \"Condividi › Con registrazioni\". Le registrazioni arrivano a 200 MB (1024 MB nella versione di debug) e seguono il periodo di \"Elimina automaticamente quelli più vecchi di\"; vale dalla prossima attivazione.</string>
     <string name="detailed_title">Registro dettagliato</string>
     <string name="detailed_sub">File molto più grande</string>
     <string name="share_title">Condividi</string>
@@ -730,13 +730,13 @@
 
     <string name="joystick_mode_map">Mappa</string>
     <string name="joystick_mode_media">Controllo dei media</string>
-    <string name="joystick_one_tap">Un tocco</string>
-    <string name="joystick_pick_title">%1$s: un tocco</string>
+    <string name="joystick_one_tap">Una pressione</string>
+    <string name="joystick_pick_title">%1$s: una pressione</string>
     <string name="joystick_locked_up_short">Esci dal percorso?</string>
     <string name="joystick_locked_center_short">Media</string>
     <string name="joystick_action_info_ring">Anello info</string>
     <string name="joystick_locked_up">Esci dal percorso?</string>
-    <string name="joystick_locked_up_note">In modalità mappa, la freccia su è il pulsante indietro del cruscotto stesso: chiede se vuoi uscire dalla navigazione. Se dici di sì, REau spegne la navigazione sul cruscotto e trattiene la scheda del percorso finché non parte una nuova navigazione; non viene inviato nulla ad Android Auto.</string>
+    <string name="joystick_locked_up_note">In modalità mappa, la freccia su è il pulsante indietro del cruscotto stesso: chiede se vuoi uscire dal percorso. Se dici di sì, REau spegne la navigazione sul cruscotto e trattiene la scheda del percorso finché non parte una nuova navigazione; non viene inviato nulla ad Android Auto.</string>
     <string name="joystick_info_ring_note">In modalità mappa, la freccia giù mostra e nasconde l\'anello informazioni quando è attivo nelle impostazioni; non tocca l\'anello delle manovre. Con l\'anello delle manovre nascosto, il cruscotto smette di inviare questo pulsante, quindi non ne esce nessuna azione. Con un\'altra azione su questo pulsante, l\'anello non viene più comandato da lui.</string>
     <string name="joystick_locked_center">Apre il controllo dei media</string>
     <string name="joystick_locked_center_note">In modalità mappa, il pulsante centrale porta il cruscotto al controllo dei media. Non si può cambiare.</string>
@@ -752,7 +752,7 @@
     <string name="call_short_volume_up">Volume +</string>
     <string name="call_short_volume_down">Volume −</string>
     <string name="call_short_mode">Segue la modalità</string>
-    <string name="call_short_not_sent">Nessun tocco inviato</string>
+    <string name="call_short_not_sent">Nessuna pressione inviata</string>
     <string name="call_short_nothing">Niente</string>
     <string name="call_what_answer">Risponde alla chiamata</string>
     <string name="call_what_reject">Rifiuta la chiamata</string>
@@ -760,17 +760,17 @@
     <string name="call_what_volume_up">Alza il volume della chiamata</string>
     <string name="call_what_volume_down">Abbassa il volume della chiamata</string>
     <string name="call_what_mode">Fa ciò che fa la modalità</string>
-    <string name="call_what_not_sent">Il cruscotto non invia questo tocco</string>
+    <string name="call_what_not_sent">Il cruscotto non invia questa pressione</string>
     <string name="call_what_nothing">Non fa nulla</string>
     <string name="call_note_answer">Vale per le chiamate dell\'operatore e per WhatsApp e altre app vocali.</string>
-    <string name="call_note_reject">Se l\'interfono del casco risponde per primo (dopo circa 7,5 s di squillo), questo tocco chiude la chiamata già risposta. Mentre squilla, il centro non avvia né mette in pausa la musica.</string>
-    <string name="call_note_end">Vale per le chiamate dell\'operatore e per WhatsApp. Dopo che agisce, lo stesso pulsante viene ignorato per 3 s, così un tocco ripetuto per sbaglio non fa nulla. Funziona sempre, anche subito dopo un tocco sul volume (blocco del volume).</string>
-    <string name="call_note_volume">Un passo per tocco; il casco segue.</string>
-    <string name="call_note_mode">Mentre squilla, su e giù restano come sono nella modalità in cui è il cruscotto (modalità mappa o controllo dei media).</string>
-    <string name="call_note_not_sent">Durante una chiamata il cruscotto tiene per sé sinistra e destra: REau non riceve quei tocchi.</string>
+    <string name="call_note_reject">Se l\'interfono del casco risponde per primo (dopo circa 7,5 s di squillo), questa pressione chiude la chiamata già risposta. Mentre squilla, il centro non avvia né mette in pausa la musica.</string>
+    <string name="call_note_end">Vale per le chiamate dell\'operatore e per WhatsApp. Dopo che agisce, lo stesso pulsante viene ignorato per 3 s, così una pressione ripetuta per sbaglio non fa nulla. Funziona sempre, anche subito dopo una pressione sul volume (blocco del volume).</string>
+    <string name="call_note_volume">Un passo per pressione; il casco segue.</string>
+    <string name="call_note_mode">Mentre squilla, su e giù restano come sono nella modalità in cui è il cruscotto (Mappa o Controllo dei media).</string>
+    <string name="call_note_not_sent">Durante una chiamata il cruscotto tiene per sé sinistra e destra: REau non riceve quelle pressioni.</string>
     <string name="call_note_nothing">In chiamata, su e giù non fanno nulla: il volume della chiamata è a destra (+) e a sinistra (−), in entrambe le modalità del cruscotto.</string>
-    <string name="call_note_volume_side">Un passo per tocco, uguale in entrambe le modalità del cruscotto (il cruscotto non invia il “su” della modalità mappa); il casco segue. Il blocco del volume di 5 s vale per questi tocchi.</string>
-    <string name="call_note_nothing_ringing">Mentre squilla, su e giù non fanno nulla, così un tocco sbagliato non cambia il volume né sposta la pagina.</string>
+    <string name="call_note_volume_side">Un passo per pressione, uguale in entrambe le modalità del cruscotto (il cruscotto non invia il “su” della modalità mappa); il casco segue. Il blocco del volume di 5 s vale per queste pressioni.</string>
+    <string name="call_note_nothing_ringing">Mentre squilla, su e giù non fanno nulla, così una pressione per sbaglio non cambia il volume né sposta la pagina.</string>
 
     <string name="permissions_ask_all_n">Chiedi quelle mancanti (%1$d)</string>
     <string name="permissions_count">%1$d/%2$d</string>
@@ -883,7 +883,7 @@
     <string name="weather_sub">Temperatura e icona del meteo, via internet</string>
     <string name="weather_info">Quando è attivo, REau interroga il servizio Open-Meteo all\'apertura di REau e ogni 10 minuti, e invia al cruscotto la temperatura attuale e un\'icona (sole, nuvoloso, pioggia, temporale o neve); spento, il cruscotto non riceve nulla e il meteo salvato viene eliminato. Serve \"Usa la posizione\" attivo e internet; senza internet si usa l\'ultimo meteo fino a 3 ore. La temperatura nella barra in alto del cruscotto viene ancora dal termometro della moto; quella che vedi qui è del servizio meteo.</string>
     <string name="weather_state_title">Stato</string>
-    <string name="weather_state_no_place">Nessuna posizione: consenti l\'autorizzazione di posizione di Android, tieni attivo \"Usa la posizione\" (Impostazioni → Tema) e apri REau una volta</string>
+    <string name="weather_state_no_place">Nessuna posizione: consenti l\'autorizzazione alla posizione di Android, tieni attivo \"Usa la posizione\" (Impostazioni → Tema) e apri REau una volta</string>
     <string name="weather_state_no_network">Senza internet sul telefono in questo momento; si usa l\'ultimo meteo fino a 3 ore</string>
     <string name="weather_state_failed">Il servizio meteo non ha risposto; si usa l\'ultimo meteo fino a 3 ore</string>
     <string name="weather_state_waiting">Recupero del meteo…</string>
@@ -973,12 +973,12 @@
     <string name="server_rule">Finché è attivo, REau non cerca il cruscotto.</string>
     <string name="web_view_wait_sub">Nella schermata iniziale tocca prima Attiva.</string>
     <string name="web_view_wait_value">Fermo</string>
-    <string name="notif_title_not_calling">Android Auto non ha chiamato</string>
+    <string name="notif_title_not_calling">Android Auto non si è connesso</string>
     <string name="notif_text_not_calling">Apri Android Auto, completa la sua configurazione, poi disattiva e riattiva REau</string>
-    <string name="link_not_calling">Non ha chiamato</string>
-    <string name="headline_android_auto_not_calling">Android Auto non ha chiamato REau</string>
+    <string name="link_not_calling">Non si è connesso</string>
+    <string name="headline_android_auto_not_calling">Android Auto non si è connesso a REau</string>
     <string name="sub_not_calling">Apri Android Auto e completa la configurazione</string>
-    <string name="warn_not_calling_title">Android Auto non ha chiamato REau</string>
+    <string name="warn_not_calling_title">Android Auto non si è connesso a REau</string>
     <string name="aa_not_calling_warning">REau ha chiesto ad Android Auto (17.3 o precedente) di connettersi e non l\'ha fatto. Apri Android Auto, completa la configurazione e accetta ciò che chiede, poi disattiva e riattiva REau.</string>
     <string name="group_update">Aggiornamenti</string>
     <string name="update_check_title">Cerca aggiornamenti</string>
@@ -1004,7 +1004,7 @@
     <string name="action_wifi_on">Attiva il Wi-Fi</string>
     <string name="spoken_alerts_title">Avvisi vocali nell\'auricolare</string>
     <string name="spoken_alerts_sub">Pronuncia gli avvisi importanti nell\'auricolare del casco</string>
-    <string name="spoken_alerts">Pronuncia gli avvisi importanti con la voce di Android, nell\'auricolare del casco, come la voce della navigazione: il cruscotto sparito o bloccato e tornato, il telefono caldo, la batteria scarica e il Wi-Fi del telefono spento. Abbassa un momento la musica mentre parla e non ripete mai la stessa frase entro un minuto. Spento di default; le notifiche compaiono comunque, qualunque cosa scelga qui, e la voce dipende dal motore di sintesi vocale del telefono e dalle sue voci.</string>
+    <string name="spoken_alerts">Pronuncia gli avvisi importanti con la voce di Android, nell\'auricolare del casco, come la voce della navigazione: il cruscotto sparito o bloccato e tornato, il telefono caldo, la batteria scarica e il Wi-Fi del telefono spento. Abbassa un momento la musica mentre parla e non ripete mai la stessa frase entro un minuto. Spento di default; le notifiche compaiono comunque, qualunque cosa tu scelga qui, e la voce dipende dal motore di sintesi vocale del telefono e dalle sue voci.</string>
     <string name="voice_dash_gone">Cruscotto disconnesso. Spegni la moto, aspetta 20 secondi, poi riaccendila.</string>
     <string name="voice_dash_back">Il cruscotto è tornato.</string>
     <string name="voice_phone_hot">Telefono caldo. Toglilo dal sole o da una tasca chiusa.</string>
@@ -1039,7 +1039,7 @@
     <string name="volume_card_muted">Muto %1$d/%2$d</string>
     <string name="volume_card_title">Avviso del volume sul cruscotto</string>
     <string name="volume_card_sub">Il volume della musica o della chiamata, in alto sull\'immagine</string>
-    <string name="volume_card">Mostra in alto sul video del cruscotto il volume della musica o della chiamata ogni volta che cambia, al posto dell\'avviso nel titolo. Dopo un tocco sul volume, il joystick prende solo il volume per 5 s.</string>
+    <string name="volume_card">Mostra in alto sul video del cruscotto il volume della musica o della chiamata ogni volta che cambia, al posto dell\'avviso nel titolo. Dopo una pressione sul volume, il joystick prende solo il volume per 5 s.</string>
     <string name="call_card_title">Avviso di chiamata sul cruscotto</string>
     <string name="call_card_sub">Chi sta chiamando, in alto sull\'immagine</string>
     <string name="call_card">Mostra in alto sul video del cruscotto chi sta chiamando, al posto della schermata di chiamata del cruscotto, che copre quasi tutto.</string>
@@ -1055,11 +1055,11 @@
     <string name="echo_media_mode">Modalità media</string>
     <string name="echo_exit_navigation">Esci dal percorso</string>
     <string name="action_echo_title">Nome dell\'azione sul cruscotto</string>
-    <string name="action_echo_sub">Mostra cosa ha fatto ogni tocco del joystick</string>
-    <string name="action_echo">Ogni tocco del joystick che fa qualcosa mostra il nome breve dell\'azione (Brano successivo, Indietro, Rispondi) per 1,5 secondi nel titolo della fascia dorata del cruscotto, dove va il nome della strada, poi il titolo torna. Con un joystick del manubrio poco preciso, vedi sul cruscotto cosa ha fatto davvero il tocco; un tocco che non fa nulla non mostra nulla. Attivo di default; una modifica vale subito.</string>
+    <string name="action_echo_sub">Mostra cosa ha fatto ogni pressione del joystick</string>
+    <string name="action_echo">Ogni pressione del joystick che fa qualcosa mostra il nome breve dell\'azione (Brano successivo, Indietro, Rispondi) per 1,5 secondi nel titolo della fascia dorata del cruscotto, dove va il nome della strada, poi il titolo torna. Con un joystick del manubrio poco preciso, vedi sul cruscotto cosa ha fatto davvero la pressione; una pressione che non fa nulla non mostra nulla. Attivo di default; una modifica vale subito.</string>
     <string name="joystick_legend_title">Legenda del joystick sul cruscotto</string>
     <string name="joystick_legend_sub">Mostra cosa fa ogni direzione</string>
-    <string name="joystick_legend">Quando il cruscotto passa tra la modalità mappa e quella media, e al primo tocco della proiezione, una piccola scheda mostra per 3 secondi in mezzo all\'immagine cosa fa ogni direzione del joystick in quella modalità, come impostato nella pagina del joystick. Il cruscotto non dice la sua modalità, quindi REau la impara dal tocco e la scheda arriva con il primo tocco della nuova modalità; non compare durante una chiamata. Spento di default; una modifica vale subito.</string>
+    <string name="joystick_legend">Quando il cruscotto passa tra la modalità mappa e quella media, e alla prima pressione della proiezione, una piccola scheda mostra per 3 secondi in mezzo all\'immagine cosa fa ogni direzione del joystick in quella modalità, come impostato nella pagina del joystick. Il cruscotto non dice la sua modalità, quindi REau la impara dalla pressione e la scheda arriva con la prima pressione della nuova modalità; non compare durante una chiamata. Spento di default; una modifica vale subito.</string>
 
     <string name="help_title">Aiuto</string>
     <string name="help_open">Aiuto per questa schermata</string>
@@ -1114,7 +1114,7 @@
     <string name="help_screen_off_title">Lo schermo si è spento in tasca</string>
     <string name="help_screen_off_text">In tasca, il sensore di prossimità spegne lo schermo senza bloccare il telefono. Fuori dalla tasca, si riaccende.</string>
     <string name="help_black_screen_title">Schermo tutto nero</string>
-    <string name="help_black_screen_text">Se non sente la tasca, il telefono rende lo schermo nero dopo 5 s al buio. Un lungo scorrimento lo riporta indietro.</string>
+    <string name="help_black_screen_text">Se non sente la tasca, il telefono rende lo schermo nero dopo 5 s al buio. Un lungo scorrimento sullo schermo lo fa tornare.</string>
     <string name="help_unlock_title">Come uscire dal blocco</string>
     <string name="help_unlock_text">Ferma la moto e trascina il cerchio fino in fondo, su “Scorri per sbloccare”.</string>
     <string name="help_power_button_title">Tasto di blocco del telefono</string>
@@ -1177,7 +1177,7 @@
     <string name="warn_system_closed_title">Il telefono ha chiuso REau</string>
     <string name="warn_system_closed">Il sistema del telefono ha chiuso REau durante il giro (%1$s), mentre proiettava. Succede per colpa del telefono, non del cruscotto. Scopri come ridurre la probabilità che succeda di nuovo.</string>
     <string name="warn_system_closed_pod">Il sistema del telefono ha chiuso REau durante il giro (%1$s), mentre proiettava. Succede per colpa del telefono, non del Pod. Scopri come ridurre la probabilità che succeda di nuovo.</string>
-    <string name="aa_no_video_warning_pod">Lo schermo di Android Auto è nero: Android Auto è connesso ma non invia l\'immagine. Il Pod può comunque seguire il percorso con le sue frecce. Forza l\'arresto di Android Auto (Impostazioni › App › Android Auto › Forza arresto), poi disattiva e riattiva REau. Con Android Auto 17.4 o successivo, controlla anche che il suo server unità principale sia attivo.</string>
+    <string name="aa_no_video_warning_pod">Lo schermo di Android Auto è nero: Android Auto è connesso ma non invia l\'immagine. Il Pod può comunque seguire il percorso con le sue frecce. Forza l\'interruzione di Android Auto (Impostazioni › App › Android Auto › Forza interruzione), poi disattiva e riattiva REau. Con Android Auto 17.4 o successivo, controlla anche che il suo server unità principale sia attivo.</string>
     <string name="keepalive_open_autostart">Apri la schermata Avvio automatico</string>
     <string name="keepalive_battery_exempt">REau è già escluso dall\'ottimizzazione della batteria, che è la prima cosa che chiede. I passi qui sotto sono quelli del produttore del telefono, e quell\'esclusione non li sostituisce.</string>
     <string name="keepalive_battery_not_exempt">REau non è ancora escluso dall\'ottimizzazione della batteria: fallo prima (la schermata principale lo chiede, e la pagina delle autorizzazioni lo mostra). Poi fai i passi qui sotto, che sono quelli del produttore del telefono.</string>
@@ -1200,7 +1200,7 @@
     <string name="voice_gemini_sub_no_permission">Manca l\'autorizzazione del microfono</string>
     <string name="voice_gemini_info">Permette di parlare con l\'assistente di Android Auto (Gemini): ascolta tramite l\'auricolare Bluetooth del casco o, senza, il microfono del telefono, e allora il vento può disturbare. Attivo di default, ma il microfono resta chiuso finché non viene concessa la sua autorizzazione (scorciatoia Autorizzazioni). Una modifica vale dalla prossima attivazione.</string>
     <string name="caller_sub_pod">Nome (o numero) di chi chiama sul Pod</string>
-    <string name="spoken_alerts_pod">Pronuncia gli avvisi importanti con la voce di Android, nell\'auricolare del casco, come la voce della navigazione: il telefono caldo, la batteria scarica e il Pod perso. Abbassa un momento la musica mentre parla e non ripete mai la stessa frase entro un minuto. Spento di default; le notifiche compaiono comunque, qualunque cosa scelga qui, e la voce dipende dal motore di sintesi vocale del telefono e dalle sue voci.</string>
+    <string name="spoken_alerts_pod">Pronuncia gli avvisi importanti con la voce di Android, nell\'auricolare del casco, come la voce della navigazione: il telefono caldo, la batteria scarica e il Pod perso. Abbassa un momento la musica mentre parla e non ripete mai la stessa frase entro un minuto. Spento di default; le notifiche compaiono comunque, qualunque cosa tu scelga qui, e la voce dipende dal motore di sintesi vocale del telefono e dalle sue voci.</string>
     <string name="experimental_only_dash">Solo Tripper Dash</string>
     <string name="experimental_both">Funziona su entrambi i pannelli</string>
     <string name="experimental_dim_note">Quelle in grigio non valgono per il Tripper Pod.</string>
