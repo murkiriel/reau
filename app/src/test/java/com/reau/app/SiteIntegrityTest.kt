@@ -1,6 +1,7 @@
 package com.reau.app
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -89,6 +90,79 @@ class SiteIntegrityTest {
         }
         for (language in languages) assertEquals("$language: said three times, the same day", 1 to 3, day.getValue(language).let { it.distinct().size to it.size })
         for (language in languages) assertEquals(language, day.getValue("pt").first(), day.getValue(language).first())
+    }
+
+    private fun question(language: String, id: String): String =
+        Regex("""<article class="qa" id="$id">.*?</article>""", RegexOption.DOT_MATCHES_ALL).find(File(docs, "$language/faq.html").readText())?.value ?: error("$language: no $id")
+
+    /**
+     * The "common problems, by symptom" section (s18) is in the index and in the page, with its seven questions (the Xiaomi-family brands that close REau with the screen off, the map that freezes
+     * while the arrow lives, mobile data that stops, many Wi-Fi networks, the cable or Bluetooth that Android Auto asks for, another dash app, and the switch between Waze and Maps), in the nine languages.
+     */
+    @Test
+    fun `the questions page has the section of common problems by symptom, with its seven questions and its place in the index, in the nine languages`() {
+        for (language in languages) {
+            val page = File(docs, "$language/faq.html").readText()
+            assertTrue("$language: the index entry", Regex("""<li><a href="#s18">18\. [^<]+</a></li>""").containsMatchIn(page))
+            assertTrue("$language: the section", page.contains("""<section class="faqsec" id="s18">"""))
+            for (n in 1..7) assertTrue("$language: s18-q$n", page.contains("""<article class="qa" id="s18-q$n">"""))
+            assertFalse("$language: an eighth question that the other languages do not have", page.contains("id=\"s18-q8\""))
+        }
+    }
+
+    /** Which motorcycles it works with: every Royal Enfield with a Tripper Dash or a Tripper Pod (the Himalayan 750 with a "?" in front: not tested yet), the same list in each language. */
+    @Test
+    fun `every language lists the motorcycles with a Tripper Dash or a Tripper Pod, and the Himalayan 750 with a question mark`() {
+        val models = listOf("Himalayan 450", "Guerrilla 450", "Bear 650", "Hunter 350", "Meteor 350", "Super Meteor 650")
+        for (language in languages) {
+            val text = question(language, "s1-q4")
+            for (model in models) assertTrue("$language: $model", model in text)
+            assertTrue("$language: the Himalayan 750 with the question mark", "<strong>?Himalayan 750</strong>" in text)
+            assertTrue("$language: the Pod is the test version's", "REau Dev" in text)
+        }
+    }
+
+    /**
+     * Where the APK is: the Releases page (the newest Release, its Assets) and the fixed link of REau Dev, in the questions of the nine languages. The fixed link `releases/latest/download/REau.apk` is not
+     * promised before a Release has it (CHANGELOG: it works from the next one on), so no language says it.
+     */
+    @Test
+    fun `the questions about the APK point to the newest Release and to the fixed link of REau Dev, and promise no fixed link of the published APK`() {
+        for (language in languages) {
+            val where = question(language, "s1-q12")
+            val which = question(language, "s2-q1")
+            for ((name, text) in mapOf("s1-q12" to where, "s2-q1" to which)) {
+                assertTrue("$language/$name: the newest Release", "href=\"https://github.com/Murkiriel/reau/releases/latest\"" in text)
+                assertTrue("$language/$name: its Assets", "Assets" in text)
+                assertTrue("$language/$name: the install page", "href=\"install.html#qual-apk\"" in text)
+            }
+            assertTrue("$language/s2-q1: REau Dev", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in which && "com.reau.app.dev" in which)
+            assertFalse("$language: a fixed link of the published APK before it exists", File(docs, "$language/faq.html").readText().contains("releases/latest/download"))
+        }
+    }
+
+    /**
+     * The Android Auto server, once turned on by hand, stays on until the phone restarts (the owner's decision of 17/12/2026): the two titles that said "by hand every time" and "why it is not left on" are gone from
+     * the nine languages, and the questions say how long it stays on.
+     */
+    @Test
+    fun `no language says any more that the Android Auto server is turned on by hand every time`() {
+        val stale = mapOf(
+            "pt" to listOf("à mão a cada uso", "Por que o servidor não fica ligado o tempo todo?"),
+            "en" to listOf("by hand every time", "Why isn’t the server left on all the time?"),
+            "es" to listOf("a mano cada vez", "¿Por qué no se deja el servidor encendido todo el tiempo?"),
+            "it" to listOf("a mano ogni volta", "Perché il server non resta sempre acceso?"),
+            "de" to listOf("jedes Mal von Hand", "Warum bleibt der Server nicht die ganze Zeit an?"),
+            "fr" to listOf("à la main à chaque fois", "Pourquoi le serveur n’est-il pas laissé activé en permanence"),
+            "hi" to listOf("हर बार हाथ से", "सर्वर हर समय चालू क्यों नहीं छोड़ा जाता?"),
+            "th" to listOf("ด้วยตนเองทุกครั้ง", "ทำไมไม่เปิดเซิร์ฟเวอร์ทิ้งไว้ตลอด"),
+            "id" to listOf("secara manual setiap kali", "Mengapa server tidak dibiarkan menyala terus?"),
+        )
+        for (language in languages) {
+            val page = File(docs, "$language/faq.html").readText()
+            for (phrase in stale.getValue(language)) assertFalse("$language: '$phrase'", phrase in page)
+            assertTrue("$language: s4-q7 is the question about how long it stays on", "<article class=\"qa\" id=\"s4-q7\">" in page)
+        }
     }
 
     /** The page's visible text: tags dropped, whitespace and non-breaking spaces made single spaces. */
