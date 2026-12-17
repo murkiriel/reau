@@ -1921,7 +1921,7 @@ MUTATIONS = [
     ('Site problemas: o português perde a condição de o anel estar visível', 'docs/pt/faq.html',
      'desde que o anel esteja visível: por padrão ele só aparece no Waze e no Google Maps, e com a chave <strong>“Anel de manobras”</strong> ligada (Ajustes → No painel) aparece em todos os apps.', 'as setas seguem vivas.', ['SiteIntegrityTest']),
     ('Site problemas: o italiano perde a palavra dados móveis no corpo da pergunta 3', 'docs/it/faq.html',
-     'continuano a usare i dati mobili', 'continuano a usare internet', ['SiteIntegrityTest']),
+     'continuano a usare i dati mobili. Ma su alcuni telefoni Android, o il produttore, taglia i dati mobili', 'continuano a usare internet. Ma su alcuni telefoni Android, o il produttore, taglia internet', ['SiteIntegrityTest']),
     ('Site problemas: o inglês perde o Xiaomi no corpo da pergunta 1', 'docs/en/faq.html',
      'Some phone brands (Xiaomi, Redmi, POCO and realme,', 'Some phone brands (Redmi, POCO and realme,', ['SiteIntegrityTest']),
     ('Site problemas: o alemão perde a banda de 2,4 GHz na pergunta 4', 'docs/de/faq.html',
