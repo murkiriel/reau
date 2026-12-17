@@ -17360,6 +17360,8 @@ MUTATIONS += [
 CK = MAIN + "settings/Credits.kt"
 CR = "Créditos 17/12: "
 CT = ["CreditsTest"]
+FR = "Frase no idioma novo: "
+FT = ["MainLineFollowsLanguageTest", "ComposeReadsAreLocalTest"]
 RES = "app/src/main/res/"
 MUTATIONS += [
     (CR + "o ridescreen-aa perde o 'ou posterior' da AGPL", CK,
@@ -17411,6 +17413,16 @@ MUTATIONS += [
      '<string name="credit_role_aa_proxy_rs">faits de protocole', '<string name="credit_role_headqlink">x</string>\n    <string name="credit_role_aa_proxy_rs">faits de protocole', CT),
     (CR + "strings: o hindi volta ao titular só do usuário do GitHub no headunit-revived", RES + "values-hi/strings_extra.xml",
      "© André Rinas (andreknieriem) और headunit वंश", "© andreknieriem और headunit वंश", CT),
+    (FR + "a frase sob o estado volta a usar os recursos da atividade, que a troca de idioma não invalida", MAIN + "ui/MainScreen.kt",
+     "val resources = remember(context, configuration) { context.createConfigurationContext(configuration).resources }", "val resources = context.resources", FT),
+    (FR + "a frase sob o estado deixa de ler a configuração em vigor", MAIN + "ui/MainScreen.kt",
+     "    val configuration = LocalConfiguration.current\n    val resources = remember(context, configuration)", "    val configuration = context.resources.configuration\n    val resources = remember(context, configuration)", FT),
+    (FR + "a frase sob o estado volta a depender do LocalResources", MAIN + "ui/MainScreen.kt",
+     "val resources = remember(context, configuration) { context.createConfigurationContext(configuration).resources }", "val resources = androidx.compose.ui.platform.LocalResources.current", FT),
+    (FR + "o horário do aviso de fechamento não é escrito de novo na troca de idioma", MAIN + "ui/KeepAliveCard.kt",
+     "remember(atMs, locale)", "remember(atMs)", FT + ["SystemClosedRideIsWiredTest"]),
+    (FR + "o horário do aviso de fechamento volta ao idioma padrão do processo", MAIN + "ui/KeepAliveCard.kt",
+     "SystemClosedRide.stamp(it, System.currentTimeMillis(), locale)", "SystemClosedRide.stamp(it, System.currentTimeMillis())", FT + ["SystemClosedRideIsWiredTest"]),
 ]
 
 if __name__ == "__main__":

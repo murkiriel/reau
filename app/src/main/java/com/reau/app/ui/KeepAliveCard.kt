@@ -16,7 +16,9 @@ import com.reau.app.ui.components.WarningCard
  */
 @Composable
 internal fun SystemClosedWarning(atMs: Long?, pod: Boolean, extras: MainExtras) {
-    val at = remember(atMs) { atMs?.let { com.reau.app.data.SystemClosedRide.stamp(it, System.currentTimeMillis()) }.orEmpty() }
+    // Written in the language of the screen now, so the time is written again when the language changes (the key).
+    val locale = displayLocale()
+    val at = remember(atMs, locale) { atMs?.let { com.reau.app.data.SystemClosedRide.stamp(it, System.currentTimeMillis(), locale) }.orEmpty() }
     WarningCard(
         StatusKind.CONNECTING, R.drawable.ic_ms_error, stringResource(R.string.warn_system_closed_title), stringResource(PodCardsLook.systemClosed(pod), at),
         CardAction(stringResource(R.string.action_keepalive_guide), "open_keepalive", extras.onOpenKeepAlive),

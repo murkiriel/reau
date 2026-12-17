@@ -26,7 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -202,8 +203,12 @@ private fun headlineText(p: Projection): String = stringResource(ScreenText.head
  */
 @Composable
 private fun rememberSub(p: Projection, pod: Boolean): () -> String {
-    // LocalResources is invalidated by a change of language or configuration, so the function is built again then.
-    val resources = LocalResources.current
+    // The resources of the configuration now in force. LocalResources is not enough: the activity's Resources is the same object after a change
+    // of language (updated in place), so it never invalidated this function, and the line stayed in the old language until the app was reopened.
+    // A configuration change gives LocalConfiguration a new value, hence new resources here, hence a new function handed to the card.
+    val context = LocalContext.current
+    val configuration = LocalConfiguration.current
+    val resources = remember(context, configuration) { context.createConfigurationContext(configuration).resources }
     val now = rememberNowWhile(p.headline == Headline.DASH_LOST)
     return {
         if (p.headline == Headline.DASH_LOST) {

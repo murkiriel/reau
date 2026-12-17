@@ -125,7 +125,7 @@ class SystemClosedRideIsWiredTest {
         assertTrue(parts.contains("Warning.SYSTEM_CLOSED -> SystemClosedWarning(state.systemClosedAtMs, pod, extras)"))
         // The card itself is in KeepAliveCard.kt since 26/11/2026 (MainParts.kt had reached the most functions detekt allows).
         val card = source("ui/KeepAliveCard.kt").between("internal fun SystemClosedWarning(", "/**")
-        assertTrue(card, "SystemClosedRide.stamp(it, System.currentTimeMillis())" in card)
+        assertTrue(card, "SystemClosedRide.stamp(it, System.currentTimeMillis(), locale)" in card)
         assertTrue(card, "stringResource(PodCardsLook.systemClosed(pod), at)" in card)
         assertTrue(card, "CardAction(stringResource(R.string.action_keepalive_guide), \"open_keepalive\", extras.onOpenKeepAlive)" in card)
         assertTrue(card, "CardAction(stringResource(R.string.action_understood), \"dismiss_system_closed\", extras.onDismissSystemClosed)" in card)

@@ -36,7 +36,7 @@ class ComposeReadsAreLocalTest {
         assertTrue(main.contains("private fun rememberElapsed(p: Projection, startedAtMs: Long?, clock: () -> Long): () -> String?"))
         assertTrue(main.contains("private fun rememberSub(p: Projection, pod: Boolean): () -> String"))
         assertTrue("the tick is read inside the returned function", main.contains("return { ComponentLogic.elapsedSince(running, startedAtMs, now.longValue) }"))
-        assertTrue(main.contains("val resources = LocalResources.current"))
+        assertTrue(main.contains("val resources = remember(context, configuration) { context.createConfigurationContext(configuration).resources }"))
         assertTrue(main.contains("val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)"))
         assertTrue(bridge.contains("sub: () -> String,"))
         assertTrue(bridge.contains("elapsed: () -> String?,"))
