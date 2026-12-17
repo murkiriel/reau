@@ -30,7 +30,7 @@
     <string name="stats_frame_unit">KB/quadro</string>
     <string name="stats_keyframe">QC</string>
     <string name="credit_role_opencfmoto">receptor do Android Auto, decodificador e compositor da imagem</string>
-    <string name="credit_role_ridescreen_aa">a ideia de largar o decodificador que trava e de liberar com prazo um codec preso (sem código)</string>
+    <string name="credit_role_ridescreen_aa">a ideia de largar o decodificador que trava e de liberar dentro de um prazo um codec preso (sem código)</string>
     <string name="credit_role_headunit_revived">protocolo do Android Auto (pelo OpenCfMoto)</string>
     <string name="credit_role_open_headunit">remontagem dos quadros, recuperação do vídeo e correção do handshake</string>
     <string name="credit_role_headunit">a origem de toda a linhagem</string>

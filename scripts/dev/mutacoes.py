@@ -17286,7 +17286,7 @@ MUTATIONS += [
     (CR + "NOTICE: o OpenCfMoto perde o 'ou posterior' no título", "NOTICE",
      "OpenCfMoto (GNU Affero General Public License v3.0 or later)\n", "OpenCfMoto (GNU Affero General Public License v3.0)\n", CT),
     (CR + "NOTICE: o ridescreen-aa passa a ter código copiado", "NOTICE",
-     "What REau took are ideas, and no code of it is in the repository or in the\n", "What REau took is code of it, in the repository or in the\n", CT),
+     "What REau took are ideas and two values, and no code of it is in the\n", "What REau took is code of it, in the\n", CT),
     (CR + "NOTICE: o WazeTripper passa a ter arquivos no repositório", "NOTICE",
      "No file, text or image of\n  that project is in the repository", "Files of\n  that project are in the repository", CT),
     (CR + "NOTICE: o WazeTripper não diz o arquivo do mapa de ícones", "NOTICE",

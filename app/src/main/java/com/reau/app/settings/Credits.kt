@@ -6,7 +6,7 @@ import com.reau.app.R
 /**
  * The credits page: one project per line, the name, "© holder · licence", and its role. The list holds every project
  * whose code or published facts REau uses, directly or through another project in it, grouped by the side of the app
- * it serves. Names and holders are as each project states them in its own LICENSE or NOTICE. What each project gave to REau ([Entry.role]) is a text of the resources, in the three languages; the few names and
+ * it serves. Names and holders are as each project states them in its own LICENSE or NOTICE. What each project gave to REau ([Entry.role]) is a text of the resources, in the nine languages; the few names and
  * holders with a word of the language in them have a resource too ([Entry.nameText], [Entry.holderText]), and the
  * [Entry.name] and [Entry.holder] given are then the language-free keys (the tag of the line, the order of the list).
  */

@@ -4,6 +4,7 @@ import com.reau.app.dash.nav.DrivingSide
 
 /**
  * Android Auto's maneuver types (NavigationManeuver.NavigationType, 0 to 42) as the pod's icon codes, the byte 2 of the navigation frame.
+ * The table of icon codes follows the protocol document of WazeTripper (Apache-2.0, see the NOTICE); no code of that project is copied.
  *
  * The pod draws its own fixed glyphs. Seen drawn on real pods: the turns 0x14 to 0x19, the forks 0x05 and 0x06, the ramps off 0x07, 0x2D and 0x2E, keep
  * left and right 0x28 and 0x27 (mirrored branches), the U-turn 0x1A, straight 0x09, the destination 0x00, the roundabouts 0x0A to 0x13 and 0x31 to 0x3A with

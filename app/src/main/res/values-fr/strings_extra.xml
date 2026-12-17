@@ -31,7 +31,7 @@
     <string name="stats_frame_unit">Ko/image</string>
     <string name="stats_keyframe">IC</string>
     <string name="credit_role_opencfmoto">récepteur Android Auto, décodeur et compositeur d\'image</string>
-    <string name="credit_role_ridescreen_aa">l\'idée d\'abandonner le décodeur qui cale et de libérer avec un délai limite un codec bloqué (aucun code)</string>
+    <string name="credit_role_ridescreen_aa">l\'idée d\'abandonner le décodeur qui cale et de libérer dans un délai limité un codec bloqué (aucun code)</string>
     <string name="credit_role_headunit_revived">protocole d\'Android Auto (via OpenCfMoto)</string>
     <string name="credit_role_open_headunit">réassemblage des images, récupération de la vidéo et correction du handshake</string>
     <string name="credit_role_headunit">l\'origine de toute la lignée</string>

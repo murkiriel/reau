@@ -4,6 +4,8 @@ package com.reau.app.pod
  * The pod's BLE protocol, as frames of bytes: nothing here knows Bluetooth, Android Auto or the clock. Every frame is [FRAME_SIZE] bytes: the opcode,
  * 17 bytes of data and a CRC-16/CCITT-FALSE (polynomial 0x1021, initial value 0xFFFF, most significant bit first, no final XOR) of the first 18 bytes,
  * big-endian in the last two.
+ * The facts of the protocol (frames of 20 bytes, CRC-16/CCITT-FALSE, the table of icon codes) follow the protocol document of WazeTripper
+ * (Apache-2.0, see the NOTICE); no code of that project is copied.
  *
  * What the phone sends: the handshake ([showPin] for a pod it has never paired with, [resume] for one it has), the PIN ([pin]), the clock
  * ([setTime]), the version ping ([pingVersion]), a call ([call]) and the screens ([screen]): the navigation frame `10 11`, the status frame (the same

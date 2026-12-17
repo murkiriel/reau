@@ -156,17 +156,19 @@ OpenCfMoto (GNU Affero General Public License v3.0 or later)
     new.
 
 ridescreen-aa (GNU Affero General Public License v3.0 or later)
-  https://github.com/mgb1982/ridescreen-aa (GitHub user mgb1982; checked
-  2026-12-17 in a local copy). A fork of OpenCfMoto (above) that adds its own
-  dashboard and other features; it carries no copyright line of its own, only
-  OpenCfMoto's and the headunit lineage's, and its files say "or later".
-  What REau took are ideas, and no code of it is in the repository or in the
-  APK: to release a codec whose driver hangs, within a time limit and without
-  stop() first, because that call hung on a phone and killed the process
-  (util/BoundedRelease.kt, and its use in aa/VideoDecoder.kt); and to give a
-  hardware decoder that starts and then stalls up for the software one after
-  a few stalls (aa/DecoderStartGuard.kt, STALLS_BEFORE_SOFTWARE). REau is
-  AGPL-3.0, which that license allows.
+  https://github.com/mgb1982/ridescreen-aa (GitHub user mgb1982; checked in a
+  local copy of 2026-11-26, whose last commit is of that day). A fork of
+  OpenCfMoto (above) that adds its own dashboard and other features; it
+  carries no copyright line of its own, only OpenCfMoto's and the headunit
+  lineage's, and its files say "or later".
+  What REau took are ideas and two values, and no code of it is in the
+  repository or in the APK: to release a codec whose driver hangs, within a
+  time limit and without stop() first, because that call hung on a phone and
+  killed the process (the wait of 1.5 s, util/BoundedRelease.kt,
+  RELEASE_JOIN_MS, and its use in aa/VideoDecoder.kt); and to give a hardware
+  decoder that starts and then stalls up for the software one after 2 stalls
+  (aa/DecoderStartGuard.kt, STALLS_BEFORE_SOFTWARE). REau is AGPL-3.0, which
+  that license allows.
 
 open-headunit (GNU Affero General Public License v3.0)
   Copyright André Rinas (andreknieriem) and contributors (as the project signs
