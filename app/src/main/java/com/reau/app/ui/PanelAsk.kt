@@ -5,17 +5,22 @@ import androidx.compose.runtime.mutableStateOf
 import com.reau.app.dash.DashPairing
 import com.reau.app.data.RideDiagnostics
 import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PanelOpening
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
 import com.reau.app.settings.SettingsStore
+import com.reau.app.settings.TermsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * What a Ligar does with the choice of the panel's type (the owner's decision of 11/12/2026), out of the activity: what it reads before it starts and how it keeps the answer of the question of the
- * first Ligar. Files and the Keystore are read here, so [beforeStart] is called off the main thread.
+ * What the app does with the choice of the panel's type (the owner's decisions of 11/12 and 17/12/2026), out of the activity: the question right after the terms of a clean install ([atOpening]), what a
+ * Ligar reads before it starts ([start]) and how the answer is kept ([choose]). Files and the Keystore are read here, so [beforeStart] is called off the main thread.
+ *
+ * The order of a clean install's first opening: the terms (nothing else is on the screen), then this question, then (only after it is answered or closed, and only for the Dash, which is the one with a Wi-Fi to find)
+ * Android's location window for the dash's Wi-Fi list ([DashSearch], held back by [searchWaits]), and the main screen with its First steps card under all of it.
  */
 internal object PanelAsk {
     /** What a Ligar reads first ([PanelChoice.beforeStart]), from the files of this install; off the main thread. */
@@ -31,25 +36,57 @@ internal object PanelAsk {
         scope.launch {
             val (nameKnown, ask) = withContext(Dispatchers.IO) { beforeStart(context, card) }
             ran()
-            if (ask) asking.value = true else go(nameKnown)
+            if (ask) { ligarWaits = true; asking.value = true } else go(nameKnown)
         }
     }
 
-    /** Whether the question of the panel's type is on the screen (the first Ligar of a clean install, Dev build only). */
+    /**
+     * The question right after the terms (and at each opening that finds it still unanswered): read off the main thread, then put on the screen when [PanelOpening.mustAsk]. A Ligar that
+     * asks meanwhile is not lost: it only sets [ligarWaits] on the same question.
+     */
+    suspend fun atOpening(context: Context, termsAccepted: Boolean) {
+        val due = withContext(Dispatchers.IO) { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted) }
+        if (due) {
+            closedUnanswered = false
+            asking.value = true
+        }
+    }
+
+    /** Whether the dash's Wi-Fi search waits for the question of the opening ([PanelOpening.searchWaits]); read off the main thread. */
+    fun searchWaits(context: Context): Boolean = PanelOpening.searchWaits(
+        PanelQuestionStore.open(context).question(), !com.reau.app.settings.Terms.needsAcceptance(TermsStore.open(context).accepted()), closedUnanswered,
+    )
+
+    /** Whether the question of the panel's type is on the screen (right after the terms of a clean install, or at the first Ligar, Dev build only). */
     val asking = mutableStateOf(false)
 
+    /** A Ligar is waiting for the answer: the answer starts it. Without it the question was the opening's, and the answer only closes it. */
+    @Volatile var ligarWaits = false
+
+    /** The question was closed without an answer in this run: the dash's Wi-Fi search no longer waits for it (it asks again at the next opening). */
+    @Volatile var closedUnanswered = false
+
+    /** The rider left the question with back: nothing is kept, and the Ligar that asked (if any) does not start. */
+    fun dismiss() {
+        ligarWaits = false
+        closedUnanswered = true
+        asking.value = false
+    }
+
     /**
-     * The rider's answer: the type is saved in the settings and the question is marked as answered, so it never comes back; the question is closed and [then] goes on (the Ligar that asked starts in the
-     * chosen mode). The change is told in the ride log like any other.
+     * The rider's answer: the type is saved in the settings and the question is marked as answered, so it never comes back; the question is closed and [then] goes on, told whether a Ligar was waiting (it
+     * starts in the chosen mode; after the opening's question nothing starts). The change is told in the ride log like any other.
      */
-    fun choose(context: Context, type: PanelType, then: () -> Unit) {
+    fun choose(context: Context, type: PanelType, then: (ligarWaited: Boolean) -> Unit) {
         val store = SettingsStore.open(context)
         val before = store.load()
         store.save(PanelChoice.withType(before, type))
         PanelQuestionStore.open(context).answered()
         before.changesTo(store.load()).forEach { RideDiagnostics.log("ui", "setting $it") }
-        RideDiagnostics.log("ui", "the rider chose the panel's type in the question of the first Ligar: $type")
+        val ligar = ligarWaits
+        ligarWaits = false
+        RideDiagnostics.log("ui", "the rider chose the panel's type in the question ${if (ligar) "of the first Ligar" else "after the terms"}: $type")
         asking.value = false
-        then()
+        then(ligar)
     }
 }

@@ -60,7 +60,7 @@ class PanelChoiceTest {
 
     @Test
     fun `a clean install of the Dev build asks and an install already in use never does, by any of the three signs`() {
-        assertEquals(Question.PENDING, PanelChoice.firstLook(clean, debugBuild = true))
+        assertEquals(Question.OPENING, PanelChoice.firstLook(clean, debugBuild = true))
         for (used in listOf(clean.copy(settingsKept = true), clean.copy(termsAccepted = true), clean.copy(homeCardsKept = true), Install(true, true, true))) {
             assertTrue(used.toString(), used.used)
             assertEquals(used.toString(), Question.DONE, PanelChoice.firstLook(used, debugBuild = true))
@@ -75,8 +75,11 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `a Ligar asks only for a pending question, in the Dev build, outside the card mode`() {
+    fun `a Ligar asks only for an unanswered question, in the Dev build, outside the card mode`() {
         assertTrue(PanelChoice.mustAsk(Question.PENDING, card = false, debugBuild = true))
+        assertTrue("a clean install closed without an answer is asked at the Ligar too", PanelChoice.mustAsk(Question.OPENING, card = false, debugBuild = true))
+        assertFalse(PanelChoice.mustAsk(Question.OPENING, card = true, debugBuild = true))
+        assertFalse(PanelChoice.mustAsk(Question.OPENING, card = false, debugBuild = false))
         assertFalse("the card mode is the dash's whatever the type", PanelChoice.mustAsk(Question.PENDING, card = true, debugBuild = true))
         assertFalse("never in the published app, even with a pending mark a Dev left", PanelChoice.mustAsk(Question.PENDING, card = false, debugBuild = false))
         assertFalse(PanelChoice.mustAsk(Question.DONE, card = false, debugBuild = true))
@@ -88,9 +91,9 @@ class PanelChoiceTest {
         val prefs = FakePrefs()
         val store = PanelQuestionStore(prefs)
         assertEquals(Question.UNSEEN, store.question())
-        assertEquals(Question.PENDING, store.look(clean, debugBuild = true))
-        assertEquals("the settings were saved meanwhile: the answer of the first look holds", Question.PENDING, store.look(clean.copy(settingsKept = true, termsAccepted = true), debugBuild = true))
-        assertEquals(Question.PENDING, PanelQuestionStore(prefs).question())
+        assertEquals(Question.OPENING, store.look(clean, debugBuild = true))
+        assertEquals("the settings were saved meanwhile: the answer of the first look holds", Question.OPENING, store.look(clean.copy(settingsKept = true, termsAccepted = true), debugBuild = true))
+        assertEquals(Question.OPENING, PanelQuestionStore(prefs).question())
         val updated = PanelQuestionStore(FakePrefs())
         assertEquals(Question.DONE, updated.look(clean.copy(settingsKept = true), debugBuild = true))
         assertEquals(Question.DONE, updated.look(clean, debugBuild = true))
@@ -125,7 +128,79 @@ class PanelChoiceTest {
         assertEquals(Question.UNSEEN, PanelQuestionStore(prefs).question())
         val own = FakePrefs()
         PanelQuestionStore(own).look(clean, debugBuild = true)
-        assertEquals(mapOf<String, Any?>("question" to "PENDING"), own.map)
+        assertEquals(mapOf<String, Any?>("question" to "OPENING"), own.map)
+    }
+
+    // ── The question right after the terms (the owner's decision of 17/12/2026) ──────────────────────────
+
+    @Test
+    fun `the opening asks a clean install right after the terms, never before them`() {
+        assertTrue(PanelOpening.mustAsk(Question.OPENING, termsAccepted = true, debugBuild = true))
+        assertFalse("the terms come first", PanelOpening.mustAsk(Question.OPENING, termsAccepted = false, debugBuild = true))
+    }
+
+    @Test
+    fun `the opening asks only in the Dev build, the published app never asks anything`() {
+        assertFalse(PanelOpening.mustAsk(Question.OPENING, termsAccepted = true, debugBuild = false))
+        assertFalse(PanelOpening.mustAsk(Question.PENDING, termsAccepted = true, debugBuild = false))
+        assertEquals(Question.UNSEEN, PanelChoice.firstLook(clean, debugBuild = false))
+    }
+
+    @Test
+    fun `answered once the opening never asks again, not at the next opening, not at a Ligar, not after an update`() {
+        val prefs = FakePrefs()
+        val store = PanelQuestionStore(prefs)
+        assertEquals(Question.OPENING, store.look(clean, debugBuild = true))
+        assertTrue(PanelOpening.mustAsk(store.question(), termsAccepted = true, debugBuild = true))
+        store.answered()
+        for (opening in 1..2) {
+            val reopened = PanelQuestionStore(prefs)
+            assertFalse("opening $opening", PanelOpening.mustAsk(reopened.question(), termsAccepted = true, debugBuild = true))
+            assertFalse("a Ligar after opening $opening", PanelChoice.mustAsk(reopened.question(), card = false, debugBuild = true))
+        }
+        // An update looks again at its start: the answer holds, whatever the install holds by then.
+        val afterUpdate = PanelQuestionStore(prefs)
+        assertEquals(Question.DONE, afterUpdate.look(Install(true, true, true), debugBuild = true))
+        assertEquals(Question.DONE, afterUpdate.look(clean, debugBuild = true))
+        assertFalse(PanelOpening.mustAsk(afterUpdate.question(), termsAccepted = true, debugBuild = true))
+    }
+
+    @Test
+    fun `closed without an answer the question comes back at the next opening and at the Ligar`() {
+        val prefs = FakePrefs()
+        PanelQuestionStore(prefs).look(clean, debugBuild = true)
+        // The app is closed with the question on the screen: nothing was written but the first look.
+        assertEquals(mapOf<String, Any?>("question" to "OPENING"), prefs.map)
+        val reopened = PanelQuestionStore(prefs)
+        assertTrue(PanelOpening.mustAsk(reopened.question(), termsAccepted = true, debugBuild = true))
+        assertTrue(PanelChoice.mustAsk(reopened.question(), card = false, debugBuild = true))
+    }
+
+    @Test
+    fun `an install that already used the app is never asked by the opening, and one that only saw the question at the Ligar keeps being asked there`() {
+        val used = PanelQuestionStore(FakePrefs())
+        assertEquals(Question.DONE, used.look(clean.copy(settingsKept = true, termsAccepted = true, homeCardsKept = true), debugBuild = true))
+        assertFalse(PanelOpening.mustAsk(used.question(), termsAccepted = true, debugBuild = true))
+        assertFalse(PanelChoice.mustAsk(used.question(), card = false, debugBuild = true))
+        // The mark a Dev build left before the question came after the terms (PENDING, the terms accepted, never a Ligar): read as it is, nothing migrated, asked at the Ligar only.
+        val prefs = FakePrefs()
+        prefs.map["question"] = "PENDING"
+        val old = PanelQuestionStore(prefs)
+        assertEquals(Question.PENDING, old.question())
+        assertEquals(Question.PENDING, old.look(Install(true, true, true), debugBuild = true))
+        assertFalse(PanelOpening.mustAsk(old.question(), termsAccepted = true, debugBuild = true))
+        assertTrue(PanelChoice.mustAsk(old.question(), card = false, debugBuild = true))
+        assertEquals(mapOf<String, Any?>("question" to "PENDING"), prefs.map)
+    }
+
+    @Test
+    fun `the Wi-Fi search waits for the question of the opening, until it is answered or closed in this run`() {
+        assertTrue(PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = false, debugBuild = true))
+        assertFalse("closed without an answer: the search goes on", PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = true, debugBuild = true))
+        assertFalse("answered", PanelOpening.searchWaits(Question.DONE, termsAccepted = true, dismissedNow = false, debugBuild = true))
+        assertFalse("the Ligar-only question never holds the search", PanelOpening.searchWaits(Question.PENDING, termsAccepted = true, dismissedNow = false, debugBuild = true))
+        assertFalse("the published app", PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = false, debugBuild = false))
+        assertFalse("before the terms there is no search at all, the terms hold it", PanelOpening.searchWaits(Question.OPENING, termsAccepted = false, dismissedNow = false, debugBuild = true))
     }
 
     // ── Migration of the old experimental switch ────────────────────────────────────────────────────────
@@ -196,6 +271,8 @@ class PanelChoiceTest {
         assertEquals(true to false, PanelChoice.beforeStart(false, never(), { pod }, { Question.DONE }, debugBuild = true))
         assertEquals(false to true, PanelChoice.beforeStart(false, { false }, { dash }, { Question.PENDING }, debugBuild = true))
         assertEquals("the card mode never asks", false to false, PanelChoice.beforeStart(true, { false }, { dash }, { Question.PENDING }, debugBuild = true))
+        assertEquals("a clean install not asked after the terms is asked at the Ligar", false to true, PanelChoice.beforeStart(false, { false }, { dash }, { Question.OPENING }, debugBuild = true))
+        assertEquals("answered at the opening, the Ligar does not ask", false to false, PanelChoice.beforeStart(false, { false }, { dash }, { Question.DONE }, debugBuild = true))
     }
 
     @Test
@@ -205,7 +282,7 @@ class PanelChoiceTest {
         var installReads = 0
         val read = { installReads++; clean }
         PanelQuestionStore.lookAt(debugBuild = true, open = { PanelQuestionStore(prefs) }, install = read)
-        assertEquals(Question.PENDING, PanelQuestionStore(prefs).question())
+        assertEquals(Question.OPENING, PanelQuestionStore(prefs).question())
         PanelQuestionStore.lookAt(debugBuild = true, open = { PanelQuestionStore(prefs) }, install = read)
         assertEquals("the second look does not read the install", 1, installReads)
         val updated = FakePrefs()

@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
         decide = { known -> com.reau.app.dash.DashFinder.step(known, scanAllowed, wifiListAsked, termsAccepted = termsAcceptedNow()) },
         ask = { wifiListAsked = true; askWifiList.launch(StartAsks.LOCATION.toTypedArray()) },
         learn = { learnDashName() },
-    ).also { it.searchOff = { SidesChoice.podModeOf(this) } }
+    ).also { it.searchOff = { SidesChoice.podModeOf(this) || com.reau.app.ui.PanelAsk.searchWaits(this) } }
 
     /** The phone is in use and unlocked (no lock screen showing); when `KeyguardManager` cannot be had it counts as locked. */
     private fun phoneUnlocked(): Boolean = (getSystemService(KEYGUARD_SERVICE) as? android.app.KeyguardManager)?.isKeyguardLocked == false
@@ -328,6 +328,7 @@ class MainActivity : ComponentActivity() {
                     onAccept = {
                         termsStore.accept()
                         termsAccepted = true
+                        // The Wi-Fi search waits for the question of the opening when there is one ([PanelAsk.searchWaits]); it goes on when it is answered or closed.
                         dashSearch.onResume(this)
                         RideDiagnostics.log("ui", "the rider accepted the terms of use, version ${com.reau.app.settings.Terms.VERSION}")
                     },
@@ -341,8 +342,8 @@ class MainActivity : ComponentActivity() {
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
                 PodAutoOpenFor(projection, nav)
             }
-            // The question of the first Ligar of a clean install (Dev build only), over whatever is on screen, never before the terms are accepted.
-            com.reau.app.ui.PanelAskHost(termsAccepted) { settingsVersion++; start(card = false) }
+            // The question of the panel's type (Dev build only), after the terms of a clean install or at the first Ligar; the Wi-Fi search, held back meanwhile, goes on when it is answered or closed.
+            com.reau.app.ui.PanelAskHost(termsAccepted) { startLigar -> settingsVersion++; if (startLigar) start(card = false) else dashSearch.onResume(this) }
         }
     }
 

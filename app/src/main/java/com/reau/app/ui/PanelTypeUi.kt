@@ -25,6 +25,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -144,9 +145,9 @@ private fun PanelTile(type: PanelType, chosen: Boolean, enabled: Boolean, modifi
 }
 
 /**
- * The question of the first Ligar of a clean install (the owner's decision of 11/12/2026), full screen: "Which panel does your motorcycle have?", a card with the drawing, the name and a line for
+ * The question of the panel's type (the owner's decisions of 11/12 and 17/12/2026: right after the terms of a clean install, and at a Ligar while it is still missing), full screen: "Which panel does your motorcycle have?", a card with the drawing, the name and a line for
  * each of the two, the Tripper Dash chosen at first, and the gold button that continues with the chosen one ([onChoose]). Back leaves it ([onDismiss]): nothing is turned on and the question
- * stays for the next Ligar; once answered it never comes back (it can be changed in the settings).
+ * stays for the next opening or Ligar; once answered it never comes back (it can be changed in the settings).
  */
 @Composable
 internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> Unit) {
@@ -201,17 +202,19 @@ private fun PanelCard(type: PanelType, chosen: Boolean, onClick: () -> Unit) {
 
 /**
  * The question over whatever is on screen while [PanelAsk.asking] is up and the terms are accepted ([termsAccepted]: never before them); the theme is the rider's own, like every screen's. The answer is kept
- * ([PanelAsk.choose]) and [then] goes on (the Ligar that asked starts in the chosen mode); back closes it, with nothing kept.
+ * ([PanelAsk.choose]) and [then] goes on, told whether a Ligar was waiting (it starts in the chosen mode); back closes it, with nothing kept, and [then] goes on with no Ligar. The question of the opening
+ * is looked for here, as the terms are accepted and at each opening ([PanelAsk.atOpening]).
  */
 @Composable
-internal fun PanelAskHost(termsAccepted: Boolean, then: () -> Unit) {
+internal fun PanelAskHost(termsAccepted: Boolean, then: (startLigar: Boolean) -> Unit) {
     // The question belongs to this screen's composition: when the activity is destroyed (or recreated) it goes with it, so a "Continuar" can only come from a tap of this activity, never start the
     // projection for a screen that is no longer there ([PanelAsk.asking] outlives the activity: it is a process-wide state).
-    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false } }
-    if (!PanelAsk.asking.value || !termsAccepted) return
+    DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false } }
     val context = LocalContext.current
+    LaunchedEffect(termsAccepted) { PanelAsk.atOpening(context, termsAccepted) }
+    if (!PanelAsk.asking.value || !termsAccepted) return
     com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
-        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.asking.value = false }
+        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.dismiss(); then(false) }
     }
 }
 

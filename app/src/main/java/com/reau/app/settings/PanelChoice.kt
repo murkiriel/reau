@@ -46,8 +46,11 @@ object PanelChoice {
         /** The app has not yet looked at what the install holds (the first start of a build with the choice). */
         UNSEEN,
 
-        /** A clean install that has not been asked yet: the first Ligar asks. */
+        /** A clean install of a build before the question came right after the terms, not asked yet: only the first Ligar asks (an install that was in this state keeps it, nothing is migrated). */
         PENDING,
+
+        /** A clean install that has not been asked yet (the owner's decision of 17/12/2026): the question comes right after the terms are accepted, and the Ligar asks too while it is still missing. */
+        OPENING,
 
         /** Asked and answered, or never to be asked (the rider already used REau, or chose in the settings): it never comes back. */
         DONE,
@@ -64,20 +67,20 @@ object PanelChoice {
 
     /**
      * What the first look decides, once: a build without the choice leaves it [Question.UNSEEN] (nothing is written); an install already in use never asks ([Question.DONE]: the default,
-     * the Tripper Dash, stays, or the Pod for whoever had the switch on); a clean one asks at the first Ligar ([Question.PENDING]).
+     * the Tripper Dash, stays, or the Pod for whoever had the switch on); a clean one asks right after the terms ([Question.OPENING]).
      */
     fun firstLook(install: Install, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Question = when {
         !enabled(debugBuild) -> Question.UNSEEN
         install.used -> Question.DONE
-        else -> Question.PENDING
+        else -> Question.OPENING
     }
 
     /**
-     * Whether a Ligar asks the question first: only a build with the choice, only while it is [Question.PENDING], never in the card mode (a picture sent to the dash: the Pod has no picture,
+     * Whether a Ligar asks the question first: only a build with the choice, only while it is [Question.PENDING] or [Question.OPENING] (not answered yet), never in the card mode (a picture sent to the dash: the Pod has no picture,
      * so the card is the dash's whatever the type).
      */
     fun mustAsk(question: Question, card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
-        enabled(debugBuild) && !card && question == Question.PENDING
+        enabled(debugBuild) && !card && (question == Question.PENDING || question == Question.OPENING)
 
     /**
      * What a Ligar reads first, as (whether the dash's name counts as known, whether the question is asked now). The location is asked only for the dash's Wi-Fi list, so the name counts as
@@ -92,6 +95,29 @@ object PanelChoice {
         val nameKnown = podMode || pairingKnown()
         return nameKnown to (enabled(debugBuild) && mustAsk(question(), card, debugBuild))
     }
+}
+
+/**
+ * The question of the panel's type on the app's opening, right after the terms (the owner's decision of 17/12/2026), the two decisions of it with no Android in them: whether it is asked ([mustAsk]) and
+ * whether the dash's Wi-Fi search waits for it ([searchWaits]). A Ligar's own asking stays in [PanelChoice.mustAsk].
+ */
+object PanelOpening {
+    /**
+     * Whether the app asks the question on being opened, right after the terms (the owner's decision of 17/12/2026): only a build with the choice, only for a clean install that is still
+     * [PanelChoice.Question.OPENING], and only with the [termsAccepted] (never before them). Asked and answered, it is [PanelChoice.Question.DONE] and never comes back, not on the next opening, not at a Ligar, not after an update;
+     * closed without an answer, it stays [PanelChoice.Question.OPENING] and comes back at the next opening. An install in [PanelChoice.Question.PENDING] (it saw the question only at the Ligar) is not asked here.
+     */
+    fun mustAsk(question: PanelChoice.Question, termsAccepted: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
+        PanelChoice.enabled(debugBuild) && termsAccepted && question == PanelChoice.Question.OPENING
+
+    /**
+     * Whether the search for the dash's Wi-Fi (which asks Android for the location, a system window) waits: while the question of the opening is still to be answered, since the answer (the Pod has no dash)
+     * decides whether that window is needed at all. A question closed without an answer ([dismissedNow], this run only) no longer holds it back.
+     */
+    fun searchWaits(
+        question: PanelChoice.Question, termsAccepted: Boolean, dismissedNow: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
+    ): Boolean =
+        !dismissedNow && mustAsk(question, termsAccepted, debugBuild)
 }
 
 /**

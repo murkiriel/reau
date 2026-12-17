@@ -129,4 +129,54 @@ class PanelTypeScreenTest {
         compose.waitForIdle()
         assertEquals("a Continuar after that could only start the projection of a screen that is gone", false, PanelAsk.asking.value)
     }
+
+    @org.junit.After
+    fun closeQuestion() {
+        PanelAsk.asking.value = false
+        PanelAsk.ligarWaits = false
+        PanelAsk.closedUnanswered = false
+    }
+
+    @Test
+    fun theQuestionOfTheOpeningIsAnsweredWithNoLigarWaitingAndNeverBeforeTheTerms() {
+        var told: Boolean? = null
+        var termsAccepted by mutableStateOf(false)
+        compose.setContent { REauTheme(dark = true) { PanelAskHost(termsAccepted) { told = it } } }
+        PanelAsk.asking.value = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel_choice").assertDoesNotExist()
+        termsAccepted = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel_type_pod").performClick()
+        compose.onNodeWithTag("panel_choice_continue").performClick()
+        compose.waitForIdle()
+        assertEquals("no Ligar was waiting: the answer only closes the question", false, told)
+        assertEquals(false, PanelAsk.asking.value)
+        assertEquals(true, answered())
+        assertEquals(true, com.reau.app.settings.SettingsStore.open(context).load().tripperPod)
+    }
+
+    @Test
+    fun theQuestionOfTheLigarIsAnsweredWithTheLigarWaitingAndBackKeepsNothing() {
+        var told: Boolean? = null
+        var closed = 0
+        compose.setContent { REauTheme(dark = true) { PanelAskHost(true) { if (it) told = true else closed++ } } }
+        PanelAsk.ligarWaits = true
+        PanelAsk.asking.value = true
+        compose.waitForIdle()
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitForIdle()
+        assertEquals(false, PanelAsk.asking.value)
+        assertEquals("back: nothing kept, the Ligar does not start", null, told)
+        assertEquals(false, PanelAsk.ligarWaits)
+        assertEquals(1, closed)
+        assertEquals(false, answered())
+        PanelAsk.ligarWaits = true
+        PanelAsk.asking.value = true
+        compose.waitForIdle()
+        compose.onNodeWithTag("panel_choice_continue").performClick()
+        compose.waitForIdle()
+        assertEquals(true, told)
+        assertEquals(true, answered())
+    }
 }

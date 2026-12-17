@@ -11,7 +11,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * The first look of the app at the install (the choice of the panel's type), on the real preferences files: a clean install (the four files empty) is pending, and an install that was used
+ * The first look of the app at the install (the choice of the panel's type), on the real preferences files: a clean install (the four files empty) is asked right after the terms (OPENING), and an install that was used
  * (any of the settings, the terms or the home cards holding something) is done; a look already taken is kept. The runner puts the rider's own files back at the end of the run (KeepAppStateRunner).
  */
 @RunWith(AndroidJUnit4::class)
@@ -31,12 +31,12 @@ class PanelLookAtStartTest {
     }
 
     @Test
-    fun aCleanInstallIsPendingAndTheLookIsKept() {
-        assertEquals(Question.PENDING, look())
+    fun aCleanInstallIsAskedAfterTheTermsAndTheLookIsKept() {
+        assertEquals(Question.OPENING, look())
         // Something written afterwards (the terms accepted, a setting saved) does not change what the first look decided.
         file(TermsStore.NAME).edit().putInt("accepted_version", 4).commit()
         file(SettingsStore.FILE).edit().putInt("density", 200).commit()
-        assertEquals(Question.PENDING, look())
+        assertEquals(Question.OPENING, look())
     }
 
     @Test
