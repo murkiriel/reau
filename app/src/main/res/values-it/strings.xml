@@ -99,7 +99,7 @@
     <string name="action_start">Attiva</string>
     <string name="action_stop">Disattiva</string>
     <string name="action_settings">Impostazioni</string>
-    <string name="server_warning">Android Auto non accetta la connessione. Attiva a mano il suo server unità principale: nelle impostazioni di Android Auto tocca \"Versione\" circa dieci volte per sbloccare le impostazioni sviluppatore, poi, nel menu ⋮, tocca \"Avvia server unità principale\". REau si connette da solo appena il server è attivo. Una volta attivo, il server resta attivo fino al riavvio del telefono (o fino all’aggiornamento di Android Auto): a quel punto riattivalo.</string>
+    <string name="server_warning">Android Auto non accetta la connessione. Attiva a mano il suo server unità principale: nelle impostazioni di Android Auto tocca \"Versione\" circa dieci volte per sbloccare le impostazioni sviluppatore, poi, nel menu ⋮, tocca \"Avvia server unità principale\". REau si connette da solo appena il server è attivo. Una volta attivo, il server resta attivo fino al riavvio del telefono (o fino all\'aggiornamento di Android Auto): a quel punto riattivalo.</string>
     <string name="aa_screen_title">Schermo di Android Auto</string>
     <string name="battery_not_exempt">Android può mettere in pausa REau a schermo spento per risparmiare batteria. Escludi REau dall\'ottimizzazione della batteria perché la proiezione non cada.</string>
     <string name="action_battery_exemption">Escludi REau dall\'ottimizzazione</string>
