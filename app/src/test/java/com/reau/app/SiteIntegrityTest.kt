@@ -137,6 +137,7 @@ class SiteIntegrityTest {
             val q2 = body(2)
             assertTrue("$language: s18-q2 names the video encoder as the app does", said(uiString(language, "video_encoder_title")) in q2)
             assertTrue("$language: s18-q2 names the maneuver ring as the app does", said(uiString(language, "ring_title")) in q2)
+            assertTrue("$language: s18-q2 says the ring is only on Waze and Google Maps by default", "Waze" in q2 && "Google Maps" in q2)
             assertFalse("$language: s18-q2 calls the ring a balloon", Regex("balloon|balão|globo|fumetto|Ballon|balon|बुलबुले|บอลลูน|bulle", RegexOption.IGNORE_CASE).containsMatchIn(q2))
             assertTrue("$language: the opening of s18-q3 is about mobile data", mobileData.getValue(language) in opening(3))
             assertTrue("$language: s18-q4 is about 2.4 GHz", Regex("2[.,]4[ -]GHz").containsMatchIn(body(4)))
@@ -224,6 +225,11 @@ class SiteIntegrityTest {
             "it" to "fino al riavvio del telefono", "de" to "bis das Handy neu startet", "fr" to "jusqu'au redémarrage du téléphone",
             "hi" to "फ़ोन रीस्टार्ट होने तक", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang",
         )
+        // The second condition, the one that turns the server off besides the restart: Android Auto updating (the phrase is the same in the warning and in s4-q7).
+        val untilUpdate = mapOf(
+            "pt" to "Android Auto ser atualizado", "en" to "Android Auto updates", "es" to "Android Auto se actualice", "it" to "aggiornamento di Android Auto", "de" to "Android Auto aktualisiert wird",
+            "fr" to "mise à jour d'Android Auto", "hi" to "Android Auto अपडेट होने", "th" to "Android Auto จะอัปเดต", "id" to "Android Auto diperbarui",
+        )
         // The home page's phrase has its own wording (it is a parenthesis inside a sentence): the same ending, the same meaning.
         val homeUntil = mapOf(
             "pt" to "até o celular reiniciar", "en" to "until the phone restarts", "es" to "hasta que el teléfono se reinicie",
@@ -240,6 +246,8 @@ class SiteIntegrityTest {
             assertTrue("$language/index.html: the server stays on until the phone restarts", homeUntil.getValue(language) in home)
             assertTrue("$language/server_warning: the server stays on until the phone restarts", untilRestart.getValue(language) in warning)
             assertTrue("$language/faq.html s4-q7: the server stays on until the phone restarts", untilRestart.getValue(language) in said(question(language, "s4-q7")))
+            assertTrue("$language/server_warning: or until Android Auto updates", untilUpdate.getValue(language) in warning)
+            assertTrue("$language/faq.html s4-q7: or until Android Auto updates", untilUpdate.getValue(language) in said(question(language, "s4-q7")))
         }
     }
 

@@ -41,7 +41,7 @@ class AboutDataTextTest {
             "pt" to "Estados Unidos", "en" to "United States", "es" to "Estados Unidos", "it" to "Stati Uniti", "de" to "Vereinigten Staaten", "fr" to "États-Unis",
             "hi" to "अमेरिका", "th" to "สหรัฐอเมริกา", "id" to "Amerika Serikat",
         )
-        val country = Regex("Brasil|Brazil|Brésil|Brasile|Brasilien|ब्राज़ील|ब्राजील|บราซิล|your country|seu país|tu país|votre pays|il tuo paese|dein Land|negara Anda|आपके देश|ประเทศของคุณ|fora do país|en el extranjero|abroad", RegexOption.IGNORE_CASE)
+        val country = Regex("Brasil|Brazil|Brésil|Brasile|Brasilien|ब्राज़ील|ब्राजील|บราซิล|your country|seu país|tu país|votre pays|tuo Paese|\\bdein(es|em)? Land(es)?\\b|negara Anda|आपके देश|ประเทศของคุณ|fora do país|en el extranjero|abroad", RegexOption.IGNORE_CASE)
         val privacyPlaces = mapOf("pt" to "Europa", "en" to "Europe", "es" to "Europa", "it" to "Europa", "de" to "Europa", "fr" to "Europe", "hi" to "यूरोप", "th" to "ยุโรป", "id" to "Eropa")
         for ((language, folder) in folders) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
@@ -53,7 +53,10 @@ class AboutDataTextTest {
                 assertFalse("$language/$name names a country of the reader: ${of(name)}", country.containsMatchIn(of(name)))
             }
             val privacy = File("../docs/$language/privacy.html").readText()
-            assertTrue("$language/privacy.html: the same two places", "Open-Meteo" in privacy && "GitHub" in privacy && privacyPlaces.getValue(language) in privacy)
+            assertTrue(
+                "$language/privacy.html: the same two places",
+                "Open-Meteo" in privacy && "GitHub" in privacy && privacyPlaces.getValue(language) in privacy && states.getValue(language) in privacy,
+            )
             assertFalse("$language/privacy.html names a country of the reader", country.containsMatchIn(privacy.replace(Regex("""<[^>]+>"""), " ")))
         }
     }
