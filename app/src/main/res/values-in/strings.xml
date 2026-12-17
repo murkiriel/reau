@@ -779,7 +779,7 @@
     <string name="credits_source_group">Kode sumber</string>
     <string name="credits_source_role">REau adalah perangkat lunak bebas di bawah AGPL-3.0. Kode sumbernya dipublikasikan di sini: ketuk untuk menyalin alamatnya.</string>
     <string name="credits_thanks_group">Yang menguji di jalan</string>
-    <string name="credits_thanks_road">Diuji di jalan oleh para pengendara motor dari <b>Brazil Riders Community</b>. Terima kasih khususnya kepada <b>Marcus Pessoa</b> (IG: @pessoa.trips), yang membentuk grup dukungan, kepada <b>Benjamim Vilela</b>, admin dan penguji sejak awal, serta kepada <b>Cláudio Vianna</b>, <b>Luiz Henrique</b>, dan <b>Léo Amato</b>.</string>
+    <string name="credits_thanks_road">Diuji di jalan oleh para pengendara motor dari <b>Brazil Riders Community</b>. Terima kasih khususnya kepada <b>Marcus Pessoa</b> (IG: @pessoa.trips) dan <b>João Henrique</b>, yang membentuk grup dukungan, kepada <b>Benjamim Vilela</b>, admin dan penguji sejak awal, serta kepada <b>Cláudio Vianna</b>, <b>Luiz Henrique</b>, dan <b>Léo Amato</b>.</string>
     <string name="credits_thanks_help">Terima kasih tersendiri kepada <b>Matheus Castellar</b>, atas bantuan teknis. Dan kepada semua yang sudah menguji: masing-masing membuat REau lebih baik.</string>
 
     <string name="log_viewer_end_title">Akhir file</string>

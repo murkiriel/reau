@@ -51,7 +51,7 @@ object Credits {
      * resources, in the nine languages). The names are the same in every language, in Latin letters.
      */
     val THANKED: List<String> = listOf(
-        "Brazil Riders Community", "Marcus Pessoa", "Benjamim Vilela", "Cláudio Vianna", "Luiz Henrique", "Léo Amato", "Matheus Castellar",
+        "Brazil Riders Community", "Marcus Pessoa", "João Henrique", "Benjamim Vilela", "Cláudio Vianna", "Luiz Henrique", "Léo Amato", "Matheus Castellar",
     )
 
     val groups: List<Group> = listOf(

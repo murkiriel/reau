@@ -770,7 +770,7 @@
     <string name="credits_source_group">सोर्स कोड</string>
     <string name="credits_source_role">REau AGPL-3.0 के तहत मुक्त सॉफ़्टवेयर है। इसका सोर्स कोड यहाँ प्रकाशित है: पता कॉपी करने के लिए टैप करें।</string>
     <string name="credits_thanks_group">सड़क पर टेस्ट करने वाले</string>
-    <string name="credits_thanks_road">सड़क पर <b>Brazil Riders Community</b> के राइडरों ने टेस्ट किया। ख़ास धन्यवाद <b>Marcus Pessoa</b> (IG: @pessoa.trips) का, जिन्होंने सपोर्ट ग्रुप बनाया, <b>Benjamim Vilela</b> का, जो एडमिन हैं और शुरू से टेस्टर रहे हैं, और <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> और <b>Léo Amato</b> का।</string>
+    <string name="credits_thanks_road">सड़क पर <b>Brazil Riders Community</b> के राइडरों ने टेस्ट किया। ख़ास धन्यवाद <b>Marcus Pessoa</b> (IG: @pessoa.trips) और <b>João Henrique</b> का, जिन्होंने सपोर्ट ग्रुप बनाया, <b>Benjamim Vilela</b> का, जो एडमिन हैं और शुरू से टेस्टर रहे हैं, और <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> और <b>Léo Amato</b> का।</string>
     <string name="credits_thanks_help">अलग से <b>Matheus Castellar</b> का, तकनीकी मदद के लिए। और उन सभी का, जिन्होंने टेस्ट किया: आप में से हर एक ने REau को बेहतर बनाया।</string>
     <string name="log_viewer_end_title">फ़ाइल का अंत</string>
     <plurals name="log_viewer_summary">

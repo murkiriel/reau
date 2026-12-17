@@ -8,7 +8,7 @@ import org.junit.Test
 
 /**
  * The credits' section of thanks to who tested REau on the road: a card like the others', between the source code and the first group of
- * projects, with two paragraphs in the nine languages, and the group and the six people in bold, the names the same in every language.
+ * projects, with two paragraphs in the nine languages, and the group and the seven people in bold, the names the same in every language.
  */
 class CreditsThanksTest {
     private val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in")
@@ -22,12 +22,12 @@ class CreditsThanksTest {
     private fun bold(s: String) = Regex("""<b>(.*?)</b>""").findAll(s).map { it.groupValues[1] }.toList()
 
     @Test
-    fun `in each of the nine languages the group and the six people are in bold, once each, in the order of the thanks`() {
+    fun `in each of the nine languages the group and the seven people are in bold, once each, in the order of the thanks`() {
         for (folder in folders) {
             val road = text(folder, "credits_thanks_road")
             val help = text(folder, "credits_thanks_help")
-            assertEquals("$folder: first paragraph", Credits.THANKED.take(6), bold(road))
-            assertEquals("$folder: second paragraph", Credits.THANKED.drop(6), bold(help))
+            assertEquals("$folder: first paragraph", Credits.THANKED.take(7), bold(road))
+            assertEquals("$folder: second paragraph", Credits.THANKED.drop(7), bold(help))
             for (s in listOf(road, help)) {
                 assertEquals("$folder: every mark is closed", s.split("<b>").size, s.split("</b>").size)
                 assertFalse("$folder: no other tag", Regex("""<(?!/?b>)""").containsMatchIn(s))
@@ -40,7 +40,7 @@ class CreditsThanksTest {
 
     @Test
     fun `the people thanked are seven, with Latin letters in the languages that do not write them`() {
-        assertEquals(7, Credits.THANKED.size)
+        assertEquals(8, Credits.THANKED.size)
         assertEquals(Credits.THANKED.size, Credits.THANKED.toSet().size)
         for (name in Credits.THANKED) assertTrue(name, name.all { it.isLetter() && it.code < 0x250 || it == ' ' })
         for (folder in listOf("values-hi", "values-th")) {

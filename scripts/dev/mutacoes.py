@@ -17498,7 +17498,7 @@ AGS = MAIN + "ui/CreditsScreen.kt"
 AGB = MAIN + "ui/components/BoldText.kt"
 MUTATIONS += [
     (AG + "strings: o inglês tira o negrito de um nome", RES + "values/strings.xml",
-     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips), who created", "Marcus Pessoa (IG:\u00a0@pessoa.trips), who created", AGT),
+     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) and", "Marcus Pessoa (IG:\u00a0@pessoa.trips) and", AGT),
     (AG + "strings: o português tira o negrito do grupo", RES + "values-pt/strings.xml",
      "<b>Brazil Riders Community</b>. Em especial", "Brazil Riders Community. Em especial", AGT),
     (AG + "strings: o tailandês tira o negrito de quem ajudou na parte técnica", RES + "values-th/strings.xml",
@@ -17506,9 +17506,9 @@ MUTATIONS += [
     (AG + "strings: o hindi grafa um nome sem o acento", RES + "values-hi/strings.xml",
      "<b>Léo Amato</b> का।", "<b>Leo Amato</b> का।", AGT),
     (AG + "strings: o alemão põe a vírgula dentro do negrito de um nome", RES + "values-de/strings.xml",
-     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips), der die", "<b>Marcus Pessoa,</b> (IG:\u00a0@pessoa.trips) der die", AGT),
+     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) und", "<b>Marcus Pessoa,</b> (IG:\u00a0@pessoa.trips) und", AGT),
     (AG + "strings: o alemão põe a vírgula dentro do parêntese do Instagram", RES + "values-de/strings.xml",
-     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips), der die", "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips,) der die", AGT),
+     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) und", "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips,) und", AGT),
     (AG + "strings: o italiano tira o negrito do grupo", RES + "values-it/strings.xml",
      "<b>Brazil Riders Community</b>. In particolare", "Brazil Riders Community. In particolare", AGT),
     (AG + "strings: o francês usa espaço comum antes dos dois pontos", RES + "values-fr/strings.xml",
@@ -17517,12 +17517,16 @@ MUTATIONS += [
      '<string name="credits_thanks_group">Quiénes probaron en carretera</string>', '<string name="credits_thanks_group"></string>', AGT),
     (AG + "strings: o indonésio troca a ordem de dois nomes", RES + "values-in/strings.xml",
      "<b>Cláudio Vianna</b>, <b>Luiz Henrique</b>, dan", "<b>Luiz Henrique</b>, <b>Cláudio Vianna</b>, dan", AGT),
+    (AG + "strings: o tailandês tira o negrito do João Henrique", RES + "values-th/strings.xml",
+     "<b>João Henrique</b>", "João Henrique", AGT),
+    (AG + "strings: o espanhol esquece o João Henrique", RES + "values-es/strings.xml",
+     " y a <b>João Henrique</b>, que crearon", ", que crearon", AGT),
     (AG + "strings: o português tira o identificador do Instagram do Marcus", RES + "values-pt/strings.xml",
-     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) que criou", "<b>Marcus Pessoa</b> que criou", AGT),
+     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) e ao", "<b>Marcus Pessoa</b> e ao", AGT),
     (AG + "strings: o português volta o espaço comum depois de IG:, e o identificador pode quebrar a linha", RES + "values-pt/strings.xml",
      "(IG:\u00a0@pessoa.trips)", "(IG: @pessoa.trips)", AGT),
     (AG + "strings: o inglês põe o identificador do Instagram dentro do negrito", RES + "values/strings.xml",
-     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips), who", "<b>Marcus Pessoa (IG:\u00a0@pessoa.trips)</b>, who", AGT),
+     "<b>Marcus Pessoa</b> (IG:\u00a0@pessoa.trips) and", "<b>Marcus Pessoa (IG:\u00a0@pessoa.trips)</b> and", AGT),
     (AG + "strings: o francês usa espaço comum no identificador do Instagram", RES + "values-fr/strings.xml",
      "(IG\u00a0:\u00a0@pessoa.trips)", "(IG : @pessoa.trips)", AGT),
     (AG + "strings: o espanhol grafa o identificador do Instagram de outro jeito", RES + "values-es/strings.xml",
@@ -17546,7 +17550,7 @@ MUTATIONS += [
     (AG + "negrito: o intervalo do negrito começa um caractere antes", AGB,
      "addStyle(SpanStyle(fontWeight = weight), text.getSpanStart(span), text.getSpanEnd(span))", "addStyle(SpanStyle(fontWeight = weight), text.getSpanStart(span) - 1, text.getSpanEnd(span))", AGT),
     (AG + "Credits: a ordem dos agradecidos muda", CK,
-     '"Marcus Pessoa", "Benjamim Vilela", "Cláudio Vianna"', '"Benjamim Vilela", "Marcus Pessoa", "Cláudio Vianna"', AGT),
+     '"Marcus Pessoa", "João Henrique", "Benjamim Vilela"', '"João Henrique", "Marcus Pessoa", "Benjamim Vilela"', AGT),
 ]
 
 if __name__ == "__main__":

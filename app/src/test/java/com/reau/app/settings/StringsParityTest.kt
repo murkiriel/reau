@@ -71,7 +71,8 @@ class StringsParityTest {
         val portugueseWords = Regex("""\b(você|não|para o|para a|com o|com a|uma|isso|está|são|painel|ligação|moto|ajustes|chave|quando|enquanto)\b""", RegexOption.IGNORE_CASE)
         for ((name, en) in english) {
             if (!en.translatable) continue
-            assertTrue("$name looks Portuguese: ${en.value.take(80)}", !portugueseLetters.containsMatchIn(en.value) && !portugueseWords.containsMatchIn(en.value))
+            val text = names(name, en.value)
+            assertTrue("$name looks Portuguese: ${en.value.take(80)}", !portugueseLetters.containsMatchIn(text) && !portugueseWords.containsMatchIn(text))
         }
     }
 
@@ -108,7 +109,8 @@ class StringsParityTest {
         val portugueseWords = Regex("""\b(você|não|isso|são|painel|ligação|enquanto)\b""", RegexOption.IGNORE_CASE)
         for ((name, es) in spanish) {
             if (!es.translatable) continue
-            assertTrue("$name looks Portuguese: ${es.value.take(80)}", !portugueseLetters.containsMatchIn(es.value) && !portugueseWords.containsMatchIn(es.value))
+            val text = names(name, es.value)
+            assertTrue("$name looks Portuguese: ${es.value.take(80)}", !portugueseLetters.containsMatchIn(text) && !portugueseWords.containsMatchIn(text))
         }
     }
 
@@ -250,7 +252,7 @@ class StringsParityTest {
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>""")
         for ((name, it) in italian) {
             if (!it.translatable) continue
-            val text = it.value.replace(quoted, "")
+            val text = names(name, it.value).replace(quoted, "")
             assertFalse("$name has a letter the Italian does not use: ${it.value.take(80)}", foreignLetters.containsMatchIn(text))
             // "moto" is Italian too (a motorbike), so it is not among the words that give another language away.
             assertFalse("$name looks like another language: ${it.value.take(80)}", Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE).containsMatchIn(text))
