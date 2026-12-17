@@ -98,7 +98,7 @@
     <string name="action_start">Einschalten</string>
     <string name="action_stop">Ausschalten</string>
     <string name="action_settings">Einstellungen</string>
-    <string name="server_warning">Android Auto nimmt die Verbindung nicht an. Schalte seinen Head-Unit-Server von Hand ein: Tippe in den Einstellungen von Android Auto etwa zehnmal auf \"Version\", um die Entwicklereinstellungen freizuschalten, und tippe dann im ⋮-Menü auf \"Start head unit server\". REau verbindet sich von selbst, sobald er läuft. Der Server schaltet sich aus, wenn die Sitzung endet (zum Beispiel wenn du auf Ausschalten tippst) und nach einem Neustart des Handys: Schalte ihn jedes Mal wieder ein.</string>
+    <string name="server_warning">Android Auto nimmt die Verbindung nicht an. Schalte seinen Head-Unit-Server von Hand ein: Tippe in den Einstellungen von Android Auto etwa zehnmal auf \"Version\", um die Entwicklereinstellungen freizuschalten, und tippe dann im ⋮-Menü auf \"Start head unit server\". REau verbindet sich von selbst, sobald er läuft. Einmal eingeschaltet, bleibt der Server an, bis das Handy neu startet (oder bis Android Auto aktualisiert wird): Schalte ihn dann wieder ein.</string>
     <string name="aa_screen_title">Android-Auto-Bildschirm</string>
     <string name="battery_not_exempt">Android kann REau anhalten, während der Bildschirm aus ist, um Akku zu sparen. Nimm REau von der Akku-Optimierung aus, damit die Projektion nicht abbricht.</string>
     <string name="action_battery_exemption">REau von der Optimierung ausnehmen</string>

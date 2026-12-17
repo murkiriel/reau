@@ -97,7 +97,7 @@
     <string name="action_start">Aktifkan</string>
     <string name="action_stop">Nonaktifkan</string>
     <string name="action_settings">Setelan</string>
-    <string name="server_warning">Android Auto tidak menerima sambungan. Aktifkan server unit utamanya secara manual: di setelan Android Auto, ketuk \"Version\" sekitar sepuluh kali untuk membuka setelan developer, lalu di menu ⋮ ketuk \"Start head unit server\". REau menyambung sendiri begitu server menyala. Server mati saat sesi berakhir (misalnya saat Anda mengetuk Nonaktifkan) dan setelah ponsel dimulai ulang: aktifkan lagi setiap kali.</string>
+    <string name="server_warning">Android Auto tidak menerima sambungan. Aktifkan server unit utamanya secara manual: di setelan Android Auto, ketuk \"Version\" sekitar sepuluh kali untuk membuka setelan developer, lalu di menu ⋮ ketuk \"Start head unit server\". REau menyambung sendiri begitu server menyala. Setelah menyala, server tetap menyala sampai ponsel dimulai ulang (atau sampai Android Auto diperbarui): lalu aktifkan lagi.</string>
     <string name="aa_screen_title">Layar Android Auto</string>
     <string name="battery_not_exempt">Android dapat menjeda REau saat layar mati untuk menghemat baterai. Kecualikan REau dari optimalisasi baterai agar proyeksi tidak terputus.</string>
     <string name="action_battery_exemption">Kecualikan REau dari optimalisasi</string>

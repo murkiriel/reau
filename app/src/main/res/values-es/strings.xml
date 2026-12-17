@@ -100,7 +100,7 @@
     <string name="action_start">Encender</string>
     <string name="action_stop">Apagar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de unidad principal\". REau se conecta sola en cuanto esté encendido. El servidor se apaga cuando termina la sesión (al tocar Apagar, por ejemplo) y después de reiniciar el teléfono: vuelve a encenderlo cada vez.</string>
+    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de unidad principal\". REau se conecta sola en cuanto esté encendido. Una vez encendido, el servidor queda encendido hasta que el teléfono se reinicie (o hasta que Android Auto se actualice): entonces vuelve a encenderlo.</string>
     <string name="aa_screen_title">Pantalla de Android Auto</string>
     <string name="battery_not_exempt">Android puede pausar REau con la pantalla apagada para ahorrar batería. Excluye a REau de la optimización de batería para que la proyección no se caiga.</string>
     <string name="action_battery_exemption">Excluir a REau de la optimización</string>

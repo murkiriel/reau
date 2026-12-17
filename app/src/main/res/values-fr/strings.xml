@@ -99,7 +99,7 @@
     <string name="action_start">Activer</string>
     <string name="action_stop">Désactiver</string>
     <string name="action_settings">Réglages</string>
-    <string name="server_warning">Android Auto n\'accepte pas la connexion. Activez à la main son serveur de l\'unité principale : dans les paramètres d\'Android Auto, touchez environ dix fois \"Version\" pour débloquer les paramètres développeur, puis, dans le menu ⋮, touchez \"Start head unit server\". REau se connecte tout seul dès qu\'il est actif. Le serveur se désactive à la fin de la session (quand vous touchez Désactiver, par exemple) et après un redémarrage du téléphone : réactivez-le à chaque fois.</string>
+    <string name="server_warning">Android Auto n\'accepte pas la connexion. Activez à la main son serveur de l\'unité principale : dans les paramètres d\'Android Auto, touchez environ dix fois \"Version\" pour débloquer les paramètres développeur, puis, dans le menu ⋮, touchez \"Start head unit server\". REau se connecte tout seul dès qu\'il est actif. Une fois activé, le serveur reste activé jusqu\'au redémarrage du téléphone (ou jusqu\'à la mise à jour d\'Android Auto) : réactivez-le alors.</string>
     <string name="aa_screen_title">Écran d\'Android Auto</string>
     <string name="battery_not_exempt">Android peut mettre REau en pause quand l\'écran est éteint pour économiser la batterie. Excluez REau de l\'optimisation de la batterie pour que la projection ne coupe pas.</string>
     <string name="action_battery_exemption">Exclure REau de l\'optimisation</string>

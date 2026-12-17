@@ -100,7 +100,7 @@
     <string name="action_start">Ligar</string>
     <string name="action_stop">Desligar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="server_warning">O Android Auto não está aceitando a conexão. Ligue o servidor da unidade principal à mão: nas configurações do Android Auto, toque em \"Versão\" umas dez vezes para liberar as opções de desenvolvedor, depois, no menu ⋮, toque em \"Iniciar servidor da unidade principal\". O REau conecta sozinho assim que ele estiver ligado. O servidor desliga quando a sessão termina (ao tocar em Desligar, por exemplo) e depois de reiniciar o celular: é preciso ligar de novo a cada vez.</string>
+    <string name="server_warning">O Android Auto não está aceitando a conexão. Ligue o servidor da unidade principal à mão: nas configurações do Android Auto, toque em \"Versão\" umas dez vezes para liberar as opções de desenvolvedor, depois, no menu ⋮, toque em \"Iniciar servidor da unidade principal\". O REau conecta sozinho assim que ele estiver ligado. Depois de ligado, o servidor fica ligado até o celular reiniciar (ou até o Android Auto ser atualizado): aí é preciso ligá-lo de novo.</string>
     <string name="aa_screen_title">Tela do Android Auto</string>
     <string name="battery_not_exempt">O Android pode pausar o REau com a tela apagada para economizar bateria. Deixe o REau fora da otimização de bateria para a projeção não cair.</string>
     <string name="action_battery_exemption">Deixar o REau fora da otimização</string>
