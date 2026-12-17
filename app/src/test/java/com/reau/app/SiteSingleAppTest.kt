@@ -77,7 +77,7 @@ class SiteSingleAppTest {
         "fr" to listOf("ancien REau Lite", "ancien Lite", "le Lite avait le paquet", "service d’accessibilité utilisé par les versions précédentes", "réglages d’Accessibilité d’Android"),
         "hi" to listOf("पुराने REau Lite", "पुराना REau Lite", "पुराना Lite", "Lite का पैकेज", "एक्सेसिबिलिटी सेवा", "एक्सेसिबिलिटी सेटिंग्स"),
         "th" to listOf("REau Lite เวอร์ชันเก่า", "Lite เดิม", "Lite ใช้แพ็กเกจ", "บริการการช่วยเหลือพิเศษ", "การตั้งค่าการช่วยเหลือพิเศษ"),
-        "id" to listOf("REau Lite yang lama", "Lite yang lama", "Lite memakai paket", "Layanan aksesibilitas yang dipakai versi sebelumnya", "setelan Aksesibilitas Android"),
+        "id" to listOf("REau Lite yang lama", "Lite yang lama", "Lite memakai paket", "Layanan aksesibilitas yang dipakai versi sebelumnya", "layanan aksesibilitas yang dipakai versi sebelumnya", "setelan Aksesibilitas Android"),
     )
 
     private fun offenders(language: String, html: String): List<String> {
