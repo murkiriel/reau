@@ -45,6 +45,7 @@ internal object PanelAsk {
      * asks meanwhile is not lost: it only sets [ligarWaits] on the same question.
      */
     suspend fun atOpening(context: Context, termsAccepted: Boolean) {
+        if (PanelDirect.raisedAtAccept) return
         val due = withContext(Dispatchers.IO) { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted) }
         if (due) {
             closedUnanswered = false
@@ -79,6 +80,7 @@ internal object PanelAsk {
         ligarWaits = false
         closedUnanswered = true
         asking.value = false
+        PanelDirect.atAccept.value = false
     }
 
     /**
@@ -95,6 +97,7 @@ internal object PanelAsk {
         ligarWaits = false
         RideDiagnostics.log("ui", "the rider chose the panel's type in the question ${if (ligar) "of the first Ligar" else "after the terms"}: $type")
         asking.value = false
+        PanelDirect.atAccept.value = false
         then(ligar)
     }
 }

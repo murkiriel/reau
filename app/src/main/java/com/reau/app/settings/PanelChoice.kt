@@ -111,6 +111,18 @@ object PanelOpening {
         PanelChoice.enabled(debugBuild) && termsAccepted && question == PanelChoice.Question.OPENING
 
     /**
+     * What the accepting of the terms does with what was read while they were on the screen ([due]: [mustAsk] for the terms accepted, `null` when that read has not come in, or failed): the question goes
+     * up in the very frame in which the terms go only when it is known to be due. Unknown, it is looked for after the accept ([PanelAsk.atOpening]), as at any other opening.
+     */
+    fun raisedAtAccept(due: Boolean?): Boolean = due == true
+
+    /**
+     * Whether the question of the opening is the screen's own content, in the place of the main screen ([asking] is up, it was raised by the accepting of the terms, [atAccept], and the terms are accepted):
+     * nothing of the main screen is on the screen, nor behind, between the terms and the question. The question of a later opening, or of a Ligar, stays a window over the screen it found.
+     */
+    fun coversScreen(asking: Boolean, atAccept: Boolean, termsAccepted: Boolean): Boolean = asking && atAccept && termsAccepted
+
+    /**
      * Whether the search for the dash's Wi-Fi (which asks Android for the location, a system window) waits: while the question of the opening is still to be answered, since the answer (the Pod has no dash)
      * decides whether that window is needed at all. A question closed without an answer ([dismissedNow], this run only) no longer holds it back.
      */

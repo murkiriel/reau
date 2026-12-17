@@ -24,7 +24,7 @@ class PanelAskWiredTest {
         assertTrue("the Ligar that asked starts again, in the chosen mode, with the screens reading the settings again", "if (startLigar) start(card = false) else dashSearch.onResume(this)" in activity)
         val host = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost(")
         assertTrue("never before the terms", "if (!PanelAsk.asking.value || !termsAccepted) return" in host)
-        assertTrue("back closes it with nothing kept", "PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.dismiss(); then(false) }" in host)
+        assertTrue("back closes it with nothing kept", "PanelChoiceDialog({ PanelAsk.choose(context, it, then) }, asScreen = PanelDirect.coversScreen(termsAccepted)) { PanelAsk.dismiss(); then(false) }" in host)
     }
 
     @Test
@@ -58,7 +58,8 @@ class PanelAskWiredTest {
         assertTrue("the Ligar that asked starts, the opening's answer only lets the Wi-Fi search go on", "if (startLigar) start(card = false) else dashSearch.onResume(this)" in activity)
         assertTrue("the location window waits for the question", "searchOff = { SidesChoice.podModeOf(this) || com.reau.app.ui.PanelAsk.searchWaits(this) }" in activity)
         val accept = activity.substringAfter("onAccept = {").substringBefore("onDecline")
-        assertTrue(accept, accept.indexOf("termsStore.accept()") in 0 until accept.indexOf("termsAccepted = true"))
+        assertTrue(accept, accept.indexOf("PanelDirect.accept(termsStore)") in 0 until accept.indexOf("termsAccepted = true"))
+        assertTrue("the terms are kept by it", "terms.accept()" in main("ui/PanelDirect.kt").substringAfter("fun accept("))
         val ask = main("ui/PanelAsk.kt")
         val opening = ask.substringAfter("suspend fun atOpening(").substringBefore("fun searchWaits(")
         assertTrue(opening, "withContext(Dispatchers.IO) { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted) }" in opening)

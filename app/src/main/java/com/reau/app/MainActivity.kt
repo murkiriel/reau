@@ -326,7 +326,8 @@ class MainActivity : ComponentActivity() {
                 com.reau.app.ui.TermsScreen(
                     gate = true,
                     onAccept = {
-                        termsStore.accept()
+                        // The terms are kept and the question of the opening, when due, goes up in this very frame (the main screen is not drawn in between, see below): see [PanelDirect.accept].
+                        com.reau.app.ui.PanelDirect.accept(termsStore)
                         termsAccepted = true
                         // The Wi-Fi search waits for the question of the opening when there is one ([PanelAsk.searchWaits]); it goes on when it is answered or closed.
                         dashSearch.onResume(this)
@@ -338,7 +339,8 @@ class MainActivity : ComponentActivity() {
                     },
                     onBack = {},
                 )
-            } else {
+            } else if (!com.reau.app.ui.PanelDirect.coversScreen(termsAccepted)) {
+                // Not while the question that came right after the terms is the screen's content (PanelAskHost, below): the rider goes from the terms to the question, and the main screen shows after it.
                 Screens(nav, live) { MainRoute(nav, live, homeUi) }
                 PodAutoOpenFor(projection, nav)
             }

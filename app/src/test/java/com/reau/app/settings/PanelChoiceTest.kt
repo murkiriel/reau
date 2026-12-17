@@ -140,6 +140,21 @@ class PanelChoiceTest {
     }
 
     @Test
+    fun `the accepting of the terms raises the question in the same frame only when the read made meanwhile found it due`() {
+        assertTrue(PanelOpening.raisedAtAccept(true))
+        assertFalse("not due: nothing goes up", PanelOpening.raisedAtAccept(false))
+        assertFalse("the read has not come in, or failed: the look after the accept decides, as at any opening", PanelOpening.raisedAtAccept(null))
+    }
+
+    @Test
+    fun `the question that came with the accepting of the terms is the screen's content, and no other is`() {
+        assertTrue(PanelOpening.coversScreen(asking = true, atAccept = true, termsAccepted = true))
+        assertFalse("not asked", PanelOpening.coversScreen(asking = false, atAccept = true, termsAccepted = true))
+        assertFalse("a later opening's or a Ligar's question stays a window over the screen it found", PanelOpening.coversScreen(asking = true, atAccept = false, termsAccepted = true))
+        assertFalse("never before the terms", PanelOpening.coversScreen(asking = true, atAccept = true, termsAccepted = false))
+    }
+
+    @Test
     fun `the opening asks only in the Dev build, the published app never asks anything`() {
         assertFalse(PanelOpening.mustAsk(Question.OPENING, termsAccepted = true, debugBuild = false))
         assertFalse(PanelOpening.mustAsk(Question.PENDING, termsAccepted = true, debugBuild = false))

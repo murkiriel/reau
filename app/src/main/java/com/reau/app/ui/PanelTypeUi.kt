@@ -1,10 +1,12 @@
 package com.reau.app.ui
 
 import androidx.compose.foundation.BorderStroke
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -150,11 +152,13 @@ private fun PanelTile(type: PanelType, chosen: Boolean, enabled: Boolean, modifi
  * stays for the next opening or Ligar; once answered it never comes back (it can be changed in the settings).
  */
 @Composable
-internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> Unit) {
+internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, asScreen: Boolean = false, onDismiss: () -> Unit) {
     var picked by rememberSaveable { mutableStateOf(PanelType.DASH.name) }
     val type = PanelType.valueOf(picked)
-    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        Surface(Modifier.fillMaxSize().countsAsTouch().testTag("panel_choice"), color = MaterialTheme.colorScheme.background) {
+    // [asScreen]: the question of the opening is the screen's own content (no window, no entrance animation of one, and the main screen not drawn); back leaves it as the window's does.
+    if (asScreen) BackHandler(onBack = onDismiss)
+    PanelChoiceWindow(asScreen, onDismiss) {
+        Surface(Modifier.fillMaxSize().testTag("panel_choice"), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp)) {
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     Text(
@@ -176,6 +180,15 @@ internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, onDismiss: () -> U
                 ) { Text(continueLabel, style = MaterialTheme.typography.labelLarge.copy(fontSize = 18.sp)) }
             }
         }
+    }
+}
+
+/** The question's window ([Dialog]), or, [asScreen], the content as it is: the same drawing either way. */
+@Composable
+private fun PanelChoiceWindow(asScreen: Boolean, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    if (asScreen) Box(Modifier.fillMaxSize().countsAsTouch()) { content() }
+    else Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
+        Box(Modifier.fillMaxSize().countsAsTouch()) { content() }
     }
 }
 
@@ -213,9 +226,12 @@ internal fun PanelAskHost(termsAccepted: Boolean, then: (startLigar: Boolean) ->
     DisposableEffect(Unit) { onDispose { PanelAsk.asking.value = false; PanelAsk.ligarWaits = false; PanelAsk.closedUnanswered = false } }
     val context = LocalContext.current
     LaunchedEffect(termsAccepted) { PanelAsk.atOpening(context, termsAccepted) }
+    // While the terms are on the screen, what the accepting of them will need is read ([PanelDirect.readOpeningDue]): the question then goes up in the very frame in which they go.
+    LaunchedEffect(termsAccepted) { if (!termsAccepted) PanelDirect.readOpeningDue(context) }
+    DisposableEffect(Unit) { onDispose { PanelDirect.forgetOpening() } }
     if (!PanelAsk.asking.value || !termsAccepted) return
     com.reau.app.ui.theme.REauTheme(dark = com.reau.app.ui.theme.LocalREauNight.current) {
-        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }) { PanelAsk.dismiss(); then(false) }
+        PanelChoiceDialog({ PanelAsk.choose(context, it, then) }, asScreen = PanelDirect.coversScreen(termsAccepted)) { PanelAsk.dismiss(); then(false) }
     }
 }
 
