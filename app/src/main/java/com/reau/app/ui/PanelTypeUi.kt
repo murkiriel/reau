@@ -157,6 +157,8 @@ internal fun PanelChoiceDialog(onChoose: (PanelType) -> Unit, asScreen: Boolean 
     val type = PanelType.valueOf(picked)
     // [asScreen]: the question of the opening is the screen's own content (no window, no entrance animation of one, and the main screen not drawn); back leaves it as the window's does.
     if (asScreen) BackHandler(onBack = onDismiss)
+    // Nor is there the top bar of the other screens under the status bar then: the question's own page is, so the bar's icons follow the theme ([SystemBars.darkStatusIconsOnPage]), as the terms' screen set them for its dark bar.
+    if (asScreen) SystemBarIcons(LocalREauDark.current, pageUnderStatusBar = true)
     PanelChoiceWindow(asScreen, onDismiss) {
         Surface(Modifier.fillMaxSize().testTag("panel_choice"), color = MaterialTheme.colorScheme.background) {
             Column(Modifier.fillMaxSize().systemBarsPadding().padding(horizontal = 16.dp, vertical = 24.dp)) {

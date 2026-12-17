@@ -15,7 +15,6 @@ class PanelDirectWiredTest {
     fun `the accept raises the question before the terms go, in the same click`() {
         val accept = main("MainActivity.kt").substringAfter("onAccept = {").substringBefore("onDecline")
         assertTrue("before the terms leave the screen: both changes reach the same frame", accept.indexOf("com.reau.app.ui.PanelDirect.accept(termsStore)") in 0 until accept.indexOf("termsAccepted = true"))
-        val ask = main("ui/PanelAsk.kt")
         val direct = main("ui/PanelDirect.kt")
         val accepted = direct.substringAfter("fun accept(").substringBefore("/**")
         assertTrue("the terms are kept first", accepted.indexOf("terms.accept()") in 0 until accepted.indexOf("raisedAtAccept(openingDue)"))
@@ -34,11 +33,11 @@ class PanelDirectWiredTest {
         val host = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelAskHost(")
         assertTrue(host, "LaunchedEffect(termsAccepted) { if (!termsAccepted) PanelDirect.readOpeningDue(context) }" in host)
         val read = main("ui/PanelDirect.kt").substringAfter("suspend fun readOpeningDue(").substringBefore("/**\n     * The rider accepted")
-        assertTrue(read, "if (!PanelChoice.enabled()) { openingDue = false; return }" in read)
-        assertTrue(read, "openingDue = withContext(Dispatchers.IO) { dueAtAccept(context) }" in read)
-        assertTrue("the published app opens no file for it", read.indexOf("PanelChoice.enabled()") in 0 until read.indexOf("dueAtAccept(context)"))
-        val due = read.substringAfter("private fun dueAtAccept(")
-        assertTrue(due, "runCatching { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted = true) }.getOrNull()" in due)
+        assertTrue(read, "openingDue = withContext(Dispatchers.IO) { PanelOpening.dueAtAccept(question = { PanelQuestionStore.open(context).question() }) }" in read)
+        // What it finds (a build without the choice answers before it opens any file, a failed read is unknown) is PanelOpening.dueAtAccept, tested on the JVM (PanelChoiceTest).
+        val due = main("settings/PanelChoice.kt").substringAfter("fun dueAtAccept(").substringBefore("/**")
+        assertTrue("the published app opens no file for it", due.indexOf("if (!PanelChoice.enabled(debugBuild)) return false") in 0 until due.indexOf("question()"))
+        assertTrue(due, "runCatching { mustAsk(question(), termsAccepted = true, debugBuild = debugBuild) }.getOrNull()" in due)
     }
 
     @Test
@@ -52,6 +51,9 @@ class PanelDirectWiredTest {
         val dialog = main("ui/PanelTypeUi.kt").substringAfter("internal fun PanelChoiceDialog(").substringBefore("/** One option of the question")
         assertTrue("as the screen's content it is no window, and back leaves it as the window's does", "if (asScreen) BackHandler(onBack = onDismiss)" in dialog)
         assertTrue(dialog, "if (asScreen) Box(Modifier.fillMaxSize().countsAsTouch()) { content() }\n    else Dialog(" in dialog)
+        assertTrue("with no top bar under the status bar its icons follow the theme", "if (asScreen) SystemBarIcons(LocalREauDark.current, pageUnderStatusBar = true)" in dialog)
+        val bars = main("ui/SystemBars.kt")
+        assertTrue(bars, "controller.isAppearanceLightStatusBars = if (pageUnderStatusBar) SystemBars.darkStatusIconsOnPage(darkTheme) else SystemBars.DARK_STATUS_ICONS" in bars)
     }
 
     @Test

@@ -9,6 +9,7 @@ import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.DashPairing
+import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PlanSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.Terms
@@ -41,6 +42,9 @@ class TermsGateTest {
         SettingsStore.open(context).save(PlanSettings.PLAN)
         DashPairing.open(context).forget()
         context.getSharedPreferences("reau_terms", 0).edit().clear().commit()
+        // The question of the panel's type (a clean install of the Dev build keeps it as OPENING) is not what these tests are about: with it still open, the accept would go to it, as the screen's content, and never to the main
+        // screen. It is answered here, whatever an earlier test left, so no test of this class depends on the order of the run (PanelDirectTest covers the way from the terms to the question).
+        PanelQuestionStore.open(context).answered()
     }
 
     @After

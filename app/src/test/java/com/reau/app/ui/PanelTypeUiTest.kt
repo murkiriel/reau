@@ -133,7 +133,9 @@ class PanelTypeUiTest {
         assertTrue(question, "R.string.panel_ask_continue_dash else R.string.panel_ask_continue_pod" in question)
         assertTrue("a tap outside does not close it", "dismissOnClickOutside = false" in question)
         assertTrue("back leaves it", "Dialog(onDismissRequest = onDismiss" in question)
-        assertTrue("a touch restarts the idle count of the lock mode", ".countsAsTouch()" in question)
+        assertEquals("a touch restarts the idle count of the lock mode, in the window of a reopening or a Ligar and in the screen of the opening", 2, question.split(".countsAsTouch()").size - 1)
+        val window = question.substringAfter("else Dialog(")
+        assertTrue("the window's own touches count too (a Dialog never reaches onUserInteraction)", ".countsAsTouch()" in window)
     }
 
     @Test

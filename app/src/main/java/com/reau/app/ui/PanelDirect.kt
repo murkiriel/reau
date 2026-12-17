@@ -1,7 +1,6 @@
 package com.reau.app.ui
 
 import android.content.Context
-import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelOpening
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.TermsStore
@@ -19,12 +18,8 @@ internal object PanelDirect {
      * very frame in which the terms go, with no look at the main screen between them. A build without the choice answers `false` before it opens any file; a read that fails leaves it unknown (`null`).
      */
     suspend fun readOpeningDue(context: Context) {
-        if (!PanelChoice.enabled()) { openingDue = false; return }
-        openingDue = withContext(Dispatchers.IO) { dueAtAccept(context) }
+        openingDue = withContext(Dispatchers.IO) { PanelOpening.dueAtAccept(question = { PanelQuestionStore.open(context).question() }) }
     }
-
-    private fun dueAtAccept(context: Context): Boolean? =
-        runCatching { PanelOpening.mustAsk(PanelQuestionStore.open(context).question(), termsAccepted = true) }.getOrNull()
 
     /**
      * The rider accepted the terms: they are kept ([TermsStore.accept]) and the question of the opening goes up now, at once, if the read made while they were shown found it due ([PanelOpening.raisedAtAccept]);

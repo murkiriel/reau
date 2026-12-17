@@ -111,6 +111,15 @@ object PanelOpening {
         PanelChoice.enabled(debugBuild) && termsAccepted && question == PanelChoice.Question.OPENING
 
     /**
+     * What the read made while the terms are on the screen ([question] is the question's file) finds: whether the question of the opening will be due when they are accepted. A build without the choice (the
+     * published app) answers `false` before it opens any file, so the file is never read for nothing; a read that fails leaves it unknown (`null`): the question is then looked for after the accept, as at any other opening.
+     */
+    fun dueAtAccept(question: () -> PanelChoice.Question, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean? {
+        if (!PanelChoice.enabled(debugBuild)) return false
+        return runCatching { mustAsk(question(), termsAccepted = true, debugBuild = debugBuild) }.getOrNull()
+    }
+
+    /**
      * What the accepting of the terms does with what was read while they were on the screen ([due]: [mustAsk] for the terms accepted, `null` when that read has not come in, or failed): the question goes
      * up in the very frame in which the terms go only when it is known to be due. Unknown, it is looked for after the accept ([PanelAsk.atOpening]), as at any other opening.
      */

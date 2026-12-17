@@ -18,19 +18,28 @@ object SystemBars {
     /** Whether the status bar takes dark icons ("light status bar"): never, its ground is dark in both themes. */
     const val DARK_STATUS_ICONS = false
 
+    /**
+     * Whether the status bar takes dark icons on a screen with no top bar under it, its own page right under the bar (the question of the panel's type, the screen's content right after the terms):
+     * on the light theme's Marfim page, dark ones; on the dark theme's Grafite, light ones.
+     */
+    fun darkStatusIconsOnPage(darkTheme: Boolean): Boolean = !darkTheme
+
     /** Whether the navigation bar takes dark icons ("light navigation bar"): on the light theme's Marfim page. */
     fun darkNavigationIcons(darkTheme: Boolean): Boolean = !darkTheme
 }
 
-/** Sets the bars' icons for the theme in force, on the window this screen is in (nothing in a preview or a test with no window). */
+/**
+ * Sets the bars' icons for the theme in force, on the window this screen is in (nothing in a preview or a test with no window). [pageUnderStatusBar]: the screen has no top bar, its own page is under the status bar
+ * ([SystemBars.darkStatusIconsOnPage]) and not the always-dark bar that [SystemBars.DARK_STATUS_ICONS] stands for.
+ */
 @Composable
-internal fun SystemBarIcons(darkTheme: Boolean) {
+internal fun SystemBarIcons(darkTheme: Boolean, pageUnderStatusBar: Boolean = false) {
     val view = LocalView.current
     if (view.isInEditMode) return
     SideEffect {
         val window = view.context.activity()?.window ?: return@SideEffect
         val controller = WindowCompat.getInsetsController(window, view)
-        controller.isAppearanceLightStatusBars = SystemBars.DARK_STATUS_ICONS
+        controller.isAppearanceLightStatusBars = if (pageUnderStatusBar) SystemBars.darkStatusIconsOnPage(darkTheme) else SystemBars.DARK_STATUS_ICONS
         controller.isAppearanceLightNavigationBars = SystemBars.darkNavigationIcons(darkTheme)
     }
 }

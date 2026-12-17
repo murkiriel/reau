@@ -247,6 +247,19 @@ class PanelChoiceTest {
         assertFalse(PanelOpening.searchWaitsRead({ Question.OPENING }, { error("broken file") }, dismissedNow = false, debugBuild = true))
     }
 
+    @Test
+    fun `what the terms' read finds is due only for the question of the opening in a build with the choice, and the published app opens no file for it`() {
+        assertEquals("a clean install of the Dev build", true, PanelOpening.dueAtAccept({ Question.OPENING }, debugBuild = true))
+        for (q in listOf(Question.DONE, Question.PENDING, Question.UNSEEN)) {
+            assertEquals("$q is not the opening's question", false, PanelOpening.dueAtAccept({ q }, debugBuild = true))
+        }
+        var reads = 0
+        assertEquals("the published app never raises it at the accept", false, PanelOpening.dueAtAccept({ reads++; Question.OPENING }, debugBuild = false))
+        assertEquals("and opens no file for it", 0, reads)
+        assertNull("a read that fails leaves it unknown", PanelOpening.dueAtAccept({ error("broken file") }, debugBuild = true))
+        assertFalse("unknown is not raised at the accept", PanelOpening.raisedAtAccept(PanelOpening.dueAtAccept({ error("broken file") }, debugBuild = true)))
+    }
+
     // ── Migration of the old experimental switch ────────────────────────────────────────────────────────
 
     @Test

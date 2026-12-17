@@ -8,10 +8,12 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
+import androidx.core.view.WindowCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.DashPairing
+import com.reau.app.settings.MapTheme
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PlanSettings
@@ -19,6 +21,8 @@ import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.TermsStore
 import com.reau.app.ui.PanelAsk
 import com.reau.app.ui.PanelDirect
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -108,6 +112,41 @@ class PanelDirectTest {
         compose.waitForIdle()
         assertFalse("nor after, while the question is up", composed("toggle"))
         compose.onNodeWithTag("panel_choice").assertIsDisplayed()
+        assertTrue("the Wi-Fi search (and Android's location window) waits for the question that is the screen", PanelAsk.searchWaits(context))
+    }
+
+    @Test
+    fun aLigarThatAsksWhileTheQuestionIsTheScreenWaitsForItAndBackLeavesBothWithNothingStarted() {
+        acceptAndAskedFor()
+        assertTrue("the Wi-Fi search waits for the question", PanelAsk.searchWaits(context))
+        // The Ligar's own first step (what the button runs), with the real files: it finds the question due and waits on the one that is already up. Its answer would start the projection, which is not the test's to do.
+        var went = false
+        PanelAsk.start(context, CoroutineScope(Dispatchers.Main), card = false, ran = {}, go = { went = true })
+        compose.waitUntil(30_000) { PanelAsk.ligarWaits }
+        assertFalse("the Ligar did not go on: the question comes first", went)
+        compose.onNodeWithTag("panel_choice").assertIsDisplayed()
+        assertFalse("still the screen's content", composed("toggle"))
+        androidx.test.espresso.Espresso.pressBack()
+        compose.waitUntil(30_000) { shown("toggle") }
+        assertFalse("back gives the waiting Ligar up", PanelAsk.ligarWaits)
+        assertFalse(went)
+        assertFalse("closed in this run: the search no longer waits", PanelAsk.searchWaits(context))
+    }
+
+    @Test
+    fun theStatusBarIconsOfTheQuestionAsTheScreenFollowTheThemeBecauseItsOwnPageIsUnderThem() {
+        for ((theme, darkIcons) in listOf(MapTheme.DAY to true, MapTheme.NIGHT to false)) {
+            SettingsStore.open(context).save(PlanSettings.PLAN.copy(mapTheme = theme))
+            context.getSharedPreferences("reau_terms", 0).edit().clear().commit()
+            keep(PanelChoice.Question.OPENING)
+            acceptAndAskedFor()
+            var lightAppearance: Boolean? = null
+            scenario!!.onActivity { a -> lightAppearance = WindowCompat.getInsetsController(a.window, a.window.decorView).isAppearanceLightStatusBars }
+            assertEquals("$theme: dark icons on the light page, light ones on the dark page", darkIcons, lightAppearance)
+            scenario!!.close()
+            scenario = null
+            compose.waitUntil(30_000) { !PanelAsk.asking.value && !PanelDirect.atAccept.value }
+        }
     }
 
     @Test
@@ -161,6 +200,8 @@ class PanelDirectTest {
         acceptAndAskedFor()
         scenario!!.close()
         scenario = null
+        // The disposal of the screen's composition runs on the main thread as the activity goes: waited for, not read at once.
+        compose.waitUntil(30_000) { !PanelAsk.asking.value && !PanelDirect.atAccept.value }
         assertEquals("the question goes with the screen", false, PanelAsk.asking.value)
         assertEquals(false, PanelDirect.atAccept.value)
         assertEquals(PanelChoice.Question.OPENING, PanelQuestionStore.open(context).question())
