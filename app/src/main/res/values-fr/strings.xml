@@ -185,7 +185,7 @@
     <string name="joystick_profile_map_music_about">Zoom sur la carte ; musique et volume dans le mode média. Rien qui déplace le focus ou les menus d\'Android Auto.</string>
     <string name="joystick_profile_map_only">Carte seule, avec commande média</string>
     <string name="joystick_profile_map_only_about">La musique sur la carte elle-même : précédent, suivant et lecture/pause, sans zoom. Musique et volume aussi dans le mode média.</string>
-    <string name="joystick_media_hint">Dans ce mode, le centre fait ce que dit cette page ; hors Spotify, choisissez donc « Lecture/pause » pour lui (les profils autres que Complet le font). Le centre du mode carte ouvre la commande média. Avec l\'avis de volume activé, après un appui de volume, seul le volume est pris pendant 5 s.</string>
+    <string name="joystick_media_hint">Dans ce mode, le centre fait ce que dit cette page ; hors Spotify, choisissez donc « Lecture/pause » pour lui (les profils autres que Complet le font). Le centre du mode carte ouvre la commande média. Avec l\'indicateur de volume activé, après un appui de volume, seul le volume est pris pendant 5 s.</string>
     <string name="joystick_control_left">Gauche</string>
     <string name="joystick_control_right">Droite</string>
     <string name="joystick_control_up">Haut</string>
@@ -1037,10 +1037,10 @@
     <string name="volume_card_music">Musique %1$d/%2$d</string>
     <string name="volume_card_call">Appel %1$d/%2$d</string>
     <string name="volume_card_muted">Muet %1$d/%2$d</string>
-    <string name="volume_card_title">Avis de volume sur le tableau de bord</string>
+    <string name="volume_card_title">Indicateur de volume sur le tableau de bord</string>
     <string name="volume_card_sub">Le volume de la musique ou de l\'appel, en haut de l\'image</string>
     <string name="volume_card">Affiche en haut de la vidéo du tableau de bord le volume de la musique ou de l\'appel chaque fois qu\'il change, à la place de l\'avis dans le titre. Après un appui de volume, le joystick ne prend que le volume pendant 5 s.</string>
-    <string name="call_card_title">Avis d\'appel sur le tableau de bord</string>
+    <string name="call_card_title">Indicateur d\'appel sur le tableau de bord</string>
     <string name="call_card_sub">Qui appelle, en haut de l\'image</string>
     <string name="call_card">Affiche en haut de la vidéo du tableau de bord qui appelle, à la place de l\'écran d\'appel du tableau de bord, qui cache presque tout.</string>
     <string name="call_card_answer">Répondre</string>
@@ -1110,7 +1110,7 @@
     <string name="help_fixed_buttons_title">Boutons qui ne changent pas</string>
     <string name="help_fixed_buttons_text">En mode Carte, le « Bouton central » (média) et « Haut » (Quitter le guidage ?) appartiennent au tableau de bord et ne se changent pas.</string>
     <string name="help_music_title">Lecture/pause ne fait rien</string>
-    <string name="help_music_text">Hors Spotify, le centre est « Confirmer » : mettez « Lecture/pause » sur le « Bouton central » de l\'onglet Média. Avec l\'avis de volume, attendez 5 s après le volume.</string>
+    <string name="help_music_text">Hors Spotify, le centre est « Confirmer » : mettez « Lecture/pause » sur le « Bouton central » de l\'onglet Média. Avec l\'indicateur de volume, attendez 5 s après le volume.</string>
     <string name="help_screen_off_title">L\'écran s\'est éteint dans la poche</string>
     <string name="help_screen_off_text">Dans une poche, le capteur de proximité éteint l\'écran sans verrouiller le téléphone. Hors de la poche, il se rallume.</string>
     <string name="help_black_screen_title">Écran tout noir</string>
