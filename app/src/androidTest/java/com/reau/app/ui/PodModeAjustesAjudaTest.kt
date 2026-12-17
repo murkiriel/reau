@@ -98,7 +98,7 @@ class PodModeAjustesAjudaTest {
     fun theHelpPageOfThePodListsTheCommonQuestionsAndThePodsOwn() {
         compose.setContent { HelpScreen(onBack = {}, pod = true) }
         there("help_group_home", "help_group_aa", "help_group_permissions")
-        gone("help_group_joystick", "help_item_offline_route", "help_group_lock", "help_group_settings", "help_item_pocket", "help_item_mask", "help_item_destination", "help_item_waze_zoom")
+        gone("help_group_joystick", "help_item_joystick_profile", "help_group_lock", "help_group_settings", "help_item_pocket", "help_item_mask", "help_item_destination", "help_item_waze_zoom")
         there("help_item_pod_pairing", "help_item_pod_pin", "help_item_pod_not_found", "help_item_pod_gave_up", "help_item_helmet", "help_item_destination_pod", "help_item_offline_route_pod", "help_item_pod_bluetooth")
         compose.onNodeWithTag("help_item_destination_pod_row").performScrollTo().performClick()
         there("help_item_destination_pod_answer")
@@ -107,7 +107,7 @@ class PodModeAjustesAjudaTest {
     @Test
     fun theHelpPageOfTheDashHasNothingOfThePod() {
         compose.setContent { HelpScreen(onBack = {}) }
-        there("help_group_home", "help_group_aa", "help_group_joystick", "help_group_lock", "help_group_settings", "help_group_permissions", "help_item_pocket", "help_item_destination", "help_item_offline_route")
+        there("help_group_home", "help_group_aa", "help_group_joystick", "help_group_lock", "help_group_settings", "help_group_permissions", "help_item_pocket", "help_item_destination", "help_item_joystick_profile")
         gone("help_item_pod_pin", "help_item_destination_pod", "help_item_offline_route_pod", "help_item_pod_bluetooth")
     }
 

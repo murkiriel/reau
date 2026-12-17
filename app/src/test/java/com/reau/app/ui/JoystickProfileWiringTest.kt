@@ -72,7 +72,7 @@ class JoystickProfileWiringTest {
         assertTrue(hint, "fora do Spotify" in hint && "“Tocar/pausar”" in hint && "abre o controle de mídia" in hint && "Com o aviso de volume ligado" in hint && "5 s" in hint)
         assertFalse("the map centre is no 'only' of a control", "só abre" in hint)
         assertTrue(text("values-pt", "volume_card")!!.contains("5 s o joystick só aceita volume"))
-        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("Com o aviso de volume, espere 5 s"))
+        assertTrue(text("values-pt", "help_music_text")!!.contains("“Tocar/pausar”") && text("values-pt", "help_music_text")!!.contains("Mexeu no volume? Espere 5 s"))
         for (folder in folders) assertTrue("$folder: the 5 s", text(folder, "volume_card")!!.contains("5") && text(folder, "joystick_media_hint")!!.contains("5"))
     }
 

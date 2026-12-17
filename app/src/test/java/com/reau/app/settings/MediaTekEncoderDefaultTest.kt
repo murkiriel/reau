@@ -241,10 +241,10 @@ class MediaTekEncoderDefaultTest {
 
     @Test
     fun `the long text of the encoder says the default is the software one on MediaTek phones, in the four languages`() {
-        assertTrue("except on phones with a MediaTek processor, where it is Android’s software encoder." in string("values", "video_encoder_info"))
-        assertTrue("exceto nos celulares com processador MediaTek, onde é o codificador de software do Android." in string("values-pt", "video_encoder_info"))
-        assertTrue("salvo en los teléfonos con procesador MediaTek, donde es el codificador de software de Android." in string("values-es", "video_encoder_info"))
-        assertTrue("पर MediaTek प्रोसेसर वाले फ़ोन में इसे Android का सॉफ़्टवेयर एनकोडर बनाता है।" in string("values-hi", "video_encoder_info"))
+        assertTrue("Android’s software (default on MediaTek phones)" in string("values", "video_encoder_info"))
+        assertTrue("software do Android (padrão nos celulares MediaTek)" in string("values-pt", "video_encoder_info"))
+        assertTrue("software de Android (predeterminado en los teléfonos MediaTek)" in string("values-es", "video_encoder_info"))
+        assertTrue("Android का सॉफ़्टवेयर (MediaTek फ़ोन में डिफ़ॉल्ट)" in string("values-hi", "video_encoder_info"))
     }
 
     @Test

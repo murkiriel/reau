@@ -24,7 +24,7 @@ class HelpByPanelTest {
     fun `the dash mode lists, screen by screen, the 24 questions it always had in the order it always had`() {
         assertEquals(listOf("pocket", "one_app", "frozen", "helmet"), tags(HelpScreenId.HOME, false))
         assertEquals(listOf("maps_not_waze", "destination", "mask", "notifications"), tags(HelpScreenId.AA_SCREEN, false))
-        assertEquals(listOf("waze_zoom", "offline_route", "fixed_buttons", "music"), tags(HelpScreenId.JOYSTICK, false))
+        assertEquals(listOf("waze_zoom", "joystick_profile", "fixed_buttons", "music"), tags(HelpScreenId.JOYSTICK, false))
         assertEquals(listOf("screen_off", "black_screen", "unlock", "power_button"), tags(HelpScreenId.LOCK, false))
         assertEquals(listOf("profile", "fps", "no_dash_stop", "lock_mode"), tags(HelpScreenId.SETTINGS, false))
         assertEquals(listOf("why_each", "battery", "brand_steps", "closed"), tags(HelpScreenId.PERMISSIONS, false))
@@ -142,7 +142,7 @@ class HelpByPanelTest {
         assertEquals(why.title, why.titleFor(true))
         // The dash's words of these are what they were; the pod's say no "painel"/dash/joystick.
         assertEquals("Notificações no painel", text("values-pt", "help_notifications_title"))
-        assertEquals("Cada linha diz o motivo. A internet só serve para clima e atualização; o resto fica entre celular e painel.", text("values-pt", "help_why_each_text"))
+        assertEquals("Toque numa linha para ver o motivo. A internet só serve para clima e atualização; o resto fica entre celular e painel.", text("values-pt", "help_why_each_text"))
         for (folder in folders) {
             for (name in listOf("help_notifications_pod_title", "help_why_each_pod_text", "applies_next_time_pod")) {
                 val body = text(folder, name)!!.lowercase()

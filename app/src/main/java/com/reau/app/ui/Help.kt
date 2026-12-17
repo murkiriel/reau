@@ -60,12 +60,12 @@ object Help {
         HelpScreenId.HOME to listOf(
             HelpQuestion("pocket", R.string.help_pocket_title, R.string.help_pocket_text, faq = "s6-q7", serves = Serves.DASH),
             HelpQuestion("one_app", R.string.help_one_app_title, R.string.help_one_app_text, faq = "s5-q6", serves = Serves.DASH),
-            HelpQuestion("frozen", R.string.help_frozen_title, R.string.help_frozen_text, faq = "s5-q8", serves = Serves.DASH),
+            HelpQuestion("frozen", R.string.help_frozen_title, R.string.help_frozen_text, faq = "s18-q2", serves = Serves.DASH),
             HelpQuestion("pod_pairing", R.string.help_pod_pairing_title, R.string.help_pod_pairing_text, faq = "s17-q3", serves = Serves.POD),
             HelpQuestion("pod_pin", R.string.help_pod_pin_title, R.string.help_pod_pin_text, faq = "s17-q3", serves = Serves.POD),
             HelpQuestion("pod_not_found", R.string.help_pod_not_found_title, R.string.help_pod_not_found_text, faq = "s17-q7", serves = Serves.POD),
             HelpQuestion("pod_gave_up", R.string.help_pod_gave_up_title, R.string.help_pod_gave_up_text, faq = "s17-q3", serves = Serves.POD),
-            HelpQuestion("helmet", R.string.help_helmet_title, R.string.help_helmet_text),
+            HelpQuestion("helmet", R.string.help_helmet_title, R.string.help_helmet_text, faq = "s18-q8"),
         ),
         HelpScreenId.AA_SCREEN to listOf(
             HelpQuestion("maps_not_waze", R.string.help_maps_not_waze_title, R.string.help_maps_not_waze_text, faq = "s6-q4"),
@@ -73,7 +73,7 @@ object Help {
             HelpQuestion("destination", R.string.help_destination_title, R.string.help_destination_text, faq = "s6-q11", serves = Serves.DASH),
             // 13/12/2026: on the pod's full screen the same search is typed on the phone's keyboard, which Android Auto's own keyboard opens by a key (measured on the owner's phone).
             HelpQuestion("destination_pod", R.string.help_destination_pod_title, R.string.help_destination_pod_text, faq = "s17-q5", serves = Serves.POD),
-            // The joystick's "Route first, offline map" is the dash's there; the pod has no joystick page, so the same advice is here, with the Android Auto screen.
+            // The offline-map advice is the pod's only (the dash's copy on the joystick page was off its subject and became the three profiles); it is with the Android Auto screen.
             HelpQuestion("offline_route_pod", R.string.help_offline_route_pod_title, R.string.help_offline_route_pod_text, serves = Serves.POD),
             // 14/12/2026: the pod's sound is the phone's own (the helmet by Bluetooth); the assistant listens through the helmet's headset or, without one, the phone, where the wind may disturb it.
             HelpQuestion("pod_sound", R.string.help_pod_sound_title, R.string.help_pod_sound_text, faq = "s17-q6", serves = Serves.POD),
@@ -83,14 +83,15 @@ object Help {
         ),
         HelpScreenId.JOYSTICK to listOf(
             HelpQuestion("waze_zoom", R.string.help_waze_zoom_title, R.string.help_waze_zoom_text, faq = "s9-q8", serves = Serves.DASH),
-            HelpQuestion("offline_route", R.string.help_offline_route_title, R.string.help_offline_route_text, serves = Serves.DASH),
+            // 17/12/2026: the joystick page has three profiles at its top; the question took the place of "Route first, offline map" (off the subject of the screen).
+            HelpQuestion("joystick_profile", R.string.help_joystick_profile_title, R.string.help_joystick_profile_text, faq = "s8-q10", serves = Serves.DASH),
             HelpQuestion("fixed_buttons", R.string.help_fixed_buttons_title, R.string.help_fixed_buttons_text, faq = "s8-q1", serves = Serves.DASH),
             HelpQuestion("music", R.string.help_music_title, R.string.help_music_text, faq = "s8-q11", serves = Serves.DASH),
         ),
         HelpScreenId.LOCK to listOf(
             HelpQuestion("screen_off", R.string.help_screen_off_title, R.string.help_screen_off_text, faq = "s6-q7", serves = Serves.DASH),
-            HelpQuestion("black_screen", R.string.help_black_screen_title, R.string.help_black_screen_text, serves = Serves.DASH),
-            HelpQuestion("unlock", R.string.help_unlock_title, R.string.help_unlock_text, serves = Serves.DASH),
+            HelpQuestion("black_screen", R.string.help_black_screen_title, R.string.help_black_screen_text, faq = "s6-q7", serves = Serves.DASH),
+            HelpQuestion("unlock", R.string.help_unlock_title, R.string.help_unlock_text, faq = "s6-q7", serves = Serves.DASH),
             HelpQuestion("power_button", R.string.help_power_button_title, R.string.help_power_button_text, faq = "s6-q7", serves = Serves.DASH),
         ),
         HelpScreenId.SETTINGS to listOf(
@@ -102,7 +103,7 @@ object Help {
         HelpScreenId.PERMISSIONS to listOf(
             HelpQuestion("why_each", R.string.help_why_each_title, R.string.help_why_each_text, faq = "s3-q3", podText = R.string.help_why_each_pod_text),
             HelpQuestion("battery", R.string.help_battery_title, R.string.help_battery_text, faq = "s10-q2"),
-            HelpQuestion("brand_steps", R.string.help_brand_steps_title, R.string.help_brand_steps_text),
+            HelpQuestion("brand_steps", R.string.help_brand_steps_title, R.string.help_brand_steps_text, faq = "s18-q1"),
             HelpQuestion("closed", R.string.help_closed_title, R.string.help_closed_text, faq = "s6-q8"),
             HelpQuestion("pod_bluetooth", R.string.help_pod_bluetooth_title, R.string.help_pod_bluetooth_text, faq = "s17-q2", serves = Serves.POD),
         ),

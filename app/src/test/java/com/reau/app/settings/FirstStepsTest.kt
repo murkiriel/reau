@@ -175,6 +175,6 @@ class FirstStepsTest {
         val pt = File("src/main/res/values-pt/strings.xml").readText()
         assertTrue(pt.contains("<string name=\"first_steps_title\">Primeiros passos</string>"))
         assertTrue(pt.contains("<string name=\"first_steps_video\">Ver o vídeo</string>"))
-        assertTrue(pt.contains("<string name=\"first_steps_2\">No Android Auto que abrir, toque 10 vezes em “Versão” (só na primeira vez) e, no menu ⋮, em “Iniciar servidor da unidade principal”.</string>"))
+        assertTrue(pt.contains("<string name=\"first_steps_2\">No Android Auto que abrir, toque 10 vezes em “Versão” (só na primeira vez) e, no menu ⋮, em “Iniciar servidor da unidade principal” (vale até reiniciar o celular).</string>"))
     }
 }

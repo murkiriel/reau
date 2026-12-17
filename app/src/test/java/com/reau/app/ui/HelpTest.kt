@@ -68,26 +68,26 @@ class HelpTest {
             "frozen" to ("Imagem parou no painel" to "Em geral volta sozinha. Se não voltar, com a moto parada, desligue e ligue a chave."),
             "helmet" to ("Capacete antes do REau" to "Capacete Bluetooth não conecta? Conecte-o ao celular antes de tocar em “Ligar”."),
             "maps_not_waze" to ("Maps no lugar do Waze" to "O Android Auto não troca de app sozinho: toque no Waze na imagem desta tela."),
-            "destination" to ("Pesquisar não funciona" to "Com a projeção ligada o Android Auto não deixa digitar. Escolha o destino no Google Maps do celular."),
-            "mask" to ("Menu sumiu: a Máscara" to "Ela escurece o que não chega ao vidro redondo do painel. Se o menu sumiu, desligue a “Máscara” no alto."),
+            "destination" to ("Pesquisar não funciona" to "Com a projeção ligada o Android Auto não deixa digitar. Escolha o destino no Waze ou no Google Maps do celular, ou fale pelo microfone."),
+            "mask" to ("Tela escura: a Máscara" to "Ela escurece o que não chega ao vidro redondo do painel. Para usar o Android Auto no celular, desligue a “Máscara” no alto."),
             "notifications" to ("Notificações no painel" to "Desligue as notificações nas configurações do Android Auto (atalho “Android Auto” na tela inicial)."),
-            "waze_zoom" to ("Zoom estranho no Waze" to "Desligue o zoom automático do Waze. No padrão, “Pra esquerda” só afasta o mapa e “Pra direita” aproxima."),
-            "offline_route" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
-            "fixed_buttons" to ("Botões que não mudam" to "No Modo mapa, o “Botão central” (mídia) e o “Pra cima” (Sair da navegação?) são do painel e não mudam."),
+            "waze_zoom" to ("Zoom estranho no Waze" to "Desligue o zoom automático do Waze. No padrão, “Pra esquerda” afasta o mapa e “Pra direita” aproxima."),
+            "joystick_profile" to ("Três perfis do joystick" to "No alto da página do Joystick, escolha Completo, Mapa e música ou Só mapa com controle de mídia. Cada um regrava os botões."),
+            "fixed_buttons" to ("Botões que não mudam" to "No Modo mapa, “Pra cima” (Sair da navegação?) e o “Botão central” são do painel. Se confirmar a saída, a imagem só volta numa rota nova."),
             // R32 (08/12/2026): the question about the music is now the one the owner said was a user's mistake ("play/pause does nothing"); the music card is told by the Media tab.
-            "music" to ("Tocar/pausar não responde" to "Fora do Spotify o centro é “Confirmar”: ponha “Tocar/pausar” no “Botão central” da aba Mídia. Com o aviso de volume, espere 5 s após o volume."),
+            "music" to ("Tocar/pausar não responde" to "No Modo mapa o centro só abre a mídia. Fora do Spotify, ponha “Tocar/pausar” no “Botão central” da aba Mídia. Mexeu no volume? Espere 5 s."),
             "screen_off" to ("Tela apagou no bolso" to "No bolso, o sensor de proximidade apaga a tela sem trancar o celular. Fora do bolso, ela acende."),
-            "black_screen" to ("Tela toda preta" to "Sem sentir o bolso, o celular deixa a tela preta após 5 s no escuro. Um traço longo nela volta."),
+            "black_screen" to ("Tela toda preta" to "Sem sentir o bolso, o celular deixa a tela preta após 5 s no escuro. Para voltar, deslize o dedo em linha reta, bem longe."),
             "unlock" to ("Como sair do bloqueio" to "Pare a moto e arraste o círculo até o fim, em “Arraste para desbloquear”."),
             "power_button" to ("Botão de bloqueio do celular" to "Ele tranca o celular e o Android pode fechar o REau. O bloqueio do REau evita isso."),
-            "profile" to ("Perfil A ou B" to "O A é a mais fluida; o B é mais leve para o Wi-Fi. Troca sozinho com rota ativa."),
-            "fps" to ("Por que só 6 fps?" to "Acima disso o painel ignora botões. Em “Ritmo do vídeo”: “REau” é fluido; “Original”, mais leve."),
+            "profile" to ("Perfil A ou B" to "O perfil A é a imagem mais fluida; o B é mais leve para o Wi-Fi. Troca sozinho, pela manobra e pela velocidade, com rota ativa."),
+            "fps" to ("Por que só 6 fps?" to "Acima de 6 o painel pisca a reserva e, a 12, ignora botões. Em “Ritmo do vídeo”, “Original” (padrão) é mais leve; “REau”, mais fluido."),
             "no_dash_stop" to ("Desligar sozinho sem o painel" to "Com a moto desligada, o REau desliga a projeção sozinho após 5, 10 ou 20 min. “Sem limite” a mantém."),
             // The one the owner asked to adjust: on 0.5.0 the screen stops being lit again after 5 or 10 minutes without the dash, by "Desligar sozinho sem o painel".
-            "lock_mode" to ("Modo de bloqueio do REau" to "Evita que o celular feche o REau. Sem o painel, a tela para de reacender após 5 ou 10 min, conforme “Desligar sozinho sem o painel”."),
-            "why_each" to ("Por que cada permissão?" to "Cada linha diz o motivo. A internet só serve para clima e atualização; o resto fica entre celular e painel."),
+            "lock_mode" to ("Modo de bloqueio do REau" to "Evita que o celular feche o REau. Sem o painel, a tela apaga após 5 min (10, se o desligamento for 20 min ou sem limite)."),
+            "why_each" to ("Por que cada permissão?" to "Toque numa linha para ver o motivo. A internet só serve para clima e atualização; o resto fica entre celular e painel."),
             "battery" to ("Fora da otimização de bateria" to "Sem isso o Android pode pausar o REau com a tela apagada. Toque em “Deixar o REau fora da otimização”."),
-            "brand_steps" to ("Passos da sua marca" to "Toque em “Não deixar o REau ser fechado: passos para o seu celular”: tem Xiaomi, realme, OnePlus, Honor e vivo."),
+            "brand_steps" to ("Passos da sua marca" to "Toque em “Não deixar o REau ser fechado: passos para o seu celular”. Xiaomi, Redmi, POCO, realme, OPPO e OnePlus têm passos próprios; as outras, gerais."),
             "closed" to ("Celular fechou o REau" to "Os passos diminuem a chance, não garantem. Trave o REau nos apps recentes (cadeado) e não limpe os apps."),
             // The pod mode's own (13/12/2026), written from the numbers of the pod's session (3 PIN tries, 2 minutes for the PIN, 30 minutes of search).
             "pod_pairing" to ("Parear com o Pod" to "Ligue o Pod e o Bluetooth, e toque em “Ligar”. O REau acha o Pod, pede o PIN na primeira vez e depois o lembra."),
@@ -257,7 +257,7 @@ class HelpTest {
         assertTrue(page.contains("MaterialTheme.shapes.large") && page.contains("MaterialTheme.colorScheme.surfaceContainer"))
         assertEquals("Ver o FAQ completo no site", text("values-pt", "help_faq_link"))
         assertEquals("Ver os primeiros passos", text("values-pt", "help_first_steps_button"))
-        assertEquals("Respostas curtas, tela por tela. As mesmas do “?” que fica no alto de cada tela.", text("values-pt", "help_intro"))
+        assertEquals("Respostas curtas, tela por tela. As mesmas do “?” que fica no alto de várias telas.", text("values-pt", "help_intro"))
     }
 
     @Test
