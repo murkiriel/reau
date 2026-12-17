@@ -96,17 +96,17 @@ class SiteIntegrityTest {
         Regex("""<article class="qa" id="$id">.*?</article>""", RegexOption.DOT_MATCHES_ALL).find(File(docs, "$language/faq.html").readText())?.value ?: error("$language: no $id")
 
     /**
-     * The "common problems, by symptom" section (s18) is in the index and in the page, with its seven questions (the Xiaomi-family brands that close REau with the screen off, the map that freezes
-     * while the arrow lives, mobile data that stops, many Wi-Fi networks, the cable or Bluetooth that Android Auto asks for, another dash app, and the switch between Waze and Maps), in the nine languages.
+     * The "common problems, by symptom" section (s18) is in the index and in the page, with its eight questions (the Xiaomi-family brands that close REau with the screen off, the map that freezes
+     * while the arrow lives, mobile data that stops, many Wi-Fi networks, the cable or Bluetooth that Android Auto asks for, another dash app, the switch between Waze and Maps, and the Bluetooth helmet that has to be connected before "Turn on"), in the nine languages.
      */
     @Test
-    fun `the questions page has the section of common problems by symptom, with its seven questions and its place in the index, in the nine languages`() {
+    fun `the questions page has the section of common problems by symptom, with its eight questions and its place in the index, in the nine languages`() {
         for (language in languages) {
             val page = File(docs, "$language/faq.html").readText()
             assertTrue("$language: the index entry", Regex("""<li><a href="#s18">18\. [^<]+</a></li>""").containsMatchIn(page))
             assertTrue("$language: the section", page.contains("""<section class="faqsec" id="s18">"""))
-            for (n in 1..7) assertTrue("$language: s18-q$n", page.contains("""<article class="qa" id="s18-q$n">"""))
-            assertFalse("$language: an eighth question that the other languages do not have", page.contains("id=\"s18-q8\""))
+            for (n in 1..8) assertTrue("$language: s18-q$n", page.contains("""<article class="qa" id="s18-q$n">"""))
+            assertFalse("$language: a ninth question that the other languages do not have", page.contains("id=\"s18-q9\""))
         }
     }
 
@@ -122,7 +122,7 @@ class SiteIntegrityTest {
 
     /**
      * Each question of the section says what it is about, not only that it is there: the Xiaomi family and its brands (q1), the video encoder by the name the app gives it and the maneuver ring by its name too (q2),
-     * mobile data (q3), the 2.4 GHz band (q4), the cable, Bluetooth and the Tripper Dash (q5), the app's own warning "another app has the dash" (q6), and Waze and Google Maps (q7).
+     * mobile data (q3), the 2.4 GHz band (q4), the cable, Bluetooth and the Tripper Dash (q5), the app's own warning "another app has the dash" (q6), Waze and Google Maps (q7) and the helmet connected before the Turn on (q8).
      */
     @Test
     fun `every question of the section of common problems says what it is about, in the nine languages`() {
@@ -144,6 +144,7 @@ class SiteIntegrityTest {
             assertTrue("$language: s18-q5 names Bluetooth and the Tripper Dash", "Bluetooth" in body(5) && "Tripper Dash" in body(5))
             assertTrue("$language: s18-q6 quotes the app's warning", said(uiString(language, "headline_dash_taken")) in body(6))
             assertTrue("$language: s18-q7 names Waze and Maps", "Waze" in body(7) && "Maps" in body(7))
+            assertTrue("$language: s18-q8 is the helmet's: Gemini's microphone and the connection before the Turn on (the Help's \"helmet\" question links to it)", "Gemini" in body(8) && "<strong>" in question(language, "s18-q8"))
         }
     }
 
