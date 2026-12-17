@@ -110,6 +110,41 @@ class SiteIntegrityTest {
         }
     }
 
+    /** The name of a string of the app, as the language shows it (the escapes of the resource file undone), so a question can be held to the app's own words. */
+    private fun uiString(language: String, key: String): String {
+        val folder = when (language) { "en" -> "values"; "id" -> "values-in"; else -> "values-$language" }
+        val xml = File(root, "app/src/main/res/$folder/strings.xml").readText()
+        return Regex("""name="$key">([^<]*)<""").find(xml)?.groupValues?.get(1)?.replace("\\'", "'")?.replace("\\\"", "\"") ?: error("$language: no $key")
+    }
+
+    /** What a question says, with the tags gone and the typographic apostrophe made the plain one, to look for a phrase in it. */
+    private fun said(html: String) = html.replace(Regex("""<[^>]+>"""), " ").replace('\u00a0', ' ').replace('\u2019', '\'').replace(Regex("""\s+"""), " ")
+
+    /**
+     * Each question of the section says what it is about, not only that it is there: the Xiaomi family and its brands (q1), the video encoder by the name the app gives it and the maneuver ring by its name too (q2),
+     * mobile data (q3), the 2.4 GHz band (q4), the cable, Bluetooth and the Tripper Dash (q5), the app's own warning "another app has the dash" (q6), and Waze and Google Maps (q7).
+     */
+    @Test
+    fun `every question of the section of common problems says what it is about, in the nine languages`() {
+        val mobileData = mapOf(
+            "pt" to "dados móveis", "en" to "mobile data", "es" to "datos móviles", "it" to "dati mobili", "de" to "mobilen Daten",
+            "fr" to "données mobiles", "hi" to "मोबाइल डेटा", "th" to "ข้อมูลมือถือ", "id" to "data seluler",
+        )
+        for (language in languages) {
+            fun body(n: Int) = said(question(language, "s18-q$n").substringAfter("</h3>"))
+            for (brand in listOf("Xiaomi", "Redmi", "POCO", "realme")) assertTrue("$language: s18-q1 names $brand", brand in body(1))
+            val q2 = body(2)
+            assertTrue("$language: s18-q2 names the video encoder as the app does", said(uiString(language, "video_encoder_title")) in q2)
+            assertTrue("$language: s18-q2 names the maneuver ring as the app does", said(uiString(language, "ring_title")) in q2)
+            assertFalse("$language: s18-q2 calls the ring a balloon", Regex("balloon|balão|globo|fumetto|Ballon|balon|बुलबुले|บอลลูน|bulle", RegexOption.IGNORE_CASE).containsMatchIn(q2))
+            assertTrue("$language: s18-q3 is about mobile data", mobileData.getValue(language) in body(3))
+            assertTrue("$language: s18-q4 is about 2.4 GHz", Regex("2[.,]4[ -]GHz").containsMatchIn(body(4)))
+            assertTrue("$language: s18-q5 names Bluetooth and the Tripper Dash", "Bluetooth" in body(5) && "Tripper Dash" in body(5))
+            assertTrue("$language: s18-q6 quotes the app's warning", said(uiString(language, "headline_dash_taken")) in body(6))
+            assertTrue("$language: s18-q7 names Waze and Maps", "Waze" in body(7) && "Maps" in body(7))
+        }
+    }
+
     /** Which motorcycles it works with: every Royal Enfield with a Tripper Dash or a Tripper Pod (the Himalayan 750 with a "?" in front: not tested yet), the same list in each language. */
     @Test
     fun `every language lists the motorcycles with a Tripper Dash or a Tripper Pod, and the Himalayan 750 with a question mark`() {
@@ -119,6 +154,7 @@ class SiteIntegrityTest {
             for (model in models) assertTrue("$language: $model", model in text)
             assertTrue("$language: the Himalayan 750 with the question mark", "<strong>?Himalayan 750</strong>" in text)
             assertTrue("$language: the Pod is the test version's", "REau Dev" in text)
+            assertTrue("$language: the way to the section of the Pod (17)", Regex("""<a href="#s17">[^<]*17</a>""").containsMatchIn(text))
         }
     }
 
@@ -162,6 +198,82 @@ class SiteIntegrityTest {
             val page = File(docs, "$language/faq.html").readText()
             for (phrase in stale.getValue(language)) assertFalse("$language: '$phrase'", phrase in page)
             assertTrue("$language: s4-q7 is the question about how long it stays on", "<article class=\"qa\" id=\"s4-q7\">" in page)
+        }
+    }
+
+    /**
+     * The same decision in the three other places that said it: the home page (the "One app" block), the app's own warning of the server being off (`server_warning`) and the FAQ's s4-q7. None
+     * says any more that the server turns off when the session ends or has to be turned on at each use; each says it stays on until the phone restarts (or Android Auto updates).
+     */
+    @Test
+    fun `the home page, the server warning and the question about how long it stays on say the server stays on until the phone restarts, in the nine languages`() {
+        val oldWords = mapOf(
+            "pt" to listOf("a cada vez", "desliga quando a sessão termina"),
+            "en" to listOf("every time", "turns off when the session ends"),
+            "es" to listOf("cada vez", "se apaga al terminar la sesión", "se apaga cuando termina la sesión"),
+            "it" to listOf("ogni volta", "si spegne alla fine della sessione", "si spegne quando la sessione finisce"),
+            "de" to listOf("jedes Mal", "am Ende der Sitzung aus", "wenn die Sitzung endet"),
+            "fr" to listOf("à chaque fois", "à la fin de la session"),
+            "hi" to listOf("हर बार", "सत्र ख़त्म होने पर", "सत्र खत्म होने पर"),
+            "th" to listOf("ทุกครั้ง", "เมื่อสิ้นสุดเซสชัน", "เมื่อเซสชันสิ้นสุด"),
+            "id" to listOf("setiap kali", "saat sesi berakhir"),
+        )
+        val untilRestart = mapOf(
+            "pt" to "até o celular reiniciar", "en" to "until the phone restarts", "es" to "hasta que el teléfono se reinicie",
+            "it" to "fino al riavvio del telefono", "de" to "bis das Handy neu startet", "fr" to "jusqu'au redémarrage du téléphone",
+            "hi" to "फ़ोन रीस्टार्ट होने तक", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang",
+        )
+        // The home page's phrase has its own wording (it is a parenthesis inside a sentence): the same ending, the same meaning.
+        val homeUntil = mapOf(
+            "pt" to "até o celular reiniciar", "en" to "until the phone restarts", "es" to "hasta que el teléfono se reinicie",
+            "it" to "fino al riavvio del telefono", "de" to "bis das Handy neu startet", "fr" to "jusqu'au redémarrage du téléphone",
+            "hi" to "फ़ोन रीस्टार्ट होने", "th" to "จนกว่าโทรศัพท์จะรีสตาร์ต", "id" to "sampai ponsel dimulai ulang",
+        )
+        for (language in languages) {
+            val home = said(File(docs, "$language/index.html").readText().substringAfter("<code>com.reau.app</code>").substringBefore("</p>"))
+            val warning = said(uiString(language, "server_warning"))
+            for (word in oldWords.getValue(language)) {
+                assertFalse("$language/index.html: '$word'", word in home)
+                assertFalse("$language/server_warning: '$word'", word in warning)
+            }
+            assertTrue("$language/index.html: the server stays on until the phone restarts", homeUntil.getValue(language) in home)
+            assertTrue("$language/server_warning: the server stays on until the phone restarts", untilRestart.getValue(language) in warning)
+            assertTrue("$language/faq.html s4-q7: the server stays on until the phone restarts", untilRestart.getValue(language) in said(question(language, "s4-q7")))
+        }
+    }
+
+    /** The "last updated" date of the sitemap for the questions page is the one the page says, in each language (the page says its day three times, and the month is December). */
+    @Test
+    fun `the sitemap's date for each questions page is the day the page says it was updated`() {
+        val sitemap = File(docs, "sitemap.xml").readText()
+        val days = mapOf(
+            "pt" to Regex("""atualizado em (\d{2})/12/2026"""), "en" to Regex("""updated on (\d{1,2}) Dec 2026"""), "es" to Regex("""actualizada el (\d{1,2}) dic 2026"""),
+            "it" to Regex("""aggiornata il (\d{1,2}) dic 2026"""), "de" to Regex("""aktualisiert am (\d{1,2})\. Dez\. 2026"""), "fr" to Regex("""mis à jour le (\d{1,2}) déc\. 2026"""),
+            "hi" to Regex("""(\d{1,2}) दिसंबर 2026 को अपडेट"""), "th" to Regex("""อัปเดตเมื่อ (\d{1,2}) ธ\.ค\. 2026"""), "id" to Regex("""diperbarui pada (\d{1,2}) Des 2026"""),
+        )
+        for (language in languages) {
+            val day = days.getValue(language).find(File(docs, "$language/faq.html").readText())?.groupValues?.get(1)?.toInt() ?: error("$language: no date")
+            val lastmod = Regex("""<loc>https://murkiriel\.github\.io/reau/$language/faq\.html</loc><lastmod>([^<]+)</lastmod>""").find(sitemap)?.groupValues?.get(1)
+            assertEquals("$language: the sitemap's date of faq.html", "2026-12-%02d".format(day), lastmod)
+        }
+    }
+
+    /**
+     * "Exit navigation?" (s8-q1): the way back is said as the code does it. A new guidance reopens the picture: the first one after an exit made with none, or one that starts after more than 10 seconds
+     * without guidance ([com.reau.app.dash.RouteHold.NEW_GUIDANCE_AFTER_MS]); so "start the route again" alone is not the advice, and the test version's recover button is named as the app names it.
+     */
+    @Test
+    fun `the way back from the dash's Exit navigation says to wait more than 10 seconds, and names the recover button of the test version, in the nine languages`() {
+        assertEquals("the number the page says", 10_000L, com.reau.app.dash.RouteHold.NEW_GUIDANCE_AFTER_MS)
+        val tenSeconds = mapOf(
+            "pt" to "mais de 10 segundos", "en" to "more than 10 seconds", "es" to "más de 10 segundos", "it" to "più di 10 secondi", "de" to "mehr als 10 Sekunden",
+            "fr" to "plus de 10 secondes", "hi" to "10 सेकंड से ज़्यादा", "th" to "นานกว่า 10 วินาที", "id" to "lebih dari 10 detik",
+        )
+        for (language in languages) {
+            val q = said(question(language, "s8-q1"))
+            assertTrue("$language: s8-q1 says to wait more than 10 seconds", tenSeconds.getValue(language) in q)
+            assertTrue("$language: s8-q1 names the recover button as the app does", said(uiString(language, "recover_button")) in q)
+            assertTrue("$language: s8-q1 says the button is the test version's", "REau Dev" in q)
         }
     }
 
