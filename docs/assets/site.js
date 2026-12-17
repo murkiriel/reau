@@ -28,7 +28,8 @@ var on=[].some.call(a.textTracks,function(t){return t.mode==='showing';});
 if(sa.getAttribute('src')===sb.getAttribute('src')){
 var ta=[].map.call(a.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join(),tb=[].map.call(b.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join();
 if(ta!==tb){[].slice.call(a.querySelectorAll('track')).forEach(function(n){a.removeChild(n);});
-[].slice.call(b.querySelectorAll('track')).forEach(function(n){a.appendChild(document.importNode(n,true));});
+// with the subtitles off no new track may turn them on by itself (tracks() puts back the default of the page's language)
+[].slice.call(b.querySelectorAll('track')).forEach(function(n){var c=document.importNode(n,true);if(!on)c.removeAttribute('default');a.appendChild(c);});
 [].forEach.call(a.querySelectorAll('track'),function(n){if(n.track)n.track.mode=on&&n.hasAttribute('default')?'showing':'disabled';});}
 return;}
 var frac=a.duration>0?a.currentTime/a.duration:0,play=!a.paused&&!a.ended;

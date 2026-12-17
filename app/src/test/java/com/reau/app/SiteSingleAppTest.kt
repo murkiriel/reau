@@ -33,6 +33,12 @@ class SiteSingleAppTest {
         "fr" to listOf("en", "pt", "es"), "it" to listOf("en", "pt", "es"), "hi" to listOf("en", "pt", "es"),
     )
 
+    /** The name of each language in its own words, as the player's subtitle menu and the language switcher write it. */
+    private val endonyms = mapOf(
+        "pt" to "Português", "en" to "English", "es" to "Español", "fr" to "Français", "it" to "Italiano",
+        "hi" to "हिन्दी", "de" to "Deutsch", "th" to "ไทย", "id" to "Bahasa Indonesia",
+    )
+
     /** What each install page offers: the narration of its video and the subtitle languages in the player, the first one chosen. */
     private val players = mapOf(
         "pt" to ("pt" to listOf("pt", "en", "es")), "en" to ("en" to listOf("en", "pt", "es")), "es" to ("es" to listOf("es", "pt", "en")),
@@ -156,7 +162,7 @@ class SiteSingleAppTest {
                 for ((position, sub) in subtitles.withIndex()) {
                     val file = if (sub == narration) "$video.$narration.vtt" else "$video.$narration.$sub.vtt"
                     val track = tracks[position]
-                    assertTrue("$language/$video: track ${position + 1} is $file in $sub with a label: $track", "src=\"../videos/$file\"" in track && "srclang=\"$sub\"" in track && "label=\"" in track)
+                    assertTrue("$language/$video: track ${position + 1} is $file in $sub with a label: $track", "src=\"../videos/$file\"" in track && "srclang=\"$sub\"" in track && "label=\"${endonyms.getValue(sub)}\"" in track)
                     assertEquals("$language/$video: only the first track is chosen: $track", position == 0, track.endsWith(" default>"))
                 }
             }
@@ -171,13 +177,17 @@ class SiteSingleAppTest {
             val blocks = html.substringAfter("<div class=\"videos\">").substringBefore("<p class=\"note-small\"").split("<div class=\"vid\">").drop(1)
             assertEquals("$language: blocks", videos.size, blocks.size)
             for ((index, video) in videos.withIndex()) {
-                val starts = cuesOf(File(docs, "videos/$video.$narration.vtt")).map { it.from }
-                val chapters = Regex("""data-t="([\d.]+)"><span class="tm">(\d+):(\d\d)</span>""").findAll(blocks[index]).map { Triple(it.groupValues[1].toDouble(), it.groupValues[2].toInt(), it.groupValues[3].toInt()) }.toList()
+                val cues = cuesOf(File(docs, "videos/$video.$narration.vtt"))
+                val chapters = Regex("""data-t="([\d.]+)"><span class="tm">(\d+):(\d\d)</span> (.*?)</button>""").findAll(blocks[index])
+                    .map { SiteChapter(it.groupValues[1].toDouble(), it.groupValues[2].toInt(), it.groupValues[3].toInt(), it.groupValues[4]) }.toList()
                 assertTrue("$language/$video: chapters", chapters.size >= 9)
-                assertEquals("$language/$video: in order", chapters.map { it.first }.sorted(), chapters.map { it.first })
-                for ((time, minutes, seconds) in chapters) {
-                    assertTrue("$language/$video: the chapter at $time is not the start of a scene of $video.$narration.vtt", starts.any { kotlin.math.abs(it - time * 1000) <= 60 })
-                    assertEquals("$language/$video: the time shown for $time", time.toInt(), minutes * 60 + seconds)
+                assertEquals("$language/$video: in order", chapters.map { it.time }.sorted(), chapters.map { it.time })
+                for (chapter in chapters) {
+                    val cue = cues.firstOrNull { kotlin.math.abs(it.from - chapter.time * 1000) <= 60 }
+                    assertTrue("$language/$video: the chapter at ${chapter.time} is not the start of a scene of $video.$narration.vtt", cue != null)
+                    assertEquals("$language/$video: the time shown for ${chapter.time}", chapter.time.toInt(), chapter.minutes * 60 + chapter.seconds)
+                    // When the page's language is the narration's, the button says what the scene says: a chapter pointing at the next scene would not.
+                    if (language == narration) assertEquals("$language/$video: the button of the chapter at ${chapter.time} and the scene that starts there", plain(cue!!.text), plain(chapter.text))
                 }
             }
         }
@@ -186,9 +196,9 @@ class SiteSingleAppTest {
     @Test
     fun `each install page says in what language its videos are spoken and which subtitles are on, and none says there are no videos yet`() {
         val said = mapOf(
-            "pt" to "Cada página tem a narração no seu idioma",
-            "en" to "Each page has the narration in its own language",
-            "es" to "Cada página tiene la narración en su propio idioma",
+            "pt" to "Cada página tem a narração no seu idioma (português do Brasil, inglês, espanhol, francês, italiano ou hindi; alemão, tailandês e indonésio usam a narração em inglês)",
+            "en" to "Each page has the narration in its own language (Brazilian Portuguese, English, Spanish, French, Italian or Hindi; German, Thai and Indonesian use the English narration)",
+            "es" to "Cada página tiene la narración en su propio idioma (portugués de Brasil, inglés, español, francés, italiano o hindi; alemán, tailandés e indonesio usan la narración en inglés)",
             "fr" to "Elles sont narrées en français, avec les sous-titres français activés par défaut",
             "it" to "Sono narrati in italiano, con i sottotitoli in italiano attivi per impostazione predefinita",
             "hi" to "उनकी आवाज़ हिन्दी में है, और हिन्दी सबटाइटल डिफ़ॉल्ट रूप से चालू हैं",
@@ -223,6 +233,7 @@ class SiteSingleAppTest {
         val body = js.substringAfter("function syncVideo(a,b){").substringBefore("function sync(a,b){")
         val same = body.substringAfter("if(sa.getAttribute('src')===sb.getAttribute('src')){").substringBefore("var frac=")
         assertTrue("same file: the tracks are compared and swapped", "if(ta!==tb){" in same && "removeChild" in same && "importNode" in same && ".track.mode=" in same)
+        assertTrue("same file: with the subtitles off a new track is not chosen by itself", "if(!on)c.removeAttribute('default')" in same)
         assertTrue("same file: it leaves before the video is loaded again", same.trimEnd().endsWith("return;}"))
         assertFalse("same file: the video is not loaded again", "a.load()" in same)
         assertTrue("the video of another file still loads again", "a.load()" in body.substringAfter("var frac="))
@@ -287,3 +298,9 @@ private fun problemsOf(cues: List<SiteVttCue>): List<String> {
     }
     return problems
 }
+
+private class SiteChapter(val time: Double, val minutes: Int, val seconds: Int, val text: String)
+
+/** A line of text as a reader sees it: HTML entities decoded, both kinds of apostrophe and quote as one, spaces (and no-break spaces) as one. */
+private fun plain(text: String) = text.replace("&amp;", "&").replace("&lt;", "<").replace("&gt;", ">").replace("&quot;", "\"")
+    .replace('\u2019', '\'').replace('\u2018', '\'').replace('\u201C', '"').replace('\u201D', '"').replace(Regex("""[\s\u00A0]+"""), " ").trim()
