@@ -56,7 +56,7 @@ class REauApp : Application() {
         RideDiagnostics.enabled = settings.rideLog
         // The browser server is off by default; a new process has no server, so a switch left on is turned off.
         com.reau.app.web.WebSwitch.atStart(SettingsStore.open(this)) { RideDiagnostics.log("app", it) }
-        // The navigation fit once, in left-hand traffic: the crop's place of the factory fit goes to 0 px (a rider's own fit is never touched; nothing is decided while the side is unknown).
+        // The navigation fit once ([LeftHandNavFit]): a factory fit (old or new) becomes the new factory one, with the crop's place at 0 px in left-hand traffic (a rider's own fit is never touched; nothing is decided while the side is unknown).
         if (leftHandNavFitOnce(settings.drivingSideMode)) settings = SettingsStore.open(this).load()
         // Privacy: what is older than the rider's choice of days goes when the log file opens.
         RideDiagnostics.keepDays = settings.logKeepDays

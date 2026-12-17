@@ -17,7 +17,7 @@ import com.reau.app.dash.nav.DrivingSideSource
  * The side is known only from the rider's choice in Settings, else the SIM's country, else the mobile network's (the SIM first here, so a rider in roaming is not kept for good on the wrong
  * hand; the maneuvers' side keeps the network first). With no side known nothing is decided and nothing is marked: the next start tries again. Decided, it is marked for good
  * ([SettingsStore.navFitLeftHandOnce]), and what the rider sets after it is his, even if he goes back to a factory fit by hand. The "Voltar ao padrão" of the tab and the first save of a left-hand
- * fit that the check made are told apart from the rider's own fitting by [factoryFor] and by the fit assistant's "never saved a fit" state.
+ * fit that the check made are told apart from the rider's own fitting by [factoryFor] (the reset) and by [SettingsStore]'s ownFit, which takes [LEFT_HAND_FIT] as a factory fit (the fit assistant stays due).
  */
 internal object LeftHandNavFit {
     /** The crop's place (px from the left of the picture) a left-hand rider gets. */

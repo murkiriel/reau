@@ -7,7 +7,7 @@ import com.reau.app.settings.DrivingSideMode
  * (types 30 and 31) and a U-turn without a side. What Android Auto does say (a roundabout clockwise or counter-clockwise) never goes through here.
  *
  * The rider's [mode] decides. [DrivingSideMode.RIGHT_HAND] and [DrivingSideMode.LEFT_HAND] force the side and the country is not read. In
- * [DrivingSideMode.AUTO] the side comes from the country of the mobile network, else of the SIM; nothing needs a permission, the telephony service tells
+ * [DrivingSideMode.AUTO] the side comes from the country of the mobile network, else of the SIM (the SIM first with `simFirst`, as the navigation fit's one-time check reads it); nothing needs a permission, the telephony service tells
  * both to any app. With neither, the side is right-hand traffic, as it always was.
  *
  * The country is read through [networkCountry] and [simCountry] (ISO 3166 alpha-2, any case, null or blank when unknown), so the JVM tests run with made-up
