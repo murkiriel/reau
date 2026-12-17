@@ -17491,5 +17491,51 @@ MUTATIONS += [
      "SystemClosedRide.stamp(it, System.currentTimeMillis(), locale)", "SystemClosedRide.stamp(it, System.currentTimeMillis())", FT + ["SystemClosedRideIsWiredTest"]),
 ]
 
+# Agradecimentos (17/12/2026): a seção "Quem testou na estrada" dos Créditos, com o grupo e as pessoas em negrito nos nove idiomas.
+AG = "Agradecimentos 17/12: "
+AGT = ["CreditsThanksTest"]
+AGS = MAIN + "ui/CreditsScreen.kt"
+AGB = MAIN + "ui/components/BoldText.kt"
+MUTATIONS += [
+    (AG + "strings: o inglês tira o negrito de um nome", RES + "values/strings.xml",
+     "<b>Marcus Pessoa</b>, who created", "Marcus Pessoa, who created", AGT),
+    (AG + "strings: o português tira o negrito do grupo", RES + "values-pt/strings.xml",
+     "<b>Brazil Riders Community</b>. Obrigado", "Brazil Riders Community. Obrigado", AGT),
+    (AG + "strings: o tailandês tira o negrito de quem ajudou na parte técnica", RES + "values-th/strings.xml",
+     "ขอบคุณ <b>Matheus Castellar</b> เป็นการเฉพาะ", "ขอบคุณ Matheus Castellar เป็นการเฉพาะ", AGT),
+    (AG + "strings: o hindi grafa um nome sem o acento", RES + "values-hi/strings.xml",
+     "<b>Léo Amato</b> का।", "<b>Leo Amato</b> का।", AGT),
+    (AG + "strings: o alemão põe a vírgula dentro do negrito", RES + "values-de/strings.xml",
+     "<b>Marcus Pessoa</b>, der die Gruppe", "<b>Marcus Pessoa,</b> der die Gruppe", AGT),
+    (AG + "strings: o italiano tira o negrito do grupo", RES + "values-it/strings.xml",
+     "<b>Brazil Riders Community</b>. Un grazie", "Brazil Riders Community. Un grazie", AGT),
+    (AG + "strings: o francês usa espaço comum antes dos dois pontos", RES + "values-fr/strings.xml",
+     "qui ont testé\u00a0: chacun", "qui ont testé : chacun", AGT),
+    (AG + "strings: o espanhol fica sem o título da seção", RES + "values-es/strings.xml",
+     '<string name="credits_thanks_group">Quiénes probaron en carretera</string>', '<string name="credits_thanks_group"></string>', AGT),
+    (AG + "strings: o indonésio troca a ordem de dois nomes", RES + "values-in/strings.xml",
+     "<b>Cláudio Vianna</b>, <b>Luiz Henrique</b>, dan", "<b>Luiz Henrique</b>, <b>Cláudio Vianna</b>, dan", AGT),
+    (AG + "tela: a seção vem antes do código-fonte", AGS,
+     '                    Group(stringResource(R.string.credits_source_group), "credits_group_source") {',
+     '                    Group(stringResource(R.string.credits_thanks_group), "credits_group_thanks") { Thanks() }\n'
+     '                    Group(stringResource(R.string.credits_source_group), "credits_group_source") {', AGT),
+    (AG + "tela: os parágrafos são lidos sem as marcas de negrito", AGS,
+     "boldStringResource(text), style", "androidx.compose.ui.text.AnnotatedString(stringResource(text)), style", AGT),
+    (AG + "tela: o texto da seção ganha a cor de destaque", AGS,
+     "color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), modifier = Modifier.testTag(tag)", "color = brandGold(), modifier = Modifier.testTag(tag)", AGT),
+    (AG + "tela: o texto da seção sai maior que o das outras linhas", AGS,
+     "boldStringResource(text), style = MaterialTheme.typography.bodySmall", "boldStringResource(text), style = MaterialTheme.typography.bodyLarge", AGT),
+    (AG + "negrito: lido com getString, que perde as marcas", AGB,
+     "boldSpans(resources.getText(id), weight)", "boldSpans(resources.getString(id), weight)", AGT),
+    (AG + "negrito: o peso deixa de ser o semibold", AGB,
+     "fun boldStringResource(@StringRes id: Int, weight: FontWeight = FontWeight.SemiBold)", "fun boldStringResource(@StringRes id: Int, weight: FontWeight = FontWeight.Normal)", AGT),
+    (AG + "negrito: os recursos voltam a ser os da atividade, que a troca de idioma não invalida", AGB,
+     "context.createConfigurationContext(configuration).resources }", "context.resources }", AGT),
+    (AG + "negrito: o intervalo do negrito começa um caractere antes", AGB,
+     "addStyle(SpanStyle(fontWeight = weight), text.getSpanStart(span), text.getSpanEnd(span))", "addStyle(SpanStyle(fontWeight = weight), text.getSpanStart(span) - 1, text.getSpanEnd(span))", AGT),
+    (AG + "Credits: a ordem dos agradecidos muda", CK,
+     '"Marcus Pessoa", "Benjamim Vilela", "Cláudio Vianna"', '"Benjamim Vilela", "Marcus Pessoa", "Cláudio Vianna"', AGT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -46,6 +46,14 @@ object Credits {
      */
     const val SOURCE_URL = "https://github.com/Murkiriel/reau"
 
+    /**
+     * The group and the people the "who tested it on the road" section thanks, each in bold in the section's two paragraphs (a text of the
+     * resources, in the nine languages). The names are the same in every language, in Latin letters.
+     */
+    val THANKED: List<String> = listOf(
+        "Brazil Riders Community", "Marcus Pessoa", "Benjamim Vilela", "Cláudio Vianna", "Luiz Henrique", "Léo Amato", "Matheus Castellar",
+    )
+
     val groups: List<Group> = listOf(
         Group(
             Side.ANDROID_AUTO,

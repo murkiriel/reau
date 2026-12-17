@@ -1,6 +1,11 @@
 package com.reau.app.ui
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -12,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.R
 import com.reau.app.settings.Credits
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -81,5 +87,33 @@ class CreditsScreenTest {
         compose.onNodeWithTag("credits_brand_icon").assertIsDisplayed()
         for (name in listOf("Fraunces", "Hanken Grotesk", "JetBrains Mono")) line(name).assertTextContains("OFL-1.1", substring = true)
         line("Material Symbols").assertTextContains("Apache-2.0", substring = true)
+    }
+
+    @Test
+    fun theThanksSectionSitsBetweenTheSourceAndTheFirstGroupWithTheSevenNamesInBoldAndNoCopyButton() {
+        val title = compose.onNodeWithTag("credits_group_thanks").performScrollTo().assertIsDisplayed()
+        // Between the source code line and the Android Auto group, in the page's order.
+        val source = compose.onNodeWithTag("credit_source").getBoundsInRoot()
+        val thanksTop = title.getBoundsInRoot()
+        val first = compose.onNodeWithTag("credits_group_${Credits.Side.ANDROID_AUTO}").getBoundsInRoot()
+        assertTrue("the title is below the source code line", thanksTop.top > source.bottom)
+        val road = compose.onNodeWithTag("credits_thanks_road").performScrollTo().assertIsDisplayed()
+        val help = compose.onNodeWithTag("credits_thanks_help").performScrollTo().assertIsDisplayed()
+        assertTrue("the paragraphs end above the first group", help.getBoundsInRoot().bottom <= first.top)
+        // The seven names are bold spans of their paragraphs, and nothing else is.
+        val bold = mutableListOf<String>()
+        for (node in listOf(road, help)) {
+            val text = node.fetchSemanticsNode().config.getOrNull(SemanticsProperties.Text)!!.single()
+            for (span in text.spanStyles.filter { it.item.fontWeight == FontWeight.SemiBold }) bold += text.text.substring(span.start, span.end)
+        }
+        assertEquals(Credits.THANKED, bold)
+        // The text is the string with its marks gone.
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        road.assertTextContains(context.getText(R.string.credits_thanks_road).toString())
+        // No copy button: the card is not a row to tap, and a tap on it copies nothing.
+        road.assertHasNoClickAction()
+        road.performClick()
+        assertEquals(emptyList<String>(), copied)
+        compose.onNodeWithTag("snackbar").assertDoesNotExist()
     }
 }

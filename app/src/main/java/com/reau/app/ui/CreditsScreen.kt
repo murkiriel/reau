@@ -40,6 +40,7 @@ import com.reau.app.ui.components.BrandName
 import com.reau.app.ui.components.CreditRow
 import com.reau.app.ui.components.GroupLabel
 import com.reau.app.ui.components.REauTopBar
+import com.reau.app.ui.components.boldStringResource
 import com.reau.app.ui.components.brandGold
 import com.reau.app.ui.components.hairline
 import kotlinx.coroutines.launch
@@ -65,17 +66,7 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
                         .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(18.dp),
                 ) {
-                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            BrandIcon(52.dp, tag = "credits_brand_icon")
-                            BrandName(34.sp, re = MaterialTheme.colorScheme.onSurface, au = brandGold(), tag = "credits_brand")
-                        }
-                        Text(
-                            stringResource(R.string.credits_independent), style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
-                            modifier = Modifier.testTag("credits_independent"),
-                        )
-                    }
+                    Header()
                     Group(stringResource(R.string.credits_source_group), "credits_group_source") {
                         CreditRow("REau", "© 2026 REau · AGPL-3.0", stringResource(R.string.credits_source_role), {
                             sourceShown = true
@@ -83,6 +74,7 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
                             scope.launch { snackbar.showSnackbar(copiedText) }
                         }, "credit_source", shown = Credits.SOURCE_URL.takeIf { sourceShown })
                     }
+                    Group(stringResource(R.string.credits_thanks_group), "credits_group_thanks") { Thanks() }
                     for (group in Credits.groups) {
                         Group(stringResource(sideTitle(group.side)), "credits_group_${group.side}") {
                             group.entries.forEachIndexed { i, entry ->
@@ -107,6 +99,38 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
                     Snackbar(it, Modifier.testTag("snackbar"), shape = MaterialTheme.shapes.small)
                 }
             }
+        }
+    }
+}
+
+/** The page's top: the icon and the name, and the independence line. */
+@Composable
+private fun Header() {
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            BrandIcon(52.dp, tag = "credits_brand_icon")
+            BrandName(34.sp, re = MaterialTheme.colorScheme.onSurface, au = brandGold(), tag = "credits_brand")
+        }
+        Text(
+            stringResource(R.string.credits_independent), style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+            modifier = Modifier.testTag("credits_independent"),
+        )
+    }
+}
+
+/**
+ * The thanks to who tested on the road, inside the card of a group like the others': two paragraphs of the same type and tone as a project's
+ * role line, with no copy button and no colour of its own; the group and the people are in bold ([boldStringResource]).
+ */
+@Composable
+private fun Thanks() {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        for ((tag, text) in listOf("credits_thanks_road" to R.string.credits_thanks_road, "credits_thanks_help" to R.string.credits_thanks_help)) {
+            Text(
+                boldStringResource(text), style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f), modifier = Modifier.testTag(tag),
+            )
         }
     }
 }

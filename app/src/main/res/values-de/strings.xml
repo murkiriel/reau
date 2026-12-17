@@ -781,6 +781,9 @@
     <string name="credits_copied_short">Adresse kopiert</string>
     <string name="credits_source_group">Quellcode</string>
     <string name="credits_source_role">REau ist freie Software unter der AGPL-3.0. Sein Quellcode ist hier veröffentlicht: Tippe, um die Adresse zu kopieren.</string>
+    <string name="credits_thanks_group">Wer auf der Straße getestet hat</string>
+    <string name="credits_thanks_road">Auf der Straße getestet von Motorradfahrern der <b>Brazil Riders Community</b>. Besonderer Dank an <b>Marcus Pessoa</b>, der die Gruppe gegründet hat; an <b>Benjamim Vilela</b>, Administrator und Tester von Anfang an; und an <b>Cláudio Vianna</b>, <b>Luiz Henrique</b> und <b>Léo Amato</b>.</string>
+    <string name="credits_thanks_help">Eigens an <b>Matheus Castellar</b>, für die technische Hilfe. Und an alle, die getestet haben: Jede und jeder hat REau besser gemacht.</string>
 
     <string name="log_viewer_end_title">Ende der Datei</string>
     <plurals name="log_viewer_summary">

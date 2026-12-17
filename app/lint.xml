@@ -21,6 +21,12 @@
         <ignore regexp="(&quot;navegadores&quot;|&quot;browsers&quot;)" />
     </issue>
 
+    <!-- "Brazil Riders Community" is the name of the group thanked in the credits (credits_thanks_road, in the Portuguese texts too): a name is
+         written as its owners write it, so the spelling Portuguese lint would correct ("Brasil") is not the one. Only that word is exempt. -->
+    <issue id="Typos">
+        <ignore regexp="&quot;Brazil&quot; is a common misspelling" />
+    </issue>
+
     <!-- res/raw/aa_privkey is the head-unit identity that every open Android Auto receiver ships: a key that has
          been public for years, not a secret of this app. Android Auto
          refuses the TLS handshake without it. Only that one file is exempt. -->
