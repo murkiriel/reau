@@ -120,8 +120,8 @@ class DashSessionRecoveryTest {
         fun mine() = fake.received.drop(start).dropWhile { !(it.type == 0x06 && it.sub == 0x05 && value(it) == 0xAA) }
         await("the five steps, up to the card with the live maneuver") {
             val tail = mine()
-            tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 1 &&
-                tail.any { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
+            tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA } && tail.any { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 } &&
+                tail.count { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 } >= 1 && tail.any { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
         }
         val tail = mine()
         val latchOff = 0
