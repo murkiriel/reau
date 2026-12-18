@@ -342,7 +342,7 @@
     <string name="pod_orientation_sub_90">Sur le côté, le haut du téléphone à gauche</string>
     <string name="pod_orientation_sub_180">À la verticale et à l\'envers, le haut du téléphone en bas</string>
     <string name="pod_orientation_sub_270">Sur le côté, le haut du téléphone à droite</string>
-    <string name="pod_orientation_info">Comment le téléphone est tenu sur l\'écran d\'Android Auto qui remplit l\'afficheur. C\'est un choix fixe : il s\'applique dès le prochain \"Activer\", et seul cet écran tourne (les autres restent comme ils sont). À la verticale demande à Android Auto une image haute, sur le côté une image large, et l\'option de taille d\'Android Auto plus bas vaut dans les deux positions.</string>
+    <string name="pod_orientation_info">Comment le téléphone est tenu sur l\'écran d\'Android Auto qui remplit l\'afficheur. C\'est un choix fixe : il s\'applique dès le prochain \"Activer\", et seul cet écran tourne (les autres restent comme ils sont). À la verticale demande à Android Auto une image haute, sur le côté une image large, et l\'option de taille d\'Android Auto, juste en dessous, vaut dans les deux positions.</string>
     <string name="pod_landscape_size_title">Taille d\'Android Auto</string>
     <string name="pod_landscape_size_normal">Normale</string>
     <string name="pod_landscape_size_large">Grande</string>
@@ -352,7 +352,7 @@
     <string name="pod_landscape_size_sub_larger">Touches et boutons environ 35 % plus grands</string>
     <string name="pod_landscape_size_sub_large_upright">Touches et boutons plus grands, barre d\'applis entière (image 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">Encore plus grands, moins d\'applis dans la barre, les autres dans la grille (image 1080p)</string>
-    <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto. Plus grande signifie des touches et des boutons plus grands et moins d\'applis dans la barre latérale (les autres sont dans la grille des applis) ; à la verticale, cela ne vaut qu\'avec une image en 1080p, d\'au plus 16 % pour Grande et 20 % pour Plus grande, et Grande garde la barre d\'applis entière. Dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
+    <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto. Plus grande signifie des touches et des boutons plus grands et moins d\'applis dans la barre latérale (les autres sont dans la grille des applis) ; à la verticale, cela ne vaut qu\'avec une image en 1080p, jusqu\'à 16 % pour Grande et 20 % pour Plus grande, et Grande garde la barre d\'applis entière. Dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
     <string name="pod_screen_back_title">Revenir à REau ?</string>
     <string name="pod_screen_back_text">L\'écran d\'Android Auto se ferme. Les flèches continuent d\'aller au Pod.</string>
     <string name="pod_screen_back_yes">Revenir</string>
