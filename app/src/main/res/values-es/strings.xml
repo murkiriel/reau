@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">Esperando a Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Esperando el tablero</string>
     <string name="notif_title_server_off">Servidor de Android Auto apagado</string>
-    <string name="notif_text_server_off">Activa \"Iniciar servidor de unidad principal\" en la configuración para desarrolladores de Android Auto</string>
+    <string name="notif_text_server_off">Activa \"Iniciar servidor de la unidad principal\" en la configuración para desarrolladores de Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto bloqueado</string>
     <string name="notif_text_unresponsive">Acepta conexiones pero no responde: detén e inicia su servidor de unidad principal en el menú ⋮ de Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto está cerrando la sesión anterior</string>
@@ -100,7 +100,7 @@
     <string name="action_start">Encender</string>
     <string name="action_stop">Apagar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de unidad principal\". REau se conecta sola en cuanto esté encendido. Una vez encendido, el servidor queda encendido hasta que el teléfono se reinicie (o hasta que Android Auto se actualice): entonces vuelve a encenderlo.</string>
+    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de la unidad principal\". REau se conecta sola en cuanto esté encendido. Una vez encendido, el servidor queda encendido hasta que el teléfono se reinicie (o hasta que Android Auto se actualice): entonces vuelve a encenderlo.</string>
     <string name="aa_screen_title">Pantalla de Android Auto</string>
     <string name="battery_not_exempt">Android puede pausar REau con la pantalla apagada para ahorrar batería. Excluye a REau de la optimización de batería para que la proyección no se caiga.</string>
     <string name="action_battery_exemption">Excluir a REau de la optimización</string>
@@ -171,8 +171,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: imagen congelada</string>
     <string name="headline_android_auto_no_video">Android Auto: sin imagen</string>
     <string name="aa_no_video_warning">Android Auto está conectado pero no envía imagen, y el tablero sigue negro. Fuerza su detención (Ajustes › Apps › Android Auto › Forzar detención) y luego apaga y vuelve a encender REau. Con Android Auto 17.4 o más nuevo, revisa también que su servidor de unidad principal esté encendido.</string>
-    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. En la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Detener servidor de unidad principal\", luego ⋮ y \"Iniciar servidor de unidad principal\"; REau lo intenta de nuevo sola.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto acepta la conexión pero no responde. Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Detener servidor de unidad principal\", luego ⋮ y \"Iniciar servidor de unidad principal\" (no \"Salir del modo de desarrollador\", que está justo debajo). REau lo intenta de nuevo sola.</string>
+    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. En la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\"; REau lo intenta de nuevo sola.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto acepta la conexión pero no responde. Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau lo intenta de nuevo sola.</string>
     <string name="joystick_title">Joystick del tablero</string>
     <string name="joystick_intro">Elige qué hace cada toque del joystick. Se aplica de inmediato, incluso con la proyección encendida.</string>
     <string name="joystick_music_on">El tablero muestra la canción que suena (tarjeta de música): algún botón tiene un control de música.</string>
@@ -1098,7 +1098,7 @@
     <string name="help_screen_permissions">Permisos y batería</string>
     <string name="first_steps_title">Primeros pasos</string>
     <string name="first_steps_1">Con la moto encendida, abre REau y toca Encender.</string>
-    <string name="first_steps_2">En el Android Auto que se abra, toca 10 veces “Versión” (solo la primera vez) y, en el menú ⋮, “Iniciar servidor de unidad principal” (vale hasta reiniciar el celular).</string>
+    <string name="first_steps_2">En el Android Auto que se abra, toca 10 veces “Versión” (solo la primera vez) y, en el menú ⋮, “Iniciar servidor de la unidad principal” (vale hasta reiniciar el celular).</string>
     <string name="first_steps_3">Cuando Android pregunte “Conectar al dispositivo”, toca Conectar.</string>
     <string name="first_steps_4">Concede los Permisos, deja a REau fuera de la optimización de batería y pon la ruta en Waze.</string>
     <string name="first_steps_pod_1">Enciende el Pod y el Bluetooth del teléfono, abre REau y toca Encender.</string>
@@ -1266,11 +1266,11 @@
 
     <!-- 0.4.1: Android Auto mudo tras un cambio de USB: la reparación guiada. -->
     <string name="notif_title_aa_repair">Android Auto se bloqueó</string>
-    <string name="notif_text_aa_repair">Android Auto dejó de responder tras el cambio de USB. Toca aquí, luego ⋮ → Detener servidor de unidad principal y ⋮ → Iniciar servidor de unidad principal.</string>
+    <string name="notif_text_aa_repair">Android Auto dejó de responder tras el cambio de USB. Toca aquí, luego ⋮ → Parar servidor unidad principal y ⋮ → Iniciar servidor de la unidad principal.</string>
     <string name="headline_android_auto_repair">Android Auto se bloqueó: reinicia su servidor</string>
     <string name="sub_aa_repair">Abre su configuración y detén, luego inicia, el servidor de unidad principal en el menú ⋮</string>
     <string name="warn_aa_repair_title">Android Auto se bloqueó</string>
-    <string name="aa_repair_warning">Android Auto dejó de responder tras el cambio de USB (el cable o el cargador). Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Detener servidor de unidad principal\", luego ⋮ y \"Iniciar servidor de unidad principal\" (no \"Salir del modo de desarrollador\", que está justo debajo). REau se conecta de nuevo sola.</string>
+    <string name="aa_repair_warning">Android Auto dejó de responder tras el cambio de USB (el cable o el cargador). Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau se conecta de nuevo sola.</string>
     <string name="lock_aa_repair">Android Auto se bloqueó. Detén la moto y desbloquea para repararlo.</string>
     <string name="update_dev_newer">Hay una REau Dev nueva (%1$s). Tienes la %2$s.</string>
     <string name="update_dev_up_to_date">Tienes la REau Dev más reciente (%1$s).</string>

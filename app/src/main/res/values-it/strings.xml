@@ -167,8 +167,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: immagine bloccata</string>
     <string name="headline_android_auto_no_video">Android Auto: nessuna immagine</string>
     <string name="aa_no_video_warning">Android Auto è connesso ma non invia l\'immagine, e il cruscotto resta nero. Forzane l\'interruzione (Impostazioni › App › Android Auto › Forza interruzione), poi disattiva e riattiva REau. Con Android Auto 17.4 o successivo, controlla anche che il suo server unità principale sia attivo.</string>
-    <string name="aa_unresponsive_warning">Android Auto accetta la connessione ma non risponde. Nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Interrompi server unità principale\", poi ⋮ e \"Avvia server unità principale\"; REau riprova da solo.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto accetta la connessione ma non risponde. Tocca il pulsante e, nelle impostazioni sviluppatore di Android Auto, tocca ⋮ e scegli \"Interrompi server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci dalla modalità sviluppatore\", che è subito sotto). REau riprova da solo.</string>
+    <string name="aa_unresponsive_warning">Android Auto accetta la connessione ma non risponde. Nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Arresta server unità principale\", poi ⋮ e \"Avvia server unità principale\"; REau riprova da solo.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto accetta la connessione ma non risponde. Tocca il pulsante e, nelle impostazioni sviluppatore di Android Auto, tocca ⋮ e scegli \"Arresta server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci da modalità sviluppatore\", che è subito sotto). REau riprova da solo.</string>
     <string name="joystick_title">Joystick del cruscotto</string>
     <string name="joystick_intro">Scegli cosa fa ogni pressione del joystick. Vale subito, anche con la proiezione attiva.</string>
     <string name="joystick_music_on">Il cruscotto mostra il brano in riproduzione (scheda musica): un pulsante ha un comando musicale.</string>
@@ -1238,11 +1238,11 @@
     <string name="lock_card_battery">Batteria</string>
 
     <string name="notif_title_aa_repair">Android Auto si è bloccato</string>
-    <string name="notif_text_aa_repair">Android Auto ha smesso di rispondere dopo il cambio dell\'USB. Tocca qui, poi ⋮ → Interrompi server unità principale e ⋮ → Avvia server unità principale.</string>
+    <string name="notif_text_aa_repair">Android Auto ha smesso di rispondere dopo il cambio dell\'USB. Tocca qui, poi ⋮ → Arresta server unità principale e ⋮ → Avvia server unità principale.</string>
     <string name="headline_android_auto_repair">Android Auto si è bloccato: riavvia il suo server</string>
     <string name="sub_aa_repair">Apri le sue impostazioni e ferma, poi avvia, il suo server unità principale nel menu ⋮</string>
     <string name="warn_aa_repair_title">Android Auto si è bloccato</string>
-    <string name="aa_repair_warning">Android Auto ha smesso di rispondere dopo il cambio dell\'USB (il cavo o il caricabatterie). Tocca il pulsante, poi nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Interrompi server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci dalla modalità sviluppatore\", che è subito sotto). REau si riconnette da solo.</string>
+    <string name="aa_repair_warning">Android Auto ha smesso di rispondere dopo il cambio dell\'USB (il cavo o il caricabatterie). Tocca il pulsante, poi nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Arresta server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci da modalità sviluppatore\", che è subito sotto). REau si riconnette da solo.</string>
     <string name="lock_aa_repair">Android Auto si è bloccato. Ferma la moto e sblocca per risolvere.</string>
     <string name="update_dev_newer">C\'è un nuovo REau Dev (%1$s). Hai la %2$s.</string>
     <string name="update_dev_up_to_date">Hai l\'ultimo REau Dev (%1$s).</string>

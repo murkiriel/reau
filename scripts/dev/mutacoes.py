@@ -17943,7 +17943,7 @@ MUTATIONS += [
     (ID + "o português volta a ter a frase da AGPL e o link do repositório em Qual APK baixar", "docs/pt/install.html",
      'e não instalam.</p>', 'e não instalam. Eles são o código-fonte exato do APK da mesma Release, como a licença AGPL-3.0 pede; o mesmo código está no <a href="https://github.com/Murkiriel/reau">repositório</a>.</p>', IDT),
     (ID + "o francês volta a ligar o repositório em Qual APK télécharger", "docs/fr/install.html",
-     'et ne s’installent pas.</p>', 'et ne s’installent pas. Le code est dans le <a href="https://github.com/Murkiriel/reau">dépôt</a>.</p>', IDT),
+     'qui ne s’installe pas.</p>', 'qui ne s’installe pas. Le code est dans le <a href="https://github.com/Murkiriel/reau">dépôt</a>.</p>', IDT),
     (ID + "o resumo do inglês volta a falar da build de teste (debug) e de desinstalar", "docs/en/install.html",
      "a new version installs over the old one and keeps the settings.</li>",
      "a new version installs over the old one and keeps the settings; a test (debug) build and the official one cannot replace each other, so uninstall first.</li>", IDT),

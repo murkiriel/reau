@@ -27,9 +27,9 @@ class UnresponsiveCardTest {
     private val item = mapOf(
         "values" to listOf("Stop head unit server", "Start head unit server"),
         "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal"),
-        "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
+        "values-es" to listOf("Parar servidor unidad principal", "Iniciar servidor de la unidad principal"),
         "values-hi" to listOf("मुख्य इकाई सर्वर बंद करें", "मुख्य इकाई सर्वर प्रारंभ करें"),
-        "values-it" to listOf("Interrompi server unità principale", "Avvia server unità principale"),
+        "values-it" to listOf("Arresta server unità principale", "Avvia server unità principale"),
         "values-th" to listOf("หยุดเซิร์ฟเวอร์เครื่องเสียง", "เริ่มเซิร์ฟเวอร์เครื่องเสียง"),
         "values-de" to listOf("Server für Infotainmentsystem stoppen", "Server für Infotainmentsystem starten"),
         "values-fr" to listOf("Arrêter serveur unité principale", "Démarrer serveur unité princ."),

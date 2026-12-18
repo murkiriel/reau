@@ -182,7 +182,7 @@ class NoAccessibilityTest {
             "values" to Regex("force", RegexOption.IGNORE_CASE), "values-pt" to Regex("for[\u00e7c]", RegexOption.IGNORE_CASE),
             "values-es" to Regex("fuerza", RegexOption.IGNORE_CASE),
         )
-        val head = mapOf("values" to "head unit server", "values-pt" to "servidor", "values-es" to "servidor de unidad principal")
+        val head = mapOf("values" to "head unit server", "values-pt" to "servidor", "values-es" to "servidor unidad principal")
         for (folder in folders) {
             val shown = shownIn(folder)
             for (key in keys) {
@@ -205,7 +205,7 @@ class NoAccessibilityTest {
         // The truth (the owner's decision of 17/12/2026): once on, the server stays on until the phone restarts or Android Auto updates, so it is not turned on at each session.
         assertTrue(en.getValue(card), "stays on until the phone restarts" in en.getValue(card) && "every time" !in en.getValue(card))
         assertTrue(pt.getValue(card), "fica ligado até o celular reiniciar" in pt.getValue(card) && "a cada vez" !in pt.getValue(card))
-        assertTrue(es.getValue(card), "Iniciar servidor de unidad principal" in es.getValue(card))
+        assertTrue(es.getValue(card), "Iniciar servidor de la unidad principal" in es.getValue(card))
         assertTrue(es.getValue(card), "queda encendido hasta que el teléfono se reinicie" in es.getValue(card) && "cada vez" !in es.getValue(card))
         assertEquals("the way to Android Auto's settings stays", "Abrir as configurações do Android Auto", pt.getValue("action_open_aa_settings"))
         assertTrue(en.getValue("action_open_aa_settings").isNotBlank())
