@@ -258,43 +258,50 @@ class PodVideoPlanTest {
 
     private fun usableDp(plan: PodVideo) = (plan.size.width - plan.margins.marginW) * 160.0 / plan.density
 
+    /** The owner's phone, as measured on 18/12/2026: video 1080x1920, margins 176x0, usable width 904 px (a 1080x2400 screen under a 106 px bar). */
+    private val owner = phone(1080, 2400, 6.7, bar = 106)
+
     @Test
-    fun `upright with the 1080 frame Large is raised as far as the app bar allows, 195 on a 1080x2400 phone under the bar, from 190`() {
+    fun `the owner's phone upright - Large is 220 and Larger is 228, from the 190 of Normal, with the numbers in the log`() {
         for (turn in listOf(PodOrientation.DEG_0, PodOrientation.DEG_180)) {
-            val screen = phone(1080, 2400, 6.7, bar = 80)
-            val normal = PodVideoPlan.plan(screen, 1080, orientation = turn)
+            val normal = PodVideoPlan.plan(owner, 1080, orientation = turn)
+            assertEquals(176, normal.margins.marginW)
+            assertEquals(904, normal.size.width - normal.margins.marginW)
             assertEquals(190, normal.density)
-            val large = PodVideoPlan.plan(screen, 1080, orientation = turn, landscapeSize = PodLandscapeSize.LARGE)
-            // The usable width is 894 px: 894 x 160 / 730 = 195 is the most that keeps 730 dp; 1.2 x 190 = 228 would leave 627 dp and cut the app bar.
-            assertEquals(894, large.size.width - large.margins.marginW)
-            assertEquals("$turn", 195, large.density)
-            assertTrue(usableDp(large).toString(), usableDp(large) >= PodVideoPlan.MIN_USABLE_DP)
+            val large = PodVideoPlan.plan(owner, 1080, orientation = turn, landscapeSize = PodLandscapeSize.LARGE)
+            // 1.16 x 190 = 220,4 -> 220 wanted; 904 x 160 / 655 = 220,8 -> 220 is the most that keeps 655 dp (4 apps in the bar): 657 dp wide.
+            assertEquals("$turn", 220, large.density)
             assertFalse(large.densityAuto)
-            assertTrue(large.logLine(), "density 195 (chosen: size large upright (195, from 190: wanted 228, the usable 894 px keep 730 dp only up to 195; 733 dp wide)" in large.logLine())
-            assertEquals(normal.copy(density = 195, densityAuto = false, densityReason = large.densityReason), large)
+            assertTrue(large.logLine(), "density 220 (chosen: size large upright (220, from 190: wanted 220, the usable 904 px keep 655 dp up to 220; 657 dp wide)" in large.logLine())
+            assertEquals(normal.copy(density = 220, densityAuto = false, densityReason = large.densityReason), large)
+            val larger = PodVideoPlan.plan(owner, 1080, orientation = turn, landscapeSize = PodLandscapeSize.LARGER)
+            // 1.2 x 190 = 228; 904 x 160 / 600 = 241 is far above: the wish decides. 634 dp wide, the bar whole with 3 apps.
+            assertEquals("$turn", 228, larger.density)
+            assertFalse(larger.densityAuto)
+            assertTrue(larger.logLine(), "density 228 (chosen: size larger upright (228, from 190: wanted 228, the usable 904 px keep 600 dp up to 241; 634 dp wide)" in larger.logLine())
+            assertEquals(normal.copy(density = 228, densityAuto = false, densityReason = larger.densityReason), larger)
         }
     }
 
     @Test
-    fun `upright Larger works as Large, and says larger in the log`() {
+    fun `a narrower usable width holds Large at its 655 dp and Larger at its 600 dp, 894 px give 218 and 228`() {
         val screen = phone(1080, 2400, 6.7, bar = 80)
         val large = PodVideoPlan.plan(screen, 1080, landscapeSize = PodLandscapeSize.LARGE)
-        val larger = PodVideoPlan.plan(screen, 1080, landscapeSize = PodLandscapeSize.LARGER)
-        assertEquals(195, larger.density)
-        assertEquals(large.copy(densityReason = larger.densityReason), larger)
-        assertTrue(larger.logLine(), "chosen: size larger upright (195" in larger.logLine())
+        assertEquals(894, large.size.width - large.margins.marginW)
+        assertEquals(218, large.density)
+        assertTrue(large.logLine(), "(218, from 190: wanted 220, the usable 894 px keep 655 dp up to 218; 656 dp wide)" in large.logLine())
+        assertEquals(228, PodVideoPlan.plan(screen, 1080, landscapeSize = PodLandscapeSize.LARGER).density)
     }
 
     @Test
-    fun `upright a roomier screen gets the 20 percent, not the ceiling of the app bar`() {
-        // The usable width of 1080 px (a tablet's frame needs no trim of the width) holds 730 dp up to 236: 1.2 x 166 = 199 is what is asked.
+    fun `upright a roomier screen gets the 16 and 20 percent, not the dp ceilings`() {
+        // A tablet's usable width is 1080 px: 655 dp would allow 263 and 600 dp 288, so the wishes decide, 1.16 x 166 = 193 and 1.2 x 166 = 199.
         val tablet = phone(1848, 2960, 14.6, bar = 48)
-        val normal = PodVideoPlan.plan(tablet, 1080)
+        assertEquals(166, PodVideoPlan.plan(tablet, 1080).density)
         val large = PodVideoPlan.plan(tablet, 1080, landscapeSize = PodLandscapeSize.LARGE)
-        assertEquals(166, normal.density)
-        assertEquals(199, large.density)
-        assertTrue(large.logLine(), "wanted 199, room enough" in large.logLine())
-        assertTrue(usableDp(large) >= PodVideoPlan.MIN_USABLE_DP)
+        assertEquals(193, large.density)
+        assertTrue(large.logLine(), "wanted 193, the usable 1080 px keep 655 dp up to 263" in large.logLine())
+        assertEquals(199, PodVideoPlan.plan(tablet, 1080, landscapeSize = PodLandscapeSize.LARGER).density)
     }
 
     @Test
@@ -330,28 +337,42 @@ class PodVideoPlanTest {
     }
 
     @Test
-    fun `upright with no room above the worked out density the size does nothing, and says there is no room`() {
-        // No bar: the usable width is 864 px, 189 holds 730 dp and is already the worked out density.
+    fun `upright with a usable width too narrow for the size, nothing changes and the log says there is no room`() {
+        // No bar: the usable width is 864 px, Normal is 189 (730 dp), and Large holds 655 dp up to 864 x 160 / 655 = 211 (1,16 x 189 = 219 is the wish).
         val screen = phone(1080, 2400, 6.7)
         val normal = PodVideoPlan.plan(screen, 1080)
         assertEquals(189, normal.density)
-        val large = PodVideoPlan.plan(screen, 1080, landscapeSize = PodLandscapeSize.LARGE)
-        assertEquals(normal.density, large.density)
-        assertTrue(large.densityAuto)
-        assertTrue(large.densityReason, "size large not applied upright: the usable 864 px keep 730 dp only up to 189, no room above 189" in large.densityReason)
+        assertEquals(211, PodVideoPlan.plan(screen, 1080, landscapeSize = PodLandscapeSize.LARGE).density)
+        // A usable width of 700 px: Large holds 655 dp up to 170 and Larger 600 dp up to 186, both under the 190 that is there.
+        val none = PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_1080X1920, 190, 700, PodLandscapeSize.LARGE)
+        assertEquals(null, none.density)
+        assertTrue(none.reason, "size large not applied upright: the usable 700 px keep 655 dp only up to 170, no room above 190" == none.reason)
+        assertEquals(null, PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_1080X1920, 190, 700, PodLandscapeSize.LARGER).density)
+        // The edge: 779 px hold 655 dp exactly up to the 190 that is there (190,3): the same density is no change, no "chosen" in the log.
+        val same = PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_1080X1920, 190, 779, PodLandscapeSize.LARGE)
+        assertEquals(null, same.density)
+        assertTrue(same.reason, "only up to 190, no room above 190" in same.reason)
+        assertEquals(191, PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_1080X1920, 190, 783, PodLandscapeSize.LARGE).density)
     }
 
     @Test
-    fun `the uprightLarge numbers by hand, the 730 dp edge to the pixel`() {
+    fun `the uprightLarge numbers by hand, the 655 and 600 dp edges to the pixel`() {
         val frame = AaVideoSize.PORTRAIT_1080X1920
-        // 895 px hold 730 dp up to 196 (895 x 160 / 730 = 196,16), 894 only up to 195 (195,95), and 190 x 1.2 = 228 is the wish.
-        assertEquals(196, PodLandscapeSize.uprightLarge(frame, 190, 895, "large").density)
-        assertEquals(195, PodLandscapeSize.uprightLarge(frame, 190, 894, "large").density)
-        assertEquals(228, PodLandscapeSize.uprightLarge(frame, 190, 1080, "large").density)
-        // The worked out density is never lowered.
-        assertEquals(null, PodLandscapeSize.uprightLarge(frame, 190, 800, "large").density)
-        assertEquals(null, PodLandscapeSize.uprightLarge(frame, 190, 865, "large").density)
-        assertEquals(null, PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_720X1280, 130, 1080, "large").density)
+        val large = PodLandscapeSize.LARGE
+        val larger = PodLandscapeSize.LARGER
+        // Large: 904 px hold 655 dp up to 220 (220,8), 903 only up to 220 (220,56), 901 up to 220 (220,1), 900 up to 219 (219,8); the wish is 220 (1,16 x 190 = 220,4).
+        assertEquals(220, PodLandscapeSize.uprightLarge(frame, 190, 904, large).density)
+        assertEquals(220, PodLandscapeSize.uprightLarge(frame, 190, 901, large).density)
+        assertEquals(219, PodLandscapeSize.uprightLarge(frame, 190, 900, large).density)
+        assertEquals(220, PodLandscapeSize.uprightLarge(frame, 190, 1080, large).density)
+        // Larger: the wish is 228 (1,2 x 190); 855 px hold 600 dp up to 228 (228,0), 854 only up to 227.
+        assertEquals(228, PodLandscapeSize.uprightLarge(frame, 190, 855, larger).density)
+        assertEquals(227, PodLandscapeSize.uprightLarge(frame, 190, 854, larger).density)
+        assertEquals(228, PodLandscapeSize.uprightLarge(frame, 190, 1080, larger).density)
+        // The worked out density is never lowered, and the 720 frame never takes the size.
+        assertEquals(null, PodLandscapeSize.uprightLarge(frame, 190, 740, large).density)
+        assertEquals(null, PodLandscapeSize.uprightLarge(frame, 190, 600, larger).density)
+        assertEquals(null, PodLandscapeSize.uprightLarge(AaVideoSize.PORTRAIT_720X1280, 130, 1080, large).density)
     }
 
     @Test

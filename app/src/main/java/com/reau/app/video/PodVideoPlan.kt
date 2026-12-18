@@ -235,8 +235,8 @@ object PodVideoPlan {
     }
 
     /**
-     * The whole decision for [screen]. [landscapeSize] is the rider's size option ([PodLandscapeSize]): on its side it sets the density of the landscape frame (240, 280 or 320); upright only Large and Larger count (both as Large), only for the 1080 frame and only as far as
-     * the app bar stays whole ([PodLandscapeSize.uprightLarge]), else the worked out density stays and the log says why.
+     * The whole decision for [screen]. [landscapeSize] is the rider's size option ([PodLandscapeSize]): on its side it sets the density of the landscape frame (240, 280 or 320); upright only Large (16 % over, 655 dp of usable width) and Larger (20 % over, 600 dp) count, only for the 1080 frame
+     * ([PodLandscapeSize.uprightLarge]), else the worked out density stays and the log says why.
      * [chosenDensity] is the rider's own density (0: worked out) and wins over it; it is used as it is and is NOT held to [MIN_DENSITY]..[MAX_DENSITY], which are the
      * limits of the worked out one only (the legibility test needs values like 126 or 250). [resolution] is [RESOLUTION_AUTO] (the ladder by the screen and [decoder]: [chooseSize]) or the rider's own 720 or 1080.
      * The area given to Android Auto is the whole screen in the position of [orientation] less the bar ([barThickness], which covers the cutout): the full screen is the picture and one thin bar, the
@@ -267,11 +267,11 @@ object PodVideoPlan {
         val diagonal = diagonalInches(screen)
         val margins = AaMargins.forAspect(size.width, size.height, areaW, areaH)
         val landscapeFrame = size.width > size.height
-        // The density's origins, in this order: the rider's own number (a test key, wins over all), the size option (on its side, or upright Large with room for it; never the automatic one), the worked out one.
+        // The density's origins, in this order: the rider's own number (a test key, wins over all), the size option (on its side, or upright Large or Larger with room for it; never the automatic one), the worked out one.
         val worked = autoDensity(size, diagonal, size.width - margins.marginW)
         val sizeAsked = chosenDensity <= 0 && !landscapeSize.automatic
         val usableW = size.width - margins.marginW
-        val upright = if (sizeAsked && !landscapeFrame) PodLandscapeSize.uprightLarge(size, worked.first, usableW, landscapeSize.name.lowercase()) else null
+        val upright = if (sizeAsked && !landscapeFrame) PodLandscapeSize.uprightLarge(size, worked.first, usableW, landscapeSize) else null
         val ownSize = (sizeAsked && landscapeFrame) || upright?.density != null
         val auto = chosenDensity <= 0 && !ownSize
         return PodVideo(

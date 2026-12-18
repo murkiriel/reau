@@ -350,9 +350,9 @@
     <string name="pod_landscape_size_sub_normal">Taille automatique</string>
     <string name="pod_landscape_size_sub_large">Touches et boutons environ 17 % plus grands</string>
     <string name="pod_landscape_size_sub_larger">Touches et boutons environ 35 % plus grands</string>
-    <string name="pod_landscape_size_sub_large_upright">Un peu plus grandes, autant que la barre d\'applis le permet</string>
-    <string name="pod_landscape_size_sub_larger_upright">À la verticale, comme Grande</string>
-    <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto. Sur le côté, plus grande signifie des touches et des boutons plus grands et moins d\'applis dans la barre latérale (les autres sont dans la grille des applis) ; à la verticale, seule Grande compte, un peu (la barre d\'applis doit rester entière) et seulement avec une image en 1080p, et Plus grande agit comme Grande. Dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
+    <string name="pod_landscape_size_sub_large_upright">Touches et boutons plus grands, barre d\'applis entière</string>
+    <string name="pod_landscape_size_sub_larger_upright">Encore plus grandes, moins d\'applis dans la barre (les autres dans la grille)</string>
+    <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto. Plus grande signifie des touches et des boutons plus grands et moins d\'applis dans la barre latérale (les autres sont dans la grille des applis) ; à la verticale, cela ne vaut qu\'avec une image en 1080p, et Grande garde la barre d\'applis entière. Dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
     <string name="pod_screen_back_title">Revenir à REau ?</string>
     <string name="pod_screen_back_text">L\'écran d\'Android Auto se ferme. Les flèches continuent d\'aller au Pod.</string>
     <string name="pod_screen_back_yes">Revenir</string>

@@ -16244,15 +16244,15 @@ MUTATIONS += [
 ]
 
 
-# O Grande em pé no Pod (18/12/2026): só Grande e Maior (os dois como Grande), só com a imagem 1080, cerca de 20 % acima da densidade calculada e só até onde a barra de apps fica inteira (730 dp); sem espaço ou sem 1080 nada muda e o registro diz por quê
+# O Grande e o Maior em pé no Pod (18/12/2026, medidos no celular do dono): só com a imagem 1080; Grande = 16 % acima da densidade calculada até a largura útil de 655 dp (4 apps na barra), Maior = 20 % acima até 600 dp (barra inteira, menos apps); sem espaço ou sem 1080 nada muda e o registro diz por quê
 PGE = 'Pod grande em pé: '
 PGEUI = ['PodLandscapeSizeUiTest']
 PGEDEV = ['PodVideoPlanTest', 'PodAutoVideoDevicesTest']
 MUTATIONS += [
     (PGE + 'o Grande em pé não sobe a densidade', MAIN + "video/PodLandscapeSize.kt",
-     'private const val UPRIGHT_LARGE_FACTOR = 1.2', 'private const val UPRIGHT_LARGE_FACTOR = 1.0', PGEDEV),
-    (PGE + 'o Grande em pé sobe 50 %', MAIN + "video/PodLandscapeSize.kt",
-     'private const val UPRIGHT_LARGE_FACTOR = 1.2', 'private const val UPRIGHT_LARGE_FACTOR = 1.5', PGEDEV),
+     'private const val UPRIGHT_LARGE_FACTOR = 1.16', 'private const val UPRIGHT_LARGE_FACTOR = 1.0', PGEDEV),
+    (PGE + 'o Grande em pé sobe 20 %', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGE_FACTOR = 1.16', 'private const val UPRIGHT_LARGE_FACTOR = 1.2', PGEDEV),
     (PGE + 'o Grande em pé passa dos 730 dp da barra de apps', MAIN + "video/PodLandscapeSize.kt",
      'val density = minOf(wanted, most)', 'val density = wanted', PGEDEV),
     (PGE + 'o Grande em pé vale também com a imagem 720', MAIN + "video/PodLandscapeSize.kt",
@@ -16265,8 +16265,20 @@ MUTATIONS += [
      '                upright?.density != null -> upright.density\n', '', PGEDEV),
     (PGE + 'o Normal em pé também pede o Grande', MAIN + "video/PodVideoPlan.kt",
      'val sizeAsked = chosenDensity <= 0 && !landscapeSize.automatic', 'val sizeAsked = chosenDensity <= 0', PGEDEV),
-    (PGE + 'o Maior em pé é contado como Grande no registro', MAIN + "video/PodVideoPlan.kt",
-     'usableW, landscapeSize.name.lowercase())', 'usableW, "large")', PGEDEV),
+    (PGE + 'o Maior em pé usa a regra do Grande', MAIN + "video/PodLandscapeSize.kt",
+     'val larger = option == LARGER', 'val larger = false', PGEDEV),
+    (PGE + 'o Grande em pé usa o piso de 600 dp', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGE_MIN_DP = 655', 'private const val UPRIGHT_LARGE_MIN_DP = 600', PGEDEV),
+    (PGE + 'o Grande em pé usa o piso de 730 dp do Normal', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGE_MIN_DP = 655', 'private const val UPRIGHT_LARGE_MIN_DP = 730', PGEDEV),
+    (PGE + 'o Maior em pé sobe 16 %', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGER_FACTOR = 1.2', 'private const val UPRIGHT_LARGER_FACTOR = 1.16', PGEDEV),
+    (PGE + 'o Maior em pé sobe 30 %', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGER_FACTOR = 1.2', 'private const val UPRIGHT_LARGER_FACTOR = 1.3', PGEDEV),
+    (PGE + 'o Maior em pé não tem piso de dp', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGER_MIN_DP = 600', 'private const val UPRIGHT_LARGER_MIN_DP = 1', PGEDEV),
+    (PGE + 'o Maior em pé usa o piso do Grande', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGER_MIN_DP = 600', 'private const val UPRIGHT_LARGER_MIN_DP = 655', PGEDEV),
     (PGE + 'o registro não diz por que o Grande em pé não valeu', MAIN + "video/PodVideoPlan.kt",
      'upright != null -> "${worked.second}; ${upright.reason}"', 'upright != null -> worked.second', PGEDEV),
     (PGE + 'o registro do Grande em pé esquece a conta da largura', MAIN + "video/PodLandscapeSize.kt",
@@ -16276,15 +16288,15 @@ MUTATIONS += [
     (PGE + 'a linha do tamanho troca em pé e deitado', MAIN + "ui/PanelTypeUi.kt",
      'val upright = !s.podOrientation.landscape', 'val upright = s.podOrientation.landscape', PGEUI),
     (PGE + 'o texto do tamanho em português volta a dizer só deitado', "app/src/main/res/values-pt/strings.xml",
-     'em pé só vale o Grande, um pouco', 'só vale deitado, não em pé, um pouco', PGEUI),
+     'em pé só vale com a imagem em 1080p', 'só vale deitado, não em pé, com a imagem em 1080p', PGEUI),
     (PGE + 'o texto do tamanho em alemão volta a dizer só quer', "app/src/main/res/values-de/strings.xml",
-     'hochkant zählt nur Groß, ein wenig', 'gilt nur quer, nicht hochkant, ein wenig', PGEUI),
+     'hochkant gilt es nur bei einem 1080p-Bild', 'gilt nur quer, nicht hochkant, bei einem 1080p-Bild', PGEUI),
     (PGE + 'o texto do tamanho em inglês volta a dizer só na lateral', "app/src/main/res/values/strings.xml",
-     'upright only Large counts, a little', 'it only counts on its side, not upright, a little', PGEUI),
+     'upright it only counts with a 1080p picture', 'it only counts on its side, not upright, with a 1080p picture', PGEUI),
     (PGE + 'a legenda em pé do Grande some em tailandês', "app/src/main/res/values-th/strings.xml",
-     '    <string name="pod_landscape_size_sub_large_upright">ใหญ่ขึ้นเล็กน้อย เท่าที่แถบแอปรองรับ</string>\n', '', PGEUI),
+     '    <string name="pod_landscape_size_sub_large_upright">แป้นและปุ่มใหญ่ขึ้น แถบแอปครบ</string>\n', '', PGEUI),
     (PGE + 'a legenda em pé do Maior some em hindi', "app/src/main/res/values-hi/strings.xml",
-     '    <string name="pod_landscape_size_sub_larger_upright">सीधे रुख़ में बड़ा के बराबर</string>\n', '', PGEUI),
+     '    <string name="pod_landscape_size_sub_larger_upright">और भी बड़े, बार में कम ऐप (बाकी ग्रिड में)</string>\n', '', PGEUI),
 ]
 
 # Cartões do Pod (14/12/2026, decisão 4): os avisos e as linhas da tela inicial que falavam do painel têm a versão do Pod; no modo painel cada um é o texto de sempre.

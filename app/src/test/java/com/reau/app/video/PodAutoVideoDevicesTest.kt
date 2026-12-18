@@ -94,10 +94,10 @@ class PodAutoVideoDevicesTest {
     }
 
     @Test
-    fun `upright Large on every device keeps the app bar whole, never lowers the density and never passes 20 percent`() {
+    fun `upright Large and Larger on every device keep the bar's dp, never lower the density and never pass 20 percent`() {
         for (d in devices) {
             val normal = PodVideoPlan.plan(spec(d), PodVideoPlan.RESOLUTION_AUTO, decoder = PodDecoderLimits.CAPABLE)
-            for (size in listOf(PodLandscapeSize.LARGE, PodLandscapeSize.LARGER)) {
+            val plans = listOf(PodLandscapeSize.LARGE to 655, PodLandscapeSize.LARGER to 600).map { (size, minDp) ->
                 val plan = PodVideoPlan.plan(spec(d), PodVideoPlan.RESOLUTION_AUTO, decoder = PodDecoderLimits.CAPABLE, landscapeSize = size)
                 val where = "${d.name} $size"
                 assertEquals("$where: the frame", normal.size, plan.size)
@@ -105,13 +105,15 @@ class PodAutoVideoDevicesTest {
                 assertTrue("$where: ${plan.density} is not lower than ${normal.density}", plan.density >= normal.density)
                 assertTrue("$where: ${plan.density} is more than 20 percent over ${normal.density}", plan.density <= Math.round(normal.density * 1.2).toInt())
                 val usableDp = (plan.size.width - plan.margins.marginW) * 160.0 / plan.density
-                if (plan.size == AaVideoSize.PORTRAIT_1080X1920) {
-                    assertTrue("$where: the app bar needs ${PodVideoPlan.MIN_USABLE_DP} dp, has ${usableDp.roundToInt()}", usableDp >= PodVideoPlan.MIN_USABLE_DP - 1)
+                if (plan.size == AaVideoSize.PORTRAIT_1080X1920 && plan.density > normal.density) {
+                    assertTrue("$where: needs $minDp dp, has ${usableDp.roundToInt()}", usableDp >= minDp - 1)
                 } else {
-                    assertEquals("$where: no 1080 frame, no change", normal.density, plan.density)
+                    assertEquals("$where: no 1080 frame or no room, no change", normal.density, plan.density)
                 }
-                println("UPRIGHT_LARGE|${d.name}|${plan.size.label}|normal ${normal.density} large ${plan.density} usable ${usableDp.roundToInt()} dp")
+                println("UPRIGHT_SIZE|${d.name}|${plan.size.label}|normal ${normal.density} $size ${plan.density} usable ${usableDp.roundToInt()} dp")
+                plan
             }
+            assertTrue("${d.name}: Larger is not below Large", plans[1].density >= plans[0].density)
         }
     }
 

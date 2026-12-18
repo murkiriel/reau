@@ -346,9 +346,9 @@
     <string name="pod_landscape_size_sub_normal">Ukuran otomatis</string>
     <string name="pod_landscape_size_sub_large">Tombol dan tuts sekitar 17 % lebih besar</string>
     <string name="pod_landscape_size_sub_larger">Tombol dan tuts sekitar 35 % lebih besar</string>
-    <string name="pod_landscape_size_sub_large_upright">Sedikit lebih besar, selama bilah aplikasi masih muat</string>
-    <string name="pod_landscape_size_sub_larger_upright">Saat tegak, sama dengan Besar</string>
-    <string name="pod_landscape_size_info">Seberapa besar tombol dan tuts Android Auto. Saat miring, lebih besar berarti tombol dan tuts lebih besar dan lebih sedikit aplikasi di bilah samping (sisanya ada di kisi aplikasi); saat tegak hanya Besar yang berlaku, sedikit saja (bilah aplikasi harus tetap utuh) dan hanya dengan gambar 1080p, dan Lebih besar bekerja seperti Besar. Mulai \"Aktifkan\" berikutnya, saat ukurannya disampaikan ke Android Auto.</string>
+    <string name="pod_landscape_size_sub_large_upright">Tombol dan tuts lebih besar, bilah aplikasi utuh</string>
+    <string name="pod_landscape_size_sub_larger_upright">Lebih besar lagi, aplikasi di bilah lebih sedikit (sisanya di kisi)</string>
+    <string name="pod_landscape_size_info">Seberapa besar tombol dan tuts Android Auto. Lebih besar berarti tombol dan tuts lebih besar dan lebih sedikit aplikasi di bilah samping (sisanya ada di kisi aplikasi); saat tegak hanya berlaku dengan gambar 1080p, dan Besar menjaga bilah aplikasi tetap utuh. Mulai \"Aktifkan\" berikutnya, saat ukurannya disampaikan ke Android Auto.</string>
     <string name="pod_screen_back_title">Kembali ke REau?</string>
     <string name="pod_screen_back_text">Layar Android Auto menutup. Panah tetap dikirim ke Pod.</string>
     <string name="pod_screen_back_yes">Kembali</string>

@@ -41,9 +41,9 @@ class PodLandscapeSizeUiTest {
             assertFalse("$dir still says it is only for the phone on its side", info.contains(text, ignoreCase = true))
         }
         val en = File("src/main/res/values/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
-        assertTrue(en, "upright only Large counts" in en && "1080p" in en && "Larger works as Large" in en)
+        assertTrue(en, "upright it only counts with a 1080p picture" in en && "Large keeps the whole app bar" in en)
         val pt = File("src/main/res/values-pt/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
-        assertTrue(pt, "em pé só vale o Grande" in pt && "1080p" in pt && "o Maior age como Grande" in pt)
+        assertTrue(pt, "em pé só vale com a imagem em 1080p" in pt && "o Grande mantém a barra de apps inteira" in pt)
     }
 
     @Test
