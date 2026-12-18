@@ -122,7 +122,7 @@ class SiteInstallOrderTest {
             "it" to "Scarica e installa l’APK (<code>REau-&lt;version&gt;.apk</code>) dalla pagina delle Release; una nuova versione si installa sopra la vecchia e mantiene le impostazioni.",
             "de" to "Lade die APK (<code>REau-&lt;version&gt;.apk</code>) von der Releases-Seite herunter und installiere sie; eine neue Version wird über die alte installiert und behält die Einstellungen.",
             "fr" to "Téléchargez et installez l’APK (<code>REau-&lt;version&gt;.apk</code>) depuis la page des Releases ; une nouvelle version s’installe par-dessus l’ancienne et garde les réglages.",
-            "hi" to "रिलीज़ पेज से APK (<code>REau-&lt;version&gt;.apk</code>) डाउनलोड करके इंस्टॉल करें; नया संस्करण पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
+            "hi" to "रिलीज़ पेज से APK (<code>REau-&lt;version&gt;.apk</code>) डाउनलोड करके इंस्टॉल करें; नया वर्शन पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
             "th" to "ดาวน์โหลดและติดตั้ง APK (<code>REau-&lt;version&gt;.apk</code>) จากหน้ารีลีส เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้",
             "id" to "Unduh dan pasang APK (<code>REau-&lt;version&gt;.apk</code>) dari halaman Releases; versi baru dipasang di atas yang lama dan mempertahankan setelan.",
         )
