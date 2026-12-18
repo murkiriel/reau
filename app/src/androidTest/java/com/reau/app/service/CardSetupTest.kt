@@ -87,6 +87,19 @@ class CardSetupTest {
         gallery.adopt(id)
     }
 
+    /**
+     * The copy kept at the choice is a JPEG (quality 90, see WallpaperImaging: lossy by design), so a flat colour comes back off by a
+     * level or two per channel (pure blue as 0,0,254: the RGB to YCbCr round trip rounds). Two levels of 255 are invisible; a wrong
+     * colour, a swapped channel or a lost picture is off by far more than [LEVELS]. The alpha must still be exact.
+     */
+    private fun assertNearly(expected: Int, actual: Int) {
+        for ((name, shift) in listOf("alpha" to 24, "red" to 16, "green" to 8, "blue" to 0)) {
+            val e = expected shr shift and 0xFF
+            val a = actual shr shift and 0xFF
+            assertTrue("$name: expected $e, was $a (within ${if (name == "alpha") 0 else LEVELS} levels)", Math.abs(e - a) <= if (name == "alpha") 0 else LEVELS)
+        }
+    }
+
     @Test
     fun aPickedPictureIsSentAsTheFrameThatWasKeptAtTheChoice() {
         keepPicture(Color.BLUE)
@@ -96,7 +109,7 @@ class CardSetupTest {
 
         val bitmap = sent()
         val at = PicturePlacement.inFrame(400, 400)
-        assertEquals(Color.BLUE, bitmap.getPixel(at.x + at.w / 2, at.y + at.h / 2))
+        assertNearly(Color.BLUE, bitmap.getPixel(at.x + at.w / 2, at.y + at.h / 2))
         assertEquals("black beside it", Color.BLACK, bitmap.getPixel(at.x / 2, 150))
         assertEquals("black where the glass hides the picture", Color.BLACK, bitmap.getPixel(0, 0))
     }
@@ -121,5 +134,9 @@ class CardSetupTest {
         val failure = runCatching { LiveSides.Setup.forCard(context).card!!.invoke() }.exceptionOrNull()
         assertEquals(WallpaperProblem.OLD_PICTURE, (failure as WallpaperFailure).problem)
         assertEquals(526 to 300, firstDrawn().let { it.width to it.height })
+    }
+
+    private companion object {
+        const val LEVELS = 2
     }
 }

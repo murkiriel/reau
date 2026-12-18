@@ -8,6 +8,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -223,6 +224,7 @@ class PanelTypeScreenTest {
         PanelAsk.ligarWaits = true
         PanelAsk.asking.value = true
         compose.waitForIdle()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("panel_choice").fetchSemanticsNodes().isNotEmpty() }
         androidx.test.espresso.Espresso.pressBack()
         compose.waitForIdle()
         assertEquals(false, PanelAsk.asking.value)
