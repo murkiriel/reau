@@ -69,7 +69,7 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
 
 1. A phone with **Android 10 or newer** and **Android Auto**.
 2. Turn on Android Auto's developer mode and its **head unit server** (REau opens that screen for you).
-3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` in **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi.
+3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` from **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi.
 
 The step-by-step guide, with pictures, is on the [website](https://murkiriel.github.io/reau/en/).
 

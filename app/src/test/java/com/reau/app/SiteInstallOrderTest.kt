@@ -21,7 +21,7 @@ class SiteInstallOrderTest {
 
     private val prefer = mapOf(
         "pt" to "Prefere ler? ", "en" to "Prefer to read? ", "es" to "¿Prefieres leer? ", "it" to "Preferisci leggere? ", "de" to "Lieber lesen? ",
-        "fr" to "Vous préférez lire ? ", "hi" to "पढ़ना पसंद है? ", "th" to "ชอบอ่านมากกว่าไหม? ", "id" to "Lebih suka membaca? ",
+        "fr" to "Vous préférez lire ? ", "hi" to "पढ़ना पसंद करेंगे? ", "th" to "ชอบอ่านมากกว่าไหม? ", "id" to "Lebih suka membaca? ",
     )
 
     private fun main(language: String) = File(docs, "$language/install.html").readText().substringAfter("<main id=\"c\">").substringBefore("</main>")
