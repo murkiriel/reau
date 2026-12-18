@@ -275,6 +275,71 @@ class UpdateAnswerTest {
         assertFalse("nor the published app with a commit in the answer", before.isStale(Installed(false, "684a19c1f0e2", published)))
     }
 
+    // ── the instant of the published commit (18/12/2026) ──
+
+    private val commitAt = DevRelease.instantOf("2026-12-18T05:58:00Z")!!
+    private val filePutUp = DevRelease.instantOf("2026-12-18T08:45:00Z")!!
+    private val atDesk = DevRelease.instantOf("2026-12-18T07:29:00Z")!!
+    private fun committed(commitAtMs: Long? = commitAt, publishedAtMs: Long? = filePutUp) = dated(publishedAtMs = publishedAtMs).copy(commitAtMs = commitAtMs)
+
+    @Test
+    fun `an answer keeps the instant of the published commit, and none given is kept as none`() {
+        val latest = ReleaseCheck.Result.Latest("dev-build", "https://github.com/Murkiriel/reau/releases/tag/dev-build", "0b1c2d3e", publishedAtMs = filePutUp, commitAtMs = commitAt)
+        assertEquals(commitAt, UpdateAnswer.of(latest, 5L, "684a19c1f0e2")?.commitAtMs)
+        assertNull("none in the answer, none kept", UpdateAnswer.of(latest.copy(commitAtMs = null), 5L, "684a19c1f0e2")?.commitAtMs)
+        assertEquals("the answer is given back to the comparison with it", commitAt, committed().asLatest().commitAtMs)
+        assertNull(committed(commitAtMs = null).asLatest().commitAtMs)
+        assertNull("an instant that is no instant is not given back", committed(commitAtMs = 0L).asLatest().commitAtMs)
+        assertNull(committed(commitAtMs = -4L).asLatest().commitAtMs)
+    }
+
+    @Test
+    fun `the instant of the published commit is written and read as it was, and an answer kept before has none`() {
+        val prefs = KeystoreBackedPrefsTest.FakePrefs()
+        HomeCardsStore(prefs).saveUpdateAnswer(committed())
+        assertEquals(committed(), HomeCardsStore(prefs).updateAnswer())
+        HomeCardsStore(prefs).saveUpdateAnswer(committed(commitAtMs = null))
+        assertNull("the next answer leaves none of the last one behind", HomeCardsStore(prefs).updateAnswer()?.commitAtMs)
+        assertFalse("and no key is left", prefs.contains("update_commit_at"))
+        // an answer written by the version before has no such key at all
+        val old = KeystoreBackedPrefsTest.FakePrefs()
+        old.edit().putString("update_tag", "dev-build").putString("update_page", "https://github.com/Murkiriel/reau/releases/tag/dev-build").putString("update_commit", "0b1c2d3e")
+            .putLong("update_at", 1L).putString("update_asked_with", "684a19c1f0e2").putLong("update_published_at", filePutUp).apply()
+        val read = HomeCardsStore(old).updateAnswer()!!
+        assertNull(read.commitAtMs)
+        assertEquals(filePutUp, read.publishedAtMs)
+        assertEquals(dated(publishedAtMs = filePutUp), read)
+        assertTrue("a watch hears it written", run {
+            var heard = 0
+            HomeCardsStore(prefs).watch { heard++ }.use { prefs.edit().putLong("update_commit_at", 5L).apply() }
+            heard > 0
+        })
+    }
+
+    @Test
+    fun `the real case in the card and the line, a Dev made at the desk is not offered the older commit put up later, and an answer kept before is read as before`() {
+        val desk = Installed(true, "684a19c1f0e2", atDesk)
+        assertNull("commit against commit: nothing to offer", UpdateCard.shown(committed(), "0.5.0-dev+x", desk, null))
+        assertEquals(Line.DEV_UP_TO_DATE, UpdateCard.line(committed(), "0.5.0-dev+x", desk))
+        assertNotNull("an answer kept before has no commit instant: by the publication, as always", UpdateCard.shown(committed(commitAtMs = null), "0.5.0-dev+x", desk, null))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(committed(commitAtMs = null), "0.5.0-dev+x", desk))
+        val older = Installed(true, "684a19c1f0e2", commitAt - hour)
+        assertNotNull("a really newer commit is offered", UpdateCard.shown(committed(), "0.5.0-dev+x", older, null))
+        assertEquals(Line.DEV_NEWER, UpdateCard.line(committed(), "0.5.0-dev+x", older))
+    }
+
+    @Test
+    fun `the answer with the instant of the published commit is not stale for lacking the instant of the publication, and the one with neither still is`() {
+        val ahead = Installed(true, "684a19c1f0e2", atDesk)
+        assertFalse(committed().isStale(ahead))
+        assertFalse("the commit's instant settles it without the file's", committed(publishedAtMs = null).isStale(ahead))
+        assertTrue("neither instant: as before", committed(commitAtMs = null, publishedAtMs = null).isStale(ahead))
+        assertFalse("a build that does not know its commit's instant", committed(commitAtMs = null, publishedAtMs = null).isStale(Installed(true, "684a19c1f0e2")))
+        assertNull("the answer of the commit alone is compared by it", UpdateCard.shown(committed(publishedAtMs = null), "0.5.0-dev+x", ahead, null))
+        assertTrue("the other reasons of staleness hold", committed().copy(tag = "dev-latest").isStale(ahead))
+        assertTrue(committed().copy(askedWith = "0b1c2d3e0000").isStale(ahead))
+    }
+
     @Test
     fun `the Settings' line and button leave the stale answer out too`() {
         val group = source("ui/UpdateGroup.kt")

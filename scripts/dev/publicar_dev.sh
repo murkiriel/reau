@@ -18,8 +18,13 @@
 #   3. sobe REau-Dev.apk com o rótulo "REau-Dev.apk (<hash8>)" (gh release upload --clobber: o arquivo e o rótulo anteriores são trocados);
 #   4. apaga qualquer outro REau-Dev-<hash>.apk que sobrar (os de antes de 08/12/2026): fica um só arquivo;
 #   5. move a tag dev-build para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-build); nenhum ramo é tocado;
-#   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file);
-#   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau-Dev.apk (<hash8>)", e que continua NÃO imutável.
+#   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file), com UMA linha a mais no fim, invisível na página (comentário HTML),
+#      de formato fixo: "<!-- reau-dev-commit: <hash completo, 40 caracteres> <hora do commit em milissegundos desde 1970> -->" (a hora vem de git show -s --format=%ct).
+#      É por ela que a REau Dev compara COMMIT com COMMIT (a hora em que o arquivo foi publicado não diz qual commit é mais novo: uma Dev feita na mesa pode ser mais nova
+#      que a publicada). O rótulo do arquivo NÃO muda (as REau Dev já instaladas o leem inteiro, e qualquer texto a mais as faria nunca mais achar atualização);
+#      qualquer linha "reau-dev-commit" que já esteja no arquivo das notas é tirada, para sobrar uma só;
+#   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau-Dev.apk (<hash8>)", que o texto da release TEM a linha do commit
+#      publicado (hash e hora), e que continua NÃO imutável.
 # NÃO cria a release (isso é feito uma vez, à mão, com a opção desligada), NÃO mexe em outra tag nem em release de versão, não assina nem compila nada.
 # Se um passo de escrita falhar no meio (3 a 6), rode o script de novo: ele é idempotente (o --clobber troca o que já subiu, o apagar só tira o que
 # sobrou, a tag é movida para o mesmo commit e o texto é o mesmo). Sem segredos: usa o gh e o git já autenticados do mantenedor.
@@ -92,6 +97,9 @@ URL_MINUSCULAS="${URL_REMOTO,,}"
 REPO_MINUSCULAS="${REPO,,}"
 [[ "$URL_MINUSCULAS" =~ ^(https://([^@/]+@)?github\.com/|ssh://git@github\.com/|git@github\.com:)${REPO_MINUSCULAS}(\.git)?/?$ ]] \
   || falha "o remoto $REMOTO não aponta para o repositório $REPO do gh (aponta para $URL_REMOTO): a tag iria para um lugar e os arquivos para outro. Use REMOTO=<o remoto certo>"
+HORA_COMMIT_S="$("$GIT" show -s --format=%ct "$COMMIT" 2>/dev/null)" || falha "o git não disse a hora do commit $HASH8 (git show -s --format=%ct)"
+[[ "$HORA_COMMIT_S" =~ ^[0-9]{1,12}$ ]] && [ "$HORA_COMMIT_S" -gt 0 ] || falha "a hora do commit $HASH8 não é um instante válido: $HORA_COMMIT_S"
+LINHA_COMMIT="<!-- reau-dev-commit: $COMMIT $((HORA_COMMIT_S * 1000)) -->"
 echo "ok: commit $COMMIT, APK $(wc -c < "$APK") bytes, notas $NOTAS"
 
 # --- 2. a opção do repositório e a release fixa ---------------------------------------------------------------------------------
@@ -136,7 +144,9 @@ fazer "$GIT" push --force "$REMOTO" "$COMMIT:refs/tags/$TAG" || falha "o git nã
 
 # --- 6. as notas -----------------------------------------------------------------------------------------------------------------
 passo "6. o texto da release"
-fazer "$GH" release edit "$TAG" --notes-file "$NOTAS" --repo "$REPO" || falha "o gh não trocou o texto da release: $RECOMECAR"
+NOTAS_PUBLICADAS="$PASTA/notas-publicadas.md"
+{ grep -v '^<!-- reau-dev-commit:' "$NOTAS" || true; printf '\n%s\n' "$LINHA_COMMIT"; } > "$NOTAS_PUBLICADAS"
+fazer "$GH" release edit "$TAG" --notes-file "$NOTAS_PUBLICADAS" --repo "$REPO" || falha "o gh não trocou o texto da release: $RECOMECAR"
 
 # --- 7. a conferência ------------------------------------------------------------------------------------------------------------
 passo "7. conferência"
@@ -152,9 +162,14 @@ if [ -z "$APKS" ] || [ "$(wc -l <<< "$APKS")" != "1" ]; then
   falha "a release deveria ter UM arquivo .apk e tem: ${APKS:-nenhum}"
 fi
 [ "$APKS" = "REau-Dev.apk$TAB$ROTULO" ] || falha "o arquivo .apk da release deveria ser REau-Dev.apk com o rótulo \"$ROTULO\" e é: $APKS (a REau Dev leria o commit errado)"
+TEXTO_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json body --jq .body)" || falha "o gh não leu o texto da release depois"
+if ! tr -d '\r' <<< "$TEXTO_DEPOIS" | grep -Fxq -- "$LINHA_COMMIT"; then
+  falha "o texto da release não tem a linha do commit publicado ($LINHA_COMMIT): a REau Dev compararia pela hora da publicação do arquivo, como antes. $RECOMECAR"
+fi
 IMUTAVEL_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json isImmutable --jq .isImmutable)" || falha "o gh não disse se a release ficou imutável"
 [ "$IMUTAVEL_DEPOIS" = "false" ] || falha "a release $TAG ficou IMUTÁVEL (isImmutable: $IMUTAVEL_DEPOIS): a próxima Dev não poderia trocar o arquivo nem mover a tag. Veja se a opção \"immutable releases\" do repositório está ligada, desligue-a e recrie a release"
 cat <<EOF
 ok: REau Dev $HASH8 publicada em https://github.com/$REPO/releases/tag/$TAG
   link fixo: https://github.com/$REPO/releases/download/$TAG/REau-Dev.apk
+  linha do commit nas notas: $LINHA_COMMIT
 EOF

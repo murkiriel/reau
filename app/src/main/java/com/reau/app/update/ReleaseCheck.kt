@@ -34,6 +34,8 @@ internal object ReleaseCheck {
          * The latest release: its tag (`v0.1.0`) and the address of its page. For the test build's pre-release, [commit] is the hash its tag ends with (`684a19c1`); null for a release.
          * [apkUrl] is the address of its APK, already checked ([ReleaseApk.apkUrlOf]); null when the release has none that may be opened (the page is opened then).
          * [publishedAtMs] is, for the test build's pre-release, the instant its file was published at (milliseconds since 1970, [DevRelease.instantOf]); null for a release, or when the answer gave none.
+         * [commitAtMs] is the instant of the COMMIT the pre-release was built from, told by the line the publishing script adds to the release's text ([DevRelease.commitTimeOf]); null for a release, for a
+         * pre-release put up before that line existed, or when the line is not of that commit: the test build then compares by [publishedAtMs], as before.
          */
         data class Latest(
             val tag: String,
@@ -41,6 +43,7 @@ internal object ReleaseCheck {
             val commit: String? = null,
             val apkUrl: String? = null,
             val publishedAtMs: Long? = null,
+            val commitAtMs: Long? = null,
         ) : Result {
             /** What identifies this version in what the app keeps ([DevRelease.keyOf]): the tag, with the commit for the test build's fixed release. */
             val key: String get() = DevRelease.keyOf(tag, commit)
@@ -83,7 +86,7 @@ internal object ReleaseCheck {
      */
     fun verdictFor(current: String, installed: Installed, latest: Result.Latest): Verdict {
         val commit = latest.commit.takeIf { installed.debugBuild } ?: return verdict(current, latest.tag)
-        return DevRelease.verdictAt(installed.commit, commit, installed.commitTimeMs, latest.publishedAtMs)
+        return DevRelease.verdictAt(installed.commit, commit, installed.commitTimeMs, latest.publishedAtMs, latest.commitAtMs)
     }
 
     /** What an HTTP status means before the body is read: null means "read the body". */

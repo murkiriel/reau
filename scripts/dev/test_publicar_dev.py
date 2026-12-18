@@ -36,6 +36,9 @@ case "$2" in
   view)
     if [ -n "${FAKE_VIEW_FAILS:-}" ]; then echo "release not found" >&2; exit 1; fi
     case "$*" in
+      *"--json body"*)
+        if [ -n "${FAKE_BODY_FAILS:-}" ]; then echo "no" >&2; exit 1; fi
+        if [ -n "${FAKE_BODY_CRLF:-}" ]; then sed 's/$/\r/' "$FAKE_BODY"; else cat "$FAKE_BODY"; fi ;;
       *assets*)
         case "$*" in
           *label*) cat "$FAKE_ASSETS" ;;
@@ -67,7 +70,12 @@ case "$2" in
     grep -v "^$4$TAB" "$FAKE_ASSETS" > "$FAKE_ASSETS.new" || true
     mv "$FAKE_ASSETS.new" "$FAKE_ASSETS" ;;
   edit)
-    if [ -n "${FAKE_EDIT_FAILS:-}" ]; then exit 1; fi ;;
+    if [ -n "${FAKE_EDIT_FAILS:-}" ]; then exit 1; fi
+    previous=""
+    for arg in "$@"; do
+      if [ "$previous" = "--notes-file" ] && [ -z "${FAKE_BODY_DROPPED:-}" ]; then cp "$arg" "$FAKE_BODY"; fi
+      previous="$arg"
+    done ;;
   *) exit 96 ;;
 esac
 """
@@ -75,7 +83,7 @@ esac
 FAKE_GIT = """#!/usr/bin/env bash
 echo "git $*" >> "$FAKE_LOG"
 case "$1" in
-  rev-parse) exec {real} "$@" ;;
+  rev-parse | show) exec {real} "$@" ;;
   branch)
     if [ -n "${{FAKE_NO_REMOTE_BRANCH:-}}" ]; then exit 0; fi
     echo "  origin/dev" ;;
@@ -107,6 +115,8 @@ class Case(unittest.TestCase):
         self.log = self.tmp / "calls.log"
         self.assets = self.tmp / "assets.txt"
         self.sent = self.tmp / "sent"
+        self.body = self.tmp / "body.md"
+        self.body.write_text("o texto antigo da release\n", encoding="utf-8")
         self.sent.mkdir()
         self.put_assets(("REau-Dev.apk", "REau-Dev.apk (0123abcd)"), ("REau-Dev-0123abcd.apk", ""))
         executable(self.bin / "gh", FAKE_GH)
@@ -127,7 +137,7 @@ class Case(unittest.TestCase):
     def run_script(self, *args: str, env: dict | None = None):
         full = {
             **os.environ, **GIT_ENV, "PATH": f"{self.bin}{os.pathsep}{os.environ['PATH']}", "HOME": str(self.tmp / "home"),
-            "FAKE_LOG": str(self.log), "FAKE_ASSETS": str(self.assets), "FAKE_SENT": str(self.sent), **(env or {}),
+            "FAKE_LOG": str(self.log), "FAKE_ASSETS": str(self.assets), "FAKE_BODY": str(self.body), "FAKE_SENT": str(self.sent), **(env or {}),
         }
         return subprocess.run(["bash", str(SCRIPT), *args], env=full, capture_output=True, text=True, cwd=self.repo)
 
@@ -170,7 +180,7 @@ class PublishTest(Case):
         self.assertRegex(calls[0], rf"^gh release upload dev-build .*/REau-Dev\.apk#REau-Dev\.apk \({h8}\) --clobber --repo Murkiriel/reau$")
         self.assertEqual("gh release delete-asset dev-build REau-Dev-0123abcd.apk --yes --repo Murkiriel/reau", calls[1])
         self.assertEqual(f"git push --force origin {self.commit}:refs/tags/dev-build", calls[2])
-        self.assertEqual(f"gh release edit dev-build --notes-file {self.notes} --repo Murkiriel/reau", calls[3])
+        self.assertRegex(calls[3], r"^gh release edit dev-build --notes-file \S+/notas-publicadas\.md --repo Murkiriel/reau$")
         self.assertIn("https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk", done.stdout)
 
     def test_it_sends_one_file_only_never_a_second_one_with_the_commit_in_its_name(self):
@@ -253,6 +263,89 @@ class PublishTest(Case):
         self.assertEqual(1, done.returncode, done.stdout)
         self.assertIn("não disse se a release ficou imutável", done.stderr)
 
+    def commit_line(self, commit: str | None = None) -> str:
+        commit = commit or self.commit
+        return f"<!-- reau-dev-commit: {commit} {int(self.git('show', '-s', '--format=%ct', commit)) * 1000} -->"
+
+    def test_the_text_of_the_release_is_the_notes_plus_one_invisible_line_with_the_full_commit_and_its_time_in_milliseconds(self):
+        self.assertEqual(0, self.publish().returncode)
+        text = self.body.read_text(encoding="utf-8")
+        line = self.commit_line()
+        self.assertRegex(line, r"^<!-- reau-dev-commit: [0-9a-f]{40} [0-9]{13} -->$")
+        self.assertEqual("REau Dev, feita do commit tal.\n\n" + line + "\n", text)
+        self.assertEqual(1, text.count("reau-dev-commit"))
+        self.assertEqual("REau Dev, feita do commit tal.\n", self.notes.read_text(encoding="utf-8"), "the notes file itself is not touched")
+
+    def test_the_line_is_the_commit_that_was_published_with_its_commit_time_not_the_one_of_the_head_nor_the_author_time(self):
+        first = self.commit
+        # the second commit is made on another day (the committer's) and with another author date: the line says the COMMITTER's time of the commit that was asked for
+        env = {**os.environ, **GIT_ENV, "GIT_COMMITTER_DATE": "2020-01-02T03:04:05Z", "GIT_AUTHOR_DATE": "2019-05-06T07:08:09Z"}
+        subprocess.run([shutil.which("git") or "git", "commit", "-q", "--allow-empty", "-m", "dois"], cwd=self.repo, env=env, check=True)
+        second = self.git("rev-parse", "HEAD")
+        self.assertNotEqual(self.git("show", "-s", "--format=%ct", first), self.git("show", "-s", "--format=%ct", second))
+        for asked, other in ((first, second), (second, first)):
+            with self.subTest(asked=asked[:8]):
+                self.put_assets()
+                self.assertEqual(0, self.publish(hash_=asked[:10]).returncode)
+                text = self.body.read_text(encoding="utf-8")
+                self.assertIn(self.commit_line(asked), text)
+                self.assertNotIn(other, text)
+        self.assertIn(" 1577934245000 -->", self.body.read_text(encoding="utf-8"), "2020-01-02T03:04:05Z, the committer's time, in milliseconds")
+
+    def test_a_line_that_the_notes_already_have_is_replaced_so_that_only_one_is_left(self):
+        self.notes.write_text("REau Dev.\n<!-- reau-dev-commit: " + "a" * 40 + " 1 -->\nfim\n", encoding="utf-8")
+        self.assertEqual(0, self.publish().returncode)
+        text = self.body.read_text(encoding="utf-8")
+        self.assertEqual(1, text.count("reau-dev-commit"), text)
+        self.assertNotIn("a" * 40, text)
+        self.assertTrue(text.startswith("REau Dev.\nfim\n"), text)
+
+    def test_the_label_of_the_file_does_not_change_with_the_line_in_the_notes(self):
+        self.assertEqual(0, self.publish().returncode)
+        label = self.release_labels()["REau-Dev.apk"]
+        self.assertEqual(f"REau-Dev.apk ({self.commit[:8]})", label)
+        self.assertNotIn("reau-dev-commit", label)
+        upload = next(c for c in self.calls() if c.startswith("gh release upload"))
+        self.assertNotIn("reau-dev-commit", upload)
+
+    def test_the_final_check_reads_the_text_back_and_stops_when_the_line_is_not_there(self):
+        done = self.publish(env={"FAKE_BODY_DROPPED": "1"})
+        self.assertEqual(1, done.returncode, done.stdout)
+        self.assertIn("não tem a linha do commit publicado", done.stderr)
+        self.assertIn("rode o script de novo (ele é idempotente", done.stderr)
+        done = self.publish(env={"FAKE_BODY_FAILS": "1"})
+        self.assertEqual(1, done.returncode, done.stdout)
+        self.assertIn("não leu o texto da release depois", done.stderr)
+
+    def test_the_final_check_wants_the_line_of_this_commit_not_another_one_left_in_the_text(self):
+        self.body.write_text("<!-- reau-dev-commit: " + "b" * 40 + " 1766000000000 -->\n", encoding="utf-8")
+        done = self.publish(env={"FAKE_BODY_DROPPED": "1"})
+        self.assertEqual(1, done.returncode, done.stdout)
+        self.assertIn("não tem a linha do commit publicado", done.stderr)
+
+    def test_the_final_check_wants_the_line_alone_not_inside_another_text(self):
+        for text in (self.commit_line() + " extra\n", "texto " + self.commit_line() + "\n"):
+            with self.subTest(text=text):
+                self.body.write_text(text, encoding="utf-8")
+                done = self.publish(env={"FAKE_BODY_DROPPED": "1"})
+                self.assertEqual(1, done.returncode, done.stdout)
+                self.assertIn("não tem a linha do commit publicado", done.stderr)
+
+    def test_the_final_check_accepts_the_text_that_comes_back_with_windows_line_ends(self):
+        done = self.publish(env={"FAKE_BODY_CRLF": "1"})
+        self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+        self.assertIn(self.commit_line(), done.stdout)
+
+    def test_the_commit_time_is_asked_before_anything_is_written_and_a_commit_without_time_stops(self):
+        git = self.bin / "git"
+        git.write_text(git.read_text(encoding="utf-8").replace("rev-parse | show)", "rev-parse)").replace("  push)", '  show) echo "${FAKE_TIME-}" ;;\n  push)'), encoding="utf-8")
+        for bad in ("", "abc", "0", "-5", "1.5"):
+            with self.subTest(time=bad):
+                self.log.unlink(missing_ok=True)
+                self.assertStopped(self.publish(env={"FAKE_TIME": bad}), "hora do commit")
+        self.assertEqual(0, self.publish(env={"FAKE_TIME": "1766000000"}).returncode)
+        self.assertIn("reau-dev-commit: " + self.commit + " 1766000000000 -->", self.body.read_text(encoding="utf-8"))
+
 
 class DryRunTest(Case):
     def test_the_dry_run_checks_and_prints_what_it_would_do_but_writes_nothing(self):
@@ -265,6 +358,7 @@ class DryRunTest(Case):
         self.assertIn("[ensaio] faria: gh release delete-asset dev-build REau-Dev-0123abcd.apk --yes", done.stdout)
         self.assertEqual(["REau-Dev-0123abcd.apk", "REau-Dev.apk"], self.release_files())
         self.assertEqual("REau-Dev.apk (0123abcd)", self.release_labels()["REau-Dev.apk"])
+        self.assertEqual("o texto antigo da release\n", self.body.read_text(encoding="utf-8"), "the dry run leaves the text alone")
 
     def test_the_dry_run_still_stops_at_an_immutable_release_and_at_the_option_turned_on(self):
         self.assertStopped(self.publish("--ensaio", env={"FAKE_STATE": "true false true"}), "IMUTÁVEL")
@@ -469,6 +563,9 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual("REau-Dev.apk\nREau-Dev-0123abcd.apk\nSHA256SUMS\n", run(names.group(1)))
         self.assertEqual("REau-Dev.apk\tREau-Dev.apk (0123abcd)\nREau-Dev-0123abcd.apk\t\nSHA256SUMS\t\n", run(labels.group(1)))
         self.assertEqual("false\n", run(".enabled", json.dumps({"enabled": False})))
+        body = re.search(r"--json body --jq (\.body)\)", text)
+        self.assertTrue(body)
+        self.assertEqual("um\n\n<!-- reau-dev-commit: abc 1 -->\n", run(body.group(1), json.dumps({"body": "um\n\n<!-- reau-dev-commit: abc 1 -->"})))
 
     def test_the_script_never_creates_a_release_a_tag_or_touches_a_branch(self):
         code = "\n".join(line for line in SCRIPT.read_text(encoding="utf-8").splitlines() if not line.lstrip().startswith("#"))

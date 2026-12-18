@@ -22,6 +22,9 @@ internal object DevRelease {
     const val TAG = "dev-build"
 
     private val LABEL = Regex("REau-Dev\\.apk \\(([0-9a-f]{7,40})\\)")
+
+    /** The line `scripts/dev/publicar_dev.sh` adds to the release's text (an HTML comment, invisible on the page): `<!-- reau-dev-commit: <the 40 characters of the commit> <its time, milliseconds since 1970> -->`. */
+    private val COMMIT_LINE = Regex("(?m)^<!-- reau-dev-commit: ([0-9a-f]{40}) ([0-9]{1,15}) -->[ \\t\\r]*$")
     private const val MIN_HASH = 7
 
     /** The request's address: the test build's release for a test build, the latest release ([ReleaseCheck.URL]) for the published app. */
@@ -34,6 +37,7 @@ internal object DevRelease {
         val prerelease: Boolean,
         val draft: Boolean = false,
         val assets: List<ReleaseApk.Asset> = emptyList(),
+        val body: String? = null,
     )
 
     /** The test build's release out of GitHub's answer (a JSON object), or a bad answer. (The JSON reader is org.json, which the test JVM lacks: [fromRelease] is tested there.) */
@@ -42,7 +46,7 @@ internal object DevRelease {
         return fromRelease(
             Entry(
                 root.optString("tag_name", ""), root.optString("html_url", ""), root.optBoolean("prerelease", false), root.optBoolean("draft", false),
-                ReleaseApk.assetsOf(root.optJSONArray("assets")),
+                ReleaseApk.assetsOf(root.optJSONArray("assets")), if (root.isNull("body")) null else root.optString("body", ""),
             ),
         )
     }
@@ -57,7 +61,21 @@ internal object DevRelease {
         val file = release.assets.firstOrNull { it.name == ReleaseApk.DEV_FIXED_APK } ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val commit = commitOf(file.label) ?: return ReleaseCheck.Result.Failed(Why.BAD_ANSWER)
         val page = release.htmlUrl.trim().takeIf { ReleaseApk.isOwn(it) } ?: (ReleaseCheck.RELEASES_PREFIX + "releases/tag/" + TAG)
-        return ReleaseCheck.Result.Latest(TAG, page, commit, ReleaseApk.chooseApk(TAG, release.assets, dev = true), instantOf(file.updatedAt))
+        val apkUrl = ReleaseApk.chooseApk(TAG, release.assets, dev = true)
+        return ReleaseCheck.Result.Latest(TAG, page, commit, apkUrl, instantOf(file.updatedAt), commitTimeOf(release.body, commit))
+    }
+
+    /**
+     * The instant of the commit the pre-release was built from (milliseconds since 1970), told by the line of its text ([COMMIT_LINE], 18/12/2026) and only when the commit of that line is the one
+     * of the file's label, [commit] (one is the start of the other); null when the text has no such line, it is of another commit, it is badly made or its time is not an instant (before 1970 or
+     * zero). The label itself never changes (the Dev builds already installed read it whole), so the time rides in the text. The first line that is of [commit] counts.
+     */
+    fun commitTimeOf(body: String?, commit: String): Long? {
+        val want = commit.trim().lowercase()
+        if (body == null || want.length < MIN_HASH) return null
+        return COMMIT_LINE.findAll(body).firstNotNullOfOrNull { line ->
+            line.groupValues[2].toLongOrNull()?.takeIf { it > 0L && line.groupValues[1].startsWith(want) }
+        }
     }
 
     /** The instant of a GitHub date (`2026-12-16T03:04:05Z`, the `updated_at` of the file) in milliseconds since 1970; null when there is none or it is not a date, or is before 1970 (a date that cannot be right). */
@@ -90,10 +108,19 @@ internal object DevRelease {
      * ([installedAtMs], `BuildConfig.GIT_COMMIT_TIME_MS`); one published at that instant or before it is older than the installed build (a build made at the desk, or newer than the pre-release), and
      * nothing is offered: it is told as up to date. With either instant not known (0 or null: a build outside a git checkout, an answer with no date) it is as [verdict] always was: a different commit is new
      * (an installed instant that is 0 is before any publication, so it needs no word of its own).
+     *
+     * (18/12/2026) The publication's instant says when the FILE was put up, not how new its commit is: a Dev built at the desk from a later commit than the one published afterwards is not older for being put up
+     * earlier, and the published older commit, put up later, would be called new. So when the answer tells the instant of the published COMMIT too ([publishedCommitAtMs], [commitTimeOf]), the two commits
+     * are compared, commit with commit: the published one is new only when its commit is later than the installed one's ([installedAtMs]); the same instant is up to date. Without it (a pre-release put up
+     * before the line existed, or a line that is not of that commit: null, 0 or negative) the publication's instant decides, as before.
      */
-    fun verdictAt(installed: String, published: String, installedAtMs: Long, publishedAtMs: Long?): Verdict {
+    fun verdictAt(installed: String, published: String, installedAtMs: Long, publishedAtMs: Long?, publishedCommitAtMs: Long? = null): Verdict {
         val byCommit = verdict(installed, published)
-        if (byCommit != Verdict.NEWER || publishedAtMs == null || publishedAtMs <= 0L) return byCommit
-        return if (publishedAtMs > installedAtMs) Verdict.NEWER else Verdict.UP_TO_DATE
+        val instant = publishedCommitAtMs?.takeIf { it > 0L } ?: publishedAtMs?.takeIf { it > 0L }
+        return when {
+            byCommit != Verdict.NEWER || instant == null -> byCommit
+            instant > installedAtMs -> Verdict.NEWER
+            else -> Verdict.UP_TO_DATE
+        }
     }
 }

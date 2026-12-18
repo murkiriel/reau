@@ -79,8 +79,8 @@ class ReleaseCheckTest {
     private fun devAsset(label: String? = "REau-Dev.apk (684a19c1)", name: String = "REau-Dev.apk", tag: String = "dev-build", updatedAt: String? = null) =
         ReleaseApk.Asset(name, "https://github.com/Murkiriel/reau/releases/download/$tag/$name", label, updatedAt)
     private fun release(
-        tag: String = "dev-build", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(devAsset()),
-    ) = DevRelease.Entry(tag, url, prerelease, draft, assets)
+        tag: String = "dev-build", prerelease: Boolean = true, draft: Boolean = false, url: String = page(tag), assets: List<ReleaseApk.Asset> = listOf(devAsset()), body: String? = null,
+    ) = DevRelease.Entry(tag, url, prerelease, draft, assets, body)
 
     @Test
     fun `the test build reads the fixed pre-release, takes its commit from the label of its one file and its address from the same file`() {
@@ -239,6 +239,98 @@ class ReleaseCheckTest {
         for (publishedAt in listOf(null, 0L, -5L)) assertEquals("no instant of the publication [$publishedAt]", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", published, publishedAt))
         assertEquals(Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", 0L, null))
         assertEquals(DevRelease.verdict("684a19c1f0e2", "0b1c2d3e"), DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", 0L, null))
+    }
+
+    // ── the commit against the commit (18/12/2026): the time of the published commit rides in the release's text ──
+
+    private val full = "684a19c1" + "0123456789abcdef0123456789abcdef".substring(0, 32)
+    private fun commitLine(hash: String = full, ms: String = "1797400680000") = "<!-- reau-dev-commit: $hash $ms -->"
+    private val atDesk = DevRelease.instantOf("2026-12-18T07:29:00Z")!!
+    private val commitPublished = DevRelease.instantOf("2026-12-18T05:58:00Z")!!
+    private val filePublished = DevRelease.instantOf("2026-12-18T08:45:00Z")!!
+
+    @Test
+    fun `the real case, a Dev made at the desk from a newer commit than the published one put up later, is up to date`() {
+        assertEquals("by the publication of the file it was wrong", Verdict.NEWER, DevRelease.verdictAt("a8ef0954c0de", "d1124a38", atDesk, filePublished))
+        assertEquals("commit against commit", Verdict.UP_TO_DATE, DevRelease.verdictAt("a8ef0954c0de", "d1124a38", atDesk, filePublished, commitPublished))
+        val answer = DevRelease.fromRelease(
+            release(assets = listOf(devAsset("REau-Dev.apk (d1124a38)", updatedAt = "2026-12-18T08:45:00Z")), body = commitLine("d1124a38" + "0".repeat(32), commitPublished.toString())),
+        ) as ReleaseCheck.Result.Latest
+        assertEquals(commitPublished, answer.commitAtMs)
+        assertEquals(filePublished, answer.publishedAtMs)
+        assertEquals(Verdict.UP_TO_DATE, ReleaseCheck.verdictFor("0.5.0-dev+x", ReleaseCheck.Installed(true, "a8ef0954c0de", atDesk), answer))
+    }
+
+    @Test
+    fun `a published commit later than the installed one is new, whatever the instant the file was put up`() {
+        val installedAt = commitPublished - hour
+        assertEquals(Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", installedAt, null, commitPublished))
+        assertEquals("even if the file was put up before the installed commit", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", installedAt, installedAt - hour, commitPublished))
+        assertEquals("one millisecond later", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", commitPublished - 1L, filePublished - 2 * hour, commitPublished))
+        assertEquals("the same instant of commit", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", commitPublished, filePublished, commitPublished))
+        assertEquals("an older published commit", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", commitPublished + hour, filePublished, commitPublished))
+        assertEquals("the same commit is up to date whatever the instants", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "684a19c1", 1L, filePublished, commitPublished))
+        assertEquals("a build that does not know the instant of its commit is as before", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", 0L, filePublished, commitPublished))
+        assertEquals(Verdict.UNKNOWN, DevRelease.verdictAt("?", "0b1c2d3e", installedAt, filePublished, commitPublished))
+    }
+
+    @Test
+    fun `with no instant of the published commit the publication's instant decides, as it did`() {
+        for (none in listOf(null, 0L, -7L)) {
+            assertEquals("[$none] published after", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", filePublished - hour, filePublished, none))
+            assertEquals("[$none] published before", Verdict.UP_TO_DATE, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", filePublished + hour, filePublished, none))
+            assertEquals("[$none] no date either", Verdict.NEWER, DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", filePublished, null, none))
+        }
+        assertEquals(DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", filePublished, filePublished + hour), DevRelease.verdictAt("684a19c1f0e2", "0b1c2d3e", filePublished, filePublished + hour, null))
+    }
+
+    @Test
+    fun `the line of the text counts only when it is well made and of the commit of the label`() {
+        val ok = commitLine()
+        assertEquals(1797400680000L, DevRelease.commitTimeOf(ok, "684a19c1"))
+        assertEquals("the whole hash is the commit too", 1797400680000L, DevRelease.commitTimeOf(ok, full))
+        assertEquals("seven characters are enough", 1797400680000L, DevRelease.commitTimeOf(ok, "684a19c"))
+        assertEquals("between other lines", 1797400680000L, DevRelease.commitTimeOf("REau Dev.\n\n$ok\nmore\n", "684a19c1"))
+        assertEquals("with the line ends of Windows", 1797400680000L, DevRelease.commitTimeOf("REau Dev.\r\n$ok\r\n", "684a19c1"))
+        assertEquals("the last line with no end", 1797400680000L, DevRelease.commitTimeOf("REau Dev.\n$ok", "684a19c1"))
+        assertNull("no text", DevRelease.commitTimeOf(null, "684a19c1"))
+        assertNull("no line", DevRelease.commitTimeOf("REau Dev, a test build.\n", "684a19c1"))
+        assertNull("a line of another commit", DevRelease.commitTimeOf(commitLine("0b1c2d3e" + "0".repeat(32)), "684a19c1"))
+        assertNull("a label with a longer commit than the line has", DevRelease.commitTimeOf(commitLine("684a19c1" + "0".repeat(32)), "684a19c1f"))
+        assertNull("a commit that is too short", DevRelease.commitTimeOf(ok, "684a19"))
+        for (bad in listOf(
+            "<!-- reau-dev-commit: 684a19c1 1797400680000 -->", commitLine(ms = "yesterday"), commitLine(ms = "-5"), commitLine(ms = "0"), commitLine(ms = ""), commitLine(ms = "17974006800000000"),
+            commitLine(hash = full.uppercase()), commitLine(hash = full.take(39) + "g"), "<!--reau-dev-commit: $full 1797400680000 -->", "<!-- reau-dev-commit: $full 1797400680000", "reau-dev-commit: $full 1797400680000",
+            "see <!-- reau-dev-commit: $full 1797400680000 -->", "<!-- reau-dev-commit: $full 1797400680000 --> and more", "<!-- reau-dev-commit: $full 1797400680000 1 -->",
+        )) assertNull("[$bad]", DevRelease.commitTimeOf(bad, "684a19c1"))
+        assertEquals("a bad line before a good one does not hide it", 1797400680000L, DevRelease.commitTimeOf("${commitLine(ms = "x")}\n$ok", "684a19c1"))
+        assertEquals("the first line of the commit counts", 1L + 1797400680000L, DevRelease.commitTimeOf("${commitLine("0b1c2d3e" + "0".repeat(32), "5")}\n${commitLine(ms = "1797400680001")}\n$ok", "684a19c1"))
+    }
+
+    @Test
+    fun `the release's answer carries the instant of the commit from its text, and none for a text without the line or of another commit`() {
+        val withLine = DevRelease.fromRelease(release(body = "REau Dev.\n\n${commitLine("684a19c1" + "0".repeat(32), "1797400680000")}\n")) as ReleaseCheck.Result.Latest
+        assertEquals(1797400680000L, withLine.commitAtMs)
+        assertEquals("684a19c1", withLine.commit)
+        for (body in listOf(null, "", "REau Dev.", commitLine("0b1c2d3e" + "0".repeat(32)), commitLine(ms = "nope"))) {
+            assertNull("[$body]", (DevRelease.fromRelease(release(body = body)) as ReleaseCheck.Result.Latest).commitAtMs)
+        }
+        assertNull("a release of the published app has none", (ReleaseCheck.fromFields("v0.5.0", page("v0.5.0")) as ReleaseCheck.Result.Latest).commitAtMs)
+        val dev = ReleaseCheck.Result.Latest("dev-build", page("dev-build"), "0b1c2d3e", publishedAtMs = filePublished, commitAtMs = commitPublished)
+        val release = ReleaseCheck.Result.Latest("v0.5.0", page("v0.5.0"), "684a19c1", publishedAtMs = filePublished, commitAtMs = commitPublished)
+        assertEquals("the test build compares commit with commit", Verdict.UP_TO_DATE, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2", atDesk), dev))
+        assertEquals(Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1-dev+x", ReleaseCheck.Installed(true, "684a19c1f0e2", commitPublished - hour), dev))
+        assertEquals("the published app never looks at it", Verdict.NEWER, ReleaseCheck.verdictFor("0.4.1", ReleaseCheck.Installed(false, "684a19c1f0e2", atDesk), release))
+    }
+
+    @Test
+    fun `the answer's body is read from the JSON as null when GitHub gives none, never as the text null`() {
+        val code = java.io.File("src/main/java/com/reau/app/update/DevRelease.kt").readText()
+        assertTrue(code.contains("""if (root.isNull("body")) null else root.optString("body", "")"""))
+        assertTrue("the text goes into the release", code.contains("""ReleaseApk.assetsOf(root.optJSONArray("assets")), if (root.isNull("body"))"""))
+        assertTrue("the label of the file is read whole as before", code.contains("""Regex("REau-Dev\\.apk \\(([0-9a-f]{7,40})\\)")"""))
+        val script = java.io.File("../scripts/dev/publicar_dev.sh").readText()
+        assertTrue("the script writes the line the app reads", script.contains("""LINHA_COMMIT="<!-- reau-dev-commit: ${'$'}COMMIT ${'$'}((HORA_COMMIT_S * 1000)) -->""""))
     }
 
     @Test

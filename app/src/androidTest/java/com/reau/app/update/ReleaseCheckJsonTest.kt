@@ -41,10 +41,12 @@ class ReleaseCheckJsonTest {
     }
 
     /** The shape of GitHub's answer for the fixed pre-release: other `html_url`s nested in the author and the assets, the commit in the `label` of the one file, a text in the body that looks like a field. */
-    private fun devRelease(label: String = """"label":"REau-Dev.apk (684a19c1)"""", updatedAt: String = """"updated_at":"2026-12-16T12:00:00Z"""") = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-build","tag_name":"dev-build","draft":false,"prerelease":true,
+    private fun devRelease(label: String = """"label":"REau-Dev.apk (684a19c1)"""", updatedAt: String = """"updated_at":"2026-12-16T12:00:00Z"""",
+        body: String = "\"a \\\"quoted\\\" note and a tag_name text\"",
+    ) = """{"html_url":"https://github.com/Murkiriel/reau/releases/tag/dev-build","tag_name":"dev-build","draft":false,"prerelease":true,
         "author":{"html_url":"https://github.com/x"},
         "assets":[{"name":"REau-Dev.apk",$label,"created_at":"2026-12-16T11:59:58Z",$updatedAt,"content_type":"application/vnd.android.package-archive","browser_download_url":"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk"}],
-        "body":"a \"quoted\" note and a tag_name text"}"""
+        "body":$body}"""
 
     @Test
     fun theTestPreReleaseIsReadFromItsAnswerWithTheCommitOfTheLabelOfTheOneFileAndThatFileToDownload() {
@@ -67,6 +69,20 @@ class ReleaseCheckJsonTest {
         val files = ReleaseApk.assetsOf(org.json.JSONObject(devRelease(updatedAt = """"updated_at":null""")).getJSONArray("assets"))
         assertEquals(null, files.single().updatedAt)
         assertEquals("2026-12-16T12:00:00Z", ReleaseApk.assetsOf(org.json.JSONObject(devRelease()).getJSONArray("assets")).single().updatedAt)
+    }
+
+    @Test
+    fun theInstantOfTheCommitIsReadFromTheLineOfTheBodyAndNoneWhenTheBodyHasNoneIsNullOrIsOfAnotherCommit() {
+        val line = "<!-- reau-dev-commit: 684a19c1" + "0".repeat(32) + " 1797400680000 -->"
+        val withLine = DevRelease.parse(devRelease(body = "\"REau Dev.\\n\\n$line\\n\"")) as ReleaseCheck.Result.Latest
+        assertEquals(1797400680000L, withLine.commitAtMs)
+        assertEquals("684a19c1", withLine.commit)
+        for (body in listOf("null", "\"\"", "\"no line\"", "\"<!-- reau-dev-commit: 0b1c2d3e" + "0".repeat(32) + " 1797400680000 -->\"", "12345")) {
+            val latest = DevRelease.parse(devRelease(body = body)) as ReleaseCheck.Result.Latest
+            assertEquals(body, null, latest.commitAtMs)
+            assertEquals("the rest of the answer is read as before", "684a19c1", latest.commit)
+        }
+        assertEquals("the body of the default answer has no line", null, (DevRelease.parse(devRelease()) as ReleaseCheck.Result.Latest).commitAtMs)
     }
 
     @Test
