@@ -26,7 +26,7 @@ class PictureSizeTest {
     fun `the compositor's frame is the dash's 526x300, and the encoder is built for 528x304 in every build`() {
         assertEquals(listOf(526, 300), listOf(DashConfig.FULL_FRAME.width, DashConfig.FULL_FRAME.height))
         assertEquals("the compositor's frame is the encoder's", listOf(DashGlass.FRAME_W, DashGlass.FRAME_H), listOf(DashConfig.FULL_FRAME.width, DashConfig.FULL_FRAME.height))
-        assertEquals(DashConfig.VIDEO_FRAME, REauSettings().sanitized(debugBuild = false).frameSize)
+        assertEquals(DashConfig.VIDEO_FRAME, REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false).frameSize)
         assertEquals("a stream made without the rider's settings (the tests) is the dash's own frame", DashConfig.FULL_FRAME, VideoLoop.Settings().frame)
     }
 
@@ -41,7 +41,7 @@ class PictureSizeTest {
         val loop = VideoLoop.Settings()
         for (stored in listOf("528x304", "448x256", "512x288", "526x300", "")) {
             for (debugBuild in listOf(true, false)) {
-                val sanitized = REauSettings(videoFrame = stored).sanitized(debugBuild = debugBuild)
+                val sanitized = REauSettings.defaultsOf(debugBuild = false).copy(videoFrame = stored).sanitized(debugBuild = debugBuild)
                 assertEquals("$stored, debugBuild=$debugBuild", fixed, sanitized.frameSize)
                 assertEquals("$stored, debugBuild=$debugBuild", fixed, loop.withRider(sanitized).frame)
             }
@@ -52,7 +52,7 @@ class PictureSizeTest {
 
     @Test
     fun `without an encoder for the picture the stream keeps its pace and its ceiling at 526x300`() {
-        val chosen = VideoLoop.Settings().withRider(REauSettings(fpsCeiling = 8, streamBitrateBps = 700_000).sanitized(true))
+        val chosen = VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 700_000).sanitized(true))
         assertEquals(fixed, chosen.frame)
         val back = chosen.atFullFrame()
         assertEquals("the pace of the default (Original, 4 fps) and 400 kbps", listOf(4, 400_000, DashConfig.FULL_FRAME), listOf(back.ceilingFps, back.bitrateBps, back.frame))
@@ -61,7 +61,7 @@ class PictureSizeTest {
 
     @Test
     fun `the fall back keeps the bitrate`() {
-        val kept = VideoLoop.Settings().withRider(REauSettings().sanitized(true))
+        val kept = VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(true))
         assertEquals(400_000, kept.bitrateBps)
         val back = kept.atFullFrame()
         assertEquals(400_000, back.bitrateBps)
@@ -71,7 +71,7 @@ class PictureSizeTest {
     fun `a stream that is already at 526x300 has nothing to fall back to`() {
         val plain = VideoLoop.Settings()
         assertSame(plain, plain.atFullFrame())
-        val back = VideoLoop.Settings().withRider(REauSettings().sanitized(false)).atFullFrame()
+        val back = VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(false)).atFullFrame()
         assertSame("and the fall back is done once", back, back.atFullFrame())
     }
 
@@ -209,7 +209,7 @@ class PictureSizeTest {
 
     @Test
     fun `the settings fit the picture for their own area, 528x304 in a debug and in a release build, and 526x300 after the fall back`() {
-        val debug = REauSettings(fit = com.reau.app.settings.Fit.CROP, cropPercent = 100, cropX = null, cropY = null, moveX = 0, moveY = 0).sanitized(debugBuild = true)
+        val debug = REauSettings.defaultsOf(debugBuild = false).copy(fit = com.reau.app.settings.Fit.CROP, cropPercent = 100, cropX = null, cropY = null, moveX = 0, moveY = 0).sanitized(debugBuild = true)
         val release = debug.sanitized(debugBuild = false)
         assertEquals(RectPx(0, 0, 528, 304), debug.mapping.dest)
         assertEquals(RectPx(0, 0, 528, 304), release.mapping.dest)
@@ -218,11 +218,11 @@ class PictureSizeTest {
         val fallen = release.copy(videoFrame = DashConfig.FULL_FRAME.id)
         assertEquals(RectPx(0, 0, 526, 300), fallen.mapping.dest)
         assertEquals(DashConfig.FULL_FRAME, fallen.frameSize)
-        val whole = REauSettings(fit = com.reau.app.settings.Fit.WHOLE_VISIBLE, moveX = 0, moveY = 0)
+        val whole = REauSettings.defaultsOf(debugBuild = false).copy(fit = com.reau.app.settings.Fit.WHOLE_VISIBLE, moveX = 0, moveY = 0)
         assertEquals(FrameFit.wholeVisible(whole.content, fixed).dest, whole.sanitized(true).mapping.dest)
         assertEquals(FrameFit.wholeVisible(whole.content, fixed).dest, whole.sanitized(false).mapping.dest)
         assertEquals(FrameFit.wholeVisible(whole.content).dest, whole.sanitized(false).copy(videoFrame = DashConfig.FULL_FRAME.id).mapping.dest)
-        assertEquals("the saved crop place is kept within the range of the area", 0, REauSettings(cropX = 0).sanitized(true).cropX)
+        assertEquals("the saved crop place is kept within the range of the area", 0, REauSettings.defaultsOf(debugBuild = false).copy(cropX = 0).sanitized(true).cropX)
     }
 
     @Test

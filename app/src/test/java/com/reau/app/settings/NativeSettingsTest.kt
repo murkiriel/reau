@@ -4,7 +4,7 @@ import com.reau.app.dash.DashConfig
 import com.reau.app.dash.DashSession
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.ui.SettingsSection
-import com.reau.app.ui.experimentalRows
+import com.reau.app.ui.advancedRows
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -13,7 +13,8 @@ import java.io.File
 
 /**
  * The three switches that became native on 16/12/2026 (the owner's decision), in every build and with no setting: "Entrada rápida no modo mapa" (the pauses of the nav mode's entry are 100 ms each),
- * "Aparecer como o emulador do Google" and "Anunciar como moto" (what the head unit tells Android Auto: GoogleMotorcycleAnnouncementTest). No field of [REauSettings], no key read by the store (a save removes
+ * "Aparecer como o emulador do Google" and "Anunciar como moto" (what the head unit tells Android Auto). On 18/12/2026 the identity became a choice again, with a NEW key and name ("Apresentar-se como Desktop Head Unit do Google",
+ * [REauSettings.googleHeadUnit], key `present_as_google_head_unit`): REau's own by default (REauIdentityTest) or Google's (GoogleMotorcycleAnnouncementTest); the old names and keys stay gone, and a save still removes the old keys. No field of [REauSettings], no key read by the store (a save removes
  * the keys the older builds left), no line of the ride log's settings, no row and no group on the settings screen, no text in any language. And the video pace of 16/12/2026: REau 6/4, Original 4/2.
  */
 class NativeSettingsTest {
@@ -65,10 +66,11 @@ class NativeSettingsTest {
     }
 
     @Test
-    fun `the settings screen has no Android Auto group and the experimental section has no row of them`() {
+    fun `the settings screen has no Android Auto group and the group Avançado has no row of the three, its identity row has a new name`() {
         assertEquals(emptyList<String>(), SettingsSection.entries.map { it.name }.filter { "ANDROID_AUTO" in it })
-        val tags = experimentalRows(REauSettings(), {}, debugBuild = true).map { it.tag }
-        assertEquals(listOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output"), tags)
+        val tags = advancedRows(REauSettings(), {}, debugBuild = true).map { it.tag }
+        assertEquals(listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames", "resume_after_kill", "quiet_reaction", "react_stalled_output"), tags)
+        assertTrue("the new switch has a name of its own, not the old ones", tags.none { it in listOf("dhu_identity", "dhu_identity_on_0_5_0", "announce_motorcycle", "fast_nav_entry") })
         assertFalse(main("ui/SettingsScreen.kt").contains("AndroidAuto"))
     }
 

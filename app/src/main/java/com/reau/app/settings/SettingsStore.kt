@@ -25,6 +25,8 @@ class SettingsStore(
     private val lockListed: () -> Boolean = { runCatching { com.reau.app.ui.KeepAliveGuide.lockListed() }.getOrDefault(false) },
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
+    /** The build whose defaults a missing key reads and whose rules [REauSettings.sanitized] applies: the app's own ([com.reau.app.BuildConfig.DEBUG]); a test passes the other one (a release's keys of the group Avançado start off, the Dev build's on). */
+    private val debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG,
 ) {
 
     fun load(): REauSettings {
@@ -35,7 +37,7 @@ class SettingsStore(
         val loaded = loadAllButThePlaces()
         val content = loaded.content
         // The default place only while that fit was never saved; a crop saved centred has no place stored.
-        val defaults = REauSettings()
+        val defaults = REauSettings.defaultsOf(debugBuild)
         val appsDefault = defaults.appsFit.takeUnless { prefs.contains(KEY_FIT) }
         val menuDefault = defaults.menuFit.takeUnless { prefs.contains(KEY_MENU_FIT) }
         val kept = loaded.menuFitKept.placed(content, KEY_MENU_CROP_X, KEY_MENU_CROP_Y, KEY_MENU_CROP_CENTER_X, KEY_MENU_CROP_CENTER_Y, menuDefault)
@@ -44,7 +46,7 @@ class SettingsStore(
                 menuFit = kept.takeIf { loaded.menuFit != null }, menuFitKept = kept,
                 navFit = loaded.navFit.placedOwn(content, NAV_KEYS, defaults.navFit),
             )
-            .sanitized()
+            .sanitized(debugBuild)
     }
 
     /**
@@ -274,7 +276,7 @@ class SettingsStore(
 
     @Suppress("LongMethod") // one line per setting, in the order of the class
     private fun loadAllButThePlaces(): REauSettings {
-        val defaults = REauSettings()
+        val defaults = REauSettings.defaultsOf(debugBuild)
         return REauSettings(
             density = prefs.getInt(KEY_DENSITY, defaults.density),
             podDensity = prefs.getInt(KEY_POD_DENSITY, defaults.podDensity),
@@ -320,6 +322,7 @@ class SettingsStore(
             strongerVideo = prefs.getBoolean(KEY_STRONGER_VIDEO, defaults.strongerVideo),
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
+            googleHeadUnit = prefs.getBoolean(KEY_GOOGLE_HEAD_UNIT, defaults.googleHeadUnit),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
@@ -372,12 +375,12 @@ class SettingsStore(
             webAudio = WebAudioMode.entries.firstOrNull { it.name == prefs.getString(KEY_WEB_AUDIO, null) } ?: defaults.webAudio,
             lockMode = if (prefs.contains(KEY_LOCK_MODE)) prefs.getBoolean(KEY_LOCK_MODE, false) else REauSettings.lockModeDefault(lockListed()),
             updateNotice = prefs.getBoolean(KEY_UPDATE_NOTICE, defaults.updateNotice),
-        ).sanitized()
+        ).sanitized(debugBuild)
     }
 
     @Suppress("LongMethod") // one straight run of setup/serialization; cutting it adds indirection and no clarity
     fun save(settings: REauSettings) {
-        val s = settings.sanitized()
+        val s = settings.sanitized(debugBuild)
         // Read before the fit below is written: from then on a fit is always stored.
         val assistantDone = fitAssistantDone(ownFit(s))
         // The encoder the rider hands in is a choice when it is not the one already in force (every save writes the key, and the settings come back from the store as they were read), or when it
@@ -465,6 +468,7 @@ class SettingsStore(
             putBoolean(KEY_STRONGER_VIDEO, s.strongerVideo)
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
+            putBoolean(KEY_GOOGLE_HEAD_UNIT, s.googleHeadUnit)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
@@ -661,13 +665,15 @@ class SettingsStore(
         private const val OLD_KEY_FAST_NAV_ENTRY_ON = "fast_nav_entry_on"
         /** The key of that switch before 10/12/2026; the same. */
         private const val OLD_KEY_FAST_NAV_ENTRY = "fast_nav_entry"
-        /** "Aparecer como o emulador do Google" (10/12/2026 to 16/12/2026), native now: never read, and the next save removes it. */
+        /** "Aparecer como o emulador do Google" (10/12/2026 to 16/12/2026), gone: never read, and the next save removes it. Its successor, "Apresentar-se como Desktop Head Unit do Google", has [KEY_GOOGLE_HEAD_UNIT]: a new key, so nobody inherits what this one stored. */
         private const val OLD_KEY_DHU_IDENTITY = "dhu_identity"
         /** The mark that the identity was turned on once for the test builds ([OLD_KEY_DHU_IDENTITY]); the same. */
         private const val OLD_KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
-        /** "Reagir à saída de vídeo parada" (15/12/2026), an experiment of the debug build only, on by default there (a file with no key reads on). */
+        /** "Apresentar-se como Desktop Head Unit do Google" (18/12/2026), in the group "Avançado": on by default in the Dev build only (a file with no key reads the build's default), off in a release. */
+        private const val KEY_GOOGLE_HEAD_UNIT = "present_as_google_head_unit"
+        /** "Reagir à saída de vídeo parada" (15/12/2026), in the group "Avançado" of the debug build only, on by default there (a file with no key reads the build's default). */
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
-        /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
+        /** "Conter quadros grandes" (11/12/2026), in the group "Avançado" of every build: on by default in the Dev build, off in a release (a file with no key reads the build's default). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
         private const val KEY_TRIPPER_POD = "tripper_pod"

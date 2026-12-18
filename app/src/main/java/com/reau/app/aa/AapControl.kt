@@ -254,8 +254,8 @@ internal class AapControlService(private val aapTransport: AapTransport, private
 
     private fun serviceDiscoveryRequest(request: Control.ServiceDiscoveryRequest): Int {
         AaLog.i(DiscoveryLog.line(request.phoneName))
-        AaLog.i(DiscoveryLog.announcedLine())
-        AaLog.i(DiscoveryLog.identityLine())
+        AaLog.i(DiscoveryLog.announcedLine(config))
+        AaLog.i(DiscoveryLog.identityLine(config))
         aapTransport.send(ServiceDiscoveryResponse(config))
         return 0
     }

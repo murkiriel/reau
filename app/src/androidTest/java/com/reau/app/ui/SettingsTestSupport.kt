@@ -19,6 +19,12 @@ internal fun ComposeContentTestRule.openDebug() {
     waitForIdle()
 }
 
+/** "Avançado" starts folded: opens it, to reach its rows (the identity, the video keys and, in the Dev build, the three that only it has). */
+internal fun ComposeContentTestRule.openAdvanced() {
+    onNodeWithTag("advanced_toggle").performScrollTo().performClick()
+    waitForIdle()
+}
+
 /** The (i) of the row [tag] opens the sheet with the whole explanation: each of [texts] is in it; "Entendi" closes it. */
 internal fun ComposeContentTestRule.infoSays(tag: String, vararg texts: String) {
     onNodeWithTag("${tag}_info").performScrollTo().performClick()

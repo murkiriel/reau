@@ -3,7 +3,7 @@ package com.reau.app.settings
 import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.service.LiveTuning
 import com.reau.app.stream.VideoLoop
-import com.reau.app.ui.experimentalRows
+import com.reau.app.ui.advancedRows
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -11,8 +11,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * "Conter quadros grandes" (R01, the owner's decision of 11/12/2026): an experiment of the test build only, on by default. On, the opening of a stream starts small, a frame over the ceiling dips the bitrate and
- * leaves its packets further apart ([com.reau.app.dash.video.BigFrames]); a release never does, and never has the row. It is read when a stream starts, so it counts from the next stream (no "now" chip). What the
+ * "Conter quadros grandes" (R01, the owner's decision of 11/12/2026): in the group "Avançado" of every build since 18/12/2026, the rider's choice, on by default in the Dev build and off in a release. On, the opening of a stream starts small, a frame over the ceiling dips the bitrate and
+ * leaves its packets further apart ([com.reau.app.dash.video.BigFrames]); off, a stream is exactly as it was. It is read when a stream starts, so it counts from the next stream (no "now" chip). What the
  * contained frames do is [com.reau.app.dash.video.BigFramesTest], [com.reau.app.dash.video.KeyframeCapOversizeTest] and [com.reau.app.stream.RtpOutputBigFramesTest]'s.
  */
 class ContainBigFramesSettingTest {
@@ -20,38 +20,41 @@ class ContainBigFramesSettingTest {
     private val off = REauSettings(containBigFrames = false)
 
     @Test
-    fun `on by default, in the class, in the store and in a test build's answer`() {
-        assertTrue(REauSettings().containBigFrames)
-        assertTrue(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().containBigFrames)
-        assertTrue(REauSettings().containBigFramesInUse(debugBuild = true))
-        assertTrue("the plain stream of a test builds nothing of it", !VideoLoop.Settings().containBigFrames)
+    fun `it starts as the build says - on in the Dev build, off in a release - in the class and in the store, and the plain stream builds nothing of it`() {
+        assertEquals(com.reau.app.BuildConfig.DEBUG, REauSettings().containBigFrames)
+        assertEquals(com.reau.app.BuildConfig.DEBUG, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().containBigFrames)
+        assertEquals(com.reau.app.BuildConfig.DEBUG, REauSettings().containBigFramesInUse())
+        assertTrue(Advanced.onByDefault(debugBuild = true))
+        assertFalse(Advanced.onByDefault(debugBuild = false))
+        assertTrue(File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("val containBigFrames: Boolean = Advanced.onByDefault(),"))
+        assertTrue("the plain stream builds nothing of it", !VideoLoop.Settings().containBigFrames)
     }
 
     @Test
-    fun `a debug build uses the rider's choice and a release never does`() {
-        assertTrue(on.containBigFramesInUse(debugBuild = true))
-        assertFalse(off.containBigFramesInUse(debugBuild = true))
-        assertFalse("a release is as it was, whatever is stored", on.containBigFramesInUse(debugBuild = false))
-        assertTrue(on.sanitized(debugBuild = true).containBigFrames)
-        assertFalse(off.sanitized(debugBuild = true).containBigFrames)
-        assertFalse("a release reads it off", on.sanitized(debugBuild = false).containBigFrames)
+    fun `every build uses the rider's choice, and off a release is as it was`() {
+        assertTrue(on.containBigFramesInUse())
+        assertFalse(off.containBigFramesInUse())
+        for (debug in listOf(true, false)) {
+            assertTrue("the rider's on is kept in a release too (build $debug)", on.sanitized(debugBuild = debug).containBigFrames)
+            assertFalse(off.sanitized(debugBuild = debug).containBigFrames)
+        }
         val stored = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(stored).save(on)
-        assertFalse("and does not use what a test build stored", SettingsStore(stored).load().containBigFramesInUse(debugBuild = false))
+        SettingsStore(stored).save(on.sanitized(debugBuild = false))
+        assertEquals("a release stores the rider's choice", true, stored.map["contain_big_frames"])
+        assertTrue(SettingsStore(stored).load().containBigFramesInUse())
         val release = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(release).save(on.sanitized(debugBuild = false))
-        assertEquals("a release stores it off", false, release.map["contain_big_frames"])
+        SettingsStore(release).save(off.sanitized(debugBuild = false))
+        assertEquals(false, release.map["contain_big_frames"])
         assertTrue(
-            "the only source of the in-use answer is the build and the switch",
-            File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-                .contains("fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames"),
+            "the only source of the in-use answer is the switch",
+            File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("fun containBigFramesInUse(): Boolean = containBigFrames"),
         )
     }
 
     @Test
     fun `the switch reaches the stream's settings through the build's answer and nowhere else`() {
         assertTrue("withRider reads the answer of the build", "containBigFrames = rider.containBigFramesInUse()" in File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText())
-        assertEquals("a test build with the switch on", com.reau.app.BuildConfig.DEBUG, VideoLoop.Settings().withRider(on).containBigFrames)
+        assertEquals("with the switch on, in every build", true, VideoLoop.Settings().withRider(on).containBigFrames)
         assertEquals("and off", false, VideoLoop.Settings().withRider(off).containBigFrames)
         assertEquals("nothing else of the stream changes with it", VideoLoop.Settings().withRider(off), VideoLoop.Settings().withRider(on).copy(containBigFrames = false))
     }
@@ -70,7 +73,7 @@ class ContainBigFramesSettingTest {
         val older = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(older).save(REauSettings())
         older.map.remove("contain_big_frames")
-        assertTrue("a file with no key (an install from before it) reads the default, on", SettingsStore(older).load().containBigFrames)
+        assertEquals("a file with no key (an install from before it) reads the build's default: on in the Dev build, off in a release", com.reau.app.BuildConfig.DEBUG, SettingsStore(older).load().containBigFrames)
     }
 
     @Test
@@ -89,10 +92,10 @@ class ContainBigFramesSettingTest {
 
     @Test
     fun `the row is in the section of the test build and not in a release's, with no chip, in four languages`() {
-        assertEquals(5, experimentalRows(REauSettings(), {}, debugBuild = true).size)
-        assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
-        val sources = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(sources, "ModeRow(\"contain_big_frames\", Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) }" in sources)
+        assertEquals(6, advancedRows(REauSettings(), {}, debugBuild = true).size)
+        assertTrue("contain_big_frames" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
+        val sources = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
+        assertTrue(sources, "ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) }" in sources)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun ContainBigFrames(").substringBefore("\n}\n")
         assertTrue(row, "R.string.contain_big_frames_title, R.string.contain_big_frames_sub, R.string.contain_big_frames, s.containBigFrames, \"contain_big_frames\"" in row)
         assertFalse("it counts from the next stream: no chip", "now = true" in row)
@@ -110,11 +113,11 @@ class ContainBigFramesSettingTest {
     }
 
     @Test
-    fun `the (i) says what it does, that it counts from the next stream and that on is the default, with no maker's name`() {
+    fun `the (i) says what it does, that it counts from the next stream and that off is as always (no default is named, it differs by build), with no maker's name`() {
         val said = mapOf(
-            "values" to listOf("30 kB", "50 kB", "no frame is dropped", "next stream", "on is the default"),
-            "values-pt" to listOf("30 kB", "50 kB", "nenhum quadro é descartado", "próximo fluxo", "ligado é o padrão"),
-            "values-es" to listOf("30 kB", "50 kB", "ningún cuadro se descarta", "próximo flujo", "activada es lo predeterminado"),
+            "values" to listOf("30 kB", "50 kB", "no frame is dropped", "next stream", "off is as always"),
+            "values-pt" to listOf("30 kB", "50 kB", "nenhum quadro é descartado", "próximo fluxo", "desligado é como sempre"),
+            "values-es" to listOf("30 kB", "50 kB", "ningún cuadro se descarta", "próximo flujo", "desactivada es como siempre"),
         )
         for ((folder, phrases) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

@@ -38,11 +38,12 @@ class PodModeAjustesAjudaTest {
     fun theDashModeHasEveryGroupItAlwaysHad() {
         settings(pod = false)
         there(
-            "group_experimental", "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "debug",
+            "group_screen_keep", "group_language", "group_map", "group_on_dash", "group_joystick", "group_video_profiles", "group_card", "group_advanced", "debug",
         )
         there("lock_mode", "video_encoder", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card", "dash_call_card", "no_dash_stop", "spoken_alerts")
         there("open_joystick", "answer_calls", "gemini", "actionEcho", "joystickLegend", "video_pace", "profile_a_locked")
         gone("group_voice", "group_on_pod", "experimental_dim_note")
+        compose.openAdvanced()
         compose.onNodeWithTag("quiet_reaction").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("help_settings").assertIsDisplayed()
     }
@@ -50,7 +51,7 @@ class PodModeAjustesAjudaTest {
     @Test
     fun thePodModeDrawsOnlyWhatServesIt() {
         settings(pod = true)
-        there("group_experimental", "group_language", "group_map", "group_on_pod", "debug")
+        there("group_advanced", "group_language", "group_map", "group_on_pod", "debug")
         there("dash_caller", "driving_side", "spoken_alerts", "use_location")
         gone(
             "group_screen_keep", "lock_mode", "video_encoder", "group_on_dash", "dash_phone_status", "dash_music", "dash_album_art", "dash_maneuver_ring", "dash_volume_card",
@@ -86,8 +87,12 @@ class PodModeAjustesAjudaTest {
     }
 
     @Test
-    fun theExperimentalLinesAreAllThereAndTheDashOnesAreDimmed() {
+    fun theAdvancedLinesAreAllThereAndTheDashOnesAreDimmed() {
         settings(pod = true)
+        // The group starts folded: nothing of it is there until it is tapped.
+        gone("resume_after_kill", "experimental_dim_note")
+        compose.openAdvanced()
+        compose.onNodeWithTag("present_as_google_head_unit").performScrollTo().assertIsEnabled()
         compose.onNodeWithTag("resume_after_kill").performScrollTo().assertIsEnabled()
         for (tag in listOf("quiet_reaction", "stronger_video", "contain_big_frames")) compose.onNodeWithTag(tag).performScrollTo().assertIsNotEnabled()
         there("experimental_dim_note")

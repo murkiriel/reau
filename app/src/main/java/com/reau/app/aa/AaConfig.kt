@@ -46,6 +46,8 @@ enum class AaVideoSize(val width: Int, val height: Int) {
  * phone status channel: Android Auto then sends the calls, with the caller. [protocolMinor] is the protocol
  * version asked in the handshake, 1.[protocolMinor] (1.7 behind a test switch, else 1.2). [versionRequests] is how many times that request
  * may be sent while no answer comes ([VERSION_REQUESTS]; more only in the transport's tests).
+ * [googleHeadUnit] is the identity the head unit announces: REau's own, as the 0.4.1 release always announced it (`false`, the default of every build), or Google's emulator "Desktop Head Unit"
+ * (`true`, the rider's switch "Apresentar-se como Desktop Head Unit do Google" in the settings' group "Avançado", on by default in the Dev build only). Like the rest of this class it is told once, when a session begins.
  */
 data class AaConfig(
     val density: Int = 160,
@@ -61,6 +63,7 @@ data class AaConfig(
     val phone: Boolean = false,
     /** For the web server: announce the media and guidance sinks, so Android Auto sends those sounds to REau. */
     val audio: Boolean = false,
+    val googleHeadUnit: Boolean = false,
     val protocolMinor: Int = Messages.MINOR_DEFAULT,
     val versionRequests: Int = VERSION_REQUESTS,
 ) {

@@ -136,40 +136,47 @@ data class REauSettings(
      * If the phone's system ends REau's process in the middle of a ride (a maker's battery manager) and starts the projection's service again, the projection
      * comes back by itself, as if the rider had tapped Ligar ([com.reau.app.service.ProjectionResume]: at most 3 times in 30 minutes, and never after
      * the rider's Desligar). It cannot come back from a force stop, which no app survives. On by default; read when the system restarts the service,
-     * so a change counts from the next kill. An experiment of the debug build only (the owner's decision of 03/12/2026): what a release uses is [resumeAfterKillInUse],
+     * so a change counts from the next kill. In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release (the owner's decisions of 03/12 and 18/12/2026), where what is used is [resumeAfterKillInUse],
      * off whatever is stored here, so a release never resumes by itself.
      */
-    val resumeAfterKill: Boolean = true,
+    val resumeAfterKill: Boolean = Advanced.onByDefault(),
     /**
      * The reaction to a dash that goes quiet with its Wi-Fi joined (ride of 04/12/2026): the video is held from 2 s of silence (whole frames, the heartbeat and the state going on),
-     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). On by default; read at each beat of the
-     * session, so a change counts at once. An experiment of the debug build only (the owner's decision of 04/12/2026, to compare it on the rides): what a release uses is
+     * sent again with a small keyframe when the dash speaks, and the session redone only after 10 s of silence ([com.reau.app.dash.SilenceHold]). Read at each beat of the
+     * session, so a change counts at once. In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release (the owner's decisions of 04/12 and 18/12/2026), where what is used is
      * [quietReactionInUse], off whatever is stored here, so a release keeps the old reaction (the session redone after 4 s, the video going on).
      */
-    val quietReaction: Boolean = true,
+    val quietReaction: Boolean = Advanced.onByDefault(),
     /**
      * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and profile B at 256 kbps, where they are 400 and 200 kbps (see [VideoProfiles]), in the two video paces, whose
-     * frames a second it never changes; off by default, to compare the drops of the two on the rides. An experiment of the debug build only: what a release uses is [strongerVideoInUse], off whatever is stored here. A change counts at once: it is a
+     * frames a second it never changes; to compare the drops of the two on the rides. In the group "Avançado" ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [strongerVideoInUse], the rider's choice, and with it off the video is exactly the one of always (the owner's decision of 18/12/2026). A change counts at once: it is a
      * new stream to the dash with the new bitrates ([com.reau.app.service.LiveTuning.Step.NEW_STREAM], as a change of the video pace is: the picture's size does not change, so the dash's decoder is
      * not touched by it).
      */
-    val strongerVideo: Boolean = false,
+    val strongerVideo: Boolean = Advanced.onByDefault(),
     /**
      * "Conter quadros grandes" (the owner's decision of 11/12/2026, after the rides of 05 and 10/12): the contained transitions of R01 reach the moments it left alone and every frame that comes out too big. On: the
      * opening of a stream starts its keyframes small and climbing, as a reconnection and the return from the analog screen already do; a P frame (any frame that is not a keyframe of the 50 kB cap's) over
      * [com.reau.app.dash.video.BigFrames.CEILING_BYTES] lowers the bitrate asked of the codec for a few seconds, and any frame over it, a keyframe too, leaves its packets further apart than the usual 2 ms (the whole frame
-     * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. On by default, to be tried on the rides; an
-     * experiment of the debug build only: what a release uses is [containBigFramesInUse], off whatever is stored here, so a release is exactly as it was. Read when a stream starts, so a change counts from the next
-     * stream (no "now" chip).
+     * in 130 ms at the most). The keyframes keep the cap of always. Nothing of the stream's bytes is dropped or changed. In the group "Avançado"
+     * ([Advanced]), in every build and marked experimental: off by default in a release, on in the Dev build; what is used is [containBigFramesInUse], the rider's choice, and with it off a release is exactly as it was (the owner's decision of
+     * 18/12/2026). Read when a stream starts, so a change counts from the next stream (no "now" chip).
      */
-    val containBigFrames: Boolean = true,
+    val containBigFrames: Boolean = Advanced.onByDefault(),
     /**
      * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026, after the hole of 14/12): when the thread that sends the video has been inside one send for 5 s with the compositor drawing and the dash alive,
      * the dash session is ended as a lost link (its sockets closed, which lets go of a stuck send) and the app's own reconnection makes it again; at most once in 60 s, and not when the thread is in the recording's write
-     * ([com.reau.app.stream.OutputWatch.StallReaction]). On by default in the test build only; an experiment of the debug build: what a release uses is [stalledOutputReactionInUse], off whatever is stored here, so a release only
+     * ([com.reau.app.stream.OutputWatch.StallReaction]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is [stalledOutputReactionInUse], off whatever is stored here, so a release only
      * writes the stall in the ride log, as before. Read when a stream starts, so a change counts from the next stream (no "now" chip).
      */
-    val reactToStalledOutput: Boolean = com.reau.app.BuildConfig.DEBUG,
+    val reactToStalledOutput: Boolean = Advanced.onByDefault(),
+    /**
+     * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): what REau tells Android Auto it is. Off (the default of a release), REau announces itself as REau, as the 0.4.1 release did; on (the default of the
+     * Dev build), as the head unit emulator that Google ships, "Google" "Desktop Head Unit" ([AaConfig.googleHeadUnit]), under a vehicle id of its own. In the group "Avançado" ([Advanced]), in every build, the rider's choice whatever
+     * the build. Android Auto is told once, when a session begins, so a change counts from the next time the rider turns on (no "now" chip). Stored under its own new key; the two keys of the
+     * switch of 10 to 16/12/2026 are never read and every save removes them ([SettingsStore]).
+     */
+    val googleHeadUnit: Boolean = Advanced.onByDefault(),
     /**
      * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
      * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
@@ -369,7 +376,7 @@ data class REauSettings(
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
     /**
-     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the section "Experimental");
+     * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the group "Avançado");
      * never in a release, whatever an older build left stored (the owner's decision of 03/12/2026).
      */
     fun resumeAfterKillInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && resumeAfterKill
@@ -377,20 +384,20 @@ data class REauSettings(
     /** Whether the new reaction to a quiet dash is in force: the rider's choice ([quietReaction]) in a debug build, where the row is; never in a release (the owner's decision of 04/12/2026). */
     fun quietReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && quietReaction
 
-    /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]) in a debug build, where the row is; never in a release (the owner's request of 06/12/2026). */
-    fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo
+    /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, the video is the one of always. */
+    fun strongerVideoInUse(): Boolean = strongerVideo
 
     /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
     fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
 
-    /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
-    fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames
+    /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, a stream is exactly as it was. */
+    fun containBigFramesInUse(): Boolean = containBigFrames
 
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled], the Dev build for now); never in a release (the owner's request of 11/12/2026). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
-    fun videoProfiles(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse(debugBuild))
+    fun videoProfiles(): VideoProfiles = VideoProfiles.of(videoPace, strongerVideoInUse())
 
     /** The stats text as the compositor takes it: never on a release build, whatever a phone saved (its switch is a debug build's only). */
     val overlay: StatsOverlay get() = StatsOverlay(statsOverlay && com.reau.app.BuildConfig.DEBUG, statsX, statsY, statsSize)
@@ -447,12 +454,12 @@ data class REauSettings(
     val soundOnPhoneViaReau: Boolean get() = audioSinks && (webAudio == WebAudioMode.BOTH || !webView)
 
     /**
-     * What Android Auto is told about this head unit's settings. Its identity is no setting: the announcement is a motorcycle of Google's "Desktop Head Unit" in every build ([com.reau.app.aa.ServiceDiscoveryResponse],
-     * the owner's decision of 16/12/2026; the "Anunciar como moto", "Aparecer como o emulador do Google" and "Entrada rápida no modo mapa" switches are gone).
+     * What Android Auto is told about this head unit's settings. The announcement is a motorcycle in every build ([com.reau.app.aa.ServiceDiscoveryResponse]); its identity is REau's own, as in 0.4.1, unless the rider
+     * turned on [googleHeadUnit] (the owner's decision of 18/12/2026; the "Anunciar como moto" and "Entrada rápida no modo mapa" switches of before are gone).
      */
     val aaConfig: AaConfig get() = AaConfig(
         density, AaMargins(marginW, marginH), navigation = maneuverData, touch = phoneTouch, audio = audioSinks,
-        media = dashMusic, phone = dashCaller,
+        media = dashMusic, phone = dashCaller, googleHeadUnit = googleHeadUnit,
         protocolMinor = if (aaNewProtocol) com.reau.app.aa.Messages.MINOR_NEWER else com.reau.app.aa.Messages.MINOR_DEFAULT,
     )
 
@@ -543,10 +550,9 @@ data class REauSettings(
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
             quietReaction = quietReactionInUse(debugBuild),
-            // "Vídeo mais forte" is a debug build's too: a release reads, logs and stores it off.
-            strongerVideo = strongerVideoInUse(debugBuild),
-            // "Conter quadros grandes" is a debug build's too: a release reads, logs and stores it off.
-            containBigFrames = containBigFramesInUse(debugBuild),
+            // "Reagir à saída de vídeo parada" is a debug build's too: a release reads, logs and stores it off.
+            reactToStalledOutput = stalledOutputReactionInUse(debugBuild),
+            // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
             // The panel's type is a debug build's too (PanelChoice): a release reads, logs and stores it off.
             tripperPod = tripperPodInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
@@ -563,8 +569,8 @@ data class REauSettings(
             aaNewProtocol = true,
             maneuverFpsProfile = true,
             speedFpsProfile = true,
-            fpsCeiling = videoProfiles(debugBuild).fullFps,
-            streamBitrateBps = videoProfiles(debugBuild).fullBps,
+            fpsCeiling = videoProfiles().fullFps,
+            streamBitrateBps = videoProfiles().fullBps,
             bitrateMode = BitrateMode.CBR,
             keyframeSec = DashConfig.PROFILE_KEYFRAME_SEC,
             logKeepDays = logKeepDays.takeIf { it in LOG_KEEP_DAYS } ?: defaultLogKeepDays(debugBuild),
@@ -603,6 +609,16 @@ data class REauSettings(
     }
 
     companion object {
+        /**
+         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" ([Advanced]) are all on in the Dev build and all off in a release; the rest is the same in both.
+         * `REauSettings()` is this for the build the code runs in.
+         */
+        fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
+            REauSettings(
+                resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
+            )
+        }
+
         /**
          * The lock mode's default by the phone's maker (the owner's decision of 28/11/2026): on when the phone is of the list of makers whose system closes an app with
          * the screen off ([listed], [com.reau.app.ui.KeepAliveGuide.lockListed]), off on any other (Samsung, Google, Motorola...).

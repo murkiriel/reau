@@ -17,62 +17,62 @@ import org.junit.Test
  * encoders is [com.reau.app.dash.video.VideoEncoderChoiceTest]'s.
  */
 class VideoEncoderSettingTest {
-    private val software = REauSettings(videoEncoder = VideoEncoder.SOFTWARE)
+    private val software = REauSettings.defaultsOf(debugBuild = false).copy(videoEncoder = VideoEncoder.SOFTWARE)
 
     @Test
     fun `it is the phone's own by default, on a new install, with nothing stored and after sanitizing`() {
-        assertEquals(VideoEncoder.PHONE, REauSettings().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).videoEncoder)
         assertEquals(VideoEncoder.PHONE, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().videoEncoder)
-        assertEquals(VideoEncoder.PHONE, REauSettings().sanitized().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).sanitized().videoEncoder)
         assertEquals("sanitizing does not take the rider's choice away", VideoEncoder.SOFTWARE, software.sanitized().videoEncoder)
     }
 
     @Test
     fun `the choice is stored under its own key by name and read back, both ways`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(software)
+        SettingsStore(prefs, debugBuild = false).save(software)
         assertEquals("SOFTWARE", prefs.map["video_encoder"])
-        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(prefs).load().videoEncoder)
-        SettingsStore(prefs).save(REauSettings())
+        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(prefs, debugBuild = false).load().videoEncoder)
+        SettingsStore(prefs, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false))
         assertEquals("PHONE", prefs.map["video_encoder"])
-        assertEquals(VideoEncoder.PHONE, SettingsStore(prefs).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(prefs, debugBuild = false).load().videoEncoder)
     }
 
     @Test
     fun `a phone that stored the other settings but never this one, or a name that is no encoder, reads the phone's own`() {
         val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).putBoolean("pace_packets", false).apply() }
-        assertEquals(VideoEncoder.PHONE, SettingsStore(older).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(older, debugBuild = false).load().videoEncoder)
         val odd = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "HARDWARE_PLUS").apply() }
-        assertEquals(VideoEncoder.PHONE, SettingsStore(odd).load().videoEncoder)
+        assertEquals(VideoEncoder.PHONE, SettingsStore(odd, debugBuild = false).load().videoEncoder)
     }
 
     @Test
     fun `it does not touch the key of the other choices`() {
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(prefs).save(software)
+        SettingsStore(prefs).save(software.copy(resumeAfterKill = true))
         assertEquals(true, prefs.map["resume_after_kill"])
     }
 
     @Test
     fun `the ride log's settings line says it, and a change of it is told`() {
-        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(REauSettings()))
+        assertTrue("videoEncoder=PHONE" in SettingsInUse.line(REauSettings.defaultsOf(debugBuild = false)))
         assertTrue("videoEncoder=SOFTWARE" in SettingsInUse.line(software))
-        assertEquals(listOf("videoEncoder: PHONE -> SOFTWARE"), REauSettings().changesTo(software))
+        assertEquals(listOf("videoEncoder: PHONE -> SOFTWARE"), REauSettings.defaultsOf(debugBuild = false).changesTo(software))
         assertTrue("videoEncoder" in SettingsInUse.LOGGED)
     }
 
     @Test
     fun `a change of it restarts nothing, the stream reads it when it opens`() {
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings(), software))
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(software, REauSettings()))
+        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(REauSettings.defaultsOf(debugBuild = false), software))
+        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(software, REauSettings.defaultsOf(debugBuild = false)))
     }
 
     @Test
     fun `a stream started with the rider's settings takes the choice to its encoder`() {
         assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().videoEncoder)
-        assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().withRider(REauSettings()).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).videoEncoder)
         assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
-        assertEquals("only the encoder changes: the pace, the ceiling and the picture are the same", VideoLoop.Settings().withRider(REauSettings()).copy(videoEncoder = VideoEncoder.SOFTWARE), VideoLoop.Settings().withRider(software))
+        assertEquals("only the encoder changes: the pace, the ceiling and the picture are the same", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).copy(videoEncoder = VideoEncoder.SOFTWARE), VideoLoop.Settings().withRider(software))
     }
 
     @Test
@@ -80,17 +80,17 @@ class VideoEncoderSettingTest {
         // The owner's decision of 03/12/2026: no longer a tool of the dev build. What a release stores, reads, logs and builds the stream with is the rider's choice.
         assertEquals(VideoEncoder.SOFTWARE, software.sanitized(debugBuild = true).videoEncoder)
         assertEquals("a release keeps the choice too", VideoEncoder.SOFTWARE, software.sanitized(debugBuild = false).videoEncoder)
-        assertEquals(VideoEncoder.PHONE, REauSettings().sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.PHONE, REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false).videoEncoder)
         assertEquals(VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software).videoEncoder)
         assertEquals("what the stream is built with: the settings a release hands it", VideoEncoder.SOFTWARE, VideoLoop.Settings().withRider(software.sanitized(debugBuild = false)).videoEncoder)
         assertTrue("videoEncoder=SOFTWARE" in SettingsInUse.line(software.sanitized(debugBuild = false)))
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putString("video_encoder", "SOFTWARE").apply() }
-        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(stored).load().sanitized(debugBuild = false).videoEncoder)
+        assertEquals(VideoEncoder.SOFTWARE, SettingsStore(stored, debugBuild = false).load().sanitized(debugBuild = false).videoEncoder)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue("the stream asks for the stored choice, with no question of the build", "videoEncoder = rider.videoEncoder," in loop && "videoEncoderInUse" !in loop)
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
         assertFalse("no \"in use\" function for the encoder any more", "fun videoEncoderInUse" in source)
-        assertEquals("only the encoder changes with the build: none (but the debug build's big-frame containment)", VideoLoop.Settings().withRider(REauSettings()).copy(containBigFrames = false), VideoLoop.Settings().withRider(REauSettings().sanitized(debugBuild = false)))
+        assertEquals("only the encoder changes with the build: none (but the debug build's big-frame containment)", VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false)).copy(containBigFrames = false), VideoLoop.Settings().withRider(REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = false)))
     }
 
     @Test

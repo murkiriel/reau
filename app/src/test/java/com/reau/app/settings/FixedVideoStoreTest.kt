@@ -27,30 +27,30 @@ class FixedVideoStoreTest {
     @Test
     fun `a debug and a release build both start at 6 fps, 400 kbps and 528x304`() {
         for (debugBuild in listOf(true, false)) {
-            val s = REauSettings().sanitized(debugBuild = debugBuild)
+            val s = REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild = debugBuild)
             assertEquals("debugBuild=$debugBuild", fixed, mixOf(s))
             assertEquals(DashConfig.VIDEO_FRAME, s.frameSize)
             assertEquals(BitrateMode.CBR, s.bitrateMode)
             assertEquals(DashConfig.PROFILE_KEYFRAME_SEC, s.keyframeSec)
             assertEquals(400_000, s.streamBitrateBps)
         }
-        assertEquals("the settings' own defaults are the fixed ones, so no build differs", fixed, mixOf(REauSettings()))
+        assertEquals("the settings' own defaults are the fixed ones, so no build differs", fixed, mixOf(REauSettings.defaultsOf(debugBuild = false)))
     }
 
     @Test
     fun `any pace, ceiling and picture, set in code, is brought to the fixed ones in both builds, and nothing else moves`() {
-        val base = REauSettings().sanitized(true)
+        val base = REauSettings.defaultsOf(debugBuild = false).sanitized(true)
         for (debugBuild in listOf(true, false)) {
             for (fps in listOf(0, 2, 4, 5, 7, 8, 10, 12, 16, 30)) for (bps in listOf(0, 200_000, 450_000, 600_000, 1_000_000, 1_024_000)) {
                 for (picture in listOf("", "368x208", "448x256", "512x288", "526x300", "528x304", "abc")) {
-                    val s = REauSettings(fpsCeiling = fps, streamBitrateBps = bps, videoFrame = picture).sanitized(debugBuild)
+                    val s = REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = fps, streamBitrateBps = bps, videoFrame = picture).sanitized(debugBuild)
                     assertEquals("$fps fps $bps bps '$picture' debugBuild=$debugBuild", fixed, mixOf(s))
                     assertEquals(DashConfig.VIDEO_FRAME, s.frameSize)
                 }
             }
-            assertEquals(REauSettings().sanitized(debugBuild), REauSettings(fpsCeiling = 12, streamBitrateBps = 800_000).sanitized(debugBuild))
+            assertEquals(REauSettings.defaultsOf(debugBuild = false).sanitized(debugBuild), REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 12, streamBitrateBps = 800_000).sanitized(debugBuild))
         }
-        assertEquals(base.density, REauSettings(fpsCeiling = 12, density = base.density).sanitized(true).density)
+        assertEquals(base.density, REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 12, density = base.density).sanitized(true).density)
     }
 
     // ---- the store
@@ -59,8 +59,8 @@ class FixedVideoStoreTest {
 
     @Test
     fun `a fresh phone reads the fixed video`() {
-        val loaded = SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load()
-        assertEquals(REauSettings().sanitized(), loaded)
+        val loaded = SettingsStore(KeystoreBackedPrefsTest.FakePrefs(), debugBuild = false).load()
+        assertEquals(REauSettings.defaultsOf(debugBuild = false).sanitized(), loaded)
         assertEquals(fixed, mixOf(loaded))
     }
 
@@ -71,30 +71,30 @@ class FixedVideoStoreTest {
                 .putInt("video_pace_fps", 8).putBoolean("experiment_fps63", true).putInt("fps_ceiling", 16).putInt("stream_bitrate", 1_024_000)
                 .putBoolean("reserve_cap", false).apply()
         }
-        assertEquals(fixed, mixOf(SettingsStore(prefs).load()))
+        assertEquals(fixed, mixOf(SettingsStore(prefs, debugBuild = false).load()))
         for (profile in listOf("4", "6", "8", "8m", "12", "", "twelve")) {
-            assertEquals("profile '$profile'", fixed, mixOf(SettingsStore(stored { it.putString("video_profile", profile).apply() }).load()))
+            assertEquals("profile '$profile'", fixed, mixOf(SettingsStore(stored { it.putString("video_profile", profile).apply() }, debugBuild = false).load()))
         }
         for (pace in listOf(0, 4, 6, 8, 12)) {
-            assertEquals("pace $pace", fixed, mixOf(SettingsStore(stored { it.putInt("video_pace_fps", pace).apply() }).load()))
+            assertEquals("pace $pace", fixed, mixOf(SettingsStore(stored { it.putInt("video_pace_fps", pace).apply() }, debugBuild = false).load()))
         }
-        assertEquals(fixed, mixOf(SettingsStore(stored { it.putBoolean("experiment_fps63", false).apply() }).load()))
+        assertEquals(fixed, mixOf(SettingsStore(stored { it.putBoolean("experiment_fps63", false).apply() }, debugBuild = false).load()))
     }
 
     @Test
     fun `none of those keys is written any more, and the old ones are left in the file as they were`() {
         val prefs = stored { it.putInt("video_fps", 8).putInt("video_cap_bps", 800_000).putInt("fps_ceiling", 12).apply() }
-        SettingsStore(prefs).save(SettingsStore(prefs).load().copy(density = 200))
+        SettingsStore(prefs, debugBuild = false).save(SettingsStore(prefs, debugBuild = false).load().copy(density = 200))
         assertEquals("not read, not rewritten, not erased", 8, prefs.getInt("video_fps", 0))
         assertEquals(800_000, prefs.getInt("video_cap_bps", 0))
         assertEquals(12, prefs.getInt("fps_ceiling", 0))
         val fresh = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(fresh).save(REauSettings(fpsCeiling = 8, streamBitrateBps = 700_000))
+        SettingsStore(fresh, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 700_000))
         for (key in listOf("video_fps", "video_cap_bps", "video_frame", "video_profile", "video_pace_fps", "experiment_fps63", "fps_ceiling", "stream_bitrate", "reserve_cap")) {
             assertFalse("$key is written", fresh.contains(key))
         }
-        assertEquals(fixed, mixOf(SettingsStore(fresh).load()))
-        assertEquals(200, SettingsStore(prefs).load().density)
+        assertEquals(fixed, mixOf(SettingsStore(fresh, debugBuild = false).load()))
+        assertEquals(200, SettingsStore(prefs, debugBuild = false).load().density)
     }
 
     // ---- the guard, the ride log, the live tuning, the video loop
@@ -106,23 +106,23 @@ class FixedVideoStoreTest {
 
     @Test
     fun `the ride log says the fixed values in the settings line, and a change of the picture, as the fall back makes it, is told`() {
-        val line = SettingsInUse.line(REauSettings().sanitized(true))
+        val line = SettingsInUse.line(REauSettings.defaultsOf(debugBuild = false).sanitized(true))
         assertTrue(line, "fpsCeiling=4" in line && "streamBitrateBps=400000" in line && "videoFrame=528x304" in line)
         assertFalse(line, "reserveCapOn" in line)
-        assertEquals(listOf("videoFrame: 528x304 -> 526x300"), REauSettings().changesTo(REauSettings(videoFrame = "526x300")))
+        assertEquals(listOf("videoFrame: 528x304 -> 526x300"), REauSettings.defaultsOf(debugBuild = false).changesTo(REauSettings.defaultsOf(debugBuild = false).copy(videoFrame = "526x300")))
     }
 
     @Test
     fun `a stored change of pace or ceiling changes nothing, so it starts no stream`() {
-        val base = REauSettings().sanitized(true)
-        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(base, REauSettings(fpsCeiling = 8, streamBitrateBps = 900_000).sanitized(true)))
+        val base = REauSettings.defaultsOf(debugBuild = false).sanitized(true)
+        assertEquals(emptySet<LiveTuning.Step>(), LiveTuning.steps(base, REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 900_000).sanitized(true)))
     }
 
     @Test
     fun `it reaches the video loop as 4 fps (the default pace), 400 kbps and 528x304 in both builds`() {
         val loop = VideoLoop.Settings()
         for (debugBuild in listOf(true, false)) {
-            val s = loop.withRider(REauSettings(fpsCeiling = 8, streamBitrateBps = 900_000).sanitized(debugBuild))
+            val s = loop.withRider(REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = 8, streamBitrateBps = 900_000).sanitized(debugBuild))
             assertEquals("debugBuild=$debugBuild", listOf(4, 400_000, DashConfig.VIDEO_FRAME, 4), listOf(s.ceilingFps, s.bitrateBps, s.frame, s.lightScreenFps))
         }
     }

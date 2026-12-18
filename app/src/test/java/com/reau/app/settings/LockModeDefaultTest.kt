@@ -85,15 +85,14 @@ class LockModeDefaultTest {
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
 
     @Test
-    fun `it is the first setting of the screen, after the section Experimental of the debug build`() {
+    fun `it is the first setting of the screen, after the panel type group of the Dev build`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText().substringAfter("NowStrip(pod)").substringBefore("SnackbarHost(")
         val groups = Regex("""->\s+(\w+Group)\(""").findAll(screen).map { it.groupValues[1] }.toList()
-        // 03/12/2026: the section Experimental is above it, and it draws nothing in a release (ExperimentalSectionTest); in every build the lock mode is the first setting.
-        // 11/12/2026: the selector of the panel's type (the Dev build's, nothing in a release) is above the section Experimental, so it is the first group.
+        // 11/12/2026: the selector of the panel's type (the Dev build's, nothing in a release) is the first group; since 18/12/2026 the section Experimental is gone (the group Avançado is below the wallpaper's), so in every build the lock mode is the first setting after it.
         assertEquals("PanelTypeGroup", groups.first())
-        assertEquals("ExperimentalGroup", groups[1])
+        assertEquals("ScreenKeepGroup", groups[1])
         assertEquals("and it is there once", 1, groups.count { it == "ScreenKeepGroup" })
-        assertEquals(listOf("PanelTypeGroup", "ExperimentalGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(6))
+        assertEquals(listOf("PanelTypeGroup", "ScreenKeepGroup", "LanguageGroup", "MapGroup", "OnDashGroup"), groups.take(5))
     }
 
     @Test

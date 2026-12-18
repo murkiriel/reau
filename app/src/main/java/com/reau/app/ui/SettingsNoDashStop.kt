@@ -5,6 +5,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import com.reau.app.R
 import com.reau.app.dash.video.VideoEncoder
+import com.reau.app.settings.Advanced
 import com.reau.app.settings.REauSettings
 import com.reau.app.ui.components.Info
 import com.reau.app.ui.components.RowAction
@@ -28,8 +29,8 @@ internal fun NoDashStop(s: REauSettings, change: (REauSettings) -> Unit) {
 }
 
 /**
- * The projection comes back by itself when the phone's system ends REau in the middle of a ride; on by default. An experiment of the debug build only (03/12/2026): its row is in the
- * section "Experimental" ([ExperimentalGroup]), in red, and a release has neither the row nor the resuming ([REauSettings.resumeAfterKillInUse]).
+ * The projection comes back by itself when the phone's system ends REau in the middle of a ride; on by default in the Dev build. Of the debug build only (03/12/2026): its row is in the
+ * group "Avançado" ([AdvancedGroup]), in red, and a release has neither the row nor the resuming ([REauSettings.resumeAfterKillInUse]).
  */
 @Composable
 internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
@@ -42,8 +43,22 @@ internal fun ResumeAfterKill(s: REauSettings, change: (REauSettings) -> Unit, mo
 }
 
 /**
+ * "Apresentar-se como Desktop Head Unit do Google" (the owner's decision of 18/12/2026): the identity REau tells Android Auto, REau's own (off, the default of a release) or Google's head unit emulator (on, the Dev build's default).
+ * In every build, the first row of the group "Avançado" ([AdvancedGroup]), with no red mark: it is no experiment of the video but a choice. Android Auto is told when a session begins, so it counts from the next time
+ * the rider turns on: no "now" chip. See [REauSettings.googleHeadUnit].
+ */
+@Composable
+internal fun GoogleHeadUnit(s: REauSettings, change: (REauSettings) -> Unit) {
+    SettingSwitch(
+        R.string.google_head_unit_title, R.string.google_head_unit_sub, R.string.google_head_unit, s.googleHeadUnit, Advanced.GOOGLE_HEAD_UNIT,
+    ) {
+        change(s.copy(googleHeadUnit = it))
+    }
+}
+
+/**
  * The reaction to a dash that goes quiet with its Wi-Fi joined, on by default: the video held from 2 s and the session redone only after 10 s (see [REauSettings.quietReaction]).
- * An experiment of the debug build only (04/12/2026), to compare on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the reaction
+ * An experiment of the debug build only (04/12/2026), to compare on the rides: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the reaction
  * ([REauSettings.quietReactionInUse]).
  */
 @Composable
@@ -57,9 +72,8 @@ internal fun QuietReaction(s: REauSettings, change: (REauSettings) -> Unit, mode
 }
 
 /**
- * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and B at 256 kbps instead of 400 and 200 kbps, in either video pace, off by default. An experiment of the debug
- * build only, to compare the drops of the two on the rides: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the bitrates
- * ([REauSettings.strongerVideoInUse]). A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
+ * "Vídeo mais forte" (R86, the owner's request of 06/12/2026; a bitrate alone since 16/12/2026): profile A at 512 kbps and B at 256 kbps instead of 400 and 200 kbps, in either video pace, off by default in a release and on in the Dev build. In every build (the owner's decision of 18/12/2026), to compare the drops of the two on the rides:
+ * in the group "Avançado" ([AdvancedGroup]), in red ("experimental"); it is the rider's choice ([REauSettings.strongerVideoInUse]) and, off, the bitrates are the ones of always. A change counts at once, as a new stream to the dash ([com.reau.app.service.LiveTuning.Step.NEW_STREAM]), so the row has the "now" chip.
  */
 @Composable
 internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
@@ -73,8 +87,8 @@ internal fun StrongerVideo(s: REauSettings, change: (REauSettings) -> Unit, mode
 
 /**
  * "Conter quadros grandes" (the owner's decision of 11/12/2026): the opening starts its keyframes small and climbing, a P frame over a ceiling lowers the bitrate for a few seconds, and any frame over it leaves its packets further
- * apart; on by default, to be tried on the rides. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the containment
- * ([REauSettings.containBigFramesInUse]). It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
+ * apart; off by default in a release and on in the Dev build, to be tried on the rides. In every build (the owner's decision of 18/12/2026): in the group "Avançado" ([AdvancedGroup]), in red ("experimental"); it is the
+ * rider's choice ([REauSettings.containBigFramesInUse]) and, off, a stream is as it always was. It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
  */
 @Composable
 internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit, mode: ExperimentalMode = ExperimentalMode.PLAIN) {
@@ -88,7 +102,7 @@ internal fun ContainBigFrames(s: REauSettings, change: (REauSettings) -> Unit, m
 
 /**
  * "Reagir à saída de vídeo parada" (the owner's authorization of 15/12/2026): the video session is ended as a lost link, and made again by the app's reconnection, when the way out of the video stands still for 5 s inside one
- * send with the compositor drawing and the dash alive; on by default in the test build. An experiment of the debug build only: in the section "Experimental" ([ExperimentalGroup]), in red; a release has neither the row nor the
+ * send with the compositor drawing and the dash alive; on by default in the Dev build. Of the debug build only: in the group "Avançado" ([AdvancedGroup]), in red; a release has neither the row nor the
  * reaction ([REauSettings.stalledOutputReactionInUse]). It is read when a stream starts, so a change counts from the next stream: the row has no "now" chip.
  */
 @Composable

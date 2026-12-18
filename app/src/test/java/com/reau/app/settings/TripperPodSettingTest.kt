@@ -1,7 +1,7 @@
 package com.reau.app.settings
 
 import com.reau.app.data.KeystoreBackedPrefsTest
-import com.reau.app.ui.experimentalRows
+import com.reau.app.ui.advancedRows
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -81,14 +81,14 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `the old row is gone from the experimental section, the selector of the type is the group above it, and the lab's button is by the selector`() {
-        assertEquals(5, experimentalRows(REauSettings(), {}, debugBuild = true).size)
-        assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
-        val section = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
+    fun `the old row is gone from the group Avançado, the selector of the type is the first group, and the lab's button is by the selector`() {
+        assertEquals(6, advancedRows(REauSettings(), {}, debugBuild = true).size)
+        assertEquals(3, advancedRows(REauSettings(), {}, debugBuild = false).size)
+        val section = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertFalse(section, "{ TripperPod(s, change) }" in section)
         assertFalse("the row's composable is gone", "internal fun TripperPod(" in File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText())
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue("the selector is above the experimental group", screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") in 0 until screen.indexOf("ExperimentalGroup(settings, change, pod = pod)"))
+        assertTrue("the selector is above the group Avançado", screen.indexOf("PanelTypeGroup(settings, change, projectionOn)") in 0 until screen.indexOf("AdvancedGroup(settings, change, pod = pod)"))
         val group = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText().substringAfter("internal fun PanelTypeGroup(").substringBefore("/** One panel of the selector")
         assertTrue(
             "the lab's button is under the tiles only with the Pod chosen",

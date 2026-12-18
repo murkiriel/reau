@@ -18,9 +18,9 @@ object SettingsInUse {
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",
         "autoJoinWifi", "detailedLog", "rideLog", "useLocation", "logKeepDays",
         "noDashStopMinutes",
-        // The experiments of the debug build, then the video encoder (a line of its own, which keeps the lines under the limit).
+        // The keys of the group "Avançado", then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod", "videoEncoder",
-        "reactToStalledOutput",
+        "reactToStalledOutput", "googleHeadUnit",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",

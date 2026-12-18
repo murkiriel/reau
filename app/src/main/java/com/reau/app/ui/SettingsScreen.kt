@@ -109,10 +109,8 @@ fun SettingsScreen(
                         key(section) {
                             when (section) {
                                 SettingsSection.NOW_STRIP -> NowStrip(pod)
-                                // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group, above the experimental ones; only the Dev build has it (PanelChoice).
+                                // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group; only the Dev build has it (PanelChoice).
                                 SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)
-                                // The experimental settings, at the top so they are easy to find; only a debug build has any (a release has no such section, not even its title).
-                                SettingsSection.EXPERIMENTAL -> ExperimentalGroup(settings, change, pod = pod)
                                 // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
                                 SettingsSection.SCREEN_KEEP -> ScreenKeepGroup(settings, change)
                                 SettingsSection.LANGUAGE -> LanguageGroup(actions.onLanguage)
@@ -122,6 +120,8 @@ fun SettingsScreen(
                                 SettingsSection.VOICE -> VoiceGroup(settings, change)
                                 SettingsSection.VIDEO_PROFILES -> VideoProfilesGroup(settings, change)
                                 SettingsSection.CARD -> CardGroup(settings, change, actions)
+                                // "Avançado", folded, right under the wallpaper's group: the identity and the tests (a release has three of the six keys).
+                                SettingsSection.ADVANCED -> AdvancedGroup(settings, change, pod = pod)
                                 SettingsSection.DEBUG -> DebugGroup(settings, change, actions, say, pod)
                                 SettingsSection.UPDATE -> UpdateGroup(settings, change)
                             }

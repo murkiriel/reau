@@ -26,8 +26,8 @@ class SettingsByPanelTest {
     fun `the dash mode draws the groups it always drew, in the order it always did`() {
         assertEquals(
             listOf(
-                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
-                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.CARD, SettingsSection.DEBUG,
+                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.SCREEN_KEEP, SettingsSection.LANGUAGE, SettingsSection.MAP,
+                SettingsSection.ON_DASH, SettingsSection.JOYSTICK, SettingsSection.VIDEO_PROFILES, SettingsSection.CARD, SettingsSection.ADVANCED, SettingsSection.DEBUG,
                 SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = false),
@@ -38,8 +38,8 @@ class SettingsByPanelTest {
     fun `the pod mode has no lock mode and encoder, no joystick, no video profiles and no wallpaper, and has the voice`() {
         assertEquals(
             listOf(
-                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.EXPERIMENTAL, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
-                SettingsSection.VOICE, SettingsSection.DEBUG, SettingsSection.UPDATE,
+                SettingsSection.NOW_STRIP, SettingsSection.PANEL_TYPE, SettingsSection.LANGUAGE, SettingsSection.MAP, SettingsSection.ON_DASH,
+                SettingsSection.VOICE, SettingsSection.ADVANCED, SettingsSection.DEBUG, SettingsSection.UPDATE,
             ),
             SettingsSection.of(pod = true),
         )
@@ -48,7 +48,7 @@ class SettingsByPanelTest {
         val common = SettingsSection.of(true).filter { it != SettingsSection.VOICE }
         assertEquals(SettingsSection.of(false).filter { it in common }, common)
         val pod = SettingsSection.of(true)
-        assertEquals("right after the lines of the panel and before the debug group", SettingsSection.ON_DASH to SettingsSection.DEBUG, pod[pod.indexOf(SettingsSection.VOICE) - 1] to pod[pod.indexOf(SettingsSection.VOICE) + 1])
+        assertEquals("right after the lines of the panel and before the group Avançado", SettingsSection.ON_DASH to SettingsSection.ADVANCED, pod[pod.indexOf(SettingsSection.VOICE) - 1] to pod[pod.indexOf(SettingsSection.VOICE) + 1])
         // The voice's group is the pod's (its session passes the voice to Android Auto behind the switch): in the dash mode the same switch is in the joystick's group.
         assertTrue(SettingsSection.VOICE in SettingsSection.of(true))
         assertFalse(SettingsSection.VOICE in SettingsSection.of(false))
@@ -60,9 +60,9 @@ class SettingsByPanelTest {
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen.contains("for (section in SettingsSection.of(pod)) {"))
         val calls = listOf(
-            "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ExperimentalGroup(settings, change, pod = pod)", "ScreenKeepGroup(settings, change)",
+            "NowStrip(pod)", "PanelTypeGroup(settings, change, projectionOn)", "ScreenKeepGroup(settings, change)",
             "LanguageGroup(actions.onLanguage)", "MapGroup(settings, change)", "OnDashGroup(settings, change, pod)", "JoystickGroup(settings, change, onOpenJoystick)",
-            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)",
+            "VoiceGroup(settings, change)", "VideoProfilesGroup(settings, change)", "CardGroup(settings, change, actions)", "AdvancedGroup(settings, change, pod = pod)",
             "DebugGroup(settings, change, actions, say, pod)", "UpdateGroup(settings, change)",
         )
         val at = calls.map { screen.indexOf("-> $it") }
@@ -105,21 +105,21 @@ class SettingsByPanelTest {
     }
 
     @Test
-    fun `the experimental lines are all there in both modes, the dash's four dimmed in the pod mode`() {
-        val tags = listOf("resume_after_kill", "quiet_reaction", "stronger_video", "contain_big_frames", "react_stalled_output")
-        assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = false).map { it.tag })
-        assertEquals(tags, experimentalRows(s, {}, debugBuild = true, pod = true).map { it.tag })
+    fun `the lines of the group Avançado are all there in both modes, the dash's five dimmed in the pod mode (the identity is plain)`() {
+        val tags = listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames", "resume_after_kill", "quiet_reaction", "react_stalled_output")
+        assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = false).map { it.tag })
+        assertEquals(tags, advancedRows(s, {}, debugBuild = true, pod = true).map { it.tag })
         assertEquals(
-            mapOf("resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
+            mapOf("present_as_google_head_unit" to Serves.BOTH, "resume_after_kill" to Serves.BOTH, "quiet_reaction" to Serves.DASH, "stronger_video" to Serves.DASH,
                 "contain_big_frames" to Serves.DASH, "react_stalled_output" to Serves.DASH),
-            experimentalRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
+            advancedRows(s, {}, debugBuild = true, pod = true).associate { it.tag to it.serves },
         )
-        assertEquals("a release has none", 0, experimentalRows(s, {}, debugBuild = false, pod = true).size)
+        assertEquals("a release has the identity and the two video lines, the dash's two dimmed in the pod mode", listOf("present_as_google_head_unit", "stronger_video", "contain_big_frames"), advancedRows(s, {}, debugBuild = false, pod = true).map { it.tag })
     }
 
     @Test
     fun `an experimental line is plain in the dash mode, and in the pod mode says both panels or is dimmed and cannot be switched`() {
-        val code = File(src, "java/com/reau/app/ui/ExperimentalSection.kt").readText()
+        val code = File(src, "java/com/reau/app/ui/AdvancedSection.kt").readText()
         assertTrue(code.contains("fun mode(serves: Serves) = if (!pod) ExperimentalMode.PLAIN else if (serves == Serves.DASH) ExperimentalMode.DASH_ONLY else ExperimentalMode.BOTH"))
         val switch = File(src, "java/com/reau/app/ui/SettingsDebug.kt").readText()
         assertTrue(switch.contains("ExperimentalMode.PLAIN -> stringResource(sub)"))
@@ -131,7 +131,7 @@ class SettingsByPanelTest {
         val rows = File(src, "java/com/reau/app/ui/components/SettingsRows.kt").readText()
         assertTrue(rows.contains("Modifier.alpha(DISABLED_ALPHA)") && rows.contains("toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)"))
         // The note under the group is only in the pod mode.
-        assertTrue(code.contains("if (!pod) {\n        SettingsGroup(") && code.contains("R.string.experimental_dim_note"))
+        assertTrue(code.contains("if (pod) {\n                Text(\n                    stringResource(R.string.experimental_dim_note)"))
     }
 
     @Test
@@ -188,7 +188,7 @@ class SettingsByPanelTest {
         // The pod mode gets the network server back in another branch (pod-rede, which changes the badge's rule): this branch adds no rule of the server, so the files it created or changed
         // never name the badge's rule or the server's screen and switch.
         val touched = listOf(
-            "Serves.kt", "ExperimentalMode.kt", "ExperimentalSection.kt", "ModeButtonsLook.kt", "WeatherLook.kt", "WeatherScreen.kt", "Help.kt", "HelpScreen.kt", "HelpSheet.kt",
+            "Serves.kt", "ExperimentalMode.kt", "AdvancedSection.kt", "ModeButtonsLook.kt", "WeatherLook.kt", "WeatherScreen.kt", "Help.kt", "HelpScreen.kt", "HelpSheet.kt",
             "SettingsScreen.kt", "SettingsDebug.kt", "SettingsNoDashStop.kt", "MainModeButtons.kt", "PermissionsScreen.kt", "PodAndroidAutoScreen.kt",
         )
         for (name in touched) {

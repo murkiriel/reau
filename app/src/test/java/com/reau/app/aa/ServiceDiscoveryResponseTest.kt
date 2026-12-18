@@ -135,8 +135,11 @@ class ServiceDiscoveryResponseTest {
     }
 
     @Test
-    fun `the head unit says who it is (Google's Desktop Head Unit, since 16-12-2026), with the driver on the left`() {
-        val r = response()
+    fun `the head unit says who it is (REau, and Google's Desktop Head Unit with the switch on), with the driver on the left`() {
+        val own = response()
+        assertEquals(listOf("REau", "REau", "REau", "REau"), listOf(own.make, own.displayName, own.model, own.headUnitMake))
+        assertEquals("REau", own.headUnitModel)
+        val r = response(AaConfig(googleHeadUnit = true))
         assertEquals("Google", r.make)
         assertEquals("Google", r.displayName)
         assertEquals("Desktop Head Unit", r.model)

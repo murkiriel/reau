@@ -132,9 +132,11 @@ class ExperimentalMarkTest {
     }
 
     @Test
-    fun `the section is called Depuração and nothing is called advanced any more`() {
+    fun `the debug section is called Depuração, and the group Avançado (18-12-2026) is another one, with no red letters`() {
         assertEquals("Depuração", text("debug_title"))
         assertFalse(ExperimentalMark.marks(text("debug_title"), text("debug_sub")))
-        assertFalse("nothing is called Avançado any more in the app's texts", strings.contains("Avançado", ignoreCase = true))
+        assertEquals("Avançado", text("group_advanced"))
+        assertFalse(ExperimentalMark.marks(text("group_advanced"), text("advanced_sub")))
+        assertFalse("the debug section never takes the group's name", text("debug_title").contains("Avançado", ignoreCase = true) || text("debug_sub").contains("Avançado", ignoreCase = true))
     }
 }

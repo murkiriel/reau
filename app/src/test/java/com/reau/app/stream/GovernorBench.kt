@@ -32,7 +32,7 @@ internal data class GovernorConfig(
          * covers): the rider's settings, sanitized, through `VideoLoop.Settings.withRider`, in a debug and in a release build alike. PaceGovernorTest has the rest.
          */
         fun real(): GovernorConfig {
-            val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = false))
+            val s = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU, strongerVideo = false).sanitized(debugBuild = false))
             return GovernorConfig("${s.bitrateBps / 1000} kbps", s.ceilingFps, s.bitrateBps, s.keyframeSec, s.lightScreenFps, s.profileBFps)
         }
 

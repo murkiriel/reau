@@ -29,14 +29,14 @@ class EscadaInalcancavelTest {
 
     @Test
     fun `whatever was stored, the settings in use ask for the pace picked, 400 kbps constant, a keyframe a second and both profiles, pessimistic`() {
-        val stored = VideoPace.entries.map { REauSettings(videoPace = it) } + listOf(REauSettings()) + extremes.flatMap { v ->
+        val stored = VideoPace.entries.map { REauSettings.defaultsOf(debugBuild = false).copy(videoPace = it) } + listOf(REauSettings.defaultsOf(debugBuild = false)) + extremes.flatMap { v ->
             listOf(
-                REauSettings(fpsCeiling = v),
-                REauSettings(fpsCeiling = v, videoPace = VideoPace.REAU),
-                REauSettings(keyframeSec = v),
-                REauSettings(streamBitrateBps = v * 1000),
-                REauSettings(clockSlowPercent = v),
-                REauSettings(
+                REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = v),
+                REauSettings.defaultsOf(debugBuild = false).copy(fpsCeiling = v, videoPace = VideoPace.REAU),
+                REauSettings.defaultsOf(debugBuild = false).copy(keyframeSec = v),
+                REauSettings.defaultsOf(debugBuild = false).copy(streamBitrateBps = v * 1000),
+                REauSettings.defaultsOf(debugBuild = false).copy(clockSlowPercent = v),
+                REauSettings.defaultsOf(debugBuild = false).copy(
                     fpsCeiling = v, keyframeSec = v, streamBitrateBps = v * 100_000, clockSlowPercent = v, bitrateMode = BitrateMode.VBR,
                     maneuverFpsProfile = false, speedFpsProfile = false, maneuverData = false, navProfileMode = NavProfileMode.OTIMISTA,
                 ),
@@ -69,20 +69,20 @@ class EscadaInalcancavelTest {
     fun `the stored settings pass through sanitized on the way in and on the way out`() {
         // A margin far past what a picture can lose: what sanitized brings it to is what the file may hold and what is read.
         val tooWide = 99_999
-        val inRange = REauSettings(marginW = tooWide).sanitized().marginW
+        val inRange = REauSettings.defaultsOf(debugBuild = false).copy(marginW = tooWide).sanitized().marginW
         assertTrue("the margin is cut by sanitized", inRange < tooWide)
         val stored = KeystoreBackedPrefsTest.FakePrefs()
         stored.edit().putInt("margin_w", tooWide).apply()
-        assertEquals("what was stored is cleaned when it is loaded", inRange, SettingsStore(stored).load().marginW)
+        assertEquals("what was stored is cleaned when it is loaded", inRange, SettingsStore(stored, debugBuild = false).load().marginW)
         // The crop's place is read apart from the rest ([SettingsStore.load] puts it back after the first cleaning), and is cleaned with it.
-        val placeInRange = REauSettings(cropX = tooWide).sanitized().cropX
+        val placeInRange = REauSettings.defaultsOf(debugBuild = false).copy(cropX = tooWide).sanitized().cropX
         assertNotNull(placeInRange)
         assertTrue("the crop's place is cut by sanitized", placeInRange!! < tooWide)
         val placed = KeystoreBackedPrefsTest.FakePrefs()
         placed.edit().putInt("crop_x", tooWide).apply()
-        assertEquals("the place that was stored is cleaned too", placeInRange, SettingsStore(placed).load().cropX)
+        assertEquals("the place that was stored is cleaned too", placeInRange, SettingsStore(placed, debugBuild = false).load().cropX)
         val saved = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(saved).save(REauSettings(marginW = tooWide))
+        SettingsStore(saved, debugBuild = false).save(REauSettings.defaultsOf(debugBuild = false).copy(marginW = tooWide))
         assertEquals("what is saved is cleaned before it is written", inRange, saved.getInt("margin_w", -1))
     }
 

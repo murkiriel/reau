@@ -6,7 +6,7 @@ import com.reau.app.data.KeystoreBackedPrefsTest
 import com.reau.app.service.LiveTuning
 import com.reau.app.stream.StreamGovernor
 import com.reau.app.stream.VideoLoop
-import com.reau.app.ui.experimentalRows
+import com.reau.app.ui.advancedRows
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -14,7 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * R86, "Vídeo mais forte" (the owner's request of 06/12/2026): an experiment of the test build only, off by default. Since 16/12/2026 it is a bitrate alone: on, profile A is 512 kbps (400 off) and profile B
+ * R86, "Vídeo mais forte" (the owner's request of 06/12/2026): in the group "Avançado" of every build since 18/12/2026, the rider's choice, off by default in a release and on in the Dev build. Since 16/12/2026 it is a bitrate alone: on, profile A is 512 kbps (400 off) and profile B
  * 256 kbps (200 off), in both video paces, and the frames a second are always the pace's own (REau 6 and 4, Original 4 and 2); off, everything is as it was. The 50 kB cap of a keyframe and the contained
  * transitions hold either way, the ride log says the configuration of each stream, and a change counts at once as a new stream, the way a change of the video pace does.
  */
@@ -22,29 +22,46 @@ class StrongerVideoSettingTest {
     private val on = REauSettings(strongerVideo = true)
 
     @Test
-    fun `it is off by default, in the settings and with nothing stored, and the rider's choice is kept in the test build`() {
-        assertFalse(REauSettings().strongerVideo)
-        assertFalse(SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().strongerVideo)
-        assertTrue(on.sanitized(debugBuild = true).strongerVideo)
-        assertTrue(on.strongerVideoInUse(debugBuild = true))
-        assertFalse(REauSettings().strongerVideoInUse(debugBuild = true))
+    fun `it starts as the build says - on in the Dev build, off in a release - with nothing stored, and the rider's choice is kept in both`() {
+        assertEquals(com.reau.app.BuildConfig.DEBUG, REauSettings().strongerVideo)
+        assertEquals(com.reau.app.BuildConfig.DEBUG, SettingsStore(KeystoreBackedPrefsTest.FakePrefs()).load().strongerVideo)
+        assertTrue("the Dev build starts it on", Advanced.onByDefault(debugBuild = true))
+        assertFalse("a release starts it off", Advanced.onByDefault(debugBuild = false))
+        assertTrue("the field's default is the build's answer", File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("val strongerVideo: Boolean = Advanced.onByDefault(),"))
+        for (debug in listOf(true, false)) {
+            assertTrue(on.sanitized(debugBuild = debug).strongerVideo)
+            assertFalse(REauSettings(strongerVideo = false).sanitized(debugBuild = debug).strongerVideo)
+        }
+        assertTrue(on.strongerVideoInUse())
+        assertFalse(REauSettings(strongerVideo = false).strongerVideoInUse())
     }
 
     @Test
-    fun `a release never has it, whatever is stored, and reads, logs and stores it off`() {
-        assertFalse(on.strongerVideoInUse(debugBuild = false))
-        assertFalse(on.sanitized(debugBuild = false).strongerVideo)
+    fun `a release follows the rider's choice, and off the video is exactly the one of always - the governor's and the encoder's numbers are the 0-4-1 ones`() {
+        // The key stored on is used in every build (it was forced off in a release until 18/12/2026) ...
         val stored = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putBoolean("stronger_video", true).apply() }
-        assertTrue("a file a test build wrote says on", SettingsStore(stored).load().strongerVideo)
-        assertFalse("and a release does not use it", SettingsStore(stored).load().strongerVideoInUse(debugBuild = false))
-        // In a release the profiles are the ones of always, whatever the file says.
-        val release = on.sanitized(debugBuild = false)
-        assertEquals(listOf(4, 400_000), listOf(release.fpsCeiling, release.streamBitrateBps))
-        assertEquals(VideoProfiles.of(VideoPace.ORIGINAL, stronger = false), on.videoProfiles(debugBuild = false))
+        assertTrue(SettingsStore(stored).load().strongerVideoInUse())
+        assertEquals(listOf(4, 512_000), on.sanitized(debugBuild = false).let { listOf(it.fpsCeiling, it.streamBitrateBps) })
+        // ... and off, in either build and either pace, the profiles, the settings' ceiling and bitrate, the stream's settings and the governor are the ones a release always had.
+        val off = REauSettings.defaultsOf(debugBuild = false)
+        for (debug in listOf(false, true)) {
+            val clean = off.sanitized(debugBuild = debug)
+            assertEquals(listOf(4, 400_000), listOf(clean.fpsCeiling, clean.streamBitrateBps))
+            assertEquals(listOf(6, 400_000), off.copy(videoPace = VideoPace.REAU).sanitized(debugBuild = debug).let { listOf(it.fpsCeiling, it.streamBitrateBps) })
+        }
+        assertEquals(VideoProfiles(4, 400_000, 2, 200_000, stronger = false), off.videoProfiles())
+        assertEquals(VideoProfiles(6, 400_000, 4, 200_000, stronger = false), off.copy(videoPace = VideoPace.REAU).videoProfiles())
+        val stream = VideoLoop.Settings().withRider(off.sanitized(debugBuild = false))
+        assertEquals(listOf(4, 400_000, 200_000, 2), listOf(stream.ceilingFps, stream.bitrateBps, stream.profileBBps, stream.profileBFps))
+        assertFalse(stream.strongerVideo)
+        assertFalse("with both off the stream has no containment either", stream.containBigFrames)
+        assertEquals("and nothing else of the stream differs from the plain one", VideoLoop.Settings().withRider(off.sanitized(debugBuild = false)), VideoLoop.Settings().withRider(off.sanitized(debugBuild = true)))
+        val governor = StreamGovernor(stream.ceilingFps, bitrateCeilingBps = stream.bitrateBps, keyframeSec = 1, profileBBitrateBps = stream.profileBBps, reducedFpsOverride = stream.profileBFps)
+        assertEquals("profile A 4 fps / 400 kbps, B 2 fps / 200 kbps (lighter B)", governor.profilesText)
+        assertEquals(400_000, governor.activeBitrateBps)
         assertTrue(
-            "the only source of the in-use answer is the build and the switch",
-            File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-                .contains("fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo"),
+            "the in-use answer is the rider's switch and nothing else",
+            File("src/main/java/com/reau/app/settings/REauSettings.kt").readText().contains("fun strongerVideoInUse(): Boolean = strongerVideo"),
         )
     }
 
@@ -54,10 +71,11 @@ class StrongerVideoSettingTest {
         SettingsStore(prefs).save(on)
         assertEquals(true, prefs.map["stronger_video"])
         assertTrue(SettingsStore(prefs).load().strongerVideo)
-        SettingsStore(prefs).save(REauSettings())
+        SettingsStore(prefs).save(REauSettings(strongerVideo = false))
         assertEquals(false, prefs.map["stronger_video"])
         val older = KeystoreBackedPrefsTest.FakePrefs().also { it.edit().putInt("density", 200).apply() }
-        assertFalse(SettingsStore(older).load().strongerVideo)
+        assertFalse("a file with no key reads a release's default, off", SettingsStore(older, debugBuild = false).load().strongerVideo)
+        assertTrue("and the Dev build's, on", SettingsStore(older, debugBuild = true).load().strongerVideo)
     }
 
     @Test
@@ -76,9 +94,9 @@ class StrongerVideoSettingTest {
         assertEquals("the Original pace's own 4 fps, with 512 kbps", listOf(4, 512_000), listOf(s.fpsCeiling, s.streamBitrateBps))
         val reau = REauSettings(strongerVideo = true, videoPace = VideoPace.REAU).sanitized(debugBuild = true)
         assertEquals(listOf(6, 512_000), listOf(reau.fpsCeiling, reau.streamBitrateBps))
-        val off = REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = true)
+        val off = REauSettings(videoPace = VideoPace.REAU, strongerVideo = false).sanitized(debugBuild = true)
         assertEquals(listOf(6, 400_000), listOf(off.fpsCeiling, off.streamBitrateBps))
-        assertEquals(listOf(4, 400_000), REauSettings().sanitized(debugBuild = true).let { listOf(it.fpsCeiling, it.streamBitrateBps) })
+        assertEquals(listOf(4, 400_000), REauSettings(strongerVideo = false).sanitized(debugBuild = true).let { listOf(it.fpsCeiling, it.streamBitrateBps) })
     }
 
     @Test
@@ -89,9 +107,9 @@ class StrongerVideoSettingTest {
         assertTrue("the keyframe's regulator, and its 50 kB, stay on", strong.keyframeCap)
         val strongOriginal = VideoLoop.Settings().withRider(on.sanitized(debugBuild = true))
         assertEquals(listOf(4, 512_000, 256_000, 2), listOf(strongOriginal.ceilingFps, strongOriginal.bitrateBps, strongOriginal.profileBBps, strongOriginal.profileBFps))
-        val plain = VideoLoop.Settings().withRider(REauSettings().sanitized(debugBuild = true))
+        val plain = VideoLoop.Settings().withRider(REauSettings(strongerVideo = false).sanitized(debugBuild = true))
         assertEquals(listOf(4, 400_000, 200_000, 2), listOf(plain.ceilingFps, plain.bitrateBps, plain.profileBBps, plain.profileBFps))
-        val plainReau = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU).sanitized(debugBuild = true))
+        val plainReau = VideoLoop.Settings().withRider(REauSettings(videoPace = VideoPace.REAU, strongerVideo = false).sanitized(debugBuild = true))
         assertEquals(listOf(6, 400_000, 200_000, 4), listOf(plainReau.ceilingFps, plainReau.bitrateBps, plainReau.profileBBps, plainReau.profileBFps))
         assertFalse(plain.strongerVideo)
         assertEquals(50_000, KeyframeCap.CAP_BYTES)
@@ -112,9 +130,9 @@ class StrongerVideoSettingTest {
 
     @Test
     fun `the ride log says it - the settings line, a change of it, and the line of each stream's start`() {
-        assertTrue("strongerVideo=false" in SettingsInUse.line(REauSettings()))
+        assertTrue("strongerVideo=false" in SettingsInUse.line(REauSettings(strongerVideo = false)))
         assertTrue("strongerVideo=true" in SettingsInUse.line(on))
-        assertEquals(listOf("strongerVideo: false -> true"), REauSettings().changesTo(on))
+        assertEquals(listOf("strongerVideo: false -> true"), REauSettings(strongerVideo = false).changesTo(on))
         assertTrue("strongerVideo" in SettingsInUse.LOGGED)
         val loop = File("src/main/java/com/reau/app/stream/VideoLoop.kt").readText()
         assertTrue("stronger video=\${if (settings.strongerVideo) \"on\" else \"off\"}" in loop)
@@ -123,20 +141,20 @@ class StrongerVideoSettingTest {
 
     @Test
     fun `a change of it is a new stream at once, as the pace's is, and nothing else`() {
-        val before = REauSettings().sanitized(debugBuild = true)
+        val before = REauSettings(strongerVideo = false).sanitized(debugBuild = true)
         val after = on.sanitized(debugBuild = true)
         assertTrue(LiveTuning.Step.NEW_STREAM in LiveTuning.steps(before, after))
         assertTrue(LiveTuning.Step.NEW_STREAM in LiveTuning.steps(after, before))
         assertEquals(setOf(LiveTuning.Step.NEW_STREAM), LiveTuning.steps(before, after))
         // Whatever the settings' own fixing does, the key alone is a change of the stream.
-        assertEquals(setOf(LiveTuning.Step.NEW_STREAM), LiveTuning.steps(REauSettings(), on))
+        assertEquals(setOf(LiveTuning.Step.NEW_STREAM), LiveTuning.steps(REauSettings(strongerVideo = false), on))
         assertTrue("the picture's size is not touched", before.frameSize == after.frameSize)
     }
 
     @Test
-    fun `the row is in the section of the test build and not in a release's, in four languages, with its chip`() {
-        assertTrue(experimentalRows(REauSettings(), {}, debugBuild = true).size >= 3)
-        assertEquals(0, experimentalRows(REauSettings(), {}, debugBuild = false).size)
+    fun `the row is in the group Avançado of the Dev build and of a release, in nine languages, with its chip`() {
+        assertTrue("stronger_video" in advancedRows(REauSettings(), {}, debugBuild = true).map { it.tag })
+        assertTrue("stronger_video" in advancedRows(REauSettings(), {}, debugBuild = false).map { it.tag })
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText().substringAfter("internal fun StrongerVideo(").substringBefore("\n}\n")
         assertTrue(row, "R.string.stronger_video_title, R.string.stronger_video_sub, R.string.stronger_video, s.strongerVideo, \"stronger_video\", now = true" in row)
         assertTrue(row, "change(s.copy(strongerVideo = it))" in row)

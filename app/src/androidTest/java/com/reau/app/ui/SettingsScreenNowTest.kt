@@ -117,6 +117,7 @@ class SettingsScreenNowTest {
     fun onlyTheSettingsThatApplyAtOnceCarryTheChip() {
         show(english = false)
         compose.openDebug()
+        compose.openAdvanced()
         for (row in withChip) chip(row.tag).performScrollTo().assertIsDisplayed().assertTextEquals("NA HORA")
         for (tag in withoutChip) chip(tag).assertDoesNotExist()
         assertEquals(
@@ -136,6 +137,7 @@ class SettingsScreenNowTest {
     private fun chipFits(english: Boolean) {
         show(english)
         compose.openDebug()
+        compose.openAdvanced()
         val screen = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
         for (row in withChip) {
             val title = if (english) row.titleEn else row.titlePt

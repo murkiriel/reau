@@ -367,6 +367,6 @@ class PanelChoiceTest {
         assertTrue("fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild" in main("settings/PanelChoice.kt"))
         assertTrue("PanelChoice.enabled(debugBuild) && tripperPod" in main("settings/REauSettings.kt"))
         assertTrue("PanelChoice.enabled(debugBuild)" in main("service/SidesChoice.kt"))
-        assertNull("the experimental section has no row of the panel", Regex("""TripperPod\(""").find(main("ui/ExperimentalSection.kt")))
+        assertNull("the group Avançado has no row of the panel", Regex("""TripperPod\(""").find(main("ui/AdvancedSection.kt")))
     }
 }

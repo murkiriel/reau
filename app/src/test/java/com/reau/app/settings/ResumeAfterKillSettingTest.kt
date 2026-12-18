@@ -66,10 +66,10 @@ class ResumeAfterKillSettingTest {
     }
 
     @Test
-    fun `its comment says on by default, as the code does`() {
+    fun `its comment says on by default in the Dev build, as the code does`() {
         val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
-        val doc = source.substringBefore("val resumeAfterKill: Boolean = true,").substringAfterLast("/**")
-        assertTrue(doc, "On by default" in doc)
+        val doc = source.substringBefore("val resumeAfterKill: Boolean = Advanced.onByDefault(),").substringAfterLast("/**")
+        assertTrue(doc, "on by default in the Dev build" in doc)
     }
 
     @Test
@@ -91,12 +91,12 @@ class ResumeAfterKillSettingTest {
     }
 
     @Test
-    fun `the switch is the row of the section Experimental, with the time without the dash left in the group on the dash, and applies at once`() {
+    fun `the switch is a row of the group Avançado, with the time without the dash left in the group on the dash, and applies at once`() {
         val screen = File("src/main/java/com/reau/app/ui/SettingsScreen.kt").readText()
         assertTrue(screen, "{ NoDashStop(s, change) }," in screen)
         assertFalse("it left the group on the dash", "ResumeAfterKill(" in screen)
-        val experimental = File("src/main/java/com/reau/app/ui/ExperimentalSection.kt").readText()
-        assertTrue(experimental, "ModeRow(\"resume_after_kill\", Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) }" in experimental && "} else emptyList()" in experimental)
+        val experimental = File("src/main/java/com/reau/app/ui/AdvancedSection.kt").readText()
+        assertTrue(experimental, "ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) }" in experimental && "val shown = Advanced.shown(debugBuild)" in experimental)
         val row = File("src/main/java/com/reau/app/ui/SettingsNoDashStop.kt").readText()
         assertTrue(row, "R.string.resume_after_kill_title, R.string.resume_after_kill_sub, R.string.resume_after_kill, s.resumeAfterKill, \"resume_after_kill\", now = true," in row)
         assertTrue(row, "change(s.copy(resumeAfterKill = it))" in row)

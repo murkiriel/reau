@@ -21,7 +21,7 @@ class VideoPaceGovernorTest {
     private var nowMs = 0L
 
     private fun governor(pace: VideoPace): StreamGovernor {
-        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace).sanitized(false))
+        val s = VideoLoop.Settings().withRider(REauSettings(videoPace = pace, strongerVideo = false).sanitized(false))
         return StreamGovernor(s.ceilingFps, s.clockSlowPercent, s.windowMs, s.bitrateBps, s.keyframeSec, lightScreenFps = s.lightScreenFps, reducedFpsOverride = s.profileBFps)
     }
 

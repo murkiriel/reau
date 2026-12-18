@@ -11,7 +11,8 @@ import java.security.MessageDigest
  * The file `golden/panel-mode-42d36718.txt` was made with the code of 42d36718, before the Tripper Pod's upright picture existed, over 2304 combinations that included "Anunciar como moto" and
  * "Aparecer como o emulador do Google" on and off. On 16/12/2026 the owner made both native (a motorcycle of Google's "Desktop Head Unit" in every build, no switch), so the file now is
  * `golden/panel-mode-20261216.txt`: the 576 combinations of the rest, each line the same sha256 and length as the line of the old file with both switches on (checked when it was made), and the
- * whole bytes for the combinations of [whole]. [PanelModeGoldenTest] makes the lines again with the code of now and compares. Only what both versions have is used here (no field of the pod).
+ * whole bytes for the combinations of [whole]. [PanelModeGoldenTest] makes the lines again with the code of now and compares. Since 18/12/2026 the identity is the rider's switch ([REauSettings.googleHeadUnit], REau's own by default in a
+ * release): the lines are made with the switch ON, the identity the file holds ([googleHeadUnit] true, the default of this function), and [com.reau.app.aa.REauIdentityTest] holds the switch OFF against the lines of the old file with "Aparecer como o emulador do Google" off. Only what both versions have is used here (no field of the pod).
  * The software version, which carries the build's time stamp, is replaced by as many `V` before hashing.
  */
 object PanelModeGolden {
@@ -22,7 +23,7 @@ object PanelModeGolden {
     /** One of the combinations the file holds whole. */
     private fun whole(index: Int) = index % WHOLE_EVERY == 0
 
-    fun lines(settingsOf: (REauSettings) -> REauSettings = { it }): List<String> {
+    fun lines(googleHeadUnit: Boolean = true, settingsOf: (REauSettings) -> REauSettings = { it }): List<String> {
         val out = ArrayList<String>()
         var index = 0
         for (density in DENSITIES) for ((mw, mh) in MARGINS) for (nav in BOOLS) for (touch in BOOLS) for (audio in BOOLS) for (media in BOOLS) for (phone in BOOLS) {
@@ -30,7 +31,7 @@ object PanelModeGolden {
                 val settings = settingsOf(
                     REauSettings(
                         density = density, marginW = mw, marginH = mh, maneuverData = nav, phoneTouch = touch, webAudio = if (audio) WebAudioMode.BOTH else WebAudioMode.PHONE, dashMusic = media, dashCaller = phone,
-                        aaNewProtocol = newer,
+                        aaNewProtocol = newer, googleHeadUnit = googleHeadUnit,
                     ),
                 )
                 val config = settings.aaConfig

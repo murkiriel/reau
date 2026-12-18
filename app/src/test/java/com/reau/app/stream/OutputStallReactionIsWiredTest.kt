@@ -28,9 +28,10 @@ class OutputStallReactionIsWiredTest {
         assertFalse("a release never uses it, default or not", REauSettings().stalledOutputReactionInUse(debugBuild = false))
         assertFalse(REauSettings(reactToStalledOutput = true).stalledOutputReactionInUse(debugBuild = false))
         assertFalse(REauSettings(reactToStalledOutput = false).stalledOutputReactionInUse(debugBuild = true))
-        assertTrue("the default is the build's", File(main, "settings/REauSettings.kt").readText().contains("val reactToStalledOutput: Boolean = com.reau.app.BuildConfig.DEBUG,"))
+        assertTrue("the default is the group Avançado's: the build's", File(main, "settings/REauSettings.kt").readText().contains("val reactToStalledOutput: Boolean = Advanced.onByDefault(),"))
         val prefs = KeystoreBackedPrefsTest.FakePrefs()
-        assertTrue("a Dev that never stored it reads it on", SettingsStore(prefs).load().reactToStalledOutput)
+        assertTrue("a Dev that never stored it reads it on", SettingsStore(prefs, debugBuild = true).load().reactToStalledOutput)
+        assertFalse("a release that never stored it reads it off", SettingsStore(prefs, debugBuild = false).load().reactToStalledOutput)
         SettingsStore(prefs).save(REauSettings(reactToStalledOutput = false))
         assertEquals(false, prefs.map["react_stalled_output"])
         assertFalse(SettingsStore(prefs).load().reactToStalledOutput)
@@ -62,9 +63,9 @@ class OutputStallReactionIsWiredTest {
     }
 
     @Test
-    fun `the row is in the section Experimental, for the dash, and its texts are in the four languages`() {
-        val section = File(main, "ui/ExperimentalSection.kt").readText()
-        assertTrue(section, "ModeRow(\"react_stalled_output\", Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) }," in section)
+    fun `the row is in the group Avançado, for the dash, and its texts are in the four languages`() {
+        val section = File(main, "ui/AdvancedSection.kt").readText()
+        assertTrue(section, "ModeRow(Advanced.REACT_STALLED_OUTPUT, Serves.DASH) { ReactToStalledOutput(s, change, mode(Serves.DASH)) }," in section)
         for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (name in listOf("react_stalled_output_title", "react_stalled_output_sub", "react_stalled_output")) assertTrue("$folder $name", "<string name=\"$name\">" in xml)

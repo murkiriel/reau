@@ -358,10 +358,10 @@
     <string name="quiet_reaction">When the dash stops answering with its Wi-Fi still joined, REau stops sending video after 2 s (the heartbeat goes on) and, if the dash speaks again, sends it again with the first keyframes smaller. If it does not, after 10 s REau stays out of its way until 80 s after its last sign (no connection, no Wi-Fi request from the app), so it can restart itself. Off, it reconnects after 4 s with the video going on; this is a test and may be removed in a later version, to compare the two on the rides.</string>
     <string name="stronger_video_title">Stronger video (experimental)</string>
     <string name="stronger_video_sub">Profile A at 512 kbps, profile B at 256 kbps</string>
-    <string name="stronger_video">Raises the video to the dash: profile A from 400 to 512 kbps and profile B from 200 to 256 kbps, whatever video pace is chosen; off (the default), the video is as always. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way. This is a test and may be removed in a later version, to compare the drops of the two on the rides.</string>
+    <string name="stronger_video">Raises the video to the dash: profile A from 400 to 512 kbps and profile B from 200 to 256 kbps, whatever video pace is chosen; off, the video is as always. A change starts a new stream at once, with the dash staying connected, and the 50 kB limit of a keyframe holds either way. This is a test and may be removed in a later version, to compare the drops of the two on the rides.</string>
     <string name="contain_big_frames_title">Contain big frames (experimental)</string>
     <string name="contain_big_frames_sub">Small keyframes at the opening; a lower rate after a big P frame, big frames sent with packets further apart</string>
-    <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; on is the default and off is as always.</string>
+    <string name="contain_big_frames">A test for the bursts that the dash takes badly: on, a stream opens with small keyframes that climb, a P frame over 30 kB makes REau ask the encoder for a lower bitrate for a few seconds, and any frame over 30 kB goes out with its packets further apart. Keyframes keep the usual 50 kB cap, and no frame is dropped or changed. It counts from the next stream; off is as always.</string>
     <string name="react_stalled_output_title">React to a stalled video output (experimental)</string>
     <string name="react_stalled_output_sub">A test, on by default in this test version: if the video stops leaving the phone for 5 s with the dash alive, the connection is made again</string>
     <string name="react_stalled_output">A test: when the video stops leaving the phone for 5 seconds (the sending thread stuck inside one send) with the compositor still drawing and the dash alive, REau ends the connection as a lost link and the app’s own reconnection makes it again with new sockets. At most once a minute, and never when the thread is writing the recording. Off, the ride log only tells the stall; it counts from the next stream, and this is a test that may be removed in a later version.</string>
@@ -1252,7 +1252,11 @@
     <string name="keepalive_open_failed">Could not open the phone’s settings. Open Settings, then Apps, then REau, and follow the steps from there.</string>
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
     <string name="group_screen_keep">Phone compatibility</string>
-    <string name="group_experimental">Experimental</string>
+    <string name="group_advanced">Advanced</string>
+    <string name="advanced_sub">Identity on Android Auto and tests</string>
+    <string name="google_head_unit_title">Present as Google’s Desktop Head Unit</string>
+    <string name="google_head_unit_sub">Changes the name REau gives Android Auto</string>
+    <string name="google_head_unit">By default REau presents itself to Android Auto under its own name. Turned on, it presents itself as the Desktop Head Unit, Google’s head unit emulator, which may make Android Auto show apps installed from outside the Play Store; under REau’s name they only appear if you turn on “Unknown sources” in Android Auto’s developer settings. The first time with each name Android Auto may ask for the phone’s permissions again, and it counts from the next time you turn on.</string>
     <string name="group_on_pod">On the Pod</string>
     <string name="group_voice">Voice</string>
     <string name="voice_gemini_title">Android Auto voice (Gemini)</string>

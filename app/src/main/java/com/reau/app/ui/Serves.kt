@@ -30,7 +30,6 @@ internal fun List<ModeRow>.forMode(pod: Boolean): List<ModeRow> = filter { it.se
 internal enum class SettingsSection(val serves: Serves) {
     NOW_STRIP(Serves.BOTH),
     PANEL_TYPE(Serves.BOTH),
-    EXPERIMENTAL(Serves.BOTH),
     SCREEN_KEEP(Serves.DASH),
     LANGUAGE(Serves.BOTH),
     MAP(Serves.BOTH),
@@ -39,6 +38,7 @@ internal enum class SettingsSection(val serves: Serves) {
     VOICE(Serves.POD),
     VIDEO_PROFILES(Serves.DASH),
     CARD(Serves.DASH),
+    ADVANCED(Serves.BOTH),
     DEBUG(Serves.BOTH),
     UPDATE(Serves.BOTH);
 
