@@ -1175,7 +1175,7 @@
     <string name="advanced_sub">Android Auto पर पहचान और परीक्षण</string>
     <string name="google_head_unit_title">Google की Desktop Head Unit के रूप में पेश हों</string>
     <string name="google_head_unit_sub">REau Android Auto को जो नाम बताता है, उसे बदलता है</string>
-    <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto के डेवलपर विकल्पों में “अज्ञात स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
+    <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अज्ञात स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
     <string name="group_on_pod">Pod पर</string>
     <string name="group_voice">आवाज़</string>
     <string name="voice_gemini_title">Android Auto की आवाज़ (Gemini)</string>

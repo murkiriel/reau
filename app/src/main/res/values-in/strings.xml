@@ -1184,8 +1184,8 @@
     <string name="group_advanced">Lanjutan</string>
     <string name="advanced_sub">Identitas di Android Auto dan uji coba</string>
     <string name="google_head_unit_title">Tampil sebagai Desktop Head Unit milik Google</string>
-    <string name="google_head_unit_sub">Mengubah nama yang REau berikan ke Android Auto</string>
-    <string name="google_head_unit">Secara default REau memperkenalkan diri ke Android Auto dengan namanya sendiri. Saat aktif, REau tampil sebagai Desktop Head Unit, emulator unit utama dari Google, yang dapat membuat Android Auto menampilkan aplikasi yang dipasang dari luar Play Store; dengan nama REau, aplikasi itu hanya muncul jika Anda mengaktifkan “Sumber tidak dikenal” di opsi pengembang Android Auto. Pada kali pertama dengan tiap nama, Android Auto dapat meminta izin di ponsel lagi, dan berlaku mulai Anda menyalakan berikutnya.</string>
+    <string name="google_head_unit_sub">Mengubah nama yang disampaikan REau ke Android Auto</string>
+    <string name="google_head_unit">Secara default REau memperkenalkan diri ke Android Auto dengan namanya sendiri. Saat aktif, REau tampil sebagai Desktop Head Unit, emulator unit utama dari Google, yang dapat membuat Android Auto menampilkan aplikasi yang dipasang dari luar Play Store; dengan nama REau, aplikasi itu hanya muncul jika Anda mengaktifkan “Sumber tidak dikenal” di setelan developer Android Auto. Saat pertama kali memakai tiap nama, Android Auto dapat meminta izin di ponsel lagi, dan ini berlaku saat Anda mengaktifkan berikutnya.</string>
     <string name="group_on_pod">Di Pod</string>
     <string name="group_voice">Suara</string>
     <string name="voice_gemini_title">Suara Android Auto (Gemini)</string>

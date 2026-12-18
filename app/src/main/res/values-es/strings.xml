@@ -1219,7 +1219,7 @@
     <string name="advanced_sub">Identidad en Android Auto y pruebas</string>
     <string name="google_head_unit_title">Presentarse como Desktop Head Unit de Google</string>
     <string name="google_head_unit_sub">Cambia el nombre con que REau se presenta a Android Auto</string>
-    <string name="google_head_unit">De forma predeterminada, REau se presenta a Android Auto con su propio nombre. Activado, se presenta como el Desktop Head Unit, el emulador de unidad principal de Google, lo que puede hacer que Android Auto muestre las apps instaladas fuera de Play Store; con el nombre de REau solo aparecen si activas «Fuentes desconocidas» en las opciones de desarrollador de Android Auto. La primera vez con cada nombre, Android Auto puede pedir de nuevo los permisos en el teléfono, y se aplica la próxima vez que enciendas.</string>
+    <string name="google_head_unit">De forma predeterminada, REau se presenta a Android Auto con su propio nombre. Activado, se presenta como el Desktop Head Unit, el emulador de unidad principal de Google, lo que puede hacer que Android Auto muestre las apps instaladas fuera de Play Store; con el nombre de REau solo aparecen si activas «Fuentes desconocidas» en la configuración para desarrolladores de Android Auto. La primera vez con cada nombre, Android Auto puede pedir de nuevo los permisos en el teléfono, y se aplica la próxima vez que enciendas.</string>
     <string name="group_on_pod">En el Pod</string>
     <string name="group_voice">Voz</string>
     <string name="voice_gemini_title">Voz de Android Auto (Gemini)</string>

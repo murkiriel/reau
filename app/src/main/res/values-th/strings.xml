@@ -1166,8 +1166,8 @@
     <string name="group_advanced">ขั้นสูง</string>
     <string name="advanced_sub">ตัวตนบน Android Auto และการทดสอบ</string>
     <string name="google_head_unit_title">แนะนำตัวเป็น Desktop Head Unit ของ Google</string>
-    <string name="google_head_unit_sub">เปลี่ยนชื่อที่ REau แจ้งให้ Android Auto</string>
-    <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ซึ่งเป็นตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ด้วยชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่ไม่รู้จัก” ในตัวเลือกนักพัฒนาของ Android Auto ครั้งแรกกับแต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>
+    <string name="google_head_unit_sub">เปลี่ยนชื่อที่ REau ใช้แนะนำตัวกับ Android Auto</string>
+    <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>
     <string name="group_on_pod">บน Pod</string>
     <string name="group_voice">เสียงพูด</string>
     <string name="voice_gemini_title">เสียงพูดของ Android Auto (Gemini)</string>
