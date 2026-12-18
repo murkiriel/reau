@@ -346,7 +346,7 @@
     <string name="pod_orientation_sub_90">Deitado, com o topo do celular para a esquerda</string>
     <string name="pod_orientation_sub_180">Em pé e de cabeça para baixo, com o topo do celular para baixo</string>
     <string name="pod_orientation_sub_270">Deitado, com o topo do celular para a direita</string>
-    <string name="pod_orientation_info">Como o celular fica na tela do Android Auto que ocupa o visor. É uma escolha fixa: vale a partir do próximo Ligar, e só essa tela gira (as outras ficam como estão). Em pé pede ao Android Auto uma imagem alta, deitado uma imagem larga e aparece, logo abaixo, o ajuste de tamanho do Android Auto.</string>
+    <string name="pod_orientation_info">Como o celular fica na tela do Android Auto que ocupa o visor. É uma escolha fixa: vale a partir do próximo Ligar, e só essa tela gira (as outras ficam como estão). Em pé pede ao Android Auto uma imagem alta, deitado uma imagem larga, e o ajuste de tamanho do Android Auto logo abaixo vale nas duas posições.</string>
     <string name="pod_landscape_size_title">Tamanho do Android Auto</string>
     <string name="pod_landscape_size_normal">Normal</string>
     <string name="pod_landscape_size_large">Grande</string>
@@ -356,7 +356,7 @@
     <string name="pod_landscape_size_sub_larger">Teclas e botões cerca de 35 % maiores</string>
     <string name="pod_landscape_size_sub_large_upright">Teclas e botões maiores, barra de apps inteira (imagem 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">Maior ainda, menos apps na barra, os outros na grade (imagem 1080p)</string>
-    <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto. Maior quer dizer teclas e botões maiores e menos apps na barra lateral (os outros ficam na grade de apps); em pé só vale com a imagem em 1080p, e o Grande mantém a barra de apps inteira. A partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
+    <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto. Maior quer dizer teclas e botões maiores e menos apps na barra lateral (os outros ficam na grade de apps); em pé só vale com a imagem em 1080p, em até 16 % para o Grande e 20 % para o Maior, e o Grande mantém a barra de apps inteira. A partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
     <string name="pod_screen_back_title">Voltar ao REau?</string>
     <string name="pod_screen_back_text">A tela do Android Auto fecha. As setas continuam indo para o Pod.</string>
     <string name="pod_screen_back_yes">Voltar</string>

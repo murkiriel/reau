@@ -334,7 +334,7 @@
     <string name="pod_orientation_sub_90">แนวนอน ส่วนบนของโทรศัพท์ไปทางซ้าย</string>
     <string name="pod_orientation_sub_180">แนวตั้งกลับหัว ส่วนบนของโทรศัพท์ชี้ลง</string>
     <string name="pod_orientation_sub_270">แนวนอน ส่วนบนของโทรศัพท์ไปทางขวา</string>
-    <string name="pod_orientation_info">แนวการวางโทรศัพท์ในหน้าจอ Android Auto แบบเต็มหน้าจอ เป็นตัวเลือกคงที่: มีผลตั้งแต่ \"เปิด\" ครั้งถัดไป และมีเฉพาะหน้าจอนั้นที่หมุน (หน้าจออื่นคงเดิม) แนวตั้งจะขอภาพทรงสูงจาก Android Auto แนวนอนจะขอภาพทรงกว้าง จากนั้นตัวเลือกขนาดของ Android Auto จะปรากฏด้านล่าง</string>
+    <string name="pod_orientation_info">แนวการวางโทรศัพท์ในหน้าจอ Android Auto แบบเต็มหน้าจอ เป็นตัวเลือกคงที่: มีผลตั้งแต่ \"เปิด\" ครั้งถัดไป และมีเฉพาะหน้าจอนั้นที่หมุน (หน้าจออื่นคงเดิม) แนวตั้งจะขอภาพทรงสูงจาก Android Auto แนวนอนจะขอภาพทรงกว้าง และตัวเลือกขนาดของ Android Auto ด้านล่างมีผลทั้งสองแนว</string>
     <string name="pod_landscape_size_title">ขนาด Android Auto</string>
     <string name="pod_landscape_size_normal">ปกติ</string>
     <string name="pod_landscape_size_large">ใหญ่</string>
@@ -344,7 +344,7 @@
     <string name="pod_landscape_size_sub_larger">แป้นและปุ่มใหญ่ขึ้นประมาณ 35 %</string>
     <string name="pod_landscape_size_sub_large_upright">แป้นและปุ่มใหญ่ขึ้น แถบแอปครบ (ภาพ 1080p)</string>
     <string name="pod_landscape_size_sub_larger_upright">ใหญ่ขึ้นอีก แอปในแถบน้อยลง ที่เหลืออยู่ในตาราง (ภาพ 1080p)</string>
-    <string name="pod_landscape_size_info">ความใหญ่ของแป้นและปุ่มของ Android Auto ใหญ่มากหมายถึงแป้นและปุ่มใหญ่ขึ้น และแถบด้านข้างแสดงแอปน้อยลง (ที่เหลืออยู่ในตารางแอป) ในแนวตั้งมีผลเฉพาะกับภาพ 1080p และตัวเลือก ใหญ่ ยังคงเห็นแถบแอปครบ ตั้งแต่ \"เปิด\" ครั้งถัดไป เมื่อ Android Auto ได้รับแจ้งขนาด</string>
+    <string name="pod_landscape_size_info">ความใหญ่ของแป้นและปุ่มของ Android Auto ใหญ่มากหมายถึงแป้นและปุ่มใหญ่ขึ้น และแถบด้านข้างแสดงแอปน้อยลง (ที่เหลืออยู่ในตารางแอป) ในแนวตั้งมีผลเฉพาะกับภาพ 1080p เพิ่มได้มากสุดราว 16 % สำหรับ ใหญ่ และ 20 % สำหรับ ใหญ่มาก และตัวเลือก ใหญ่ ยังคงเห็นแถบแอปครบ ตั้งแต่ \"เปิด\" ครั้งถัดไป เมื่อ Android Auto ได้รับแจ้งขนาด</string>
     <string name="pod_screen_back_title">กลับไป REau?</string>
     <string name="pod_screen_back_text">หน้าจอ Android Auto จะปิด ลูกศรยังส่งไปที่ Pod ต่อไป</string>
     <string name="pod_screen_back_yes">ย้อนกลับ</string>

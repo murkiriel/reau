@@ -336,7 +336,7 @@
     <string name="pod_orientation_sub_90">लेटा हुआ, फ़ोन का ऊपरी हिस्सा बाईं ओर</string>
     <string name="pod_orientation_sub_180">सीधा पर उल्टा, फ़ोन का ऊपरी हिस्सा नीचे</string>
     <string name="pod_orientation_sub_270">लेटा हुआ, फ़ोन का ऊपरी हिस्सा दाईं ओर</string>
-    <string name="pod_orientation_info">पूरे डिस्प्ले को भरने वाली Android Auto स्क्रीन पर फ़ोन कैसे पकड़ा जाता है। यह एक तय चुनाव है: अगली बार “चालू करें” दबाने से लागू होता है, और केवल वही स्क्रीन घूमती है (बाकी जैसी हैं वैसी रहती हैं)। सीधा रुख़ Android Auto से लंबी तस्वीर माँगता है, लेटा हुआ चौड़ी तस्वीर, और तब नीचे Android Auto के आकार का विकल्प दिखता है।</string>
+    <string name="pod_orientation_info">पूरे डिस्प्ले को भरने वाली Android Auto स्क्रीन पर फ़ोन कैसे पकड़ा जाता है। यह एक तय चुनाव है: अगली बार “चालू करें” दबाने से लागू होता है, और केवल वही स्क्रीन घूमती है (बाकी जैसी हैं वैसी रहती हैं)। सीधा रुख़ Android Auto से लंबी तस्वीर माँगता है, लेटा हुआ चौड़ी तस्वीर, और नीचे Android Auto के आकार का विकल्प दोनों स्थितियों में लागू होता है।</string>
     <string name="pod_landscape_size_title">Android Auto का आकार</string>
     <string name="pod_landscape_size_normal">सामान्य</string>
     <string name="pod_landscape_size_large">बड़ा</string>
@@ -346,7 +346,7 @@
     <string name="pod_landscape_size_sub_larger">कुंजियाँ और बटन लगभग 35 % बड़े</string>
     <string name="pod_landscape_size_sub_large_upright">बड़ी कुंजियाँ और बटन, ऐप बार पूरा (1080p तस्वीर)</string>
     <string name="pod_landscape_size_sub_larger_upright">और भी बड़े, बार में कम ऐप, बाकी ग्रिड में (1080p तस्वीर)</string>
-    <string name="pod_landscape_size_info">Android Auto की कुंजियाँ और बटन कितने बड़े हों। “और बड़ा” मतलब बड़ी कुंजियाँ और बटन और साइड बार में कम ऐप (बाकी ऐप ग्रिड में रहते हैं); सीधे रुख़ में यह केवल 1080p तस्वीर के साथ लागू होता है, जबकि “बड़ा” में ऐप बार पूरा रहता है। अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
+    <string name="pod_landscape_size_info">Android Auto की कुंजियाँ और बटन कितने बड़े हों। “और बड़ा” मतलब बड़ी कुंजियाँ और बटन और साइड बार में कम ऐप (बाकी ऐप ग्रिड में रहते हैं); सीधे रुख़ में यह केवल 1080p तस्वीर के साथ और अधिकतम लगभग 16 % (“बड़ा” के लिए) या 20 % (“और बड़ा” के लिए) तक लागू होता है, जबकि “बड़ा” में ऐप बार पूरा रहता है। अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
     <string name="pod_screen_back_title">REau पर लौटें?</string>
     <string name="pod_screen_back_text">Android Auto स्क्रीन बंद हो जाती है। तीर Pod तक जाते रहते हैं।</string>
     <string name="pod_screen_back_yes">लौटें</string>
