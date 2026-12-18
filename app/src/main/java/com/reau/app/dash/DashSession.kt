@@ -1212,6 +1212,8 @@ class DashSession(
         // closes the `socket` field out from under the first, working session.
         // A check and then a write was not one step: two callers could both see IDLE. Now the flip is the check.
         if (!claimConnecting()) return
+        // No quick entry is on trial: what an earlier session left (a switch-off ends no trial) is not this one's, not even for a session that fails before its sockets ([NavEntryPace.sessionStarts]).
+        entryPace.sessionStarts()
         disconnecting = false
         // Whatever an earlier session still runs (its session coroutine waiting for the dash's answer, its
         // stats line, its cards) is ended before this one starts, and this one gets a number of its own.
@@ -1302,6 +1304,7 @@ class DashSession(
         if (clockNoticeBeforeStream) aliveWithoutAck = true
         coverPending = coverSlices != null // a stream is new to the dash: the picture again
         com.reau.app.data.RideDiagnostics.log("session", "→ STREAMING")
+        entryPace.streamStarts()
         TimeToPicture.marks.streaming(MonotonicClock.nowMs())
         ImageGap.clock.streaming(MonotonicClock.nowMs())?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         // Everything is said again to the dash that starts to show (what went while it was authenticating was not for its picture), then the loops go on.
@@ -1521,8 +1524,6 @@ class DashSession(
         DashHeard.box = stats.blackBox
         DashHeard.releaseDetail()
         DashHeard.wifiBack()
-        // And no quick entry is on trial: what an earlier session left is not this one's ([NavEntryPace.sessionStarts]).
-        entryPace.sessionStarts()
     }
 
     @Suppress("TooGenericExceptionCaught") // any failure to open the sockets but a port in use goes to the one try through the local address, or on as it was
@@ -2587,8 +2588,6 @@ class DashSession(
             return
         }
         Log.e(TAG, "ERROR — $msg")
-        // A session of a quick entry that falls in its first seconds asks the next link for the old pace ([NavEntryPace]): one line in the ride log says it.
-        entryPace.fell(msg, streaming = streamingStartMs > 0L)?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         silenceHold.reset()
         // Before the state says ERROR: the retry the machine asks for then must find the wait in force.
         quietLastRxMs?.let(::beginQuietGrace)
@@ -2615,6 +2614,9 @@ class DashSession(
             com.reau.app.data.RideDiagnostics.log("session", "a failure after the switch-off, not told to the rider: $msg")
             return
         }
+        // A session of a quick entry that falls in its first seconds asks the next link for the old pace ([NavEntryPace]): one line in the ride log says it. After the switch-off's last look, so
+        // that a failure that disconnect() won does not count.
+        entryPace.fell(msg)?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         onError?.invoke(msg)
     }
 
