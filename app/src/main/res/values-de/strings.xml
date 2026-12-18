@@ -349,12 +349,6 @@
     <string name="pod_landscape_size_sub_large">Tasten und Buttons etwa 17 Prozent größer</string>
     <string name="pod_landscape_size_sub_larger">Tasten und Buttons etwa 35 Prozent größer</string>
     <string name="pod_landscape_size_info">Wie groß die Tasten und Buttons von Android Auto sind, wenn das Handy quer gehalten wird. Größer heißt größere Tasten und Buttons, und die Seitenleiste zeigt weniger Apps (die anderen sind im App-Raster). Gilt nur quer, nicht hochkant, und ab dem nächsten \"Einschalten\", wenn Android Auto die Größe mitgeteilt wird.</string>
-    <string name="pod_touch_offset_title">Berührungsposition (Versuch)</string>
-    <string name="pod_touch_offset_sub">Wo ein Finger auf dem Bild von Android Auto landet: ein Schalter des Debug-Builds</string>
-    <string name="pod_touch_offset_none">Kein Versatz</string>
-    <string name="pod_touch_offset_center">Versatz zur Mitte</string>
-    <string name="pod_zero_meters_title">Pfeil ohne Entfernung, als 0 m (Versuch)</string>
-    <string name="pod_zero_meters_sub">Ein Test: Ein Manöver ohne Entfernung geht als 0 m an den Pod, und der Pod zeigt vielleicht „0 M“. Aus, wird es nicht gesendet.</string>
     <string name="pod_screen_back_title">Zurück zu REau?</string>
     <string name="pod_screen_back_text">Der Android-Auto-Bildschirm schließt sich. Die Pfeile gehen weiter an den Pod.</string>
     <string name="pod_screen_back_yes">Zurück</string>
@@ -1197,7 +1191,8 @@
     <string name="voice_gemini_sub_no_helmet">Kein Helm verbunden: Das Mikrofon des Handys hört zu, und der Wind kann stören</string>
     <string name="voice_gemini_sub_no_permission">Mikrofonberechtigung fehlt</string>
     <string name="voice_gemini_info">Lässt dich mit dem Assistenten von Android Auto (Gemini) sprechen: Er hört über das Bluetooth-Headset im Helm zu oder, ohne Headset, über das Mikrofon des Handys, und dann kann der Wind stören. Standardmäßig an, aber das Mikrofon bleibt zu, bis die Berechtigung erteilt ist (Verknüpfung Berechtigungen). Eine Änderung gilt beim nächsten Einschalten.</string>
-    <string name="caller_sub_pod">Name (oder Nummer) des Anrufers auf dem Pod</string>
+    <string name="caller_sub_pod">Der Pod zeigt an, wenn jemand anruft (den Namen zeigt er nicht)</string>
+    <string name="caller_title_pod">Anrufhinweis</string>
     <string name="spoken_alerts_pod">Spricht die wichtigen Warnungen mit der Stimme von Android im Helm-Headset, wie die Navigationsstimme: das Handy heiß, der Akku schwach und der Pod verloren. Es dämpft kurz die Musik, solange es spricht, und wiederholt denselben Satz nie innerhalb einer Minute. Standardmäßig aus; die Benachrichtigungen erscheinen, egal was du hier wählst, und die Stimme hängt von der Sprachausgabe des Handys und ihren Stimmen ab.</string>
     <string name="experimental_only_dash">Nur Tripper Dash</string>
     <string name="experimental_both">Funktioniert auf beiden Anzeigen</string>
@@ -1342,6 +1337,10 @@
     <string name="warn_pod_bluetooth_title">Bluetooth ist aus</string>
     <string name="pod_bluetooth_warning">Schalte das Bluetooth des Handys ein: Der Pod braucht es. REau sucht den Pod, sobald es an ist.</string>
     <string name="action_bluetooth_on">Bluetooth einschalten</string>
+    <string name="sub_pod_permission">Erlaube „Geräte in der Nähe“, um den Pod zu finden</string>
+    <string name="warn_pod_permission_title">Erlaube „Geräte in der Nähe“</string>
+    <string name="pod_permission_warning">REau braucht diese Berechtigung, um den Pod per Bluetooth zu finden. Was gefunden wird, bleibt nur auf dem Handy.</string>
+    <string name="action_pod_permission">Erlauben</string>
     <string name="perm_nearby_title">Geräte in der Nähe (Tripper Pod)</string>
     <string name="perm_nearby_why">Lässt REau den Tripper Pod finden und sich per Bluetooth mit ihm verbinden; sie wird nur bei gewähltem Tripper Pod aufgeführt, und was gefunden wird, bleibt nur auf dem Handy.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

@@ -8,6 +8,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.R
 import com.reau.app.aa.AaLinkState
 import com.reau.app.service.Phase
 import com.reau.app.service.PodLink
@@ -71,5 +73,43 @@ class MainScreenPodTest {
         compose.setContent { MainScreen(MainUiState(pod(PodLink.READY), podInUse = true), {}, {}, {}, MainExtras(onOpenServer = { opened++ })) }
         compose.onNodeWithTag("server_badge", useUnmergedTree = true).assertIsDisplayed().performClick()
         assertEquals(1, opened)
+    }
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+
+    @Test
+    fun withTheNearbyDevicesPermissionMissingTheLineAndTheCardSayWhatToAllowAndTheButtonAsks() {
+        var asked = 0
+        compose.setContent {
+            MainScreen(MainUiState(pod(PodLink.SCANNING), podInUse = true, podPermissionMissing = true), {}, {}, {}, MainExtras(onAllowPodPermission = { asked++ }))
+        }
+        compose.onNodeWithTag("status_sub").performScrollTo().assertTextEquals(context.getString(R.string.sub_pod_permission))
+        compose.onNodeWithTag("pod_permission_warning").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("allow_pod_permission").performScrollTo().performClick()
+        assertEquals(1, asked)
+        compose.onNodeWithTag("pod_bluetooth_warning").assertDoesNotExist()
+    }
+
+    @Test
+    fun withThePermissionGivenTheLineIsTheOldOneAndThereIsNoCard() {
+        compose.setContent { MainScreen(MainUiState(pod(PodLink.SCANNING), podInUse = true), {}, {}, {}) }
+        compose.onNodeWithTag("status_sub").performScrollTo().assertTextEquals(context.getString(R.string.sub_pod_searching))
+        compose.onNodeWithTag("pod_permission_warning").assertDoesNotExist()
+    }
+
+    @Test
+    fun theBluetoothOffKeepsItsOwnWordsAndItsCardBesideThePermissionsOne() {
+        compose.setContent {
+            MainScreen(MainUiState(pod(PodLink.BLUETOOTH_OFF), podInUse = true, podBluetoothOff = true, podPermissionMissing = true), {}, {}, {})
+        }
+        compose.onNodeWithTag("status_sub").performScrollTo().assertTextEquals(context.getString(R.string.sub_pod_bluetooth_off))
+        compose.onNodeWithTag("pod_bluetooth_warning").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("pod_permission_warning").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theDashSideNeverShowsThePermissionCard() {
+        compose.setContent { MainScreen(MainUiState(Projection(phase = Phase.STOPPED), podInUse = false, podPermissionMissing = true), {}, {}, {}) }
+        compose.onNodeWithTag("pod_permission_warning").assertDoesNotExist()
     }
 }

@@ -17,7 +17,7 @@ import com.reau.app.ui.components.StatusKind
 object MainLook {
     /** The warnings, in display order; each is shown only while its trouble lasts. */
     enum class Warning {
-        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_NO_VIDEO, POD_PIN, POD_BLUETOOTH_OFF,
+        WALLPAPER, REPAIR, SERVER_OFF, UNRESPONSIVE, CLOSING_PREVIOUS, NOT_CALLING, NO_VIDEO, POD_NO_VIDEO, POD_PIN, POD_PERMISSION, POD_BLUETOOTH_OFF,
         BATTERY_EXEMPTION, BATTERY_SAVER, WIFI_OFF, DASH_TAKEN, NAME_NEEDED, VPN, LOCATION_OFF, ALERTS_MUTED, ALERTS_BLOCKED,
         SYSTEM_CLOSED, KEEP_ALIVE_ADVICE,
     }
@@ -60,9 +60,10 @@ object MainLook {
 
     /**
      * The line under the headline; null for a start that failed, whose line is its reason. On the pod side ([pod], [PodLook.podSide]) the two lines that wait for or let go of
-     * "the dash" say Android Auto alone, and the Pod; the dash mode's are what they were.
+     * "the dash" say Android Auto alone, and the Pod; the dash mode's are what they were. [podPermissionMissing] (the pod mode's nearby devices permission is not given): the search that waits or gave up
+     * says what is missing instead of "switch the Pod on" ([PodLook.searchSub]).
      */
-    fun sub(p: Projection, pod: Boolean = false): Int? = when (p.headline) {
+    fun sub(p: Projection, pod: Boolean = false, podPermissionMissing: Boolean = false): Int? = when (p.headline) {
         Headline.STOPPED -> R.string.sub_stopped
         Headline.STOPPING -> if (pod) R.string.sub_stopping_pod else R.string.sub_stopping
         Headline.PROBLEM -> null
@@ -85,13 +86,13 @@ object MainLook {
         Headline.DASH_TAKEN -> R.string.sub_dash_taken
         Headline.DASH_NAME_NEEDED -> R.string.sub_name_needed
         Headline.WIFI_OFF -> R.string.sub_wifi_off
-        Headline.POD_SEARCHING -> R.string.sub_pod_searching
+        Headline.POD_SEARCHING -> PodLook.searchSub(pod, podPermissionMissing, R.string.sub_pod_searching)
         Headline.POD_BLUETOOTH_OFF -> R.string.sub_pod_bluetooth_off
         Headline.POD_PIN_NEEDED -> R.string.sub_pod_pin_needed
         Headline.POD_READY -> R.string.sub_pod_ready
         Headline.POD_LOST -> R.string.sub_pod_lost
         Headline.POD_GAVE_UP -> when (p.podFailure) {
-            PodFailure.NOT_FOUND -> R.string.sub_pod_not_found
+            PodFailure.NOT_FOUND -> PodLook.searchSub(pod, podPermissionMissing, R.string.sub_pod_not_found)
             PodFailure.PIN_REFUSED -> R.string.sub_pod_pin_refused
             PodFailure.PIN_TIMEOUT -> R.string.sub_pod_pin_timeout
             null -> R.string.sub_pod_gave_up

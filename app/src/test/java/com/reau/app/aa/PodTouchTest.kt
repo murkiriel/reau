@@ -13,7 +13,7 @@ import org.junit.Test
 
 /**
  * The fingers of the Tripper Pod's full screen into Android Auto's frame: every finger in the message with its id and the action index, the actions passed on as they are, the conversion of a point of the
- * surface into one of the frame by the margin's usable rectangle, in the two places the touch may be measured from ([PodTouchOffset]) and in the four positions of the phone.
+ * surface into one of the frame by the margin's usable rectangle, from the usable rectangle's own corner (the one way: the other, from the frame's corner, was tried on the phone and does not work) and in the four positions of the phone.
  */
 class PodTouchTest {
     private val fingers = PodFingers()
@@ -28,22 +28,15 @@ class PodTouchTest {
 
     private fun p(id: Int, x: Float, y: Float) = PodTouch.Pointer(id, x, y)
 
-    private fun next(action: PodTouch.Action, index: Int, vararg pointers: PodTouch.Pointer, offset: PodTouchOffset = PodTouchOffset.NO_OFFSET) =
-        fingers.next(PodTouch(action, index, pointers.toList()), viewport, content, offset)
+    private fun next(action: PodTouch.Action, index: Int, vararg pointers: PodTouch.Pointer) =
+        fingers.next(PodTouch(action, index, pointers.toList()), viewport, content)
 
     @Test
-    fun `the default is no offset, the way a head unit that works in the field is seen to send it`() {
-        assertEquals(PodTouchOffset.NO_OFFSET, PodTouchOffset.DEFAULT)
-        assertEquals(listOf(PodTouchOffset.NO_OFFSET, PodTouchOffset.CENTER_OFFSET), PodTouchOffset.entries)
-    }
-
-    @Test
-    fun `with no offset the finger is measured from the usable rectangle's corner, and with the centre offset from the frame's`() {
+    fun `the finger is measured from the usable rectangle's corner, whatever the margin`() {
         val centre = p(1, viewport.x + viewport.w / 2f, viewport.y + viewport.h / 2f)
         val plain = next(PodTouch.Action.DOWN, 0, centre)!!
-        assertEquals(listOf(PodFingers.Finger(1, 298, 640)), plain.fingers)
-        val other = PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(centre)), viewport, content, PodTouchOffset.CENTER_OFFSET)!!
-        assertEquals("the frame's own centre: 62 + 298", listOf(PodFingers.Finger(1, 360, 640)), other.fingers)
+        assertEquals("the usable rectangle's own centre, with no 62 px of margin added", listOf(PodFingers.Finger(1, 298, 640)), plain.fingers)
+        assertEquals(PodFingers.Finger(1, 298, 640), PodFingers.toFrame(centre, viewport, content))
     }
 
     @Test
@@ -52,10 +45,10 @@ class PodTouchTest {
         val bottomRight = p(1, viewport.right - 0.5f, viewport.bottom - 0.5f)
         assertEquals(PodFingers.Finger(0, 0, 0), next(PodTouch.Action.DOWN, 0, topLeft)!!.fingers.single())
         assertEquals(PodFingers.Finger(1, 595, 1279), next(PodTouch.Action.POINTER_DOWN, 1, topLeft, bottomRight)!!.fingers[1])
-        val centre = PodFingers()
-        assertEquals(PodFingers.Finger(0, 62, 0), centre.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(topLeft)), viewport, content, PodTouchOffset.CENTER_OFFSET)!!.fingers.single())
-        val far = centre.next(PodTouch(PodTouch.Action.MOVE, 0, listOf(p(0, 5000f, 9000f))), viewport, content, PodTouchOffset.CENTER_OFFSET)!!
-        assertEquals("a finger that leaves the picture stays on the usable rectangle's edge", PodFingers.Finger(0, 657, 1279), far.fingers.single())
+        val held = PodFingers()
+        held.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(topLeft)), viewport, content)
+        val far = held.next(PodTouch(PodTouch.Action.MOVE, 0, listOf(p(0, 5000f, 9000f))), viewport, content)!!
+        assertEquals("a finger that leaves the picture stays on the usable rectangle's edge", PodFingers.Finger(0, 595, 1279), far.fingers.single())
     }
 
     @Test
@@ -106,7 +99,7 @@ class PodTouchTest {
         val g = PodFingers()
         val onBand = p(5, 20f, 400f)
         val onPicture = p(6, 300f, 400f)
-        val send = { act: PodTouch.Action, i: Int, ps: List<PodTouch.Pointer> -> g.next(PodTouch(act, i, ps), narrow, RectPx(0, 0, 500, 1000), PodTouchOffset.NO_OFFSET) }
+        val send = { act: PodTouch.Action, i: Int, ps: List<PodTouch.Pointer> -> g.next(PodTouch(act, i, ps), narrow, RectPx(0, 0, 500, 1000)) }
         send(PodTouch.Action.DOWN, 0, listOf(onPicture))
         assertNull(send(PodTouch.Action.POINTER_DOWN, 1, listOf(onPicture, onBand)))
         val lift = send(PodTouch.Action.POINTER_UP, 0, listOf(onPicture, onBand))!!
@@ -132,7 +125,7 @@ class PodTouchTest {
     @Test
     fun `the screen that leaves takes the fingers back with a cancel at the last points, even with no picture shown`() {
         next(PodTouch.Action.DOWN, 0, p(3, 540f, 1160f))
-        val left = fingers.next(PodTouch(PodTouch.Action.CANCEL, 0, emptyList()), RectPx(0, 0, 0, 0), content, PodTouchOffset.NO_OFFSET)!!
+        val left = fingers.next(PodTouch(PodTouch.Action.CANCEL, 0, emptyList()), RectPx(0, 0, 0, 0), content)!!
         assertEquals(PodTouch.Action.CANCEL, left.action)
         assertEquals(listOf(3), left.fingers.map { it.id })
         assertEquals(298, left.fingers.single().x)
@@ -144,7 +137,7 @@ class PodTouchTest {
         val onBand = p(5, 20f, 400f)
         val onPicture = p(6, 300f, 400f)
         val g = PodFingers()
-        val send = { a: PodTouch.Action, i: Int, ps: List<PodTouch.Pointer> -> g.next(PodTouch(a, i, ps), narrow, RectPx(0, 0, 500, 1000), PodTouchOffset.NO_OFFSET) }
+        val send = { a: PodTouch.Action, i: Int, ps: List<PodTouch.Pointer> -> g.next(PodTouch(a, i, ps), narrow, RectPx(0, 0, 500, 1000)) }
         assertNull("the first finger is on the band: dropped", send(PodTouch.Action.DOWN, 0, listOf(onBand)))
         val second = send(PodTouch.Action.POINTER_DOWN, 1, listOf(onBand, onPicture))!!
         assertEquals("the second finger starts the touch, with a DOWN", PodTouch.Action.DOWN, second.action)
@@ -160,8 +153,8 @@ class PodTouchTest {
         assertNull(next(PodTouch.Action.MOVE, 0, p(0, 500f, 600f)))
         assertNull(next(PodTouch.Action.UP, 0, p(0, 500f, 600f)))
         assertNull(next(PodTouch.Action.POINTER_UP, 0, p(0, 500f, 600f)))
-        assertNull(PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, 5f, 5f))), RectPx(0, 0, 0, 0), content, PodTouchOffset.NO_OFFSET))
-        assertNull(PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, emptyList()), viewport, content, PodTouchOffset.NO_OFFSET))
+        assertNull(PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, 5f, 5f))), RectPx(0, 0, 0, 0), content))
+        assertNull(PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, emptyList()), viewport, content))
     }
 
     @Test
@@ -173,23 +166,19 @@ class PodTouchTest {
     }
 
     @Test
-    fun `the picture's four corners are the usable rectangle's four corners in every position of the phone and both offsets`() {
+    fun `the picture's four corners are the usable rectangle's four corners in every position of the phone`() {
         // The window is turned by the system with the activity, so a finger comes in the surface's own pixels whatever the position: the same arithmetic, the plan's own frame and area.
         for (orientation in PodOrientation.entries) {
             val plan = PodVideoPlan.plan(PodScreenSpec(1080, 2400, 393f, 393f, 420, 80, 0), orientation = orientation)
             val usable = plan.content
             val area = CompositorMath.previewViewport(usable.w, usable.h, plan.areaW, plan.areaH)
-            for (offset in PodTouchOffset.entries) {
-                val dx = if (offset == PodTouchOffset.CENTER_OFFSET) usable.x else 0
-                val dy = if (offset == PodTouchOffset.CENTER_OFFSET) usable.y else 0
-                val first = PodFingers()
-                val corner = { x: Float, y: Float -> first.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, x, y))), area, usable, offset)!!.fingers.single().also { first.next(PodTouch(PodTouch.Action.UP, 0, listOf(p(0, x, y))), area, usable, offset) } }
-                val tl = corner(area.x.toFloat(), area.y.toFloat())
-                val br = corner(area.right - 0.01f, area.bottom - 0.01f)
-                assertEquals("$orientation $offset left", dx to dy, tl.x to tl.y)
-                assertEquals("$orientation $offset right", dx + usable.w - 1 to dy + usable.h - 1, br.x to br.y)
-                assertEquals("landscape frames for the phone on its side", orientation.landscape, plan.size.width > plan.size.height)
-            }
+            val first = PodFingers()
+            val corner = { x: Float, y: Float -> first.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, x, y))), area, usable)!!.fingers.single().also { first.next(PodTouch(PodTouch.Action.UP, 0, listOf(p(0, x, y))), area, usable) } }
+            val tl = corner(area.x.toFloat(), area.y.toFloat())
+            val br = corner(area.right - 0.01f, area.bottom - 0.01f)
+            assertEquals("$orientation left", 0 to 0, tl.x to tl.y)
+            assertEquals("$orientation right", usable.w - 1 to usable.h - 1, br.x to br.y)
+            assertEquals("landscape frames for the phone on its side", orientation.landscape, plan.size.width > plan.size.height)
         }
     }
 
@@ -233,11 +222,11 @@ class PodTouchTest {
         val shown = CompositorMath.previewViewport(plan.content.w, plan.content.h, plan.areaW, plan.areaH)
         val g = PodFingers()
         // What PodSides does: the viewport of the real frame's rectangle, the conversion by the announced frame's.
-        val tl = g.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.x.toFloat(), shown.y.toFloat()))), shown, plan.touchContent, PodTouchOffset.NO_OFFSET)!!
+        val tl = g.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.x.toFloat(), shown.y.toFloat()))), shown, plan.touchContent)!!
         assertEquals(PodFingers.Finger(0, 0, 0), tl.fingers.single())
-        val br = g.next(PodTouch(PodTouch.Action.MOVE, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.touchContent, PodTouchOffset.NO_OFFSET)!!
+        val br = g.next(PodTouch(PodTouch.Action.MOVE, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.touchContent)!!
         assertEquals("the corner of the announced 720x1280's usable rectangle (596x1280), not of the real frame's", PodFingers.Finger(0, 595, 1279), br.fingers.single())
-        val real = PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.content, PodTouchOffset.NO_OFFSET)!!
+        val real = PodFingers().next(PodTouch(PodTouch.Action.DOWN, 0, listOf(p(0, shown.right - 0.01f, shown.bottom - 0.01f))), shown, plan.content)!!
         assertEquals("with the real frame it would have been another space", PodFingers.Finger(0, 893, 1919), real.fingers.single())
     }
 
@@ -253,22 +242,5 @@ class PodTouchTest {
         assertNull(next(PodTouch.Action.UP, 0, p(0, 510f, 610f)))
         assertNull(next(PodTouch.Action.CANCEL, 0, p(0, 510f, 610f)))
         assertEquals("a new touch starts clean", PodTouch.Action.DOWN, next(PodTouch.Action.DOWN, 0, p(2, 500f, 600f))!!.action)
-    }
-
-    @Test
-    fun `the offset is read when a new touch begins and held to its end, so the test key counts at once and never in the middle of a touch`() {
-        var saved = PodTouchOffset.NO_OFFSET
-        var reads = 0
-        val reader = PodTouchOffsetReader { reads++; saved }
-        assertEquals(PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = true))
-        saved = PodTouchOffset.CENTER_OFFSET
-        assertEquals("a move of the same touch keeps its offset", PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = false))
-        assertEquals("the lift too", PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = false))
-        assertEquals("the next touch reads what is saved now", PodTouchOffset.CENTER_OFFSET, reader.forEvent(newTouch = true))
-        saved = PodTouchOffset.NO_OFFSET
-        assertEquals(PodTouchOffset.CENTER_OFFSET, reader.forEvent(newTouch = false))
-        assertEquals(PodTouchOffset.NO_OFFSET, reader.forEvent(newTouch = true))
-        assertEquals("only a new touch reads", 3, reads)
-        assertEquals("before any touch it is the default", PodTouchOffset.DEFAULT, PodTouchOffsetReader { PodTouchOffset.CENTER_OFFSET }.forEvent(newTouch = false))
     }
 }

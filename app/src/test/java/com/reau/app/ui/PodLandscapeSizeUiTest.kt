@@ -9,14 +9,14 @@ import org.junit.Test
 /** The Pod's "Android Auto size" row in the settings, read from the code like the rest of the panel's selector: three buttons under the orientation's, drawn only for the positions on their side, strings in the four languages. */
 class PodLandscapeSizeUiTest {
     private val ui = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText()
-    private val row = ui.substringAfter("private fun PodLandscapeSizeRow(").substringBefore("/** The test key of the debug build")
+    private val row = ui.substringAfter("private fun PodLandscapeSizeRow(").substringBefore("\n}\n")
 
     @Test
     fun `the row follows the orientation's, only for the positions on their side, in the Pod's lab section`() {
         assertTrue(
             "if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }" in ui,
         )
-        val shown = ui.substringAfter("add { PodOrientationRow(s, change) }").substringBefore("add { PodTouchOffsetRow(s, change) }")
+        val shown = ui.substringAfter("add { PodOrientationRow(s, change) }").substringBefore("        },\n        tag = \"group_panel_type\"")
         assertTrue(shown, "if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }" in shown)
     }
 

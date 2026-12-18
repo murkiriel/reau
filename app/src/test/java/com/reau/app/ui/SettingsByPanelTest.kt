@@ -83,7 +83,8 @@ class SettingsByPanelTest {
         assertEquals(listOf("dash_caller", "driving_side", "spoken_alerts"), onDashRows(s, {}, pod = true).map { it.tag })
         // The two lines the pod shares have the words that fit it (not "on the dash", not the alerts of a dash that goes), and the dash mode keeps the old words.
         val screen = File(src, "java/com/reau/app/ui/SettingsScreen.kt").readText()
-        assertTrue(screen.contains("sub = stringResource(if (pod) R.string.caller_sub_pod else R.string.caller_sub),"))
+        assertTrue(screen.contains("stringResource(PodCardsLook.callerTitle(pod)), s.dashCaller,"))
+        assertTrue(screen.contains("sub = stringResource(PodCardsLook.callerSub(pod)),"))
         assertTrue(screen.contains("if (pod) R.string.spoken_alerts_pod else R.string.spoken_alerts, s.spokenAlerts,"))
         assertTrue(screen.contains("val title = if (pod) R.string.group_on_pod else R.string.group_on_dash"))
     }
@@ -199,7 +200,7 @@ class SettingsByPanelTest {
     @Test
     fun `the new texts of the settings are in the four languages and say the new words`() {
         val keys = listOf(
-            "group_on_pod", "group_voice", "voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info", "caller_sub_pod", "spoken_alerts_pod", "experimental_only_dash",
+            "group_on_pod", "group_voice", "voice_gemini_title", "voice_gemini_sub", "voice_gemini_sub_no_helmet", "voice_gemini_sub_no_permission", "voice_gemini_info", "caller_sub_pod", "caller_title_pod", "spoken_alerts_pod", "experimental_only_dash",
             "experimental_both", "experimental_dim_note",
         )
         for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {

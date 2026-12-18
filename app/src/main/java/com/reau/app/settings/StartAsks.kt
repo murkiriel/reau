@@ -24,16 +24,21 @@ object StartAsks {
      * joystick's switch does when it is turned on). [microphoneGranted] is the permission as it stands.
      * [phoneCalls]: the dash mode is the panel in use and the joystick's switch for answering calls is on ([PhoneAsk.wantedBy]; false, the default, asks nothing). [phoneGranted] is "both
      * phone permissions granted". The card mode never asks for the voice nor the phone: it shows no Android Auto.
+     * [podNearby]: what the Tripper Pod mode still lacks to find the Pod ([PodNearbyAsk.toAsk]: the nearby devices permissions of Android 12 and later, the fine location before; empty with the dash mode
+     * or the card mode, which never ask for it).
      */
     @Suppress("LongParameterList") // the Android level, the permissions' states, the card, the pod's voice and the dash's calls: one question to Android
     fun permissions(
         sdk: Int, card: Boolean, notificationsGranted: Boolean, locationGranted: Boolean, dashNameKnown: Boolean,
         podVoice: Boolean = false, microphoneGranted: Boolean = true, phoneCalls: Boolean = false, phoneGranted: Boolean = true,
-    ): List<String> =
+        podNearby: List<String> = emptyList(),
+    ): List<String> = (
         listOfNotNull(NOTIFICATIONS.takeIf { sdk >= TIRAMISU && !notificationsGranted }) +
             (if (!card && !dashNameKnown && !locationGranted) LOCATION else emptyList()) +
             listOfNotNull(MICROPHONE.takeIf { !card && podVoice && !microphoneGranted }) +
-            (if (!card && phoneCalls && !phoneGranted) PHONE else emptyList())
+            (if (!card && phoneCalls && !phoneGranted) PHONE else emptyList()) +
+            (if (!card) podNearby else emptyList())
+    ).distinct()
 
     /**
      * What of [asks] can be asked now: Android's window needs REau on screen ([onScreen]); started from an activity that has just left (Home during the read that
@@ -49,4 +54,16 @@ object StartAsks {
      */
     fun openAppPageAfter(answers: Map<String, Boolean>, elapsedMs: Long, openedBefore: Boolean): Boolean =
         !openedBefore && AppPermissions.openAppPageAfter(answers.filterKeys { it !in PHONE }, elapsedMs)
+
+    /**
+     * [openAppPageAfter] with the store's mark: true when the app's page is to open now (the mark is set, once, and the ride log says so); the caller opens the page. [elapsedMs] is the time since Ligar's window
+     * was launched.
+     */
+    fun appPageOpened(store: SettingsStore, answers: Map<String, Boolean>, elapsedMs: Long): Boolean {
+        if (!openAppPageAfter(answers, elapsedMs, store.startAppPageOpened())) return false
+        store.startAppPageOpenedNow()
+        val refused = "${answers.count { !it.value }}/${answers.size}"
+        com.reau.app.data.RideDiagnostics.log("ui", "Ligar asked, Android refused with no window ($refused): the app's page opened, once")
+        return true
+    }
 }

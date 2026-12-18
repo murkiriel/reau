@@ -100,6 +100,7 @@ fun MainScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     val warnings = WallpaperProblemText.warnings(state.wallpaperProblem) +
+                        PodLook.permissionWarnings(p, state.podInUse, state.podPermissionMissing) +
                         PodLook.bluetoothWarnings(p, state.podInUse, state.podBluetoothOff) +
                         MainLook.warnings(p, state.battery, state.vpnHoldsREau, state.locationOff, state.wifiRadioOff, state.podInUse) +
                         MainLook.alertWarnings(state.alertLevel) +
@@ -112,7 +113,7 @@ fun MainScreen(
                     if (extras.whatsNewShown) WhatsNewCard(extras.onSeeWhatsNew, extras.onDismissWhatsNew)
                     extras.updateCard?.let { UpdateAvailableCard(it, extras.onDismissUpdate) }
                     BridgeCard(
-                        headlineText(p), rememberSub(p, PodLook.podSide(p, state.podInUse)), androidAutoSide(state), dashSide(state),
+                        headlineText(p), rememberSub(p, state), androidAutoSide(state), dashSide(state),
                         on = p.phase != Phase.STOPPED, elapsed = elapsed, onToggle = onToggle, withButton = false,
                         // The network server's icon; the card mode sends a picture and has no server to show. The pod mode has one: a browser sees the pod's picture.
                         aaOverlay = {
@@ -199,7 +200,9 @@ private fun headlineText(p: Projection): String = stringResource(ScreenText.head
  * counts the seconds since it went, and only the text that shows it reads the clock.
  */
 @Composable
-private fun rememberSub(p: Projection, pod: Boolean): () -> String {
+private fun rememberSub(p: Projection, state: MainUiState): () -> String {
+    val pod = PodLook.podSide(p, state.podInUse)
+    val podPermissionMissing = state.podPermissionMissing
     // The resources of the configuration now in force. LocalResources is not enough: the activity's Resources is the same object after a change
     // of language (updated in place), so it never invalidated this function, and the line stayed in the old language until the app was reopened.
     // A configuration change gives LocalConfiguration a new value, hence new resources here, hence a new function handed to the card.
@@ -212,7 +215,7 @@ private fun rememberSub(p: Projection, pod: Boolean): () -> String {
             val (res, secs) = DashLostText.text(p.dashGoneAtMs, now.longValue)
             if (secs == null) resources.getString(res) else resources.getString(res, secs)
         } else {
-            MainLook.sub(p, pod)?.let { resources.getString(it) } ?: p.problem.orEmpty()
+            MainLook.sub(p, pod, podPermissionMissing)?.let { resources.getString(it) } ?: p.problem.orEmpty()
         }
     }
 }

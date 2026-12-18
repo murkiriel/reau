@@ -3,14 +3,13 @@ package com.reau.app.web
 import com.reau.app.aa.PhoneTouch
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
-import com.reau.app.aa.PodTouchOffsetReader
 import com.reau.app.video.PodVideo
 import com.reau.app.video.RectPx
 
 /**
  * The browser's touch in the Tripper Pod's mode: a stroke of the page, in the pixels of the picture the browser sees ([WebPicture.forPod]), goes to Android Auto through the same conversion as a finger
  * on the full screen ([PodFingers]): the picture is the usable rectangle of the frame as the full screen shows it, so it is the whole of the "viewport" the finger is measured in, and the point lands in the
- * usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]) with the offset the debug build's key says ([com.reau.app.aa.PodTouchOffset]: NO_OFFSET unless changed).
+ * usable rectangle of the frame that was ANNOUNCED to Android Auto ([PodVideo.touchContent]), measured from its own corner (see [PodFingers.toFrame]).
  * One finger, with an id of its own, and a [PodFingers] of its own: the browser's stroke and a finger on the full screen never share a touch. The browser's strokes come from several threads, one at a time
  * ([WebStrokes] holds the lock), and the end of a session comes from another one, so every call is under this object's lock.
  *
@@ -23,7 +22,6 @@ internal class PodWebTouch(
     private val plan: () -> PodVideo,
     /** The picture the browser sees: the size its points are in. */
     private val picture: () -> WebPicture,
-    private val offset: PodTouchOffsetReader,
     /** Where the conversion goes: Android Auto's touch screen. */
     private val send: (PodFingers.Sent) -> Unit,
 ) {
@@ -39,8 +37,7 @@ internal class PodWebTouch(
             actionOf(touch.action), 0,
             listOf(PodTouch.Pointer(FINGER_ID, touch.x + HALF_PIXEL, touch.y + HALF_PIXEL)),
         )
-        val read = offset.forEvent(newTouch = finger.action == PodTouch.Action.DOWN && !fingers.down)
-        return fingers.next(finger, viewport, plan().touchContent, read)?.also(send)
+        return fingers.next(finger, viewport, plan().touchContent)?.also(send)
     }
 
     /** A new session of Android Auto knows none of the fingers: none of the old ones may move or lift in it. */

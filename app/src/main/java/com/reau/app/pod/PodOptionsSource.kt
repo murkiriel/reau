@@ -15,8 +15,6 @@ class PodOptionsSource(
     private val imperial: () -> Boolean,
     private val noNetwork: () -> Boolean,
     private val battery: () -> BatteryReading?,
-    /** The debug build's test key "seta sem distância, como 0 m" ([PodNavOptions.unknownAsZero]); never on in a release. */
-    private val unknownAsZero: () -> Boolean = { false },
 ) {
     /** The battery as the phone says it: [percent] of full, and whether it is [charging] (or full). */
     data class BatteryReading(val percent: Int, val charging: Boolean)
@@ -29,7 +27,6 @@ class PodOptionsSource(
         imperial = imperial(),
         noNetwork = noNetwork(),
         batteryPercent = lowBattery(battery()),
-        unknownAsZero = unknownAsZero(),
     )
 
     companion object {

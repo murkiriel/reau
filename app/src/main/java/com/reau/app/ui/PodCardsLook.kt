@@ -18,6 +18,15 @@ object PodCardsLook {
         else -> R.string.warn_location_pod
     }
 
+    /**
+     * The words of the switch "Quem está ligando" on the settings. The dash shows the caller's name (or number); the pod's frame for a call (`40 05`) carries no text, so on the pod side the same switch
+     * only lets the pod know a call is ringing: it is called a call alert and says that the name is not shown. The dash mode's are what they always were.
+     */
+    fun callerTitle(pod: Boolean): Int = if (pod) R.string.caller_title_pod else R.string.caller_title
+
+    /** The line under the switch of [callerTitle]. */
+    fun callerSub(pod: Boolean): Int = if (pod) R.string.caller_sub_pod else R.string.caller_sub
+
     /** The battery saver card's words: the pod's are about the pod and Android Auto dropping, and say nothing of the info ring. */
     fun batterySaver(pod: Boolean): Int = if (pod) R.string.battery_saver_on_pod else R.string.battery_saver_on
 

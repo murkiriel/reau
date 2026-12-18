@@ -89,12 +89,13 @@ class StartAppPageOnceTest {
         val main = File("src/main/java/com/reau/app/MainActivity.kt").readText()
         val callback = main.substringAfter("private val askBeforeStart = ").substringBefore("// The Wi-Fi screen's")
         val starts = callback.indexOf("if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)")
-        val answered = callback.indexOf("startAnswered(answers)")
+        val answered = callback.lastIndexOf("        startAnswered(answers)")
         assertTrue("the projection starts in the callback", starts >= 0)
         assertTrue("the page's decision comes after the projection starts", answered > starts)
         assertTrue(main.contains("askedStartAtMs = com.reau.app.util.MonotonicClock.nowMs()\n            askBeforeStart.launch(asks.toTypedArray())"))
-        assertTrue(main.contains("StartAsks.openAppPageAfter(answers, elapsed, store.startAppPageOpened())) return\n        store.startAppPageOpenedNow()"))
-        assertTrue(main.contains("        PermissionRows.openAppSettings(this)\n    }\n\n    // The Wi-Fi screen's"))
+        assertTrue(main.contains("if (StartAsks.appPageOpened(SettingsStore.open(this), answers, elapsed)) PermissionRows.openAppSettings(this)\n    }\n\n    // The Wi-Fi screen's"))
+        val asks = File("src/main/java/com/reau/app/settings/StartAsks.kt").readText()
+        assertTrue(asks.contains("if (!openAppPageAfter(answers, elapsedMs, store.startAppPageOpened())) return false\n        store.startAppPageOpenedNow()"))
         assertTrue(main.contains("if (needed.none { it !in StartAsks.PHONE }) SettingsStore.open(this).startAppPageForget()"))
     }
 }

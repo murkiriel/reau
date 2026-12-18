@@ -94,7 +94,7 @@ class HelpTest {
             "pod_pin" to ("PIN do Pod" to "O Pod mostra um PIN na tela dele. Digite-o no cartão “PIN do Pod” da tela inicial, com até 3 tentativas e 2 min."),
             "pod_not_found" to ("Pod não encontrado" to "Ligue o Pod, deixe o Bluetooth do celular ligado e chegue perto dele. O REau procura por 30 min e depois desiste."),
             "pod_gave_up" to ("Pod não conectou" to "O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo."),
-            "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
+            "pod_bluetooth" to ("Permissão de Bluetooth" to "Libere Dispositivos por perto (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod."),
             "offline_route_pod" to ("Rota antes, mapa offline" to "Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps."),
             // 14/12/2026 (the pod's voice, E2): the sound is the phone's own, the assistant listens through the helmet's headset or the phone's microphone.
             "pod_sound" to ("Som e microfone" to "Música e voz da navegação tocam no celular e chegam ao capacete por Bluetooth. Fale pelo botão do microfone; sem capacete, o vento pode atrapalhar."),

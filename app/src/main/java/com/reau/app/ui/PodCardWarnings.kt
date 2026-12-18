@@ -37,3 +37,12 @@ internal fun PodNoVideoWarning() {
         stringResource(R.string.aa_no_video_warning_pod), null, null, tag = "pod_no_video_warning",
     )
 }
+
+/** The pod side's card for the nearby devices permission not given: what to allow, and the button that asks for it (or opens the app's page in Android once Android asks no more). */
+@Composable
+internal fun PodPermissionWarning(onAllow: () -> Unit) {
+    WarningCard(
+        StatusKind.ERROR, R.drawable.ic_ms_error, stringResource(R.string.warn_pod_permission_title), stringResource(R.string.pod_permission_warning),
+        null, CardAction(stringResource(R.string.action_pod_permission), "allow_pod_permission", onAllow), tag = "pod_permission_warning",
+    )
+}

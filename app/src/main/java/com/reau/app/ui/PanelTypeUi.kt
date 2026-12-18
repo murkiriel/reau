@@ -48,7 +48,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
-import com.reau.app.aa.PodTouchOffset
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PanelQuestionStore
 import com.reau.app.settings.PanelType
@@ -115,8 +114,6 @@ internal fun PanelTypeGroup(
                 add { PodOrientationRow(s, change) }
                 // The size of Android Auto's controls only counts with the phone on its side: upright the row is not drawn (the orientation row's own info says that it appears on its side).
                 if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }
-                add { PodTouchOffsetRow(s, change) }
-                add { PodZeroMetersRow(s, change) }
             }
         },
         tag = "group_panel_type",
@@ -275,28 +272,5 @@ private fun PodLandscapeSizeRow(s: REauSettings, change: (REauSettings) -> Unit)
         sizes.indexOf(s.podLandscapeSize), { change(s.copy(podLandscapeSize = sizes[it])) },
         sub = stringResource(subs.getValue(s.podLandscapeSize)), tag = "pod_landscape_size",
         info = Info(stringResource(R.string.pod_landscape_size_title), stringResource(R.string.pod_landscape_size_info)),
-    )
-}
-
-/** The test key of the debug build: where a finger of the Pod's full screen lands in Android Auto's frame ([PodTouchOffset]); it counts at once, with no new build. */
-@Composable
-private fun PodTouchOffsetRow(s: REauSettings, change: (REauSettings) -> Unit) {
-    val names = mapOf(PodTouchOffset.NO_OFFSET to R.string.pod_touch_offset_none, PodTouchOffset.CENTER_OFFSET to R.string.pod_touch_offset_center)
-    SegmentedRow(
-        stringResource(R.string.pod_touch_offset_title), PodTouchOffset.entries.map { stringResource(names.getValue(it)) to "pod_touch_offset_${it.name}" },
-        PodTouchOffset.entries.indexOf(s.podTouchOffset), { change(s.copy(podTouchOffset = PodTouchOffset.entries[it])) },
-        sub = stringResource(R.string.pod_touch_offset_sub), now = true, tag = "pod_touch_offset",
-    )
-}
-
-/**
- * The test key of the debug build for the real Pod: a maneuver that has no distance goes to the Pod as 0 m ([REauSettings.podZeroMeters]), off by default (the Pod mode sends no navigation frame for it).
- * It is drawn only where the other keys of the Pod's group are (the Pod chosen, a build that has the choice), never in a release; it counts at once.
- */
-@Composable
-private fun PodZeroMetersRow(s: REauSettings, change: (REauSettings) -> Unit) {
-    SwitchRow(
-        stringResource(R.string.pod_zero_meters_title), s.podZeroMeters, { change(s.copy(podZeroMeters = it)) }, "pod_zero_meters",
-        sub = stringResource(R.string.pod_zero_meters_sub), now = true,
     )
 }

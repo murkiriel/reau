@@ -4,25 +4,6 @@ import com.reau.app.video.CompositorMath
 import com.reau.app.video.RectPx
 
 /**
- * Where a finger on the Tripper Pod's full screen lands in Android Auto's frame, the one place that says it. Android Auto draws its screen centred inside the margin it was told (measured on a test
- * phone), but where its touch is measured from is not known: from the usable rectangle's own corner ([NO_OFFSET], what a head unit that works in the field is seen to send) or from the frame's
- * ([CENTER_OFFSET], the usable rectangle's corner added to the finger). The phone test decides; until then the default is [NO_OFFSET], and a key of the debug build ([com.reau.app.settings.REauSettings.podTouchOffset])
- * changes it with no new build.
- */
-enum class PodTouchOffset {
-    /** The finger is measured from the usable rectangle's top left corner, whatever the margin. */
-    NO_OFFSET,
-
-    /** The finger is measured from the frame's top left corner: the usable rectangle's own corner (half the margin, centred) is added. */
-    CENTER_OFFSET,
-    ;
-
-    companion object {
-        val DEFAULT = NO_OFFSET
-    }
-}
-
-/**
  * Every finger on the Tripper Pod's full screen, as one touch event of the screen: its [action] (the screen's own: [Action.POINTER_DOWN] and [Action.POINTER_UP] for the second finger and the others), the
  * [actionIndex] of the finger the action is about (0 for a move), and all the fingers present, in the surface's own pixels, each with the id Android gave it.
  */
@@ -58,13 +39,13 @@ class PodFingers {
 
     /**
      * [touch], the screen's own, as what to send, or null when nothing goes (a finger off the picture, or a move with no finger taken). [viewport] is where the usable rectangle [content] of the frame is
-     * shown on the surface, in the surface's pixels ([CompositorMath.previewViewport]); [offset] where the point is measured from ([PodTouchOffset]).
+     * shown on the surface, in the surface's pixels ([CompositorMath.previewViewport]).
      */
-    fun next(touch: PodTouch, viewport: RectPx, content: RectPx, offset: PodTouchOffset): Sent? {
+    fun next(touch: PodTouch, viewport: RectPx, content: RectPx): Sent? {
         val ready = minOf(viewport.w, viewport.h, content.w, content.h) > 0
         // With no picture to convert by only the end of a touch goes on (a CANCEL from the screen that left, at the last points sent).
         if (!ready && touch.action != PodTouch.Action.CANCEL) return null
-        val at = { p: PodTouch.Pointer -> toFrame(p, viewport, content, offset) }
+        val at = { p: PodTouch.Pointer -> toFrame(p, viewport, content) }
         return when (touch.action) {
             PodTouch.Action.DOWN, PodTouch.Action.POINTER_DOWN -> pressed(touch, viewport, at)
             PodTouch.Action.MOVE -> moved(touch, at)
@@ -117,28 +98,14 @@ class PodFingers {
         /** Where the usable rectangle [content] is shown on a surface of [width]×[height]: as big as fits, centred (nothing with no surface). */
         fun viewport(content: RectPx, width: Int, height: Int): RectPx = CompositorMath.previewViewport(content.w, content.h, width, height)
 
-        /** The point of the frame under [p]: from the usable rectangle's own corner or from the frame's by [offset], held to the usable rectangle. */
-        fun toFrame(p: PodTouch.Pointer, viewport: RectPx, content: RectPx, offset: PodTouchOffset): Finger {
+        /**
+         * The point of the frame under [p], measured from the usable rectangle's own corner whatever the margin (what a head unit that works in the field is seen to send; the other way,
+         * from the frame's corner, was tried on the phone and does not work), held to the usable rectangle.
+         */
+        fun toFrame(p: PodTouch.Pointer, viewport: RectPx, content: RectPx): Finger {
             val ux = ((p.x - viewport.x) * content.w / viewport.w).toInt().coerceIn(0, content.w - 1)
             val uy = ((p.y - viewport.y) * content.h / viewport.h).toInt().coerceIn(0, content.h - 1)
-            return when (offset) {
-                PodTouchOffset.NO_OFFSET -> Finger(p.id, ux, uy)
-                PodTouchOffset.CENTER_OFFSET -> Finger(p.id, content.x + ux, content.y + uy)
-            }
+            return Finger(p.id, ux, uy)
         }
-    }
-}
-
-/**
- * The finger's offset for each touch, read when a NEW touch begins and held to its end: the test key of the debug build ([com.reau.app.settings.REauSettings.podTouchOffset]) counts at once, with no Desligar and
- * Ligar, and a touch never changes its way of measuring in the middle. [read] gives the offset as it is saved now.
- */
-class PodTouchOffsetReader(private val read: () -> PodTouchOffset) {
-    private var held = PodTouchOffset.DEFAULT
-
-    /** The offset for an event of the screen: [newTouch] (a DOWN with no finger down) reads it again, the others keep the one the touch began with. */
-    fun forEvent(newTouch: Boolean): PodTouchOffset {
-        if (newTouch) held = read()
-        return held
     }
 }

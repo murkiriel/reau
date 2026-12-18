@@ -20,7 +20,7 @@ object SettingsInUse {
         "noDashStopMinutes",
         // The experiments of the debug build, then the video encoder (a line of its own, which keeps the lines under the limit).
         "resumeAfterKill", "quietReaction", "strongerVideo", "containBigFrames", "tripperPod", "videoEncoder",
-        "podZeroMeters", "reactToStalledOutput",
+        "reactToStalledOutput",
         "answerCalls", "phoneTouch", "dashMusic", "dashCaller", "gemini",
         "joystickProfile", "actionEcho", "joystickLegend", "volumeCard", "callCard", "aaNewProtocol", "clearAaFocus", "dashMask", "spokenAlerts",
         "statsOverlay", "buttonOverlay", "fpsTestCard", "fpsTestCardFps",
@@ -36,7 +36,7 @@ object SettingsInUse {
         "cropX", "cropY", "moveX", "moveY", "menuFit", "menuFitKept", "navFit", "zoom", "cover", "statsX", "statsY", "statsSize",
         "buttonX", "buttonY", "buttonSize", "joystick",
         // The Tripper Pod's own density and size option are said by the pod's line of the video asked of Android Auto, not by the dash's line.
-        "podDensity", "podResolution", "podOrientation", "podLandscapeSize", "podTouchOffset",
+        "podDensity", "podResolution", "podOrientation", "podLandscapeSize",
         // The daily update check says itself in the log each time it runs ([com.reau.app.update.UpdateNotice.logLine]).
         "updateNotice",
         // Not a setting: the line says it after the encoder (`videoEncoder=SOFTWARE (default: MediaTek)`).

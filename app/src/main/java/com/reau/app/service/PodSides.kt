@@ -3,8 +3,6 @@ package com.reau.app.service
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.StatFs
@@ -22,8 +20,6 @@ import com.reau.app.aa.FirstOfProcess
 import com.reau.app.aa.PhoneTouch
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
-import com.reau.app.aa.PodTouchOffset
-import com.reau.app.aa.PodTouchOffsetReader
 import com.reau.app.dash.nav.DrivingSideSource
 import com.reau.app.dash.nav.NavUnits
 import com.reau.app.data.ExitReasons
@@ -34,7 +30,6 @@ import com.reau.app.pod.PodClockFormat
 import com.reau.app.pod.PodDrive
 import com.reau.app.pod.PodNavAdapter
 import com.reau.app.pod.PodOptionsSource
-import com.reau.app.pod.PodPermissions
 import com.reau.app.pod.PodPreviewStats
 import com.reau.app.pod.PodPinDesk
 import com.reau.app.pod.PodProtocol
@@ -107,7 +102,6 @@ internal class PodSides(
         imperial = { NavUnits.imperial(null, region) },
         noNetwork = noNetwork::without,
         battery = ::batteryNow,
-        unknownAsZero = { tuned.podZeroMetersInUse() },
     )
 
     /** The one thread the pod works on: the transport's handler. The session, the adapter and the transport are called from it and from nowhere else. */
@@ -212,14 +206,11 @@ internal class PodSides(
 
     /** The fingers of the full screen, converted and sent; only the screen's thread (the main one) uses them. */
     private val fingers = PodFingers()
-    /** The finger's offset, read from the saved settings at each new touch: the test key of the debug build counts at once ([PodTouchOffsetReader]). */
-    private val offsetStore by lazy { SettingsStore.open(appContext) }
-    private val offsetReader = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() }
     private val fingerTarget: (PodTouch, PhonePreview.Shown?) -> Unit = ::fingerTouched
 
     /** The browser's finger, converted as the full screen's is ([PodWebTouch]) with a [PodFingers] and an offset reader of its own. */
     private val webTouch = PodWebTouch(
-        plan = { webPlan.plan }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },
+        plan = { webPlan.plan }, picture = ::webPicture,
         send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },
     )
 
@@ -362,9 +353,8 @@ internal class PodSides(
         podOn = true
         com.reau.app.devtools.PodFaultInjection.reset()
         NavMotion.shared.reset()
-        val missing = PodPermissions.missing(Build.VERSION.SDK_INT) { appContext.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
         note("the pod mode is on: the pod takes the dash's place, and Android Auto's picture goes nowhere (${store.describe()})")
-        if (missing.isNotEmpty()) note("the Bluetooth permission is missing: the pod will not be found until it is given (Permissions, nearby devices)")
+        // A missing Bluetooth permission is said once by the first scan ([PodGatt.ScanBlockNote]), with the cause apart from a Bluetooth that is off.
         handler.post {
             // Sides are used for run after run: nothing of the last one (a ringing call, a route, its counts) is in this one.
             bluetoothWatch.start()
@@ -516,19 +506,18 @@ internal class PodSides(
         // Shown where the real frame's usable rectangle is; measured in the announced frame's (the touch screen Android Auto was told), so a frame that arrives in another size changes nothing of what it gets.
         val viewport = PodFingers.viewport(plan.content, shown?.width ?: 0, shown?.height ?: 0)
         val content = plan.touchContent
-        val offset = offsetReader.forEvent(newTouch = touch.action == PodTouch.Action.DOWN && !fingers.down)
-        val sent = fingers.next(touch, viewport, content, offset) ?: return
+        val sent = fingers.next(touch, viewport, content) ?: return
         receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers))
-        sent.pressed?.let { noteDown(sent, it, shown, plan, offset) }
+        sent.pressed?.let { noteDown(sent, it, shown, plan) }
     }
 
     /** The line of the log for a finger that went down: where on the screen, and what was sent for it. */
-    private fun noteDown(sent: PodFingers.Sent, down: PodTouch.Pointer, shown: PhonePreview.Shown?, plan: PodVideo, offset: PodTouchOffset) {
+    private fun noteDown(sent: PodFingers.Sent, down: PodTouch.Pointer, shown: PhonePreview.Shown?, plan: PodVideo) {
         val at = sent.fingers.firstOrNull { it.id == down.id } ?: return
         val content = plan.touchContent
         note(
             "touch ${sent.action.name.lowercase()}: screen ${down.x.toInt()},${down.y.toInt()} of ${shown?.width}x${shown?.height}, sent ${at.x},${at.y} " +
-                "(finger ${down.id}, $offset, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced, " +
+                "(finger ${down.id}, usable ${content.w}x${content.h} at ${content.x},${content.y} of ${plan.size.label} announced, " +
                 "frame ${plan.frameW}x${plan.frameH})",
         )
     }

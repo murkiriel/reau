@@ -288,7 +288,7 @@
     <string name="about_data_kept_title">What REau remembers about the dash</string>
     <string name="about_data_kept">The dash’s Wi-Fi name and password and what it reported, encrypted with a key kept by Android, and the rounded position and last weather, if they exist, in the app’s folder.</string>
     <string name="about_data_control_title">What you control</string>
-    <string name="about_data_control">Turn off the log and delete logs and recordings in Settings → Debug, and turn off the music and caller cards in Settings → On the dash.</string>
+    <string name="about_data_control">Turn off the log and delete logs and recordings in Settings → Debug, and turn off the music and caller cards in Settings → On the Dash.</string>
     <string name="about_data_reach_title">What’s out of REau’s reach</string>
     <string name="about_data_reach">What reaches Android Auto belongs to it: your voice in Gemini and Waze routes follow Google’s and Waze’s rules, not REau’s.</string>
     <string name="action_open_credits">Credits</string>
@@ -393,12 +393,6 @@
     <string name="pod_landscape_size_sub_large">Keys and buttons about 17 % larger</string>
     <string name="pod_landscape_size_sub_larger">Keys and buttons about 35 % larger</string>
     <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are with the phone on its side. Larger means larger keys and buttons, and the side bar shows fewer apps (the others are in the app grid). It only counts on its side, not upright, and from the next \"Turn on\", when Android Auto is told the size.</string>
-    <string name="pod_touch_offset_title">Touch position (trial)</string>
-    <string name="pod_touch_offset_sub">Where a finger lands on Android Auto’s picture: a switch of the debug build</string>
-    <string name="pod_touch_offset_none">No offset</string>
-    <string name="pod_touch_offset_center">Centre offset</string>
-    <string name="pod_zero_meters_title">Arrow with no distance, as 0 m (trial)</string>
-    <string name="pod_zero_meters_sub">A test: a maneuver with no distance goes to the Pod as 0 m, and the Pod may show “0 M”. Off, it is not sent.</string>
     <string name="pod_screen_back_title">Back to REau?</string>
     <string name="pod_screen_back_text">The Android Auto screen closes. The arrows keep going to the Pod.</string>
     <string name="pod_screen_back_yes">Back</string>
@@ -514,7 +508,7 @@
     <string name="settings_now_strip">Applies right away with the projection on. The rest applies the next time you turn on.</string>
     <string name="settings_now_title">When each setting applies</string>
     <string name="group_map">Theme</string>
-    <string name="group_on_dash">On the dash</string>
+    <string name="group_on_dash">On the Dash</string>
     <string name="group_joystick">Joystick</string>
     <string name="group_video_profiles">Video profiles</string>
     <string name="group_card">Wallpaper</string>
@@ -1264,7 +1258,8 @@
     <string name="voice_gemini_sub_no_helmet">No helmet connected: the phone’s microphone listens and the wind may disturb it</string>
     <string name="voice_gemini_sub_no_permission">Microphone permission missing</string>
     <string name="voice_gemini_info">Lets you talk to Android Auto’s assistant (Gemini): it listens through the helmet’s Bluetooth headset or, without one, the phone’s microphone, and then the wind may disturb it. On by default, but the microphone stays closed until its permission is granted (Permissions shortcut). A change applies the next time you turn on.</string>
-    <string name="caller_sub_pod">Caller’s name (or number) on the Pod</string>
+    <string name="caller_sub_pod">The Pod shows when someone calls (it does not show the name)</string>
+    <string name="caller_title_pod">Call alert</string>
     <string name="spoken_alerts_pod">Speaks the important alerts with Android’s voice, in the helmet headset, like the navigation voice: the phone hot, the battery low and the Pod lost. It lowers the music for a moment while it speaks and never repeats the same phrase within a minute. Off by default; the notifications appear whatever you choose here, and the voice is up to the phone’s text-to-speech engine and its voices.</string>
     <string name="experimental_only_dash">Tripper Dash only</string>
     <string name="experimental_both">Works on both panels</string>
@@ -1411,6 +1406,10 @@
     <string name="warn_pod_bluetooth_title">Bluetooth is off</string>
     <string name="pod_bluetooth_warning">Turn on the phone’s Bluetooth: the Pod needs it. REau looks for the Pod as soon as it is on.</string>
     <string name="action_bluetooth_on">Turn on Bluetooth</string>
+    <string name="sub_pod_permission">Allow “Nearby devices” to find the Pod</string>
+    <string name="warn_pod_permission_title">Allow “Nearby devices”</string>
+    <string name="pod_permission_warning">REau needs this permission to find the Pod over Bluetooth. What it finds stays only on the phone.</string>
+    <string name="action_pod_permission">Allow</string>
     <string name="perm_nearby_title">Nearby devices (Tripper Pod)</string>
     <string name="perm_nearby_why">Lets REau find the Tripper Pod and connect to it over Bluetooth; it is listed only with the Tripper Pod chosen, and what it finds stays only on the phone.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

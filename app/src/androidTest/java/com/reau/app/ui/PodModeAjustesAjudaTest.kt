@@ -5,9 +5,12 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import com.reau.app.R
 import com.reau.app.service.Projection
 import com.reau.app.settings.REauSettings
 import org.junit.Rule
@@ -58,6 +61,28 @@ class PodModeAjustesAjudaTest {
         there("group_voice", "gemini")
         // No question of the settings is for the pod: no "?" in the bar.
         gone("help_settings")
+    }
+
+    @Test
+    fun thePodModeHasNeitherTrialKeyOfThePodsGroupAndCallsTheCallerSwitchACallAlert() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose.setContent { SettingsScreen(REauSettings(tripperPod = true), actions, pod = true) }
+        gone("pod_touch_offset", "pod_zero_meters")
+        for (n in listOf("NO_OFFSET", "CENTER_OFFSET")) gone("pod_touch_offset_$n")
+        there("dash_caller")
+        compose.onNodeWithText(context.getString(R.string.caller_title_pod)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.caller_sub_pod)).performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    fun theDashModeKeepsWhoIsCallingAndOnTheDash() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        settings(pod = false)
+        there("dash_caller")
+        compose.onNodeWithText(context.getString(R.string.caller_title)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.caller_sub)).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.group_on_dash), ignoreCase = true).performScrollTo().assertIsDisplayed()
+        gone("pod_touch_offset", "pod_zero_meters")
     }
 
     @Test

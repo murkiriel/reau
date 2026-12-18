@@ -265,8 +265,8 @@ internal fun onDashRows(s: REauSettings, change: (REauSettings) -> Unit, pod: Bo
     // Android Auto is told at the next start. No (i) on "Quem está ligando": its line says all there is to say.
     ModeRow("dash_caller", Serves.BOTH) {
         SwitchRow(
-            stringResource(R.string.caller_title), s.dashCaller, { change(s.copy(dashCaller = it)) }, "dash_caller",
-            sub = stringResource(if (pod) R.string.caller_sub_pod else R.string.caller_sub),
+            stringResource(PodCardsLook.callerTitle(pod)), s.dashCaller, { change(s.copy(dashCaller = it)) }, "dash_caller",
+            sub = stringResource(PodCardsLook.callerSub(pod)),
         )
     },
     ModeRow("dash_music", Serves.DASH) {

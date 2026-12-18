@@ -61,11 +61,6 @@ data class PodNavOptions(
     val layout: PodNavLayout = PodNavLayout.FILLER,
     /** EXPERIMENTAL: the generic 0x2B/0x2C as the small arrow of keep left and right, which nothing shows a pod draws. */
     val genericKeepArrows: Boolean = false,
-    /**
-     * EXPERIMENTAL, the debug build's test key ([com.reau.app.settings.REauSettings.podZeroMeters]): an active maneuver that says no distance is sent as 0 m (the normal navigation frame, with a zero distance in meters)
-     * instead of being withheld ([PodNavAdapter]), to see on a real pod what its screen shows. Off (the default): a maneuver with no distance is no navigation frame.
-     */
-    val unknownAsZero: Boolean = false,
 )
 
 /**
@@ -73,7 +68,7 @@ data class PodNavOptions(
  * - A route that is going: the maneuver's icon, its distance, the small arrow of the maneuver after the next when it is within 500 m ([NextManeuverGate],
  *   with its hysteresis, reset with each route), and the bottom line the rider chose. A distance of 0 is a distance (the turn is here, band 4).
  * - Recalculating: the status screen, whose icon is the low battery (1 to 10 %), else no data (no network), else the recalculating one.
- * - A distance that is not known is never drawn as 0 m ([PodNavOptions.unknownAsZero], a test key of the debug build, is the one way to have it: then an active maneuver with no distance is sent as 0 m): the pod's frame cannot say "unknown" (a zero is "0 m"). It happens when the distance has not come yet (Waze sent it 16 s
+ * - A distance that is not known is never drawn as 0 m (a test key that sent it as 0 m was tried on a real pod and taken out): the pod's frame cannot say "unknown" (a zero is "0 m"). It happens when the distance has not come yet (Waze sent it 16 s
  *   late; Google Maps sends none for the departure) or when it goes missing:
  *   - Before any distance was seen in this route, or after the route ended, after a recalculation or after the arrival (each of them forgets the distances seen): no navigation
  *     screen, as if the route had not begun (the pod's clock or compass, or the status screen that was running), for as long as the distance does not come. The first frame of a
@@ -119,10 +114,8 @@ class PodNavAdapter(
     }
 
     /** The screen for [guidance]: note it, then decide. */
-    fun screen(asked: NavGuidance): PodScreen {
+    fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()
-        // The test key: a maneuver that says no distance is told as 0 m, so everything below sees a distance that came (and the last guidance, which [refresh] asks again, is the one told).
-        val guidance = told(asked)
         // The end of a route and a recalculation forget the distances seen: what comes next starts with none.
         if (!guidance.active || guidance.rerouting) known = null
         if (guidance.active && !withheld(guidance)) {
@@ -140,12 +133,6 @@ class PodNavAdapter(
         // A navigation screen made of a guidance that says its distance (a recalculation is no navigation screen).
         if (screen is PodScreen.Nav && guidance.active && guidance.distanceToManeuverMeters >= 0) noteDistance(guidance, screen, now)
         return screen
-    }
-
-    /** The guidance as the pod is told it: the test key ([PodNavOptions.unknownAsZero]) makes a maneuver that says no distance a distance of 0 m; everything else is as it came. */
-    private fun told(asked: NavGuidance): NavGuidance {
-        val unknown = asked.active && !asked.rerouting && asked.distanceToManeuverMeters < 0
-        return if (unknown && options().unknownAsZero) asked.copy(distanceToManeuverMeters = 0) else asked
     }
 
     /** A distance was shown: it is what a later guidance with none keeps, unless this was the arrival (the next route starts with none). */

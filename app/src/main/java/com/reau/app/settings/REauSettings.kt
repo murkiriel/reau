@@ -2,7 +2,6 @@ package com.reau.app.settings
 
 import com.reau.app.aa.AaConfig
 import com.reau.app.aa.AaVideo
-import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.BitrateMode
 import com.reau.app.dash.DashConfig
 import com.reau.app.dash.NavProfileMode
@@ -54,11 +53,6 @@ data class REauSettings(
      * It counts only for [podOrientation] on its side and from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
      */
     val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
-    /**
-     * Where a finger on the Tripper Pod's full screen lands in Android Auto's frame ([PodTouchOffset]): a test key of the debug build that changes it with no new build, until the phone test decides which one
-     * is right. Only a debug build reads it ([podTouchOffsetInUse]); a release always has the default.
-     */
-    val podTouchOffset: PodTouchOffset = PodTouchOffset.DEFAULT,
     val marginW: Int = 0,
     val marginH: Int = 0,
     val fit: Fit = Fit.WHOLE_VISIBLE,
@@ -183,12 +177,6 @@ data class REauSettings(
      * the choice, the lab nor any Bluetooth permission. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
      */
     val tripperPod: Boolean = false,
-    /**
-     * "Seta sem distância, como 0 m" (the owner's decision of 15/12/2026), a test key for the real Tripper Pod, off by default: the Pod mode sends no navigation frame for a maneuver that has no distance
-     * (8ed62537), and with this on it sends the normal frame with a distance of 0 m instead, so the real Pod shows what it makes of it (it may show "0 M"). An experiment of the debug build only: what a release uses is
-     * [podZeroMetersInUse], off whatever is stored here. Read at each screen of the Pod, so a change counts at once.
-     */
-    val podZeroMeters: Boolean = false,
     /**
      * The choice of the video's encoder (a test of the debug build from 26/11/2026; an option of every build since 03/12/2026, the owner's decision, in Settings under the lock mode):
      * [VideoEncoder.PHONE], the encoder the phone's own list puts first (the hardware one, as always), or [VideoEncoder.SOFTWARE], the one Android ships (on the MediaTek phone measured it used about the same processor and made keyframes of similar size,
@@ -392,17 +380,11 @@ data class REauSettings(
     /** Whether "Vídeo mais forte" is in force: the rider's choice ([strongerVideo]) in a debug build, where the row is; never in a release (the owner's request of 06/12/2026). */
     fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo
 
-    /** Whether "Seta sem distância, como 0 m" is in force: the rider's choice ([podZeroMeters]) in a debug build, where the row is; never in a release (the owner's decision of 15/12/2026). */
-    fun podZeroMetersInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && podZeroMeters
-
     /** Whether "Reagir à saída de vídeo parada" is in force: the rider's choice ([reactToStalledOutput]) in a debug build, where the row is; never in a release (the owner's authorization of 15/12/2026). */
     fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput
 
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]) in a debug build, where the row is; never in a release (the owner's decision of 11/12/2026). */
     fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames
-
-    /** The pod's finger offset in force: the test key's value in a debug build, the default in any other. */
-    fun podTouchOffsetInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PodTouchOffset = if (debugBuild) podTouchOffset else PodTouchOffset.DEFAULT
 
     /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled], the Dev build for now); never in a release (the owner's request of 11/12/2026). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
@@ -573,7 +555,6 @@ data class REauSettings(
             density = allowedDensity(density),
             podDensity = allowedPodDensity(podDensity),
             podResolution = podResolution.takeIf { it in PodVideoPlan.RESOLUTIONS } ?: PodVideoPlan.RESOLUTION_AUTO,
-            podTouchOffset = podTouchOffsetInUse(debugBuild),
             marginW = marginW.coerceIn(0, AaVideo.WIDTH - MIN_PICTURE),
             marginH = marginH.coerceIn(0, AaVideo.HEIGHT - MIN_PICTURE),
             navProfileMode = NavProfileMode.PESSIMISTA,

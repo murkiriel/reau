@@ -351,12 +351,6 @@
     <string name="pod_landscape_size_sub_large">Touches et boutons environ 17 % plus grands</string>
     <string name="pod_landscape_size_sub_larger">Touches et boutons environ 35 % plus grands</string>
     <string name="pod_landscape_size_info">La taille des touches et des boutons d\'Android Auto avec le téléphone sur le côté. Plus grande signifie des touches et des boutons plus grands, et la barre latérale montre moins d\'applis (les autres sont dans la grille des applis). Ne compte que sur le côté, pas à la verticale, et dès le prochain \"Activer\", quand la taille est communiquée à Android Auto.</string>
-    <string name="pod_touch_offset_title">Position du toucher (essai)</string>
-    <string name="pod_touch_offset_sub">Où le doigt atterrit sur l\'image d\'Android Auto : un réglage de la version de débogage</string>
-    <string name="pod_touch_offset_none">Aucun décalage</string>
-    <string name="pod_touch_offset_center">Décalage vers le centre</string>
-    <string name="pod_zero_meters_title">Flèche sans distance, comme 0 m (essai)</string>
-    <string name="pod_zero_meters_sub">Un test : une manœuvre sans distance part vers le Pod comme 0 m, et le Pod peut afficher « 0 M ». Désactivé, elle n\'est pas envoyée.</string>
     <string name="pod_screen_back_title">Revenir à REau ?</string>
     <string name="pod_screen_back_text">L\'écran d\'Android Auto se ferme. Les flèches continuent d\'aller au Pod.</string>
     <string name="pod_screen_back_yes">Revenir</string>
@@ -1201,7 +1195,8 @@
     <string name="voice_gemini_sub_no_helmet">Aucun casque connecté : le micro du téléphone écoute et le vent peut le gêner</string>
     <string name="voice_gemini_sub_no_permission">Autorisation du micro manquante</string>
     <string name="voice_gemini_info">Permet de parler à l\'assistant d\'Android Auto (Gemini) : il écoute par le kit Bluetooth du casque ou, sans kit, par le micro du téléphone, et le vent peut alors le gêner. Activé par défaut, mais le micro reste fermé tant que l\'autorisation n\'est pas accordée (raccourci Autorisations). Un changement s\'applique à la prochaine activation.</string>
-    <string name="caller_sub_pod">Nom (ou numéro) de l\'appelant sur le Pod</string>
+    <string name="caller_sub_pod">Le Pod indique quand quelqu\'un appelle (il n\'affiche pas le nom)</string>
+    <string name="caller_title_pod">Alerte d\'appel</string>
     <string name="spoken_alerts_pod">Annonce les alertes importantes avec la voix d\'Android, dans le kit du casque, comme la voix de navigation : téléphone chaud, batterie faible et Pod perdu. Il baisse un instant la musique pendant qu\'il parle et ne répète jamais la même phrase en moins d\'une minute. Désactivé par défaut ; les notifications apparaissent quoi que vous choisissiez ici, et la voix dépend du moteur de synthèse vocale du téléphone et de ses voix.</string>
     <string name="experimental_only_dash">Tripper Dash seulement</string>
     <string name="experimental_both">Fonctionne sur les deux afficheurs</string>
@@ -1346,6 +1341,10 @@
     <string name="warn_pod_bluetooth_title">Le Bluetooth est désactivé</string>
     <string name="pod_bluetooth_warning">Activez le Bluetooth du téléphone : le Pod en a besoin. REau cherche le Pod dès qu\'il est activé.</string>
     <string name="action_bluetooth_on">Activer le Bluetooth</string>
+    <string name="sub_pod_permission">Autorisez « Appareils à proximité » pour trouver le Pod</string>
+    <string name="warn_pod_permission_title">Autorisez « Appareils à proximité »</string>
+    <string name="pod_permission_warning">REau a besoin de cette autorisation pour trouver le Pod en Bluetooth. Ce qu\'il trouve reste uniquement sur le téléphone.</string>
+    <string name="action_pod_permission">Autoriser</string>
     <string name="perm_nearby_title">Appareils à proximité (Tripper Pod)</string>
     <string name="perm_nearby_why">Permet à REau de trouver le Tripper Pod et de s\'y connecter en Bluetooth ; elle n\'est listée qu\'avec le Tripper Pod choisi, et ce qu\'elle trouve reste uniquement sur le téléphone.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

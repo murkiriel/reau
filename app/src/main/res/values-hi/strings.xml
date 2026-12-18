@@ -277,7 +277,7 @@
     <string name="about_data_kept_title">REau डैश के बारे में क्या याद रखता है</string>
     <string name="about_data_kept">डैश के वाई-फ़ाई का नाम और पासवर्ड और उसने जो बताया, Android की रखी कुंजी से एन्क्रिप्ट किया हुआ, और गोल की हुई लोकेशन और आखिरी मौसम, अगर हों, ऐप के फ़ोल्डर में।</string>
     <string name="about_data_control_title">आपके हाथ में क्या है</string>
-    <string name="about_data_control">सेटिंग्स → डीबग में लॉग बंद करें और लॉग व रिकॉर्डिंग मिटाएँ, और सेटिंग्स → डैश पर में संगीत और कॉल करने वाले के कार्ड बंद करें।</string>
+    <string name="about_data_control">सेटिंग्स → डीबग में लॉग बंद करें और लॉग व रिकॉर्डिंग मिटाएँ, और सेटिंग्स → Dash पर में संगीत और कॉल करने वाले के कार्ड बंद करें।</string>
     <string name="about_data_reach_title">REau की पहुँच से बाहर क्या है</string>
     <string name="about_data_reach">जो Android Auto तक पहुँचता है, वह उसी का है: Gemini में आपकी आवाज़ और Waze के रूट Google और Waze के नियमों से चलते हैं, REau के नहीं।</string>
     <string name="action_open_credits">क्रेडिट</string>
@@ -345,12 +345,6 @@
     <string name="pod_landscape_size_sub_large">कुंजियाँ और बटन लगभग 17 % बड़े</string>
     <string name="pod_landscape_size_sub_larger">कुंजियाँ और बटन लगभग 35 % बड़े</string>
     <string name="pod_landscape_size_info">फ़ोन के लेटे होने पर Android Auto की कुंजियाँ और बटन कितने बड़े हों। बड़ा मतलब बड़ी कुंजियाँ और बटन, और साइड बार में कम ऐप दिखते हैं (बाकी ऐप ग्रिड में रहते हैं)। यह केवल लेटे हुए रुख़ में लागू होता है, सीधे में नहीं, और अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
-    <string name="pod_touch_offset_title">स्पर्श की जगह (ट्रायल)</string>
-    <string name="pod_touch_offset_sub">उँगली Android Auto की तस्वीर पर कहाँ पड़ती है: परीक्षण संस्करण का एक स्विच</string>
-    <string name="pod_touch_offset_none">कोई खिसकाव नहीं</string>
-    <string name="pod_touch_offset_center">केंद्र का खिसकाव</string>
-    <string name="pod_zero_meters_title">बिना दूरी का तीर, 0 m के रूप में (ट्रायल)</string>
-    <string name="pod_zero_meters_sub">एक परीक्षण: बिना दूरी वाला मोड़ Pod को 0 m के रूप में जाता है, और Pod “0 M” दिखा सकता है। बंद होने पर यह नहीं भेजा जाता।</string>
     <string name="pod_screen_back_title">REau पर लौटें?</string>
     <string name="pod_screen_back_text">Android Auto स्क्रीन बंद हो जाती है। तीर Pod तक जाते रहते हैं।</string>
     <string name="pod_screen_back_yes">लौटें</string>
@@ -459,7 +453,7 @@
     <string name="settings_now_strip">प्रोजेक्शन चालू होने पर तुरंत लागू होती है। बाकी अगली बार चालू करने पर लागू होती हैं।</string>
     <string name="settings_now_title">हर सेटिंग कब लागू होती है</string>
     <string name="group_map">थीम</string>
-    <string name="group_on_dash">डैश पर</string>
+    <string name="group_on_dash">Dash पर</string>
     <string name="group_joystick">जॉयस्टिक</string>
     <string name="group_video_profiles">वीडियो प्रोफ़ाइल</string>
     <string name="group_card">वॉलपेपर</string>
@@ -1183,7 +1177,8 @@
     <string name="voice_gemini_sub_no_helmet">हेलमेट जुड़ा नहीं: फ़ोन का माइक्रोफ़ोन सुनेगा और हवा से आवाज़ बिगड़ सकती है</string>
     <string name="voice_gemini_sub_no_permission">माइक्रोफ़ोन की अनुमति नहीं है</string>
     <string name="voice_gemini_info">Android Auto के असिस्टेंट (Gemini) से बात करने देता है: यह हेलमेट के Bluetooth हेडसेट से सुनता है, या हेडसेट न हो तो फ़ोन के माइक्रोफ़ोन से, और तब हवा से आवाज़ बिगड़ सकती है। डिफ़ॉल्ट रूप से चालू है, पर अनुमति मिलने तक माइक्रोफ़ोन बंद रहता है (अनुमतियाँ शॉर्टकट)। बदलाव अगली बार चालू करने पर लागू होता है।</string>
-    <string name="caller_sub_pod">Pod पर कॉल करने वाले का नाम (या नंबर)</string>
+    <string name="caller_sub_pod">कोई कॉल करे तो Pod दिखाता है (वह नाम नहीं दिखाता)</string>
+    <string name="caller_title_pod">कॉल की सूचना</string>
     <string name="spoken_alerts_pod">ज़रूरी अलर्ट Android की आवाज़ में, हेलमेट के हेडसेट में, नेविगेशन की आवाज़ की तरह बोलता है: फ़ोन का गर्म होना, बैटरी कम होना और Pod का खो जाना। बोलते समय यह कुछ देर के लिए संगीत धीमा करता है और एक ही वाक्य एक मिनट में दोबारा नहीं बोलता। डिफ़ॉल्ट रूप से बंद; आप जो भी चुनें, सूचनाएँ दिखती रहती हैं, और आवाज़ फ़ोन के टेक्स्ट-टू-स्पीच इंजन और उसकी आवाज़ों पर निर्भर है।</string>
     <string name="experimental_only_dash">सिर्फ़ Tripper Dash पर</string>
     <string name="experimental_both">दोनों पैनल पर लागू</string>
@@ -1331,6 +1326,10 @@
     <string name="warn_pod_bluetooth_title">Bluetooth बंद है</string>
     <string name="pod_bluetooth_warning">फ़ोन का Bluetooth चालू करें: Pod को इसकी ज़रूरत है। चालू होते ही REau Pod को ढूँढेगा।</string>
     <string name="action_bluetooth_on">Bluetooth चालू करें</string>
+    <string name="sub_pod_permission">Pod ढूँढने के लिए “आस-पास के डिवाइस” की अनुमति दें</string>
+    <string name="warn_pod_permission_title">“आस-पास के डिवाइस” की अनुमति दें</string>
+    <string name="pod_permission_warning">Bluetooth से Pod ढूँढने के लिए REau को इस अनुमति की ज़रूरत है। जो मिलता है वह केवल फ़ोन में रहता है।</string>
+    <string name="action_pod_permission">अनुमति दें</string>
     <string name="perm_nearby_title">आस-पास के डिवाइस (Tripper Pod)</string>
     <string name="perm_nearby_why">REau को Tripper Pod ढूँढने और Bluetooth से उससे जुड़ने देता है; यह केवल Tripper Pod चुने होने पर दिखता है, और जो मिलता है वह केवल फ़ोन में रहता है।</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

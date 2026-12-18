@@ -276,7 +276,7 @@
     <string name="about_data_kept_title">REau จำอะไรเกี่ยวกับหน้าปัด</string>
     <string name="about_data_kept">ชื่อและรหัสผ่าน Wi-Fi ของหน้าปัดและสิ่งที่หน้าปัดรายงาน เข้ารหัสด้วยกุญแจที่ Android เก็บไว้ และตำแหน่งที่ปัดเศษกับสภาพอากาศล่าสุด หากมี ในโฟลเดอร์ของแอป</string>
     <string name="about_data_control_title">สิ่งที่คุณควบคุมได้</string>
-    <string name="about_data_control">ปิดบันทึกการทำงานและลบบันทึกกับไฟล์อัดได้ใน การตั้งค่า → ดีบัก และปิดการ์ดเพลงและผู้โทรได้ใน การตั้งค่า → บนหน้าปัด</string>
+    <string name="about_data_control">ปิดบันทึกการทำงานและลบบันทึกกับไฟล์อัดได้ใน การตั้งค่า → ดีบัก และปิดการ์ดเพลงและผู้โทรได้ใน การตั้งค่า → บน Dash</string>
     <string name="about_data_reach_title">สิ่งที่อยู่นอกขอบเขตของ REau</string>
     <string name="about_data_reach">สิ่งที่เข้าสู่ Android Auto เป็นของ Android Auto: เสียงพูดของคุณใน Gemini และเส้นทางของ Waze เป็นไปตามกฎของ Google และ Waze ไม่ใช่ของ REau</string>
     <string name="action_open_credits">เครดิต</string>
@@ -343,12 +343,6 @@
     <string name="pod_landscape_size_sub_large">แป้นและปุ่มใหญ่ขึ้นประมาณ 17 %</string>
     <string name="pod_landscape_size_sub_larger">แป้นและปุ่มใหญ่ขึ้นประมาณ 35 %</string>
     <string name="pod_landscape_size_info">ความใหญ่ของแป้นและปุ่มของ Android Auto เมื่อโทรศัพท์อยู่ในแนวนอน ใหญ่ขึ้นหมายถึงแป้นและปุ่มใหญ่ขึ้น และแถบด้านข้างแสดงแอปน้อยลง (ที่เหลืออยู่ในตารางแอป) มีผลเฉพาะในแนวนอน ไม่ใช่แนวตั้ง และตั้งแต่ \"เปิด\" ครั้งถัดไป เมื่อ Android Auto ได้รับแจ้งขนาด</string>
-    <string name="pod_touch_offset_title">ตำแหน่งการสัมผัส (ทดสอบ)</string>
-    <string name="pod_touch_offset_sub">จุดที่นิ้วแตะบนภาพของ Android Auto: สวิตช์ของบิลด์ดีบัก</string>
-    <string name="pod_touch_offset_none">ไม่เลื่อน</string>
-    <string name="pod_touch_offset_center">เลื่อนจากกึ่งกลาง</string>
-    <string name="pod_zero_meters_title">ลูกศรไม่มีระยะทาง แสดงเป็น 0 ม. (ทดสอบ)</string>
-    <string name="pod_zero_meters_sub">การทดสอบ: การเลี้ยวที่ไม่มีระยะทางจะส่งไปที่ Pod เป็น 0 ม. และ Pod อาจแสดง “0 M” เมื่อปิดจะไม่ส่ง</string>
     <string name="pod_screen_back_title">กลับไป REau?</string>
     <string name="pod_screen_back_text">หน้าจอ Android Auto จะปิด ลูกศรยังส่งไปที่ Pod ต่อไป</string>
     <string name="pod_screen_back_yes">ย้อนกลับ</string>
@@ -456,7 +450,7 @@
     <string name="settings_now_strip">มีผลทันทีเมื่อเปิดการฉายภาพอยู่ ส่วนที่เหลือมีผลเมื่อเปิดครั้งถัดไป</string>
     <string name="settings_now_title">การตั้งค่าแต่ละอย่างมีผลเมื่อไร</string>
     <string name="group_map">ธีม</string>
-    <string name="group_on_dash">บนหน้าปัด</string>
+    <string name="group_on_dash">บน Dash</string>
     <string name="group_joystick">จอยสติ๊ก</string>
     <string name="group_video_profiles">โปรไฟล์วิดีโอ</string>
     <string name="group_card">วอลเปเปอร์</string>
@@ -1175,7 +1169,8 @@
     <string name="voice_gemini_sub_no_helmet">ไม่ได้เชื่อมต่อหมวกกันน็อก: ไมโครโฟนของโทรศัพท์จะรับเสียง และเสียงลมอาจรบกวน</string>
     <string name="voice_gemini_sub_no_permission">ไม่มีสิทธิ์ไมโครโฟน</string>
     <string name="voice_gemini_info">ให้คุณพูดกับผู้ช่วยของ Android Auto (Gemini): รับเสียงผ่านชุดหูฟัง Bluetooth ในหมวกกันน็อก หรือหากไม่มี ก็ใช้ไมโครโฟนของโทรศัพท์ ซึ่งเสียงลมอาจรบกวน เปิดไว้เป็นค่าเริ่มต้น แต่ไมโครโฟนจะยังปิดอยู่จนกว่าจะอนุญาตสิทธิ์ (ทางลัดสิทธิ์) การเปลี่ยนแปลงจะมีผลเมื่อเปิดครั้งถัดไป</string>
-    <string name="caller_sub_pod">ชื่อ (หรือหมายเลข) ผู้โทรบน Pod</string>
+    <string name="caller_sub_pod">Pod จะแสดงเมื่อมีคนโทรเข้า (ไม่แสดงชื่อ)</string>
+    <string name="caller_title_pod">แจ้งเตือนสายเรียกเข้า</string>
     <string name="spoken_alerts_pod">พูดการเตือนสำคัญด้วยเสียงของ Android ผ่านชุดหูฟังในหมวกกันน็อก เหมือนเสียงนำทาง ได้แก่ โทรศัพท์ร้อน แบตเตอรี่ใกล้หมด และ Pod ขาดหาย โดยจะลดเสียงเพลงชั่วคราวขณะพูด และไม่พูดประโยคเดิมซ้ำภายในหนึ่งนาที ปิดไว้เป็นค่าเริ่มต้น การแจ้งเตือนจะแสดงเสมอไม่ว่าจะเลือกแบบใด และเสียงขึ้นอยู่กับระบบอ่านออกเสียงข้อความของโทรศัพท์และเสียงที่มี</string>
     <string name="experimental_only_dash">เฉพาะ Tripper Dash</string>
     <string name="experimental_both">ใช้ได้กับจอทั้งสองแบบ</string>
@@ -1319,6 +1314,10 @@
     <string name="warn_pod_bluetooth_title">Bluetooth ปิดอยู่</string>
     <string name="pod_bluetooth_warning">เปิด Bluetooth ของโทรศัพท์: Pod ต้องใช้ REau จะค้นหา Pod ทันทีที่เปิด</string>
     <string name="action_bluetooth_on">เปิด Bluetooth</string>
+    <string name="sub_pod_permission">อนุญาต “อุปกรณ์ใกล้เคียง” เพื่อค้นหา Pod</string>
+    <string name="warn_pod_permission_title">อนุญาต “อุปกรณ์ใกล้เคียง”</string>
+    <string name="pod_permission_warning">REau ต้องใช้สิทธิ์นี้เพื่อค้นหา Pod ผ่าน Bluetooth สิ่งที่พบจะอยู่ในโทรศัพท์เท่านั้น</string>
+    <string name="action_pod_permission">อนุญาต</string>
     <string name="perm_nearby_title">อุปกรณ์ใกล้เคียง (Tripper Pod)</string>
     <string name="perm_nearby_why">ให้ REau ค้นหา Tripper Pod และเชื่อมต่อผ่าน Bluetooth รายการนี้แสดงเฉพาะเมื่อเลือก Tripper Pod และสิ่งที่พบจะอยู่ในโทรศัพท์เท่านั้น</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

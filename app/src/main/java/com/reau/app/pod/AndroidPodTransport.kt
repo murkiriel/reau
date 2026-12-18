@@ -82,6 +82,7 @@ class AndroidPodTransport(
     /** Counts the links tried: a callback of an older one is not the current one's and is dropped. */
     @Volatile private var generation = 0
     private var scanCallback: ScanCallback? = null
+    private val blockNote = PodGatt.ScanBlockNote()
     private val picker = PodGatt.ScanPicker<BluetoothDevice>()
     @Volatile private var found: BluetoothDevice? = null
     @Volatile private var foundAtMs: Long? = null
@@ -133,9 +134,15 @@ class AndroidPodTransport(
     private fun doStartScan() {
         doStopScan()
         picker.newWindow()
-        val scanner = secure("scan") { adapter?.takeIf { it.isEnabled }?.bluetoothLeScanner }
+        // The permission and the Bluetooth are two causes, told apart and once each: the scan comes again every 30 s with the same trouble.
+        val block = PodGatt.scanBlock(allowed(), adapter?.isEnabled == true)
+        if (block != null) {
+            blockNote.line(block)?.let(::say)
+            return
+        }
+        val scanner = secure("scan") { adapter?.bluetoothLeScanner }
         if (scanner == null) {
-            say("scan: Bluetooth is off or not there")
+            blockNote.line(PodGatt.ScanBlock.BLUETOOTH)?.let(::say)
             return
         }
         foundTold = false
@@ -151,6 +158,7 @@ class AndroidPodTransport(
         }
         if (secure("scan") { scanner.startScan(filters, settings, callback) } != null) {
             scanCallback = callback
+            blockNote.started()
             say("scan: started")
         }
     }

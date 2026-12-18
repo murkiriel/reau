@@ -3,8 +3,6 @@ package com.reau.app.web
 import com.reau.app.aa.PhoneTouch
 import com.reau.app.aa.PodFingers
 import com.reau.app.aa.PodTouch
-import com.reau.app.aa.PodTouchOffset
-import com.reau.app.aa.PodTouchOffsetReader
 import com.reau.app.video.AaAnchor
 import com.reau.app.video.PodOrientation
 import com.reau.app.video.PodVideo
@@ -18,16 +16,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The browser's touch in the pod's mode: the same conversion as the full screen's finger, in the four positions the pod is held, with the offset, the announced rectangle and the fingers of a session.
+ * The browser's touch in the pod's mode: the same conversion as the full screen's finger, in the four positions the pod is held, with the announced rectangle and the fingers of a session.
  */
 class PodWebTouchTest {
     private fun planOf(orientation: PodOrientation, anchor: AaAnchor = AaAnchor.CENTER): PodVideo =
         PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN, orientation = orientation, anchor = anchor)
 
-    private class Rig(plan: PodVideo, offset: () -> PodTouchOffset = { PodTouchOffset.NO_OFFSET }) {
+    private class Rig(plan: PodVideo) {
         var plan = plan
         val sent = mutableListOf<PodFingers.Sent>()
-        val touch = PodWebTouch({ this.plan }, { WebPicture.forPod(this.plan.touchContent.w, this.plan.touchContent.h) }, PodTouchOffsetReader(offset)) { sent += it }
+        val touch = PodWebTouch({ this.plan }, { WebPicture.forPod(this.plan.touchContent.w, this.plan.touchContent.h) }) { sent += it }
         val picture: WebPicture get() = WebPicture.forPod(plan.touchContent.w, plan.touchContent.h)
     }
 
@@ -70,7 +68,7 @@ class PodWebTouchTest {
             for ((x, y) in listOf(3 to 5, shown.width / 3 to shown.height / 2, shown.width - 2 to shown.height - 2)) {
                 val fullScreen = PodFingers()
                 val pointer = PodTouch.Pointer(0, (x + 0.5f) * content.w / shown.width, (y + 0.5f) * content.h / shown.height)
-                val want = fullScreen.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(pointer)), viewport, content, PodTouchOffset.NO_OFFSET)!!
+                val want = fullScreen.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(pointer)), viewport, content)!!
                 val got = rig.touch.touched(down(x, y))!!
                 assertEquals("${orientation.degrees} at $x,$y", want.fingers.single().x, got.fingers.single().x)
                 assertEquals("${orientation.degrees} at $x,$y", want.fingers.single().y, got.fingers.single().y)
@@ -81,23 +79,15 @@ class PodWebTouchTest {
     }
 
     @Test
-    fun `the offset is the debug build's key, read when a touch begins and held to its end, and adds the rectangle's corner for the centre offset`() {
-        var offset = PodTouchOffset.NO_OFFSET
+    fun `the point is measured from the announced rectangle's own corner, with no margin added, however large the margin is`() {
         val plan = planOf(PodOrientation.DEG_0)
         val content = plan.touchContent
         assertTrue("the plan has a margin, or the test says nothing", content.x > 0)
-        val rig = Rig(plan) { offset }
-        val shown = rig.picture
-        val plain = rig.touch.touched(down(100, 200))!!.fingers.single()
-        rig.touch.touched(PhoneTouch.Sent(PhoneTouch.Action.MOVE, 100, 200))
-        offset = PodTouchOffset.CENTER_OFFSET
-        val moved = rig.touch.touched(PhoneTouch.Sent(PhoneTouch.Action.MOVE, 100, 200))!!.fingers.single()
-        assertEquals("held to the end of the touch", plain.x, moved.x)
-        rig.touch.touched(PhoneTouch.Sent(PhoneTouch.Action.UP, 100, 200))
-        val centred = rig.touch.touched(down(100, 200))!!.fingers.single()
-        assertEquals(plain.x + content.x, centred.x)
-        assertEquals(plain.y + content.y, centred.y)
-        assertTrue(centred.x < content.x + content.w && shown.width > 0)
+        val rig = Rig(plan)
+        val first = rig.touch.touched(down(0, 0))!!.fingers.single()
+        assertEquals("the top left of the picture is the top left of the usable rectangle, not of the frame", 0, first.x)
+        assertEquals(0, first.y)
+        rig.touch.touched(PhoneTouch.Sent(PhoneTouch.Action.UP, 0, 0))
     }
 
     @Test
@@ -170,7 +160,7 @@ class PodWebTouchTest {
         val fullScreen = PodFingers()
         val plan = rig.plan
         val viewport = PodFingers.viewport(plan.content, 700, 1200)
-        fullScreen.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(PodTouch.Pointer(0, 100f, 100f))), viewport, plan.touchContent, PodTouchOffset.NO_OFFSET)
+        fullScreen.next(PodTouch(PodTouch.Action.DOWN, 0, listOf(PodTouch.Pointer(0, 100f, 100f))), viewport, plan.touchContent)
         assertTrue(fullScreen.down)
         val web = rig.touch.touched(down(50, 50))!!
         assertEquals("the browser's first finger is a DOWN, whatever the screen's finger is doing", PodTouch.Action.DOWN, web.action)

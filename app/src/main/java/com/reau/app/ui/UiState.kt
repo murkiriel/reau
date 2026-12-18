@@ -27,6 +27,8 @@ data class MainUiState(
     val wifiRadioOff: Boolean = false,
     /** The phone's Bluetooth is off ([com.reau.app.pod.PodBluetooth]): the pod side's card says so, the pod mode's only (a debug build). */
     val podBluetoothOff: Boolean = false,
+    /** The nearby devices permission of the pod mode is not given ([com.reau.app.settings.PodNearbyAsk.cardWanted]): the pod side's card says so, and the headline's line asks for it. The pod mode's only (a debug build). */
+    val podPermissionMissing: Boolean = false,
     /** Whether the alert channel (stuck dash, refused network, hot phone) would be heard, or is muted or blocked in Android. */
     val alertLevel: com.reau.app.service.AlertChannelState.Level = com.reau.app.service.AlertChannelState.Level.LOUD,
     /** What the alert card's button does ([AlertRoute]): asking for the notification permission changes its words. */
@@ -105,6 +107,8 @@ data class MainExtras(
     val onOpenWifiPanel: () -> Unit = {},
     /** Android's window to turn the phone's Bluetooth on, for the pod side's card. */
     val onTurnOnBluetooth: () -> Unit = {},
+    /** Android's window for the nearby devices permission (or the app's page in Android when it will not ask any more), for the pod side's card. */
+    val onAllowPodPermission: () -> Unit = {},
     /** The permissions page and "O REau e os seus dados", from the main screen. */
     val onOpenPermissions: () -> Unit = {},
     val onOpenAboutData: () -> Unit = {},

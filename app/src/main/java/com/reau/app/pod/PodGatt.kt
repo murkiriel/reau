@@ -158,6 +158,45 @@ object PodGatt {
     /** Whether the server's answer to adding the pod's service says it is there: a success status, for the pod's service. */
     fun serviceAdded(status: Int, service: UUID?): Boolean = status == 0 && service == SERVICE_UUID
 
+    /** Why a scan cannot even start: the rider has not allowed the nearby devices ([PERMISSION], the rider's to give) or the phone's Bluetooth is off or the phone has none ([BLUETOOTH]). */
+    enum class ScanBlock { PERMISSION, BLUETOOTH }
+
+    /**
+     * What stops a scan before it is asked of Android, or null when nothing does. The permission comes first and is told alone: with it missing the log must not say the Bluetooth is off (it
+     * may well be on; [bluetoothOn] needs no permission to read, but the scanner does).
+     */
+    fun scanBlock(permitted: Boolean, bluetoothOn: Boolean): ScanBlock? = when {
+        !permitted -> ScanBlock.PERMISSION
+        !bluetoothOn -> ScanBlock.BLUETOOTH
+        else -> null
+    }
+
+    /** The line of the ride log for a scan that cannot start, one for each cause. */
+    fun scanBlockLine(block: ScanBlock): String = when (block) {
+        ScanBlock.PERMISSION -> "scan: the nearby devices permission is missing, the pod will not be found until it is given"
+        ScanBlock.BLUETOOTH -> "scan: Bluetooth is off or not there"
+    }
+
+    /**
+     * The scans come again every 30 s with the same trouble: this says each cause once, and again only when the cause changes or after a scan that did start ([started]; the rider fixed it and it came
+     * back).
+     */
+    class ScanBlockNote {
+        private var told: ScanBlock? = null
+
+        /** The line to write for a scan blocked by [block], or null when it was the last thing said. */
+        fun line(block: ScanBlock): String? {
+            if (block == told) return null
+            told = block
+            return scanBlockLine(block)
+        }
+
+        /** A scan started: the next block is news again. */
+        fun started() {
+            told = null
+        }
+    }
+
     /** Whether a device found by a scan at [foundAtMs] can still be connected to at [nowMs]. */
     fun foundIsFresh(foundAtMs: Long?, nowMs: Long): Boolean = foundAtMs != null && nowMs - foundAtMs in 0..FOUND_VALID_MS
 

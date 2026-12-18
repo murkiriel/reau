@@ -43,9 +43,9 @@ class PodWebIsWiredTest {
     }
 
     @Test
-    fun `the browser's finger is converted by the pod's conversion, with a finger set and an offset reader of its own, and ends with the session`() {
+    fun `the browser's finger is converted by the pod's conversion, with a finger set of its own, and ends with the session`() {
         has(sides, "private val webTouch = PodWebTouch(")
-        has(sides, "plan = { webPlan.plan }, picture = ::webPicture, offset = PodTouchOffsetReader { offsetStore.podTouchOffsetNow() },")
+        has(sides, "plan = { webPlan.plan }, picture = ::webPicture,")
         has(sides, "send = { sent -> receiver.sendInput(AaCommand.Fingers(sent.action, sent.actionIndex, sent.fingers)) },")
         has(sides, "sendTouch = ::webTouched,")
         has(sides, "val sent = webTouch.touched(touch) ?: return\n        val down = sent.pressed\n")

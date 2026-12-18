@@ -1,5 +1,7 @@
 package com.reau.app.ui
 
+import androidx.annotation.StringRes
+import com.reau.app.R
 import com.reau.app.pod.PodFacts
 import com.reau.app.settings.PanelType
 import com.reau.app.service.Phase
@@ -30,6 +32,20 @@ object PodLook {
      */
     fun bluetoothWarnings(p: Projection, podInUse: Boolean, bluetoothOff: Boolean): List<MainLook.Warning> =
         listOfNotNull(MainLook.Warning.POD_BLUETOOTH_OFF.takeIf { bluetoothOff && podSide(p, podInUse) })
+
+    /**
+     * The card of the nearby devices permission not given ([permissionMissing], [com.reau.app.settings.PodNearbyAsk.cardWanted]), on the pod side only, above the Bluetooth's: without it the scan for the pod never
+     * starts, whatever the Bluetooth.
+     */
+    fun permissionWarnings(p: Projection, podInUse: Boolean, permissionMissing: Boolean): List<MainLook.Warning> =
+        listOfNotNull(MainLook.Warning.POD_PERMISSION.takeIf { permissionMissing && podSide(p, podInUse) })
+
+    /**
+     * The headline's line while the pod is searched for or was not found ([normal] is what it says): with the permission missing on the pod side ([pod], [permissionMissing]) it asks for "Dispositivos por perto"
+     * instead, as "switch the Pod on" cannot help. The Bluetooth being off keeps its own headline, which comes before.
+     */
+    fun searchSub(pod: Boolean, permissionMissing: Boolean, @StringRes normal: Int): Int =
+        if (pod && permissionMissing) R.string.sub_pod_permission else normal
 
     /** The pod side's colour: the PIN is the rider's to type, a ready link is good, the rest is on its way or off. */
     fun podKind(p: Projection): StatusKind = if (p.phase == Phase.PREPARING) {

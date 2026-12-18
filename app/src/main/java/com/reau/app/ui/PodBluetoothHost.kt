@@ -22,6 +22,7 @@ import com.reau.app.pod.PodPermissions
 import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelChoice
+import com.reau.app.settings.PodNearbyAsk
 import kotlinx.coroutines.launch
 
 /**
@@ -35,12 +36,19 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
     var off by mutableStateOf(false)
         private set
 
+    /** The nearby devices permission of the pod mode is not given ([PodNearbyAsk.cardWanted]), read with the Bluetooth and after each answer; the card and the headline's line say it. */
+    var permissionMissing by mutableStateOf(false)
+        private set
+
     private val watch = PodBluetoothWatch(activity, Handler(Looper.getMainLooper())) { off = !it }
 
     // The connect permission of Android 12 and later, asked by the card's button when it is missing; granted, the window opens.
     private val connectAnswer = activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) openWindow() else permissionRefused()
     }
+
+    // The card's button "Liberar": the two permissions of Android 12 and later (the fine location before), asked together.
+    private val nearbyAnswer = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers -> nearbyAnswered(answers) }
 
     init {
         if (PanelChoice.enabled()) {
@@ -58,10 +66,20 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
         }
     }
 
-    /** The Bluetooth as Android says it now (the quick settings do not pause the screen, and a frozen app may miss the broadcast). */
+    /** The Bluetooth as Android says it now (the quick settings do not pause the screen, and a frozen app may miss the broadcast), and the permission as it stands. */
     private fun read() {
         off = PodBluetooth.isOff(PodBluetooth.enabledNow(activity))
+        permissionMissing = PodNearbyAsk.cardWanted(Build.VERSION.SDK_INT, ::granted)
     }
+
+    /** Ligar's window answered ([answers]): the answer is told in the log, and the permission read again (the screen is not stopped by the window, so nothing else would read it). */
+    fun startAnswered(answers: Map<String, Boolean>) {
+        if (!PanelChoice.enabled()) return
+        PodNearbyAsk.answeredAtStart(answers)
+        read()
+    }
+
+    private fun granted(permission: String) = activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
     /**
      * Follows the projection while the screen is started: a run of the pod mode that begins now (it was stopped when the screen came, or a moment ago) asks the window when the Bluetooth is off. A run that
@@ -80,7 +98,37 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
 
     /** The card's button "Ligar o Bluetooth": the window, after the permission of Android 12 and later when it is missing. */
     fun turnOn() {
-        if (PodBluetooth.windowAllowed(Build.VERSION.SDK_INT, connectGranted())) openWindow() else connectAnswer.launch(PodPermissions.CONNECT)
+        if (PodBluetooth.windowAllowed(Build.VERSION.SDK_INT, granted(PodPermissions.CONNECT))) openWindow() else connectAnswer.launch(PodPermissions.CONNECT)
+    }
+
+    /** The card's button "Liberar": Android's window for the permission; once Android will not ask any more, the app's page, where the rider can give it ([nearbyAnswered]). */
+    fun allowNearby() {
+        RideDiagnostics.log("pod", "the nearby devices permission is missing: the rider tapped the card, Android's window asked")
+        askedAtMs = com.reau.app.util.MonotonicClock.nowMs()
+        nearbyAnswer.launch(PodNearbyAsk.cardAsks(Build.VERSION.SDK_INT).toTypedArray())
+    }
+
+    /** When the card's question was asked, to tell a window the rider answered from one Android never showed ([PodNearbyAsk.afterAnswer]). */
+    private var askedAtMs = 0L
+
+    private fun nearbyAnswered(answers: Map<String, Boolean>) {
+        read()
+        // A window closed with no answer (the screen left, or the request was cancelled) refused nothing.
+        if (answers.isEmpty()) return
+        when (PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs)) {
+            PodNearbyAsk.AfterAnswer.DONE -> RideDiagnostics.log("pod", "the nearby devices permission was given at the card")
+            PodNearbyAsk.AfterAnswer.ASK_AGAIN ->
+                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card once: Android will ask again on the next tap")
+            PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE -> {
+                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card: the app's page in Android opened")
+                openAppPage()
+            }
+        }
+    }
+
+    private fun openAppPage() {
+        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
+        runCatching { activity.startActivity(page) }
     }
 
     /**
@@ -94,14 +142,11 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
             return
         }
         RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission was refused: the app's page in Android opened")
-        val page = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", activity.packageName, null))
-        runCatching { activity.startActivity(page) }
+        openAppPage()
     }
 
-    private fun connectGranted() = activity.checkSelfPermission(PodPermissions.CONNECT) == PackageManager.PERMISSION_GRANTED
-
     private fun openWindow() {
-        if (!PodBluetooth.windowAllowed(Build.VERSION.SDK_INT, connectGranted())) {
+        if (!PodBluetooth.windowAllowed(Build.VERSION.SDK_INT, granted(PodPermissions.CONNECT))) {
             RideDiagnostics.log("pod", "Bluetooth is off, the nearby devices permission is missing: the window was not asked")
             return
         }

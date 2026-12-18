@@ -98,7 +98,8 @@ class PodFullScreenGuardsTest {
     @Test
     fun `the settings of the pod's full screen are in the pod's own group, and the dash's rows are not named by them`() {
         val ui = src("ui/PanelTypeUi.kt")
-        assertTrue("PodOrientationRow" in ui && "PodTouchOffsetRow" in ui)
+        assertTrue("PodOrientationRow" in ui)
+        assertFalse("the finger's offset key is gone", "PodTouchOffsetRow" in ui || "PodZeroMetersRow" in ui)
         assertTrue("if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }" in ui)
         val screen = src("ui/SettingsScreen.kt")
         assertFalse("podOrientation" in screen)

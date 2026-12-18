@@ -84,6 +84,8 @@ class PodLabScreenTest {
         link.connect()
         assertFalse(link.write(ByteArray(20)))
         link.disconnect()
+        // The calls are posted to the main thread: what they said is read after the thread has done them, not while it still may.
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {}
         assertTrue(notes.toString(), notes.any { "permission is missing" in it })
     }
 

@@ -38,6 +38,7 @@ import com.reau.app.service.QuickStart
 import com.reau.app.service.SidesChoice
 import com.reau.app.settings.MicrophoneAsk
 import com.reau.app.settings.PhoneAsk
+import com.reau.app.settings.PodNearbyAsk
 import com.reau.app.settings.REauSettings
 import com.reau.app.settings.SettingsStore
 import com.reau.app.settings.StartAsks
@@ -120,6 +121,7 @@ class MainActivity : ComponentActivity() {
         answers[StartAsks.FINE_LOCATION]?.let { wifiListAnswered(it) }
         answers[StartAsks.MICROPHONE]?.let { if (!MicrophoneAsk.answeredAtStart(SettingsStore.open(this), it)) settingsVersion++ }
         if (PhoneAsk.answeredAtStart(SettingsStore.open(this), answers)) settingsVersion++
+        podBackHost.bluetooth.startAnswered(answers)
         if (startingCard) ProjectionService.startCard(this) else ProjectionService.start(this)
         startAnswered(answers)
     }
@@ -129,12 +131,8 @@ class MainActivity : ComponentActivity() {
 
     /** The projection already started: a refusal with no window opens the app's page, once (the mark is erased when Ligar has nothing to ask). */
     private fun startAnswered(answers: Map<String, Boolean>) {
-        val store = SettingsStore.open(this)
         val elapsed = com.reau.app.util.MonotonicClock.nowMs() - askedStartAtMs
-        if (!StartAsks.openAppPageAfter(answers, elapsed, store.startAppPageOpened())) return
-        store.startAppPageOpenedNow()
-        RideDiagnostics.log("ui", "Ligar asked, Android refused with no window (${answers.count { !it.value }}/${answers.size}): the app's page opened, once")
-        PermissionRows.openAppSettings(this)
+        if (StartAsks.appPageOpened(SettingsStore.open(this), answers, elapsed)) PermissionRows.openAppSettings(this)
     }
 
     // The Wi-Fi screen's "Permitir a localização" (only for the Wi-Fi list).
@@ -523,7 +521,7 @@ class MainActivity : ComponentActivity() {
             weatherOn = settings.dashWeather,
             aaUpdatedServerOff = aaUpdatedServerOff,
             lockModeOn = settings.lockMode,
-            podBluetoothOff = podBackHost.bluetooth.off,
+            podBluetoothOff = podBackHost.bluetooth.off, podPermissionMissing = podBackHost.bluetooth.permissionMissing,
         )
 
     /**
@@ -579,7 +577,7 @@ class MainActivity : ComponentActivity() {
             }
         },
         onOpenWifiPanel = { com.reau.app.service.WifiPanel.open(this) },
-        onTurnOnBluetooth = podBackHost.bluetooth::turnOn,
+        onTurnOnBluetooth = podBackHost.bluetooth::turnOn, onAllowPodPermission = podBackHost.bluetooth::allowNearby,
         onLockScreen = { lockMode.enter() },
         onRecoverPicture = { recoverPicture() },
     )
@@ -875,6 +873,7 @@ class MainActivity : ComponentActivity() {
             Build.VERSION.SDK_INT, card, granted(StartAsks.NOTIFICATIONS), granted(StartAsks.FINE_LOCATION), nameKnown,
             podVoice = MicrophoneAsk.podVoiceWantedBy { SettingsStore.open(this).load() }, microphoneGranted = granted(StartAsks.MICROPHONE),
             phoneCalls = PhoneAsk.wantedBy(card) { SettingsStore.open(this).load() }, phoneGranted = StartAsks.PHONE.all(::granted),
+            podNearby = PodNearbyAsk.toAsk(PodNearbyAsk.wantedBy(card) { SettingsStore.open(this).load() }, Build.VERSION.SDK_INT, ::granted),
         )
         // The rider may have left the app (Home) while the pairing was being read: Android's questions have no screen to show on then, but what the rider tapped still holds.
         val asks = StartAsks.askable(needed, lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))

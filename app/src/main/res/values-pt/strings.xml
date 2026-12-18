@@ -286,7 +286,7 @@
     <string name="about_data_kept_title">O que o REau lembra do painel</string>
     <string name="about_data_kept">Nome e senha do Wi-Fi do painel e o que ele informou, cifrados por uma chave do Android, e a posição arredondada e o último clima, se existirem, na pasta do app.</string>
     <string name="about_data_control_title">O que você controla</string>
-    <string name="about_data_control">Em Ajustes → Depuração você desliga o registro e apaga registros e gravações, e em Ajustes → No painel desliga os cartões de música e de quem liga.</string>
+    <string name="about_data_control">Em Ajustes → Depuração você desliga o registro e apaga registros e gravações, e em Ajustes → No Dash desliga os cartões de música e de quem liga.</string>
     <string name="about_data_reach_title">O que fica fora do alcance do REau</string>
     <string name="about_data_reach">O que chega ao Android Auto é dele: a sua voz no Gemini e as rotas do Waze seguem as regras do Google e do Waze, não as do REau.</string>
     <string name="action_open_credits">Créditos</string>
@@ -355,12 +355,6 @@
     <string name="pod_landscape_size_sub_large">Teclas e botões cerca de 17 % maiores</string>
     <string name="pod_landscape_size_sub_larger">Teclas e botões cerca de 35 % maiores</string>
     <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto com o celular deitado. Maior quer dizer teclas e botões maiores, e a barra lateral mostra menos apps (os outros ficam na grade de apps). Só vale deitado, não em pé, e a partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
-    <string name="pod_touch_offset_title">Posição do toque (ensaio)</string>
-    <string name="pod_touch_offset_sub">Onde o dedo cai na imagem do Android Auto: uma chave da build de depuração</string>
-    <string name="pod_touch_offset_none">Sem deslocamento</string>
-    <string name="pod_touch_offset_center">Deslocamento do centro</string>
-    <string name="pod_zero_meters_title">Seta sem distância, como 0 m (ensaio)</string>
-    <string name="pod_zero_meters_sub">Um ensaio: a manobra sem distância vai ao Pod como 0 m, e o Pod pode mostrar “0 M”. Desligado, ela não é enviada.</string>
     <string name="pod_screen_back_title">Voltar ao REau?</string>
     <string name="pod_screen_back_text">A tela do Android Auto fecha. As setas continuam indo para o Pod.</string>
     <string name="pod_screen_back_yes">Voltar</string>
@@ -476,7 +470,7 @@
     <string name="settings_now_strip">Vale já, com a projeção ligada. O resto vale na próxima vez que ligar.</string>
     <string name="settings_now_title">Quando cada ajuste vale</string>
     <string name="group_map">Tema</string>
-    <string name="group_on_dash">No painel</string>
+    <string name="group_on_dash">No Dash</string>
     <string name="group_joystick">Joystick</string>
     <string name="group_video_profiles">Perfis de vídeo</string>
     <string name="group_card">Wallpaper</string>
@@ -1174,7 +1168,7 @@
     <string name="help_offline_route_pod_text">Sem sinal no caminho? Ponha a rota antes de sair e baixe o mapa offline no Google Maps.</string>
     <string name="help_pod_gave_up_text">O REau desiste após 3 PINs recusados, 2 min sem PIN ou 30 min sem o Pod. Desligue e ligue o REau para tentar de novo.</string>
     <string name="help_pod_bluetooth_title">Permissão de Bluetooth</string>
-    <string name="help_pod_bluetooth_text">Libere Dispositivos próximos (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod.</string>
+    <string name="help_pod_bluetooth_text">Libere Dispositivos por perto (Android 12 ou mais novo); no Android 10 e 11, a localização precisa. Sem isso o REau não acha o Pod.</string>
     <string name="help_destination_pod_title">Digitar a busca na tela cheia</string>
     <string name="help_destination_pod_text">Toque na tecla de caixa com seta, no canto superior direito do teclado: abre o teclado do celular. Digite e busque; a tela cheia volta sozinha.</string>
     <!-- The Tripper Pod full screen's one-time tip about the keyboard (first openings; "Got it" is action_understood). -->
@@ -1226,7 +1220,8 @@
     <string name="voice_gemini_sub_no_helmet">Sem capacete conectado: vale o microfone do celular e o vento pode atrapalhar</string>
     <string name="voice_gemini_sub_no_permission">Falta a permissão do microfone</string>
     <string name="voice_gemini_info">Deixa falar com o assistente do Android Auto (Gemini): ele ouve pelo fone Bluetooth do capacete ou, sem ele, pelo microfone do celular, e aí o vento pode atrapalhar. Vem ligado, mas o microfone fica fechado até a permissão ser liberada (atalho Permissões). Uma mudança vale na próxima vez que ligar.</string>
-    <string name="caller_sub_pod">Nome (ou número) de quem liga, no Pod</string>
+    <string name="caller_sub_pod">O Pod mostra quando alguém liga (ele não mostra o nome)</string>
+    <string name="caller_title_pod">Aviso de chamada</string>
     <string name="spoken_alerts_pod">Fala os avisos importantes pela voz do Android, no fone do capacete, como a voz da navegação: o celular quente, a bateria baixa e o Pod perdido. Abaixa a música por um instante enquanto fala e nunca repete a mesma frase em menos de um minuto. Vem desligado; as notificações aparecem de qualquer jeito, e a voz depende do motor de voz do celular e das vozes instaladas nele.</string>
     <string name="experimental_only_dash">Só no Tripper Dash</string>
     <string name="experimental_both">Vale nos dois painéis</string>
@@ -1373,10 +1368,14 @@
     <string name="warn_pod_bluetooth_title">Bluetooth desligado</string>
     <string name="pod_bluetooth_warning">Ligue o Bluetooth do celular: o Pod precisa dele. O REau procura o Pod assim que ele ligar.</string>
     <string name="action_bluetooth_on">Ligar o Bluetooth</string>
-    <string name="perm_nearby_title">Dispositivos próximos (Tripper Pod)</string>
+    <string name="sub_pod_permission">Libere “Dispositivos por perto” para achar o Pod</string>
+    <string name="warn_pod_permission_title">Libere “Dispositivos por perto”</string>
+    <string name="pod_permission_warning">O REau precisa dessa permissão para achar o Pod pelo Bluetooth. O que ele encontra fica só no celular.</string>
+    <string name="action_pod_permission">Liberar</string>
+    <string name="perm_nearby_title">Dispositivos por perto (Tripper Pod)</string>
     <string name="perm_nearby_why">Deixa o REau achar o Tripper Pod e conectar a ele por Bluetooth; só aparece com o Tripper Pod escolhido, e o que ele encontra fica só no celular.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
-    <string name="perm_bluetooth_why">As permissões de Bluetooth do Android 10 e 11 para o teste do Tripper Pod; os Androids mais novos usam “Dispositivos próximos”.</string>
+    <string name="perm_bluetooth_why">As permissões de Bluetooth do Android 10 e 11 para o teste do Tripper Pod; os Androids mais novos usam “Dispositivos por perto”.</string>
     <string name="link_pod_gave_up">Desistiu</string>
     <string name="headline_pod_gave_up">Pod não conectou</string>
     <string name="sub_pod_gave_up">O REau parou de tentar. Desligue e ligue o REau para tentar de novo</string>

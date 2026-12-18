@@ -351,12 +351,6 @@
     <string name="pod_landscape_size_sub_large">Tasti e pulsanti circa il 17 % più grandi</string>
     <string name="pod_landscape_size_sub_larger">Tasti e pulsanti circa il 35 % più grandi</string>
     <string name="pod_landscape_size_info">Quanto sono grandi i tasti e i pulsanti di Android Auto con il telefono di lato. Più grande significa tasti e pulsanti più grandi, e la barra laterale mostra meno app (le altre sono nella griglia delle app). Vale solo di lato, non in verticale, e dal prossimo \"Attiva\", quando ad Android Auto viene detta la dimensione.</string>
-    <string name="pod_touch_offset_title">Posizione del tocco (prova)</string>
-    <string name="pod_touch_offset_sub">Dove cade un dito sull\'immagine di Android Auto: un interruttore della versione di debug</string>
-    <string name="pod_touch_offset_none">Nessuno scostamento</string>
-    <string name="pod_touch_offset_center">Scostamento al centro</string>
-    <string name="pod_zero_meters_title">Freccia senza distanza, come 0 m (prova)</string>
-    <string name="pod_zero_meters_sub">Una prova: una manovra senza distanza va al Pod come 0 m, e il Pod può mostrare “0 M”. Spenta, non viene inviata.</string>
     <string name="pod_screen_back_title">Tornare a REau?</string>
     <string name="pod_screen_back_text">La schermata di Android Auto si chiude. Le frecce continuano ad andare al Pod.</string>
     <string name="pod_screen_back_yes">Torna</string>
@@ -1201,7 +1195,8 @@
     <string name="voice_gemini_sub_no_helmet">Nessun casco connesso: ascolta il microfono del telefono e il vento può disturbare</string>
     <string name="voice_gemini_sub_no_permission">Manca l\'autorizzazione del microfono</string>
     <string name="voice_gemini_info">Permette di parlare con l\'assistente di Android Auto (Gemini): ascolta tramite l\'auricolare Bluetooth del casco o, senza, il microfono del telefono, e allora il vento può disturbare. Attivo di default, ma il microfono resta chiuso finché non viene concessa la sua autorizzazione (scorciatoia Autorizzazioni). Una modifica vale dalla prossima attivazione.</string>
-    <string name="caller_sub_pod">Nome (o numero) di chi chiama sul Pod</string>
+    <string name="caller_sub_pod">Il Pod mostra quando qualcuno chiama (non mostra il nome)</string>
+    <string name="caller_title_pod">Avviso di chiamata in arrivo</string>
     <string name="spoken_alerts_pod">Pronuncia gli avvisi importanti con la voce di Android, nell\'auricolare del casco, come la voce della navigazione: il telefono caldo, la batteria scarica e il Pod perso. Abbassa un momento la musica mentre parla e non ripete mai la stessa frase entro un minuto. Spento di default; le notifiche compaiono comunque, qualunque cosa tu scelga qui, e la voce dipende dal motore di sintesi vocale del telefono e dalle sue voci.</string>
     <string name="experimental_only_dash">Solo Tripper Dash</string>
     <string name="experimental_both">Funziona su entrambi i pannelli</string>
@@ -1346,6 +1341,10 @@
     <string name="warn_pod_bluetooth_title">Il Bluetooth è spento</string>
     <string name="pod_bluetooth_warning">Attiva il Bluetooth del telefono: serve al Pod. REau cerca il Pod appena è acceso.</string>
     <string name="action_bluetooth_on">Attiva il Bluetooth</string>
+    <string name="sub_pod_permission">Consenti “Dispositivi nelle vicinanze” per trovare il Pod</string>
+    <string name="warn_pod_permission_title">Consenti “Dispositivi nelle vicinanze”</string>
+    <string name="pod_permission_warning">REau ha bisogno di questa autorizzazione per trovare il Pod via Bluetooth. Ciò che trova resta solo sul telefono.</string>
+    <string name="action_pod_permission">Consenti</string>
     <string name="perm_nearby_title">Dispositivi nelle vicinanze (Tripper Pod)</string>
     <string name="perm_nearby_why">Permette a REau di trovare il Tripper Pod e connettersi via Bluetooth; compare nell\'elenco solo con il Tripper Pod scelto, e ciò che trova resta solo sul telefono.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

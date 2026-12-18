@@ -347,12 +347,6 @@
     <string name="pod_landscape_size_sub_large">Tombol dan tuts sekitar 17 % lebih besar</string>
     <string name="pod_landscape_size_sub_larger">Tombol dan tuts sekitar 35 % lebih besar</string>
     <string name="pod_landscape_size_info">Seberapa besar tombol dan tuts Android Auto saat ponsel miring. Lebih besar berarti tombol dan tuts lebih besar, dan bilah samping menampilkan lebih sedikit aplikasi (sisanya ada di kisi aplikasi). Hanya berlaku saat miring, tidak saat tegak, dan mulai \"Aktifkan\" berikutnya, saat ukurannya disampaikan ke Android Auto.</string>
-    <string name="pod_touch_offset_title">Posisi sentuhan (uji coba)</string>
-    <string name="pod_touch_offset_sub">Di mana jari mendarat pada gambar Android Auto: sakelar build debug</string>
-    <string name="pod_touch_offset_none">Tanpa offset</string>
-    <string name="pod_touch_offset_center">Offset ke tengah</string>
-    <string name="pod_zero_meters_title">Panah tanpa jarak, sebagai 0 m (uji coba)</string>
-    <string name="pod_zero_meters_sub">Uji coba: manuver tanpa jarak dikirim ke Pod sebagai 0 m, dan Pod mungkin menampilkan “0 M”. Saat mati, tidak dikirim.</string>
     <string name="pod_screen_back_title">Kembali ke REau?</string>
     <string name="pod_screen_back_text">Layar Android Auto menutup. Panah tetap dikirim ke Pod.</string>
     <string name="pod_screen_back_yes">Kembali</string>
@@ -1193,7 +1187,8 @@
     <string name="voice_gemini_sub_no_helmet">Tidak ada helm tersambung: mikrofon ponsel yang mendengarkan dan angin dapat mengganggu</string>
     <string name="voice_gemini_sub_no_permission">Izin mikrofon belum ada</string>
     <string name="voice_gemini_info">Memungkinkan Anda berbicara dengan asisten Android Auto (Gemini): mendengarkan lewat headset Bluetooth di helm atau, jika tidak ada, lewat mikrofon ponsel, dan angin dapat mengganggu. Aktif secara default, tetapi mikrofon tetap tertutup sampai izinnya diberikan (pintasan Izin). Perubahan berlaku saat Anda mengaktifkan berikutnya.</string>
-    <string name="caller_sub_pod">Nama (atau nomor) penelepon di Pod</string>
+    <string name="caller_sub_pod">Pod menampilkan saat ada yang menelepon (nama tidak ditampilkan)</string>
+    <string name="caller_title_pod">Pemberitahuan panggilan</string>
     <string name="spoken_alerts_pod">Mengucapkan peringatan penting dengan suara Android, di headset helm, seperti suara navigasi: ponsel panas, baterai lemah, dan Pod terputus. Musik dikecilkan sebentar saat berbicara dan tidak pernah mengulang kalimat yang sama dalam satu menit. Mati secara default; notifikasi tetap muncul apa pun pilihan Anda di sini, dan suaranya bergantung pada mesin teks-ke-ucapan ponsel serta suara-suaranya.</string>
     <string name="experimental_only_dash">Hanya Tripper Dash</string>
     <string name="experimental_both">Berfungsi di kedua panel</string>
@@ -1338,6 +1333,10 @@
     <string name="warn_pod_bluetooth_title">Bluetooth mati</string>
     <string name="pod_bluetooth_warning">Aktifkan Bluetooth ponsel: Pod membutuhkannya. REau mencari Pod begitu Bluetooth menyala.</string>
     <string name="action_bluetooth_on">Aktifkan Bluetooth</string>
+    <string name="sub_pod_permission">Izinkan “Perangkat di sekitar” untuk menemukan Pod</string>
+    <string name="warn_pod_permission_title">Izinkan “Perangkat di sekitar”</string>
+    <string name="pod_permission_warning">REau membutuhkan izin ini untuk menemukan Pod lewat Bluetooth. Yang ditemukan hanya tinggal di ponsel.</string>
+    <string name="action_pod_permission">Izinkan</string>
     <string name="perm_nearby_title">Perangkat di sekitar (Tripper Pod)</string>
     <string name="perm_nearby_why">Memungkinkan REau menemukan Tripper Pod dan menyambung ke sana lewat Bluetooth; hanya dicantumkan saat Tripper Pod dipilih, dan yang ditemukan hanya tinggal di ponsel.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>

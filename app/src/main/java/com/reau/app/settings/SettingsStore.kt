@@ -3,7 +3,6 @@ package com.reau.app.settings
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.core.content.edit
-import com.reau.app.aa.PodTouchOffset
 import com.reau.app.dash.nav.DrivingSide
 import com.reau.app.dash.video.VideoEncoder
 import com.reau.app.video.FrameFit
@@ -27,13 +26,6 @@ class SettingsStore(
     /** Whether the phone's processor is a MediaTek one, where the video encoder's default is Android's software one ([MediaTekPhone.current]; the app passes [MediaTekPhone.currentKept], so the system's codec list is read once per build of Android); a test passes its own. */
     private val mediaTek: () -> Boolean = { MediaTekPhone.current },
 ) {
-
-    /**
-     * Only the Tripper Pod's finger offset ([REauSettings.podTouchOffset]) as it is saved NOW, in the debug build's reading ([REauSettings.podTouchOffsetInUse]): what the pod's touch asks at each new
-     * touch, so the test key counts at once, with no Desligar and Ligar and without loading all the settings.
-     */
-    fun podTouchOffsetNow(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PodTouchOffset =
-        REauSettings(podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), PodTouchOffset.DEFAULT)).podTouchOffsetInUse(debugBuild)
 
     fun load(): REauSettings {
         conservativeVideoOnce()
@@ -289,7 +281,6 @@ class SettingsStore(
             podResolution = prefs.getInt(KEY_POD_RESOLUTION, defaults.podResolution),
             podOrientation = PodOrientation.ofDegrees(prefs.getInt(KEY_POD_ORIENTATION, defaults.podOrientation.degrees)),
             podLandscapeSize = enumOr(prefs.getString(KEY_POD_LANDSCAPE_SIZE, null), defaults.podLandscapeSize),
-            podTouchOffset = enumOr(prefs.getString(KEY_POD_TOUCH_OFFSET, null), defaults.podTouchOffset),
             marginW = prefs.getInt(KEY_MARGIN_W, defaults.marginW),
             marginH = prefs.getInt(KEY_MARGIN_H, defaults.marginH),
             fit = fitOr(prefs.getString(KEY_FIT, null), defaults.fit),
@@ -330,7 +321,6 @@ class SettingsStore(
             containBigFrames = prefs.getBoolean(KEY_CONTAIN_BIG_FRAMES, defaults.containBigFrames),
             reactToStalledOutput = prefs.getBoolean(KEY_REACT_STALLED_OUTPUT, defaults.reactToStalledOutput),
             tripperPod = prefs.getBoolean(KEY_TRIPPER_POD, defaults.tripperPod),
-            podZeroMeters = prefs.getBoolean(KEY_POD_ZERO_METERS, defaults.podZeroMeters),
             // The rider's choice, or the phone's default while he never chose one (an unknown or missing name is no choice).
             videoEncoder = encoderInForce(),
             videoEncoderMediaTekDefault = encoderIsMediaTekDefault(),
@@ -420,12 +410,14 @@ class SettingsStore(
             remove(OLD_KEY_DHU_IDENTITY)
             remove(OLD_KEY_DHU_IDENTITY_0_5_0)
             remove(OLD_KEY_ANNOUNCE_MOTORCYCLE)
+            // The Tripper Pod's two trial keys (where the finger lands, and the arrow with no distance as 0 m) were taken out on 17/12/2026: the touch is fixed (measured from the usable rectangle's corner) and a maneuver with no distance is not sent; what they saved goes.
+            remove(OLD_KEY_POD_TOUCH_OFFSET)
+            remove(OLD_KEY_POD_ZERO_METERS)
             putInt(KEY_DENSITY, s.density)
             putInt(KEY_POD_DENSITY, s.podDensity)
             putInt(KEY_POD_RESOLUTION, s.podResolution)
             putInt(KEY_POD_ORIENTATION, s.podOrientation.degrees)
             putString(KEY_POD_LANDSCAPE_SIZE, s.podLandscapeSize.name)
-            putString(KEY_POD_TOUCH_OFFSET, s.podTouchOffset.name)
             putInt(KEY_MARGIN_W, s.marginW)
             putInt(KEY_MARGIN_H, s.marginH)
             putString(KEY_FIT, s.fit.name)
@@ -474,7 +466,6 @@ class SettingsStore(
             putBoolean(KEY_CONTAIN_BIG_FRAMES, s.containBigFrames)
             putBoolean(KEY_REACT_STALLED_OUTPUT, s.reactToStalledOutput)
             putBoolean(KEY_TRIPPER_POD, s.tripperPod)
-            putBoolean(KEY_POD_ZERO_METERS, s.podZeroMeters)
             putString(KEY_VIDEO_ENCODER, s.videoEncoder.name)
             putBoolean(KEY_VIDEO_ENCODER_CHOSEN, encoderChosen)
             putBoolean(KEY_VIDEO_ENCODER_0_4_1, true)
@@ -546,7 +537,6 @@ class SettingsStore(
         private const val KEY_POD_RESOLUTION = "pod_resolution"
         private const val KEY_POD_ORIENTATION = "pod_orientation"
         private const val KEY_POD_LANDSCAPE_SIZE = "pod_landscape_size"
-        private const val KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
         private const val KEY_VIDEO_PACE = "video_pace_mode"
         private const val KEY_MARGIN_W = "margin_w"
         private const val KEY_MARGIN_H = "margin_h"
@@ -656,6 +646,8 @@ class SettingsStore(
         private const val KEY_GEMINI = "gemini"
         /** "Anunciar como moto" (20/11/2026 to 16/12/2026), native now: never read, and the next save removes it. */
         private const val OLD_KEY_ANNOUNCE_MOTORCYCLE = "announce_motorcycle"
+        private const val OLD_KEY_POD_TOUCH_OFFSET = "pod_touch_offset"
+        private const val OLD_KEY_POD_ZERO_METERS = "pod_zero_meters"
         // A new name in 0.3.96: the three choices of the lit screen became one switch that is off by default, and what the 0.3.9x builds saved with every other setting
         // (`screen_keep`, `screen_keep_on`, `screen_keep_lock_ui`, `screen_keep_mode`) must not hold it: they stay in the file unread.
         private const val KEY_LOCK_MODE = "lock_mode_on"
@@ -676,7 +668,6 @@ class SettingsStore(
         /** "Reagir à saída de vídeo parada" (15/12/2026), an experiment of the debug build only, on by default there (a file with no key reads on). */
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
         /** "Seta sem distância, como 0 m" (15/12/2026), a test key of the debug build, off by default. */
-        private const val KEY_POD_ZERO_METERS = "pod_zero_meters"
         /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */
