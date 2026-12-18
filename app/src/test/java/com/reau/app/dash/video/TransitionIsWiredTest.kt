@@ -69,6 +69,8 @@ class TransitionIsWiredTest {
         assertTrue("the line of the log is the guard's, written as the others", "tick.line?.let { com.reau.app.data.RideDiagnostics.log(\"stream\", it) }" in tick)
         assertTrue("asked with no change of the codec's other parameters", "applyActs" !in tick.substringAfter("tick.safetyKeyframe"))
         assertEquals("one place asks it", 1, Regex("""tick\.safetyKeyframe""").findAll(encoder).count())
+        assertTrue("the loop's guard is the build's too", Regex("""TransitionGuard\(\)""").findAll(loop).count() == 2 && "safetyAsks" !in loop && "safetyAsks" !in live)
+        assertTrue("the encoder's own guard is the build's: a release only logs", "private val transitions: TransitionGuard = TransitionGuard()," in encoder)
     }
 
     @Test

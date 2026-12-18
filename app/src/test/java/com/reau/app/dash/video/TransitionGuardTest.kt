@@ -21,12 +21,12 @@ class TransitionGuardTest {
     private val neither = CodecAccepts.NONE
 
     /** A guard of an encoder that just opened (its stream not open yet: no keyframe out) on a codec that accepts [accepts]. */
-    private fun guard(accepts: CodecAccepts) = TransitionGuard().also {
+    private fun guard(accepts: CodecAccepts, safetyAsks: Boolean = true) = TransitionGuard(safetyAsks = safetyAsks).also {
         it.opened(TransitionKind.OPENING, TransitionPolicy.containment(TransitionKind.OPENING, accepts), accepts, TransitionPolicy.QP_I_MIN_RELAXED, 0)
     }
 
     /** A guard whose stream is open: its opening and first keyframe went by. */
-    private fun open(accepts: CodecAccepts): TransitionGuard = guard(accepts).also {
+    private fun open(accepts: CodecAccepts, safetyAsks: Boolean = true): TransitionGuard = guard(accepts, safetyAsks).also {
         it.keyframe(100, 9_000)
         it.tick(10_000)
     }
@@ -459,5 +459,48 @@ class TransitionGuardTest {
         assertFalse(late.safetyKeyframe)
         assertTrue(TransitionAct.SYNC_FRAME in late.acts)
         assertFalse(g.tick(24_000).safetyKeyframe)
+    }
+
+    @Test
+    fun `in a release the safety asks for nothing and only writes that it would have, once per window`() {
+        val g = open(both, safetyAsks = false)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertNull(g.tick(20_999).line)
+        val seen = g.tick(21_000)
+        assertFalse("no keyframe is asked in a release", seen.safetyKeyframe)
+        assertEquals(emptyList<TransitionAct>(), seen.acts)
+        assertEquals("transition: gradual refresh brought no whole picture in 1000 ms, safety keyframe would be asked (debug build only)", seen.line)
+        for (at in listOf(21_250L, 22_000L, 22_499L)) {
+            val again = g.tick(at)
+            assertFalse(again.safetyKeyframe)
+            assertNull("said once per window ($at)", again.line)
+        }
+        val end = g.tick(22_500)
+        assertEquals("the window ends as before", listOf(TransitionAct.REFRESH_OFF, TransitionAct.QP_FLOOR_OFF, TransitionAct.SYNC_FRAME), end.acts)
+        assertFalse(end.safetyKeyframe)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 30_000)
+        assertTrue("a new window says it again", g.tick(31_000).line != null)
+    }
+
+    @Test
+    fun `in a release a keyframe in the window says nothing and the other windows say nothing`() {
+        val g = open(refreshOnly, safetyAsks = false)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        g.keyframe(20_300, 4_000)
+        for (at in 20_500L..22_400L step 100) {
+            assertNull(g.tick(at).line)
+            assertFalse(g.tick(at).safetyKeyframe)
+        }
+        val floor = open(boundsOnly, safetyAsks = false)
+        floor.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertNull(floor.tick(21_500).line)
+    }
+
+    @Test
+    fun `the safety asks only in the test build by default`() {
+        val source = java.io.File("src/main/java/com/reau/app/dash/video/TransitionGuard.kt").readText()
+        assertTrue("private val safetyAsks: Boolean = com.reau.app.BuildConfig.DEBUG," in source)
+        assertEquals("the one place that asks, and it is the flag", 1, Regex("safetyKeyframe = ").findAll(source).count())
+        assertTrue("safetyKeyframe = safetyAsks" in source)
     }
 }

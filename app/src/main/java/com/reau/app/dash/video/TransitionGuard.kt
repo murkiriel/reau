@@ -144,7 +144,8 @@ object TransitionPolicy {
  *   comes in over the window, and at its end the refresh is turned off and one sync frame is asked (a clean point of a settled picture, small), so the 1 s rhythm of keyframes goes on.
  *   Where the codec also takes `qp-bounds`, the floor goes up with the refresh, so the periodic keyframe that may come inside the window is held by the floor and not only by the ramp.
  *   The safety net: a codec may say it takes the refresh and then ignore it, so a second into the window ([TransitionPolicy.SAFETY_KEYFRAME_MS]), if no keyframe of the stream went out since it began,
- *   one keyframe is asked for ([Tick.safetyKeyframe]), once per window; a keyframe out inside that second (the stream's own rhythm under the refresh) asks for nothing.
+ *   one keyframe is asked for ([Tick.safetyKeyframe]), once per window; a keyframe out inside that second (the stream's own rhythm under the refresh) asks for nothing. In a release ([safetyAsks] off) the
+ *   keyframe is not asked, only the ride log says that it would have been.
  * - Otherwise, with `qp-bounds`: the floor goes up for the window, and the keyframe is asked for as before (inside a stream). At an opening the floor is already in the format
  *   ([TransitionPolicy.floorFormatKeys]) and the window starts at the first keyframe, so it never ends before the first picture exists.
  * - Otherwise nothing is asked of the codec (the ramp of the bitrate is the video loop's and the encoder's).
@@ -153,7 +154,14 @@ object TransitionPolicy {
  * - The keyframes and the windows belong to the encoder that was [opened] last: what an older encoder (still running while a new one is prepared) says is ignored.
  */
 @Suppress("TooManyFunctions") // one small question or answer each (the windows, the ramp, the record); splitting them would scatter one state
-class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
+class TransitionGuard(
+    private val capBytes: Int = KeyframeCap.CAP_BYTES,
+    /**
+     * Whether the safety net asks for its keyframe (R01, the owner's decision of 18/12/2026: the test build first). The test build asks; the release only writes to the ride log that it would have,
+     * once per window, and touches nothing of the video.
+     */
+    private val safetyAsks: Boolean = com.reau.app.BuildConfig.DEBUG,
+) {
     /** What the codec in use accepts, set by [opened] (a rebuilt encoder sets it again). */
     @Volatile var accepts: CodecAccepts = CodecAccepts.NONE
         private set
@@ -338,15 +346,16 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
 
     /**
      * The safety net of the gradual window (R01): [TransitionPolicy.SAFETY_KEYFRAME_MS] after it began, with the window still open and no keyframe of the stream gone out since, the refresh has brought
-     * no whole picture that the guard can see, and one keyframe is asked for ([Tick.safetyKeyframe]); the codec keeps the refresh on, and the ramp and the floor in force are what hold that keyframe.
-     * A keyframe out (the stream's own rhythm goes on under the refresh) is a whole picture: nothing is asked. Once per window, whatever the answer.
+     * no whole picture that the guard can see, and one keyframe is asked for ([Tick.safetyKeyframe], test build); the codec keeps the refresh on, and the ramp and the floor in force are what hold that keyframe.
+     * A keyframe out (the stream's own rhythm goes on under the refresh) is a whole picture: nothing is asked. Once per window, whatever the answer. Where [safetyAsks] is off (a release) nothing is asked either:
+     * only the line of the log says it would have been, so the video is untouched.
      */
     private fun safetyTick(nowMs: Long, started: Long): Tick {
-        if (safetyDone || nowMs - started < TransitionPolicy.SAFETY_KEYFRAME_MS) return Tick(emptyList(), null)
-        safetyDone = true
-        if (keyframeInWindow) return Tick(emptyList(), null)
-        val line = "transition: gradual refresh brought no whole picture in ${TransitionPolicy.SAFETY_KEYFRAME_MS} ms, safety keyframe asked"
-        return Tick(emptyList(), line, safetyKeyframe = true)
+        val due = !safetyDone && nowMs - started >= TransitionPolicy.SAFETY_KEYFRAME_MS
+        if (due) safetyDone = true
+        if (!due || keyframeInWindow) return Tick(emptyList(), null)
+        val seen = "transition: gradual refresh brought no whole picture in ${TransitionPolicy.SAFETY_KEYFRAME_MS} ms, safety keyframe"
+        return Tick(emptyList(), "$seen ${if (safetyAsks) "asked" else "would be asked (debug build only)"}", safetyKeyframe = safetyAsks)
     }
 
     /**
