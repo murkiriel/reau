@@ -10,7 +10,7 @@
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
 #   1. o hash é de um commit que existe aqui e que já está em algum ramo do remoto (a tag levaria para o GitHub um commit que ninguém publicou);
 #      o remoto (git remote get-url) é o MESMO repositório que o gh usa (Murkiriel/reau, por https ou ssh, com ou sem .git, dono em qualquer caixa):
-#      senão a tag iria para um lugar e os arquivos para outro; o APK é um arquivo ZIP não vazio; o arquivo das notas existe e não está vazio;
+#      senão a tag iria para um lugar e os arquivos para outro; o APK é um arquivo ZIP não vazio; o arquivo das notas existe e não está vazio; o texto da release (as notas sem a linha antiga, mais a do commit: item 6) é montado já aqui, e um arquivo de notas ilegível para tudo antes de escrever;
 #   2. a opção "immutable releases" DO REPOSITÓRIO está DESLIGADA (gh api repos/Murkiriel/reau/immutable-releases --jq .enabled dá false): ligada, a
 #      release deixaria de poder trocar arquivo e mover tag para sempre, e o script para sem escrever nada (a opção fica ligada só durante
 #      scripts/publicar_release.sh, que a desliga ao sair); e a release dev-build EXISTE, é PRÉ-release, não é rascunho e NÃO é imutável
@@ -19,7 +19,7 @@
 #   4. apaga qualquer outro REau-Dev-<hash>.apk que sobrar (os de antes de 08/12/2026): fica um só arquivo;
 #   5. move a tag dev-build para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-build); nenhum ramo é tocado;
 #   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file), com UMA linha a mais no fim, invisível na página (comentário HTML),
-#      de formato fixo: "<!-- reau-dev-commit: <hash completo, 40 caracteres> <hora do commit em milissegundos desde 1970> -->" (a hora vem de git show -s --format=%ct).
+#      de formato fixo: "<!-- reau-dev-commit: <hash completo, 40 caracteres> <hora do commit em milissegundos desde 1970> -->" (a hora vem de git show -s --no-show-signature --format=%ct, para a assinatura do commit não entrar na saída).
 #      É por ela que a REau Dev compara COMMIT com COMMIT (a hora em que o arquivo foi publicado não diz qual commit é mais novo: uma Dev feita na mesa pode ser mais nova
 #      que a publicada). O rótulo do arquivo NÃO muda (as REau Dev já instaladas o leem inteiro, e qualquer texto a mais as faria nunca mais achar atualização);
 #      qualquer linha "reau-dev-commit" que já esteja no arquivo das notas é tirada, para sobrar uma só;
@@ -97,9 +97,16 @@ URL_MINUSCULAS="${URL_REMOTO,,}"
 REPO_MINUSCULAS="${REPO,,}"
 [[ "$URL_MINUSCULAS" =~ ^(https://([^@/]+@)?github\.com/|ssh://git@github\.com/|git@github\.com:)${REPO_MINUSCULAS}(\.git)?/?$ ]] \
   || falha "o remoto $REMOTO não aponta para o repositório $REPO do gh (aponta para $URL_REMOTO): a tag iria para um lugar e os arquivos para outro. Use REMOTO=<o remoto certo>"
-HORA_COMMIT_S="$("$GIT" show -s --format=%ct "$COMMIT" 2>/dev/null)" || falha "o git não disse a hora do commit $HASH8 (git show -s --format=%ct)"
+HORA_COMMIT_S="$("$GIT" show -s --no-show-signature --format=%ct "$COMMIT" 2>/dev/null)" || falha "o git não disse a hora do commit $HASH8 (git show -s --no-show-signature --format=%ct)"
 [[ "$HORA_COMMIT_S" =~ ^[0-9]{1,12}$ ]] && [ "$HORA_COMMIT_S" -gt 0 ] || falha "a hora do commit $HASH8 não é um instante válido: $HORA_COMMIT_S"
 LINHA_COMMIT="<!-- reau-dev-commit: $COMMIT $((HORA_COMMIT_S * 1000)) -->"
+PASTA="$(mktemp -d)"
+trap 'rm -rf "$PASTA"' EXIT
+# O texto da release (as notas sem a linha do commit que já tivessem, mais a linha deste commit) é montado já aqui, antes de qualquer escrita no GitHub.
+NOTAS_PUBLICADAS="$PASTA/notas-publicadas.md"
+# grep -v sai com 1 quando não sobra nenhuma linha (notas só com a linha antiga: serve); com 2 é erro de leitura: para.
+grep -v '^<!-- reau-dev-commit:' "$NOTAS" > "$NOTAS_PUBLICADAS" || [ "$?" -eq 1 ] || falha "não consegui ler o arquivo das notas: $NOTAS"
+printf '\n%s\n' "$LINHA_COMMIT" >> "$NOTAS_PUBLICADAS"
 echo "ok: commit $COMMIT, APK $(wc -c < "$APK") bytes, notas $NOTAS"
 
 # --- 2. a opção do repositório e a release fixa ---------------------------------------------------------------------------------
@@ -124,8 +131,6 @@ echo "ok: a opção está desligada; $TAG existe, é pré-release e não é imut
 # --- 3. o arquivo ----------------------------------------------------------------------------------------------------------------
 ROTULO="REau-Dev.apk ($HASH8)"
 passo "3. REau-Dev.apk com o rótulo \"$ROTULO\""
-PASTA="$(mktemp -d)"
-trap 'rm -rf "$PASTA"' EXIT
 cp -f "$APK" "$PASTA/REau-Dev.apk"
 fazer "$GH" release upload "$TAG" "$PASTA/REau-Dev.apk#$ROTULO" --clobber --repo "$REPO" || falha "o gh não subiu o arquivo: $RECOMECAR"
 
@@ -144,8 +149,6 @@ fazer "$GIT" push --force "$REMOTO" "$COMMIT:refs/tags/$TAG" || falha "o git nã
 
 # --- 6. as notas -----------------------------------------------------------------------------------------------------------------
 passo "6. o texto da release"
-NOTAS_PUBLICADAS="$PASTA/notas-publicadas.md"
-{ grep -v '^<!-- reau-dev-commit:' "$NOTAS" || true; printf '\n%s\n' "$LINHA_COMMIT"; } > "$NOTAS_PUBLICADAS"
 fazer "$GH" release edit "$TAG" --notes-file "$NOTAS_PUBLICADAS" --repo "$REPO" || falha "o gh não trocou o texto da release: $RECOMECAR"
 
 # --- 7. a conferência ------------------------------------------------------------------------------------------------------------

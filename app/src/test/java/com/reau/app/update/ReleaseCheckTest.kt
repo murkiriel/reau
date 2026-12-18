@@ -298,6 +298,8 @@ class ReleaseCheckTest {
         assertNull("a line of another commit", DevRelease.commitTimeOf(commitLine("0b1c2d3e" + "0".repeat(32)), "684a19c1"))
         assertNull("a label with a longer commit than the line has", DevRelease.commitTimeOf(commitLine("684a19c1" + "0".repeat(32)), "684a19c1f"))
         assertNull("a commit that is too short", DevRelease.commitTimeOf(ok, "684a19"))
+        assertEquals("a label with upper case letters finds the line", 1797400680000L, DevRelease.commitTimeOf(ok, "684A19C1"))
+        assertEquals("a label with spaces around finds the line", 1797400680000L, DevRelease.commitTimeOf(ok, " \t684a19c1\n"))
         for (bad in listOf(
             "<!-- reau-dev-commit: 684a19c1 1797400680000 -->", commitLine(ms = "yesterday"), commitLine(ms = "-5"), commitLine(ms = "0"), commitLine(ms = ""), commitLine(ms = "17974006800000000"),
             commitLine(hash = full.uppercase()), commitLine(hash = full.take(39) + "g"), "<!--reau-dev-commit: $full 1797400680000 -->", "<!-- reau-dev-commit: $full 1797400680000", "reau-dev-commit: $full 1797400680000",

@@ -347,6 +347,28 @@ class PublishTest(Case):
         self.assertIn("reau-dev-commit: " + self.commit + " 1766000000000 -->", self.body.read_text(encoding="utf-8"))
 
 
+    def test_the_commit_time_is_asked_without_the_signature_of_the_commit(self):
+        self.assertEqual(0, self.publish().returncode)
+        shows = [c for c in self.calls() if c.startswith("git show")]
+        self.assertEqual([f"git show -s --no-show-signature --format=%ct {self.commit}"], shows)
+
+    def test_the_notes_without_an_end_of_line_still_get_the_line_on_a_line_of_its_own(self):
+        self.notes.write_text("REau Dev, sem quebra de linha final.", encoding="utf-8")
+        self.assertEqual(0, self.publish().returncode)
+        self.assertEqual("REau Dev, sem quebra de linha final.\n\n" + self.commit_line() + "\n", self.body.read_text(encoding="utf-8"))
+
+    def test_notes_that_are_only_the_old_line_give_a_text_of_just_the_new_line(self):
+        self.notes.write_text("<!-- reau-dev-commit: " + "a" * 40 + " 1 -->\n", encoding="utf-8")
+        self.assertEqual(0, self.publish().returncode)
+        self.assertEqual("\n" + self.commit_line() + "\n", self.body.read_text(encoding="utf-8"))
+
+    @unittest.skipIf(os.geteuid() == 0, "root reads any file")
+    def test_notes_that_cannot_be_read_stop_before_anything_is_written(self):
+        self.notes.chmod(0)
+        self.assertStopped(self.publish(), "não consegui ler o arquivo das notas")
+        self.assertEqual([], self.written())
+
+
 class DryRunTest(Case):
     def test_the_dry_run_checks_and_prints_what_it_would_do_but_writes_nothing(self):
         done = self.publish("--ensaio")

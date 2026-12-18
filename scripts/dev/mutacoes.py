@@ -18070,6 +18070,14 @@ MUTATIONS += [
      "if (prefs.contains(KEY_UPDATE_COMMIT_AT)) prefs.getLong(KEY_UPDATE_COMMIT_AT, 0L).takeIf { it > 0L } else null", "prefs.getLong(KEY_UPDATE_COMMIT_AT, 0L)", ["UpdateAnswerTest"]),
     (_AVISO + "a escuta não ouve a hora do commit publicado", MAIN + "settings/HomeCardsStore.kt",
      "KEY_UPDATE_COMMIT_AT, KEY_UPDATE_DISMISSED,\n", "KEY_UPDATE_DISMISSED,\n", ["UpdateAnswerTest"]),
+    (_AVISO + "a linha vale em qualquer ponto do texto e não por linha", MAIN + "update/DevRelease.kt",
+     'Regex("(?m)^<!-- reau-dev-commit:', 'Regex("^<!-- reau-dev-commit:', ["ReleaseCheckTest"]),
+    (_AVISO + "um commit curto demais do rótulo acha a linha", MAIN + "update/DevRelease.kt",
+     "if (body == null || want.length < MIN_HASH) return null", "if (body == null) return null", ["ReleaseCheckTest"]),
+    (_AVISO + "o commit do rótulo em maiúsculas não acha a linha", MAIN + "update/DevRelease.kt",
+     "val want = commit.trim().lowercase()", "val want = commit.trim()", ["ReleaseCheckTest"]),
+    (_AVISO + "o commit do rótulo com espaços em volta não acha a linha", MAIN + "update/DevRelease.kt",
+     "val want = commit.trim().lowercase()", "val want = commit.lowercase()", ["ReleaseCheckTest"]),
 ]
 
 
