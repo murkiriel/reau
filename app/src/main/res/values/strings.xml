@@ -392,7 +392,7 @@
     <string name="pod_landscape_size_sub_normal">Automatic size</string>
     <string name="pod_landscape_size_sub_large">Keys and buttons about 17 % larger</string>
     <string name="pod_landscape_size_sub_larger">Keys and buttons about 35 % larger</string>
-    <string name="pod_landscape_size_sub_large_upright">Larger keys and buttons, the app bar whole (1080p picture)</string>
+    <string name="pod_landscape_size_sub_large_upright">Larger keys and buttons, the whole app bar (1080p picture)</string>
     <string name="pod_landscape_size_sub_larger_upright">Larger still, fewer apps in the bar, the others in the grid (1080p picture)</string>
     <string name="pod_landscape_size_info">How large Android Auto\'s keys and buttons are. Larger means larger keys and buttons and fewer apps in the side bar (the others are in the app grid); upright it only counts with a 1080p picture, and Large keeps the whole app bar. From the next \"Turn on\", when Android Auto is told the size.</string>
     <string name="pod_screen_back_title">Back to REau?</string>

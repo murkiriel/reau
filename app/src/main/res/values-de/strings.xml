@@ -350,7 +350,7 @@
     <string name="pod_landscape_size_sub_larger">Tasten und Buttons etwa 35 Prozent größer</string>
     <string name="pod_landscape_size_sub_large_upright">Größere Tasten und Buttons, App-Leiste vollständig (1080p-Bild)</string>
     <string name="pod_landscape_size_sub_larger_upright">Noch größer, weniger Apps in der Leiste, die anderen im Raster (1080p-Bild)</string>
-    <string name="pod_landscape_size_info">Wie groß die Tasten und Buttons von Android Auto sind. Größer heißt größere Tasten und Buttons und weniger Apps in der Seitenleiste (die anderen sind im App-Raster); hochkant gilt es nur bei einem 1080p-Bild, und Groß lässt die App-Leiste vollständig. Ab dem nächsten \"Einschalten\", wenn Android Auto die Größe mitgeteilt wird.</string>
+    <string name="pod_landscape_size_info">Wie groß die Tasten und Buttons von Android Auto sind. Größer heißt größere Tasten und Buttons und weniger Apps in der Seitenleiste (die anderen sind im App-Raster); hochkant gilt es nur bei einem 1080p-Bild, und bei Groß bleibt die App-Leiste vollständig. Ab dem nächsten \"Einschalten\", wenn Android Auto die Größe mitgeteilt wird.</string>
     <string name="pod_screen_back_title">Zurück zu REau?</string>
     <string name="pod_screen_back_text">Der Android-Auto-Bildschirm schließt sich. Die Pfeile gehen weiter an den Pod.</string>
     <string name="pod_screen_back_yes">Zurück</string>
