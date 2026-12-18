@@ -11,7 +11,7 @@
     <string name="notif_text_connecting_pod">รอ Android Auto</string>
     <string name="notif_text_connecting_wallpaper">รอหน้าปัด</string>
     <string name="notif_title_server_off">เซิร์ฟเวอร์ Android Auto ปิดอยู่</string>
-    <string name="notif_text_server_off">เปิด \"Start head unit server\" ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto</string>
+    <string name="notif_text_server_off">เปิด \"เริ่มเซิร์ฟเวอร์เครื่องเสียง\" ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto ค้าง</string>
     <string name="notif_text_unresponsive">รับการเชื่อมต่อแต่ไม่ตอบสนอง: หยุดแล้วเริ่มเซิร์ฟเวอร์เฮดยูนิตใหม่ที่เมนู ⋮ ใน Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto กำลังปิดเซสชันก่อนหน้า</string>
@@ -95,7 +95,7 @@
     <string name="action_start">เปิด</string>
     <string name="action_stop">ปิด</string>
     <string name="action_settings">การตั้งค่า</string>
-    <string name="server_warning">Android Auto ไม่รับการเชื่อมต่อ ให้เปิดเซิร์ฟเวอร์เฮดยูนิตด้วยตนเอง: ในการตั้งค่าของ Android Auto แตะ \"Version\" ประมาณสิบครั้งเพื่อปลดล็อกการตั้งค่านักพัฒนาซอฟต์แวร์ จากนั้นที่เมนู ⋮ แตะ \"Start head unit server\" REau จะเชื่อมต่อเองทันทีที่เซิร์ฟเวอร์เปิด เมื่อเปิดแล้ว เซิร์ฟเวอร์จะเปิดอยู่จนกว่าโทรศัพท์จะรีสตาร์ต (หรือจนกว่า Android Auto จะอัปเดต) เมื่อถึงตอนนั้นให้เปิดใหม่</string>
+    <string name="server_warning">Android Auto ไม่รับการเชื่อมต่อ ให้เปิดเซิร์ฟเวอร์เฮดยูนิตด้วยตนเอง: ในการตั้งค่าของ Android Auto แตะ \"เวอร์ชัน\" ประมาณสิบครั้งเพื่อปลดล็อกการตั้งค่านักพัฒนาซอฟต์แวร์ จากนั้นที่เมนู ⋮ แตะ \"เริ่มเซิร์ฟเวอร์เครื่องเสียง\" REau จะเชื่อมต่อเองทันทีที่เซิร์ฟเวอร์เปิด เมื่อเปิดแล้ว เซิร์ฟเวอร์จะเปิดอยู่จนกว่าโทรศัพท์จะรีสตาร์ต (หรือจนกว่า Android Auto จะอัปเดต) เมื่อถึงตอนนั้นให้เปิดใหม่</string>
     <string name="aa_screen_title">หน้าจอ Android Auto</string>
     <string name="battery_not_exempt">Android อาจหยุด REau ชั่วคราวขณะปิดหน้าจอเพื่อประหยัดแบตเตอรี่ ยกเว้น REau จากการเพิ่มประสิทธิภาพแบตเตอรี่ เพื่อไม่ให้การฉายภาพหลุด</string>
     <string name="action_battery_exemption">ยกเว้น REau จากการเพิ่มประสิทธิภาพ</string>
@@ -161,8 +161,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: ภาพค้าง</string>
     <string name="headline_android_auto_no_video">Android Auto: ไม่มีภาพ</string>
     <string name="aa_no_video_warning">Android Auto เชื่อมต่ออยู่แต่ไม่ส่งภาพ และหน้าปัดยังดำอยู่ บังคับหยุด (การตั้งค่า › แอป › Android Auto › บังคับหยุด) แล้วปิดและเปิด REau ใหม่ หากใช้ Android Auto 17.4 ขึ้นไป ให้ตรวจด้วยว่าเซิร์ฟเวอร์เฮดยูนิตเปิดอยู่</string>
-    <string name="aa_unresponsive_warning">Android Auto รับการเชื่อมต่อแต่ไม่ตอบสนอง ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ แล้วเลือก \"Stop head unit server\" จากนั้นแตะ ⋮ แล้วเลือก \"Start head unit server\" REau จะลองใหม่เอง</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto รับการเชื่อมต่อแต่ไม่ตอบสนอง แตะปุ่ม แล้วในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ และเลือก \"Stop head unit server\" จากนั้นแตะ ⋮ แล้วเลือก \"Start head unit server\" (ไม่ใช่ \"Exit developer mode\" ซึ่งอยู่ถัดลงมา) REau จะลองใหม่เอง</string>
+    <string name="aa_unresponsive_warning">Android Auto รับการเชื่อมต่อแต่ไม่ตอบสนอง ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ แล้วเลือก \"หยุดเซิร์ฟเวอร์เครื่องเสียง\" จากนั้นแตะ ⋮ แล้วเลือก \"เริ่มเซิร์ฟเวอร์เครื่องเสียง\" REau จะลองใหม่เอง</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto รับการเชื่อมต่อแต่ไม่ตอบสนอง แตะปุ่ม แล้วในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ และเลือก \"หยุดเซิร์ฟเวอร์เครื่องเสียง\" จากนั้นแตะ ⋮ แล้วเลือก \"เริ่มเซิร์ฟเวอร์เครื่องเสียง\" (ไม่ใช่ \"ออกจากโหมดนักพัฒนาซอฟต์แวร์\" ซึ่งอยู่ถัดลงมา) REau จะลองใหม่เอง</string>
     <string name="joystick_title">จอยสติ๊กของหน้าปัด</string>
     <string name="joystick_intro">เลือกว่าการกดจอยสติ๊กแต่ละครั้งทำอะไร มีผลทันที แม้ขณะเปิดการฉายภาพอยู่</string>
     <string name="joystick_music_on">หน้าปัดแสดงเพลงที่กำลังเล่น (การ์ดเพลง): ปุ่มหนึ่งมีตัวควบคุมเพลง</string>
@@ -1048,7 +1048,7 @@
     <string name="help_screen_permissions">สิทธิ์และแบตเตอรี่</string>
     <string name="first_steps_title">ขั้นตอนแรก</string>
     <string name="first_steps_1">เปิดสวิตช์กุญแจมอเตอร์ไซค์ เปิด REau แล้วแตะปุ่มเปิด</string>
-    <string name="first_steps_2">ใน Android Auto ที่เปิดขึ้นมา แตะ “Version” 10 ครั้ง (เฉพาะครั้งแรก) แล้วในเมนู ⋮ แตะ “Start head unit server” (ใช้ได้จนกว่าจะรีสตาร์ตโทรศัพท์)</string>
+    <string name="first_steps_2">ใน Android Auto ที่เปิดขึ้นมา แตะ “เวอร์ชัน” 10 ครั้ง (เฉพาะครั้งแรก) แล้วในเมนู ⋮ แตะ “เริ่มเซิร์ฟเวอร์เครื่องเสียง” (ใช้ได้จนกว่าจะรีสตาร์ตโทรศัพท์)</string>
     <string name="first_steps_3">เมื่อ Android ถาม “เชื่อมต่อกับอุปกรณ์” ให้แตะปุ่มเชื่อมต่อ</string>
     <string name="first_steps_4">อนุญาตสิทธิ์ที่ขอ ยกเว้น REau จากการเพิ่มประสิทธิภาพแบตเตอรี่ และตั้งเส้นทางใน Waze</string>
     <string name="first_steps_pod_1">เปิด Pod และ Bluetooth ของโทรศัพท์ เปิด REau แล้วแตะปุ่มเปิด</string>
@@ -1167,7 +1167,7 @@
     <string name="advanced_sub">ตัวตนบน Android Auto และการทดสอบ</string>
     <string name="google_head_unit_title">แนะนำตัวเป็น Desktop Head Unit ของ Google</string>
     <string name="google_head_unit_sub">เปลี่ยนชื่อที่ REau ใช้แนะนำตัวกับ Android Auto</string>
-    <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>
+    <string name="google_head_unit">โดยค่าเริ่มต้น REau แนะนำตัวกับ Android Auto ด้วยชื่อของตัวเอง เมื่อเปิด REau จะแนะนำตัวเป็น Desktop Head Unit ตัวจำลองเฮดยูนิตของ Google ซึ่งอาจทำให้ Android Auto แสดงแอปที่ติดตั้งจากนอก Play Store ส่วนเมื่อใช้ชื่อของ REau แอปเหล่านั้นจะแสดงก็ต่อเมื่อคุณเปิด “แหล่งที่มาที่ไม่รู้จัก” ในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto ครั้งแรกที่ใช้แต่ละชื่อ Android Auto อาจขอสิทธิ์บนโทรศัพท์อีกครั้ง และมีผลตั้งแต่การเปิดครั้งถัดไป</string>
     <string name="group_on_pod">บน Pod</string>
     <string name="group_voice">เสียงพูด</string>
     <string name="voice_gemini_title">เสียงพูดของ Android Auto (Gemini)</string>
@@ -1211,11 +1211,11 @@
     <string name="lock_card_projection">การฉายภาพ</string>
     <string name="lock_card_battery">แบตเตอรี่</string>
     <string name="notif_title_aa_repair">Android Auto ค้าง</string>
-    <string name="notif_text_aa_repair">Android Auto หยุดตอบสนองหลังการเชื่อมต่อ USB เปลี่ยน แตะที่นี่ แล้ว ⋮ → Stop head unit server และ ⋮ → Start head unit server</string>
+    <string name="notif_text_aa_repair">Android Auto หยุดตอบสนองหลังการเชื่อมต่อ USB เปลี่ยน แตะที่นี่ แล้ว ⋮ → หยุดเซิร์ฟเวอร์เครื่องเสียง และ ⋮ → เริ่มเซิร์ฟเวอร์เครื่องเสียง</string>
     <string name="headline_android_auto_repair">Android Auto ค้าง: รีสตาร์ตเซิร์ฟเวอร์</string>
     <string name="sub_aa_repair">เปิดการตั้งค่าของ Android Auto แล้วหยุด จากนั้นเริ่มเซิร์ฟเวอร์เฮดยูนิตใหม่ ในเมนู ⋮</string>
     <string name="warn_aa_repair_title">Android Auto ค้าง</string>
-    <string name="aa_repair_warning">Android Auto หยุดตอบสนองหลังการเชื่อมต่อ USB เปลี่ยน (สายหรือที่ชาร์จ) แตะปุ่ม แล้วในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ และเลือก \"Stop head unit server\" จากนั้น ⋮ และ \"Start head unit server\" (ไม่ใช่ \"Exit developer mode\" ซึ่งอยู่ถัดลงมา) REau จะเชื่อมต่อใหม่เอง</string>
+    <string name="aa_repair_warning">Android Auto หยุดตอบสนองหลังการเชื่อมต่อ USB เปลี่ยน (สายหรือที่ชาร์จ) แตะปุ่ม แล้วในการตั้งค่านักพัฒนาซอฟต์แวร์ของ Android Auto แตะ ⋮ และเลือก \"หยุดเซิร์ฟเวอร์เครื่องเสียง\" จากนั้น ⋮ และ \"เริ่มเซิร์ฟเวอร์เครื่องเสียง\" (ไม่ใช่ \"ออกจากโหมดนักพัฒนาซอฟต์แวร์\" ซึ่งอยู่ถัดลงมา) REau จะเชื่อมต่อใหม่เอง</string>
     <string name="lock_aa_repair">Android Auto ค้าง จอดมอเตอร์ไซค์แล้วปลดล็อกเพื่อแก้ไข</string>
     <string name="update_dev_newer">มี REau Dev ใหม่ (%1$s) คุณใช้ %2$s</string>
     <string name="update_dev_up_to_date">คุณใช้ REau Dev ล่าสุดแล้ว (%1$s)</string>

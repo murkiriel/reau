@@ -15622,7 +15622,7 @@ MUTATIONS += [
     ('Pod depuração: o cartão do Android Auto mudo do painel ganha o botão', MAIN + 'ui/MainParts.kt',
      'if (pod) CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings) else null,', 'CardAction(aaButtonLabel(aaInstalled), "open_aa_settings", onOpenAndroidAutoSettings),', ['UnresponsiveCardTest']),
     ('Pod depuração: o cartão do Android Auto mudo do painel fala do botão', 'app/src/main/res/values-pt/strings.xml',
-     'aceita a conexão e não responde. Nas opções de desenvolvedor', 'aceita a conexão e não responde. Toque no botão e nas opções de desenvolvedor', ['UnresponsiveCardTest']),
+     'aceita a conexão e não responde. Nas configurações do desenvolvedor', 'aceita a conexão e não responde. Toque no botão e nas configurações do desenvolvedor', ['UnresponsiveCardTest']),
     ('Pod depuração: o cartão do Android Auto mudo do Pod diz o texto do painel', MAIN + 'ui/MainParts.kt',
      'stringResource(if (pod) R.string.aa_unresponsive_warning_pod else R.string.aa_unresponsive_warning)', 'stringResource(R.string.aa_unresponsive_warning)', ['UnresponsiveCardTest']),
     ('Pod depuração: o cartão do Android Auto mudo não sabe o modo da tela', MAIN + 'ui/MainParts.kt',

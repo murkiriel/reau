@@ -11,7 +11,7 @@
     <string name="notif_text_connecting_pod">Android Auto का इंतज़ार है</string>
     <string name="notif_text_connecting_wallpaper">डैश का इंतज़ार है</string>
     <string name="notif_title_server_off">Android Auto सर्वर बंद है</string>
-    <string name="notif_text_server_off">Android Auto की डेवलपर सेटिंग्स में \"Start head unit server\" चालू करें</string>
+    <string name="notif_text_server_off">Android Auto की डेवलपर सेटिंग्स में \"मुख्य इकाई सर्वर प्रारंभ करें\" चालू करें</string>
     <string name="notif_title_unresponsive">Android Auto अटक गया</string>
     <string name="notif_text_unresponsive">यह कनेक्शन तो लेता है, पर जवाब नहीं देता: Android Auto के ⋮ मेनू में इसका हेड यूनिट सर्वर रोकें और फिर शुरू करें</string>
     <string name="notif_title_closing_previous">Android Auto पिछला सत्र बंद कर रहा है</string>
@@ -96,7 +96,7 @@
     <string name="action_start">चालू करें</string>
     <string name="action_stop">बंद करें</string>
     <string name="action_settings">सेटिंग्स</string>
-    <string name="server_warning">Android Auto कनेक्शन नहीं ले रहा। उसका हेड यूनिट सर्वर हाथ से चालू करें: Android Auto की सेटिंग्स में डेवलपर सेटिंग्स खोलने के लिए \"Version\" पर करीब दस बार टैप करें, फिर ⋮ मेनू में \"Start head unit server\" पर टैप करें। चालू होते ही REau अपने आप जुड़ जाता है। एक बार चालू होने के बाद सर्वर फ़ोन रीस्टार्ट होने तक (या Android Auto अपडेट होने तक) चालू रहता है: तब उसे फिर चालू करें।</string>
+    <string name="server_warning">Android Auto कनेक्शन नहीं ले रहा। उसका हेड यूनिट सर्वर हाथ से चालू करें: Android Auto की सेटिंग्स में डेवलपर सेटिंग्स खोलने के लिए \"वर्शन\" पर करीब दस बार टैप करें, फिर ⋮ मेनू में \"मुख्य इकाई सर्वर प्रारंभ करें\" पर टैप करें। चालू होते ही REau अपने आप जुड़ जाता है। एक बार चालू होने के बाद सर्वर फ़ोन रीस्टार्ट होने तक (या Android Auto अपडेट होने तक) चालू रहता है: तब उसे फिर चालू करें।</string>
     <string name="aa_screen_title">Android Auto स्क्रीन</string>
     <string name="battery_not_exempt">बैटरी बचाने के लिए स्क्रीन बंद होने पर Android REau को रोक सकता है। REau को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें, ताकि प्रोजेक्शन न टूटे।</string>
     <string name="action_battery_exemption">REau को ऑप्टिमाइज़ेशन से बाहर रखें</string>
@@ -162,8 +162,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: तस्वीर अटकी है</string>
     <string name="headline_android_auto_no_video">Android Auto: तस्वीर नहीं है</string>
     <string name="aa_no_video_warning">Android Auto जुड़ा है, पर तस्वीर नहीं भेज रहा, और डैश काला रहता है। उसे ज़बरदस्ती रोकें (सेटिंग्स › ऐप्स › Android Auto › ज़बरदस्ती रोकें), फिर REau को बंद करके दोबारा चालू करें। Android Auto 17.4 या नए वर्शन में यह भी देखें कि उसका हेड यूनिट सर्वर चालू है।</string>
-    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\"; REau अपने आप फिर कोशिश करता है।</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\" (\"Exit developer mode\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर कोशिश करता है।</string>
+    <string name="aa_unresponsive_warning">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"मुख्य इकाई सर्वर बंद करें\" चुनें, फिर ⋮ और \"मुख्य इकाई सर्वर प्रारंभ करें\"; REau अपने आप फिर कोशिश करता है।</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto कनेक्शन लेता है, पर जवाब नहीं देता। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"मुख्य इकाई सर्वर बंद करें\" चुनें, फिर ⋮ और \"मुख्य इकाई सर्वर प्रारंभ करें\" (\"डेवलपर मोड से बाहर निकलें\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर कोशिश करता है।</string>
     <string name="joystick_title">डैश जॉयस्टिक</string>
     <string name="joystick_intro">चुनें कि जॉयस्टिक का हर टैप क्या करे। तुरंत लागू होता है, प्रोजेक्शन चालू होने पर भी।</string>
     <string name="joystick_music_on">डैश चल रहा गाना दिखाता है (संगीत कार्ड): किसी बटन पर संगीत नियंत्रण है।</string>
@@ -1054,7 +1054,7 @@
     <string name="help_screen_permissions">अनुमतियाँ और बैटरी</string>
     <string name="first_steps_title">पहले क़दम</string>
     <string name="first_steps_1">बाइक चालू करके REau खोलें और “चालू करें” दबाएँ।</string>
-    <string name="first_steps_2">जो Android Auto खुले, उसमें \"Version\" पर 10 बार टैप करें (सिर्फ़ पहली बार) और ⋮ मेनू में \"Start head unit server\" दबाएँ (फ़ोन के रीस्टार्ट होने तक चलता है)।</string>
+    <string name="first_steps_2">जो Android Auto खुले, उसमें \"वर्शन\" पर 10 बार टैप करें (सिर्फ़ पहली बार) और ⋮ मेनू में \"मुख्य इकाई सर्वर प्रारंभ करें\" दबाएँ (फ़ोन के रीस्टार्ट होने तक चलता है)।</string>
     <string name="first_steps_3">जब Android “डिवाइस से कनेक्ट करें” पूछे, तो “कनेक्ट करें” दबाएँ।</string>
     <string name="first_steps_4">अनुमतियाँ दें, REau को बैटरी ऑप्टिमाइज़ेशन से बाहर रखें और Waze में रूट लगाएँ।</string>
     <string name="first_steps_pod_1">Pod और फ़ोन का Bluetooth चालू करें, REau खोलें और “चालू करें” दबाएँ।</string>
@@ -1175,7 +1175,7 @@
     <string name="advanced_sub">Android Auto पर पहचान और परीक्षण</string>
     <string name="google_head_unit_title">Google की Desktop Head Unit के रूप में पेश हों</string>
     <string name="google_head_unit_sub">REau Android Auto को जो नाम बताता है, उसे बदलता है</string>
-    <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अज्ञात स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
+    <string name="google_head_unit">डिफ़ॉल्ट रूप से REau, Android Auto के सामने अपने ही नाम से पेश होता है। चालू करने पर वह Google के हेड यूनिट एमुलेटर Desktop Head Unit के रूप में पेश होता है, जिससे Android Auto शायद Play Store के बाहर से इंस्टॉल किए ऐप भी दिखाए; REau के नाम के साथ वे तभी दिखते हैं जब आप Android Auto की डेवलपर सेटिंग्स में “अनजान स्रोत” चालू करें। हर नाम के साथ पहली बार Android Auto फ़ोन पर अनुमतियाँ फिर माँग सकता है, और यह अगली बार चालू करने से लागू होता है।</string>
     <string name="group_on_pod">Pod पर</string>
     <string name="group_voice">आवाज़</string>
     <string name="voice_gemini_title">Android Auto की आवाज़ (Gemini)</string>
@@ -1226,7 +1226,7 @@
     <string name="headline_android_auto_repair">Android Auto अटक गया: इसका सर्वर दोबारा शुरू करें</string>
     <string name="sub_aa_repair">इसकी सेटिंग्स खोलें और ⋮ मेनू में हेड यूनिट सर्वर रोकें, फिर शुरू करें</string>
     <string name="warn_aa_repair_title">Android Auto अटक गया</string>
-    <string name="aa_repair_warning">USB बदलने के बाद (केबल या चार्जर) Android Auto ने जवाब देना बंद कर दिया। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"Stop head unit server\" चुनें, फिर ⋮ और \"Start head unit server\" (\"Exit developer mode\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर जुड़ जाता है।</string>
+    <string name="aa_repair_warning">USB बदलने के बाद (केबल या चार्जर) Android Auto ने जवाब देना बंद कर दिया। बटन दबाएँ, फिर Android Auto की डेवलपर सेटिंग्स में ⋮ पर टैप करके \"मुख्य इकाई सर्वर बंद करें\" चुनें, फिर ⋮ और \"मुख्य इकाई सर्वर प्रारंभ करें\" (\"डेवलपर मोड से बाहर निकलें\" नहीं, जो ठीक उसके नीचे है)। REau अपने आप फिर जुड़ जाता है।</string>
     <string name="lock_aa_repair">Android Auto अटक गया। बाइक रोकें और ठीक करने के लिए अनलॉक करें।</string>
     <string name="update_dev_newer">एक नई REau Dev है (%1$s)। आपके पास %2$s है।</string>
     <string name="update_dev_up_to_date">आपके पास सबसे नई REau Dev है (%1$s)।</string>

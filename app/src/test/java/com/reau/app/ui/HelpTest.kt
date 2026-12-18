@@ -110,7 +110,10 @@ class HelpTest {
     @Test
     fun `the names a text puts in quotes are the names the app itself shows, in each language`() {
         // The words of the other apps (Android Auto, Waze) and the one about the site are not the app's own strings.
-        val ofOtherApps = setOf("Android Auto", "Version", "Versão", "Versión", "Start head unit server")
+        val ofOtherApps = setOf(
+            "Android Auto", "Version", "Versão", "Versión", "Versi", "वर्शन", "เวอร์ชัน", "Start head unit server",
+            "Démarrer serveur unité princ.", "Server für Infotainmentsystem starten", "Mulai server head unit", "मुख्य इकाई सर्वर प्रारंभ करें", "เริ่มเซิร์ฟเวอร์เครื่องเสียง",
+        )
         for (folder in folders) {
             val all = Regex("""<string name="([^"]+)">([^<]*)</string>""").findAll(strings(folder)).associate { it.groupValues[1] to it.groupValues[2] }
             val shown = all.values.map { it.replace("\\'", "’") }.toSet()

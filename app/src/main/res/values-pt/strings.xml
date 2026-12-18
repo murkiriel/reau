@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">Esperando o Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Esperando o painel</string>
     <string name="notif_title_server_off">Android Auto sem servidor</string>
-    <string name="notif_text_server_off">Ligue \"Iniciar servidor da unidade principal\" nas opções de desenvolvedor do Android Auto</string>
+    <string name="notif_text_server_off">Ligue \"Iniciar servidor da unidade principal\" nas configurações do desenvolvedor do Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto parado</string>
     <string name="notif_text_unresponsive">Ele aceita e não responde: pare e inicie o servidor da unidade principal no menu ⋮ do Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto fechando a sessão anterior</string>
@@ -100,7 +100,7 @@
     <string name="action_start">Ligar</string>
     <string name="action_stop">Desligar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="server_warning">O Android Auto não está aceitando a conexão. Ligue o servidor da unidade principal à mão: nas configurações do Android Auto, toque em \"Versão\" umas dez vezes para liberar as opções de desenvolvedor, depois, no menu ⋮, toque em \"Iniciar servidor da unidade principal\". O REau conecta sozinho assim que ele estiver ligado. Depois de ligado, o servidor fica ligado até o celular reiniciar (ou até o Android Auto ser atualizado): aí é preciso ligá-lo de novo.</string>
+    <string name="server_warning">O Android Auto não está aceitando a conexão. Ligue o servidor da unidade principal à mão: nas configurações do Android Auto, toque em \"Versão\" umas dez vezes para liberar as configurações do desenvolvedor, depois, no menu ⋮, toque em \"Iniciar servidor da unidade principal\". O REau conecta sozinho assim que ele estiver ligado. Depois de ligado, o servidor fica ligado até o celular reiniciar (ou até o Android Auto ser atualizado): aí é preciso ligá-lo de novo.</string>
     <string name="aa_screen_title">Tela do Android Auto</string>
     <string name="battery_not_exempt">O Android pode pausar o REau com a tela apagada para economizar bateria. Deixe o REau fora da otimização de bateria para a projeção não cair.</string>
     <string name="action_battery_exemption">Deixar o REau fora da otimização</string>
@@ -171,8 +171,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: imagem parada</string>
     <string name="headline_android_auto_no_video">Android Auto sem imagem</string>
     <string name="aa_no_video_warning">O Android Auto está conectado mas não manda imagem, e o painel fica preto. Force a parada dele (Configurações › Apps › Android Auto › Forçar parada), depois desligue e ligue o REau. Com o Android Auto 17.4 ou mais novo, confira também se o servidor da unidade principal dele está ligado.</string>
-    <string name="aa_unresponsive_warning">O Android Auto aceita a conexão e não responde. Nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\"; o REau tenta de novo sozinho.</string>
-    <string name="aa_unresponsive_warning_pod">O Android Auto aceita a conexão e não responde. Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau tenta de novo sozinho.</string>
+    <string name="aa_unresponsive_warning">O Android Auto aceita a conexão e não responde. Nas configurações do desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\"; o REau tenta de novo sozinho.</string>
+    <string name="aa_unresponsive_warning_pod">O Android Auto aceita a conexão e não responde. Toque no botão e, nas configurações do desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau tenta de novo sozinho.</string>
     <string name="joystick_title">Joystick do painel</string>
     <string name="joystick_intro">Escolha o que cada toque do joystick faz. Vale na hora, também com a projeção ligada.</string>
     <string name="joystick_music_on">O painel mostra a música que toca (cartão de música): algum botão tem um controle de música.</string>
@@ -1218,7 +1218,7 @@
     <string name="advanced_sub">Identidade no Android Auto e testes</string>
     <string name="google_head_unit_title">Apresentar-se como Desktop Head Unit do Google</string>
     <string name="google_head_unit_sub">Muda o nome com que o REau se apresenta ao Android Auto</string>
-    <string name="google_head_unit">Por padrão o REau se apresenta ao Android Auto com o próprio nome. Ligado, ele se apresenta como o Desktop Head Unit, o emulador de central do Google, o que pode fazer o Android Auto mostrar apps instalados de fora da Play Store; com o nome do REau, eles só aparecem se você ligar “Fontes desconhecidas” nas opções de desenvolvedor do Android Auto. Na primeira vez com cada nome o Android Auto pode pedir de novo as permissões no celular, e vale a partir da próxima vez que você ligar.</string>
+    <string name="google_head_unit">Por padrão o REau se apresenta ao Android Auto com o próprio nome. Ligado, ele se apresenta como o Desktop Head Unit, o emulador de central do Google, o que pode fazer o Android Auto mostrar apps instalados de fora da Play Store; com o nome do REau, eles só aparecem se você ligar “Fontes desconhecidas” nas configurações do desenvolvedor do Android Auto. Na primeira vez com cada nome o Android Auto pode pedir de novo as permissões no celular, e vale a partir da próxima vez que você ligar.</string>
     <string name="group_on_pod">No Pod</string>
     <string name="group_voice">Voz</string>
     <string name="voice_gemini_title">Voz do Android Auto (Gemini)</string>
@@ -1269,7 +1269,7 @@
     <string name="headline_android_auto_repair">Android Auto travou: reinicie o servidor dele</string>
     <string name="sub_aa_repair">Abra as configurações dele e pare, depois inicie, o servidor da unidade principal no menu ⋮</string>
     <string name="warn_aa_repair_title">O Android Auto travou</string>
-    <string name="aa_repair_warning">O Android Auto parou de responder depois da troca de USB (o cabo ou o carregador). Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau conecta de novo sozinho.</string>
+    <string name="aa_repair_warning">O Android Auto parou de responder depois da troca de USB (o cabo ou o carregador). Toque no botão e, nas configurações do desenvolvedor do Android Auto, toque em ⋮ e escolha \"Parar servidor da unid. princ.\", depois em ⋮ e \"Iniciar servidor da unidade principal\" (não em \"Sair do modo de desenvolvedor\", que fica logo abaixo). O REau conecta de novo sozinho.</string>
     <string name="lock_aa_repair">O Android Auto travou. Pare a moto e desbloqueie para consertar.</string>
     <string name="update_dev_newer">Há uma REau Dev nova (%1$s). Você tem a %2$s.</string>
     <string name="update_dev_up_to_date">Você tem a REau Dev mais recente (%1$s).</string>

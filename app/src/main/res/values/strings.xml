@@ -174,7 +174,7 @@
     <string name="headline_android_auto_no_video">Android Auto: no picture</string>
     <string name="aa_no_video_warning">Android Auto is connected but isn’t sending a picture, and the dash stays black. Force stop it (Settings › Apps › Android Auto › Force stop), then turn REau off and on again. With Android Auto 17.4 or newer, also check that its head unit server is on.</string>
     <string name="aa_unresponsive_warning">Android Auto accepts the connection but doesn’t respond. In Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\"; REau tries again by itself.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto accepts the connection but doesn’t respond. Tap the button and, in Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau tries again by itself.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto accepts the connection but doesn’t respond. Tap the button and, in Android Auto’s developer settings, tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Quit developer mode\", which is right below). REau tries again by itself.</string>
     <string name="joystick_title">Dash joystick</string>
     <string name="joystick_intro">Choose what each joystick tap does. Applies right away, even while the projection is on.</string>
     <string name="joystick_music_on">The dash shows the song that plays (music card): a button has a music control.</string>
@@ -1307,7 +1307,7 @@
     <string name="headline_android_auto_repair">Android Auto froze: restart its server</string>
     <string name="sub_aa_repair">Open its settings and stop, then start, its head unit server in the ⋮ menu</string>
     <string name="warn_aa_repair_title">Android Auto froze</string>
-    <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Exit developer mode\", which is right below). REau connects again by itself.</string>
+    <string name="aa_repair_warning">Android Auto stopped answering after the USB changed (the cable or the charger). Tap the button, then in Android Auto’s developer settings tap ⋮ and choose \"Stop head unit server\", then ⋮ and \"Start head unit server\" (not \"Quit developer mode\", which is right below). REau connects again by itself.</string>
     <string name="lock_aa_repair">Android Auto froze. Stop the bike and unlock to fix it.</string>
     <string name="update_dev_newer">There is a new REau Dev (%1$s). You have %2$s.</string>
     <string name="update_dev_up_to_date">You have the latest REau Dev (%1$s).</string>

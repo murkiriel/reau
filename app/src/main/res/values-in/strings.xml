@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">Menunggu Android Auto</string>
     <string name="notif_text_connecting_wallpaper">Menunggu dasbor</string>
     <string name="notif_title_server_off">Server Android Auto mati</string>
-    <string name="notif_text_server_off">Aktifkan \"Start head unit server\" di setelan developer Android Auto</string>
+    <string name="notif_text_server_off">Aktifkan \"Mulai server head unit\" di setelan developer Android Auto</string>
     <string name="notif_title_unresponsive">Android Auto macet</string>
     <string name="notif_text_unresponsive">Menerima sambungan tetapi tidak merespons: hentikan lalu mulai server unit utamanya di menu ⋮ Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto menutup sesi sebelumnya</string>
@@ -97,7 +97,7 @@
     <string name="action_start">Aktifkan</string>
     <string name="action_stop">Nonaktifkan</string>
     <string name="action_settings">Setelan</string>
-    <string name="server_warning">Android Auto tidak menerima sambungan. Aktifkan server unit utamanya secara manual: di setelan Android Auto, ketuk \"Version\" sekitar sepuluh kali untuk membuka setelan developer, lalu di menu ⋮ ketuk \"Start head unit server\". REau menyambung sendiri begitu server menyala. Setelah menyala, server tetap menyala sampai ponsel dimulai ulang (atau sampai Android Auto diperbarui): saat itu, aktifkan lagi.</string>
+    <string name="server_warning">Android Auto tidak menerima sambungan. Aktifkan server unit utamanya secara manual: di setelan Android Auto, ketuk \"Versi\" sekitar sepuluh kali untuk membuka setelan developer, lalu di menu ⋮ ketuk \"Mulai server head unit\". REau menyambung sendiri begitu server menyala. Setelah menyala, server tetap menyala sampai ponsel dimulai ulang (atau sampai Android Auto diperbarui): saat itu, aktifkan lagi.</string>
     <string name="aa_screen_title">Layar Android Auto</string>
     <string name="battery_not_exempt">Android dapat menjeda REau saat layar mati untuk menghemat baterai. Kecualikan REau dari optimalisasi baterai agar proyeksi tidak terputus.</string>
     <string name="action_battery_exemption">Kecualikan REau dari optimalisasi</string>
@@ -165,8 +165,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: gambar macet</string>
     <string name="headline_android_auto_no_video">Android Auto: tanpa gambar</string>
     <string name="aa_no_video_warning">Android Auto tersambung tetapi tidak mengirim gambar, dan dasbor tetap hitam. Paksa berhenti (Setelan › Aplikasi › Android Auto › Paksa berhenti), lalu nonaktifkan dan aktifkan lagi REau. Dengan Android Auto 17.4 atau lebih baru, periksa juga apakah server unit utamanya menyala.</string>
-    <string name="aa_unresponsive_warning">Android Auto menerima sambungan tetapi tidak merespons. Di setelan developer Android Auto, ketuk ⋮ dan pilih \"Stop head unit server\", lalu ⋮ dan \"Start head unit server\"; REau mencoba lagi sendiri.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto menerima sambungan tetapi tidak merespons. Ketuk tombolnya dan, di setelan developer Android Auto, ketuk ⋮ dan pilih \"Stop head unit server\", lalu ⋮ dan \"Start head unit server\" (bukan \"Exit developer mode\", yang ada tepat di bawahnya). REau mencoba lagi sendiri.</string>
+    <string name="aa_unresponsive_warning">Android Auto menerima sambungan tetapi tidak merespons. Di setelan developer Android Auto, ketuk ⋮ dan pilih \"Hentikan server head unit\", lalu ⋮ dan \"Mulai server head unit\"; REau mencoba lagi sendiri.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto menerima sambungan tetapi tidak merespons. Ketuk tombolnya dan, di setelan developer Android Auto, ketuk ⋮ dan pilih \"Hentikan server head unit\", lalu ⋮ dan \"Mulai server head unit\" (bukan \"Keluar dari mode pengembang\", yang ada tepat di bawahnya). REau mencoba lagi sendiri.</string>
     <string name="joystick_title">Joystick dasbor</string>
     <string name="joystick_intro">Pilih fungsi tiap tekanan joystick. Langsung berlaku, bahkan saat proyeksi aktif.</string>
     <string name="joystick_music_on">Dasbor menampilkan lagu yang diputar (kartu musik): sebuah tombol memiliki kontrol musik.</string>
@@ -1066,7 +1066,7 @@
     <string name="help_screen_permissions">Izin dan baterai</string>
     <string name="first_steps_title">Langkah pertama</string>
     <string name="first_steps_1">Dengan motor menyala, buka REau dan ketuk Aktifkan.</string>
-    <string name="first_steps_2">Di Android Auto yang terbuka, ketuk “Version” 10 kali (hanya pertama kali) dan, di menu ⋮, ketuk “Start head unit server” (berlaku sampai ponsel dimulai ulang).</string>
+    <string name="first_steps_2">Di Android Auto yang terbuka, ketuk “Versi” 10 kali (hanya pertama kali) dan, di menu ⋮, ketuk “Mulai server head unit” (berlaku sampai ponsel dimulai ulang).</string>
     <string name="first_steps_3">Saat Android menanyakan “Sambungkan ke perangkat”, ketuk Sambungkan.</string>
     <string name="first_steps_4">Berikan izin, biarkan REau di luar optimalisasi baterai, dan atur rute di Waze.</string>
     <string name="first_steps_pod_1">Aktifkan Pod dan Bluetooth ponsel, buka REau, dan ketuk Aktifkan.</string>
@@ -1230,11 +1230,11 @@
     <string name="lock_card_battery">Baterai</string>
 
     <string name="notif_title_aa_repair">Android Auto macet</string>
-    <string name="notif_text_aa_repair">Android Auto berhenti menjawab setelah USB berubah. Ketuk di sini, lalu ⋮ → Stop head unit server dan ⋮ → Start head unit server.</string>
+    <string name="notif_text_aa_repair">Android Auto berhenti menjawab setelah USB berubah. Ketuk di sini, lalu ⋮ → Hentikan server head unit dan ⋮ → Mulai server head unit.</string>
     <string name="headline_android_auto_repair">Android Auto macet: mulai ulang servernya</string>
     <string name="sub_aa_repair">Buka setelannya, lalu hentikan dan mulai server unit utamanya di menu ⋮</string>
     <string name="warn_aa_repair_title">Android Auto macet</string>
-    <string name="aa_repair_warning">Android Auto berhenti menjawab setelah USB berubah (kabel atau pengisi daya). Ketuk tombolnya, lalu di setelan developer Android Auto ketuk ⋮ dan pilih \"Stop head unit server\", kemudian ⋮ dan \"Start head unit server\" (bukan \"Exit developer mode\", yang ada tepat di bawahnya). REau menyambung kembali sendiri.</string>
+    <string name="aa_repair_warning">Android Auto berhenti menjawab setelah USB berubah (kabel atau pengisi daya). Ketuk tombolnya, lalu di setelan developer Android Auto ketuk ⋮ dan pilih \"Hentikan server head unit\", kemudian ⋮ dan \"Mulai server head unit\" (bukan \"Keluar dari mode pengembang\", yang ada tepat di bawahnya). REau menyambung kembali sendiri.</string>
     <string name="lock_aa_repair">Android Auto macet. Hentikan motor dan buka kunci untuk memperbaikinya.</string>
     <string name="update_dev_newer">Ada REau Dev baru (%1$s). Anda memakai %2$s.</string>
     <string name="update_dev_up_to_date">Anda memakai REau Dev terbaru (%1$s).</string>

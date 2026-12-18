@@ -28,12 +28,12 @@ class UnresponsiveCardTest {
         "values" to listOf("Stop head unit server", "Start head unit server"),
         "values-pt" to listOf("Parar servidor da unid. princ.", "Iniciar servidor da unidade principal"),
         "values-es" to listOf("Detener servidor de unidad principal", "Iniciar servidor de unidad principal"),
-        "values-hi" to listOf("Stop head unit server", "Start head unit server"),
+        "values-hi" to listOf("मुख्य इकाई सर्वर बंद करें", "मुख्य इकाई सर्वर प्रारंभ करें"),
         "values-it" to listOf("Interrompi server unità principale", "Avvia server unità principale"),
-        "values-th" to listOf("Stop head unit server", "Start head unit server"),
-        "values-de" to listOf("Stop head unit server", "Start head unit server"),
-        "values-fr" to listOf("Stop head unit server", "Start head unit server"),
-        "values-in" to listOf("Stop head unit server", "Start head unit server"),
+        "values-th" to listOf("หยุดเซิร์ฟเวอร์เครื่องเสียง", "เริ่มเซิร์ฟเวอร์เครื่องเสียง"),
+        "values-de" to listOf("Server für Infotainmentsystem stoppen", "Server für Infotainmentsystem starten"),
+        "values-fr" to listOf("Arrêter serveur unité principale", "Démarrer serveur unité princ."),
+        "values-in" to listOf("Hentikan server head unit", "Mulai server head unit"),
     )
 
     @Test
@@ -49,15 +49,17 @@ class UnresponsiveCardTest {
         // The names as the rider saw them on the phone's screen, in Portuguese, quoted.
         for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
         assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
-        // Hindi, Thai, German, French and Indonesian keep the names in English, quoted: Android Auto's developer menu is not sure to be translated there.
+        // Hindi, Thai, German, French and Indonesian say the names as Android Auto's own resources translate them (read from its 17.3 package), quoted.
         for (folder in listOf("values-hi", "values-th", "values-de", "values-fr", "values-in")) for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) {
             for (words in item.getValue(folder)) assertTrue("$folder $key quotes $words", text(folder, key).contains("\\\"$words\\\""))
         }
         for (folder in listOf("values-th", "values-de", "values-fr", "values-in")) {
-            for (key in listOf("notif_text_server_off", "server_warning")) assertTrue("$folder $key", text(folder, key).contains("\\\"Start head unit server\\\""))
-            assertTrue(folder, text(folder, "server_warning").contains("\\\"Version\\\""))
-            // The steps of the first card are quoted with each language's own marks, the names are the English ones.
-            assertTrue(folder, listOf("Version", "Start head unit server").all { name -> Regex("""[“„«][\s\u00a0]?$name[\s\u00a0]?[”“»]""").containsMatchIn(text(folder, "first_steps_2")) })
+            val start = item.getValue(folder)[1]
+            val version = mapOf("values-th" to "เวอร์ชัน", "values-in" to "Versi").getOrDefault(folder, "Version")
+            for (key in listOf("notif_text_server_off", "server_warning")) assertTrue("$folder $key", text(folder, key).contains("\\\"$start\\\""))
+            assertTrue(folder, text(folder, "server_warning").contains("\\\"$version\\\""))
+            // The steps of the first card are quoted with each language's own marks, the names are Android Auto's own.
+            assertTrue(folder, listOf(version, start).all { name -> Regex("""[“„«][\s\u00a0]?${Regex.escape(name)}[\s\u00a0]?[”“»]""").containsMatchIn(text(folder, "first_steps_2")) })
         }
     }
 
@@ -68,8 +70,8 @@ class UnresponsiveCardTest {
             assertFalse("$folder: the dash's card has no button to tap", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning"))
             assertTrue("$folder: the pod's card says to tap it", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning_pod"))
         }
-        assertTrue(text("values-pt", "aa_unresponsive_warning").startsWith("O Android Auto aceita a conexão e não responde. Nas opções de desenvolvedor do Android Auto, toque em ⋮"))
-        assertTrue(text("values-pt", "aa_unresponsive_warning_pod").contains("Toque no botão e, nas opções de desenvolvedor do Android Auto, toque em ⋮"))
+        assertTrue(text("values-pt", "aa_unresponsive_warning").startsWith("O Android Auto aceita a conexão e não responde. Nas configurações do desenvolvedor do Android Auto, toque em ⋮"))
+        assertTrue(text("values-pt", "aa_unresponsive_warning_pod").contains("Toque no botão e, nas configurações do desenvolvedor do Android Auto, toque em ⋮"))
         assertTrue(text("values", "aa_unresponsive_warning_pod").contains("Tap the button and, in Android Auto’s developer settings, tap ⋮"))
     }
 
