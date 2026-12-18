@@ -95,8 +95,8 @@ class NativeSettingsTest {
         assertEquals(400L, DashSession.navEntryPausesMs().sum())
         assertEquals("nav entry: fast (4×100 ms)", DashSession.NAV_ENTRY_LINE)
         val session = main("dash/DashSession.kt")
-        assertTrue(session, "com.reau.app.data.RideDiagnostics.log(\"session\", NAV_ENTRY_LINE)" in session)
-        assertTrue(session, "for (pause in navEntryPausesMs()) {" in session)
+        assertTrue(session, "com.reau.app.data.RideDiagnostics.log(\"session\", if (pace == NavEntryPace.Pace.QUICK) NAV_ENTRY_LINE else NAV_ENTRY_OLD_LINE)" in session)
+        assertTrue(session, "for (pause in navEntryPausesMs(pace)) {" in session)
         assertFalse("no switch is read", session.contains("fastNavEntry"))
         assertFalse(main("service/LiveSides.kt").contains("fastNavEntry"))
     }

@@ -584,6 +584,12 @@ class DashSession(
             if (!musicCardAllowed) sendCardsNow()
         }
 
+    /**
+     * The pace of the nav mode's entry and the way back to the old one when a quick entry's session fell ([NavEntryPace]): kept here because the one session of the process
+     * outlives the link, and the decision is for the next link.
+     */
+    internal val entryPace = NavEntryPace(clockMs)
+
     /** How the nav mode's entry waits after each of its four route cards ([navEntryPausesMs]); a test replaces it to read the pauses asked for, with no clock. */
     @Volatile internal var navEntryDelay: suspend (Long) -> Unit = { delay(it) }
 
@@ -1515,6 +1521,8 @@ class DashSession(
         DashHeard.box = stats.blackBox
         DashHeard.releaseDetail()
         DashHeard.wifiBack()
+        // And no quick entry is on trial: what an earlier session left is not this one's ([NavEntryPace.sessionStarts]).
+        entryPace.sessionStarts()
     }
 
     @Suppress("TooGenericExceptionCaught") // any failure to open the sockets but a port in use goes to the one try through the local address, or on as it was
@@ -1833,8 +1841,9 @@ class DashSession(
         sock.send(DashCommands.navContext()); delay(40)
         sock.send(DashCommands.emptyLists()); delay(40)
 
-        com.reau.app.data.RideDiagnostics.log("session", NAV_ENTRY_LINE)
-        for (pause in navEntryPausesMs()) {
+        val pace = entryPace.entryStarts()
+        com.reau.app.data.RideDiagnostics.log("session", if (pace == NavEntryPace.Pace.QUICK) NAV_ENTRY_LINE else NAV_ENTRY_OLD_LINE)
+        for (pause in navEntryPausesMs(pace)) {
             sock.send(entryRouteCard(projectionOn = false))
             navEntryDelay(pause)
         }
@@ -2578,6 +2587,8 @@ class DashSession(
             return
         }
         Log.e(TAG, "ERROR — $msg")
+        // A session of a quick entry that falls in its first seconds asks the next link for the old pace ([NavEntryPace]): one line in the ride log says it.
+        entryPace.fell(msg, streaming = streamingStartMs > 0L)?.let { com.reau.app.data.RideDiagnostics.log("session", it) }
         silenceHold.reset()
         // Before the state says ERROR: the retry the machine asks for then must find the wait in force.
         quietLastRxMs?.let(::beginQuietGrace)
@@ -2804,14 +2815,16 @@ class DashSession(
 
         /**
          * The pauses, in ms, after each of the four route cards of the nav mode's entry: 100 each, in every build since 16/12/2026 (the owner's decision: "Entrada rápida no modo mapa" is native, with no switch). They were
-         * 100, 500, 500 and 500 before, so the entry is about 1.2 s shorter per connection; the risk it was tested for is the dash not processing the cards in time and showing no map or no route.
+         * 100, 500, 500 and 500 before, so the entry is about 1.2 s shorter per connection; the risk it was tested for is the dash not processing the cards in time and showing no map or no route. With no sign of the map from
+         * the dash, the way back is the old pace ([NavEntryPace.Pace.OLD]) for the one connection after a quick entry whose session fell in its first 20 s; the default is the quick pace.
          */
-        internal fun navEntryPausesMs(): List<Long> = List(NAV_ENTRY_CARDS) { 100L }
+        internal fun navEntryPausesMs(pace: NavEntryPace.Pace = NavEntryPace.Pace.QUICK): List<Long> = NavEntryPace.pausesMs(pace)
 
         /** The ride log's line for the entry sequence, written at each connection (`nav entry: fast (4×100 ms)`; the older builds also wrote `normal (100/500/500/500 ms)`). */
         internal const val NAV_ENTRY_LINE = "nav entry: fast (4×100 ms)"
 
-        private const val NAV_ENTRY_CARDS = 4
+        /** The line for an entry at the old pace, which only follows a quick entry whose session fell ([NavEntryPace]); `nav entry: normal (...)` is the line of the logs before 16/12/2026, so the readers of the log know it. */
+        internal const val NAV_ENTRY_OLD_LINE = "nav entry: normal (100/500/500/500 ms), the old pace, after a quick entry whose session fell"
 
         /** Glyph for the dash's maneuver circle: the real one, or the code that hides it. */
         internal fun bubbleManeuver(circleEnabled: Boolean, maneuver: Int): Int =

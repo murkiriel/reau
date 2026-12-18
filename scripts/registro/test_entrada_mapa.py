@@ -1,6 +1,7 @@
 """A sequência da entrada no modo mapa que cada conexão usou (`nav entry: fast|normal (...)` e a chave `fastNavEntry=`), lida do registro. Linhas sintéticas, no texto que o app escreve
 (`DashSession.navEntryLine`)."""
 import sys
+import re
 import unittest
 from pathlib import Path
 
@@ -72,6 +73,17 @@ class EntradaMapa(unittest.TestCase):
         kt = (AQUI.parent.parent / "app/src/main/java/com/reau/app/dash/DashSession.kt").read_text(encoding="utf-8")
         self.assertIn('internal const val NAV_ENTRY_LINE = "nav entry: fast (4×100 ms)"', kt)
         self.assertTrue(entrada_mapa.ENTRADA.match("nav entry: fast (4×100 ms)"))
+
+    def test_a_linha_do_ritmo_antigo_do_plano_b_e_lida_como_normal(self):
+        # Plano B (18/12/2026): a entrada que segue a queda de uma sessão de entrada rápida escreve a linha de antes de 16/12 com o motivo no fim (`DashSession.NAV_ENTRY_OLD_LINE`);
+        # a linha da queda (`nav entry: the quick entry's session fell ...`) não é de nenhuma sequência e não conta.
+        kt = (AQUI.parent.parent / "app/src/main/java/com/reau/app/dash/DashSession.kt").read_text(encoding="utf-8")
+        velha = re.search(r'NAV_ENTRY_OLD_LINE = "([^"]+)"', kt).group(1)
+        m = entrada_mapa.ENTRADA.match(velha)
+        self.assertTrue(m, velha)
+        self.assertEqual("normal", m.group(1))
+        self.assertEqual("100/500/500/500 ms", m.group(2))
+        self.assertIsNone(entrada_mapa.ENTRADA.match("nav entry: the quick entry's session fell 3.2 s after it, before STREAMING (x); the next connection enters at the old pace (100/500/500/500 ms)"))
 
 
 if __name__ == "__main__":
