@@ -362,4 +362,102 @@ class TransitionGuardTest {
         assertEquals(8, g.relaxedQp)
         assertEquals(mapOf("video-qp-i-min" to 8), TransitionPolicy.parameters(listOf(TransitionAct.QP_FLOOR_OFF), 6, g.relaxedQp).first)
     }
+
+    // ---- R01, the safety keyframe of the gradual window
+
+    private val safetyLine = "transition: gradual refresh brought no whole picture in 1000 ms, safety keyframe asked"
+
+    @Test
+    fun `the safety is a second, well inside the window`() {
+        assertEquals(1_000L, TransitionPolicy.SAFETY_KEYFRAME_MS)
+        assertTrue(TransitionPolicy.SAFETY_KEYFRAME_MS < TransitionPolicy.WINDOW_MS)
+    }
+
+    @Test
+    fun `a gradual window with no keyframe out for a second asks for one, once, and says so`() {
+        val g = open(both)
+        val begun = g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertEquals(Containment.GRADUAL, begun.containment)
+        val early = g.tick(20_000 + TransitionPolicy.SAFETY_KEYFRAME_MS - 1)
+        assertFalse("not before the second", early.safetyKeyframe)
+        assertNull(early.line)
+        val safe = g.tick(20_000 + TransitionPolicy.SAFETY_KEYFRAME_MS)
+        assertTrue(safe.safetyKeyframe)
+        assertEquals(safetyLine, safe.line)
+        assertEquals("the refresh stays on: nothing is asked of the parameters", emptyList<TransitionAct>(), safe.acts)
+        assertTrue(g.gradualOn)
+        for (at in listOf(21_001L, 21_250L, 21_900L, 22_499L)) {
+            val again = g.tick(at)
+            assertFalse("not again in the same window ($at)", again.safetyKeyframe)
+            assertNull(again.line)
+        }
+        val end = g.tick(20_000 + TransitionPolicy.WINDOW_MS)
+        assertFalse(end.safetyKeyframe)
+        assertEquals("the window still ends as before, with its own sync frame", listOf(TransitionAct.REFRESH_OFF, TransitionAct.QP_FLOOR_OFF, TransitionAct.SYNC_FRAME), end.acts)
+    }
+
+    @Test
+    fun `a keyframe that went out inside the window is a whole picture, so the gradual refresh that does its work asks for nothing more`() {
+        val g = open(refreshOnly)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertNotNull(g.keyframe(20_300, 4_000).line)
+        for (at in 20_500L..22_400L step 100) {
+            val tick = g.tick(at)
+            assertFalse("no safety keyframe at $at", tick.safetyKeyframe)
+            assertNull(tick.line)
+        }
+        val end = g.tick(22_500)
+        assertEquals("the window ends as before", listOf(TransitionAct.REFRESH_OFF, TransitionAct.SYNC_FRAME), end.acts)
+        assertFalse(end.safetyKeyframe)
+    }
+
+    @Test
+    fun `the keyframes of before the window, and of an older encoder, are not the window's whole picture`() {
+        val g = open(both)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        // The one of open() was at 100 ms, before the window; one of an encoder that is no longer the guard's is ignored.
+        val stale = g.keyframe(20_400, 4_000, from = 0)
+        assertNull(stale.line)
+        assertTrue(g.tick(21_000).safetyKeyframe)
+    }
+
+    @Test
+    fun `a new window has its own second, and a window that is not gradual has none`() {
+        val g = open(both)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertTrue(g.tick(21_000).safetyKeyframe)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 30_000)
+        assertFalse(g.tick(30_999).safetyKeyframe)
+        assertTrue("the second window asks once more", g.tick(31_000).safetyKeyframe)
+
+        val floor = open(boundsOnly)
+        floor.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertFalse("the hard cap has its keyframe asked by the loop already", floor.tick(21_500).safetyKeyframe)
+        val none = open(neither)
+        none.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        assertFalse(none.tick(21_500).safetyKeyframe)
+        val restart = open(both)
+        restart.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        restart.begin(TransitionKind.RECONNECTION, 20_400)
+        assertFalse("a restart ended the refresh: its own keyframe is the loop's", restart.tick(21_500).safetyKeyframe)
+    }
+
+    @Test
+    fun `a codec that refused the refresh is taken down and gets no safety`() {
+        val g = open(both)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        val fell = g.fallback(20_010)
+        assertEquals(Containment.HARD_CAP, fell.containment)
+        assertFalse(g.tick(21_100).safetyKeyframe)
+    }
+
+    @Test
+    fun `a poll that comes only after the window's end ends it and asks nothing more`() {
+        val g = open(both)
+        g.begin(TransitionKind.BLACK_SCREEN_RETURN, 20_000)
+        val late = g.tick(23_000)
+        assertFalse(late.safetyKeyframe)
+        assertTrue(TransitionAct.SYNC_FRAME in late.acts)
+        assertFalse(g.tick(24_000).safetyKeyframe)
+    }
 }

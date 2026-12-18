@@ -63,6 +63,15 @@ class TransitionIsWiredTest {
     }
 
     @Test
+    fun `the safety keyframe of a gradual window is asked of the codec from the poll, once and apart from the window's end`() {
+        val tick = encoder.between("fun transitionTick() {", "    /**\n     * The end of a window")
+        assertTrue(tick, "if (tick.safetyKeyframe) requestSyncFrame()" in tick)
+        assertTrue("the line of the log is the guard's, written as the others", "tick.line?.let { com.reau.app.data.RideDiagnostics.log(\"stream\", it) }" in tick)
+        assertTrue("asked with no change of the codec's other parameters", "applyActs" !in tick.substringAfter("tick.safetyKeyframe"))
+        assertEquals("one place asks it", 1, Regex("""tick\.safetyKeyframe""").findAll(encoder).count())
+    }
+
+    @Test
     fun `the keys go to the codec in one call and the sync frame apart, so a bundle that throws does not lose it`() {
         val apply = encoder.between("private fun applyActs(", "/** Asks the codec for what the others want")
         assertTrue(apply, "TransitionPolicy.parameters(acts, refreshPeriodFrames, transitions.relaxedQp)" in apply)

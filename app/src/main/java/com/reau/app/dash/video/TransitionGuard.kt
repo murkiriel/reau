@@ -73,6 +73,14 @@ object TransitionPolicy {
     /** How long a window of containment lasts, from its start (from the first keyframe, at an opening): the keyframes in it are held, then the codec is let go. */
     const val WINDOW_MS = 2_500L
 
+    /**
+     * How long into a gradual window the guard waits for a whole picture before it asks for one keyframe itself (R01, the safety net): the gradual refresh is meant to bring the picture in over
+     * about a second, and the dash gets a keyframe of the stream's own rhythm in the meantime; a codec that says it takes the refresh and then ignores it brings nothing of the sort, and the picture would wait
+     * for the window's end (2.5 s) and its sync frame. A second is the time the refresh itself is meant to take, so a codec that does what it was asked has had its time, and it is well before the end of the
+     * window, so the keyframe still helps. Only when no keyframe went out since the window began ([TransitionGuard.tick]); once per window.
+     */
+    const val SAFETY_KEYFRAME_MS = 1_000L
+
     /** The codec's key for the floor under the I-frame's quantiser (`MediaFormat.KEY_VIDEO_QP_I_MIN`, API 31; written out so that the app's minimum API 29 reads it without a lint warning). */
     const val KEY_QP_I_MIN = "video-qp-i-min"
 
@@ -135,6 +143,8 @@ object TransitionPolicy {
  * - A kind that is [TransitionKind.inStream] and a codec that takes the intra refresh: the refresh is turned on and NO keyframe is asked for ([Begin.askSync] false); the picture
  *   comes in over the window, and at its end the refresh is turned off and one sync frame is asked (a clean point of a settled picture, small), so the 1 s rhythm of keyframes goes on.
  *   Where the codec also takes `qp-bounds`, the floor goes up with the refresh, so the periodic keyframe that may come inside the window is held by the floor and not only by the ramp.
+ *   The safety net: a codec may say it takes the refresh and then ignore it, so a second into the window ([TransitionPolicy.SAFETY_KEYFRAME_MS]), if no keyframe of the stream went out since it began,
+ *   one keyframe is asked for ([Tick.safetyKeyframe]), once per window; a keyframe out inside that second (the stream's own rhythm under the refresh) asks for nothing.
  * - Otherwise, with `qp-bounds`: the floor goes up for the window, and the keyframe is asked for as before (inside a stream). At an opening the floor is already in the format
  *   ([TransitionPolicy.floorFormatKeys]) and the window starts at the first keyframe, so it never ends before the first picture exists.
  * - Otherwise nothing is asked of the codec (the ramp of the bitrate is the video loop's and the encoder's).
@@ -155,8 +165,11 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     /** What [begin] decided: the containment, what to do to the codec now, and whether the keyframe is still to be asked for by the caller. */
     class Begin(val containment: Containment, val acts: List<TransitionAct>, val askSync: Boolean, val line: String)
 
-    /** What [tick] decided: what to do to the codec and the line for the log, if any. */
-    class Tick(val acts: List<TransitionAct>, val line: String?)
+    /**
+     * What [tick] decided: what to do to the codec and the line for the log, if any. [safetyKeyframe]: a gradual window has run [TransitionPolicy.SAFETY_KEYFRAME_MS] with no keyframe out, so the
+     * caller asks the codec for one (the line says so).
+     */
+    class Tick(val acts: List<TransitionAct>, val line: String?, val safetyKeyframe: Boolean = false)
 
     /** The keyframe of a transition seen by [keyframe]: the line for the log (the first keyframe after a transition began, with its size). */
     class Seen(val line: String?)
@@ -184,6 +197,10 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     /** When the window of [active] started; null at an opening until its first keyframe. */
     private var windowStartMs: Long? = null
     private var pending: Pending? = null
+
+    /** The safety keyframe of the gradual window: nothing left to decide once it was asked for, or the window is not gradual; and whether any keyframe went out since the window began. One per window. */
+    private var safetyDone = true
+    private var keyframeInWindow = false
     private var lastRampMs: Long? = null
     private val counts = EnumMap<TransitionKind, Int>(TransitionKind::class.java)
     private var largestKeyframe = 0
@@ -215,6 +232,8 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         activeKind = kind.takeIf { active != null }
         lastKind = kind
         windowStartMs = null
+        safetyDone = true
+        keyframeInWindow = false
         pending = Pending(kind, containment, nowMs)
         owner++
         return owner
@@ -246,6 +265,8 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         activeKind = kind.takeIf { active != null }
         lastKind = kind
         windowStartMs = nowMs
+        safetyDone = wanted != Containment.GRADUAL
+        keyframeInWindow = false
         pending = Pending(kind, wanted, nowMs)
         count(kind)
         val askSync = kind.inStream && wanted != Containment.GRADUAL
@@ -269,6 +290,7 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         val acts = moveTo(wanted)
         activeKind = lastKind.takeIf { active != null }
         windowStartMs = nowMs
+        safetyDone = true
         pending = Pending(lastKind, wanted, nowMs)
         val line = "transition: ${lastKind.label}, ${from.label} refused by the codec, ${wanted.label} instead"
         return Begin(wanted, acts, lastKind.inStream, line)
@@ -282,6 +304,7 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     fun keyframe(nowMs: Long, bytes: Int, from: Int = owner): Seen {
         if (from != owner) return Seen(null)
         streamOpen = true
+        keyframeInWindow = true
         if (active != null && windowStartMs == null) windowStartMs = nowMs
         val p = pending ?: return Seen(null)
         pending = null
@@ -297,7 +320,7 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
     fun tick(nowMs: Long): Tick {
         val mode = active ?: return Tick(emptyList(), null)
         val started = windowStartMs ?: return Tick(emptyList(), null)
-        if (nowMs - started < TransitionPolicy.WINDOW_MS) return Tick(emptyList(), null)
+        if (nowMs - started < TransitionPolicy.WINDOW_MS) return safetyTick(nowMs, started)
         val kind = activeKind
         val wasRefreshing = refreshOn
         val acts = ArrayList<TransitionAct>()
@@ -309,7 +332,21 @@ class TransitionGuard(private val capBytes: Int = KeyframeCap.CAP_BYTES) {
         active = null
         activeKind = null
         windowStartMs = null
+        safetyDone = true
         return Tick(acts, "transition window over: ${kind?.label ?: "?"}, ${mode.label}, the codec is let go after ${nowMs - started} ms")
+    }
+
+    /**
+     * The safety net of the gradual window (R01): [TransitionPolicy.SAFETY_KEYFRAME_MS] after it began, with the window still open and no keyframe of the stream gone out since, the refresh has brought
+     * no whole picture that the guard can see, and one keyframe is asked for ([Tick.safetyKeyframe]); the codec keeps the refresh on, and the ramp and the floor in force are what hold that keyframe.
+     * A keyframe out (the stream's own rhythm goes on under the refresh) is a whole picture: nothing is asked. Once per window, whatever the answer.
+     */
+    private fun safetyTick(nowMs: Long, started: Long): Tick {
+        if (safetyDone || nowMs - started < TransitionPolicy.SAFETY_KEYFRAME_MS) return Tick(emptyList(), null)
+        safetyDone = true
+        if (keyframeInWindow) return Tick(emptyList(), null)
+        val line = "transition: gradual refresh brought no whole picture in ${TransitionPolicy.SAFETY_KEYFRAME_MS} ms, safety keyframe asked"
+        return Tick(emptyList(), line, safetyKeyframe = true)
     }
 
     /**

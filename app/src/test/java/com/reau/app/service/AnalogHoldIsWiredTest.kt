@@ -118,6 +118,7 @@ class AnalogHoldIsWiredTest {
         assertTrue("aapTransport.onFocusBack?.invoke(\"Android Auto asked for the projection\")" in control)
         assertTrue("receiver?.onVideoFocusBack = { why -> focusReturn.focusBack(why) }" in live)
         assertTrue("ask = { loops.loop?.requestKeyframe(\"video focus back\") == true }" in live)
+        assertTrue("the wait, and the transition that goes before it, run in the service's scope and not on the thread that reports the focus (R01)", "after = { delayMs, action -> scope.launch { delay(delayMs); action() } }," in live)
         assertTrue("onKeyframeOut = { focusReturn.keyframeOut(android.os.SystemClock.elapsedRealtime()) }" in live)
         assertTrue("onKeyframe = ::keyframeWentOut," in loop)
         assertTrue(loop.between("private fun keyframeWentOut(bytes: Int, packets: Int) {", "\n    }\n").contains("onKeyframeOut()"))

@@ -153,13 +153,80 @@ class FocusReturnKeyframeTest {
         )
         now = 1_000
         withEarly.focusBack("the analog screen ended")
-        assertEquals("at the moment of the focus, before the wait", listOf(1_000L), early)
+        assertEquals("focusBack does not run it itself: it is the caller's thread, and it only arranges", emptyList<Long>(), early)
+        advance(1_000)
+        assertEquals("at the moment of the focus, with no wait, before the keyframe's", listOf(1_000L), early)
         assertEquals(0, asked)
         advance(1_400)
         assertEquals(1, asked)
         now = 2_000
         withEarly.focusBack("the phone went back to the projection")
+        advance(2_000)
         assertEquals("inside the 5 s gap no keyframe is asked, so the transition does not begin either", listOf(1_000L), early)
+    }
+
+    @Test
+    fun `the transition is always before the keyframe, and the keyframe is 400 ms from the focus even when the transition took its time`() {
+        val events = mutableListOf<String>()
+        val ordered = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { events += "ask at $now"; true },
+            nowMs = { now },
+            early = { events += "early at $now"; now += 100 },
+            log = { lines += it },
+        )
+        ordered.focusBack("x")
+        advance(399)
+        assertEquals(listOf("early at 0"), events)
+        advance(400)
+        assertEquals(listOf("early at 0", "ask at 400"), events)
+    }
+
+    @Test
+    fun `a transition that takes longer than the 400 ms does not make the keyframe wait another 400 ms`() {
+        val events = mutableListOf<String>()
+        val slow = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { events += "ask at $now"; true },
+            nowMs = { now },
+            early = { events += "early at $now"; now += 700 },
+            log = { lines += it },
+        )
+        slow.focusBack("x")
+        advance(10_000)
+        assertEquals("the keyframe comes as soon as the transition is out, never before it", listOf("early at 0", "ask at 700"), events)
+    }
+
+    @Test
+    fun `focusBack returns while the transition is blocked, the keyframe waits for it, and then both go in order`() {
+        // Real threads: the transition takes the video loop's lock in the app, which a stuck send can hold; Android Auto's control thread must not stop with it.
+        val pool = java.util.concurrent.Executors.newCachedThreadPool { Thread(it).also { t -> t.isDaemon = true } }
+        val release = java.util.concurrent.CountDownLatch(1)
+        try {
+            val events = java.util.Collections.synchronizedList(mutableListOf<String>())
+            val entered = java.util.concurrent.CountDownLatch(1)
+            val started = System.nanoTime()
+            val real = FocusReturnKeyframe(
+                after = { delayMs, action -> pool.execute { if (delayMs > 0) Thread.sleep(delayMs); action() } },
+                ask = { events += "ask"; true },
+                nowMs = { (System.nanoTime() - started) / 1_000_000 },
+                early = { events += "early begins"; entered.countDown(); release.await(); events += "early ends" },
+                log = { },
+            )
+            val caller = Thread { real.focusBack("x") }.also { it.isDaemon = true; it.start() }
+            caller.join(2_000)
+            assertTrue("the caller's thread came back with the transition still blocked", !caller.isAlive)
+            assertTrue("the transition began on another thread", entered.await(2, java.util.concurrent.TimeUnit.SECONDS))
+            Thread.sleep(FocusReturnKeyframe.DELAY_MS + 300)
+            assertEquals("the keyframe is not asked while the transition has not ended", listOf("early begins"), events.toList())
+            release.countDown()
+            val limit = System.nanoTime() + 3_000_000_000L
+            while (events.size < 3 && System.nanoTime() < limit) Thread.sleep(10)
+            assertEquals(listOf("early begins", "early ends", "ask"), events.toList())
+        } finally {
+            release.countDown()
+            pool.shutdownNow()
+        }
     }
 
     @Test

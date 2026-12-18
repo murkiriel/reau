@@ -572,11 +572,13 @@ class DashEncoder(
     /** Whether the gradual refresh is on now (the loop asks no keyframe in the middle of it). */
     val gradualOn: Boolean get() = transitions.gradualOn
 
-    /** From the loop's poll: the window of a transition that has lasted its time ends, and the codec is let go. */
+    /** From the loop's poll: the window of a transition that has lasted its time ends, and the codec is let go; a gradual window that has brought no whole picture in a second gets one keyframe asked for. */
     fun transitionTick() {
         val tick = transitions.tick(SystemClock.elapsedRealtime())
         if (tick.acts.isNotEmpty()) letGo(tick.acts)
         tick.line?.let { com.reau.app.data.RideDiagnostics.log("stream", it) }
+        // The safety net of a gradual window (R01): no whole picture came in a second, so one keyframe is asked for (the ramp and the floor in force hold its size).
+        if (tick.safetyKeyframe) requestSyncFrame()
     }
 
     /**

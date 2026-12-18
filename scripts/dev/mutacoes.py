@@ -10886,7 +10886,7 @@ MUTATIONS += [
     ('R01 VideoLoop: o resumo das transições não vai ao registro', MAIN + 'stream/VideoLoop.kt',
      '        transitions.summary()?.let(log)\n', '', ['TransitionIsWiredTest']),
     ('R01 FocusReturnKeyframe: a transição só começa 400 ms depois', MAIN + 'stream/FocusReturnKeyframe.kt',
-     '        runCatching { early() }\n', '', ['FocusReturnKeyframeTest']),
+     '            runCatching { early() }\n', '', ['FocusReturnKeyframeTest']),
     ('R01 FocusReturnKeyframe: a transição começa mesmo dentro do intervalo de 5 s', MAIN + 'stream/FocusReturnKeyframe.kt',
      '                asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"\n                return\n', '                asked = "not asked, ${(now - last) / MS_PER_S_INT} s since the last quick keyframe"\n                runCatching { early() }\n                return\n', ['FocusReturnKeyframeTest']),
     ('R01 LiveSides: o foco que volta não começa a transição', MAIN + 'service/LiveSides.kt',
@@ -18209,6 +18209,64 @@ MUTATIONS += [
      "aaConfigOf(settings, video).copy(googleHeadUnit = googleHeadUnit)", "aaConfigOf(settings, video)", ["PodSidesTest"]),
     (_AV + "Pod: a identidade da partida é lida do ajuste vivo", _PODSIDES,
      "private val identityAtStart: Boolean = settings.googleHeadUnit", "private val identityAtStart: Boolean get() = tuned.googleHeadUnit", ["PodSidesTest"]),
+]
+
+
+# 18/12/2026 (R01, before 0.5.0): the transition of the picture's return begins off the thread of Android Auto's control loop, before the keyframe 400 ms later; and the gradual refresh has a safety keyframe a second into its window.
+FRK = MAIN + "stream/FocusReturnKeyframe.kt"
+TGD = MAIN + "dash/video/TransitionGuard.kt"
+_FRK_CHAIN = (
+    "        after(0) {\n"
+    "            runCatching { early() }\n"
+    "            after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }\n"
+    "        }\n"
+)
+MUTATIONS += [
+    ("R01 segurança e foco: a transição começa na thread de quem avisa o foco", FRK,
+     _FRK_CHAIN, "        runCatching { early() }\n        after(DELAY_MS) { due(mine) }\n", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: o quadro-chave e a transição saem em trabalhos separados, sem ordem", FRK,
+     _FRK_CHAIN, "        after(0) { runCatching { early() } }\n        after(DELAY_MS) { due(mine) }\n", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: o quadro-chave espera mais 400 ms depois da transição", FRK,
+     "after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }", "after(DELAY_MS) { due(mine) }", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: o erro da transição derruba o pedido do quadro-chave", FRK,
+     "            runCatching { early() }\n            after(", "            early()\n            after(", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: o quadro-chave sai antes de a transição acabar", FRK,
+     "            runCatching { early() }\n            after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }\n",
+     "            after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }\n            runCatching { early() }\n", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: a espera e a transição saem do escopo do serviço", MAIN + "service/LiveSides.kt",
+     "after = { delayMs, action -> scope.launch { delay(delayMs); action() } },", "after = { _, action -> action() },", ["AnalogHoldIsWiredTest"]),
+    ("R01 segurança e foco: a segurança espera 1,5 s e não 1 s", TGD,
+     "const val SAFETY_KEYFRAME_MS = 1_000L", "const val SAFETY_KEYFRAME_MS = 1_500L", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a segurança espera 0,5 s e não 1 s", TGD,
+     "const val SAFETY_KEYFRAME_MS = 1_000L", "const val SAFETY_KEYFRAME_MS = 500L", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a segurança já pede um tique antes do segundo", TGD,
+     "if (safetyDone || nowMs - started < TransitionPolicy.SAFETY_KEYFRAME_MS) return", "if (safetyDone || nowMs - started < TransitionPolicy.SAFETY_KEYFRAME_MS - 1) return", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o segundo exato ainda não basta", TGD,
+     "if (safetyDone || nowMs - started < TransitionPolicy.SAFETY_KEYFRAME_MS) return", "if (safetyDone || nowMs - started <= TransitionPolicy.SAFETY_KEYFRAME_MS) return", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o pedido de segurança se repete na mesma janela", TGD,
+     "        safetyDone = true\n        if (keyframeInWindow) return Tick(emptyList(), null)\n", "        if (keyframeInWindow) return Tick(emptyList(), null)\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: pede mesmo com o quadro-chave que saiu na janela", TGD,
+     "        if (keyframeInWindow) return Tick(emptyList(), null)\n", "", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o quadro-chave que saiu não é lembrado", TGD,
+     "        keyframeInWindow = true\n", "", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o quadro-chave de antes da janela vale para ela", TGD,
+     "        safetyDone = wanted != Containment.GRADUAL\n        keyframeInWindow = false\n", "        safetyDone = wanted != Containment.GRADUAL\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o quadro-chave de um codificador antigo vale para a janela", TGD,
+     "        if (from != owner) return Seen(null)\n        streamOpen = true\n        keyframeInWindow = true\n", "        keyframeInWindow = true\n        if (from != owner) return Seen(null)\n        streamOpen = true\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a janela do piso também pede o quadro-chave de segurança", TGD,
+     "        safetyDone = wanted != Containment.GRADUAL\n", "        safetyDone = false\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o codec que recusou a gradual ainda recebe a segurança", TGD,
+     "        windowStartMs = nowMs\n        safetyDone = true\n        pending = Pending(lastKind, wanted, nowMs)\n", "        windowStartMs = nowMs\n        pending = Pending(lastKind, wanted, nowMs)\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a segurança pede no fim da janela também", TGD,
+     "if (nowMs - started < TransitionPolicy.WINDOW_MS) return safetyTick(nowMs, started)\n", "safetyTick(nowMs, started).let { if (it.safetyKeyframe) return it }\n        if (nowMs - started < TransitionPolicy.WINDOW_MS) return Tick(emptyList(), null)\n", ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a linha do registro perde o motivo", TGD,
+     '"transition: gradual refresh brought no whole picture in ${TransitionPolicy.SAFETY_KEYFRAME_MS} ms, safety keyframe asked"', '"transition: safety keyframe asked"', ["TransitionGuardTest"]),
+    ("R01 segurança e foco: a linha do registro diz outro tempo", TGD,
+     '"transition: gradual refresh brought no whole picture in ${TransitionPolicy.SAFETY_KEYFRAME_MS} ms, safety keyframe asked"', '"transition: gradual refresh brought no whole picture in ${TransitionPolicy.WINDOW_MS} ms, safety keyframe asked"', ["TransitionGuardTest"]),
+    ("R01 segurança e foco: o codificador não pede o quadro-chave de segurança", MAIN + "dash/video/DashEncoder.kt",
+     "        if (tick.safetyKeyframe) requestSyncFrame()\n", "", ["TransitionIsWiredTest"]),
+    ("R01 segurança e foco: o codificador não escreve a linha da segurança", MAIN + "dash/video/DashEncoder.kt",
+     '        tick.line?.let { com.reau.app.data.RideDiagnostics.log("stream", it) }\n', "", ["TransitionIsWiredTest"]),
 ]
 
 
