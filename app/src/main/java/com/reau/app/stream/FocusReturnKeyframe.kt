@@ -53,6 +53,8 @@ internal class FocusReturnKeyframe(
         // focus (what is left of it), so the keyframe never goes before the transition, and a transition that waits for the loop's lock holds the keyframe back, not the other way round.
         val backAt = nowMs()
         after(0) {
+            // A focus that was forgotten, or a newer one, while this job waited (for a thread, or for the loop's lock in an earlier transition): it begins no transition and arranges no keyframe.
+            if (synchronized(this) { mine != generation }) return@after
             runCatching { early() }
             after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }
         }

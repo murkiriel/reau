@@ -242,4 +242,39 @@ class FocusReturnKeyframeTest {
         advance(400)
         assertEquals(1, asked)
     }
+
+    @Test
+    fun `a focus that was forgotten before the transition ran begins no transition and asks for no keyframe`() {
+        val early = mutableListOf<Long>()
+        val withEarly = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { asked++.let { loopRuns } },
+            nowMs = { now },
+            early = { early += now },
+            log = { lines += it },
+        )
+        withEarly.focusBack("x")
+        withEarly.forget()
+        advance(10_000)
+        assertEquals("the transition of a forgotten focus does not begin in a new loop", emptyList<Long>(), early)
+        assertEquals(0, asked)
+    }
+
+    @Test
+    fun `a newer focus before the first one's transition ran, only the newer one's transition and keyframe go`() {
+        val early = mutableListOf<String>()
+        val twice = FocusReturnKeyframe(
+            after = { delayMs, action -> waiting += (now + delayMs) to action },
+            ask = { asked++.let { loopRuns } },
+            nowMs = { now },
+            early = { early += "early at $now" },
+            log = { lines += it },
+        )
+        twice.focusBack("first")
+        now = 100
+        twice.focusBack("second")
+        advance(10_000)
+        assertEquals("only the newer focus begins its transition", listOf("early at 100"), early)
+        assertEquals(1, asked)
+    }
 }

@@ -18217,6 +18217,8 @@ FRK = MAIN + "stream/FocusReturnKeyframe.kt"
 TGD = MAIN + "dash/video/TransitionGuard.kt"
 _FRK_CHAIN = (
     "        after(0) {\n"
+    "            // A focus that was forgotten, or a newer one, while this job waited (for a thread, or for the loop's lock in an earlier transition): it begins no transition and arranges no keyframe.\n"
+    "            if (synchronized(this) { mine != generation }) return@after\n"
     "            runCatching { early() }\n"
     "            after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }\n"
     "        }\n"
@@ -18279,6 +18281,14 @@ MUTATIONS += [
      "private val safetyAsks: Boolean = com.reau.app.BuildConfig.DEBUG,", "private val safetyAsks: Boolean = !com.reau.app.BuildConfig.DEBUG,", ["TransitionGuardTest"]),
     ("R01 segurança e foco: o codificador tem uma guarda que não é a da build", MAIN + "dash/video/DashEncoder.kt",
      "private val transitions: TransitionGuard = TransitionGuard(),", "private val transitions: TransitionGuard = TransitionGuard(safetyAsks = true),", ["TransitionIsWiredTest"]),
+    ("R01 segurança e foco: o laço de vídeo tem uma guarda que não é a da build", MAIN + "stream/VideoLoop.kt",
+     "private var transitions = TransitionGuard()", "private var transitions = TransitionGuard(safetyAsks = true)", ["TransitionIsWiredTest"]),
+    ("R01 segurança e foco: o laço de vídeo faz a guarda do fluxo que não é a da build", MAIN + "stream/VideoLoop.kt",
+     "        transitions = TransitionGuard()\n        nextOpeningKind", "        transitions = TransitionGuard(safetyAsks = true)\n        nextOpeningKind", ["TransitionIsWiredTest"]),
+    ("R01 segurança e foco: a transição de um foco esquecido ou superado ainda começa", FRK,
+     "            if (synchronized(this) { mine != generation }) return@after\n", "", ["FocusReturnKeyframeTest"]),
+    ("R01 segurança e foco: o que sobra da espera do quadro-chave pode ser negativo", FRK,
+     "after((DELAY_MS - (nowMs() - backAt)).coerceIn(0, DELAY_MS)) { due(mine) }\n        }", "after(DELAY_MS - (nowMs() - backAt)) { due(mine) }\n        }", ["FocusReturnKeyframeTest"]),
 ]
 
 
