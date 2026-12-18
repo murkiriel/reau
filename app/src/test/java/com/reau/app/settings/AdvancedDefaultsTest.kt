@@ -91,4 +91,16 @@ class AdvancedDefaultsTest {
         assertTrue(source, "fun stalledOutputReactionInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && reactToStalledOutput" in source)
         assertTrue(source, "googleHeadUnit = googleHeadUnit," in source.substringAfter("val aaConfig: AaConfig get()"))
     }
+
+    @Test
+    fun `the two video keys are the rider's choice in every build, with no debug build asked for`() {
+        // The tests run on the debug variant, where a gate on the build would still answer as the choice: so the gate is held in the source and in the signature.
+        val source = File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
+        assertTrue(source, "fun strongerVideoInUse(): Boolean = strongerVideo\n" in source)
+        assertTrue(source, "fun containBigFramesInUse(): Boolean = containBigFrames\n" in source)
+        for (name in listOf("strongerVideoInUse", "containBigFramesInUse")) {
+            val methods = REauSettings::class.java.declaredMethods.filter { it.name == name }
+            assertEquals("$name takes no parameter", listOf(0), methods.map { it.parameterCount })
+        }
+    }
 }

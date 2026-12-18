@@ -18170,5 +18170,47 @@ MUTATIONS += [
 ]
 
 
+# Avançado, segunda leva (18/12/2026): o ajudante do golden, as constantes da identidade do REau, cada padrão de defaultsOf, o vídeo mais forte e o conter quadros grandes sem trava de build, e a identidade
+# congelada no fallback de vídeo do Pod. (A saída parada que a release não guarda ligada já tem a mutação "oculta: a release guarda a saída parada ligada" acima, e as outras duas ocultas também.)
+_PODSIDES = MAIN + "service/PodSides.kt"
+_DEFAULTS_LINE = "resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,"
+MUTATIONS += [
+    (_AV + "golden: o ajudante ignora o parâmetro da identidade", "app/src/test/java/com/reau/app/aa/PanelModeGolden.kt",
+     "aaNewProtocol = newer, googleHeadUnit = googleHeadUnit,", "aaNewProtocol = newer, googleHeadUnit = true,", ["REauIdentityTest", "PanelModeGoldenTest"]),
+    (_AV + "golden: o padrão do ajudante é a identidade do REau", "app/src/test/java/com/reau/app/aa/PanelModeGolden.kt",
+     "fun lines(googleHeadUnit: Boolean = true,", "fun lines(googleHeadUnit: Boolean = false,", ["PanelModeGoldenTest", "REauIdentityTest"]),
+    (_AV + "identidade: a marca do REau não é a da 0.4.1", _SDR,
+     'const val MAKE = "REau"', 'const val MAKE = "REau 2"', ["REauIdentityTest"]),
+    (_AV + "identidade: o ano do anúncio não é o da 0.4.1", _SDR,
+     'private const val YEAR = "2026"', 'private const val YEAR = "2027"', ["REauIdentityTest", "PanelModeGoldenTest"]),
+    (_AV + "identidade: o build do software não é o da 0.4.1", _SDR,
+     'private const val SOFTWARE_BUILD = "1"', 'private const val SOFTWARE_BUILD = "2"', ["REauIdentityTest", "PanelModeGoldenTest"]),
+    (_AV + "identidade: o nome de exibição do REau deixa de ser o da marca", _SDR,
+     "            displayName = maker\n", "            displayName = DHU_MAKE\n", ["REauIdentityTest"]),
+    (_AV + "padrão: defaultsOf deixa de ligar o Retomar sozinho", _REAU,
+     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("resumeAfterKill = on", "resumeAfterKill = false"), _STORE_SIM),
+    (_AV + "padrão: defaultsOf deixa de ligar a reação ao painel mudo", _REAU,
+     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("quietReaction = on", "quietReaction = false"), _STORE_SIM),
+    (_AV + "padrão: defaultsOf deixa de ligar o conter quadros grandes", _REAU,
+     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("containBigFrames = on", "containBigFrames = false"), _STORE_SIM + ["ContainBigFramesSettingTest"]),
+    (_AV + "padrão: defaultsOf deixa de ligar a reação à saída parada", _REAU,
+     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("reactToStalledOutput = on", "reactToStalledOutput = false"), _STORE_SIM),
+    (_AV + "padrão: defaultsOf deixa de ligar a identidade do Google", _REAU,
+     _DEFAULTS_LINE, _DEFAULTS_LINE.replace("googleHeadUnit = on", "googleHeadUnit = false"), _STORE_SIM),
+    (_AV + "chave da release: o vídeo mais forte volta a exigir o build de teste", _REAU,
+     "fun strongerVideoInUse(): Boolean = strongerVideo\n",
+     "fun strongerVideoInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && strongerVideo\n", ["AdvancedDefaultsTest"]),
+    (_AV + "chave da release: o conter quadros grandes volta a exigir o build de teste", _REAU,
+     "fun containBigFramesInUse(): Boolean = containBigFrames\n",
+     "fun containBigFramesInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && containBigFrames\n", ["AdvancedDefaultsTest"]),
+    (_AV + "Pod: o fallback de vídeo anuncia a identidade viva e não a da partida", _PODSIDES,
+     "val config = reconfiguredOf(tuned, plan, identityAtStart)\n", "val config = aaConfigOf(tuned, plan)\n", ["PodSidesTest"]),
+    (_AV + "Pod: a configuração do fallback ignora a identidade congelada", _PODSIDES,
+     "aaConfigOf(settings, video).copy(googleHeadUnit = googleHeadUnit)", "aaConfigOf(settings, video)", ["PodSidesTest"]),
+    (_AV + "Pod: a identidade da partida é lida do ajuste vivo", _PODSIDES,
+     "private val identityAtStart: Boolean = settings.googleHeadUnit", "private val identityAtStart: Boolean get() = tuned.googleHeadUnit", ["PodSidesTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

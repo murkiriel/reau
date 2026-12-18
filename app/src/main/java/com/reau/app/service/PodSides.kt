@@ -82,6 +82,9 @@ internal class PodSides(
     /** The rider's settings: as they were at the start, and the new ones when [retune] hears them. */
     @Volatile private var tuned: REauSettings = settings
 
+    /** The identity the head unit announced when the run began ([AaConfig.googleHeadUnit]): the sessions the video fallback asks for keep it, whatever the switch says by then (as [LiveTuning.sessionConfig] does in the dash's mode). */
+    private val identityAtStart: Boolean = settings.googleHeadUnit
+
     private val clockMs: () -> Long = SystemClock::elapsedRealtime
     private val region by lazy { NavUnits.phoneRegion(appContext) }
     private var nightAtMs = NEVER
@@ -456,7 +459,7 @@ internal class PodSides(
         picture.setContent(plan.content)
         val ask = "asking for ${plan.size.label} landscape from the next session on, density ${plan.density}"
         note("pod video: ${PodVideoFallback.LIMIT} sessions in a row with no picture: $ask")
-        val config = aaConfigOf(tuned, plan)
+        val config = reconfiguredOf(tuned, plan, identityAtStart)
         // Off the main thread: ending the session in use waits for it to answer ([AaReceiver.reconfigure]), after the picture's own steps.
         runCatching { worker.execute { receiver.reconfigure(config); restartWeb() } }
     }
@@ -594,6 +597,10 @@ internal class PodSides(
         private const val NEVER = -1L
         private const val MS_PER_S = 1_000L
         private const val NIGHT_EVERY_MS = 60_000L
+
+        /** [aaConfigOf] for the sessions the video fallback asks for: the live settings, with the head unit's identity ([AaConfig.googleHeadUnit]) frozen at the one the run began with ([googleHeadUnit]). */
+        fun reconfiguredOf(settings: REauSettings, video: PodVideo, googleHeadUnit: Boolean): AaConfig =
+            aaConfigOf(settings, video).copy(googleHeadUnit = googleHeadUnit)
 
         /**
          * What Android Auto is told in this mode: the rider's own configuration, with the navigation channel announced whatever the setting says (the pod lives on it) and a touch

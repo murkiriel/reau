@@ -29,6 +29,21 @@ class PodSidesTest {
     }
 
     @Test
+    fun `the sessions the video fallback asks for keep the identity the run began with, whatever the switch says by then`() {
+        val plan = PodVideoPlan.plan(PodVideoPlan.REFERENCE_SCREEN)
+        val liveOn = REauSettings(googleHeadUnit = true, podDensity = 150)
+        val liveOff = REauSettings(googleHeadUnit = false, podDensity = 150)
+        assertFalse("began as REau, the switch turned on meanwhile", PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false).googleHeadUnit)
+        assertTrue("began as the Google head unit, the switch turned off meanwhile", PodSides.reconfiguredOf(liveOff, plan, googleHeadUnit = true).googleHeadUnit)
+        // Only the identity is frozen: the rest is the live settings' own, as before.
+        assertEquals(PodSides.aaConfigOf(liveOn, plan).copy(googleHeadUnit = false), PodSides.reconfiguredOf(liveOn, plan, googleHeadUnit = false))
+        // The class keeps the identity of its start and the fallback uses it, not the live settings'.
+        has("private val identityAtStart: Boolean = settings.googleHeadUnit")
+        assertTrue(source.substringAfter("private fun failed(").substringBefore("private fun webPicture").contains("reconfiguredOf(tuned, plan, identityAtStart)"))
+        assertFalse("the fallback does not read the live identity", source.substringAfter("private fun failed(").substringBefore("private fun webPicture").contains("aaConfigOf(tuned, plan)"))
+    }
+
+    @Test
     fun `the calls stay as the rider chose, and the rest of the configuration is the rider's own`() {
         val rider = REauSettings(dashCaller = true, density = 200)
         assertTrue(PodSides.aaConfigOf(rider).phone)
