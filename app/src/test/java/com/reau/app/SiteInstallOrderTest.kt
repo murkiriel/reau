@@ -16,7 +16,7 @@ class SiteInstallOrderTest {
     private val docs = File(root, "docs")
     private val languages = listOf("pt", "en", "es", "it", "de", "fr", "hi", "th", "id")
 
-    /** The Release page, not the fixed file link, which only works once a Release carries REau.apk (the newest, v0.4.1, has only REau-0.4.1.apk). */
+    /** The Release page, not the direct file link, which only works once a Release carries REau.apk (the newest, v0.4.1, has only REau-0.4.1.apk): every download button of the site and of the READMEs goes here. */
     private val releasePage = "https://github.com/Murkiriel/reau/releases/latest"
 
     private val prefer = mapOf(
@@ -72,7 +72,7 @@ class SiteInstallOrderTest {
     }
 
     @Test
-    fun `which APK to download is two lines, the file in the Assets of the Release, with the source code explained`() {
+    fun `which APK to download is two lines, the file in the Assets of the Release, and the source code items to ignore, nothing more`() {
         for (language in languages) {
             val section = main(language).substringAfter("id=\"qual-apk\"").substringBefore("<h2")
             assertEquals("$language: two paragraphs: $section", 2, Regex("""<p>""").findAll(section).count())
@@ -80,12 +80,60 @@ class SiteInstallOrderTest {
             assertTrue("$language: the Release page is linked", "href=\"$releasePage\"" in first)
             assertTrue("$language: Assets and the .apk file with the version in the name: $first", "<strong>Assets</strong>" in first && "<code>.apk</code>" in first && Regex("""<code>REau-&lt;[^&]+&gt;\.apk</code>""").containsMatchIn(first))
             val second = section.substringAfter("</p><p>").substringBefore("</p>")
-            assertTrue("$language: the Source code items are named, and the repository linked", "Source code" in second && "href=\"https://github.com/Murkiriel/reau\"" in second)
+            assertTrue("$language: the Source code items are named, with zip and tar.gz: $second", "Source code" in second && "zip" in second && "tar.gz" in second)
+            assertFalse("$language: no license talk and no repository link in the two lines: $second", "AGPL" in section || "<a " in second)
+            assertTrue("$language: the second line is short (${second.length} characters)", second.length < 140)
         }
     }
 
+    /** The sentence about the exact source code and the AGPL-3.0 (kept whole by [SiteIntegrityTest]) is at the very end, in "Checking the APK", not in "Which APK to download". */
     @Test
-    fun `the test build is not mentioned before the summary, nor the fixed file link before a Release has it`() {
+    fun `the AGPL sentence is in the check of the APK at the end, not in which APK to download`() {
+        for (language in languages) {
+            val main = main(language)
+            val end = main.substringAfter("id=\"conferir-apk\"")
+            assertTrue("$language: AGPL-3.0 in the check of the APK", "AGPL-3.0" in end && "href=\"https://github.com/Murkiriel/reau\"" in end)
+            assertFalse("$language: no AGPL before the check of the APK", "AGPL" in main.substringBefore("id=\"conferir-apk\""))
+        }
+    }
+
+    /** The first step of the summary is short and about installing: no talk of the test (debug) build, of uninstalling or of sharing the logs. */
+    @Test
+    fun `the first step of the summary is short, with no word about the debug build or uninstalling`() {
+        val steps = mapOf(
+            "pt" to "Baixe e instale o APK (<code>REau-&lt;versão&gt;.apk</code>) da página de Releases; uma versão nova instala por cima e mantém os ajustes.",
+            "en" to "Download and install the APK (<code>REau-&lt;version&gt;.apk</code>) from the Releases page; a new version installs over the old one and keeps the settings.",
+            "es" to "Descarga e instala el APK (<code>REau-&lt;versión&gt;.apk</code>) desde la página de Releases; una versión nueva se instala sobre la anterior y conserva los ajustes.",
+            "it" to "Scarica e installa l’APK (<code>REau-&lt;version&gt;.apk</code>) dalla pagina delle Release; una nuova versione si installa sopra la vecchia e mantiene le impostazioni.",
+            "de" to "Lade die APK (<code>REau-&lt;version&gt;.apk</code>) von der Releases-Seite herunter und installiere sie; eine neue Version wird über die alte installiert und behält die Einstellungen.",
+            "fr" to "Téléchargez et installez l’APK (<code>REau-&lt;version&gt;.apk</code>) depuis la page des Releases ; une nouvelle version s’installe par-dessus l’ancienne et garde les réglages.",
+            "hi" to "रिलीज़ पेज से APK (<code>REau-&lt;version&gt;.apk</code>) डाउनलोड करके इंस्टॉल करें; नया संस्करण पुराने के ऊपर इंस्टॉल होता है और सेटिंग्स बनाए रखता है।",
+            "th" to "ดาวน์โหลดและติดตั้ง APK (<code>REau-&lt;version&gt;.apk</code>) จากหน้ารีลีส เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้",
+            "id" to "Unduh dan pasang APK (<code>REau-&lt;version&gt;.apk</code>) dari halaman Releases; versi baru dipasang di atas yang lama dan mempertahankan setelan.",
+        )
+        for (language in languages) {
+            val first = main(language).substringAfter("<h2 id=\"resumo\">").substringAfter("<ol><li>").substringBefore("</li>")
+            assertEquals("$language: the first step", steps.getValue(language), first)
+        }
+    }
+
+    /** Every download button points at the Release page, in the home page of the nine languages and in the three READMEs, and no page promises the direct file link. */
+    @Test
+    fun `the download buttons of the home pages and of the READMEs open the Release page, and no page promises the direct file link`() {
+        for (language in languages) {
+            val home = File(docs, "$language/index.html").readText()
+            assertEquals("$language: the home page's button", listOf(releasePage), Regex("""class="btn p" href="([^"]+)"""").findAll(home).map { it.groupValues[1] }.toList())
+        }
+        for (readme in listOf("README.md", "README.pt-br.md", "README.es.md")) {
+            val text = File(root, readme).readText()
+            assertEquals("$readme: the badge, the link of the top and the step 3 open the Release page", 3, Regex("""[("]${Regex.escape(releasePage)}[")]""").findAll(text).count())
+        }
+        val pages = docs.walkTopDown().filter { it.isFile && (it.extension == "html" || it.extension == "md") }.toList() + listOf("README.md", "README.pt-br.md", "README.es.md").map { File(root, it) }
+        for (page in pages) assertFalse("${page.name}: promises the direct file link", "releases/latest/download/REau.apk" in page.readText())
+    }
+
+    @Test
+    fun `the test build is not mentioned before the summary, nor the direct file link anywhere before a Release has it`() {
         for (language in languages) {
             val top = main(language).substringBefore("id=\"resumo\"")
             for (word in listOf("dev-build", "REau-Dev", "REau Dev", "latest/download")) assertFalse("$language: $word before the summary", word in top)

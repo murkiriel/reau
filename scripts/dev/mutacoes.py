@@ -17866,6 +17866,7 @@ MUTATIONS += [
 ID = "Instalação direta: "
 IDT = ["SiteInstallOrderTest"]
 RELEASE_PAGE = "https://github.com/Murkiriel/reau/releases/latest"
+DIRECT = RELEASE_PAGE + "/download/REau.apk"
 MUTATIONS += [
     (ID + "o botão do português baixa o arquivo fixo, que só existe quando uma Release o traz", "docs/pt/install.html",
      f'<a class="btn p" href="{RELEASE_PAGE}">Baixar o APK</a>', '<a class="btn p" href="https://github.com/Murkiriel/reau/releases/latest/download/REau.apk">Baixar o APK</a>', IDT),
@@ -17895,6 +17896,29 @@ MUTATIONS += [
     (ID + "Qual APK baixar em indonésio cita a REau Dev", "docs/id/install.html",
      '(<code>REau-&lt;version&gt;.apk</code>).</p><p>Abaikan item',
      '(<code>REau-&lt;version&gt;.apk</code>; <a href="https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk">REau Dev</a>).</p><p>Abaikan item', IDT),
+    (ID + "o botão da página inicial em português volta ao link fixo do arquivo", "docs/pt/index.html",
+     f'<a class="btn p" href="{RELEASE_PAGE}">Baixar o APK</a>', f'<a class="btn p" href="{DIRECT}">Baixar o APK</a>', IDT),
+    (ID + "o botão da página inicial em tailandês volta ao link fixo do arquivo", "docs/th/index.html",
+     f'<a class="btn p" href="{RELEASE_PAGE}">ดาวน์โหลด APK</a>', f'<a class="btn p" href="{DIRECT}">ดาวน์โหลด APK</a>', IDT),
+    (ID + "o selo do README em inglês volta ao link fixo do arquivo", "README.md",
+     f'<a href="{RELEASE_PAGE}"><img src=', f'<a href="{DIRECT}"><img src=', IDT),
+    (ID + "o passo 3 do README em espanhol volta ao link fixo do arquivo", "README.es.md",
+     f"[Release más nuevo]({RELEASE_PAGE})", f"[Release más nuevo]({DIRECT})", IDT),
+    (ID + "o português volta a ter a frase da AGPL e o link do repositório em Qual APK baixar", "docs/pt/install.html",
+     'e não instalam.</p>', 'e não instalam. Eles são o código-fonte exato do APK da mesma Release, como a licença AGPL-3.0 pede; o mesmo código está no <a href="https://github.com/Murkiriel/reau">repositório</a>.</p>', IDT),
+    (ID + "o francês volta a ligar o repositório em Qual APK télécharger", "docs/fr/install.html",
+     'et ne s’installent pas.</p>', 'et ne s’installent pas. Le code est dans le <a href="https://github.com/Murkiriel/reau">dépôt</a>.</p>', IDT),
+    (ID + "o resumo do inglês volta a falar da build de teste (debug) e de desinstalar", "docs/en/install.html",
+     "a new version installs over the old one and keeps the settings.</li>",
+     "a new version installs over the old one and keeps the settings; a test (debug) build and the official one cannot replace each other, so uninstall first.</li>", IDT),
+    (ID + "o resumo do tailandês volta a falar de debug", "docs/th/install.html",
+     "เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้</li>", "เวอร์ชันใหม่ติดตั้งทับของเดิมและเก็บการตั้งค่าไว้ บิลด์ทดสอบ (ดีบัก) แทนที่กันไม่ได้</li>", IDT),
+    (ID + "a frase da AGPL volta para Qual APK baixar no italiano e sai do fim", "docs/it/install.html",
+     'non si possono installare.</p>', 'non si possono installare. Come richiede la licenza AGPL-3.0.</p>', IDT),
+    (ID + "release.sh aceita uma página que promete o link fixo do arquivo", "scripts/release.sh",
+     '"$LINK_DIRETO" "${ALVOS[@]}" || true)"', '"$LINK_DIRETO.nunca" "${ALVOS[@]}" || true)"', ["test_release.py"]),
+    (ID + "release.sh deixa a promessa do link fixo do arquivo só como aviso", "scripts/release.sh",
+     'pendencia "há página que promete o download direto', 'echo "há página que promete o download direto', ["test_release.py"]),
 ]
 
 
