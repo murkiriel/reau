@@ -94,6 +94,28 @@ class PodAutoVideoDevicesTest {
     }
 
     @Test
+    fun `upright Large on every device keeps the app bar whole, never lowers the density and never passes 20 percent`() {
+        for (d in devices) {
+            val normal = PodVideoPlan.plan(spec(d), PodVideoPlan.RESOLUTION_AUTO, decoder = PodDecoderLimits.CAPABLE)
+            for (size in listOf(PodLandscapeSize.LARGE, PodLandscapeSize.LARGER)) {
+                val plan = PodVideoPlan.plan(spec(d), PodVideoPlan.RESOLUTION_AUTO, decoder = PodDecoderLimits.CAPABLE, landscapeSize = size)
+                val where = "${d.name} $size"
+                assertEquals("$where: the frame", normal.size, plan.size)
+                assertEquals("$where: the margins", normal.margins, plan.margins)
+                assertTrue("$where: ${plan.density} is not lower than ${normal.density}", plan.density >= normal.density)
+                assertTrue("$where: ${plan.density} is more than 20 percent over ${normal.density}", plan.density <= Math.round(normal.density * 1.2).toInt())
+                val usableDp = (plan.size.width - plan.margins.marginW) * 160.0 / plan.density
+                if (plan.size == AaVideoSize.PORTRAIT_1080X1920) {
+                    assertTrue("$where: the app bar needs ${PodVideoPlan.MIN_USABLE_DP} dp, has ${usableDp.roundToInt()}", usableDp >= PodVideoPlan.MIN_USABLE_DP - 1)
+                } else {
+                    assertEquals("$where: no 1080 frame, no change", normal.density, plan.density)
+                }
+                println("UPRIGHT_LARGE|${d.name}|${plan.size.label}|normal ${normal.density} large ${plan.density} usable ${usableDp.roundToInt()} dp")
+            }
+        }
+    }
+
+    @Test
     fun `a decoder that cannot do 1080p takes every device to 720, with the density lowered to keep the bar whole`() {
         for (d in devices) {
             val plan = PodVideoPlan.plan(spec(d), PodVideoPlan.RESOLUTION_AUTO, decoder = PodDecoderLimits(false))

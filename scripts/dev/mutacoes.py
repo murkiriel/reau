@@ -16196,9 +16196,9 @@ MUTATIONS += [
 PODTAM = 'Pod tamanho: '
 MUTATIONS += [
     (PODTAM + 'a densidade de uma imagem em pé usa o tamanho do lado', MAIN + "video/PodVideoPlan.kt",
-     'val ownSize = chosenDensity <= 0 && landscapeFrame && !landscapeSize.automatic', 'val ownSize = chosenDensity <= 0 && !landscapeSize.automatic', PODPLANT),
+     'val ownSize = (sizeAsked && landscapeFrame) || upright?.density != null', 'val ownSize = sizeAsked || upright?.density != null', PODPLANT),
     (PODTAM + 'a densidade que o dono pôs na mão não ganha do tamanho', MAIN + "video/PodVideoPlan.kt",
-     'val ownSize = chosenDensity <= 0 && landscapeFrame && !landscapeSize.automatic', 'val ownSize = landscapeFrame && !landscapeSize.automatic', PODPLANT),
+     'val sizeAsked = chosenDensity <= 0 && !landscapeSize.automatic', 'val sizeAsked = !landscapeSize.automatic', PODPLANT),
     (PODTAM + 'a densidade do tamanho conta como automática', MAIN + "video/PodVideoPlan.kt",
      'val auto = chosenDensity <= 0 && !ownSize', 'val auto = chosenDensity <= 0', PODPLANT),
     (PODTAM + 'a densidade do tamanho é a calculada', MAIN + "video/PodVideoPlan.kt",
@@ -16229,8 +16229,8 @@ MUTATIONS += [
      'decoder = PodDecoderProbe.read(), landscapeSize = settings.podLandscapeSize,', 'decoder = PodDecoderProbe.read(),', PODSIDESTEST),
     (PODTAM + 'a configuração do Android Auto não recebe o tamanho', MAIN + "service/PodSides.kt",
      '                landscapeSize = settings.podLandscapeSize,\n', '', PODSIDESTEST),
-    (PODTAM + 'a linha do tamanho aparece com o celular em pé', MAIN + "ui/PanelTypeUi.kt",
-     'if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }', 'add { PodLandscapeSizeRow(s, change) }', ['PodLandscapeSizeUiTest']),
+    (PODTAM + 'a linha do tamanho só aparece com o celular deitado', MAIN + "ui/PanelTypeUi.kt",
+     'add { PodLandscapeSizeRow(s, change) }', 'if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }', ['PodLandscapeSizeUiTest']),
     (PODTAM + 'a linha do tamanho não escreve o ajuste', MAIN + "ui/PanelTypeUi.kt",
      '{ change(s.copy(podLandscapeSize = sizes[it])) }', '{ change(s) }', ['PodLandscapeSizeUiTest']),
     (PODTAM + 'o texto do tamanho em hindi some', "app/src/main/res/values-hi/strings.xml",
@@ -16241,6 +16241,50 @@ MUTATIONS += [
      'margins = AaMargins.NONE, density = density, densityAuto = false, seenW = 0, seenH = 0)', 'margins = AaMargins.NONE, density = if (plan.densityAuto) density else plan.density, densityAuto = false, seenW = 0, seenH = 0)', PODPLANT),
     (PODTAM + 'o plano B do Pod recebe a densidade do plano e não a do painel', MAIN + "service/PodSides.kt",
      'PodVideoPlan.landscapeFallback(video, dashDensity)', 'PodVideoPlan.landscapeFallback(video, video.density)', PODSIDESTEST),
+]
+
+
+# O Grande em pé no Pod (18/12/2026): só Grande e Maior (os dois como Grande), só com a imagem 1080, cerca de 20 % acima da densidade calculada e só até onde a barra de apps fica inteira (730 dp); sem espaço ou sem 1080 nada muda e o registro diz por quê
+PGE = 'Pod grande em pé: '
+PGEUI = ['PodLandscapeSizeUiTest']
+PGEDEV = ['PodVideoPlanTest', 'PodAutoVideoDevicesTest']
+MUTATIONS += [
+    (PGE + 'o Grande em pé não sobe a densidade', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGE_FACTOR = 1.2', 'private const val UPRIGHT_LARGE_FACTOR = 1.0', PGEDEV),
+    (PGE + 'o Grande em pé sobe 50 %', MAIN + "video/PodLandscapeSize.kt",
+     'private const val UPRIGHT_LARGE_FACTOR = 1.2', 'private const val UPRIGHT_LARGE_FACTOR = 1.5', PGEDEV),
+    (PGE + 'o Grande em pé passa dos 730 dp da barra de apps', MAIN + "video/PodLandscapeSize.kt",
+     'val density = minOf(wanted, most)', 'val density = wanted', PGEDEV),
+    (PGE + 'o Grande em pé vale também com a imagem 720', MAIN + "video/PodLandscapeSize.kt",
+     'if (size != AaVideoSize.PORTRAIT_1080X1920) {', 'if (size.height < 1280) {', PGEDEV),
+    (PGE + 'o Grande em pé sem espaço fica com a mesma densidade como se fosse do tamanho', MAIN + "video/PodLandscapeSize.kt",
+     'return if (density <= worked) {', 'return if (density < worked) {', PGEDEV),
+    (PGE + 'o Grande em pé não vale com o celular em pé', MAIN + "video/PodVideoPlan.kt",
+     'val upright = if (sizeAsked && !landscapeFrame) PodLandscapeSize.uprightLarge(', 'val upright = if (sizeAsked && landscapeFrame) PodLandscapeSize.uprightLarge(', PGEDEV),
+    (PGE + 'o Grande em pé não escolhe a densidade', MAIN + "video/PodVideoPlan.kt",
+     '                upright?.density != null -> upright.density\n', '', PGEDEV),
+    (PGE + 'o Normal em pé também pede o Grande', MAIN + "video/PodVideoPlan.kt",
+     'val sizeAsked = chosenDensity <= 0 && !landscapeSize.automatic', 'val sizeAsked = chosenDensity <= 0', PGEDEV),
+    (PGE + 'o Maior em pé é contado como Grande no registro', MAIN + "video/PodVideoPlan.kt",
+     'usableW, landscapeSize.name.lowercase())', 'usableW, "large")', PGEDEV),
+    (PGE + 'o registro não diz por que o Grande em pé não valeu', MAIN + "video/PodVideoPlan.kt",
+     'upright != null -> "${worked.second}; ${upright.reason}"', 'upright != null -> worked.second', PGEDEV),
+    (PGE + 'o registro do Grande em pé esquece a conta da largura', MAIN + "video/PodLandscapeSize.kt",
+     '; $wide dp wide)")', ')")', PGEDEV),
+    (PGE + 'a linha do tamanho em pé usa as legendas do deitado', MAIN + "ui/PanelTypeUi.kt",
+     'uprightSubs.takeIf { upright }?.get(s.podLandscapeSize) ?: subs.getValue(s.podLandscapeSize)', 'subs.getValue(s.podLandscapeSize)', PGEUI),
+    (PGE + 'a linha do tamanho troca em pé e deitado', MAIN + "ui/PanelTypeUi.kt",
+     'val upright = !s.podOrientation.landscape', 'val upright = s.podOrientation.landscape', PGEUI),
+    (PGE + 'o texto do tamanho em português volta a dizer só deitado', "app/src/main/res/values-pt/strings.xml",
+     'em pé só vale o Grande, um pouco', 'só vale deitado, não em pé, um pouco', PGEUI),
+    (PGE + 'o texto do tamanho em alemão volta a dizer só quer', "app/src/main/res/values-de/strings.xml",
+     'hochkant zählt nur Groß, ein wenig', 'gilt nur quer, nicht hochkant, ein wenig', PGEUI),
+    (PGE + 'o texto do tamanho em inglês volta a dizer só na lateral', "app/src/main/res/values/strings.xml",
+     'upright only Large counts, a little', 'it only counts on its side, not upright, a little', PGEUI),
+    (PGE + 'a legenda em pé do Grande some em tailandês', "app/src/main/res/values-th/strings.xml",
+     '    <string name="pod_landscape_size_sub_large_upright">ใหญ่ขึ้นเล็กน้อย เท่าที่แถบแอปรองรับ</string>\n', '', PGEUI),
+    (PGE + 'a legenda em pé do Maior some em hindi', "app/src/main/res/values-hi/strings.xml",
+     '    <string name="pod_landscape_size_sub_larger_upright">सीधे रुख़ में बड़ा के बराबर</string>\n', '', PGEUI),
 ]
 
 # Cartões do Pod (14/12/2026, decisão 4): os avisos e as linhas da tela inicial que falavam do painel têm a versão do Pod; no modo painel cada um é o texto de sempre.
@@ -17701,8 +17745,8 @@ MUTATIONS += [
      "    fun screen(asked: NavGuidance): PodScreen {\n        val now = clockMs()\n"
      "        val guidance = if (asked.active && !asked.rerouting && asked.distanceToManeuverMeters < 0) asked.copy(distanceToManeuverMeters = 0) else asked\n", ["PodZeroMetersTest"]),
     (PPERM + "a linha de uma chave de ensaio volta ao grupo do Pod", MAIN + "ui/PanelTypeUi.kt",
-     "                if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }\n",
-     "                if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }\n                add { SwitchRow(\"x\", false, {}, \"pod_zero_meters\") }\n", ["PodFullScreenGuardsTest", "PodLandscapeSizeUiTest", "PodZeroMetersTest"]),
+     "                add { PodLandscapeSizeRow(s, change) }\n",
+     "                add { PodLandscapeSizeRow(s, change) }\n                add { SwitchRow(\"x\", false, {}, \"pod_zero_meters\") }\n", ["PodFullScreenGuardsTest", "PodLandscapeSizeUiTest", "PodZeroMetersTest"]),
     (PPERM + "a string da posição do toque volta em português", "app/src/main/res/values-pt/strings.xml",
      '    <string name="caller_title_pod">Aviso de chamada</string>\n', '    <string name="caller_title_pod">Aviso de chamada</string>\n    <string name="pod_touch_offset_title">Posição do toque (ensaio)</string>\n', ["PodZeroMetersTest"]),
     # ---- Ligar asks for the permission in the pod mode ----

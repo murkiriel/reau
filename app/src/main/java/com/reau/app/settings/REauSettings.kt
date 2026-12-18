@@ -49,8 +49,8 @@ data class REauSettings(
      */
     val podOrientation: PodOrientation = PodOrientation.DEFAULT,
     /**
-     * The size of Android Auto's controls in the Tripper Pod's full screen with the phone on its side ([PodLandscapeSize]): normal (the default, the worked out density), large or larger (the density 280 or 320).
-     * It counts only for [podOrientation] on its side and from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
+     * The size of Android Auto's controls in the Tripper Pod's full screen ([PodLandscapeSize]): normal (the default, the worked out density), large or larger (on its side the density 280 or 320; upright only large and
+     * larger count, both as large, with the 1080 frame and a little, [PodVideoPlan.uprightLarge]). It counts from the next Ligar; a [podDensity] of the rider's own wins over it. Apart from [density].
      */
     val podLandscapeSize: PodLandscapeSize = PodLandscapeSize.DEFAULT,
     val marginW: Int = 0,

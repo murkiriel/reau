@@ -6,18 +6,44 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Pod's "Android Auto size" row in the settings, read from the code like the rest of the panel's selector: three buttons under the orientation's, drawn only for the positions on their side, strings in the four languages. */
+/** The Pod's "Android Auto size" row in the settings, read from the code like the rest of the panel's selector: three buttons under the orientation's, drawn in every position (with the upright words when upright), strings in the nine languages. */
 class PodLandscapeSizeUiTest {
     private val ui = File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText()
     private val row = ui.substringAfter("private fun PodLandscapeSizeRow(").substringBefore("\n}\n")
 
     @Test
-    fun `the row follows the orientation's, only for the positions on their side, in the Pod's lab section`() {
+    fun `the row follows the orientation's, in every position, in the Pod's lab section`() {
         assertTrue(
             "if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }" in ui,
         )
         val shown = ui.substringAfter("add { PodOrientationRow(s, change) }").substringBefore("        },\n        tag = \"group_panel_type\"")
-        assertTrue(shown, "if (s.podOrientation.landscape) add { PodLandscapeSizeRow(s, change) }" in shown)
+        assertTrue(shown, "add { PodLandscapeSizeRow(s, change) }" in shown)
+        assertFalse("not only on its side any more: Large counts upright too", "if (s.podOrientation.landscape) add { PodLandscapeSizeRow" in shown)
+    }
+
+    @Test
+    fun `upright the words under the buttons are the upright ones for Large and Larger, the usual one for Normal`() {
+        assertTrue("val upright = !s.podOrientation.landscape" in row)
+        assertTrue("PodLandscapeSize.LARGE to R.string.pod_landscape_size_sub_large_upright" in row)
+        assertTrue("PodLandscapeSize.LARGER to R.string.pod_landscape_size_sub_larger_upright" in row)
+        assertTrue("uprightSubs.takeIf { upright }?.get(s.podLandscapeSize) ?: subs.getValue(s.podLandscapeSize)" in row)
+    }
+
+    @Test
+    fun `the explanation no longer says that it only counts on its side, in any language`() {
+        val old = mapOf(
+            "values" to "It only counts on its side", "values-pt" to "Só vale deitado", "values-es" to "Solo vale en horizontal", "values-de" to "Gilt nur quer",
+            "values-fr" to "Ne compte que sur le côté", "values-in" to "Hanya berlaku saat miring", "values-it" to "Vale solo di lato", "values-hi" to "केवल लेटे हुए रुख़ में लागू होता है",
+            "values-th" to "มีผลเฉพาะในแนวนอน",
+        )
+        for ((dir, text) in old) {
+            val info = File("src/main/res/$dir/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+            assertFalse("$dir still says it is only for the phone on its side", info.contains(text, ignoreCase = true))
+        }
+        val en = File("src/main/res/values/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+        assertTrue(en, "upright only Large counts" in en && "1080p" in en && "Larger works as Large" in en)
+        val pt = File("src/main/res/values-pt/strings.xml").readText().substringAfter("name=\"pod_landscape_size_info\">").substringBefore("</string>")
+        assertTrue(pt, "em pé só vale o Grande" in pt && "1080p" in pt && "o Maior age como Grande" in pt)
     }
 
     @Test
@@ -26,15 +52,15 @@ class PodLandscapeSizeUiTest {
         assertTrue("sizes.indexOf(s.podLandscapeSize), { change(s.copy(podLandscapeSize = sizes[it])) }" in row)
         assertTrue("val sizes = PodLandscapeSize.entries" in row)
         assertEquals(3, com.reau.app.video.PodLandscapeSize.entries.size)
-        for (name in listOf("title", "info", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger")) {
+        for (name in listOf("title", "info", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "sub_large_upright", "sub_larger_upright")) {
             assertTrue(name, "R.string.pod_landscape_size_$name" in row)
         }
         assertFalse("it does not touch the pod's own density number", "podDensity" in row)
     }
 
     @Test
-    fun `every string is in the four languages`() {
-        val names = listOf("title", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "info").map { "pod_landscape_size_$it" }
+    fun `every string is in the nine languages`() {
+        val names = listOf("title", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "sub_large_upright", "sub_larger_upright", "info").map { "pod_landscape_size_$it" }
         for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             for (n in names) assertEquals("$dir $n", 1, Regex("<string name=\"$n\">[^<]+</string>").findAll(xml).count())

@@ -355,7 +355,9 @@
     <string name="pod_landscape_size_sub_normal">Tamaño automático</string>
     <string name="pod_landscape_size_sub_large">Teclas y botones un 17 % más grandes</string>
     <string name="pod_landscape_size_sub_larger">Teclas y botones un 35 % más grandes</string>
-    <string name="pod_landscape_size_info">Qué tamaño tienen las teclas y los botones de Android Auto con el teléfono en horizontal. Mayor significa teclas y botones más grandes, y la barra lateral muestra menos apps (las demás quedan en la cuadrícula de apps). Solo vale en horizontal, no en vertical, y desde el próximo \"Encender\", cuando Android Auto recibe el tamaño.</string>
+    <string name="pod_landscape_size_sub_large_upright">Un poco más grandes, hasta donde permite la barra de apps</string>
+    <string name="pod_landscape_size_sub_larger_upright">En vertical, igual que Grande</string>
+    <string name="pod_landscape_size_info">Qué tamaño tienen las teclas y los botones de Android Auto. En horizontal, mayor significa teclas y botones más grandes y menos apps en la barra lateral (las demás quedan en la cuadrícula de apps); en vertical solo cuenta Grande, un poco (la barra de apps tiene que quedar entera) y solo con imagen de 1080p, y Mayor actúa como Grande. Desde el próximo \"Encender\", cuando Android Auto recibe el tamaño.</string>
     <string name="pod_screen_back_title">¿Volver a REau?</string>
     <string name="pod_screen_back_text">La pantalla de Android Auto se cierra. Las flechas siguen yendo al Pod.</string>
     <string name="pod_screen_back_yes">Volver</string>

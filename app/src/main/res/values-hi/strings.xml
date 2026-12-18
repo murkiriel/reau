@@ -344,7 +344,9 @@
     <string name="pod_landscape_size_sub_normal">स्वचालित आकार</string>
     <string name="pod_landscape_size_sub_large">कुंजियाँ और बटन लगभग 17 % बड़े</string>
     <string name="pod_landscape_size_sub_larger">कुंजियाँ और बटन लगभग 35 % बड़े</string>
-    <string name="pod_landscape_size_info">फ़ोन के लेटे होने पर Android Auto की कुंजियाँ और बटन कितने बड़े हों। बड़ा मतलब बड़ी कुंजियाँ और बटन, और साइड बार में कम ऐप दिखते हैं (बाकी ऐप ग्रिड में रहते हैं)। यह केवल लेटे हुए रुख़ में लागू होता है, सीधे में नहीं, और अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
+    <string name="pod_landscape_size_sub_large_upright">थोड़े बड़े, जहाँ तक ऐप बार अनुमति दे</string>
+    <string name="pod_landscape_size_sub_larger_upright">सीधे रुख़ में बड़ा के बराबर</string>
+    <string name="pod_landscape_size_info">Android Auto की कुंजियाँ और बटन कितने बड़े हों। लेटे हुए रुख़ में और बड़ा मतलब बड़ी कुंजियाँ और बटन और साइड बार में कम ऐप (बाकी ऐप ग्रिड में रहते हैं); सीधे रुख़ में केवल बड़ा लागू होता है, बस थोड़ा (ऐप बार पूरा दिखना चाहिए) और केवल 1080p तस्वीर के साथ, और और बड़ा बड़ा की तरह काम करता है। अगली बार “चालू करें” दबाने से, जब Android Auto को आकार बताया जाता है।</string>
     <string name="pod_screen_back_title">REau पर लौटें?</string>
     <string name="pod_screen_back_text">Android Auto स्क्रीन बंद हो जाती है। तीर Pod तक जाते रहते हैं।</string>
     <string name="pod_screen_back_yes">लौटें</string>
