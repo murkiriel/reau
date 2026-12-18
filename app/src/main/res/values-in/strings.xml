@@ -1187,7 +1187,7 @@
     <string name="voice_gemini_sub_no_helmet">Tidak ada helm tersambung: mikrofon ponsel yang mendengarkan dan angin dapat mengganggu</string>
     <string name="voice_gemini_sub_no_permission">Izin mikrofon belum ada</string>
     <string name="voice_gemini_info">Memungkinkan Anda berbicara dengan asisten Android Auto (Gemini): mendengarkan lewat headset Bluetooth di helm atau, jika tidak ada, lewat mikrofon ponsel, dan angin dapat mengganggu. Aktif secara default, tetapi mikrofon tetap tertutup sampai izinnya diberikan (pintasan Izin). Perubahan berlaku saat Anda mengaktifkan berikutnya.</string>
-    <string name="caller_sub_pod">Pod menampilkan saat ada yang menelepon (nama tidak ditampilkan)</string>
+    <string name="caller_sub_pod">Pod memberi tahu saat ada yang menelepon (nama tidak ditampilkan)</string>
     <string name="caller_title_pod">Pemberitahuan panggilan</string>
     <string name="spoken_alerts_pod">Mengucapkan peringatan penting dengan suara Android, di headset helm, seperti suara navigasi: ponsel panas, baterai lemah, dan Pod terputus. Musik dikecilkan sebentar saat berbicara dan tidak pernah mengulang kalimat yang sama dalam satu menit. Mati secara default; notifikasi tetap muncul apa pun pilihan Anda di sini, dan suaranya bergantung pada mesin teks-ke-ucapan ponsel serta suara-suaranya.</string>
     <string name="experimental_only_dash">Hanya Tripper Dash</string>

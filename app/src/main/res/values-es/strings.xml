@@ -1221,7 +1221,7 @@
     <string name="voice_gemini_sub_no_helmet">Sin casco conectado: se usa el micrófono del teléfono y el viento puede molestar</string>
     <string name="voice_gemini_sub_no_permission">Falta el permiso del micrófono</string>
     <string name="voice_gemini_info">Permite hablar con el asistente de Android Auto (Gemini): escucha por el auricular Bluetooth del casco o, sin uno, por el micrófono del teléfono, y entonces el viento puede molestar. Viene activado, pero el micrófono sigue cerrado hasta que se conceda el permiso (acceso Permisos). Un cambio se aplica la próxima vez que enciendas.</string>
-    <string name="caller_sub_pod">El Pod muestra cuándo alguien llama (no muestra el nombre)</string>
+    <string name="caller_sub_pod">El Pod avisa cuando alguien llama (no muestra el nombre)</string>
     <string name="caller_title_pod">Aviso de llamada</string>
     <string name="spoken_alerts_pod">Dice los avisos importantes con la voz de Android, en el auricular del casco, como la voz de la navegación: el teléfono caliente, la batería baja y el Pod perdido. Baja la música un instante mientras habla y nunca repite la misma frase en menos de un minuto. Viene apagado; las notificaciones aparecen de todos modos, y la voz depende del motor de voz del teléfono y de las voces instaladas.</string>
     <string name="experimental_only_dash">Solo en el Tripper Dash</string>

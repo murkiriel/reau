@@ -1119,7 +1119,7 @@
     <string name="help_offline_route_pod_text">ไม่มีสัญญาณระหว่างทาง? ตั้งเส้นทางก่อนออกเดินทาง และดาวน์โหลดแผนที่ออฟไลน์ใน Google Maps</string>
     <string name="help_pod_gave_up_text">REau จะหยุดลองเมื่อ PIN ถูกปฏิเสธ 3 ครั้ง ไม่มีการใส่ PIN ภายใน 2 นาที หรือหา Pod ไม่พบนาน 30 นาที ปิดแล้วเปิด REau ใหม่เพื่อลองอีกครั้ง</string>
     <string name="help_pod_bluetooth_title">สิทธิ์ Bluetooth</string>
-    <string name="help_pod_bluetooth_text">อนุญาตอุปกรณ์ใกล้เคียง (Android 12 ขึ้นไป) หรือสำหรับ Android 10 และ 11 ให้อนุญาตตำแหน่งที่แม่นยำ หากไม่มีสิทธิ์นี้ REau จะหา Pod ไม่พบ</string>
+    <string name="help_pod_bluetooth_text">อนุญาตอุปกรณ์ที่อยู่ใกล้เคียง (Android 12 ขึ้นไป) หรือสำหรับ Android 10 และ 11 ให้อนุญาตตำแหน่งที่แม่นยำ หากไม่มีสิทธิ์นี้ REau จะหา Pod ไม่พบ</string>
     <string name="help_destination_pod_title">พิมพ์ค้นหาแบบเต็มหน้าจอ</string>
     <string name="help_destination_pod_text">แตะปุ่มรูปกล่องกับลูกศร ที่มุมขวาบนของแป้นพิมพ์ เพื่อเปิดแป้นพิมพ์ของโทรศัพท์ พิมพ์แล้วค้นหา จากนั้นจะกลับสู่หน้าจอเต็มเอง</string>
     <string name="pod_hint_text">ปุ่มเล็กไป? บนแป้นพิมพ์ ปุ่มรูปกล่องกับลูกศรจะเปิดแป้นพิมพ์ของโทรศัพท์</string>
@@ -1169,7 +1169,7 @@
     <string name="voice_gemini_sub_no_helmet">ไม่ได้เชื่อมต่อหมวกกันน็อก: ไมโครโฟนของโทรศัพท์จะรับเสียง และเสียงลมอาจรบกวน</string>
     <string name="voice_gemini_sub_no_permission">ไม่มีสิทธิ์ไมโครโฟน</string>
     <string name="voice_gemini_info">ให้คุณพูดกับผู้ช่วยของ Android Auto (Gemini): รับเสียงผ่านชุดหูฟัง Bluetooth ในหมวกกันน็อก หรือหากไม่มี ก็ใช้ไมโครโฟนของโทรศัพท์ ซึ่งเสียงลมอาจรบกวน เปิดไว้เป็นค่าเริ่มต้น แต่ไมโครโฟนจะยังปิดอยู่จนกว่าจะอนุญาตสิทธิ์ (ทางลัดสิทธิ์) การเปลี่ยนแปลงจะมีผลเมื่อเปิดครั้งถัดไป</string>
-    <string name="caller_sub_pod">Pod จะแสดงเมื่อมีคนโทรเข้า (ไม่แสดงชื่อ)</string>
+    <string name="caller_sub_pod">Pod จะแจ้งเมื่อมีคนโทรเข้า (ไม่แสดงชื่อ)</string>
     <string name="caller_title_pod">แจ้งเตือนสายเรียกเข้า</string>
     <string name="spoken_alerts_pod">พูดการเตือนสำคัญด้วยเสียงของ Android ผ่านชุดหูฟังในหมวกกันน็อก เหมือนเสียงนำทาง ได้แก่ โทรศัพท์ร้อน แบตเตอรี่ใกล้หมด และ Pod ขาดหาย โดยจะลดเสียงเพลงชั่วคราวขณะพูด และไม่พูดประโยคเดิมซ้ำภายในหนึ่งนาที ปิดไว้เป็นค่าเริ่มต้น การแจ้งเตือนจะแสดงเสมอไม่ว่าจะเลือกแบบใด และเสียงขึ้นอยู่กับระบบอ่านออกเสียงข้อความของโทรศัพท์และเสียงที่มี</string>
     <string name="experimental_only_dash">เฉพาะ Tripper Dash</string>
@@ -1314,14 +1314,14 @@
     <string name="warn_pod_bluetooth_title">Bluetooth ปิดอยู่</string>
     <string name="pod_bluetooth_warning">เปิด Bluetooth ของโทรศัพท์: Pod ต้องใช้ REau จะค้นหา Pod ทันทีที่เปิด</string>
     <string name="action_bluetooth_on">เปิด Bluetooth</string>
-    <string name="sub_pod_permission">อนุญาต “อุปกรณ์ใกล้เคียง” เพื่อค้นหา Pod</string>
-    <string name="warn_pod_permission_title">อนุญาต “อุปกรณ์ใกล้เคียง”</string>
+    <string name="sub_pod_permission">อนุญาต “อุปกรณ์ที่อยู่ใกล้เคียง” เพื่อค้นหา Pod</string>
+    <string name="warn_pod_permission_title">อนุญาต “อุปกรณ์ที่อยู่ใกล้เคียง”</string>
     <string name="pod_permission_warning">REau ต้องใช้สิทธิ์นี้เพื่อค้นหา Pod ผ่าน Bluetooth สิ่งที่พบจะอยู่ในโทรศัพท์เท่านั้น</string>
     <string name="action_pod_permission">อนุญาต</string>
-    <string name="perm_nearby_title">อุปกรณ์ใกล้เคียง (Tripper Pod)</string>
+    <string name="perm_nearby_title">อุปกรณ์ที่อยู่ใกล้เคียง (Tripper Pod)</string>
     <string name="perm_nearby_why">ให้ REau ค้นหา Tripper Pod และเชื่อมต่อผ่าน Bluetooth รายการนี้แสดงเฉพาะเมื่อเลือก Tripper Pod และสิ่งที่พบจะอยู่ในโทรศัพท์เท่านั้น</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
-    <string name="perm_bluetooth_why">สิทธิ์ Bluetooth ของ Android 10 และ 11 สำหรับการทดสอบ Tripper Pod Android รุ่นใหม่กว่าใช้ “อุปกรณ์ใกล้เคียง”</string>
+    <string name="perm_bluetooth_why">สิทธิ์ Bluetooth ของ Android 10 และ 11 สำหรับการทดสอบ Tripper Pod Android รุ่นใหม่กว่าใช้ “อุปกรณ์ที่อยู่ใกล้เคียง”</string>
     <string name="link_pod_gave_up">หยุดลอง</string>
     <string name="headline_pod_gave_up">Pod ไม่เชื่อมต่อ</string>
     <string name="sub_pod_gave_up">REau หยุดลองแล้ว ปิดแล้วเปิด REau ใหม่เพื่อลองอีกครั้ง</string>
