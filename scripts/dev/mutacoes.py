@@ -17730,11 +17730,23 @@ MUTATIONS += [
     (PPERM + "o cartão some com uma das duas faltando", MAIN + "settings/PodNearbyAsk.kt",
      "PodPermissions.missing(sdk, granted).isNotEmpty()\n\n    /** What the card's button", "PodPermissions.missing(sdk, granted).size == 2\n\n    /** What the card's button", PNEAR),
     (PPERM + "a recusa sem janela não abre a página do app", MAIN + "settings/PodNearbyAsk.kt",
-     "        else -> AfterAnswer.OPEN_APP_PAGE\n", "        else -> AfterAnswer.ASK_AGAIN\n", PNEAR),
-    (PPERM + "a janela que a pessoa fechou abre a página do app", MAIN + "settings/PodNearbyAsk.kt",
-     "        elapsedMs >= com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.ASK_AGAIN\n", "        elapsedMs >= com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.OPEN_APP_PAGE\n", PNEAR),
+     "        elapsedMs < com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.OPEN_APP_PAGE\n", "", PNEAR),
+    (PPERM + "a segunda recusa pede de novo e o registro mente", MAIN + "settings/PodNearbyAsk.kt",
+     "        refusedBefore -> AfterAnswer.OPEN_APP_PAGE\n", "", PNEAR),
+    (PPERM + "a primeira recusa abre a página do app", MAIN + "settings/PodNearbyAsk.kt",
+     "        else -> AfterAnswer.ASK_AGAIN\n    }\n\n    /**\n     * The ride log's line for the answer about the fine location", "        else -> AfterAnswer.OPEN_APP_PAGE\n    }\n\n    /**\n     * The ride log's line for the answer about the fine location", PNEAR),
     (PPERM + "a janela que o Android nem mostrou só pede de novo", MAIN + "settings/PodNearbyAsk.kt",
-     "        elapsedMs >= com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.ASK_AGAIN\n", "        elapsedMs >= 0 -> AfterAnswer.ASK_AGAIN\n", PNEAR),
+     "        elapsedMs < com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.OPEN_APP_PAGE\n", "        elapsedMs < 0 -> AfterAnswer.OPEN_APP_PAGE\n", PNEAR),
+    (PPERM + "o cartão não lê se a pessoa já tinha recusado", MAIN + "ui/PodBluetoothHost.kt",
+     "        refusedBefore = PodNearbyAsk.cardAsks(Build.VERSION.SDK_INT).any { !granted(it) && activity.shouldShowRequestPermissionRationale(it) }\n", "", PNEAR),
+    (PPERM + "o cartão lê a recusa anterior mas não a passa", MAIN + "ui/PodBluetoothHost.kt",
+     "PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs, refusedBefore)", "PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs, false)", PNEAR),
+    (PPERM + "o registro da localização no modo Pod diz só Wi-Fi", MAIN + "settings/PodNearbyAsk.kt",
+     '(if (pod) "the location (Wi-Fi list and the Pod\'s Bluetooth search) " else "the location for the Wi-Fi list ")', '"the location for the Wi-Fi list "', PNEAR),
+    (PPERM + "o registro da localização do painel fala do Pod", MAIN + "settings/PodNearbyAsk.kt",
+     '(if (pod) "the location (Wi-Fi list and the Pod\'s Bluetooth search) " else "the location for the Wi-Fi list ")', '"the location (Wi-Fi list and the Pod\'s Bluetooth search) "', PNEAR),
+    (PPERM + "a atividade não diz o modo ao registro da localização", MAIN + "MainActivity.kt",
+     "PodNearbyAsk.locationLine(granted, PodNearbyAsk.wantedBy(false) { SettingsStore.open(this).load() })", "PodNearbyAsk.locationLine(granted, false)", PNEAR),
     (PPERM + "o botão do cartão não marca a hora da pergunta", MAIN + "ui/PodBluetoothHost.kt",
      "        askedAtMs = com.reau.app.util.MonotonicClock.nowMs()\n", "", PNEAR),
     (PPERM + "o registro do Ligar diz que a recusa foi uma permissão dada", MAIN + "settings/PodNearbyAsk.kt",
@@ -17829,6 +17841,25 @@ MUTATIONS += [
      "e em Ajustes → No Dash desliga", "e em Ajustes → No painel desliga", PLOOK),
     (PPERM + "o grupo do Dash em alemão perde o nome traduzido do lado", "app/src/main/res/values-de/strings.xml",
      '<string name="group_on_dash">Auf dem Dashboard</string>', '<string name="group_on_dash">Auf dem Dash</string>', PLOOK),
+]
+
+# Site (17/12/2026): the FAQ and privacy pages name the settings group of the dash as the app does, and the Portuguese ones call the permission what Android shows.
+SITEG = ["SiteGroupNameTest"]
+SITE = "Site: "
+MUTATIONS += [
+    (SITE + "o FAQ em português volta a No painel", "docs/pt/faq.html", "(Ajustes → No Dash; vem desligada", "(Ajustes → No painel; vem desligada", SITEG),
+    (SITE + "o FAQ em inglês volta a On the dash", "docs/en/faq.html", "(Settings → On the Dash; off by default, so", "(Settings → On the dash; off by default, so", SITEG),
+    (SITE + "o FAQ em espanhol volta a En el tablero", "docs/es/faq.html", "(Ajustes → En el Dash; viene apagado por defecto", "(Ajustes → En el tablero; viene apagado por defecto", SITEG),
+    (SITE + "o FAQ em hindi volta ao nome antigo", "docs/hi/faq.html", "“मोड़ वाली रिंग”</strong> स्विच है (सेटिंग्स → Dash पर;", "“मोड़ वाली रिंग”</strong> स्विच है (सेटिंग्स → डैश पर;", SITEG),
+    (SITE + "o FAQ em tailandês volta ao nome antigo", "docs/th/faq.html", "“วงแหวนการเลี้ยว”</strong> (การตั้งค่า → บน Dash; ปิดไว้", "“วงแหวนการเลี้ยว”</strong> (การตั้งค่า → บนหน้าปัด; ปิดไว้", SITEG),
+    (SITE + "a privacidade em português volta a No painel", "docs/pt/privacy.html", "Em Ajustes, No Dash, “Lado da via”", "Em Ajustes, No painel, “Lado da via”", SITEG),
+    (SITE + "a privacidade em inglês volta a On the dash", "docs/en/privacy.html", "In Settings, On the Dash, “Driving side”", "In Settings, On the dash, “Driving side”", SITEG),
+    (SITE + "a privacidade em espanhol volta a En el tablero", "docs/es/privacy.html", "En Ajustes, En el Dash, “Lado de circulación”", "En Ajustes, En el tablero, “Lado de circulación”", SITEG),
+    (SITE + "a privacidade em hindi volta ao nome antigo", "docs/hi/privacy.html", "सेटिंग्स में, Dash पर, “ड्राइविंग", "सेटिंग्स में, डैश पर, “ड्राइविंग", SITEG),
+    (SITE + "a privacidade em tailandês volta ao nome antigo", "docs/th/privacy.html", "ในการตั้งค่า บน Dash “ฝั่งการขับขี่”", "ในการตั้งค่า บนหน้าปัด “ฝั่งการขับขี่”", SITEG),
+    (SITE + "o nome do grupo em alemão perde o Dashboard no FAQ", "docs/de/faq.html", "In den Einstellungen, Auf dem Dashboard, „", "In den Einstellungen, Auf dem Dash, „", SITEG),
+    (SITE + "o FAQ em português volta a Dispositivos próximos", "docs/pt/faq.html", "A permissão Dispositivos por perto serve só para encontrar o Pod", "A permissão Dispositivos próximos serve só para encontrar o Pod", SITEG),
+    (SITE + "a privacidade em português volta a Dispositivos próximos", "docs/pt/privacy.html", "A permissão Dispositivos por perto", "A permissão Dispositivos próximos", SITEG),
 ]
 
 if __name__ == "__main__":

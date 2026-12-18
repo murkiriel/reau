@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import android.accessibilityservice.AccessibilityService
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.reau.app.dash.DashPairing
@@ -25,7 +26,10 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.FixMethodOrder
 import org.junit.runner.RunWith
+import org.junit.runners.MethodSorters
+
 
 /**
  * The Tripper Pod mode and the "nearby devices" permission on the real activity (the owner's phone, 17/12/2026: a clean install of the Dev build with the Pod chosen searched in silence). With the permission
@@ -35,6 +39,7 @@ import org.junit.runner.RunWith
  * process the test runs in. A run that finds it given says so and fails. Android 12 and later only (before it the permission is the location's).
  */
 @RunWith(AndroidJUnit4::class)
+@FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class PodNearbyPermissionTest {
     @get:Rule(order = 0) val granted = GrantedBeforeLaunch()
 
@@ -110,5 +115,20 @@ class PodNearbyPermissionTest {
         // Refused (the window closed): the projection starts all the same, and the card still says what is missing.
         compose.waitUntil(15_000) { ProjectionService.projection.value.phase != Phase.STOPPED }
         compose.onNodeWithTag("pod_permission_warning").assertExists()
+    }
+
+    /**
+     * The card goes away once the permission is given outside the app (its page in Android), when the rider comes back: the screen reads it again at each start. LAST in the class (the name sorts it
+     * so) because it leaves the permission given: revoke it again before the next run (the setUp says so).
+     */
+    @Test
+    fun zLastTheCardGoesAwayWhenThePermissionIsGivenAndTheRiderComesBack() {
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("pod_permission_warning").assertExists() }.isSuccess }
+        // As the rider does it in the app's page in Android: given there, then back to REau (the screen stops and starts again).
+        for (p in nearby) instrumentation.uiAutomation.grantRuntimePermission(context.packageName, p)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        compose.waitUntil(10_000) { runCatching { compose.onNodeWithTag("pod_permission_warning").assertDoesNotExist() }.isSuccess }
+        for (p in nearby) assertEquals(PackageManager.PERMISSION_GRANTED, context.checkSelfPermission(p))
     }
 }

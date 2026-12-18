@@ -43,22 +43,32 @@ object PodNearbyAsk {
         /** Everything is given. */
         DONE,
 
-        /** Refused after a window the rider read and answered: the next tap asks again. */
+        /** Refused for the first time (or the window dismissed) after a window the rider read: Android will ask again at the next tap. */
         ASK_AGAIN,
 
-        /** Refused with no window (Android answers "denied" by itself once the rider has refused twice): the app's page in Android is where the rider can give it. */
+        /** Refused with no window, or refused a second time (Android asks no more): the app's page in Android is where the rider can give it. */
         OPEN_APP_PAGE,
     }
 
     /**
      * What follows an answer: [stillMissing] is what is not given now; [elapsedMs] the time between the question and the answer: below [com.reau.app.ui.AlertRoute.WINDOW_MIN_MS] no person read and answered a window,
-     * Android refused by itself (as the permissions page and Ligar read it, [AppPermissions.openAppPageAfter]). A rider who dismissed the window (Back, outside) is asked again at the next tap, not sent away.
+     * Android refused by itself (as the permissions page and Ligar read it, [AppPermissions.openAppPageAfter]). [refusedBefore]: Android wanted a reason shown when the question was asked
+     * (`shouldShowRequestPermissionRationale`), so the rider had refused once already and a refusal of this window is the second, after which Android asks no more: the app's page. A rider who refuses for the first
+     * time, or who dismisses the window (Back, outside: Android keeps nothing), is asked again at the next tap, which is true.
      */
-    fun afterAnswer(stillMissing: Boolean, elapsedMs: Long): AfterAnswer = when {
+    fun afterAnswer(stillMissing: Boolean, elapsedMs: Long, refusedBefore: Boolean): AfterAnswer = when {
         !stillMissing -> AfterAnswer.DONE
-        elapsedMs >= com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.ASK_AGAIN
-        else -> AfterAnswer.OPEN_APP_PAGE
+        elapsedMs < com.reau.app.ui.AlertRoute.WINDOW_MIN_MS -> AfterAnswer.OPEN_APP_PAGE
+        refusedBefore -> AfterAnswer.OPEN_APP_PAGE
+        else -> AfterAnswer.ASK_AGAIN
     }
+
+    /**
+     * The ride log's line for the answer about the fine location: in the dash mode it is the Wi-Fi list's only; in the pod mode ([pod]) on Android 10 and 11 the same permission is the Bluetooth search's
+     * too, and the line says both so it does not mislead.
+     */
+    fun locationLine(granted: Boolean, pod: Boolean): String =
+        (if (pod) "the location (Wi-Fi list and the Pod's Bluetooth search) " else "the location for the Wi-Fi list ") + if (granted) "allowed" else "refused"
 
     /** The ride log's line for Ligar's question about the Pod ([answers] has them, or none of them when it was not asked): the refusal is told with what it costs; null when there is nothing to say. */
     fun startLine(answers: Map<String, Boolean>): String? {

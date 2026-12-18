@@ -109,7 +109,7 @@ class MainActivity : ComponentActivity() {
 
     // The location (only for the Wi-Fi list) answered: said in the log, and the dash's name learned now if it opened.
     private val wifiListAnswered: (Boolean) -> Unit = { granted ->
-        RideDiagnostics.log("ui", "the location for the Wi-Fi list " + if (granted) "allowed" else "refused")
+        RideDiagnostics.log("ui", PodNearbyAsk.locationLine(granted, PodNearbyAsk.wantedBy(false) { SettingsStore.open(this).load() }))
         permissionRows = PermissionRows.read(this)
         learnDashName()
     }

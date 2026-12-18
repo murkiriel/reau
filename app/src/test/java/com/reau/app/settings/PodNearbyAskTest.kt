@@ -85,14 +85,27 @@ class PodNearbyAskTest {
     }
 
     @Test
-    fun `after the card's question - given, asked again at the next tap, or the app's page when Android refused with no window`() {
+    fun `after the card's question - given, asked again at the next tap, or the app's page when Android asks no more`() {
         val window = com.reau.app.ui.AlertRoute.WINDOW_MIN_MS
-        assertEquals(PodNearbyAsk.AfterAnswer.DONE, PodNearbyAsk.afterAnswer(stillMissing = false, elapsedMs = 5))
-        assertEquals(PodNearbyAsk.AfterAnswer.DONE, PodNearbyAsk.afterAnswer(stillMissing = false, elapsedMs = 60_000))
-        assertEquals("a window the rider read and refused: asked again at the next tap", PodNearbyAsk.AfterAnswer.ASK_AGAIN, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = window))
-        assertEquals(PodNearbyAsk.AfterAnswer.ASK_AGAIN, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = 60_000))
-        assertEquals("Android refused by itself, with no window", PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = window - 1))
-        assertEquals(PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = 0))
+        for (before in listOf(false, true)) {
+            assertEquals(PodNearbyAsk.AfterAnswer.DONE, PodNearbyAsk.afterAnswer(stillMissing = false, elapsedMs = 5, refusedBefore = before))
+            assertEquals(PodNearbyAsk.AfterAnswer.DONE, PodNearbyAsk.afterAnswer(stillMissing = false, elapsedMs = 60_000, refusedBefore = before))
+            assertEquals("Android refused by itself, with no window", PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = window - 1, refusedBefore = before))
+            assertEquals(PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = 0, refusedBefore = before))
+        }
+        assertEquals("the first refusal of a window the rider read: Android asks again, so does the log", PodNearbyAsk.AfterAnswer.ASK_AGAIN, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = window, refusedBefore = false))
+        assertEquals("a window closed with Back asks again too: Android kept nothing", PodNearbyAsk.AfterAnswer.ASK_AGAIN, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = 60_000, refusedBefore = false))
+        assertEquals("the second refusal: Android asks no more", PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE, PodNearbyAsk.afterAnswer(stillMissing = true, elapsedMs = 60_000, refusedBefore = true))
+    }
+
+    @Test
+    fun `the log says the location's answer for the Wi-Fi list, and in the pod mode for the Pod's Bluetooth search too`() {
+        assertEquals("the location for the Wi-Fi list allowed", PodNearbyAsk.locationLine(granted = true, pod = false))
+        assertEquals("the location for the Wi-Fi list refused", PodNearbyAsk.locationLine(granted = false, pod = false))
+        assertEquals("the location (Wi-Fi list and the Pod's Bluetooth search) allowed", PodNearbyAsk.locationLine(granted = true, pod = true))
+        assertEquals("the location (Wi-Fi list and the Pod's Bluetooth search) refused", PodNearbyAsk.locationLine(granted = false, pod = true))
+        val activity = File("src/main/java/com/reau/app/MainActivity.kt").readText()
+        assertTrue(activity.contains("PodNearbyAsk.locationLine(granted, PodNearbyAsk.wantedBy(false) { SettingsStore.open(this).load() })"))
     }
 
     @Test
@@ -126,7 +139,8 @@ class PodNearbyAskTest {
         assertTrue("Ligar's answer is told and the permission read again", host.contains("if (!PanelChoice.enabled()) return\n        PodNearbyAsk.answeredAtStart(answers)\n        read()"))
         assertTrue("a window closed with no answer refused nothing", host.contains("if (answers.isEmpty()) return"))
         assertTrue("the time of the question is kept, to tell a window read from one Android never showed", host.contains("askedAtMs = com.reau.app.util.MonotonicClock.nowMs()"))
-        assertTrue(host.contains("PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs)"))
+        assertTrue(host.contains("PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs, refusedBefore)"))
+        assertTrue("Android's own word on a refusal before is read when the question is asked, as permissionRefused does", host.contains("refusedBefore = PodNearbyAsk.cardAsks(Build.VERSION.SDK_INT).any { !granted(it) && activity.shouldShowRequestPermissionRationale(it) }"))
     }
 
     @Test

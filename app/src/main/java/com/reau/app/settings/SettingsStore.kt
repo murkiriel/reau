@@ -667,7 +667,6 @@ class SettingsStore(
         private const val OLD_KEY_DHU_IDENTITY_0_5_0 = "dhu_identity_on_0_5_0"
         /** "Reagir à saída de vídeo parada" (15/12/2026), an experiment of the debug build only, on by default there (a file with no key reads on). */
         private const val KEY_REACT_STALLED_OUTPUT = "react_stalled_output"
-        /** "Seta sem distância, como 0 m" (15/12/2026), a test key of the debug build, off by default. */
         /** "Conter quadros grandes" (11/12/2026), an experiment of the debug build only, on by default (a file with no key reads on). */
         private const val KEY_CONTAIN_BIG_FRAMES = "contain_big_frames"
         /** "Tripper Pod em vez do painel" (11/12/2026), an experiment of the debug build only, off by default. */

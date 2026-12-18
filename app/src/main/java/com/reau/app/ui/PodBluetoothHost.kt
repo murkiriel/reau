@@ -105,22 +105,26 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
     fun allowNearby() {
         RideDiagnostics.log("pod", "the nearby devices permission is missing: the rider tapped the card, Android's window asked")
         askedAtMs = com.reau.app.util.MonotonicClock.nowMs()
+        refusedBefore = PodNearbyAsk.cardAsks(Build.VERSION.SDK_INT).any { !granted(it) && activity.shouldShowRequestPermissionRationale(it) }
         nearbyAnswer.launch(PodNearbyAsk.cardAsks(Build.VERSION.SDK_INT).toTypedArray())
     }
 
     /** When the card's question was asked, to tell a window the rider answered from one Android never showed ([PodNearbyAsk.afterAnswer]). */
     private var askedAtMs = 0L
 
+    /** Android wanted a reason shown when the card's question was asked: the rider had refused once, so a refusal now is the second and the last ([PodNearbyAsk.afterAnswer]). */
+    private var refusedBefore = false
+
     private fun nearbyAnswered(answers: Map<String, Boolean>) {
         read()
         // A window closed with no answer (the screen left, or the request was cancelled) refused nothing.
         if (answers.isEmpty()) return
-        when (PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs)) {
+        when (PodNearbyAsk.afterAnswer(permissionMissing, com.reau.app.util.MonotonicClock.nowMs() - askedAtMs, refusedBefore)) {
             PodNearbyAsk.AfterAnswer.DONE -> RideDiagnostics.log("pod", "the nearby devices permission was given at the card")
             PodNearbyAsk.AfterAnswer.ASK_AGAIN ->
-                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card once: Android will ask again on the next tap")
+                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card, or the window closed: Android asks again at the next tap")
             PodNearbyAsk.AfterAnswer.OPEN_APP_PAGE -> {
-                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card: the app's page in Android opened")
+                RideDiagnostics.log("pod", "the nearby devices permission was refused at the card and Android asks no more: the app's page in Android opened")
                 openAppPage()
             }
         }
