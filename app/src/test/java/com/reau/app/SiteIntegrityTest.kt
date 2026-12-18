@@ -173,8 +173,12 @@ class SiteIntegrityTest {
             for ((name, text) in mapOf("s1-q12" to where, "s2-q1" to which)) {
                 assertTrue("$language/$name: the newest Release", "href=\"https://github.com/Murkiriel/reau/releases/latest\"" in text)
                 assertTrue("$language/$name: its Assets", "Assets" in text)
-                assertTrue("$language/$name: the install page", "href=\"install.html#qual-apk\"" in text)
             }
+            // The published APK is explained in "Which APK" (qual-apk); REau Dev, in the install page's own section (dev).
+            assertTrue("$language/s1-q12: the install page, which APK", "href=\"install.html#qual-apk\"" in where && "install.html#dev" !in where)
+            assertTrue("$language/s2-q1: the install page, the test build", "href=\"install.html#dev\"" in which && "install.html#qual-apk" !in which)
+            val pod = File(docs, "$language/faq.html").readText().substringAfter("id=\"s17\"")
+            assertTrue("$language/s17: where to get REau Dev points to the test build section", "href=\"install.html#dev\"" in pod && "install.html#qual-apk" !in pod)
             assertTrue("$language/s2-q1: REau Dev", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in which && "com.reau.app.dev" in which)
             assertFalse("$language: a fixed link of the published APK before it exists", File(docs, "$language/faq.html").readText().contains("releases/latest/download"))
         }

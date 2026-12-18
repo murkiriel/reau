@@ -97,6 +97,21 @@ class SiteInstallOrderTest {
         }
     }
 
+    /** The file downloaded from the Release is REau-<version>.apk, so the commands of the check name it that way (the bare REau.apk is not what the reader has), in the nine languages. */
+    @Test
+    fun `the commands of the check of the APK name the downloaded file with its version, never the bare REau dot apk`() {
+        for (language in languages) {
+            val check = main(language).substringAfter("id=\"conferir-apk\"")
+            val commands = Regex("""<code>((?:apksigner|certutil)[^<]*)</code>""").findAll(check).map { it.groupValues[1] }.toList()
+            assertEquals("$language: the two commands that name the file: $commands", 2, commands.size)
+            for (command in commands) {
+                assertTrue("$language: the file with the version in the name: $command", Regex("""REau-&lt;[^&]+&gt;\.apk""").containsMatchIn(command))
+                assertFalse("$language: no bare REau.apk: $command", Regex("""(?<!-)REau\.apk""").containsMatchIn(command) || " REau.apk" in command)
+            }
+            assertFalse("$language: no bare REau.apk anywhere in the check", "<code>REau.apk" in check || " REau.apk" in check)
+        }
+    }
+
     /** The first step of the summary is short and about installing: no talk of the test (debug) build, of uninstalling or of sharing the logs. */
     @Test
     fun `the first step of the summary is short, with no word about the debug build or uninstalling`() {

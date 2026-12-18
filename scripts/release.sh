@@ -217,9 +217,9 @@ if [ "${#ALVOS[@]}" -gt 0 ]; then
     pendencia "há página que promete o download direto $LINK_DIRETO (arquivo:linha acima): o botão leva à página da release, $LINK_RELEASE. Troque com:  sed -i -E '$TROCA_DIRETO' docs/*/*.html docs/*.html README*.md  (e confira o texto ao redor: ele não pode dizer que baixa direto)"
   fi
   # Os arquivos que oferecem o APK (os três READMEs, a página inicial e a de instalação de cada idioma) trazem o link da página da release
-  # (e não o do arquivo ".../releases/latest/download/...": depois de "latest" vem uma aspa, um fecho ou um espaço, nunca uma barra).
+  # (e não o do arquivo ".../releases/latest/download/...": depois de "latest" vem uma aspa, um fecho ou um espaço, com uma barra final só se nada a segue).
   for oferece in README*.md docs/*/index.html docs/*/install.html; do
-    if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE([^/[:alnum:]_.-]|\$)" "$oferece"; then
+    if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\$))" "$oferece"; then
       pendencia "$oferece não traz o link da página da release $LINK_RELEASE (o botão de baixar o APK leva sempre a ela)"
     fi
   done

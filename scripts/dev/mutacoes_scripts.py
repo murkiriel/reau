@@ -1126,11 +1126,11 @@ MUTATIONS_SCRIPTS = [
     ('download/release: a página de instalação não precisa do link da página da release', 'scripts/release.sh',
      'for oferece in README*.md docs/*/index.html docs/*/install.html; do', 'for oferece in README*.md docs/*/index.html; do', ["test_release.py"]),
     ('download/release: o link de um arquivo da release (latest/download/...) vale como a página da release', 'scripts/release.sh',
-     'if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE([^/[:alnum:]_.-]|\\$)" "$oferece"; then', 'if [ -f "$oferece" ] && ! grep -qF "releases/latest" "$oferece"; then', ["test_release.py"]),
+     'if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\\$))" "$oferece"; then', 'if [ -f "$oferece" ] && ! grep -qF "releases/latest" "$oferece"; then', ["test_release.py"]),
     ('download/release: a falta do link fixo só vira aviso', 'scripts/release.sh',
      'pendencia "$oferece não traz o link da página da release', 'echo "$oferece não traz o link da página da release', ["test_release.py"]),
     ('download/release: o link da página da release precisa existir em todo arquivo e não só nos que existem', 'scripts/release.sh',
-     'if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE([^/[:alnum:]_.-]|\\$)" "$oferece"; then', 'if ! grep -qE "$LINK_RELEASE([^/[:alnum:]_.-]|\\$)" "$oferece" 2>/dev/null; then', ["test_release.py"]),
+     'if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\\$))" "$oferece"; then', 'if ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\\$))" "$oferece" 2>/dev/null; then', ["test_release.py"]),
     # ── 07/12/2026: scripts/dev/publicar_dev.sh, a REau Dev na pré-release fixa dev-latest ────────────────────────────────────────────────────────
     ('dev-build/publicar: uma release imutável passa', 'scripts/dev/publicar_dev.sh',
      'if [ "$IMUTAVEL" = "true" ]; then', 'if false; then', ["dev/test_publicar_dev.py"]),

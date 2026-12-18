@@ -649,7 +649,7 @@ class DownloadLinksTest(ReleaseCase):
         self.r.git("commit", "-q", "-m", "links")
         self.r.git("tag", "-f", "-a", "v0.3.1", "-m", "REau 0.3.1")
 
-    def test_the_fixed_link_and_the_pages_to_read_pass(self):
+    def test_the_release_page_link_with_the_dev_and_tag_links_and_the_apk_names_in_the_text_passes(self):
         self.write("docs/pt/index.html", f'<a class="btn p" href="{FIXED}">Baixar o APK</a> <a href="https://github.com/Murkiriel/reau/releases">Releases</a> '
                    '<a href="https://github.com/Murkiriel/reau/releases/tag/v0.3.0">notas</a> <a href="https://github.com/Murkiriel/reau/releases">todas</a>')
         self.write("README.md", f"Install the [APK]({FIXED}). Install `REau.apk` (or REau-0.3.1.apk).\n")
@@ -729,6 +729,24 @@ class DownloadLinksTest(ReleaseCase):
                 self.assertStopped(done, f"{name} não traz o link da página da release {FIXED}")
                 self.write(name, f"<a href='{FIXED}'>baixar</a>\n")
         self.assertEqual(0, self.r.run("0.3.1").returncode)
+
+    def test_the_release_page_link_with_a_trailing_slash_counts_as_the_page_link(self):
+        for ending in ("/", "/'", "/ ", "/)"):
+            with self.subTest(ending=ending):
+                self.r.log.unlink(missing_ok=True)
+                self.write("README.md", f"[APK]({FIXED}{ending}\n")
+                done = self.r.run("0.3.1")
+                self.assertEqual(0, done.returncode, done.stdout + done.stderr)
+
+    def test_a_link_into_latest_download_or_a_longer_name_does_not_count_as_the_page_link(self):
+        self.write("README.md", f"[APK]({FIXED}/download/REau.apk)\n")
+        self.assertStopped(self.r.run("0.3.1"), "há página que promete o download direto")
+        for name, link in (("download of the sums", f"{FIXED}/download/SHA256SUMS"),
+                           ("longer name", f"{FIXED}-x"), ("trailing slash then a name", f"{FIXED}/x"), ("double slash", f"{FIXED}//")):
+            with self.subTest(name=name):
+                self.r.log.unlink(missing_ok=True)
+                self.write("README.md", f"[APK]({link}) [Dev]({DEV})\n")
+                self.assertStopped(self.r.run("0.3.1"), "README.md não traz o link da página da release")
 
     def test_a_link_to_a_file_of_the_release_does_not_stand_for_the_release_page(self):
         self.write("README.md", "[APK](https://github.com/Murkiriel/reau/releases/latest/download/SHA256SUMS) [Dev](" + DEV + ")\n")
