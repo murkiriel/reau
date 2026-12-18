@@ -22,7 +22,7 @@ Ketuk “Open Android Auto settings” (Buka setelan Android Auto)
 
 6
 00:00:26.800 --> 00:00:30.733
-Di menu tiga titik, ketuk “Start head unit server”
+Di menu tiga titik, ketuk “Mulai server head unit”
 
 7
 00:00:30.733 --> 00:00:39.733
@@ -30,7 +30,7 @@ Ponsel dimulai ulang? Server mati dan peringatan muncul lagi: nyalakan lagi seca
 
 8
 00:00:39.733 --> 00:00:49.000
-3. Menu tidak menampilkan “Start head unit server”? Mode developer Android Auto mati. Gulir sampai bawah dan ketuk “Version” sepuluh kali
+3. Menu tidak menampilkan “Mulai server head unit”? Mode developer Android Auto mati. Gulir sampai bawah dan ketuk “Versi” sepuluh kali
 
 9
 00:00:49.000 --> 00:00:55.533
@@ -42,7 +42,7 @@ Konfirmasi dengan OK. Mode developer ponsel tidak berlaku: harus yang milik Andr
 
 11
 00:01:04.867 --> 00:01:10.733
-Agar tidak menunggu, di menu tiga titik ketuk “Stop head unit server” lalu “Start head unit server”
+Agar tidak menunggu, di menu tiga titik ketuk “Hentikan server head unit” lalu “Mulai server head unit”
 
 12
 00:01:10.733 --> 00:01:19.000

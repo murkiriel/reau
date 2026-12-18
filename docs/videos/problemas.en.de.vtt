@@ -22,7 +22,7 @@ Tippe auf „Open Android Auto settings“ (Einstellungen von Android Auto öffn
 
 6
 00:00:26.800 --> 00:00:30.733
-Tippe im Drei-Punkte-Menü auf „Start head unit server“
+Tippe im Drei-Punkte-Menü auf „Server für Infotainmentsystem starten“
 
 7
 00:00:30.733 --> 00:00:39.733
@@ -30,7 +30,7 @@ Handy neu gestartet? Der Server geht aus, und die Warnung kommt zurück: Starte 
 
 8
 00:00:39.733 --> 00:00:49.000
-3. Das Menü zeigt „Start head unit server“ nicht? Der Entwicklermodus von Android Auto ist aus. Scrolle ganz nach unten und tippe zehnmal auf „Version“
+3. Das Menü zeigt „Server für Infotainmentsystem starten“ nicht? Der Entwicklermodus von Android Auto ist aus. Scrolle ganz nach unten und tippe zehnmal auf „Version“
 
 9
 00:00:49.000 --> 00:00:55.533
@@ -42,7 +42,7 @@ Bestätige mit OK. Der Entwicklermodus des Handys zählt nicht: Es muss der von 
 
 11
 00:01:04.867 --> 00:01:10.733
-Um nicht zu warten, tippe im Drei-Punkte-Menü auf „Stop head unit server“ und dann auf „Start head unit server“
+Um nicht zu warten, tippe im Drei-Punkte-Menü auf „Server für Infotainmentsystem stoppen“ und dann auf „Server für Infotainmentsystem starten“
 
 12
 00:01:10.733 --> 00:01:19.000
