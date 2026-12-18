@@ -59,6 +59,17 @@ class PodLandscapeSizeUiTest {
     }
 
     @Test
+    fun `the upright words and the explanation say it is only with the 1080p picture, in every language`() {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+            val xml = File("src/main/res/$dir/strings.xml").readText()
+            for (name in listOf("pod_landscape_size_info", "pod_landscape_size_sub_large_upright", "pod_landscape_size_sub_larger_upright")) {
+                val text = xml.substringAfter("name=\"$name\">").substringBefore("</string>")
+                assertTrue("$dir $name: no mention of 1080p: $text", "1080p" in text)
+            }
+        }
+    }
+
+    @Test
     fun `every string is in the nine languages`() {
         val names = listOf("title", "normal", "large", "larger", "sub_normal", "sub_large", "sub_larger", "sub_large_upright", "sub_larger_upright", "info").map { "pod_landscape_size_$it" }
         for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {

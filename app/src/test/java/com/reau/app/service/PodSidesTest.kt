@@ -72,7 +72,7 @@ class PodSidesTest {
     }
 
     @Test
-    fun `the size option of the phone on its side reaches what Android Auto is told, and only on its side`() {
+    fun `the size option of the phone on its side reaches what Android Auto is told, and the upright 720 picture ignores it`() {
         val side = REauSettings(podOrientation = com.reau.app.video.PodOrientation.DEG_90, podResolution = 720)
         assertEquals(240, PodSides.aaConfigOf(side).density)
         assertEquals(280, PodSides.aaConfigOf(side.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGE)).density)
@@ -81,6 +81,26 @@ class PodSidesTest {
         val upright = REauSettings(podResolution = 720, podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGER)
         assertEquals("upright ignores it", 130, PodSides.aaConfigOf(upright).density)
         assertEquals("the dash's density is untouched", REauSettings().density, upright.aaConfig.density)
+    }
+
+    @Test
+    fun `upright with the 1080 picture Large and Larger reach what Android Auto is told, 220 and 228 on a 904 px usable width`() {
+        // The owner's phone as measured: a 1080x2400 screen under a bar of 106 px, so the usable width of the 1080x1920 frame is 904 px (margin 176).
+        val screen = com.reau.app.video.PodScreenSpec(1080, 2400, 393f, 393f, 420, 106, 0)
+        val base = REauSettings(podResolution = 1080)
+        fun config(settings: REauSettings) = PodSides.aaConfigOf(
+            settings, com.reau.app.video.PodVideoPlan.plan(screen, settings.podResolution, settings.podDensity, landscapeSize = settings.podLandscapeSize),
+        )
+        val normal = config(base)
+        assertEquals(190, normal.density)
+        val large = config(base.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGE))
+        assertEquals(220, large.density)
+        assertEquals(AaVideoSize.PORTRAIT_1080X1920, large.video)
+        assertEquals(AaMargins(176, 0), large.margins)
+        assertEquals(228, config(base.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGER)).density)
+        assertEquals("the rider's own density wins", 150, config(base.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGE, podDensity = 150)).density)
+        val small = base.copy(podResolution = 720)
+        assertEquals("the 720 picture ignores it", config(small).density, config(small.copy(podLandscapeSize = com.reau.app.video.PodLandscapeSize.LARGE)).density)
     }
 
     @Test

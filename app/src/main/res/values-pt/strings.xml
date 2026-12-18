@@ -354,8 +354,8 @@
     <string name="pod_landscape_size_sub_normal">Tamanho automático</string>
     <string name="pod_landscape_size_sub_large">Teclas e botões cerca de 17 % maiores</string>
     <string name="pod_landscape_size_sub_larger">Teclas e botões cerca de 35 % maiores</string>
-    <string name="pod_landscape_size_sub_large_upright">Teclas e botões maiores, a barra de apps inteira</string>
-    <string name="pod_landscape_size_sub_larger_upright">Maior ainda, menos apps na barra (os outros ficam na grade)</string>
+    <string name="pod_landscape_size_sub_large_upright">Teclas e botões maiores, barra de apps inteira (imagem 1080p)</string>
+    <string name="pod_landscape_size_sub_larger_upright">Maior ainda, menos apps na barra, os outros na grade (imagem 1080p)</string>
     <string name="pod_landscape_size_info">Quanto medem as teclas e os botões do Android Auto. Maior quer dizer teclas e botões maiores e menos apps na barra lateral (os outros ficam na grade de apps); em pé só vale com a imagem em 1080p, e o Grande mantém a barra de apps inteira. A partir do próximo Ligar, quando o Android Auto recebe o tamanho.</string>
     <string name="pod_screen_back_title">Voltar ao REau?</string>
     <string name="pod_screen_back_text">A tela do Android Auto fecha. As setas continuam indo para o Pod.</string>

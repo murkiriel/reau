@@ -106,7 +106,7 @@ class PodAutoVideoDevicesTest {
                 assertTrue("$where: ${plan.density} is more than 20 percent over ${normal.density}", plan.density <= Math.round(normal.density * 1.2).toInt())
                 val usableDp = (plan.size.width - plan.margins.marginW) * 160.0 / plan.density
                 if (plan.size == AaVideoSize.PORTRAIT_1080X1920 && plan.density > normal.density) {
-                    assertTrue("$where: needs $minDp dp, has ${usableDp.roundToInt()}", usableDp >= minDp - 1)
+                    assertTrue("$where: needs $minDp dp, has ${usableDp.roundToInt()}", usableDp >= minDp)
                 } else {
                     assertEquals("$where: no 1080 frame or no room, no change", normal.density, plan.density)
                 }

@@ -342,9 +342,9 @@
     <string name="pod_landscape_size_sub_normal">ขนาดอัตโนมัติ</string>
     <string name="pod_landscape_size_sub_large">แป้นและปุ่มใหญ่ขึ้นประมาณ 17 %</string>
     <string name="pod_landscape_size_sub_larger">แป้นและปุ่มใหญ่ขึ้นประมาณ 35 %</string>
-    <string name="pod_landscape_size_sub_large_upright">แป้นและปุ่มใหญ่ขึ้น แถบแอปครบ</string>
-    <string name="pod_landscape_size_sub_larger_upright">ใหญ่ขึ้นอีก แอปในแถบน้อยลง (ที่เหลืออยู่ในตาราง)</string>
-    <string name="pod_landscape_size_info">ความใหญ่ของแป้นและปุ่มของ Android Auto ใหญ่มากหมายถึงแป้นและปุ่มใหญ่ขึ้น และแถบด้านข้างแสดงแอปน้อยลง (ที่เหลืออยู่ในตารางแอป) ในแนวตั้งมีผลเฉพาะกับภาพ 1080p และ ใหญ่ ยังคงเห็นแถบแอปครบ ตั้งแต่ \"เปิด\" ครั้งถัดไป เมื่อ Android Auto ได้รับแจ้งขนาด</string>
+    <string name="pod_landscape_size_sub_large_upright">แป้นและปุ่มใหญ่ขึ้น แถบแอปครบ (ภาพ 1080p)</string>
+    <string name="pod_landscape_size_sub_larger_upright">ใหญ่ขึ้นอีก แอปในแถบน้อยลง ที่เหลืออยู่ในตาราง (ภาพ 1080p)</string>
+    <string name="pod_landscape_size_info">ความใหญ่ของแป้นและปุ่มของ Android Auto ใหญ่มากหมายถึงแป้นและปุ่มใหญ่ขึ้น และแถบด้านข้างแสดงแอปน้อยลง (ที่เหลืออยู่ในตารางแอป) ในแนวตั้งมีผลเฉพาะกับภาพ 1080p และตัวเลือก ใหญ่ ยังคงเห็นแถบแอปครบ ตั้งแต่ \"เปิด\" ครั้งถัดไป เมื่อ Android Auto ได้รับแจ้งขนาด</string>
     <string name="pod_screen_back_title">กลับไป REau?</string>
     <string name="pod_screen_back_text">หน้าจอ Android Auto จะปิด ลูกศรยังส่งไปที่ Pod ต่อไป</string>
     <string name="pod_screen_back_yes">ย้อนกลับ</string>

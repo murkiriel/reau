@@ -337,8 +337,8 @@ class PodVideoPlanTest {
     }
 
     @Test
-    fun `upright with a usable width too narrow for the size, nothing changes and the log says there is no room`() {
-        // No bar: the usable width is 864 px, Normal is 189 (730 dp), and Large holds 655 dp up to 864 x 160 / 655 = 211 (1,16 x 189 = 219 is the wish).
+    fun `upright the 655 dp ceiling holds Large at 211 on 864 px, and a width too narrow for the size changes nothing with the log saying there is no room`() {
+        // No bar: the usable width is 864 px and Normal is 189 (the 730 dp). The wish of Large is round(1,16 x 189) = 219, but 864 x 160 / 655 = 211 (the `most` of the 655 dp) is lower, so 211 decides.
         val screen = phone(1080, 2400, 6.7)
         val normal = PodVideoPlan.plan(screen, 1080)
         assertEquals(189, normal.density)
