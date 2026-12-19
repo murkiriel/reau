@@ -128,8 +128,10 @@ class DashSessionRecoveryTest {
         val off = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0xAA }
         val on = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x56 && value(it) == 0x55 }
         val latch = tail.indexOfFirst { it.type == 0x06 && it.sub == 0x05 && value(it) == 0x55 }
-        val maneuver = tail.indexOfFirst { it.type == 0x05 && it.sub == 0x02 && value(it) == 0x14 }
+        // The recovery's own card is the first route card after its latch: it must carry the live maneuver (a periodic card that comes later with it would hide a card sent from the template).
+        val maneuver = if (latch < 0) -1 else tail.withIndex().drop(latch + 1).firstOrNull { (_, m) -> m.type == 0x05 && m.sub == 0x02 }?.index ?: -1
         assertTrue("latch off, projection off, projection on, the latch, the card: $latchOff, $off, $on, $latch, $maneuver", latchOff in 0 until off && off < on && on < latch && latch < maneuver)
+        assertEquals("the recovery's card carries the live maneuver", 0x14, value(tail[maneuver]))
     }
 
     @Test
