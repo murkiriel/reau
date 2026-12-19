@@ -121,7 +121,7 @@ class ScreenKeepSettingTest {
             "Algumas marcas de celular fecham o REau com a tela apagada, e a projeção cai. Este modo mantém a tela ligada sem destravar o celular. Pode gastar mais bateria",
             string("values-pt", "lock_mode_sub"),
         )
-        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन टूट जाता है", "values-it" to "la proiezione cade", "values-th" to "การฉายภาพหลุด", "values-de" to "die Projektion bricht ab", "values-fr" to "la projection se coupe", "values-in" to "proyeksi terputus")) {
+        for ((folder, aim) in mapOf("values" to "the projection drops", "values-es" to "la proyección se cae", "values-hi" to "प्रोजेक्शन टूट जाता है", "values-it" to "la proiezione cade", "values-th" to "การฉายภาพหลุด", "values-de" to "die Projektion bricht ab", "values-fr" to "la projection se coupe", "values-in" to "proyeksi terputus", "values-ko" to "프로젝션이 끊깁니다")) {
             assertTrue("$folder says the aim in the short line", aim in string(folder, "lock_mode_sub"))
         }
     }

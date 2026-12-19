@@ -123,7 +123,7 @@ class PodWebIsWiredTest {
 
     @Test
     fun `the strings of the pod's server are in the four languages`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val strings = File("src/main/res/$dir/strings.xml").readText()
             for (name in listOf("web_view_sub_pod", "web_view_long_pod", "server_screen_info_pod")) {
                 assertEquals("$name in $dir", 1, Regex("name=\"$name\"").findAll(strings).count())

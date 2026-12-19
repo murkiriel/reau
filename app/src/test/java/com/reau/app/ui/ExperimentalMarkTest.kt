@@ -57,6 +57,20 @@ class ExperimentalMarkTest {
         assertFalse("the Thai word for test is not the mark", ExperimentalMark.marks("ทดสอบการเตือน", "ทดสอบ"))
     }
 
+    @Test
+    fun `the Korean word for experimental marks a row when it stands alone, as the titles write it, and not with a particle or a suffix after it`() {
+        assertTrue(ExperimentalMark.marks("자동 재개 (실험)", null))
+        assertTrue(ExperimentalMark.marks(null, "실험: 테스트입니다"))
+        assertTrue(ExperimentalMark.marks("(실험)"))
+        assertFalse("a longer word that only contains it", ExperimentalMark.marks("Pod 실험실 화면 열기", "실험적인 기능"))
+        assertFalse("the Korean word for test is not the mark", ExperimentalMark.marks("경고 테스트", "테스트"))
+        val korean = File("src/main/res/values-ko/strings.xml").readText()
+        for (name in listOf("resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title", "react_stalled_output_title")) {
+            val title = Regex("""<string name="$name">(.*?)</string>""").find(korean)!!.groupValues[1]
+            assertTrue("$name: $title", title.endsWith("(실험)") && ExperimentalMark.marks(title))
+        }
+    }
+
     private fun redNames(folder: String): Set<String> {
         val xml = File("src/main/res/$folder/strings.xml").readText()
         return Regex("""<string name="([a-z_0-9]+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).findAll(xml)
@@ -85,7 +99,7 @@ class ExperimentalMarkTest {
             "resume_after_kill_title", "quiet_reaction_title", "stronger_video_title", "contain_big_frames_title",
             "react_stalled_output_title",
         )
-        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) assertEquals(folder, experimental, redNames(folder))
+        for (folder in listOf("values", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) assertEquals(folder, experimental, redNames(folder))
         // 0.4.1: "Modo de bloqueio do REau" is an official feature, with no "(teste)" in its name: not red in any language.
         assertEquals(experimental, redNames("values-pt"))
         for (name in experimental) assertTrue(name, text(name).endsWith("(experimental)"))
@@ -115,6 +129,7 @@ class ExperimentalMarkTest {
             "values-de" to "ist ein Test und kann in einer späteren Version entfernt werden",
             "values-fr" to "est un test qui peut être retiré dans une version ultérieure",
             "values-in" to "uji coba dan dapat dihapus di versi berikutnya",
+            "values-ko" to "테스트이며 이후 버전에서 없어질 수 있습니다",
         )
         for ((folder, phrase) in said) {
             val xml = File("src/main/res/$folder/strings.xml").readText()

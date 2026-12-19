@@ -14,7 +14,7 @@ import org.junit.Test
  */
 class HelpByPanelTest {
     private val src = File("src/main")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
 
@@ -78,6 +78,7 @@ class HelpByPanelTest {
             "values-de" to listOf("oben rechts", "Tastatur des Handys", "von selbst zurück"),
             "values-fr" to listOf("en haut à droite", "clavier du téléphone", "revient tout seul"),
             "values-in" to listOf("kanan atas", "keyboard ponsel", "kembali sendiri"),
+            "values-ko" to listOf("오른쪽 위", "휴대전화의 키보드", "저절로 돌아옵니다"),
         )
         for ((folder, needed) in words) {
             val body = text(folder, "help_destination_pod_text")!!
@@ -111,6 +112,7 @@ class HelpByPanelTest {
                 "values" to "Switch REau off and on to try again", "values-pt" to "Desligue e ligue o REau para tentar de novo",
                 "values-es" to "Apaga y vuelve a encender REau para intentar de nuevo", "values-hi" to "फिर कोशिश के लिए REau बंद करके चालू करें", "values-it" to "Disattiva e riattiva REau per riprovare", "values-th" to "ปิดแล้วเปิด REau ใหม่เพื่อลองอีกครั้ง",
                 "values-de" to "Schalte REau aus und wieder ein, um es erneut zu versuchen", "values-fr" to "Désactivez puis réactivez REau pour réessayer", "values-in" to "Nonaktifkan lalu aktifkan REau untuk mencoba lagi",
+                "values-ko" to "다시 시도하려면 REau를 껐다가 켜세요",
             ).getValue(folder)
             // The sentence may end with its full stop: "." or, in Hindi, the danda.
             assertTrue("$folder: help says it", text(folder, "help_pod_gave_up_text")!!.let { it.endsWith(phrase) || it.endsWith("$phrase.") || it.endsWith("$phrase।") })

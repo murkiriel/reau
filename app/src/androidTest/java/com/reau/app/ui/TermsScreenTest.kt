@@ -104,7 +104,7 @@ class TermsScreenTest {
         show(gate = true)
         compose.onNodeWithTag("terms_lang_sheet").assertDoesNotExist()
         compose.onNodeWithTag("terms_other_language").performClick()
-        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano", "de" to "Deutsch", "fr" to "Français", "hi" to "हिन्दी", "th" to "ไทย", "id" to "Bahasa Indonesia")) {
+        for ((option, name) in listOf("pt" to "Português", "en" to "English", "es" to "Español", "it" to "Italiano", "de" to "Deutsch", "fr" to "Français", "hi" to "हिन्दी", "th" to "ไทย", "id" to "Bahasa Indonesia", "ko" to "한국어")) {
             compose.onNodeWithTag("terms_lang_$option").assertIsDisplayed().assertTextEquals(name)
         }
         compose.onNodeWithTag("terms_lang_pt").assertIsSelected()

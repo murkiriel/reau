@@ -35,7 +35,7 @@ class ValidatedBehaviourTest {
         val screen = main("ui/SettingsScreen.kt") + main("ui/SettingsNoDashStop.kt")
         for (row in listOf("KeyframeCapSwitch", "LighterProfileBSwitch", "analogStopsVideoRow", "AnalogStopsVideoSwitch", "SendOnChangeSwitch", "PacePackets(", "LightVideoSwitch", "lightVideoRow")) assertFalse(row, row in screen)
         assertFalse(File("src/main/java/com/reau/app/ui/SettingsAnalog.kt").exists())
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             for (key in goneKeys) assertFalse("$folder: $key", "<string name=\"$key" in xml)
         }

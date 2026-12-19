@@ -45,7 +45,7 @@ class PodZeroMetersTest {
         for (gone in listOf("podZeroMeters", "unknownAsZero", "PodZeroMetersRow", "pod_zero_meters", "podZeroMetersInUse", "podTouchOffset", "PodTouchOffset", "pod_touch_offset", "PodTouchOffsetRow")) {
             assertFalse("$gone is still in the code", gone in code)
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$folder/strings.xml").readText()
             assertFalse(folder, "pod_zero_meters" in xml || "pod_touch_offset" in xml)
         }

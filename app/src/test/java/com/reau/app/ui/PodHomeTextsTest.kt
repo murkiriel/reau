@@ -9,7 +9,7 @@ import org.junit.Test
 
 /** The home screen's shortcuts and the server's touch row say the pod's own words in the pod mode, in the four languages; the panel's words are as they were. */
 class PodHomeTextsTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
 
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())?.groupValues?.get(1)
@@ -49,6 +49,7 @@ class PodHomeTextsTest {
         assertEquals("Ohne das kann der Browser nur zusehen. Bleibt für das nächste Mal gespeichert.", string("values-de", "web_touch_sub_pod"))
         assertEquals("Sans cela, le navigateur peut seulement regarder. Reste enregistré pour la prochaine fois.", string("values-fr", "web_touch_sub_pod"))
         assertEquals("Tanpa ini, browser hanya bisa menonton. Tersimpan untuk lain kali.", string("values-in", "web_touch_sub_pod"))
+        assertEquals("이것이 없으면 브라우저는 보기만 할 수 있습니다. 다음을 위해 저장됩니다.", string("values-ko", "web_touch_sub_pod"))
     }
 
     @Test

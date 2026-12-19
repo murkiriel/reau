@@ -20,7 +20,7 @@ import org.junit.Test
  */
 class UnresponsiveCardTest {
     private val res = File("src/main/res")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private fun text(folder: String, name: String): String =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File(res, "$folder/strings.xml").readText())?.groupValues?.get(1) ?: error("$folder $name")
 
@@ -34,6 +34,8 @@ class UnresponsiveCardTest {
         "values-de" to listOf("Server für Infotainmentsystem stoppen", "Server für Infotainmentsystem starten"),
         "values-fr" to listOf("Arrêter serveur unité principale", "Démarrer serveur unité princ."),
         "values-in" to listOf("Hentikan server head unit", "Mulai server head unit"),
+        // Korean keeps Android Auto's English names, quoted, until its own names are read from Android Auto's package (19/12/2026).
+        "values-ko" to listOf("Stop head unit server", "Start head unit server"),
     )
 
     @Test
@@ -50,10 +52,10 @@ class UnresponsiveCardTest {
         for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
         assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
         // Hindi, Thai, German, French and Indonesian say the names as Android Auto's own resources translate them (read from its 17.3 package), quoted.
-        for (folder in listOf("values-hi", "values-th", "values-de", "values-fr", "values-in")) for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) {
+        for (folder in listOf("values-hi", "values-th", "values-de", "values-fr", "values-in", "values-ko")) for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) {
             for (words in item.getValue(folder)) assertTrue("$folder $key quotes $words", text(folder, key).contains("\\\"$words\\\""))
         }
-        for (folder in listOf("values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val start = item.getValue(folder)[1]
             val version = mapOf("values-th" to "เวอร์ชัน", "values-in" to "Versi").getOrDefault(folder, "Version")
             for (key in listOf("notif_text_server_off", "server_warning")) assertTrue("$folder $key", text(folder, key).contains("\\\"$start\\\""))
@@ -65,7 +67,7 @@ class UnresponsiveCardTest {
 
     @Test
     fun `the dash mode's card says nothing of a button, and the pod mode's says to tap it`() {
-        val panelWords = mapOf("values" to "button", "values-pt" to "botão", "values-es" to "botón", "values-hi" to "बटन", "values-it" to "pulsante", "values-th" to "ปุ่ม", "values-de" to "Button", "values-fr" to "bouton", "values-in" to "tombol")
+        val panelWords = mapOf("values" to "button", "values-pt" to "botão", "values-es" to "botón", "values-hi" to "बटन", "values-it" to "pulsante", "values-th" to "ปุ่ม", "values-de" to "Button", "values-fr" to "bouton", "values-in" to "tombol", "values-ko" to "버튼")
         for (folder in folders) {
             assertFalse("$folder: the dash's card has no button to tap", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning"))
             assertTrue("$folder: the pod's card says to tap it", panelWords.getValue(folder) in text(folder, "aa_unresponsive_warning_pod"))

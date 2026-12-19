@@ -82,7 +82,7 @@ class PodDataTest {
             "pod_data_tile_silent", "pod_data_tile_kept", "pod_data_tile_answered", "pod_forget_not_stopped", "pod_data_tile_version", "pod_data_group", "pod_data_version", "pod_data_serial", "pod_data_serial_info",
             "pod_data_forget_title", "pod_data_forget_sub", "pod_data_forget_action", "forget_pod_title", "forget_pod_text",
         )
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             for (name in names) assertTrue("$dir: $name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }

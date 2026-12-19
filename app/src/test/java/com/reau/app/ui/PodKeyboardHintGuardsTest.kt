@@ -84,6 +84,7 @@ class PodKeyboardHintGuardsTest {
             "values-de" to listOf("Tasten zu klein?", "Kasten und Pfeil", "Tastatur des Handys"),
             "values-fr" to listOf("Touches trop petites", "une boîte et une flèche", "clavier du téléphone"),
             "values-in" to listOf("Tombolnya terlalu kecil?", "kotak dan panah", "keyboard ponsel"),
+            "values-ko" to listOf("키가 작은가요?", "상자와 화살표", "휴대전화의 키보드"),
         )
         val texts = mutableSetOf<String>()
         for ((folder, needed) in words) {
@@ -92,6 +93,6 @@ class PodKeyboardHintGuardsTest {
             texts += text
             assertEquals("$folder has the button's words", 1, Regex("""<string name="action_understood">""").findAll(strings(folder)).count())
         }
-        assertEquals("no language has another's text", 9, texts.size)
+        assertEquals("no language has another's text", 10, texts.size)
     }
 }

@@ -183,7 +183,7 @@ class CreditsTest {
         assertTrue(all.none { it.name == "HeadQLink" })
         assertTrue(!java.io.File("../NOTICE").readText().contains("HeadQLink", ignoreCase = true))
         val dirs = java.io.File("src/main/res").listFiles { f -> f.isDirectory && f.name.startsWith("values") }.orEmpty()
-        assertEquals(9, dirs.count { java.io.File(it, "strings_extra.xml").isFile })
+        assertEquals(10, dirs.count { java.io.File(it, "strings_extra.xml").isFile })
         for (d in dirs) {
             val f = java.io.File(d, "strings_extra.xml")
             if (f.isFile) assertTrue(d.name, !f.readText().contains("headqlink", ignoreCase = true))
@@ -192,7 +192,7 @@ class CreditsTest {
 
     @Test
     fun `the new credits have their role in the nine languages, and the headunit-revived holder names André Rinas in each`() {
-        val dirs = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in")
+        val dirs = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in", "values-ko")
         for (d in dirs) {
             val text = java.io.File("src/main/res/$d/strings_extra.xml").readText()
             for (key in listOf("credit_role_ridescreen_aa", "credit_role_tripperdashplusplus", "credit_role_wazetripper")) {

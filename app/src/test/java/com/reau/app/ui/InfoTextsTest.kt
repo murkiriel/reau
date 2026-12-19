@@ -72,7 +72,7 @@ class InfoTextsTest {
     @Test
     fun `an info text has at most 3 sentences in each of the eight languages that mark their sentences`() {
         fun count(text: String) = text.trim().replace("\\n", " ").split(Regex("""(?<=[.!?।])["”’)]?\s+""")).count { it.isNotBlank() }
-        val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-in")
+        val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-in", "values-ko")
         val over = mutableListOf<String>()
         var found = 0
         for (folder in folders) {

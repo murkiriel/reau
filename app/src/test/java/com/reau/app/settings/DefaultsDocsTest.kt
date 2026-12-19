@@ -264,6 +264,7 @@ class DefaultsDocsTest {
             "de" to listOf("../TERMS_OF_USE.de.md", "src/main/assets/terms/bedingungen.de.md"),
             "fr" to listOf("../TERMS_OF_USE.fr.md", "src/main/assets/terms/conditions.fr.md"),
             "id" to listOf("../TERMS_OF_USE.id.md", "src/main/assets/terms/ketentuan.id.md"),
+            "ko" to listOf("../TERMS_OF_USE.ko.md", "src/main/assets/terms/yakgwan.ko.md"),
         )
         val says = mapOf(
             "en" to listOf("for Gemini, which is on by default", "the location (also on by default)", "(with its album art)", "and the info ring are on by default", "are optional: off by default in the app you install to ride and on in the test build", "stay on the phone only", "the map, the route and your positions"),
@@ -275,6 +276,7 @@ class DefaultsDocsTest {
             "de" to listOf("für Gemini, das standardmäßig an ist", "den Standort (ebenfalls standardmäßig an)", "(mit seinem Albumcover)", "und der Info-Ring sind standardmäßig an", "sind optional: Sie sind in der App, die du zum Fahren installierst, standardmäßig aus und in der Testversion an", "bleiben nur auf dem Handy", "die Karte, die Route und deine Positionen"),
             "fr" to listOf("pour Gemini, activé par défaut", "la position (également activée par défaut)", "(avec sa pochette d'album)", "et l'anneau d'infos sont activés par défaut", "sont facultatifs : désactivés par défaut dans l'appli que vous installez pour rouler et activés dans la version de test", "restent uniquement sur le téléphone", "la carte, l'itinéraire et vos positions"),
             "id" to listOf("untuk Gemini, yang aktif secara default", "lokasi (juga aktif secara default)", "(dengan sampul albumnya)", "dan cincin info aktif secara default", "bersifat opsional: mati secara default di aplikasi yang Anda pasang untuk berkendara dan aktif di versi uji", "hanya tinggal di ponsel", "peta, rute, dan posisi Anda"),
+            "ko" to listOf("마이크(기본으로 켜져 있는 Gemini용)", "위치(역시 기본으로 켜짐)", "(앨범 아트 포함)", "계기판의 날씨와 정보 링은 기본으로 켜져 있습니다", "선택 사항입니다. 주행용으로 설치하는 앱에서는 기본으로 꺼져 있고 테스트 빌드에서는 켜져 있으며", "휴대전화에만 남고", "지도, 경로, 위치"),
         )
         val old = mapOf(
             "en" to listOf("if you turn Gemini on", "info ring are optional and off by default", "optional and exist only if you turn them on", "exist only in the debug build"),
@@ -287,6 +289,7 @@ class DefaultsDocsTest {
             "de" to listOf("nur im Debug-Build"),
             "fr" to listOf("uniquement dans la version de débogage"),
             "id" to listOf("hanya ada di build debug"),
+            "ko" to listOf("디버그 빌드에만"),
         )
         for ((lang, paths) in files) for (path in paths) {
             val terms = text(path)

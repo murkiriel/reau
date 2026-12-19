@@ -125,7 +125,7 @@ class PodNoVideoCardTest {
 
     @Test
     fun `the pod's words are in the four languages and the system closed one keeps its number's place`() {
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val xml = File("src/main/res/$dir/strings.xml").readText()
             val no = Regex("""<string name="aa_no_video_warning_pod">([^<]+)</string>""").find(xml)?.groupValues?.get(1)
             assertTrue("$dir has aa_no_video_warning_pod", !no.isNullOrBlank())

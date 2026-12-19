@@ -97,7 +97,7 @@ class PodPermissionLookTest {
     @Test
     fun `no language promises the caller's name on the pod, and each has its own title`() {
         val pledged = listOf("Caller", "Nome (ou número) de quem liga, no Pod", "Nombre (o número)", "Nom (ou numéro)", "Name (oder Nummer)", "Nome (o numero)", "Nama (atau nomor)", "नाम (या नंबर)", "ชื่อ (หรือหมายเลข)")
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val title = text(folder, "caller_title_pod")
             val sub = text(folder, "caller_sub_pod")
             assertTrue("$folder title", !title.isNullOrBlank())
@@ -121,6 +121,8 @@ class PodPermissionLookTest {
         assertEquals("Auf dem Dashboard", text("values-de", "group_on_dash"))
         assertEquals("Sur le tableau de bord", text("values-fr", "group_on_dash"))
         assertEquals("Di dasbor", text("values-in", "group_on_dash"))
+        assertEquals("계기판 표시", text("values-ko", "group_on_dash"))
+        assertTrue("the Korean title carries the side's label too", text("values-ko", "side_label_dash")!! in text("values-ko", "group_on_dash")!!)
         assertEquals("Sul cruscotto", text("values-it", "group_on_dash"))
         assertTrue("the about page names the group as it is now called", "Ajustes → No Dash" in text("values-pt", "about_data_control")!!)
     }

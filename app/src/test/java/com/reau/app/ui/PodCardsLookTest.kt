@@ -115,7 +115,7 @@ class PodCardsLookTest {
             "warn_location_pod", "warn_location_pod_scan", "battery_saver_on_pod", "sub_connecting_pod", "notif_text_connecting_pod", "sub_stopping_pod",
             "warn_alerts_muted_title_pod", "warn_alerts_muted_pod", "warn_alerts_blocked_title_pod", "warn_alerts_blocked_pod", "warn_system_closed_pod",
         )
-        val dashWords = mapOf("values" to "dash", "values-pt" to "painel", "values-es" to "tablero", "values-hi" to "डैश", "values-it" to "cruscotto", "values-th" to "หน้าปัด", "values-de" to "Dashboard", "values-fr" to "tableau de bord", "values-in" to "dasbor")
+        val dashWords = mapOf("values" to "dash", "values-pt" to "painel", "values-es" to "tablero", "values-hi" to "डैश", "values-it" to "cruscotto", "values-th" to "หน้าปัด", "values-de" to "Dashboard", "values-fr" to "tableau de bord", "values-in" to "dasbor", "values-ko" to "계기판")
         // The alert channel is named "Dash alerts" in Android's settings: the words that tell the rider which one to open quote it.
         val quoting = setOf("warn_alerts_muted_pod", "warn_alerts_blocked_pod")
         for ((folder, word) in dashWords) {

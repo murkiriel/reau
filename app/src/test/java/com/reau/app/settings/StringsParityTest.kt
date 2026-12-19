@@ -7,9 +7,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The app's texts in its nine languages (English is the base, `values/`; Portuguese is `values-pt/`; Spanish is `values-es/`; Hindi, Italian, Thai, German, French and Indonesian are `values-hi/`, `values-it/`, `values-th/`, `values-de/`, `values-fr/` and
- * `values-in/` (the old code of the Indonesian folder: it is what Android's own Locale answers), none yet
- * read by a native speaker): every text is in all nine, with the same placeholders (and the same escapes, tags and counts of lines, in Hindi and Italian too), and no English text is still Portuguese. A text added in one language only, or with a
+ * The app's texts in its ten languages (English is the base, `values/`; Portuguese is `values-pt/`; Spanish is `values-es/`; Hindi, Italian, Thai, German, French and Indonesian are `values-hi/`, `values-it/`, `values-th/`, `values-de/`, `values-fr/` and
+ * `values-in/` (the old code of the Indonesian folder: it is what Android's own Locale answers), and Korean is `values-ko/` (19/12/2026), none yet
+ * read by a native speaker): every text is in all ten, with the same placeholders (and the same escapes, tags and counts of lines, in Hindi and Italian too), and no English text is still Portuguese. A text added in one language only, or with a
  * `%1$s` lost in the translation, would show as a crash or as a gap in one language only.
  */
 class StringsParityTest {
@@ -48,6 +48,7 @@ class StringsParityTest {
     private val german = read("values-de")
     private val french = read("values-fr")
     private val indonesian = read("values-in")
+    private val korean = read("values-ko")
     private val placeholder = Regex("""%(?:\d+\$)?[sdfx%]""")
 
     @Test
@@ -382,7 +383,7 @@ class StringsParityTest {
         }
     }
 
-    // -- German, French and Indonesian (16/12/2026) -------------------------------------------------------------------------------
+    // -- German, French and Indonesian (16/12/2026), and Korean (19/12/2026) -------------------------------------------------------------------------------
 
     private val formatMark = Regex("""%(?:\d+\$)?[-#+ 0,(]*\d*(?:\.\d+)?[sdfxXoeEgGcb%nS]""")
     private val pluralItem = Regex("""<item quantity="(\w+)">(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
@@ -397,10 +398,13 @@ class StringsParityTest {
             Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
         NewLanguage("Indonesian", "values-in", indonesian, setOf("other"), "Terjemahan tanpa tinjauan penutur asli (16/12/2026).", Regex("[ãõçñ¿¡ÃÕÇÑáéíóúàèìòùâêôäöü]"),
             Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
+        // Korean (19/12/2026), the tenth language: one plural form, as Thai and Indonesian; no accented Latin letter outside the names of people.
+        NewLanguage("Korean", "values-ko", korean, setOf("other"), "원어민 검수를 거치지 않은 번역입니다 (19/12/2026).", Regex("[ãõçñ¿¡ÃÕÇÑáéíóúàèìòùâêôäöü]"),
+            Regex("""\b(você|não|isso|painel|ajustes|para o|para a|com o|com a|usted|tablero|the|and|with|your|when)\b""", RegexOption.IGNORE_CASE)),
     )
 
     @Test
-    fun `every translatable text is in German, French and Indonesian too, and none is a name that English does not have`() {
+    fun `every translatable text is in German, French, Indonesian and Korean too, and none is a name that English does not have`() {
         val translatableEnglish = english.filterValues { it.translatable }.keys
         for (language in newLanguages) {
             val translatable = language.texts.filterValues { it.translatable }.keys
@@ -412,7 +416,7 @@ class StringsParityTest {
     }
 
     @Test
-    fun `every format mark of a German, French or Indonesian text is the English one, the same number of times, and a plural has the forms of its language`() {
+    fun `every format mark of a German, French, Indonesian or Korean text is the English one, the same number of times, and a plural has the forms of its language`() {
         for (language in newLanguages) for ((name, text) in language.texts) {
             val en = english[name] ?: continue
             if (text.plural) {
@@ -427,7 +431,7 @@ class StringsParityTest {
     }
 
     @Test
-    fun `a German, French or Indonesian text keeps the line breaks, the escaped quotes, the entities and the tags of the English one, and escapes its apostrophes`() {
+    fun `a German, French, Indonesian or Korean text keeps the line breaks, the escaped quotes, the entities and the tags of the English one, and escapes its apostrophes`() {
         for (language in newLanguages) for ((name, text) in language.texts) {
             val en = english[name] ?: continue
             if (text.plural) continue
@@ -442,7 +446,7 @@ class StringsParityTest {
     }
 
     @Test
-    fun `no German, French or Indonesian text is Portuguese, Spanish or English, and none is the English one but the names and codes that are the same word`() {
+    fun `no German, French, Indonesian or Korean text is Portuguese, Spanish or English, and none is the English one but the names and codes that are the same word`() {
         val quoted = Regex("""\\"[^"]*\\"|“[^”]*”|„[^“]*“|«[^»]*»|<[^>]+>""")
         for (language in newLanguages) {
             for ((name, text) in language.texts) {
@@ -481,7 +485,7 @@ class StringsParityTest {
     }
 
     @Test
-    fun `the German, French and Indonesian files carry the note that no native speaker has read them`() {
+    fun `the German, French, Indonesian and Korean files carry the note that no native speaker has read them`() {
         for (language in newLanguages) {
             for (file in File("src/main/res/${language.folder}").listFiles { f -> f.extension == "xml" }.orEmpty()) {
                 assertTrue("${language.name} ${file.name}: the note", file.readText().contains(language.note))
@@ -490,6 +494,31 @@ class StringsParityTest {
                 assertTrue("${language.name} debug ${file.name}: the note", file.readText().contains(language.note))
             }
         }
+    }
+
+    @Test
+    fun `Korean texts are in Hangul, the ones that are not are only names, units and codes that English has too, and the compass is the Korean one`() {
+        val hangul = Regex("[\uAC00-\uD7A3]")
+        val latinOnly = korean.filter { (_, ko) -> ko.translatable && !hangul.containsMatchIn(ko.value) && ko.value.any { it.isLetter() } }
+        for ((name, ko) in latinOnly) assertEquals("$name is Latin only but is not the English text (untranslated, or a name?)", english.getValue(name).value, ko.value)
+        assertTrue("Latin-only texts, check they are names or codes: ${latinOnly.keys}", latinOnly.size < 40)
+        // No run of English words left outside what is quoted from Android Auto's own menu (kept in English, quoted) and the names of the credits.
+        val run = Regex("""[A-Za-z]{4,}(?:\s+[A-Za-z]{3,}){3,}""")
+        for ((name, ko) in korean) {
+            if (!ko.translatable || name.startsWith("credit_holder_") || name.startsWith("credit_name_")) continue
+            val outside = ko.value.replace(Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>"""), "")
+            // The repair's notification names the two menu items without quotes, as the English one does.
+            if (name == "notif_text_aa_repair") continue
+            assertFalse("$name has a run of Latin words (left in English?): ${ko.value.take(80)}", run.containsMatchIn(outside))
+        }
+        val extra = File("src/main/res/values-ko/strings_extra.xml").readText()
+        val items = Regex("""<string-array name="wind_points">(.*?)</string-array>""", RegexOption.DOT_MATCHES_ALL).find(extra)!!.groupValues[1]
+        val points = Regex("""<item>(.*?)</item>""").findAll(items).map { it.groupValues[1] }.toList()
+        assertEquals(
+            "the Korean way: 북, 동, 남, 서 and the in-betweens named from them",
+            listOf("북", "북북동", "북동", "동북동", "동", "동남동", "남동", "남남동", "남", "남남서", "남서", "서남서", "서", "서북서", "북서", "북북서"), points,
+        )
+        assertFalse("no values-ko-rKR: one folder for the language", File("src/main/res/values-ko-rKR").exists())
     }
 
     @Test

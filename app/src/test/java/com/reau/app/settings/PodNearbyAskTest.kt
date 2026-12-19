@@ -150,7 +150,7 @@ class PodNearbyAskTest {
     fun `the texts of the card and the headline's line are in the nine languages, and the Android name is the one the rider sees`() {
         val keys = listOf("sub_pod_permission", "warn_pod_permission_title", "pod_permission_warning", "action_pod_permission")
         val english = keys.associateWith { text("values", it) }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (key in keys) {
                 val body = text(folder, key)
                 assertTrue("$folder/$key", !body.isNullOrBlank())

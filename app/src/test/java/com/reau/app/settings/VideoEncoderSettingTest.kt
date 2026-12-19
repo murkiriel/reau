@@ -133,13 +133,13 @@ class VideoEncoderSettingTest {
         assertEquals("Codificador de vídeo", string("values-pt", "video_encoder_title"))
         assertEquals("Codificador de video", string("values-es", "video_encoder_title"))
         assertEquals("वीडियो एनकोडर", string("values-hi", "video_encoder_title"))
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (name in listOf("video_encoder_title", "video_encoder_sub", "video_encoder_info")) {
                 assertFalse("$folder/$name is red", com.reau.app.ui.ExperimentalMark.marks(string(folder, name)))
                 assertFalse("$folder/$name says it may go", Regex("(?i)may be removed|pode sair|puede salir|हट सकता").containsMatchIn(string(folder, name)))
             }
         }
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             for (name in listOf("video_encoder_sub", "video_encoder_phone", "video_encoder_software", "video_encoder_info")) {
                 assertTrue("$folder/$name", string(folder, name).isNotBlank())
             }
@@ -162,14 +162,14 @@ class VideoEncoderSettingTest {
         // (keyframes of 22 to 25 kB against 26.7 kB, the processor at 29 % against 28 %), so the long text said what the tests showed. Later that day, on a phone with another processor, the
         // software encoder made mean keyframes of 12.2 to 16.3 kB (max 32 to 43 kB) against 5.3 to 6.7 kB (max 8.5 to 12 kB) of the phone's own, with a similar processor (31 to 34 % of a core
         // against 26 to 36 %): the text now says the similar sizes only of the one MediaTek phone measured, and that on another processor the software one made keyframes 2 to 3 times larger.
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             assertFalse("$folder: the text of 17/12/2026 leaves the keyframes out", Regex("(?i)keyframe|quadros-chave|cuadros clave|कीफ़्रेम|คีย์เฟรม|fotogrammi chiave|images clés").containsMatchIn(string(folder, "video_encoder_info")))
             assertFalse("$folder: the similar sizes are no longer said of every phone", string(folder, "video_encoder_info").let { "in our tests" in it || "nos nossos testes" in it || "en nuestras pruebas" in it || "हमारे परीक्षणों में" in it })
         }
         val facts = listOf("keeps the bitrate steady", "mantém a taxa estável", "mantiene la tasa estable", "बिटरेट को स्थिर रखता है", "makes smaller keyframes", "faz quadros-chave menores",
             "hace cuadros clave más pequeños", "should keep the bitrate steady", "tends to make smaller keyframes", "deve manter a taxa estável", "costuma fazer quadros-chave menores",
             "debe mantener la tasa estable", "suele hacer cuadros clave más pequeños", "स्थिर रखना चाहिए", "आम तौर पर छोटे कीफ़्रेम", "more processor use", "mais uso do processador", "más uso del procesador")
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val info = string(folder, "video_encoder_info")
             for (fact in facts) assertFalse("$folder: $fact", fact in info)
         }

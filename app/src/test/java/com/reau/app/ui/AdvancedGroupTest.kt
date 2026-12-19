@@ -21,7 +21,7 @@ class AdvancedGroupTest {
     private fun main(path: String) = File("src/main/java/com/reau/app/$path").readText()
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
 
     @Test

@@ -33,7 +33,7 @@ class FirstStepsPodTest {
 
     @Test
     fun `the pod steps say the Bluetooth and the PIN, in the four languages, and say nothing of the Wi-Fi`() {
-        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (folder in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val one = text(folder, "first_steps_pod_1")
             val three = text(folder, "first_steps_pod_2")
             assertTrue("$folder: the first step names Bluetooth", "Bluetooth" in one)
@@ -52,6 +52,7 @@ class FirstStepsPodTest {
         assertTrue(text("values-de", "first_steps_pod_2").contains("„PIN des Pods“") && text("values-de", "warn_pod_pin_title") == "PIN des Pods")
         assertTrue(text("values-fr", "first_steps_pod_2").contains("PIN du Pod") && text("values-fr", "warn_pod_pin_title") == "PIN du Pod")
         assertTrue(text("values-in", "first_steps_pod_2").contains("“PIN Pod”") && text("values-in", "warn_pod_pin_title") == "PIN Pod")
+        assertTrue(text("values-ko", "first_steps_pod_2").contains("“Pod의 PIN”") && text("values-ko", "warn_pod_pin_title") == "Pod의 PIN")
     }
 
     @Test

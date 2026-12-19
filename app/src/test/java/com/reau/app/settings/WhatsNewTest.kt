@@ -17,7 +17,7 @@ import org.junit.Test
  * are pure ([WhatsNew]); the screens and the wiring are read from the source, as the other tests of this folder do.
  */
 class WhatsNewTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private fun source(path: String) = File("src/main/java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File("src/main/res/$folder/strings.xml").readText()
     private fun asset(lang: String) = File("src/main/assets/novidades/$lang.md")
@@ -150,6 +150,8 @@ class WhatsNewTest {
         assertEquals("novidades/id.md", WhatsNew.asset("id-ID"))
         assertEquals("Android's Locale.language answers in for Indonesian", "novidades/id.md", WhatsNew.asset("in"))
         assertEquals("novidades/id.md", WhatsNew.asset("in_ID"))
+        assertEquals("novidades/ko.md", WhatsNew.asset("ko"))
+        assertEquals("novidades/ko.md", WhatsNew.asset("ko-KR"))
         assertEquals("novidades/en.md", WhatsNew.asset("ja"))
         assertEquals("novidades/en.md", WhatsNew.asset(""))
     }
@@ -203,7 +205,7 @@ class WhatsNewTest {
         for ((lang, file) in sources) {
             assertEquals("$lang follows $file", changelogLines(file, version), WhatsNew.parse(asset(lang).readText()).lines)
         }
-        for (lang in listOf("hi", "it", "th", "de", "fr", "id")) assertEquals(lang, WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset(lang).readText()).lines.size)
+        for (lang in listOf("hi", "it", "th", "de", "fr", "id", "ko")) assertEquals(lang, WhatsNew.parse(asset("en").readText()).lines.size, WhatsNew.parse(asset(lang).readText()).lines.size)
         assertNotNull(File("../scripts/novidades.py").takeIf { it.isFile })
     }
 

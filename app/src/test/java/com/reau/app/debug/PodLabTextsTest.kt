@@ -13,7 +13,7 @@ import org.junit.Test
  */
 class PodLabTextsTest {
     private val root = File("src")
-    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi", "it" to "values-it", "th" to "values-th", "de" to "values-de", "fr" to "values-fr", "id" to "values-in")
+    private val folders = mapOf("en" to "values", "pt" to "values-pt", "es" to "values-es", "hi" to "values-hi", "it" to "values-it", "th" to "values-th", "de" to "values-de", "fr" to "values-fr", "id" to "values-in", "ko" to "values-ko")
 
     private fun strings(folder: String): Map<String, String> =
         Regex("""<string name="([^"]+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)

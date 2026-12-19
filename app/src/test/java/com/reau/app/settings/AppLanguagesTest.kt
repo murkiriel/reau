@@ -83,13 +83,24 @@ class AppLanguagesTest {
     }
 
     @Test
-    fun `o app tem Auto e nove idiomas, na ordem da lista, e o indonesio e o ultimo`() {
-        assertEquals(listOf("", "pt-BR", "en", "es", "it", "de", "fr", "hi", "th", "id"), AppLanguage.entries.map { it.tag })
+    fun `qualquer coreano e coreano`() {
+        for (tag in listOf("ko", "ko-KR", "ko-KP", "KO", "ko_KR", "Ko-kr")) {
+            assertEquals(tag, AppLanguage.KO, AppLanguages.fromTag(tag))
+        }
+        // A tag whose first two letters are not "ko" is not Korean, even with KR as its region.
+        assertEquals(AppLanguage.AUTO, AppLanguages.fromTag("ja-KR"))
+        assertEquals(AppLanguage.EN, AppLanguages.fromTag("en-KR"))
+    }
+
+    @Test
+    fun `o app tem Auto e dez idiomas, na ordem da lista, e o coreano e o ultimo`() {
+        assertEquals(listOf("", "pt-BR", "en", "es", "it", "de", "fr", "hi", "th", "id", "ko"), AppLanguage.entries.map { it.tag })
+        assertEquals(AppLanguage.KO, AppLanguage.entries.last())
     }
 
     @Test
     fun `sem etiqueta, ou com um idioma que o app nao tem, vale o do telefone`() {
-        for (tag in listOf(null, "", "  ", "\t", "ja", "ja-JP", "zh-Hans", "ko-KR", "xx")) {
+        for (tag in listOf(null, "", "  ", "\t", "ja", "ja-JP", "zh-Hans", "vi-VN", "xx")) {
             assertEquals("'$tag'", AppLanguage.AUTO, AppLanguages.fromTag(tag))
         }
     }
@@ -114,12 +125,13 @@ class AppLanguagesTest {
         assertEquals("fr", AppLanguage.FR.tag)
         // BCP 47 says "id", which is what the app and LocaleManager use (toLanguageTag answers "id" for the system's Locale "in"); the resource folder and the locale list say the old "in" (see the test of the folders below).
         assertEquals("id", AppLanguage.ID.tag)
+        assertEquals("ko", AppLanguage.KO.tag)
     }
 
     @Test
-    fun `o Android conhece os nove idiomas do app pela lista de locais, e o seletor tem o nome de cada um`() {
+    fun `o Android conhece os dez idiomas do app pela lista de locais, e o seletor tem o nome de cada um`() {
         val locales = Regex("""<locale android:name="([^"]+)" />""").findAll(File("src/main/res/xml/locales_config.xml").readText()).map { it.groupValues[1] }.toList()
-        assertEquals(listOf("en", "pt-BR", "es", "it", "de", "fr", "hi", "th", "in"), locales)
+        assertEquals(listOf("en", "pt-BR", "es", "it", "de", "fr", "hi", "th", "in", "ko"), locales)
         // The indonesian is "in" there, as in its resource folder: lint (UnusedTranslation) compares the two as written, and the system reads both "in" and "id" as the same Locale.
         assertEquals("a lista de locais tem os idiomas do app, sem o Auto", AppLanguage.entries.filter { it != AppLanguage.AUTO }.map { if (it == AppLanguage.ID) "in" else it.tag }.toSet(), locales.toSet())
         val names = File("src/main/res/values/strings_language.xml").readText()
@@ -132,6 +144,7 @@ class AppLanguagesTest {
         assertTrue("o nome do alemao no seletor, na propria escrita", names.contains(">Deutsch</string>"))
         assertTrue("o nome do frances no seletor, na propria escrita", names.contains(">Fran\u00E7ais</string>"))
         assertTrue("o nome do indonesio no seletor, na propria escrita", names.contains(">Bahasa Indonesia</string>"))
+        assertTrue("o nome do coreano no seletor, na propria escrita", names.contains(">\uD55C\uAD6D\uC5B4</string>"))
         val enum = File("src/main/java/com/reau/app/settings/AppLanguage.kt").readText()
         for (language in AppLanguage.entries.filter { it != AppLanguage.AUTO }) {
             assertTrue(language.name, """${language.name}("${language.tag}", R.string.language_${language.name.lowercase()})""" in enum)
@@ -149,7 +162,9 @@ class AppLanguagesTest {
         assertTrue(File(res, "values-in/strings.xml").isFile)
         assertTrue("no second folder for the same language", !File(res, "values-id").exists())
         assertTrue(File("src/debug/res/values-in/strings.xml").isFile)
-        assertEquals(listOf("de", "fr", "in"), listOf("de", "fr", "in").filter { File(res, "values-$it").isDirectory })
+        assertEquals(listOf("de", "fr", "in", "ko"), listOf("de", "fr", "in", "ko").filter { File(res, "values-$it").isDirectory })
+        assertTrue("Korean has its folder in the debug build too", File("src/debug/res/values-ko/strings.xml").isFile && File("src/debug/res/values-ko/pod_lab.xml").isFile)
+        assertTrue("the locale list names Korean", """<locale android:name="ko" />""" in File(res, "xml/locales_config.xml").readText())
         val enum = File("src/main/java/com/reau/app/settings/AppLanguage.kt").readText()
         assertTrue("""ID("id", R.string.language_id)""" in enum)
         assertTrue("the old code is read too", """in setOf("id", "in")""" in enum)

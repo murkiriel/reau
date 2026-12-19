@@ -76,7 +76,7 @@ class SettingsScreenTest {
         compose.onNodeWithTag("language_sheet").assertDoesNotExist()
         tap("language")
         compose.onNodeWithTag("language_sheet").assertIsDisplayed()
-        val names = listOf("AUTO" to "Automático", "PT" to "Português", "EN" to "English", "ES" to "Español", "IT" to "Italiano", "DE" to "Deutsch", "FR" to "Français", "HI" to "हिन्दी", "TH" to "ไทย", "ID" to "Bahasa Indonesia")
+        val names = listOf("AUTO" to "Automático", "PT" to "Português", "EN" to "English", "ES" to "Español", "IT" to "Italiano", "DE" to "Deutsch", "FR" to "Français", "HI" to "हिन्दी", "TH" to "ไทย", "ID" to "Bahasa Indonesia", "KO" to "한국어")
         // Ten options do not all fit on a short screen: the sheet scrolls, so each is brought into sight first.
         for ((option, name) in names) compose.onNodeWithTag("language_$option").performScrollTo().assertIsDisplayed().assertTextEquals(name)
         compose.onNodeWithTag("language_${now.name}").assertIsSelected()

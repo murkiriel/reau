@@ -107,6 +107,10 @@ class WallpaperExamplesTest {
                 "Jalan saat senja", "Jalan di malam hari", "Bukit pasir saat matahari terbenam", "Garis kecepatan", "Sungai cahaya",
                 "Gelombang ambar", "Relief keemasan", "Dataran sepia", "Hutan berkabut", "Aurora",
             ),
+            "values-ko" to listOf(
+                "해 질 녘의 도로", "밤의 도로", "일몰의 모래 언덕", "속도의 선", "빛의 강",
+                "호박색 물결", "금빛 부조", "세피아 평원", "안개 낀 숲", "오로라",
+            ),
         )
         for ((folder, titles) in expected) {
             val xml = File(res, "$folder/strings.xml").readText()

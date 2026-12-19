@@ -15,7 +15,7 @@ import org.junit.Test
  */
 class DonationTest {
     private val src = File("src").takeIf { it.isDirectory } ?: File("app/src")
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private fun source(name: String) = File(src, "main/java/com/reau/app/ui/$name").readText()
     private fun code(name: String) = source(name).replace(Regex("""/\*.*?\*/""", RegexOption.DOT_MATCHES_ALL), "").replace(Regex("""(?m)^\s*//.*$"""), "")
     private fun strings(folder: String) = File(src, "main/res/$folder/strings.xml").readText()
@@ -163,7 +163,7 @@ class DonationTest {
         // The owner's sentence in nine languages: each must say "free", "no ads" and "open source" and name REau, and none is the English or the Portuguese one.
         val free = mapOf(
             "values" to "free", "values-pt" to "gratuito", "values-es" to "gratuito", "values-it" to "gratuito", "values-de" to "kostenlos", "values-fr" to "gratuit",
-            "values-in" to "gratis", "values-hi" to "मुफ़्त", "values-th" to "ฟรี",
+            "values-in" to "gratis", "values-hi" to "मुफ़्त", "values-th" to "ฟรี", "values-ko" to "무료",
         )
         for ((folder, word) in free) {
             val intro = text(folder, "donate_intro")

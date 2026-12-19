@@ -16,7 +16,7 @@ class HelpTest {
     private fun source(path: String) = File(src, "java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
 
     @Test
     fun `six screens have a help, in the order the page lists them, with at most four questions each in the dash mode and five in the pod mode, and the list is the only place that declares them`() {
@@ -163,6 +163,9 @@ class HelpTest {
         for (other in listOf("ina", "inh", "ita", "dee", "fra", "ptx")) assertEquals("the whole code is compared, not its first two letters: $other", "en", HelpLinks.siteLanguage(other))
         assertEquals("a language the app does not have goes to English", "en", HelpLinks.siteLanguage("ja"))
         assertEquals("https://murkiriel.github.io/reau/en/faq.html", HelpLinks.faqUrl("ja"))
+        // Korean is a language of the app whose pages of the site are still to come (19/12/2026): until then its links go to the English pages.
+        assertEquals("en", HelpLinks.siteLanguage("ko"))
+        assertEquals("https://murkiriel.github.io/reau/en/install.html", HelpLinks.installUrl("ko-KR"))
         assertEquals("en", HelpLinks.siteLanguage(""))
         assertEquals("a section is an anchor of the page", "https://murkiriel.github.io/reau/es/faq.html#s6-q4", HelpLinks.faqUrl("es", "s6-q4"))
     }
@@ -192,6 +195,7 @@ class HelpTest {
         assertEquals("Hilfe", text("values-de", "help_title"))
         assertEquals("Aide", text("values-fr", "help_title"))
         assertEquals("Bantuan", text("values-in", "help_title"))
+        assertEquals("도움말", text("values-ko", "help_title"))
     }
 
     @Test
@@ -325,7 +329,7 @@ class HelpTest {
     @Test
     fun `the question about the search says in four languages that Android Auto blocks typing and to use Google Maps on the phone`() {
         // What a rider told on 26/11/2026: tapping search did nothing, and the destination set in Google Maps on the phone worked.
-        val key = mapOf("values" to "does not let you type", "values-pt" to "não deixa digitar", "values-es" to "no deja escribir", "values-hi" to "टाइप करने नहीं देता", "values-it" to "non lascia scrivere", "values-th" to "ไม่ให้พิมพ์", "values-de" to "keine Eingabe zu", "values-fr" to "ne permet pas de saisir", "values-in" to "tidak mengizinkan mengetik")
+        val key = mapOf("values" to "does not let you type", "values-pt" to "não deixa digitar", "values-es" to "no deja escribir", "values-hi" to "टाइप करने नहीं देता", "values-it" to "non lascia scrivere", "values-th" to "ไม่ให้พิมพ์", "values-de" to "keine Eingabe zu", "values-fr" to "ne permet pas de saisir", "values-in" to "tidak mengizinkan mengetik", "values-ko" to "입력할 수 없습니다")
         for ((folder, phrase) in key) {
             val body = text(folder, "help_destination_text")!!
             assertTrue("$folder: $body", body.contains(phrase) && body.contains("Google Maps") && body.contains("Android Auto"))

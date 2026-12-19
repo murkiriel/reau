@@ -32,12 +32,12 @@ class RiderVoiceWordsTest {
 
     @Test
     fun `the Pod lost phrase is short, plain, with no placeholder, and is in the four languages`() {
-        val said = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in").map { text(it, "voice_pod_lost") }
+        val said = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko").map { text(it, "voice_pod_lost") }
         assertEquals("Pod perdido. Confira se ele está ligado.", text("values-pt", "voice_pod_lost"))
-        assertEquals(said.toString(), 9, said.toSet().size)
+        assertEquals(said.toString(), 10, said.toSet().size)
         for (s in said) assertTrue(s, s.isNotBlank() && s.length < 80 && !s.contains("%") && (s.endsWith(".") || s.endsWith("।") || s.any { c -> c in '\u0E00'..'\u0E7F' }))
         // The list of the spoken alerts of the pod mode names it, in the four languages.
-        val listed = mapOf("values" to "Pod lost", "values-pt" to "Pod perdido", "values-es" to "Pod perdido", "values-hi" to "Pod का खो जाना", "values-it" to "Pod perso", "values-th" to "Pod ขาดหาย", "values-de" to "Pod verloren", "values-fr" to "Pod perdu", "values-in" to "Pod terputus")
+        val listed = mapOf("values" to "Pod lost", "values-pt" to "Pod perdido", "values-es" to "Pod perdido", "values-hi" to "Pod का खो जाना", "values-it" to "Pod perso", "values-th" to "Pod ขาดหาย", "values-de" to "Pod verloren", "values-fr" to "Pod perdu", "values-in" to "Pod terputus", "values-ko" to "Pod 연결이 끊겼을")
         for ((folder, words) in listed) assertTrue("$folder: ${text(folder, "spoken_alerts_pod")}", words in text(folder, "spoken_alerts_pod"))
         // And the dash mode's own list does not (the dash mode's phrases are the dash's).
         for (folder in listed.keys) assertFalse(folder, "Pod" in text(folder, "spoken_alerts"))

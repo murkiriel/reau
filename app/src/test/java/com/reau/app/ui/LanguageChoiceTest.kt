@@ -51,7 +51,7 @@ class LanguageChoiceTest {
     @Test
     fun `the line counts no languages in any language of the app, and the phone's own is worded as such`() {
         val numbers = Regex("""\d|\b(one of the five|cinco|cinque|five|पाँच|seis|sei|six|neun|zehn|fünf|sechs|neuf|dix|cinq|sembilan|sepuluh|lima|enam)\b""", RegexOption.IGNORE_CASE)
-        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")) {
+        for (dir in listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val sub = Regex("""name="language_sub">([^<]+)<""").find(strings(dir, "strings_language.xml"))!!.groupValues[1]
             assertFalse("$dir: '$sub' counts the languages", numbers.containsMatchIn(sub))
         }
@@ -59,6 +59,7 @@ class LanguageChoiceTest {
             "values" to "Automatic", "values-pt" to "Automático", "values-es" to "Automático",
             "values-hi" to "स्वचालित", "values-it" to "Automatica", "values-th" to "อัตโนมัติ",
             "values-de" to "Automatisch", "values-fr" to "Automatique", "values-in" to "Otomatis",
+            "values-ko" to "자동",
         )
         for ((dir, text) in auto) {
             assertTrue("$dir says '$text'", """<string name="language_auto">$text</string>""" in strings(dir, "strings_language.xml"))
@@ -117,6 +118,7 @@ class LanguageChoiceTest {
             AppLanguage.DE to "Maßgeblich ist der englische Text der Lizenz; jede Übersetzung ist nur eine Hilfe.",
             AppLanguage.FR to "Le texte anglais de la licence est celui qui fait foi ; toute traduction n'est qu'une aide.",
             AppLanguage.ID to "Teks lisensi dalam bahasa Inggris adalah yang berlaku; terjemahan apa pun hanyalah bantuan.",
+            AppLanguage.KO to "적용되는 것은 라이선스의 영어 원문이며, 번역은 이해를 돕기 위한 것일 뿐입니다.",
         )
         assertEquals(Terms.TEXTS.keys, says.keys)
         for ((language, sentence) in says) {

@@ -11,7 +11,7 @@ import org.junit.Test
  * projects, with two paragraphs in the nine languages, and the group and the seven people in bold, the names the same in every language.
  */
 class CreditsThanksTest {
-    private val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-it", "values-de", "values-fr", "values-hi", "values-th", "values-in", "values-ko")
     private val screen = File("src/main/java/com/reau/app/ui/CreditsScreen.kt").readText()
 
     private fun text(folder: String, name: String): String {

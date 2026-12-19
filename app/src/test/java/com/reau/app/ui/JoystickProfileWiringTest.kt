@@ -16,7 +16,7 @@ class JoystickProfileWiringTest {
     private fun source(path: String) = File(src, "java/com/reau/app/$path").readText()
     private fun strings(folder: String) = File(src, "res/$folder/strings.xml").readText()
     private fun text(folder: String, name: String) = Regex("""<string name="$name">([^<]*)</string>""").find(strings(folder))?.groupValues?.get(1)
-    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in")
+    private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
     private val screen get() = source("ui/JoystickScreen.kt")
 
     @Test
@@ -78,6 +78,7 @@ class JoystickProfileWiringTest {
             "values-pt" to listOf("joystick", "aviso ligado"), "values" to listOf("joystick", "volume notice on"), "values-es" to listOf("joystick", "aviso activado"),
             "values-it" to listOf("joystick", "avviso attivo"), "values-de" to listOf("Joystick", "eingeschaltetem Lautstärkehinweis"), "values-fr" to listOf("joystick", "indicateur de volume activé"),
             "values-hi" to listOf("जॉयस्टिक", "वॉल्यूम सूचना चालू"), "values-th" to listOf("จอยสติ๊ก", "เปิดการแจ้งระดับเสียง"), "values-in" to listOf("joystick", "pemberitahuan volume aktif"),
+            "values-ko" to listOf("조이스틱", "볼륨 알림이 켜진"),
         )
         for ((folder, words) in joystickAndNotice) {
             val help = text(folder, "help_music_text")!!
