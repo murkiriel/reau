@@ -16,11 +16,11 @@ The text of the app is the block of ONE section, the version being built:
     so the same text stays under the version afterwards and nothing needs rewriting at the release.
 The version that is written in the asset is the base version (`0.5.0`, for `0.5.0` and for `0.5.0-dev+26.12.08-09.37`).
 
-Languages: en <- CHANGELOG.md, pt <- CHANGELOG.pt-br.md, es <- CHANGELOG.es.md. Hindi, Italian, Thai, German, French and Indonesian have no CHANGELOG: their assets (hi.md, it.md, th.md, de.md, fr.md, id.md) are written by hand, are never touched here and
+Languages: en <- CHANGELOG.md, pt <- CHANGELOG.pt-br.md, es <- CHANGELOG.es.md. Hindi, Italian, Thai, German, French, Indonesian and Korean have no CHANGELOG: their assets (hi.md, it.md, th.md, de.md, fr.md, id.md, ko.md) are written by hand, are never touched here and
 are only checked (same version, same number of lines as the English one); the native speaker reviews them (R37).
 
 Usage (from anywhere):  python3 scripts/novidades.py [--version X.Y.Z] [--check]
-  without --check: writes the three assets (and checks hi.md, it.md, th.md, de.md, fr.md and id.md); exit 1 when a CHANGELOG has no good block or a hand-written asset does not match
+  without --check: writes the three assets (and checks hi.md, it.md, th.md, de.md, fr.md, id.md and ko.md); exit 1 when a CHANGELOG has no good block or a hand-written asset does not match
   --check:         writes nothing; exit 1 when an asset is not what the CHANGELOGs say (the unit test of the app runs the same comparison)
 """
 import argparse
@@ -31,7 +31,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS = ROOT / "app/src/main/assets/novidades"
 SOURCES = {"en": "CHANGELOG.md", "pt": "CHANGELOG.pt-br.md", "es": "CHANGELOG.es.md"}
-HAND_WRITTEN = ("hi", "it", "th", "de", "fr", "id")
+HAND_WRITTEN = ("hi", "it", "th", "de", "fr", "id", "ko")
 MIN_LINES = 5
 MAX_LINES = 8
 MAX_CHARS = 150
@@ -110,7 +110,7 @@ def build(version: str, root: Path = ROOT):
 
 
 def check_hand_written(version: str, english: str, assets: Path = ASSETS):
-    """The problems of the hand-written assets (hi.md, it.md, th.md, de.md, fr.md, id.md), as a list of texts."""
+    """The problems of the hand-written assets (hi.md, it.md, th.md, de.md, fr.md, id.md, ko.md), as a list of texts."""
     problems = []
     wanted = len(read_asset(english)[1])
     for lang in HAND_WRITTEN:

@@ -27,6 +27,7 @@ enum class AppLanguage(val tag: String, @param:StringRes val nameRes: Int) {
     HI("hi", R.string.language_hi),
     TH("th", R.string.language_th),
     ID("id", R.string.language_id),
+    KO("ko", R.string.language_ko),
 }
 
 /**
@@ -38,7 +39,7 @@ object AppLanguages {
     private const val PREFS = "reau_language"
     private const val KEY = "tag"
 
-    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, anything German is DE, anything French is FR, anything Indonesian is ID ("id", and "in", the old code that Android's own `Locale.language` still answers), the rest (and none) AUTO. */
+    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, anything German is DE, anything French is FR, anything Indonesian is ID ("id", and "in", the old code that Android's own `Locale.language` still answers), anything Korean is KO, the rest (and none) AUTO. */
     fun fromTag(tag: String?): AppLanguage = when {
         tag.isNullOrBlank() -> AppLanguage.AUTO
         tag.startsWith("pt", ignoreCase = true) -> AppLanguage.PT
@@ -50,6 +51,7 @@ object AppLanguages {
         tag.startsWith("de", ignoreCase = true) -> AppLanguage.DE
         tag.startsWith("fr", ignoreCase = true) -> AppLanguage.FR
         isIndonesian(tag) -> AppLanguage.ID
+        tag.startsWith("ko", ignoreCase = true) -> AppLanguage.KO
         else -> AppLanguage.AUTO
     }
 

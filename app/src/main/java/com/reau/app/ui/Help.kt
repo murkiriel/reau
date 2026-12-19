@@ -115,7 +115,8 @@ object Help {
 
 /**
  * The addresses the help leads to, on the project's site. The site has the nine languages of the app (`pt`, `en`, `es`, `it`, `de`, `fr`, `hi`, `th` and `id`, the last one being
- * Android's `in` for Indonesian); a language the app does not have goes to the English pages. Pure, so the JVM tests cover it.
+ * Android's `in` for Indonesian); a language the app does not have goes to the English pages, and so does Korean, the app's tenth language, until the site has its pages
+ * (19/12/2026). Pure, so the JVM tests cover it.
  */
 object HelpLinks {
     const val SITE = "https://murkiriel.github.io/reau/"

@@ -6,7 +6,7 @@ import com.reau.app.R
 /**
  * The credits page: one project per line, the name, "© holder · licence", and its role. The list holds every project
  * whose code or published facts REau uses, directly or through another project in it, grouped by the side of the app
- * it serves. Names and holders are as each project states them in its own LICENSE or NOTICE. What each project gave to REau ([Entry.role]) is a text of the resources, in the nine languages; the few names and
+ * it serves. Names and holders are as each project states them in its own LICENSE or NOTICE. What each project gave to REau ([Entry.role]) is a text of the resources, in the ten languages; the few names and
  * holders with a word of the language in them have a resource too ([Entry.nameText], [Entry.holderText]), and the
  * [Entry.name] and [Entry.holder] given are then the language-free keys (the tag of the line, the order of the list).
  */
@@ -48,7 +48,7 @@ object Credits {
 
     /**
      * The group and the people the "who tested it on the road" section thanks, each in bold in the section's two paragraphs (a text of the
-     * resources, in the nine languages). The names are the same in every language, in Latin letters.
+     * resources, in the ten languages). The names are the same in every language, in Latin letters.
      */
     val THANKED: List<String> = listOf(
         "Brazil Riders Community", "Marcus Pessoa", "João Henrique", "Benjamim Vilela", "Cláudio Vianna", "Luiz Henrique", "Léo Amato", "Matheus Castellar",

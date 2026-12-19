@@ -8,9 +8,9 @@ import com.reau.app.R
 
 /**
  * The terms of use: their version, the text in each language that has one (assets/terms/) and what a screen needs to draw it.
- * The same text is the file TERMS_OF_USE.pt-br.md (and TERMS_OF_USE.md, .es.md, .it.md, .de.md, .fr.md, .hi.md, .th.md, .id.md) at the root of the repository (TermsTest holds them
+ * The same text is the file TERMS_OF_USE.pt-br.md (and TERMS_OF_USE.md, .es.md, .it.md, .de.md, .fr.md, .hi.md, .th.md, .id.md, .ko.md) at the root of the repository (TermsTest holds them
  * together). A new version asks the rider to accept again: raise [VERSION] together with the "Versão N" and "Version N" lines of the texts.
- * A language that gets its terms is one file in assets/terms/, its four button words in strings.xml and one line in [TEXTS]. The Hindi, the Thai, the German, the French and the Indonesian
+ * A language that gets its terms is one file in assets/terms/, its four button words in strings.xml and one line in [TEXTS]. The Hindi, the Thai, the German, the French, the Indonesian and the Korean
  * texts were not read by a native speaker yet.
  */
 object Terms {
@@ -62,6 +62,10 @@ object Terms {
         AppLanguage.ID to TermsText(
             "terms/ketentuan.id.md",
             R.string.terms_decline_id, R.string.terms_accept_id, R.string.terms_scroll_id, R.string.terms_scrolling_id,
+        ),
+        AppLanguage.KO to TermsText(
+            "terms/yakgwan.ko.md",
+            R.string.terms_decline_ko, R.string.terms_accept_ko, R.string.terms_scroll_ko, R.string.terms_scrolling_ko,
         ),
     )
 
