@@ -80,6 +80,8 @@ data class PodNavOptions(
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
  *   then the compass if there is a heading, else the pod's clock. Not after an arrival (the last screen was an arrival maneuver [ARRIVED_M] or less away): the rider
  *   got there, nothing is being recalculated, so the compass or the clock comes at once, with no status screen.
+ * - After a route has ended, an active guidance with no maneuver type at all (a position that comes alone, a moment after the "inactive") is not a route coming back: it is ignored, as if
+ *   it had not come, so it neither shows the unknown icon at 0 m nor starts the status wait again. A new route announces its maneuver type first, and that is shown at once.
  * - A route that never was: the compass or the clock.
  *
  * It keeps the state of the route (whether it is going, the held icon, the gate, the last distance known); [screen] feeds it a guidance and [refresh] asks again for the same one
@@ -93,6 +95,9 @@ class PodNavAdapter(
 ) {
     private var last: NavGuidance = NavGuidance.INACTIVE
     private var routeGoing = false
+
+    /** The route ended and nothing of a new one has come since (no active guidance, no recalculation): an active guidance with no maneuver type is then a stray position. */
+    private var routeEnded = false
     private var inactiveSinceMs = NEVER
     private var heldIcon = NO_ICON
     private var heldAtMs = NEVER
@@ -108,6 +113,7 @@ class PodNavAdapter(
 
     /** Forgets the route and everything held of it (a new ride with the same adapter). */
     fun reset() {
+        routeEnded = false
         last = NavGuidance.INACTIVE
         routeGoing = false
         inactiveSinceMs = NEVER
@@ -121,6 +127,8 @@ class PodNavAdapter(
     /** The screen for [guidance]: note it, then decide. */
     fun screen(guidance: NavGuidance): PodScreen {
         val now = clockMs()
+        // A position that comes alone after the route's end is no route: it is taken as the "inactive" that went before (nothing changes, the wait is not started over).
+        if (strayAfterTheEnd(guidance)) return screen(NavGuidance.INACTIVE)
         // The end of a route and a recalculation forget the distances seen: what comes next starts with none.
         if (!guidance.active || guidance.rerouting) known = null
         if (guidance.active && guidance.rerouting) arrived = false
@@ -134,12 +142,26 @@ class PodNavAdapter(
             // After an arrival there is no status screen to wait on: the end of the route is the rider's, not a recalculation (any other end keeps the wait).
             inactiveSinceMs = if (arrived) NEVER else now
             nextOn = false
+            routeEnded = true
         }
         last = guidance
         val screen = decide(guidance, now)
         // A navigation screen made of a guidance that says its distance (a recalculation is no navigation screen).
         if (screen is PodScreen.Nav && guidance.active && guidance.distanceToManeuverMeters >= 0) noteDistance(guidance, screen, now)
         return screen
+    }
+
+    /**
+     * Whether [g] is a position that comes alone after the route ended: active again with no maneuver type at all (what the receiver delivers for a position message that follows the
+     * "inactive", which dropped the type). Any other active guidance (a maneuver type, or a recalculation) is a route coming, and ends the "route ended".
+     */
+    private fun strayAfterTheEnd(g: NavGuidance): Boolean {
+        if (!routeEnded || !g.active) return false
+        if (g.rerouting || g.maneuverType >= 0) {
+            routeEnded = false
+            return false
+        }
+        return true
     }
 
     /** A distance was shown: it is what a later guidance with none keeps, unless this was the arrival (the next route starts with none). */

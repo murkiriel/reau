@@ -18422,5 +18422,32 @@ MUTATIONS += [
 ]
 
 
+# 19/12/2026 (Pod: posição depois do fim): depois do fim da rota uma posição que chega sozinha (ativa, sem tipo de manobra) não reativa a rota nem mostra o ícone desconhecido a 0 m;
+# uma rota nova (com tipo) e o recálculo valem na hora; no meio de uma rota nada muda.
+PODEND = ["PodNavAdapterTest", "PodDriveTest", "PodRideReplayTest"]
+PODENDGUARD = "if (strayAfterTheEnd(guidance)) return screen(NavGuidance.INACTIVE)"
+PODENDNEW = "        if (g.rerouting || g.maneuverType >= 0) {\n            routeEnded = false\n            return false\n        }\n"
+MUTATIONS += [
+    ("Pod posição após o fim: a posição sozinha depois do fim reativa a rota", PODNAV,
+     PODENDGUARD, "", PODEND),
+    ("Pod posição após o fim: o fim da rota não é lembrado", PODNAV,
+     "            routeEnded = true\n", "", PODEND),
+    ("Pod posição após o fim: só o fim por chegada é lembrado", PODNAV,
+     "            routeEnded = true\n", "            routeEnded = arrived\n", ["PodNavAdapterTest"]),
+    ("Pod posição após o fim: a rota nova não desfaz o fim", PODNAV,
+     PODENDNEW, PODENDNEW.replace("            routeEnded = false\n", ""), ["PodNavAdapterTest"]),
+    ("Pod posição após o fim: o recálculo depois do fim também é ignorado", PODNAV,
+     PODENDNEW, PODENDNEW.replace("g.rerouting || ", ""), ["PodNavAdapterTest"]),
+    ("Pod posição após o fim: a manobra de tipo desconhecido (0) depois do fim também é ignorada", PODNAV,
+     PODENDNEW, PODENDNEW.replace("g.maneuverType >= 0", "g.maneuverType > 0"), ["PodNavAdapterTest"]),
+    ("Pod posição após o fim: toda guidance ativa depois do fim é ignorada, também a rota nova", PODNAV,
+     PODENDNEW, PODENDNEW.replace(" || g.maneuverType >= 0", ""), ["PodNavAdapterTest", "PodDriveTest"]),
+    ("Pod posição após o fim: a posição sozinha vira a tela da manobra desconhecida", PODNAV,
+     "return screen(NavGuidance.INACTIVE)", "return decide(guidance, now)", PODEND),
+    ("Pod posição após o fim: o reinício do adaptador não esquece o fim da rota", PODNAV,
+     "    fun reset() {\n        routeEnded = false\n", "    fun reset() {\n", ["PodNavAdapterTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

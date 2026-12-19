@@ -727,6 +727,100 @@ class PodNavAdapterTest {
         assertEquals(PodScreen.Clock, adapter.screen(announced()))
     }
 
+    // ---- A position that comes alone after the end of the route ----
+
+    /** What the receiver delivers for a position message right after "inactive": active again, no type, the step's distance (0 m in the trace of the simulation), no icon. */
+    private fun strayPosition(meters: Int = 0) = NavGuidance(active = true, distanceToManeuverMeters = meters, distanceRemainingMeters = meters)
+
+    @Test
+    fun `a position alone after the arrival and the inactive is no route and never the unknown icon at 0 m`() {
+        nav(guidance(type = 39, meters = 0))
+        now += 3_000
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance.INACTIVE_BY_STATUS))
+        now += 1
+        assertEquals(PodScreen.Clock, adapter.screen(strayPosition()))
+        // The icon that was held (10 s) ends and nothing comes of it: no navigation screen at any time after.
+        repeat(15) {
+            now += 1_000
+            assertEquals(PodScreen.Clock, adapter.refresh())
+        }
+        assertEquals(PodScreen.Clock, adapter.screen(strayPosition()))
+    }
+
+    @Test
+    fun `with a heading the stray position leaves the compass`() {
+        options = options.copy(headingDegrees = 141f)
+        nav(guidance(type = 39, meters = 0))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        assertEquals(PodScreen.Compass(PodCompass.SE, false), adapter.screen(strayPosition()))
+    }
+
+    @Test
+    fun `a position alone after a route lost far from the arrival does not start the status screen over`() {
+        nav(guidance(type = 8, meters = 300))
+        now += 1_000
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 6_000
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(strayPosition(300)))
+        now += 2_001
+        assertEquals("the wait ends 8 s after the inactive, as if the position had not come", PodScreen.Clock, adapter.refresh())
+        assertEquals(PodScreen.Clock, adapter.screen(strayPosition(300)))
+    }
+
+    @Test
+    fun `a new route after the end, with its maneuver type, is a screen at once, also after a stray position`() {
+        nav(guidance(type = 39, meters = 0))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 100
+        adapter.screen(strayPosition())
+        now += 100
+        val s = nav(guidance(type = 8, meters = 450))
+        assertEquals(0x15, s.icon)
+        assertEquals(PodDistance(450, PodUnit.METERS), s.distance)
+        // And the new route is a route going: a guidance of it with no type is what the middle of a route always was (the held icon, the new distance).
+        now += 1_000
+        val inTheMiddle = nav(NavGuidance(active = true, distanceToManeuverMeters = 400))
+        assertEquals(0x15, inTheMiddle.icon)
+        assertEquals(PodDistance(400, PodUnit.METERS), inTheMiddle.distance)
+    }
+
+    @Test
+    fun `a new route with a maneuver type that has no icon is still a navigation screen, as before`() {
+        nav(guidance(type = 39, meters = 0))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 100
+        assertTrue(adapter.screen(guidance(type = 0, meters = 450)) is PodScreen.Nav)
+    }
+
+    @Test
+    fun `a recalculation after the end is the status screen, and the positions with no type after it are the route again`() {
+        nav(guidance(type = 8, meters = 300))
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 500
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
+        now += 500
+        assertTrue(adapter.screen(NavGuidance(active = true, maneuverType = -1, distanceToManeuverMeters = 120)) is PodScreen.Nav)
+    }
+
+    @Test
+    fun `a maneuver with no type in the middle of a route that is going is as before, the held icon and then the unknown one`() {
+        nav(guidance(type = 8, meters = 400))
+        now += 2_000
+        val held = nav(NavGuidance(active = true, distanceToManeuverMeters = 350))
+        assertEquals(0x15, held.icon)
+        assertEquals(PodDistance(350, PodUnit.METERS), held.distance)
+        now += 9_000
+        assertEquals(PodManeuverMap.UNKNOWN, nav(NavGuidance(active = true, distanceToManeuverMeters = 300)).icon)
+    }
+
+    @Test
+    fun `a reset forgets that the route ended, so a distance with no type on a new ride is as before`() {
+        nav(guidance(type = 39, meters = 0))
+        adapter.screen(NavGuidance.INACTIVE)
+        adapter.reset()
+        assertEquals(PodManeuverMap.UNKNOWN, nav(strayPosition(120)).icon)
+    }
+
     // ---- The driving side, per type ----
 
     @Test

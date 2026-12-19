@@ -201,6 +201,25 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a position that comes alone after the inactive of the arrival writes no navigation frame, and never the unknown icon`() {
+        val rig = ready()
+        // The sequence of the simulation: the destination at 0 m, the inactive, and a position 1 ms later (active, no type, 0 m).
+        val destination = NavGuidance(active = true, maneuverType = 39, distanceToManeuverMeters = 0, distanceRemainingMeters = 0)
+        rig.drive.onGuidance(destination)
+        rig.run(1_500)
+        rig.drive.onGuidance(NavGuidance.INACTIVE_BY_STATUS)
+        rig.drive.onGuidance(NavGuidance(active = true, distanceToManeuverMeters = 0, distanceRemainingMeters = 0))
+        val at = rig.pod.clock.nowMs
+        rig.run(15_000)
+        assertTrue("a navigation frame after the end: ${rig.nav(at)}", rig.nav(at).isEmpty())
+        assertTrue("no frame with the unknown icon, ever", rig.nav().none { it.bytes[2] == PodManeuverMap.UNKNOWN.toByte() })
+        // A real new route is on the pod at once.
+        rig.drive.onGuidance(left(450))
+        rig.run(5_000)
+        assertEquals(0x15.toByte(), rig.nav(at).last().bytes[2])
+    }
+
+    @Test
     fun `a change of the options reaches the next screen`() {
         val rig = ready()
         rig.drive.onGuidance(left())

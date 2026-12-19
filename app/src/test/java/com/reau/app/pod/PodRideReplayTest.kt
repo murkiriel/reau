@@ -57,6 +57,8 @@ class PodRideReplayTest {
             // A second, short route that ends at the destination, 4 m away, and then Android Auto goes quiet: no recalculating icon, the compass at once (the first one, lost 30 m away, waited 8 s).
             in 113..115 -> g(39, left(113, 40, 18))
             in 116..118 -> NavGuidance.INACTIVE_BY_STATUS
+            // A position that comes alone, after the inactive (active again, no maneuver type, 0 m): not a route, the compass goes on (the simulation of a ride showed the unknown icon at 0 m).
+            119 -> NavGuidance(active = true, distanceToManeuverMeters = 0, distanceRemainingMeters = 0)
             else -> null
         }
     }
@@ -137,6 +139,13 @@ class PodRideReplayTest {
         assertEquals("the first route, lost 30 m from the arrival, waits as before", "1C", icon(95))
         assertEquals("1C", icon(102))
         assertTrue(lines[103].endsWith("clock"))
+    }
+
+    @Test
+    fun `a position alone after the end of the last route leaves the compass, with no navigation frame`() {
+        val lines = ride()
+        assertTrue("the compass at the end: ${lines[119]}", lines[119].contains("10 11 41"))
+        assertEquals(lines[118], lines[119].replaceFirst("t=119", "t=118"))
     }
 
     @Test
