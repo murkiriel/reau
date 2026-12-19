@@ -34,8 +34,7 @@ class UnresponsiveCardTest {
         "values-de" to listOf("Server für Infotainmentsystem stoppen", "Server für Infotainmentsystem starten"),
         "values-fr" to listOf("Arrêter serveur unité principale", "Démarrer serveur unité princ."),
         "values-in" to listOf("Hentikan server head unit", "Mulai server head unit"),
-        // Korean keeps Android Auto's English names, quoted, until its own names are read from Android Auto's package (19/12/2026).
-        "values-ko" to listOf("Stop head unit server", "Start head unit server"),
+        "values-ko" to listOf("헤드 유닛 서버 중지", "헤드 유닛 서버 시작"),
     )
 
     @Test
@@ -51,13 +50,13 @@ class UnresponsiveCardTest {
         // The names as the rider saw them on the phone's screen, in Portuguese, quoted.
         for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) assertTrue(text("values-pt", key).contains("\\\"Parar servidor da unid. princ.\\\""))
         assertTrue(text("values-pt", "notif_text_aa_repair").contains("Parar servidor da unid. princ."))
-        // Hindi, Thai, German, French and Indonesian say the names as Android Auto's own resources translate them (read from its 17.3 package), quoted.
+        // Hindi, Thai, German, French, Indonesian and Korean say the names as Android Auto's own resources translate them (read from its 17.3 package), quoted.
         for (folder in listOf("values-hi", "values-th", "values-de", "values-fr", "values-in", "values-ko")) for (key in listOf("aa_unresponsive_warning", "aa_unresponsive_warning_pod", "aa_repair_warning")) {
             for (words in item.getValue(folder)) assertTrue("$folder $key quotes $words", text(folder, key).contains("\\\"$words\\\""))
         }
         for (folder in listOf("values-th", "values-de", "values-fr", "values-in", "values-ko")) {
             val start = item.getValue(folder)[1]
-            val version = mapOf("values-th" to "เวอร์ชัน", "values-in" to "Versi").getOrDefault(folder, "Version")
+            val version = mapOf("values-th" to "เวอร์ชัน", "values-in" to "Versi", "values-ko" to "버전").getOrDefault(folder, "Version")
             for (key in listOf("notif_text_server_off", "server_warning")) assertTrue("$folder $key", text(folder, key).contains("\\\"$start\\\""))
             assertTrue(folder, text(folder, "server_warning").contains("\\\"$version\\\""))
             // The steps of the first card are quoted with each language's own marks, the names are Android Auto's own.

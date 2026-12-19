@@ -502,13 +502,11 @@ class StringsParityTest {
         val latinOnly = korean.filter { (_, ko) -> ko.translatable && !hangul.containsMatchIn(ko.value) && ko.value.any { it.isLetter() } }
         for ((name, ko) in latinOnly) assertEquals("$name is Latin only but is not the English text (untranslated, or a name?)", english.getValue(name).value, ko.value)
         assertTrue("Latin-only texts, check they are names or codes: ${latinOnly.keys}", latinOnly.size < 40)
-        // No run of English words left outside what is quoted from Android Auto's own menu (kept in English, quoted) and the names of the credits.
+        // No run of English words left outside the names of the credits (Android Auto's own menu is named as its Korean package writes it).
         val run = Regex("""[A-Za-z]{4,}(?:\s+[A-Za-z]{3,}){3,}""")
         for ((name, ko) in korean) {
             if (!ko.translatable || name.startsWith("credit_holder_") || name.startsWith("credit_name_")) continue
             val outside = ko.value.replace(Regex("""\\"[^"]*\\"|“[^”]*”|<[^>]+>"""), "")
-            // The repair's notification names the two menu items without quotes, as the English one does.
-            if (name == "notif_text_aa_repair") continue
             assertFalse("$name has a run of Latin words (left in English?): ${ko.value.take(80)}", run.containsMatchIn(outside))
         }
         val extra = File("src/main/res/values-ko/strings_extra.xml").readText()

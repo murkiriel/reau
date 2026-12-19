@@ -12,7 +12,7 @@
     <string name="notif_text_connecting_pod">Android Auto를 기다리는 중</string>
     <string name="notif_text_connecting_wallpaper">계기판을 기다리는 중</string>
     <string name="notif_title_server_off">Android Auto 서버 꺼짐</string>
-    <string name="notif_text_server_off">Android Auto의 개발자 설정에서 \"Start head unit server\"를 켜세요</string>
+    <string name="notif_text_server_off">Android Auto의 개발자 설정에서 \"헤드 유닛 서버 시작\"을 켜세요</string>
     <string name="notif_title_unresponsive">Android Auto 멈춤</string>
     <string name="notif_text_unresponsive">연결은 받지만 응답하지 않습니다. Android Auto의 ⋮ 메뉴에서 헤드 유닛 서버를 중지했다가 다시 시작하세요</string>
     <string name="notif_title_closing_previous">Android Auto가 이전 세션을 닫는 중</string>
@@ -97,7 +97,7 @@
     <string name="action_start">켜기</string>
     <string name="action_stop">끄기</string>
     <string name="action_settings">설정</string>
-    <string name="server_warning">Android Auto가 연결을 받지 않습니다. 헤드 유닛 서버를 직접 켜세요. Android Auto 설정에서 \"Version\"을 열 번쯤 탭해 개발자 설정을 연 다음, ⋮ 메뉴에서 \"Start head unit server\"를 탭하세요. 서버가 켜지면 REau가 알아서 연결합니다. 한 번 켠 서버는 휴대전화를 다시 시작할 때까지(또는 Android Auto가 업데이트될 때까지) 켜져 있습니다. 그 뒤에는 다시 켜세요.</string>
+    <string name="server_warning">Android Auto가 연결을 받지 않습니다. 헤드 유닛 서버를 직접 켜세요. Android Auto 설정에서 \"버전\"을 열 번쯤 탭해 개발자 설정을 연 다음, ⋮ 메뉴에서 \"헤드 유닛 서버 시작\"을 탭하세요. 서버가 켜지면 REau가 알아서 연결합니다. 한 번 켠 서버는 휴대전화를 다시 시작할 때까지(또는 Android Auto가 업데이트될 때까지) 켜져 있습니다. 그 뒤에는 다시 켜세요.</string>
     <string name="aa_screen_title">Android Auto 화면</string>
     <string name="battery_not_exempt">화면이 꺼져 있을 때 Android가 배터리를 아끼려고 REau를 일시 중지할 수 있습니다. 프로젝션이 끊기지 않도록 REau를 배터리 최적화에서 제외하세요.</string>
     <string name="action_battery_exemption">REau를 최적화에서 제외</string>
@@ -165,8 +165,8 @@
     <string name="headline_android_auto_image_stale">Android Auto: 화면 멈춤</string>
     <string name="headline_android_auto_no_video">Android Auto: 화면 없음</string>
     <string name="aa_no_video_warning">Android Auto가 연결되었지만 화면을 보내지 않아 계기판이 계속 검은색입니다. 강제 종료한 다음(설정 › 앱 › Android Auto › 강제 종료) REau를 껐다가 다시 켜세요. Android Auto 17.4 이상이라면 헤드 유닛 서버가 켜져 있는지도 확인하세요.</string>
-    <string name="aa_unresponsive_warning">Android Auto가 연결은 받지만 응답하지 않습니다. Android Auto의 개발자 설정에서 ⋮을 탭해 \"Stop head unit server\"를 선택한 다음, ⋮과 \"Start head unit server\"를 탭하세요. REau가 알아서 다시 시도합니다.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto가 연결은 받지만 응답하지 않습니다. 버튼을 탭하고 Android Auto의 개발자 설정에서 ⋮을 탭해 \"Stop head unit server\"를 선택한 다음, ⋮과 \"Start head unit server\"를 탭하세요(바로 아래의 \"Quit developer mode\"가 아닙니다). REau가 알아서 다시 시도합니다.</string>
+    <string name="aa_unresponsive_warning">Android Auto가 연결은 받지만 응답하지 않습니다. Android Auto의 개발자 설정에서 ⋮을 탭해 \"헤드 유닛 서버 중지\"를 선택한 다음, ⋮과 \"헤드 유닛 서버 시작\"을 탭하세요. REau가 알아서 다시 시도합니다.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto가 연결은 받지만 응답하지 않습니다. 버튼을 탭하고 Android Auto의 개발자 설정에서 ⋮을 탭해 \"헤드 유닛 서버 중지\"를 선택한 다음, ⋮과 \"헤드 유닛 서버 시작\"을 탭하세요(바로 아래의 \"개발자 모드 종료\"가 아닙니다). REau가 알아서 다시 시도합니다.</string>
     <string name="joystick_title">계기판 조이스틱</string>
     <string name="joystick_intro">조이스틱의 각 입력이 할 일을 선택하세요. 프로젝션이 켜져 있어도 바로 적용됩니다.</string>
     <string name="joystick_music_on">계기판에 재생 중인 곡이 표시됩니다(음악 카드). 버튼 하나에 음악 제어가 있습니다.</string>
@@ -1066,7 +1066,7 @@
     <string name="help_screen_permissions">권한 및 배터리</string>
     <string name="first_steps_title">첫 단계</string>
     <string name="first_steps_1">오토바이를 켠 상태에서 REau를 열고 켜기를 탭하세요.</string>
-    <string name="first_steps_2">열리는 Android Auto에서 “Version”을 10번 탭하고(처음 한 번만) ⋮ 메뉴에서 “Start head unit server”를 탭하세요(휴대전화를 다시 시작할 때까지 유지됩니다).</string>
+    <string name="first_steps_2">열리는 Android Auto에서 “버전”을 10번 탭하고(처음 한 번만) ⋮ 메뉴에서 “헤드 유닛 서버 시작”을 탭하세요(휴대전화를 다시 시작할 때까지 유지됩니다).</string>
     <string name="first_steps_3">Android가 “기기에 연결”을 물으면 연결을 탭하세요.</string>
     <string name="first_steps_4">권한을 허용하고, REau를 배터리 최적화에서 제외하고, Waze에서 경로를 설정하세요.</string>
     <string name="first_steps_pod_1">Pod과 휴대전화의 Bluetooth를 켜고 REau를 열어 켜기를 탭하세요.</string>
@@ -1185,7 +1185,7 @@
     <string name="advanced_sub">Android Auto에서의 ID 및 테스트</string>
     <string name="google_head_unit_title">Google의 Desktop Head Unit으로 표시</string>
     <string name="google_head_unit_sub">REau가 Android Auto에 알리는 이름을 바꿉니다</string>
-    <string name="google_head_unit">기본적으로 REau는 Android Auto에 자기 이름으로 자신을 알립니다. 켜면 Google의 헤드 유닛 에뮬레이터인 Desktop Head Unit으로 알리며, 이렇게 하면 Android Auto가 Play 스토어 밖에서 설치한 앱을 표시할 수 있는데, REau 이름으로는 Android Auto의 개발자 설정에서 “Unknown sources”를 켜야만 그런 앱이 나타납니다. 이름마다 처음에는 Android Auto가 휴대전화 권한을 다시 물을 수 있으며, 다음에 켤 때부터 적용됩니다.</string>
+    <string name="google_head_unit">기본적으로 REau는 Android Auto에 자기 이름으로 자신을 알립니다. 켜면 Google의 헤드 유닛 에뮬레이터인 Desktop Head Unit으로 알리며, 이렇게 하면 Android Auto가 Play 스토어 밖에서 설치한 앱을 표시할 수 있는데, REau 이름으로는 Android Auto의 개발자 설정에서 “알 수 없는 소스”를 켜야만 그런 앱이 나타납니다. 이름마다 처음에는 Android Auto가 휴대전화 권한을 다시 물을 수 있으며, 다음에 켤 때부터 적용됩니다.</string>
     <string name="group_on_pod">Pod 표시</string>
     <string name="group_voice">음성</string>
     <string name="voice_gemini_title">Android Auto 음성(Gemini)</string>
@@ -1230,11 +1230,11 @@
     <string name="lock_card_battery">배터리</string>
 
     <string name="notif_title_aa_repair">Android Auto가 멈췄습니다</string>
-    <string name="notif_text_aa_repair">USB가 바뀐 뒤 Android Auto가 응답을 멈췄습니다. 여기를 탭한 다음 ⋮ → Stop head unit server, 이어서 ⋮ → Start head unit server를 탭하세요.</string>
+    <string name="notif_text_aa_repair">USB가 바뀐 뒤 Android Auto가 응답을 멈췄습니다. 여기를 탭한 다음 ⋮ → 헤드 유닛 서버 중지, 이어서 ⋮ → 헤드 유닛 서버 시작을 탭하세요.</string>
     <string name="headline_android_auto_repair">Android Auto 멈춤: 서버를 다시 시작하세요</string>
     <string name="sub_aa_repair">Android Auto 설정을 열고 ⋮ 메뉴에서 헤드 유닛 서버를 중지했다가 시작하세요</string>
     <string name="warn_aa_repair_title">Android Auto가 멈췄습니다</string>
-    <string name="aa_repair_warning">USB(케이블이나 충전기)가 바뀐 뒤 Android Auto가 응답을 멈췄습니다. 버튼을 탭한 다음 Android Auto의 개발자 설정에서 ⋮을 탭해 \"Stop head unit server\"를 선택하고, 이어서 ⋮과 \"Start head unit server\"를 탭하세요(바로 아래의 \"Quit developer mode\"가 아닙니다). REau가 알아서 다시 연결합니다.</string>
+    <string name="aa_repair_warning">USB(케이블이나 충전기)가 바뀐 뒤 Android Auto가 응답을 멈췄습니다. 버튼을 탭한 다음 Android Auto의 개발자 설정에서 ⋮을 탭해 \"헤드 유닛 서버 중지\"를 선택하고, 이어서 ⋮과 \"헤드 유닛 서버 시작\"을 탭하세요(바로 아래의 \"개발자 모드 종료\"가 아닙니다). REau가 알아서 다시 연결합니다.</string>
     <string name="lock_aa_repair">Android Auto가 멈췄습니다. 오토바이를 세우고 잠금을 해제해 해결하세요.</string>
     <string name="update_dev_newer">새 REau Dev가 있습니다(%1$s). 현재 버전은 %2$s입니다.</string>
     <string name="update_dev_up_to_date">최신 REau Dev입니다(%1$s).</string>
