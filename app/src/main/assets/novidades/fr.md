@@ -7,4 +7,4 @@
 - Connexion plus solide : le tableau de bord revient plus vite si le Wi-Fi coupe, carte 1 s plus tôt. Carte recadrée sans la barre d’Android Auto 18.3.
 - Moto éteinte, le téléphone ne rallume plus son écran. L’alerte de batterie faible arrive à 15 % et est aussi annoncée dans le casque.
 - Une carte vous prévient d’une nouvelle version, avec un bouton « Télécharger ». Le cœur de l’écran d’accueil ouvre « Soutenir REau ».
-- L’appli existe maintenant aussi en italien, allemand, français, thaï et indonésien (Réglages > Langue).
+- REau parle maintenant 10 langues (Réglages > Langue).

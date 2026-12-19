@@ -19,7 +19,7 @@ English: [CHANGELOG.md](CHANGELOG.md) · Português (pt-BR): [CHANGELOG.pt-br.md
 - Conexión más firme: el tablero vuelve antes si cae su Wi-Fi y el mapa abre 1 s antes. Un nuevo recorte del mapa oculta la barra de Android Auto 18.3.
 - Con la moto apagada el teléfono ya no enciende la pantalla. El aviso de batería baja llega al 15% y también se dice en el auricular.
 - Una tarjeta avisa cuando sale una versión nueva y tiene el botón "Descargar". El corazón de la pantalla de inicio abre "Apoya a REau".
-- La app ahora también está en italiano, alemán, francés, tailandés e indonesio (Ajustes > Idioma).
+- REau ahora habla 10 idiomas (Ajustes > Idioma).
 -->
 
 ### Agregado

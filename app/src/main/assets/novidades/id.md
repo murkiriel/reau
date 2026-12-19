@@ -7,4 +7,4 @@
 - Koneksi lebih stabil: dasbor kembali lebih cepat jika Wi-Fi putus, peta terbuka 1 dtk lebih cepat. Pangkasan peta baru tanpa bilah Android Auto 18.3.
 - Saat motor mati, ponsel tidak lagi menyalakan layar. Peringatan baterai lemah muncul pada 15% dan juga diucapkan lewat headset.
 - Sebuah kartu memberi tahu saat ada versi baru, dengan tombol “Unduh”. Ikon hati di layar utama membuka “Dukung REau”.
-- Aplikasi kini tersedia juga dalam bahasa Italia, Jerman, Prancis, Thai, dan Indonesia (Setelan > Bahasa).
+- REau kini berbicara dalam 10 bahasa (Setelan > Bahasa).

@@ -7,4 +7,4 @@
 - Stabilere Verbindung: Dashboard nach WLAN-Abbruch schneller zurück, Karte 1 s früher da. Neuer Kartenausschnitt ohne die Leiste von Android Auto 18.3.
 - Bei ausgeschaltetem Motorrad schaltet das Handy den Bildschirm nicht mehr ein. Die Akkuwarnung kommt bei 15 % und wird auch im Headset angesagt.
 - Eine Karte meldet neue Versionen und hat einen Button „Herunterladen“. Das Herz auf dem Startbildschirm öffnet „REau unterstützen“.
-- Die App gibt es jetzt auch auf Italienisch, Deutsch, Französisch, Thai und Indonesisch (Einstellungen > Sprache).
+- REau spricht jetzt 10 Sprachen (Einstellungen > Sprache).

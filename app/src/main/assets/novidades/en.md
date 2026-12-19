@@ -7,4 +7,4 @@
 - Steadier connection: the dash comes back faster if its Wi-Fi drops and the map opens 1 s sooner. A new map crop hides Android Auto 18.3's bar.
 - With the bike off, the phone no longer lights its screen. The low-battery warning comes at 15% and is also spoken in the headset.
 - A card tells you when a new version is out, with a "Download" button. The heart on the home screen opens "Support REau".
-- The app is now also in Italian, German, French, Thai and Indonesian (Settings > Language).
+- REau now speaks 10 languages (Settings > Language).

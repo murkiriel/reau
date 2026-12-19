@@ -7,4 +7,4 @@
 - Connessione più solida: il cruscotto torna prima se il Wi-Fi cade. La mappa si apre 1 s prima, con nuovo ritaglio senza la barra di Android Auto 18.3.
 - Con la moto spenta il telefono non accende più lo schermo. L'avviso di batteria scarica arriva al 15% e viene detto anche nell'auricolare.
 - Una scheda avvisa quando esce una nuova versione, con il pulsante “Scarica”. Il cuore nella schermata iniziale apre “Sostieni REau”.
-- L'app ora è anche in italiano, tedesco, francese, tailandese e indonesiano (Impostazioni > Lingua).
+- REau ora parla 10 lingue (Impostazioni > Lingua).

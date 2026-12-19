@@ -7,4 +7,4 @@
 - Conexão mais firme: o painel volta mais rápido se o Wi-Fi cai e o mapa abre 1 s antes. Novo recorte do mapa tira a barra do Android Auto 18.3.
 - Com a moto desligada o celular não acende mais a tela. O aviso de bateria fraca vem aos 15% e também é falado no fone.
 - Um cartão avisa quando sai versão nova e tem o botão "Baixar". O coração da tela inicial abre o "Apoie o REau".
-- O app agora também fala italiano, alemão, francês, tailandês e indonésio (Ajustes > Idioma).
+- O REau agora fala 10 idiomas (Ajustes > Idioma).
