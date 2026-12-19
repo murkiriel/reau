@@ -68,7 +68,7 @@ object AppPermissions {
     private val LOCATION = listOf(FINE_LOCATION, COARSE_LOCATION)
     private val SINCE_TIRAMISU = setOf(P + "POST_NOTIFICATIONS")
 
-    /** The Tripper Pod test's Bluetooth permissions (a debug build declares them, and the page lists them only with the switch on): the two of Android 12 are asked together as one row. */
+    /** The Tripper Pod's Bluetooth permissions (every build declares them, and the page lists them only with the Pod chosen): the two of Android 12 are asked together as one row. */
     private const val NEARBY_SCAN = PodPermissions.SCAN
     private const val NEARBY_CONNECT = PodPermissions.CONNECT
     private val NEARBY = listOf(NEARBY_SCAN, NEARBY_CONNECT)
@@ -141,7 +141,7 @@ object AppPermissions {
     fun rows(requested: List<String>, granted: (String) -> Boolean, batteryExempt: Boolean, podOn: Boolean = false, sdk: Int = ANDROID_12): List<Row> {
         val special = listOf(Row(explain(BATTERY), batteryExempt))
         val order = catalog.withIndex().associate { (i, e) -> e.permission to i }
-        // The Bluetooth permissions are the Tripper Pod test's: with its switch off (and in a release, which declares none) the page does not list them.
+        // The Bluetooth permissions are the Tripper Pod's: with the Dash chosen the page does not list them.
         val names = requested.distinct().filter { podOn || it !in BLUETOOTH }
         val merged = if (FINE_LOCATION in names && COARSE_LOCATION in names) names - COARSE_LOCATION else names
         val bluetooth = if (NEARBY_SCAN in merged && NEARBY_CONNECT in merged) merged - NEARBY_CONNECT else merged
@@ -150,7 +150,7 @@ object AppPermissions {
         return special + asked
     }
 
-    /** Whether the Tripper Pod test's "nearby devices" row is granted: both permissions of Android 12 and later, the precise location before. */
+    /** Whether the Tripper Pod's "nearby devices" row is granted: both permissions of Android 12 and later, the precise location before. */
     private fun nearbyGranted(sdk: Int, granted: (String) -> Boolean): Boolean = if (sdk >= ANDROID_12) NEARBY.all(granted) else granted(FINE_LOCATION)
 
     /**

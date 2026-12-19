@@ -16,17 +16,22 @@ enum class PanelType { DASH, POD }
  * is never touched by a change of type: the dash's name, password and Wi-Fi join in [com.reau.app.dash.DashPairing], the Pod's address and PIN in its own store (the `pod` package); the rider
  * has two motorcycles and alternates, so neither forgets the other.
  *
- * Only the Dev build (`com.reau.app.dev`, the debug build) has the choice for now (the owner's decision): [enabled]. The published app has neither the question nor the selector and
- * its panel is always the dash, whatever a file stored says; to open the choice to it, [enabled] is the one line that changes.
+ * Every build has the choice (the owner's decision of 18/12/2026: the Tripper Pod is in the published 0.5.0 together with the choice of the panel, a normal feature): [enabled]. What stays in
+ * the Dev build alone is what is for testing the Pod (its lab screen, its arrow test, its simulated failures), not the Pod itself. Whoever updates from a version before the choice is not asked:
+ * [firstLook] finds the files of a used install and the question is never asked of it; its panel stays the Tripper Dash until it chooses the other in the settings.
  */
 object PanelChoice {
-    /** Whether this build has the choice (the question, the selector, the Pod mode). Only the debug build, the Dev (`com.reau.app.dev`), for now. */
-    fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild
+    /**
+     * Whether this build has the choice (the question, the selector, the Pod mode): every build, the published app and the Dev (`com.reau.app.dev`) alike (the owner's decision of 18/12/2026). The
+     * parameter only names the build for the callers that always passed it; it changes nothing.
+     */
+    @Suppress("UNUSED_PARAMETER", "FunctionOnlyReturningConstant")
+    fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = true
 
     /** The type [s] holds, whatever the build: what the selector shows. */
     fun typeOf(s: REauSettings): PanelType = if (s.tripperPod) PanelType.POD else PanelType.DASH
 
-    /** The type in force: the rider's choice in a build that has the choice, the Tripper Dash always in the others. */
+    /** The type in force: the rider's choice (the Tripper Dash until the rider chooses the other). */
     fun inUse(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PanelType = if (enabled(debugBuild)) typeOf(s) else PanelType.DASH
 
     /** [s] with [type] as its panel; nothing else of the settings changes. */
@@ -38,8 +43,11 @@ object PanelChoice {
      */
     fun selectorEnabled(projectionOn: Boolean): Boolean = !projectionOn
 
-    /** Whether the button of the Pod's lab screen is drawn, beside the selector: with the Pod chosen, in a build that has the choice (the lab itself is an activity of the debug build only). */
-    fun labShown(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = enabled(debugBuild) && typeOf(s) == PanelType.POD
+    /** Whether the button of the Pod's lab screen is drawn, beside the selector: with the Pod chosen, in the debug build only (the lab itself is an activity of the debug build, a bench for the Pod's Bluetooth). */
+    fun labShown(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && typeOf(s) == PanelType.POD
+
+    /** Whether the Pod's own rows (the full screen's orientation and the size of Android Auto) are drawn under the selector: with the Pod chosen, in every build. */
+    fun podRowsShown(s: REauSettings): Boolean = typeOf(s) == PanelType.POD
 
     /** Where the question of the first Ligar stands. */
     enum class Question {

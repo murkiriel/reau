@@ -1419,7 +1419,7 @@
     <string name="perm_nearby_title">Nearby devices (Tripper Pod)</string>
     <string name="perm_nearby_why">Lets REau find the Tripper Pod and connect to it over Bluetooth; it is listed only with the Tripper Pod chosen, and what it finds stays only on the phone.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
-    <string name="perm_bluetooth_why">The Bluetooth permissions of Android 10 and 11 for the Tripper Pod test; newer Androids use “Nearby devices”.</string>
+    <string name="perm_bluetooth_why">The Bluetooth permissions of Android 10 and 11 for the Tripper Pod; newer Androids use “Nearby devices”.</string>
     <string name="link_pod_gave_up">Gave up</string>
     <string name="headline_pod_gave_up">Pod not connected</string>
     <string name="sub_pod_gave_up">REau stopped trying. Switch REau off and on to try again</string>

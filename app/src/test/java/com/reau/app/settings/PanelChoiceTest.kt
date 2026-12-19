@@ -22,9 +22,9 @@ class PanelChoiceTest {
     // ── Which build has the choice ───────────────────────────────────────────────────────────────────────
 
     @Test
-    fun `only the debug build, the Dev, has the choice, and the published app never does`() {
+    fun `every build has the choice, the published app as the Dev does (the owner's decision of 18-12-2026)`() {
         assertTrue(PanelChoice.enabled(debugBuild = true))
-        assertFalse(PanelChoice.enabled(debugBuild = false))
+        assertTrue("the published app has the choice too", PanelChoice.enabled(debugBuild = false))
         assertTrue("the Dev is the debug build: its package is com.reau.app.dev", File("build.gradle.kts").readText().contains("applicationIdSuffix = \".dev\""))
     }
 
@@ -36,12 +36,14 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `the type in force is the rider's in the Dev build and the Tripper Dash in the published app, whatever is stored`() {
+    fun `the type in force is the rider's in the Dev build and in the published app alike`() {
         assertEquals(PanelType.POD, PanelChoice.inUse(pod, debugBuild = true))
         assertEquals(PanelType.DASH, PanelChoice.inUse(dash, debugBuild = true))
-        assertEquals("a release never uses the Pod, even a file a Dev build wrote", PanelType.DASH, PanelChoice.inUse(pod, debugBuild = false))
-        assertEquals(PanelType.DASH, PanelChoice.inUse(dash, debugBuild = false))
-        assertFalse(pod.tripperPodInUse(debugBuild = false))
+        assertEquals("a release uses the Pod when the rider chose it", PanelType.POD, PanelChoice.inUse(pod, debugBuild = false))
+        assertEquals("and the Dash for whoever did not (an update from 0.4.1 stores nothing)", PanelType.DASH, PanelChoice.inUse(dash, debugBuild = false))
+        assertEquals(PanelType.DASH, PanelChoice.inUse(REauSettings(), debugBuild = false))
+        assertTrue(pod.tripperPodInUse(debugBuild = false))
+        assertFalse(dash.tripperPodInUse(debugBuild = false))
         assertTrue("the projection's switch is the same answer", pod.tripperPodInUse(debugBuild = true))
         assertEquals(PanelChoice.inUse(pod, true) == PanelType.POD, pod.tripperPodInUse(true))
     }
@@ -69,19 +71,23 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `the published app never asks, its first look decides nothing`() {
-        assertEquals(Question.UNSEEN, PanelChoice.firstLook(clean, debugBuild = false))
-        assertEquals(Question.UNSEEN, PanelChoice.firstLook(Install(true, true, true), debugBuild = false))
+    fun `the published app asks a clean install and never an update from a version before the question, by any of the three signs`() {
+        assertEquals(Question.OPENING, PanelChoice.firstLook(clean, debugBuild = false))
+        // What an update from 0.4.1 holds: its settings, its accepted terms and its home cards, each file with something in it.
+        for (used in listOf(clean.copy(settingsKept = true), clean.copy(termsAccepted = true), clean.copy(homeCardsKept = true), Install(true, true, true))) {
+            assertEquals(used.toString(), Question.DONE, PanelChoice.firstLook(used, debugBuild = false))
+        }
     }
 
     @Test
-    fun `a Ligar asks only for an unanswered question, in the Dev build, outside the card mode`() {
+    fun `a Ligar asks only for an unanswered question, outside the card mode, in every build`() {
         assertTrue(PanelChoice.mustAsk(Question.PENDING, card = false, debugBuild = true))
         assertTrue("a clean install closed without an answer is asked at the Ligar too", PanelChoice.mustAsk(Question.OPENING, card = false, debugBuild = true))
         assertFalse(PanelChoice.mustAsk(Question.OPENING, card = true, debugBuild = true))
-        assertFalse(PanelChoice.mustAsk(Question.OPENING, card = false, debugBuild = false))
+        assertTrue(PanelChoice.mustAsk(Question.OPENING, card = false, debugBuild = false))
         assertFalse("the card mode is the dash's whatever the type", PanelChoice.mustAsk(Question.PENDING, card = true, debugBuild = true))
-        assertFalse("never in the published app, even with a pending mark a Dev left", PanelChoice.mustAsk(Question.PENDING, card = false, debugBuild = false))
+        assertTrue("the published app asks for a pending mark too", PanelChoice.mustAsk(Question.PENDING, card = false, debugBuild = false))
+        assertFalse("but not in the card mode", PanelChoice.mustAsk(Question.PENDING, card = true, debugBuild = false))
         assertFalse(PanelChoice.mustAsk(Question.DONE, card = false, debugBuild = true))
         assertFalse("not looked at yet: it does not ask", PanelChoice.mustAsk(Question.UNSEEN, card = false, debugBuild = true))
     }
@@ -100,10 +106,13 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `the published app writes nothing at its first look`() {
+    fun `the published app keeps its first look like the Dev build does`() {
         val prefs = FakePrefs()
-        assertEquals(Question.UNSEEN, PanelQuestionStore(prefs).look(clean, debugBuild = false))
-        assertTrue(prefs.map.isEmpty())
+        assertEquals(Question.OPENING, PanelQuestionStore(prefs).look(clean, debugBuild = false))
+        assertEquals(mapOf<String, Any?>("question" to "OPENING"), prefs.map)
+        val updated = FakePrefs()
+        assertEquals("an update from 0.4.1 is never asked", Question.DONE, PanelQuestionStore(updated).look(Install(true, true, true), debugBuild = false))
+        assertEquals(mapOf<String, Any?>("question" to "DONE"), updated.map)
     }
 
     @Test
@@ -155,10 +164,11 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `the opening asks only in the Dev build, the published app never asks anything`() {
-        assertFalse(PanelOpening.mustAsk(Question.OPENING, termsAccepted = true, debugBuild = false))
+    fun `the opening asks in the published app as in the Dev build, and only after the terms`() {
+        assertTrue(PanelOpening.mustAsk(Question.OPENING, termsAccepted = true, debugBuild = false))
+        assertFalse(PanelOpening.mustAsk(Question.OPENING, termsAccepted = false, debugBuild = false))
         assertFalse(PanelOpening.mustAsk(Question.PENDING, termsAccepted = true, debugBuild = false))
-        assertEquals(Question.UNSEEN, PanelChoice.firstLook(clean, debugBuild = false))
+        assertFalse(PanelOpening.mustAsk(Question.DONE, termsAccepted = true, debugBuild = false))
     }
 
     @Test
@@ -214,12 +224,12 @@ class PanelChoiceTest {
         assertFalse("closed without an answer: the search goes on", PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = true, debugBuild = true))
         assertFalse("answered", PanelOpening.searchWaits(Question.DONE, termsAccepted = true, dismissedNow = false, debugBuild = true))
         assertFalse("the Ligar-only question never holds the search", PanelOpening.searchWaits(Question.PENDING, termsAccepted = true, dismissedNow = false, debugBuild = true))
-        assertFalse("the published app", PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = false, debugBuild = false))
+        assertTrue("the published app waits too", PanelOpening.searchWaits(Question.OPENING, termsAccepted = true, dismissedNow = false, debugBuild = false))
         assertFalse("before the terms there is no search at all, the terms hold it", PanelOpening.searchWaits(Question.OPENING, termsAccepted = false, dismissedNow = false, debugBuild = true))
     }
 
     @Test
-    fun `the activity's decision of the Wi-Fi search reads the real stores, for each combination, and the published app reads nothing`() {
+    fun `the activity's decision of the Wi-Fi search reads the real stores, for each combination, the published app as the Dev build`() {
         fun decide(question: String?, terms: Int, dismissed: Boolean, debug: Boolean = true): Boolean {
             val q = FakePrefs().also { if (question != null) it.map["question"] = question }
             val t = FakePrefs().also { if (terms > 0) it.map["accepted_version"] = terms }
@@ -235,11 +245,12 @@ class PanelChoiceTest {
         assertFalse("the Ligar-only question never holds the search", decide("PENDING", v, dismissed = false))
         assertFalse("not looked at yet", decide(null, v, dismissed = false))
         assertFalse("closed without an answer in this run: the search goes on", decide("OPENING", v, dismissed = true))
-        assertFalse("the published app", decide("OPENING", v, dismissed = false, debug = false))
+        assertTrue("the published app", decide("OPENING", v, dismissed = false, debug = false))
         var reads = 0
-        assertFalse(PanelOpening.searchWaitsRead({ reads++; Question.OPENING }, { reads++; true }, dismissedNow = false, debugBuild = false))
+        assertTrue(PanelOpening.searchWaitsRead({ reads++; Question.OPENING }, { reads++; true }, dismissedNow = false, debugBuild = false))
+        assertEquals("the question's file and the terms' are read", 2, reads)
         assertFalse(PanelOpening.searchWaitsRead({ reads++; Question.OPENING }, { reads++; true }, dismissedNow = true, debugBuild = true))
-        assertEquals("the published app and a closed question open no file", 0, reads)
+        assertEquals("a closed question opens no file", 2, reads)
         assertFalse(
             "a read that fails does not hold the search back",
             PanelOpening.searchWaitsRead({ error("broken file") }, { true }, dismissedNow = false, debugBuild = true),
@@ -248,14 +259,14 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `what the terms' read finds is due only for the question of the opening in a build with the choice, and the published app opens no file for it`() {
+    fun `what the terms' read finds is due only for the question of the opening, in every build`() {
         assertEquals("a clean install of the Dev build", true, PanelOpening.dueAtAccept({ Question.OPENING }, debugBuild = true))
         for (q in listOf(Question.DONE, Question.PENDING, Question.UNSEEN)) {
             assertEquals("$q is not the opening's question", false, PanelOpening.dueAtAccept({ q }, debugBuild = true))
         }
         var reads = 0
-        assertEquals("the published app never raises it at the accept", false, PanelOpening.dueAtAccept({ reads++; Question.OPENING }, debugBuild = false))
-        assertEquals("and opens no file for it", 0, reads)
+        assertEquals("the published app raises it at the accept too", true, PanelOpening.dueAtAccept({ reads++; Question.OPENING }, debugBuild = false))
+        assertEquals("with one read of the question's file", 1, reads)
         assertNull("a read that fails leaves it unknown", PanelOpening.dueAtAccept({ error("broken file") }, debugBuild = true))
         assertFalse("unknown is not raised at the accept", PanelOpening.raisedAtAccept(PanelOpening.dueAtAccept({ error("broken file") }, debugBuild = true)))
     }
@@ -301,17 +312,28 @@ class PanelChoiceTest {
         assertFalse(PanelChoice.labShown(pod, debugBuild = false))
     }
 
+    @Test
+    fun `the Pod rows show with the Pod chosen in every build, and the lab button only in the Dev build`() {
+        assertTrue(PanelChoice.podRowsShown(pod))
+        assertFalse(PanelChoice.podRowsShown(dash))
+        assertFalse("the dash's rider sees none of the Pod's rows", PanelChoice.podRowsShown(REauSettings()))
+        assertTrue("the rows are not behind the debug build", !File("src/main/java/com/reau/app/ui/PanelTypeUi.kt").readText().contains("podRowsShown(s, debugBuild"))
+    }
+
     // ── What a Ligar reads first, and the first look, with the reads as lambdas ─────────────────────────
 
     private fun <T> never(): () -> T = { error("read, and nothing needed it") }
 
     @Test
-    fun `the published app reads nothing of the question, not its file, not the settings, and the dash's name as always`() {
+    fun `the published app reads what a Ligar needs as the Dev build does, and an update from the version before the choice goes on as before`() {
         var pairingAsked = 0
-        val r = PanelChoice.beforeStart(card = false, pairingKnown = { pairingAsked++; true }, settings = never(), question = never(), debugBuild = false)
+        // An update from 0.4.1: the question is DONE (never asked), the settings hold the Dash, the dash's name is known: nothing new is asked.
+        val r = PanelChoice.beforeStart(card = false, pairingKnown = { pairingAsked++; true }, settings = { dash }, question = { Question.DONE }, debugBuild = false)
         assertEquals(true to false, r)
         assertEquals(1, pairingAsked)
-        assertEquals(false to false, PanelChoice.beforeStart(card = false, pairingKnown = { false }, settings = never(), question = never(), debugBuild = false))
+        assertEquals(false to false, PanelChoice.beforeStart(card = false, pairingKnown = { false }, settings = { dash }, question = { Question.DONE }, debugBuild = false))
+        assertEquals("a clean install of the published app asks", false to true, PanelChoice.beforeStart(card = false, pairingKnown = { false }, settings = { dash }, question = { Question.OPENING }, debugBuild = false))
+        assertEquals("and the Pod chosen in it is the Pod mode", true to false, PanelChoice.beforeStart(card = false, pairingKnown = never(), settings = { pod }, question = { Question.DONE }, debugBuild = false))
     }
 
     @Test
@@ -333,8 +355,10 @@ class PanelChoiceTest {
     }
 
     @Test
-    fun `the first look of the published app opens nothing, and a look already taken is not taken again`() {
-        PanelQuestionStore.lookAt(debugBuild = false, open = never(), install = never())
+    fun `the first look of every build is taken once, and a look already taken is not taken again`() {
+        val publishedPrefs = FakePrefs()
+        PanelQuestionStore.lookAt(debugBuild = false, open = { PanelQuestionStore(publishedPrefs) }, install = { clean })
+        assertEquals(Question.OPENING, PanelQuestionStore(publishedPrefs).question())
         val prefs = FakePrefs()
         var installReads = 0
         val read = { installReads++; clean }
@@ -364,7 +388,7 @@ class PanelChoiceTest {
 
     @Test
     fun `the decision is made in PanelChoice alone, nothing else of the code tests the build for the panel`() {
-        assertTrue("fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild" in main("settings/PanelChoice.kt"))
+        assertTrue("fun enabled(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = true" in main("settings/PanelChoice.kt"))
         assertTrue("PanelChoice.enabled(debugBuild) && tripperPod" in main("settings/REauSettings.kt"))
         assertTrue("PanelChoice.enabled(debugBuild)" in main("service/SidesChoice.kt"))
         assertNull("the group Avançado has no row of the panel", Regex("""TripperPod\(""").find(main("ui/AdvancedSection.kt")))

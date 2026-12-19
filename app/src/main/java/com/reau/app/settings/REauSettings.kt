@@ -180,8 +180,8 @@ data class REauSettings(
     /**
      * The type of the panel on the motorcycle: `false` is the Tripper Dash (the round panel with the map, the default), `true` the Tripper Pod (the small round display of turn arrows, over Bluetooth, with
      * Android Auto's picture thrown away). It was the experimental switch "Tripper Pod instead of the dash" (the owner's request of 11/12/2026) and is now the choice of the panel's type
-     * ([PanelChoice]): asked at the first Ligar of a clean install and changed in the settings, in the Dev build only. What a release uses is [tripperPodInUse], off whatever is stored here, so a release never has
-     * the choice, the lab nor any Bluetooth permission. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
+     * ([PanelChoice]): asked right after the terms of a clean install and changed in the settings, in every build (the Pod is a normal feature of the published app, the owner's decision of 18/12/2026; its lab
+     * screen is the Dev build's only). What is in force is [tripperPodInUse]. It counts from the next Ligar (no "now" chip). The pairing of each panel is kept apart and never touched by this value.
      */
     val tripperPod: Boolean = false,
     /**
@@ -393,7 +393,7 @@ data class REauSettings(
     /** Whether "Conter quadros grandes" is in force: the rider's choice ([containBigFrames]), in every build (it was the debug build's alone until the owner's decision of 18/12/2026); off, a stream is exactly as it was. */
     fun containBigFramesInUse(): Boolean = containBigFrames
 
-    /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled], the Dev build for now); never in a release (the owner's request of 11/12/2026). */
+    /** Whether the Tripper Pod is the panel in force: the rider's choice ([tripperPod]) in a build that has the choice of the panel ([PanelChoice.enabled]: every build since 18/12/2026; the Dash until the rider chooses the Pod). */
     fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod
 
     /** The numbers of the two video profiles in force: the rider's pace, with the debug build's "Vídeo mais forte" when it is on ([VideoProfiles]). */
@@ -553,7 +553,7 @@ data class REauSettings(
             // "Reagir à saída de vídeo parada" is a debug build's too: a release reads, logs and stores it off.
             reactToStalledOutput = stalledOutputReactionInUse(debugBuild),
             // "Vídeo mais forte", "Conter quadros grandes" and the Google head unit identity follow the rider's choice in every build.
-            // The panel's type is a debug build's too (PanelChoice): a release reads, logs and stores it off.
+            // The panel's type follows the rider's choice in every build (PanelChoice).
             tripperPod = tripperPodInUse(debugBuild),
             videoFrame = DashConfig.VIDEO_FRAME.id,
             clockSlowPercent = 0,

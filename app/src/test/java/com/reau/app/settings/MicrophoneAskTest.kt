@@ -67,7 +67,8 @@ class MicrophoneAskTest {
         assertTrue(MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = true), debugBuild = true))
         assertFalse("the dash", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = false), debugBuild = true))
         assertFalse("the voice is off", MicrophoneAsk.podVoiceWanted(off.copy(tripperPod = true), debugBuild = true))
-        assertFalse("a release has no pod, whatever is stored", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = true), debugBuild = false))
+        assertTrue("a release has the pod too", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = true), debugBuild = false))
+        assertFalse("a release with the dash", MicrophoneAsk.podVoiceWanted(on.copy(tripperPod = false), debugBuild = false))
     }
 
     @Test
@@ -78,13 +79,14 @@ class MicrophoneAskTest {
     }
 
     @Test
-    fun `Ligar reads the settings only where the pod can be the panel, so the dash mode and a release read nothing more`() {
+    fun `Ligar reads the settings for the pod's microphone in every build, and the dash mode does not want it`() {
         var reads = 0
         val load = { reads++; on.copy(tripperPod = true) }
-        assertFalse("a release", MicrophoneAsk.podVoiceWantedBy(debugBuild = false, load = load))
-        assertEquals("a release reads nothing", 0, reads)
-        assertTrue("a build with the choice of the panel", MicrophoneAsk.podVoiceWantedBy(debugBuild = true, load = load))
-        assertEquals(1, reads)
+        assertTrue("a release", MicrophoneAsk.podVoiceWantedBy(debugBuild = false, load = load))
+        assertEquals("a release reads them once", 1, reads)
+        assertTrue("the debug build", MicrophoneAsk.podVoiceWantedBy(debugBuild = true, load = load))
+        assertEquals(2, reads)
+        assertFalse("the dash chosen in a release", MicrophoneAsk.podVoiceWantedBy(debugBuild = false) { on.copy(tripperPod = false) })
         assertFalse("the dash chosen in that build", MicrophoneAsk.podVoiceWantedBy(debugBuild = true) { on.copy(tripperPod = false) })
         assertFalse("the voice off", MicrophoneAsk.podVoiceWantedBy(debugBuild = true) { off.copy(tripperPod = true) })
     }

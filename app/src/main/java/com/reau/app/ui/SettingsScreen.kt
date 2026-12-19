@@ -109,7 +109,7 @@ fun SettingsScreen(
                         key(section) {
                             when (section) {
                                 SettingsSection.NOW_STRIP -> NowStrip(pod)
-                                // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group; only the Dev build has it (PanelChoice).
+                                // The type of the panel on the motorcycle (the Tripper Dash or the Tripper Pod), the first group (PanelChoice: every build has it).
                                 SettingsSection.PANEL_TYPE -> PanelTypeGroup(settings, change, projectionOn)
                                 // Then REau's lock mode and the video's encoder: the two most important settings together (the lock mode first since 0.4.1, an official feature now).
                                 SettingsSection.SCREEN_KEEP -> ScreenKeepGroup(settings, change)

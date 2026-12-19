@@ -67,7 +67,7 @@ import com.reau.app.ui.theme.REauSpace
 
 /**
  * The selector of the panel's type, the first group of the settings (the owner's request of 11/12/2026): a tile with the drawing and the name of each panel, the chosen one in gold.
- * It replaces the experimental switch "Tripper Pod instead of the dash". Only a build that has the choice draws it ([PanelChoice.enabled]: the Dev build for now); with the Pod chosen it carries the button of
+ * It replaces the experimental switch "Tripper Pod instead of the dash". Every build draws it ([PanelChoice.enabled]); with the Pod chosen it carries the Pod's own rows, and, in the Dev build only, the button of
  * the Pod's lab screen. While the projection is on ([projectionOn]) the tiles are dimmed and cannot be touched, with a line that says why ([PanelChoice.selectorEnabled]); stopped, the change counts at
  * once and the next Ligar uses it. A tile touched, the one already chosen too, answers the question of the first Ligar for good ([PanelQuestionStore.answered]).
  */
@@ -110,7 +110,7 @@ internal fun PanelTypeGroup(
                 },
             )
             }
-            if (PanelChoice.labShown(s, debugBuild)) {
+            if (PanelChoice.podRowsShown(s)) {
                 add { PodOrientationRow(s, change) }
                 // The size of Android Auto's controls counts on its side (Normal, Large, Larger) and upright (only Large, a little, with a 1080p picture): the row is drawn in both, with the upright words when upright.
                 add { PodLandscapeSizeRow(s, change) }

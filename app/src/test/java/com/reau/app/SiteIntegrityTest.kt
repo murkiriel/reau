@@ -156,7 +156,7 @@ class SiteIntegrityTest {
             val text = question(language, "s1-q4")
             for (model in models) assertTrue("$language: $model", model in text)
             assertTrue("$language: the Himalayan 750 with the question mark", "<strong>?Himalayan 750</strong>" in text)
-            assertTrue("$language: the Pod is the test version's", "REau Dev" in text)
+            assertFalse("$language: the Pod is in the published app, not only the test version's", "REau Dev" in text)
             assertTrue("$language: the way to the section of the Pod (17)", Regex("""<a href="#s17">[^<]*17</a>""").containsMatchIn(text))
         }
     }
@@ -394,28 +394,35 @@ class SiteIntegrityTest {
     }
 
     /**
-     * The Tripper Pod mode exists only in the test build (REau Dev, the debug build): the site says so, in every language, and leads the reader to it: the home page has its short section, the
-     * install page points to the FAQ's section 17, and the section itself names REau Dev, the Bluetooth link and the test build's file.
+     * The Tripper Pod mode is in the published app since 0.5.0 (the owner's decision of 18/12/2026), a normal feature with no "test" mark: the site says so in every language, with no "(test version)"
+     * in the headings, and leads the reader to it: the home page has its short section, the install page points to the FAQ's section 17, and the section itself starts with a notice that names the published
+     * `REau.apk` and says only the tools to test the Pod stay in the test build (REau Dev).
      */
     @Test
-    fun `every language describes the Tripper Pod as a mode of the test version only, with the way to the test build`() {
+    fun `every language describes the Tripper Pod as a mode of the published app, with no test mark`() {
         for (language in languages) {
             val faq = File(docs, "$language/faq.html").readText()
             val section = faq.substringAfter("id=\"s17\"").substringBefore("id=\"none\"")
             assertTrue("$language: section 17", "id=\"s17\"" in faq && section.length > 3000)
-            // The notice that it is a test version only is the first thing after the title, and says the published APK has no Pod mode.
+            // The notice is the first thing after the title: it names the published REau.apk, and only the tools to test the Pod stay in REau Dev.
             val notice = section.substringAfter("</h2>").substringBefore("</div>")
             assertTrue("$language: the notice right after the heading: $notice", section.substringAfter("</h2>").startsWith("<div class=\"box note\">"))
-            assertTrue("$language: the notice says the published REau.apk has no Pod mode", "<code>REau.apk</code>" in notice && "REau Dev" in notice)
-            assertTrue("$language: the test version is named in the section", "REau Dev" in section)
-            assertTrue("$language: the file of the test build is linked in the section", "href=\"https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk\"" in section)
+            assertTrue("$language: the notice names the published REau.apk", "<code>REau.apk</code>" in notice)
+            assertTrue("$language: the notice leads to the test build for the tools", "href=\"install.html#dev\"" in notice && "REau Dev" in notice)
+            assertFalse("$language: the heading has no test mark", Regex("""17\. Tripper Pod \(""").containsMatchIn(faq))
+            assertTrue("$language: the heading", "<h2>17. Tripper Pod</h2>" in faq && "<a href=\"#s17\">17. Tripper Pod</a>" in faq)
+            assertFalse("$language: the file of the test build is not how to get the Pod", "REau-Dev.apk" in section)
             assertTrue("$language: the Bluetooth link", "Bluetooth" in section)
             assertTrue("$language: the table of contents lists it", "<a href=\"#s17\">17." in faq)
             for (question in 1..8) assertTrue("$language: s17-q$question", "id=\"s17-q$question\"" in section)
             val home = File(docs, "$language/index.html").readText()
             assertTrue("$language: the home page's section", "id=\"pod\"" in home && "faq.html#s17" in home)
+            assertTrue("$language: the home page's title has no test mark", "<h2 id=\"pod\">Tripper Pod</h2>" in home)
+            assertFalse("$language: the home page's section does not say test version only", "REau Dev" in home.substringAfter("id=\"pod\"").substringBefore("</p>"))
             assertTrue("$language: the install page leads to the section", "faq.html#s17" in File(docs, "$language/install.html").readText())
-            assertTrue("$language: the privacy page says what goes to the Pod", "Bluetooth" in File(docs, "$language/privacy.html").readText() && "REau Dev" in File(docs, "$language/privacy.html").readText())
+            val privacy = File(docs, "$language/privacy.html").readText()
+            assertTrue("$language: the privacy page says what goes to the Pod", "Bluetooth" in privacy)
+            assertFalse("$language: the privacy page does not limit the Pod to the test version", "REau Dev" in privacy)
         }
     }
 

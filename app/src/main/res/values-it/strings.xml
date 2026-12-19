@@ -1354,7 +1354,7 @@
     <string name="perm_nearby_title">Dispositivi nelle vicinanze (Tripper Pod)</string>
     <string name="perm_nearby_why">Permette a REau di trovare il Tripper Pod e connettersi via Bluetooth; compare nell\'elenco solo con il Tripper Pod scelto, e ciò che trova resta solo sul telefono.</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
-    <string name="perm_bluetooth_why">Le autorizzazioni Bluetooth di Android 10 e 11 per la prova del Tripper Pod; gli Android più recenti usano “Dispositivi nelle vicinanze”.</string>
+    <string name="perm_bluetooth_why">Le autorizzazioni Bluetooth di Android 10 e 11 per il Tripper Pod; gli Android più recenti usano “Dispositivi nelle vicinanze”.</string>
     <string name="link_pod_gave_up">Rinunciato</string>
     <string name="headline_pod_gave_up">Pod non connesso</string>
     <string name="sub_pod_gave_up">REau ha smesso di provare. Disattiva e riattiva REau per riprovare</string>

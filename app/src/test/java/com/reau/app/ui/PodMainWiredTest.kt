@@ -20,13 +20,14 @@ class PodMainWiredTest {
     }
 
     @Test
-    fun `the permissions page lists the Bluetooth rows only in a debug build with the switch on, and a release does not read the settings for it`() {
-        assertTrue("podOn = com.reau.app.BuildConfig.DEBUG && runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false)," in activity)
+    fun `the permissions page lists the Bluetooth rows only with the Pod chosen, in every build`() {
+        assertFalse("not behind the debug build any more", "podOn = com.reau.app.BuildConfig.DEBUG" in activity)
+        assertTrue("podOn = runCatching { SettingsStore.open(context).load().tripperPodInUse() }.getOrDefault(false)," in activity)
         assertTrue("the row of nearby devices knows the Android it is on", "sdk = Build.VERSION.SDK_INT," in activity)
     }
 
     @Test
-    fun `the dash's Wi-Fi is not searched for while the pod mode is in force, on screen or from the name's learning, and a release never reads the settings for it`() {
+    fun `the dash's Wi-Fi is not searched for while the pod mode is in force, on screen or from the name's learning, in every build`() {
         assertTrue(".also { it.searchOff = { SidesChoice.podModeOf(this) || com.reau.app.ui.PanelAsk.searchWaits(this) } }" in activity)
         assertTrue("            if (SidesChoice.podModeOf(this)) return@thread\n" in activity)
         assertTrue("runCatching { podMode(card = false) { com.reau.app.settings.SettingsStore.open(context).load() } }.getOrDefault(false)" in File("src/main/java/com/reau/app/service/SidesChoice.kt").readText())

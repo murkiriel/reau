@@ -145,8 +145,9 @@ class AudioDeviceWatchIsWiredTest {
     }
 
     @Test
-    fun `the manifest has no Bluetooth permission`() {
+    fun `the watch added no Bluetooth permission, the manifest has the Tripper Pod's four alone`() {
         val manifest = File("src/main/AndroidManifest.xml").readText()
-        assertFalse(manifest, "android.permission.BLUETOOTH" in manifest)
+        val bluetooth = Regex("""<uses-permission[^>]*android:name="android\.permission\.(BLUETOOTH[A-Z_]*)"""").findAll(manifest).map { it.groupValues[1] }.toSet()
+        assertEquals(manifest, setOf("BLUETOOTH", "BLUETOOTH_ADMIN", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN"), bluetooth)
     }
 }

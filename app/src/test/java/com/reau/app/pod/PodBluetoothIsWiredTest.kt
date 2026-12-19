@@ -54,10 +54,10 @@ class PodBluetoothIsWiredTest {
     }
 
     @Test
-    fun `the release asks for no Bluetooth permission because of it`() {
+    fun `the release asks for the Bluetooth permissions for it, and only the main manifest does`() {
         val release = File("src/main/AndroidManifest.xml").readText()
-        assertFalse("BLUETOOTH" in release)
-        assertTrue("android.permission.BLUETOOTH_CONNECT" in File("src/debug/AndroidManifest.xml").readText())
+        assertTrue("android.permission.BLUETOOTH_CONNECT" in release)
+        assertFalse("the debug manifest does not repeat them", "BLUETOOTH" in File("src/debug/AndroidManifest.xml").readText())
     }
 
     @Test

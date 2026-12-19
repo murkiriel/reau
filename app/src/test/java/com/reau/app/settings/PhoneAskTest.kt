@@ -72,7 +72,7 @@ class PhoneAskTest {
         assertTrue(PhoneAsk.wanted(rider, debugBuild = false))
         assertFalse("the switch is off", PhoneAsk.wanted(rider.copy(answerCalls = false), debugBuild = true))
         assertFalse("the Tripper Pod has no joystick", PhoneAsk.wanted(rider.copy(tripperPod = true), debugBuild = true))
-        assertTrue("a release has no pod, whatever is stored", PhoneAsk.wanted(rider.copy(tripperPod = true), debugBuild = false))
+        assertFalse("a release has the pod too, which has no joystick", PhoneAsk.wanted(rider.copy(tripperPod = true), debugBuild = false))
     }
 
     @Test

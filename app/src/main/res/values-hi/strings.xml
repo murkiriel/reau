@@ -1339,7 +1339,7 @@
     <string name="perm_nearby_title">आस-पास मौजूद डिवाइस (Tripper Pod)</string>
     <string name="perm_nearby_why">REau को Tripper Pod ढूँढने और Bluetooth से उससे जुड़ने देता है; यह केवल Tripper Pod चुने होने पर दिखता है, और जो मिलता है वह केवल फ़ोन में रहता है।</string>
     <string name="perm_bluetooth_title">Bluetooth (Tripper Pod)</string>
-    <string name="perm_bluetooth_why">Tripper Pod के टेस्ट के लिए Android 10 और 11 की Bluetooth अनुमतियाँ; नए Android “आस-पास मौजूद डिवाइस” का उपयोग करते हैं।</string>
+    <string name="perm_bluetooth_why">Tripper Pod के लिए Android 10 और 11 की Bluetooth अनुमतियाँ; नए Android “आस-पास मौजूद डिवाइस” का उपयोग करते हैं।</string>
     <string name="link_pod_gave_up">कोशिश बंद</string>
     <string name="headline_pod_gave_up">Pod जुड़ा नहीं</string>
     <string name="sub_pod_gave_up">REau ने कोशिश बंद कर दी। फिर कोशिश के लिए REau बंद करके चालू करें</string>

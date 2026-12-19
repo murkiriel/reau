@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The permissions page and the Tripper Pod test: the Bluetooth rows are listed only with its switch on (and a release declares none), as one row for the two of Android 12. */
+/** The permissions page and the Tripper Pod: the Bluetooth rows are listed only with the Pod chosen, as one row for the two of Android 12. */
 class AppPermissionsPodTest {
     private val p = "android.permission."
     private val scan = p + "BLUETOOTH_SCAN"
@@ -64,7 +64,7 @@ class AppPermissionsPodTest {
     }
 
     @Test
-    fun `a release's list, which declares none, is the same with the switch on or off`() {
+    fun `a list that declares no Bluetooth is the same with the Pod on or off`() {
         val release = listOf(p + "ACCESS_FINE_LOCATION", p + "INTERNET")
         assertEquals(AppPermissions.rows(release, { true }, true), AppPermissions.rows(release, { true }, true, podOn = true))
     }

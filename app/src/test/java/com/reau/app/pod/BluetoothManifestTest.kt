@@ -7,8 +7,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The Bluetooth permissions of the pod's test (phase E3) are in the debug build's manifest only: the manifest every build shares, and any other source set's, has none of them,
- * so a release never asks for Bluetooth. Read from the manifests themselves, as the other tests of the permissions do.
+ * The Bluetooth permissions of the Tripper Pod (phase E3, and the owner's decision of 18/12/2026 that the Pod is in the published app) are in the main manifest, the one every build shares, and nowhere
+ * else: the debug build's manifest only has the lab and the test activities. They are asked at run time only when the Pod is the chosen panel. Read from the manifests themselves, as the other tests of the permissions do.
  */
 class BluetoothManifestTest {
     private val root = File("src")
@@ -20,36 +20,31 @@ class BluetoothManifestTest {
     private fun permission(manifest: String, name: String): String? = tags(manifest, "uses-permission").firstOrNull { "\"android.permission.$name\"" in it }
 
     @Test
-    fun `the manifest of every build has no Bluetooth permission and no Bluetooth feature`() {
-        assertFalse(main, "android.permission.BLUETOOTH" in main)
-        assertFalse(main, "bluetooth_le" in main)
-        assertTrue("the manifest was read", tags(main, "uses-permission").size >= 15)
-    }
-
-    @Test
-    fun `no source set but the debug one has a manifest that names Bluetooth`() {
-        val manifests = root.listFiles { f -> f.isDirectory }!!.map { File(it, "AndroidManifest.xml") }.filter { it.isFile }.associateBy { it.parentFile!!.name }
-        assertTrue(manifests.keys.toString(), manifests.keys.containsAll(listOf("main", "debug")))
-        for ((set, manifest) in manifests) assertEquals("$set: Bluetooth in the manifest", set == "debug", Regex("""android\.permission\.BLUETOOTH|bluetooth_le""").containsMatchIn(manifest.readText()))
-        assertFalse("a release has no manifest of its own", File(root, "release/AndroidManifest.xml").exists())
-        assertFalse(File(root, "benchmark/AndroidManifest.xml").exists())
-    }
-
-    @Test
-    fun `the debug manifest has the four permissions and the feature, as the plan says`() {
-        val scan = permission(debug, "BLUETOOTH_SCAN")!!
+    fun `the main manifest has the four Bluetooth permissions and the feature, as the plan says`() {
+        val scan = permission(main, "BLUETOOTH_SCAN")!!
         assertTrue(scan, "android:usesPermissionFlags=\"neverForLocation\"" in scan)
         assertFalse("the scan is for Android 12 and later: no maxSdkVersion", "maxSdkVersion" in scan)
-        val connect = permission(debug, "BLUETOOTH_CONNECT")!!
+        val connect = permission(main, "BLUETOOTH_CONNECT")!!
         assertFalse(connect, "maxSdkVersion" in connect || "usesPermissionFlags" in connect)
         for (old in listOf("BLUETOOTH", "BLUETOOTH_ADMIN")) {
-            val tag = permission(debug, old)!!
+            val tag = permission(main, old)!!
             assertTrue("$old only for Android 10 and 11: $tag", "android:maxSdkVersion=\"30\"" in tag)
         }
-        val feature = tags(debug, "uses-feature").single { "android.hardware.bluetooth_le" in it }
+        val feature = tags(main, "uses-feature").single { "android.hardware.bluetooth_le" in it }
         assertTrue(feature, "android:required=\"false\"" in feature)
-        assertEquals("only those four, and no advertising: the local server does not advertise", 4, tags(debug, "uses-permission").count { "BLUETOOTH" in it })
-        assertFalse(debug, "BLUETOOTH_ADVERTISE" in debug)
+        assertEquals("only those four, and no advertising: the local server does not advertise", 4, tags(main, "uses-permission").count { "BLUETOOTH" in it })
+        assertFalse(main, "BLUETOOTH_ADVERTISE" in main)
+        assertTrue("the manifest was read", tags(main, "uses-permission").size >= 19)
+    }
+
+    @Test
+    fun `no other source set has a manifest that names Bluetooth, and the debug one has only the lab and the test activities`() {
+        val manifests = root.listFiles { f -> f.isDirectory }!!.map { File(it, "AndroidManifest.xml") }.filter { it.isFile }.associateBy { it.parentFile!!.name }
+        assertTrue(manifests.keys.toString(), manifests.keys.containsAll(listOf("main", "debug")))
+        for ((set, manifest) in manifests) assertEquals("$set: Bluetooth in the manifest", set == "main", Regex("""android\.permission\.BLUETOOTH|bluetooth_le""").containsMatchIn(manifest.readText()))
+        assertFalse("a release has no manifest of its own", File(root, "release/AndroidManifest.xml").exists())
+        assertFalse(File(root, "benchmark/AndroidManifest.xml").exists())
+        assertTrue("the debug manifest asks for no permission at all", tags(debug, "uses-permission").isEmpty())
     }
 
     @Test

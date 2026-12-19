@@ -11,7 +11,7 @@ import org.junit.Test
 
 /**
  * The Tripper Pod mode and the nearby devices permission (the owner's decisions of 17/12/2026, after a clean install of the Dev build searched for the Pod in silence with BLUETOOTH_SCAN never asked): Ligar
- * asks for it in the pod mode, a refusal is told, and the main screen says what is missing. The dash mode, the card mode and a release ask nothing of it.
+ * asks for it in the pod mode, a refusal is told, and the main screen says what is missing. The dash mode and the card mode ask nothing of it, in a release as in the debug build.
  */
 class PodNearbyAskTest {
     private val android12 = 31
@@ -20,23 +20,26 @@ class PodNearbyAskTest {
     private val all: (String) -> Boolean = { true }
 
     @Test
-    fun `Ligar asks for it only with the Pod as the panel in use in a debug build, outside the card mode`() {
+    fun `Ligar asks for it only with the Pod as the panel in use, in any build, outside the card mode`() {
         val pod = REauSettings(tripperPod = true)
         val dash = REauSettings(tripperPod = false)
         assertTrue(PodNearbyAsk.wanted(pod, debugBuild = true))
         assertFalse(PodNearbyAsk.wanted(dash, debugBuild = true))
-        assertFalse("a release has no Pod, whatever is stored", PodNearbyAsk.wanted(pod, debugBuild = false))
+        assertTrue("a release has the Pod too, when the rider chose it", PodNearbyAsk.wanted(pod, debugBuild = false))
+        assertFalse("and a rider with the Dash is never asked for Bluetooth", PodNearbyAsk.wanted(dash, debugBuild = false))
         assertTrue(PodNearbyAsk.wantedBy(card = false, debugBuild = true) { pod })
         assertFalse("the card mode shows no Pod", PodNearbyAsk.wantedBy(card = true, debugBuild = true) { pod })
         assertFalse(PodNearbyAsk.wantedBy(card = false, debugBuild = true) { dash })
     }
 
     @Test
-    fun `a release and the card mode do not even read the settings`() {
+    fun `the card mode does not even read the settings, and a release reads them like the debug build`() {
         var reads = 0
-        assertFalse(PodNearbyAsk.wantedBy(card = false, debugBuild = false) { reads++; REauSettings(tripperPod = true) })
         assertFalse(PodNearbyAsk.wantedBy(card = true, debugBuild = true) { reads++; REauSettings(tripperPod = true) })
+        assertFalse(PodNearbyAsk.wantedBy(card = true, debugBuild = false) { reads++; REauSettings(tripperPod = true) })
         assertEquals(0, reads)
+        assertTrue(PodNearbyAsk.wantedBy(card = false, debugBuild = false) { reads++; REauSettings(tripperPod = true) })
+        assertEquals(1, reads)
     }
 
     @Test

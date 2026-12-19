@@ -9,17 +9,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- The Tripper Pod's Bluetooth (phase E3, 11/12/2026), debug builds only: a release never asks for any BLUETOOTH permission. The scan only looks for the pod's service and derives no place from what it finds
-         (neverForLocation); BLUETOOTH_CONNECT is for the connection and the phone's own GATT server; the two old ones are for Android 10 and 11. It asks at run time, only from the lab screen with the switch on.
-         A phone with no Bluetooth LE is not left out (required=false). BluetoothManifestTest holds that the release manifest has none of them. -->
-    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" tools:targetApi="s" />
-    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
-    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
-    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
-
     <application>
-        <!-- The lab screen of the Tripper Pod's Bluetooth (PodLabActivity): opened from the row of the switch in Settings; not exported, it has no filter. -->
+        <!-- The lab screen of the Tripper Pod's Bluetooth (PodLabActivity), a bench of the debug build: opened from the selector of the panel's type in Settings with the Pod chosen; not exported, it has no filter. The Pod's Bluetooth permissions are in the main manifest. -->
         <activity
             android:name=".debug.PodLabActivity"
             android:exported="false"

@@ -4,23 +4,23 @@ import com.reau.app.data.RideDiagnostics
 import com.reau.app.pod.PodPermissions
 
 /**
- * The Tripper Pod mode (a debug build's only) and the "nearby devices" permission of Android 12 and later (BLUETOOTH_SCAN and BLUETOOTH_CONNECT; before that, the fine location the scan needs). Without it the
- * scan for the Pod never starts, and until now Ligar did not ask for it: a clean install of the Dev build with the Pod chosen searched in silence (the owner's phone, 17/12/2026). The decisions:
+ * The Tripper Pod mode (in every build) and the "nearby devices" permission of Android 12 and later (BLUETOOTH_SCAN and BLUETOOTH_CONNECT; before that, the fine location the scan needs). Without it the
+ * scan for the Pod never starts, and until now Ligar did not ask for it: a clean install with the Pod chosen searched in silence (the owner's phone, 17/12/2026). The decisions:
  *  - Ligar asks for it with its other questions ([StartAsks.permissions]), as it does for the phone's permissions in the dash mode ([PhoneAsk]) and for the microphone in this one ([MicrophoneAsk]); the projection starts
  *    whatever the answer.
  *  - A refusal is not hidden: it is told in the ride log, and the main screen says what is missing, with a button that asks again, or opens the app's page in Android once Android will not ask any more ([afterAnswer]).
- *  - The dash mode and the card mode ask nothing of it, and a release never does (no Pod there: [PanelChoice.enabled]).
+ *  - The dash mode and the card mode ask nothing of it: these permissions are the Pod's alone, and a rider with the Dash is never asked for Bluetooth.
  * Pure, so the JVM tests cover it; the activity asks Android.
  */
 object PodNearbyAsk {
     private const val ANDROID_12 = 31
 
-    /** Whether Ligar asks for the Pod's permissions: the Tripper Pod is the panel in use (a debug build only, [REauSettings.tripperPodInUse]). */
+    /** Whether Ligar asks for the Pod's permissions: the Tripper Pod is the panel in use ([REauSettings.tripperPodInUse]). */
     fun wanted(settings: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = settings.tripperPodInUse(debugBuild)
 
     /**
-     * [wanted] for Ligar, which reads the settings ([load]) only where the Tripper Pod can be the panel ([PanelChoice.enabled]) and outside the card mode (it shows no Pod): the dash mode and a release read nothing
-     * more than they always did.
+     * [wanted] for Ligar, which reads the settings ([load]) only where the Tripper Pod can be the panel ([PanelChoice.enabled]) and outside the card mode (it shows no Pod): the card mode reads nothing
+     * more than it always did.
      */
     fun wantedBy(card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, load: () -> REauSettings): Boolean =
         !card && PanelChoice.enabled(debugBuild) && wanted(load(), debugBuild)

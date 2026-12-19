@@ -198,7 +198,9 @@ class RiderAlertsTest {
             "CHANGE_WIFI_STATE", "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_CONNECTED_DEVICE", "FOREGROUND_SERVICE_LOCATION", "FOREGROUND_SERVICE_MICROPHONE",
             "INTERNET", "MODIFY_AUDIO_SETTINGS", "POST_NOTIFICATIONS", "READ_PHONE_STATE", "RECORD_AUDIO", "REQUEST_IGNORE_BATTERY_OPTIMIZATIONS", "WAKE_LOCK",
         )
-        assertEquals("the permissions are the ones of before the three alerts (18)", before, permissions)
+        // The Tripper Pod's Bluetooth (the owner's decision of 18/12/2026) came later, for the Pod, and not for the alerts: BluetoothManifestTest holds those four.
+        val pod = setOf("BLUETOOTH", "BLUETOOTH_ADMIN", "BLUETOOTH_CONNECT", "BLUETOOTH_SCAN")
+        assertEquals("the permissions are the ones of before the three alerts (18), and the Pod's four", before + pod, permissions)
     }
 
     // -- (c) the hung dash in the earphone ---------------------------------------------------------------------------

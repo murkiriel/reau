@@ -7,7 +7,7 @@ import android.content.Intent
 
 /**
  * The way from the selector of the panel's type (the button that shows with the Pod chosen) to the pod's lab screen. The screen is an activity of the debug build only (`src/debug`, declared in its manifest, in the
- * package `com.reau.app.debug` that a release never has), so it is named here as text: a release has neither the class nor the selector, and what it does not have cannot be opened.
+ * package `com.reau.app.debug` that a release never has), so it is named here as text: a release has the selector of the panel's type but neither the class nor the button (PanelChoice.labShown), and what it does not have cannot be opened.
  */
 internal object PodLabEntry {
     /** The class of the lab's activity in the debug build. */

@@ -12,9 +12,9 @@ class PodLandscapeSizeUiTest {
     private val row = ui.substringAfter("private fun PodLandscapeSizeRow(").substringBefore("\n}\n")
 
     @Test
-    fun `the row follows the orientation's, in every position, in the Pod's lab section`() {
+    fun `the row follows the orientation's, in every position, in the Pod's own rows (every build)`() {
         assertTrue(
-            "if (PanelChoice.labShown(s, debugBuild)) {\n                add { PodOrientationRow(s, change) }" in ui,
+            "if (PanelChoice.podRowsShown(s)) {\n                add { PodOrientationRow(s, change) }" in ui,
         )
         val shown = ui.substringAfter("add { PodOrientationRow(s, change) }").substringBefore("        },\n        tag = \"group_panel_type\"")
         assertTrue(shown, "add { PodLandscapeSizeRow(s, change) }" in shown)

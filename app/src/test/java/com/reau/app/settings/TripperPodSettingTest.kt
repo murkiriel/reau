@@ -25,21 +25,24 @@ class TripperPodSettingTest {
     }
 
     @Test
-    fun `a debug build uses the rider's choice and a release never does`() {
+    fun `a debug build and a release both use the rider's choice`() {
         assertTrue(on.tripperPodInUse(debugBuild = true))
         assertFalse(off.tripperPodInUse(debugBuild = true))
-        assertFalse(on.tripperPodInUse(debugBuild = false))
+        assertTrue(on.tripperPodInUse(debugBuild = false))
+        assertFalse(off.tripperPodInUse(debugBuild = false))
         assertTrue(on.sanitized(debugBuild = true).tripperPod)
-        assertFalse("a release reads it off", on.sanitized(debugBuild = false).tripperPod)
+        assertTrue("a release keeps it", on.sanitized(debugBuild = false).tripperPod)
+        assertFalse("and a release that stored nothing (an update from 0.4.1) is the dash", REauSettings().sanitized(debugBuild = false).tripperPod)
         val stored = KeystoreBackedPrefsTest.FakePrefs()
         SettingsStore(stored).save(on)
         assertTrue("a file a test build wrote says on", SettingsStore(stored).load().tripperPod)
-        assertFalse("and a release does not use it", SettingsStore(stored).load().tripperPodInUse(debugBuild = false))
+        assertTrue("and a release uses it", SettingsStore(stored).load().tripperPodInUse(debugBuild = false))
         val release = KeystoreBackedPrefsTest.FakePrefs()
-        SettingsStore(release).save(on.sanitized(debugBuild = false))
-        assertEquals("a release stores it off", false, release.map["tripper_pod"])
+        SettingsStore(release, debugBuild = false).save(on)
+        assertEquals("a release stores it as the rider chose", true, release.map["tripper_pod"])
+        assertTrue("and reads it back", SettingsStore(release, debugBuild = false).load().tripperPod)
         assertTrue(
-            "the only source of the in-use answer is the build and the switch",
+            "the only source of the in-use answer is the choice of the panel and the switch",
             File("src/main/java/com/reau/app/settings/REauSettings.kt").readText()
                 .contains("fun tripperPodInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = PanelChoice.enabled(debugBuild) && tripperPod"),
         )

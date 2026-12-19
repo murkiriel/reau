@@ -5,7 +5,7 @@ import com.reau.app.settings.REauSettings
 
 /**
  * Which sides a start builds, and the event that tells the machine: the phone's (Android Auto and the dash), the card's (a picture and the dash) or the Tripper Pod's (Android
- * Auto and the pod, no dash). With the Dash chosen, in a release or with the card mode, the choice is the one there always was: nothing here reads a setting then.
+ * Auto and the pod, no dash). With the Dash chosen or with the card mode, the choice is the one there always was: nothing here reads a setting then.
  */
 internal object SidesChoice {
     /**

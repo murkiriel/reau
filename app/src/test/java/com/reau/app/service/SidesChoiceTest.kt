@@ -9,16 +9,16 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
-/** Which sides a start builds: the pod's only in a debug build with the switch on and not in the card mode; every other start gets the factory of always. */
+/** Which sides a start builds: the pod's only with the Pod chosen, in any build, and not in the card mode; every other start gets the factory of always. */
 class SidesChoiceTest {
     private val on = REauSettings(tripperPod = true)
     private val off = REauSettings()
     private val neverRead: () -> REauSettings = { error("the settings were read, and nothing needed them") }
 
     @Test
-    fun `a release is never in the pod mode and does not even read the settings, with the switch stored on or not`() {
-        assertFalse(SidesChoice.podMode(card = false, debugBuild = false, settings = neverRead))
-        assertFalse(SidesChoice.podMode(card = false, debugBuild = false) { on })
+    fun `a release is in the pod mode with the Pod chosen and not with the Dash, like a debug build`() {
+        assertTrue(SidesChoice.podMode(card = false, debugBuild = false) { on })
+        assertFalse("an update from 0.4.1 stores no choice: the dash", SidesChoice.podMode(card = false, debugBuild = false) { off })
     }
 
     @Test

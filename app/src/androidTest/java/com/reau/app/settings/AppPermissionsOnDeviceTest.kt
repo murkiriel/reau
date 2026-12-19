@@ -27,7 +27,7 @@ class AppPermissionsOnDeviceTest {
         assertEquals("only AndroidX's receiver permission is a library's", listOf("${context.packageName}.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"), library)
         val location = listOf("android.permission.ACCESS_FINE_LOCATION", "android.permission.ACCESS_COARSE_LOCATION")
         val merged = if (requested.containsAll(location)) 1 else 0
-        // The Tripper Pod test's Bluetooth permissions (a debug build declares them) are listed only with the Pod's switch on: with it off the page has none of them, with it on the two of Android 12 are one row.
+        // The Tripper Pod's Bluetooth permissions (every build declares them) are listed only with the Pod chosen: with the Dash the page has none of them, with it on the two of Android 12 are one row.
         val bluetooth = listOf(PodPermissions.SCAN, PodPermissions.CONNECT, PodPermissions.LEGACY, PodPermissions.LEGACY_ADMIN)
         val declared = requested.distinct().count { it in bluetooth }
         val nearbyMerged = if (requested.containsAll(listOf(PodPermissions.SCAN, PodPermissions.CONNECT))) 1 else 0
