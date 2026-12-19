@@ -54,7 +54,7 @@ internal object PanelAsk {
     }
 
     /**
-     * Whether the dash's Wi-Fi search waits for the question of the opening ([PanelOpening.searchWaitsRead]); read off the main thread. A release (or a question already closed in this run) answers `false`
+     * Whether the dash's Wi-Fi search waits for the question of the opening ([PanelOpening.searchWaitsRead]); read off the main thread. A question already closed in this run answers `false`
      * without opening the files of the question or of the terms, and a failed read counts as "does not wait".
      */
     fun searchWaits(context: Context): Boolean = PanelOpening.searchWaitsRead(
@@ -63,7 +63,7 @@ internal object PanelAsk {
         dismissedNow = closedUnanswered,
     )
 
-    /** Whether the question of the panel's type is on the screen (right after the terms of a clean install, or at the first Ligar, Dev build only). */
+    /** Whether the question of the panel's type is on the screen (right after the terms of a clean install, or at the first Ligar). */
     val asking = mutableStateOf(false)
 
     /** A Ligar is waiting for the answer: the answer starts it. Without it the question was the opening's, and the answer only closes it. */

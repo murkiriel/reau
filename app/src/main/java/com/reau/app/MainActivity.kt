@@ -299,6 +299,8 @@ class MainActivity : ComponentActivity() {
         FollowBehindTheScreen(projection, startedAt, pairingStore, { pairing = pairingStore.toUi() }) { store.load().also { settings = it } }
         val saveSettings: (REauSettings) -> Unit = { settings = saved(store, settings, it) }
         val podFacts = com.reau.app.ui.rememberPodFacts(this, settings.tripperPodInUse())
+        // The Bluetooth's watch of the Pod mode runs only with the Pod chosen (a rider with the Dash has none of it).
+        androidx.compose.runtime.SideEffect { podBackHost.bluetooth.podChosen = settings.tripperPodInUse() }
         val live = Live(
             projection, startedAt, networkOn, settings, pairing, store, saveSettings,
             actions = settingsActions(saveSettings, pairingStore, { pairing = it }, nav::leaveSettings) { nav.page = it },

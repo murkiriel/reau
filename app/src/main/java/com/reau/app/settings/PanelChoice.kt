@@ -51,7 +51,7 @@ object PanelChoice {
 
     /** Where the question of the first Ligar stands. */
     enum class Question {
-        /** The app has not yet looked at what the install holds (the first start of a build with the choice). */
+        /** The app has not yet looked at what the install holds (the first start of the app). */
         UNSEEN,
 
         /** A clean install of a build before the question came right after the terms, not asked yet: only the first Ligar asks (an install that was in this state keeps it, nothing is migrated). */
@@ -74,7 +74,7 @@ object PanelChoice {
     }
 
     /**
-     * What the first look decides, once: a build without the choice leaves it [Question.UNSEEN] (nothing is written); an install already in use never asks ([Question.DONE]: the default,
+     * What the first look decides, once: an install already in use never asks ([Question.DONE]: the default,
      * the Tripper Dash, stays, or the Pod for whoever had the switch on); a clean one asks right after the terms ([Question.OPENING]).
      */
     fun firstLook(install: Install, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Question = when {
@@ -84,7 +84,7 @@ object PanelChoice {
     }
 
     /**
-     * Whether a Ligar asks the question first: only a build with the choice, only while it is [Question.PENDING] or [Question.OPENING] (not answered yet), never in the card mode (a picture sent to the dash: the Pod has no picture,
+     * Whether a Ligar asks the question first: only while it is [Question.PENDING] or [Question.OPENING] (not answered yet), never in the card mode (a picture sent to the dash: the Pod has no picture,
      * so the card is the dash's whatever the type).
      */
     fun mustAsk(question: Question, card: Boolean, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean =
@@ -93,7 +93,7 @@ object PanelChoice {
     /**
      * What a Ligar reads first, as (whether the dash's name counts as known, whether the question is asked now). The location is asked only for the dash's Wi-Fi list, so the name counts as
      * known in the Tripper Pod mode, which has no dash: [SidesChoice.podMode] with the real [card] (the card mode is the dash's, whatever the type, so it keeps asking). Every read is a lambda
-     * and asked only when it can matter: a build without the choice reads no settings for the mode and never opens the question's file ([question]).
+     * and asked only when it can matter: the card mode reads no settings for the mode, and the question's file ([question]) is opened only outside it.
      */
     fun beforeStart(
         card: Boolean, pairingKnown: () -> Boolean, settings: () -> REauSettings, question: () -> Question,
@@ -111,7 +111,7 @@ object PanelChoice {
  */
 object PanelOpening {
     /**
-     * Whether the app asks the question on being opened, right after the terms (the owner's decision of 17/12/2026): only a build with the choice, only for a clean install that is still
+     * Whether the app asks the question on being opened, right after the terms (the owner's decision of 17/12/2026): only for a clean install that is still
      * [PanelChoice.Question.OPENING], and only with the [termsAccepted] (never before them). Asked and answered, it is [PanelChoice.Question.DONE] and never comes back, not on the next opening, not at a Ligar, not after an update;
      * closed without an answer, it stays [PanelChoice.Question.OPENING] and comes back at the next opening. An install in [PanelChoice.Question.PENDING] (it saw the question only at the Ligar) is not asked here.
      */
@@ -119,8 +119,7 @@ object PanelOpening {
         PanelChoice.enabled(debugBuild) && termsAccepted && question == PanelChoice.Question.OPENING
 
     /**
-     * What the read made while the terms are on the screen ([question] is the question's file) finds: whether the question of the opening will be due when they are accepted. A build without the choice (the
-     * published app) answers `false` before it opens any file, so the file is never read for nothing; a read that fails leaves it unknown (`null`): the question is then looked for after the accept, as at any other opening.
+     * What the read made while the terms are on the screen ([question] is the question's file) finds: whether the question of the opening will be due when they are accepted. A read that fails leaves it unknown (`null`): the question is then looked for after the accept, as at any other opening.
      */
     fun dueAtAccept(question: () -> PanelChoice.Question, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean? {
         if (!PanelChoice.enabled(debugBuild)) return false
@@ -149,8 +148,8 @@ object PanelOpening {
         !dismissedNow && mustAsk(question, termsAccepted, debugBuild)
 
     /**
-     * [searchWaits] with its two reads as lambdas, for the activity's decision of the Wi-Fi search (it runs at every decision of [com.reau.app.dash.DashSearch], on a thread that is not the main one): a build
-     * without the choice, or a question already closed in this run ([dismissedNow]), answers `false` before it opens any file ([question] is the question's file, [termsAccepted] the terms'); a read that fails
+     * [searchWaits] with its two reads as lambdas, for the activity's decision of the Wi-Fi search (it runs at every decision of [com.reau.app.dash.DashSearch], on a thread that is not the main one): a question
+     * already closed in this run ([dismissedNow]) answers `false` before it opens any file ([question] is the question's file, [termsAccepted] the terms'); a read that fails
      * counts as "does not wait", as the screens' reads of the Pod mode do, so a broken file can never hold the search back.
      */
     fun searchWaitsRead(
@@ -170,7 +169,7 @@ class PanelQuestionStore(private val prefs: SharedPreferences) {
     fun question(): PanelChoice.Question = PanelChoice.Question.entries.firstOrNull { it.name == prefs.getString(KEY, null) } ?: PanelChoice.Question.UNSEEN
 
     /**
-     * The first look, once: [PanelChoice.firstLook] of what the install holds. Later calls do nothing (the answer of the first is kept), and a build without the choice writes nothing.
+     * The first look, once: [PanelChoice.firstLook] of what the install holds. Later calls do nothing (the answer of the first is kept), and the answer is kept for good.
      * Returns where the question stands after it.
      */
     fun look(install: PanelChoice.Install, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): PanelChoice.Question {
@@ -202,7 +201,7 @@ class PanelQuestionStore(private val prefs: SharedPreferences) {
         /** The first look of the app, at its start ([com.reau.app.REauApp]): what the install holds decides, once, whether the first Ligar asks. */
         fun lookAtStart(context: Context) = lookAt(open = { open(context) }, install = { installOf(context) })
 
-        /** The first look with its reads as lambdas: a build without the choice returns before it opens the question's file or any other ([debugBuild]); a look already taken is not taken again. */
+        /** The first look with its reads as lambdas: a look already taken is not taken again. */
         internal fun lookAt(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG, open: () -> PanelQuestionStore, install: () -> PanelChoice.Install) {
             if (!PanelChoice.enabled(debugBuild)) return
             val store = open()

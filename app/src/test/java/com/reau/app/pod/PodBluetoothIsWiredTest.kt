@@ -26,7 +26,8 @@ class PodBluetoothIsWiredTest {
         assertTrue("val begins = before == Phase.STOPPED && p.phase != Phase.STOPPED" in host)
         assertTrue("if (!begins) return@collect\n            val enabled = PodBluetooth.enabledNow(activity)\n            if (PodBluetooth.askWanted(p.podMode, enabled != null, enabled == true)) openWindow()" in host)
         assertTrue("activity.repeatOnLifecycle(Lifecycle.State.STARTED)" in host)
-        assertTrue("if (PanelChoice.enabled()) {" in host)
+        assertTrue("the watch and the follower run only with the Pod chosen, and follow a change of the type", "snapshotFlow { podChosen }.collectLatest { chosen ->\n                    if (!chosen) {" in host)
+        assertTrue("the activity tells the host which panel is chosen", "podBackHost.bluetooth.podChosen = settings.tripperPodInUse()" in activity)
         assertFalse("askAtStart" in activity)
     }
 

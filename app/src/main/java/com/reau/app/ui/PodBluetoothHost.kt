@@ -12,6 +12,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -23,10 +24,11 @@ import com.reau.app.service.Phase
 import com.reau.app.service.ProjectionService
 import com.reau.app.settings.PanelChoice
 import com.reau.app.settings.PodNearbyAsk
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /**
- * What the activity holds for the phone's Bluetooth in the Tripper Pod mode (a debug build's only: a release does nothing here). [off] says the Bluetooth is off, read and followed while the screen is
+ * What the activity holds for the phone's Bluetooth in the Tripper Pod mode (only while the Pod is the chosen panel, [podChosen]: with the Dash it does nothing here). [off] says the Bluetooth is off, read and followed while the screen is
  * started, for the card and the line of the main screen. Ligar's part: when a run of the pod mode begins with REau on the screen, Android's own window to turn the Bluetooth on opens, whatever the rider
  * answers (the projection starts all the same, and the Pod waits for the Bluetooth); the dash mode never gets it. [turnOn] is the card's button. Made with the activity, as a result launcher is
  * registered before it starts.
@@ -50,10 +52,22 @@ internal class PodBluetoothHost(private val activity: ComponentActivity) {
     // The card's button "Liberar": the two permissions of Android 12 and later (the fine location before), asked together.
     private val nearbyAnswer = activity.registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { answers -> nearbyAnswered(answers) }
 
+    /**
+     * Whether the Tripper Pod is the panel the rider chose ([com.reau.app.settings.REauSettings.tripperPodInUse]), set by the activity from the settings it holds, so a change of type in the Settings reaches it
+     * while the screen is started. A rider with the Tripper Dash gets nothing from this host: no read of the adapter, no receiver of the Bluetooth's state, no follower of the projection.
+     */
+    var podChosen by mutableStateOf(false)
+
     init {
-        if (PanelChoice.enabled()) {
-            activity.lifecycleScope.launch {
-                activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+        activity.lifecycleScope.launch {
+            activity.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // Re-read at each start of the screen and at each change of the type: the Pod chosen starts the watch, the Dash chosen stops it and clears what the card said.
+                snapshotFlow { podChosen }.collectLatest { chosen ->
+                    if (!chosen) {
+                        off = false
+                        permissionMissing = false
+                        return@collectLatest
+                    }
                     read()
                     watch.start()
                     try {

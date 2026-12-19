@@ -10,7 +10,7 @@ import org.junit.Test
 
 /**
  * The stored flag that holds the panel's type (`false` the Tripper Dash, `true` the Tripper Pod; PanelChoice, the owner's request of 11/12/2026: it was the experimental switch "Tripper Pod em vez do painel"
- * until the choice replaced it). The Dash by default; a release never has the Pod and never has the selector. A change of it asks for no live step: the projection reads it when it starts.
+ * until the choice replaced it). The Dash by default; every build has the selector and the Pod once the rider chooses it. A change of it asks for no live step: the projection reads it when it starts.
  */
 class TripperPodSettingTest {
     private val on = REauSettings(tripperPod = true)

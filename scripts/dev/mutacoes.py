@@ -13337,8 +13337,6 @@ DEBUGMANIFEST = "app/src/debug/AndroidManifest.xml"
 MAINMANIFEST = "app/src/main/AndroidManifest.xml"
 MUTATIONS += [
     # ---- the switch ----
-    ("Pod E3: uma versão de produção usa a chave", MAIN + "settings/REauSettings.kt",
-     "Boolean = PanelChoice.enabled(debugBuild) && tripperPod", "Boolean = tripperPod", PODSET),
     ("Pod E3: a chave nasce ligada", MAIN + "settings/REauSettings.kt",
      "    val tripperPod: Boolean = false,", "    val tripperPod: Boolean = true,", PODSET),
     ("Pod E3: a escolha não é guardada", MAIN + "settings/SettingsStore.kt",
@@ -14176,8 +14174,6 @@ MUTATIONS += [
      "prefs.edit { putString(KEY, PanelChoice.Question.DONE.name) }", "prefs.edit { putString(KEY, PanelChoice.Question.PENDING.name) }", PANELCHOICE),
     ("PanelQuestionStore: uma palavra desconhecida é a pergunta pendente", MAIN + "settings/PanelChoice.kt",
      "?: PanelChoice.Question.UNSEEN", "?: PanelChoice.Question.PENDING", PANELCHOICE),
-    ("PanelQuestionStore: o primeiro olhar do app publicado abre o arquivo", MAIN + "settings/PanelChoice.kt",
-     "            if (!PanelChoice.enabled(debugBuild)) return\n            val store = open()", "            val store = open()", PANELCHOICE),
     ("PanelQuestionStore: o primeiro olhar já tomado é tomado de novo", MAIN + "settings/PanelChoice.kt",
      "            if (store.question() != PanelChoice.Question.UNSEEN) return\n            store.look(install(), debugBuild)", "            store.look(install(), debugBuild)", PANELCHOICE),
     ("PanelQuestionStore: o primeiro olhar do app não passa por lookAt", MAIN + "settings/PanelChoice.kt",
@@ -14273,8 +14269,6 @@ MUTATIONS += [
      'if (type == PanelType.DASH) "panel_type_dash" else "panel_type_pod"', '"panel_type_dash"', PANELUI),
     ("PanelTypeUi: a bandeja do seletor trava só com a projeção desligada", MAIN + "ui/PanelTypeUi.kt",
      "val enabled = PanelChoice.selectorEnabled(projectionOn)", "val enabled = true", PANELUI),
-    ("PanelTypeUi: o seletor aparece no app publicado", MAIN + "ui/PanelTypeUi.kt",
-     "    if (!PanelChoice.enabled(debugBuild)) return\n", "", PANELUI),
     ("PanelTypeUi: tocar o painel escolhido não responde à pergunta", MAIN + "ui/PanelTypeUi.kt",
      "                                    PanelQuestionStore.open(context).answered()\n", "", PANELUI + PANELWIRED),
     ("PanelTypeUi: tocar o painel escolhido o troca", MAIN + "ui/PanelTypeUi.kt",
@@ -14340,10 +14334,6 @@ MUTATIONS += [
      "        return runCatching { mustAsk(question(), termsAccepted = true, debugBuild = debugBuild) }.getOrNull()", "        return mustAsk(question(), termsAccepted = true, debugBuild = debugBuild)", PANELDIRECT),
     ("Painel direto: um arquivo quebrado vale como pergunta devida no aceite", MAIN + "settings/PanelChoice.kt",
      "}.getOrNull()\n    }\n\n    /**\n     * What the accepting", "}.getOrDefault(true)\n    }\n\n    /**\n     * What the accepting", PANELDIRECT),
-    ("Painel direto: o app publicado abre o arquivo da pergunta com os termos na tela", MAIN + "settings/PanelChoice.kt",
-     "        if (!PanelChoice.enabled(debugBuild)) return false\n        return runCatching { mustAsk(question(), termsAccepted = true", "        return runCatching { mustAsk(question(), termsAccepted = true", PANELDIRECT),
-    ("Painel direto: o app publicado levanta a pergunta no aceite", MAIN + "settings/PanelChoice.kt",
-     "        if (!PanelChoice.enabled(debugBuild)) return false\n        return runCatching { mustAsk(question(), termsAccepted = true", "        if (!PanelChoice.enabled(debugBuild)) return true\n        return runCatching { mustAsk(question(), termsAccepted = true", PANELDIRECT),
     ("Painel direto: a leitura do aceite vale sem os termos aceitos", MAIN + "settings/PanelChoice.kt",
      "mustAsk(question(), termsAccepted = true, debugBuild = debugBuild) }.getOrNull()", "mustAsk(question(), termsAccepted = false, debugBuild = debugBuild) }.getOrNull()", PANELDIRECT),
     ("Painel direto: a pergunta como tela não ajusta os ícones da barra de status", MAIN + "ui/PanelTypeUi.kt",
@@ -18340,7 +18330,7 @@ MUTATIONS += [
 
 # O Tripper Pod na versão publicada (18/12/2026, decisão do dono): a escolha do painel existe em toda build, o Bluetooth está no manifesto principal (e só é pedido com o Pod escolhido),
 # quem atualiza da versão anterior à pergunta nunca é perguntado, e a depuração (laboratório, gravações, quadro-chave de segurança, Recuperar imagem, chaves ocultas) continua só na Dev.
-# Quatorze mutações antigas ("o app publicado ...", que tiravam a guarda PanelChoice.enabled(debugBuild) de dentro do código) saíram: com a escolha em toda build a guarda é sempre verdadeira e a mutação era equivalente (nunca pega).
+# Dezenove mutações antigas ("o app publicado ...", que tiravam a guarda PanelChoice.enabled(debugBuild) de dentro do código) saíram: com a escolha em toda build a guarda é sempre verdadeira e a mutação era equivalente (nunca pega, ou só pegava por um teste que lia o texto da guarda).
 PODPROD_SETTINGS = ["TripperPodSettingTest", "PanelChoiceTest"]
 MUTATIONS += [
     ("Pod na produção: a release usa o tipo de painel só com a build de depuração", MAIN + "settings/REauSettings.kt",
@@ -18365,6 +18355,10 @@ MUTATIONS += [
      "        if (decided != PanelChoice.Question.UNSEEN) prefs.edit { putString(KEY, decided.name) }\n", "        if (decided != PanelChoice.Question.UNSEEN && debugBuild) prefs.edit { putString(KEY, decided.name) }\n", ["PanelChoiceTest"]),
     ("Pod na produção: o quadro-chave de segurança é pedido na release", MAIN + "dash/video/TransitionGuard.kt",
      "private val safetyAsks: Boolean = com.reau.app.BuildConfig.DEBUG,", "private val safetyAsks: Boolean = true,", ["TransitionGuardTest", "TransitionIsWiredTest"]),
+    ("Pod na produção: o Dash registra o receptor do Bluetooth", MAIN + "ui/PodBluetoothHost.kt",
+     "                    if (!chosen) {\n", "                    if (false) {\n", ["PodBluetoothIsWiredTest"]),
+    ("Pod na produção: a atividade diz ao receptor do Bluetooth que o Pod está sempre escolhido", MAIN + "MainActivity.kt",
+     "podBackHost.bluetooth.podChosen = settings.tripperPodInUse()", "podBackHost.bluetooth.podChosen = true", ["PodBluetoothIsWiredTest"]),
     ("Pod na produção: o botão do laboratório do Pod aparece na release", MAIN + "settings/PanelChoice.kt",
      "fun labShown(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && typeOf(s)", "fun labShown(s: REauSettings, debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = typeOf(s)", ["PanelChoiceTest", "TripperPodSettingTest"]),
 ]

@@ -25,9 +25,9 @@ data class MainUiState(
     val locationOff: Boolean = false,
     /** The phone's Wi-Fi radio is off (as read when the screen came back and as the broadcast told it since): the card says so with the projection stopped too. */
     val wifiRadioOff: Boolean = false,
-    /** The phone's Bluetooth is off ([com.reau.app.pod.PodBluetooth]): the pod side's card says so, the pod mode's only (a debug build). */
+    /** The phone's Bluetooth is off ([com.reau.app.pod.PodBluetooth]): the pod side's card says so, the pod mode's only. */
     val podBluetoothOff: Boolean = false,
-    /** The nearby devices permission of the pod mode is not given ([com.reau.app.settings.PodNearbyAsk.cardWanted]): the pod side's card says so, and the headline's line asks for it. The pod mode's only (a debug build). */
+    /** The nearby devices permission of the pod mode is not given ([com.reau.app.settings.PodNearbyAsk.cardWanted]): the pod side's card says so, and the headline's line asks for it. The pod mode's only. */
     val podPermissionMissing: Boolean = false,
     /** Whether the alert channel (stuck dash, refused network, hot phone) would be heard, or is muted or blocked in Android. */
     val alertLevel: com.reau.app.service.AlertChannelState.Level = com.reau.app.service.AlertChannelState.Level.LOUD,
@@ -47,7 +47,7 @@ data class MainUiState(
     val lockModeOn: Boolean = false,
     /** The problem with the wallpaper's picture the rider has not seen yet ([com.reau.app.card.WallpaperNotice]); null with none to tell. */
     val wallpaperProblem: com.reau.app.card.WallpaperProblem? = null,
-    /** The Tripper Pod is the chosen panel ([REauSettings.tripperPodInUse], [com.reau.app.settings.PanelChoice]; the Dev build's choice): the second side is the pod's, with the projection stopped too. */
+    /** The Tripper Pod is the chosen panel ([REauSettings.tripperPodInUse], [com.reau.app.settings.PanelChoice]): the second side is the pod's, with the projection stopped too. */
     val podInUse: Boolean = false,
     /** While the pod waits for its PIN: how many refusals remain before the session gives up (fewer than [com.reau.app.pod.PodSession.MAX_PIN_TRIES] says the last one was refused); null when it does not ask. */
     val podPinTriesLeft: Int? = null,
