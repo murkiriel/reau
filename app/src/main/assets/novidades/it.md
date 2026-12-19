@@ -1,10 +1,10 @@
 # 0.5.0
 
+- Novità: supporto al Tripper Pod. Scegli in Impostazioni > Tipo di pannello; le frecce di Android Auto vanno al Pod via Bluetooth.
 - Nuova pagina “Aiuto”: tocca il “?” in una schermata per risposte brevi, o la lampadina per vederle tutte.
 - Il joystick ha tre profili: “Completo”, “Mappa e musica, senza navigazione” e “Solo mappa, con controllo dei media”.
-- Una scheda avvisa quando esce una nuova versione e ha un pulsante “Scarica”.
-- L'avviso di batteria scarica ora arriva al 15% e viene anche detto a voce nell'auricolare.
-- Lo sfondo mostra solo la tua immagine, e la tua foto viene salvata appena la scegli.
-- Il ritaglio della mappa è cambiato, così la barra delle app di Android Auto 18.3 non compare più sul cruscotto.
-- Il telefono non riaccende più lo schermo mentre la moto è spenta, e risparmia batteria.
-- Lo sfondo ha una galleria: segna più immagini e si alternano sul cruscotto.
+- Sfondo con galleria: segna più foto e si alternano sul cruscotto. C'è un editor d'inquadratura e una strada REau come predefinita.
+- Connessione più solida: il cruscotto torna prima se il Wi-Fi cade e la mappa si apre 1 s prima. Nuovo ritaglio senza la barra di Android Auto 18.3.
+- Con la moto spenta il telefono non accende più lo schermo. L'avviso di batteria scarica arriva al 15% e viene detto anche nell'auricolare.
+- Una scheda avvisa quando esce una nuova versione, con il pulsante “Scarica”. Il cuore nella schermata iniziale apre “Sostieni REau”.
+- L'app ora è anche in italiano, tedesco, francese, tailandese e indonesiano (Impostazioni > Lingua).
