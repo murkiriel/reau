@@ -78,7 +78,8 @@ data class PodNavOptions(
  *     distance, so a stale arrow or distance never stays for ever: the pod's clock or compass comes then.
  * - A maneuver with a distance and no icon (unknown, 43 to 45): the last icon drawn is held for [HOLD_MS]; after that the unknown icon, so an arrow that is not true never stays for ever.
  * - A route that has just ended (or that Android Auto says "inactive" about, which is how a recalculation reaches us): the status screen for [WAIT_MS],
- *   then the compass if there is a heading, else the pod's clock.
+ *   then the compass if there is a heading, else the pod's clock. Not after an arrival (the last screen was an arrival maneuver [ARRIVED_M] or less away): the rider
+ *   got there, nothing is being recalculated, so the compass or the clock comes at once, with no status screen.
  * - A route that never was: the compass or the clock.
  *
  * It keeps the state of the route (whether it is going, the held icon, the gate, the last distance known); [screen] feeds it a guidance and [refresh] asks again for the same one
@@ -100,6 +101,9 @@ class PodNavAdapter(
     /** The last screen of this route that had a real distance, with what it was made of; null before one, and after the route ended, a recalculation or the arrival. */
     private var known: Known? = null
 
+    /** Whether the last screen with a distance was an arrival maneuver [ARRIVED_M] or less away: the route's end that follows is the rider's arrival, not a lost route. */
+    private var arrived = false
+
     private class Known(val icon: Int, val meters: Int, val atMs: Long, val screen: PodScreen.Nav)
 
     /** Forgets the route and everything held of it (a new ride with the same adapter). */
@@ -111,6 +115,7 @@ class PodNavAdapter(
         heldAtMs = NEVER
         nextOn = false
         known = null
+        arrived = false
     }
 
     /** The screen for [guidance]: note it, then decide. */
@@ -118,6 +123,7 @@ class PodNavAdapter(
         val now = clockMs()
         // The end of a route and a recalculation forget the distances seen: what comes next starts with none.
         if (!guidance.active || guidance.rerouting) known = null
+        if (guidance.active && guidance.rerouting) arrived = false
         if (guidance.active && !withheld(guidance)) {
             routeGoing = true
             inactiveSinceMs = NEVER
@@ -125,7 +131,8 @@ class PodNavAdapter(
             if (guidance.distanceToManeuverMeters >= 0) nextOn = NextManeuverGate.shown(guidance.distanceToManeuverMeters, nextOn)
         } else if (routeGoing) {
             routeGoing = false
-            inactiveSinceMs = now
+            // After an arrival there is no status screen to wait on: the end of the route is the rider's, not a recalculation (any other end keeps the wait).
+            inactiveSinceMs = if (arrived) NEVER else now
             nextOn = false
         }
         last = guidance
@@ -137,7 +144,7 @@ class PodNavAdapter(
 
     /** A distance was shown: it is what a later guidance with none keeps, unless this was the arrival (the next route starts with none). */
     private fun noteDistance(g: NavGuidance, screen: PodScreen.Nav, now: Long) {
-        val arrived = screen.icon in ARRIVAL_ICONS && g.distanceToManeuverMeters <= ARRIVED_M
+        arrived = screen.icon in ARRIVAL_ICONS && g.distanceToManeuverMeters <= ARRIVED_M
         known = if (arrived) null else Known(screen.icon, g.distanceToManeuverMeters, now, screen)
     }
 

@@ -18,7 +18,9 @@ class PodDriveTest {
     private class Rig(val pod: PodRig = PodRig(paired = true)) {
         var night = false
         val adapter = PodNavAdapter(pod.clock::read, { LocalTime.of(14, 5) }, { PodNavOptions(night = night) })
-        val drive = PodDrive(pod.session, adapter, pod.clock::read)
+        /** The delays the drive asked its loop to come back in, for a new maneuver held for its distance. */
+        val wakes = ArrayList<Long>()
+        val drive = PodDrive(pod.session, adapter, pod.clock::read, { wakes += it })
 
         /** Lets [ms] pass, ticking when the drive says (and when [pod] steps), as the service's loop does. */
         fun run(ms: Long) {
@@ -225,6 +227,133 @@ class PodDriveTest {
         val at = rig.pod.clock.nowMs
         rig.run(3_000)
         assertTrue("nothing of the last run is sent again: ${rig.pod.received(at).map { it.hex }}", rig.pod.received(at).none { it.opcode == 0x10 || it.opcode == 0x40 })
+    }
+
+    // ---- A new maneuver waits for its distance ----
+
+    private fun turn(type: Int, meters: Int) = NavGuidance(
+        active = true, maneuverType = type, distanceToManeuverMeters = meters, distanceRemainingMeters = 5_000, timeToArrivalSeconds = 600, estimatedTimeAtArrival = "17:41",
+    )
+
+    /** The navigation frames from [fromMs] as (time, icon, metres), the metres only for the small distances of these tests. */
+    private fun Rig.frames(fromMs: Long) = nav(fromMs).map { Triple(it.atMs, it.bytes[2].toInt() and 0xFF, it.bytes[4].toInt() and 0xFF) }
+
+    /** A rig with a turn right (0x15) 300 m away on the pod's screen. */
+    private fun onTurnRight(): Rig = ready().also {
+        it.drive.onGuidance(turn(8, 300))
+        it.run(500)
+    }
+
+    @Test
+    fun `a new maneuver with the old distance, and the new distance a moment later, never draws the new arrow with the old distance`() {
+        val rig = onTurnRight()
+        val at = rig.pod.clock.nowMs
+        // Android Auto's order: the type first (the distance is still the old one), the distance 60 ms later.
+        rig.drive.onGuidance(turn(7, 300))
+        rig.run(60)
+        rig.drive.onGuidance(turn(7, 80))
+        rig.run(500)
+        val frames = rig.frames(at)
+        assertTrue("no frame of the new arrow with the old distance: $frames", frames.none { it.second == 0x14 && it.third == 44 })
+        val first = frames.first { it.second == 0x14 }
+        assertEquals("the new arrow goes with its distance", 80, first.third)
+        assertTrue("and as soon as the distance came (about 60 ms): ${first.first - at}", first.first - at in 50L..150L)
+    }
+
+    @Test
+    fun `a new maneuver whose distance does not come goes after 150 ms with the distance it has`() {
+        val rig = onTurnRight()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(turn(7, 300))
+        rig.run(150L - 20)
+        assertTrue("not yet at ${150L - 20} ms: ${rig.frames(at)}", rig.frames(at).none { it.second == 0x14 })
+        rig.run(200)
+        val first = rig.frames(at).first { it.second == 0x14 }
+        assertTrue("at 150 ms and not much later: ${first.first - at}", first.first - at in 150L..150L + 60)
+    }
+
+    @Test
+    fun `only the distance changing is sent at once, with no wait`() {
+        val rig = onTurnRight()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(turn(8, 250))
+        rig.run(100)
+        val first = rig.frames(at).first { it.third == 250 }
+        assertTrue("sent at once: ${first.first - at}", first.first - at < 60)
+        assertTrue("no loop to bring forward", rig.wakes.isEmpty())
+    }
+
+    @Test
+    fun `a held maneuver asks the loop to come back at the end of the hold, once, and the tick never waits past it`() {
+        val rig = onTurnRight()
+        rig.wakes.clear()
+        rig.drive.onGuidance(turn(7, 300))
+        assertEquals(listOf(PodDrive.SWITCH_HOLD_MS), rig.wakes)
+        rig.pod.clock.nowMs += 40
+        assertTrue("the tick comes back by the end of the hold", rig.drive.tick() <= PodDrive.SWITCH_HOLD_MS - 40)
+        rig.drive.onGuidance(turn(7, 300))
+        assertEquals("still the same hold, no second ask", 1, rig.wakes.size)
+    }
+
+    @Test
+    fun `the first maneuver of a run, and any after the clock or the compass, has no arrow to change and goes at once`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(turn(7, 300))
+        rig.run(120)
+        assertTrue("the first arrow: no wait ${rig.frames(at)}", rig.frames(at).any { it.second == 0x14 })
+        assertTrue(rig.wakes.isEmpty())
+    }
+
+    @Test
+    fun `a screen that is not a maneuver ends the hold and goes at once`() {
+        val rig = onTurnRight()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(turn(7, 300))
+        rig.run(40)
+        rig.drive.onGuidance(NavGuidance(active = true, rerouting = true))
+        rig.run(60)
+        assertTrue("the recalculating icon within 100 ms: ${rig.nav(at).map { it.hex }}", rig.nav(at).any { it.bytes[2].toInt() == PodManeuverMap.RECALCULATING })
+        rig.run(500)
+        assertTrue("the held maneuver never went", rig.frames(at).none { it.second == 0x14 })
+    }
+
+    @Test
+    fun `going back to the maneuver on the pod during the hold sends nothing new`() {
+        val rig = onTurnRight()
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(turn(7, 300))
+        rig.run(40)
+        rig.drive.onGuidance(turn(8, 290))
+        rig.run(500)
+        assertTrue("never the other arrow: ${rig.frames(at)}", rig.frames(at).none { it.second == 0x14 })
+    }
+
+    @Test
+    fun `the maneuver after a recalculation waits for its distance too`() {
+        val rig = onTurnRight()
+        rig.drive.onGuidance(NavGuidance(active = true, rerouting = true))
+        rig.run(500)
+        val at = rig.pod.clock.nowMs
+        // The old maneuver comes back with the old distance, and the new one 100 ms later.
+        rig.drive.onGuidance(turn(8, 40))
+        rig.run(100)
+        rig.drive.onGuidance(turn(7, 380))
+        rig.run(500)
+        val frames = rig.frames(at)
+        assertTrue("the old arrow with 40 m never reached the pod: $frames", frames.none { it.second == 0x15 && it.third == 40 })
+        assertEquals("the first frame is the new arrow with its 380 m", Pair(0x14, 380 and 0xFF), frames.first().let { it.second to it.third })
+    }
+
+    @Test
+    fun `a reset forgets a held maneuver`() {
+        val rig = onTurnRight()
+        rig.drive.onGuidance(turn(7, 300))
+        rig.drive.reset()
+        rig.pod.clock.nowMs += 200
+        rig.drive.tick()
+        assertEquals(null, rig.drive.lastNav)
+        assertTrue("nothing of the held maneuver went: ${rig.frames(0)}", rig.frames(rig.pod.clock.nowMs - 150).none { it.second == 0x14 })
     }
 
     @Test

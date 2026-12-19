@@ -586,6 +586,80 @@ class PodNavAdapterTest {
         assertEquals("a turn 5 m away is no arrival", PodDistance(5, PodUnit.METERS), (adapter.screen(noDistance(8)) as PodScreen.Nav).distance)
     }
 
+    // ---- After the arrival there is no recalculating screen ----
+
+    @Test
+    fun `after an arrival within 20 m the end of the route is the clock at once, with no recalculating icon`() {
+        for (type in 39..42) {
+            adapter.reset()
+            nav(guidance(type = type, meters = 20))
+            now += 1_000
+            assertEquals("type $type: the clock, no status screen", PodScreen.Clock, adapter.screen(NavGuidance.INACTIVE))
+            assertEquals(PodScreen.Clock, adapter.refresh())
+            now += PodNavAdapter.WAIT_MS
+            assertEquals(PodScreen.Clock, adapter.refresh())
+        }
+    }
+
+    @Test
+    fun `after an arrival at 0 m the same, also when Android Auto says inactive in the way of a recalculation`() {
+        nav(guidance(type = 39, meters = 0))
+        now += 200
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance.INACTIVE_BY_STATUS))
+    }
+
+    @Test
+    fun `after an arrival the compass comes at once when there is a heading`() {
+        options = options.copy(headingDegrees = 141f)
+        nav(guidance(type = 39, meters = 5))
+        assertEquals(PodScreen.Compass(PodCompass.SE, false), adapter.screen(NavGuidance.INACTIVE))
+    }
+
+    @Test
+    fun `after an arrival the guidance that loses its distance ends the route with no recalculating icon too`() {
+        nav(guidance(type = 40, meters = 0))
+        now += 300
+        assertEquals(PodScreen.Clock, adapter.screen(noDistance(40)))
+    }
+
+    @Test
+    fun `an arrival 30 m away is no arrival, so the end of the route there is still the status screen for the wait`() {
+        nav(guidance(type = 39, meters = 30))
+        now += 1_000
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance.INACTIVE))
+        now += PodNavAdapter.WAIT_MS - 1
+        assertEquals(PodScreen.Status(0x1C, false), adapter.refresh())
+        now += 1
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `a route lost in the middle, away from any arrival, is still the status screen for the wait`() {
+        nav(guidance(type = 8, meters = 5))
+        now += 1_000
+        assertEquals("a turn is no arrival, however near", PodScreen.Status(0x1C, false), adapter.screen(NavGuidance.INACTIVE))
+        now += PodNavAdapter.WAIT_MS
+        assertEquals(PodScreen.Clock, adapter.refresh())
+    }
+
+    @Test
+    fun `a recalculation after the arrival's screen is the status screen as before`() {
+        nav(guidance(type = 39, meters = 10))
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance(active = true, rerouting = true)))
+        adapter.screen(NavGuidance.INACTIVE)
+        assertEquals("the arrival was left by a recalculation, so the wait is kept", PodScreen.Status(0x1C, false), adapter.refresh())
+    }
+
+    @Test
+    fun `a new route after an arrival, lost in its middle, waits again`() {
+        nav(guidance(type = 39, meters = 0))
+        adapter.screen(NavGuidance.INACTIVE)
+        now += 5_000
+        nav(guidance(type = 8, meters = 400))
+        now += 1_000
+        assertEquals(PodScreen.Status(0x1C, false), adapter.screen(NavGuidance.INACTIVE))
+    }
+
     @Test
     fun `the same maneuver that loses its distance in the middle keeps the last one, and for a bounded time`() {
         nav(guidance(type = 8, meters = 120))

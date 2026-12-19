@@ -69,6 +69,18 @@ class PodDriveTrialTest {
     }
 
     @Test
+    fun `a real guidance of the same arrow behind the test never reaches the Pod, not even for one frame`() {
+        val rig = ready()
+        val at = rig.pod.clock.nowMs
+        rig.test = guidance(type = 8, meters = 200)
+        rig.run(1_500)
+        // The same arrow, so there is no wait for its distance: only the test's hold keeps it off the Pod.
+        rig.drive.onGuidance(guidance(type = 8, meters = 120))
+        rig.run(3_000)
+        assertTrue("no frame with the real 120 m: ${rig.nav(at).map { it.hex }}", rig.nav(at).none { it.bytes[4].toInt() == 120 })
+    }
+
+    @Test
     fun `the steps of the test follow one another, each at the next tick`() {
         val rig = ready()
         val at = rig.pod.clock.nowMs

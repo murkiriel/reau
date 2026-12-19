@@ -16,12 +16,22 @@ class PodDrive(
     private val adapter: PodNavAdapter,
     private val clockMs: () -> Long,
     /**
+     * Called, with the milliseconds to wait, when a new maneuver is held for its distance ([SWITCH_HOLD_MS]): whoever runs the [tick] loop brings the next tick forward to that time, or the held screen
+     * would wait for the loop's own pause (up to [MAX_WAIT_MS]). The default does nothing (a test ticks by itself). Before [trial] so that a trailing lambda is the trial's.
+     */
+    private val wakeIn: (Long) -> Unit = {},
+    /**
      * The guidance of a debug build's arrow test ([com.reau.app.devtools.PodArrowTrial]), shown in the place of Android Auto's while it is not null; a release's answers none, always, so nothing
      * of the test is in its path.
      */
     private val trial: () -> NavGuidance? = com.reau.app.devtools.PodArrowTrial::guidance,
 ) {
     private var shown: PodScreen? = null
+
+    /** A navigation screen of another maneuver than the last screen sent, held since [sinceMs] while its distance may still be on the way. */
+    private class Held(val screen: PodScreen.Nav, val sinceMs: Long)
+
+    private var held: Held? = null
 
     /** The last guidance Android Auto really sent, kept while a test holds the screen: the Pod gets it back when the test ends. */
     private var real: NavGuidance = NavGuidance.INACTIVE
@@ -44,6 +54,7 @@ class PodDrive(
         session.setCallRinging(false)
         session.show(PodScreen.Clock)
         shown = null
+        held = null
         lastNav = null
         real = NavGuidance.INACTIVE
         trialShown = null
@@ -65,7 +76,10 @@ class PodDrive(
             trialShown = null
             adapter.reset()
         }
+        val holding = held != null
         show(adapter.screen(guidance))
+        // A maneuver held now: the loop comes back at the end of the hold, not at its own pause.
+        if (!holding && held != null) wakeIn(SWITCH_HOLD_MS)
     }
 
     /** The caller Android Auto says is ringing (null, or one in a call that was answered, is none): the pod draws its call overlay while it rings. */
@@ -83,7 +97,9 @@ class PodDrive(
         show(next())
         session.tick()
         val wakeAt = session.nextWakeMs()
-        val wait = if (wakeAt == Long.MAX_VALUE) MAX_WAIT_MS else wakeAt - clockMs()
+        val now = clockMs()
+        val sessionWait = if (wakeAt == Long.MAX_VALUE) MAX_WAIT_MS else wakeAt - now
+        val wait = held?.let { minOf(sessionWait, it.sinceMs + SWITCH_HOLD_MS - now) } ?: sessionWait
         return wait.coerceIn(MIN_WAIT_MS, MAX_WAIT_MS)
     }
 
@@ -104,9 +120,35 @@ class PodDrive(
         }
     }
 
-    /** A screen the pod was already asked for is not asked for again (the session repeats it by itself every second). */
+    /**
+     * A screen the pod was already asked for is not asked for again (the session repeats it by itself every second). A navigation screen of another maneuver than the last screen sent (a new
+     * arrow, after an arrow or after a status screen) is held for up to [SWITCH_HOLD_MS] for the distance of the new maneuver, which Android Auto sends a moment after its type: it goes at
+     * once when a distance different from the held one comes, else when the time is up, and any other screen (or the same one as before the hold) ends the hold and goes at once.
+     */
     private fun show(screen: PodScreen) {
+        val now = clockMs()
+        val before = held
+        held = null
         if (screen == shown) return
+        if (screen is PodScreen.Nav && switchesManeuver(screen)) {
+            val since = before?.sinceMs ?: now
+            val distanceCame = before != null && before.screen.distance != screen.distance
+            if (!distanceCame && now - since < SWITCH_HOLD_MS) {
+                held = Held(screen, since)
+                return
+            }
+        }
+        send(screen)
+    }
+
+    /** Whether [screen] has another arrow than the last screen sent, when that was a navigation or status screen (the compass, the clock and nothing yet have no arrow to change). */
+    private fun switchesManeuver(screen: PodScreen.Nav): Boolean = when (val sent = shown) {
+        is PodScreen.Nav -> sent.icon != screen.icon
+        is PodScreen.Status -> sent.icon != screen.icon
+        else -> false
+    }
+
+    private fun send(screen: PodScreen) {
         shown = screen
         if (screen is PodScreen.Nav) lastNav = screen
         session.show(screen)
@@ -118,5 +160,12 @@ class PodDrive(
 
         /** The longest: the adapter's holds (the status screen for 8 s, the held arrow for 10 s) end with the clock, and are looked at this often. */
         const val MAX_WAIT_MS = 1_000L
+
+        /**
+         * How long a new maneuver waits for its distance before it goes with the one it has. Android Auto sends the type of the next maneuver and, 40 to 100 ms later (seen in a ride
+         * played through the receiver), its distance: sent at once, the pod would draw the new arrow with the old maneuver's distance for that moment (0 m, or the last 40 m). The wait is
+         * a little more than the longest gap seen, and a maneuver whose distance does not come goes as it was before.
+         */
+        const val SWITCH_HOLD_MS = 150L
     }
 }

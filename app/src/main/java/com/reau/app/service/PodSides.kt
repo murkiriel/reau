@@ -117,7 +117,11 @@ internal class PodSides(
     )
     /** The phone's Bluetooth going on or off during a run: the session stops waiting, or starts waiting, at once. Heard on the handler's thread, from [startPod] to the end of the link. */
     private val bluetoothWatch = com.reau.app.pod.PodBluetoothWatch(appContext, handler) { on -> if (linkOpen) session.bluetoothChanged(on) }
-    private val drive = PodDrive(session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs)
+    private val drive = PodDrive(
+        session, PodNavAdapter(clockMs, { LocalTime.now() }, options::now), clockMs,
+        // A new maneuver waits a moment for its distance: the loop's next tick comes at the end of that moment, not at its own pause.
+        wakeIn = { delayMs -> if (podOn) scheduleTick(delayMs) },
+    )
     private val events = PodSideEvents(report, desk, ::submitPin, store::markPaired, ::wakeTick, ::note, clockMs, { session.failure }, PodReadings.shared)
 
     /** What Android Auto is asked for in this run: the upright size for this phone's screen, its margins, anchor and density. Worked out once, as the session needs it before it begins. */
@@ -180,6 +184,12 @@ internal class PodSides(
             previewStats.line(clockMs(), picture.previewFrames, picture.previewActive, picture.frameWidth, picture.frameHeight)?.let(::note)
             handler.postDelayed(this, drive.tick())
         }
+    }
+
+    /** The next tick of [ticker] comes in [delayMs] (a new maneuver is held for its distance), and no other one stays waiting. */
+    private fun scheduleTick(delayMs: Long) {
+        handler.removeCallbacks(ticker)
+        handler.postDelayed(ticker, delayMs)
     }
 
     @Volatile private var podOn = false

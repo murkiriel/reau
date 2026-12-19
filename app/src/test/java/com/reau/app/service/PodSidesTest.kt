@@ -137,6 +137,12 @@ class PodSidesTest {
     }
 
     @Test
+    fun `a new maneuver held for its distance brings the loop's next tick forward, and no other tick stays waiting`() {
+        has("wakeIn = { delayMs -> if (podOn) scheduleTick(delayMs) },")
+        has("private fun scheduleTick(delayMs: Long) {\n        handler.removeCallbacks(ticker)\n        handler.postDelayed(ticker, delayMs)\n    }")
+    }
+
+    @Test
     fun `the session is driven from the transport's handler only, and the tick moves its own loop`() {
         for (call in listOf("session.start()", "session.stop()", "drive.tick()")) {
             val at = source.indexOf(call)
