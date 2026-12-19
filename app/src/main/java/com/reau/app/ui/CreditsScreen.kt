@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.settings.Credits
 import com.reau.app.ui.components.BrandIcon
+import com.reau.app.ui.components.BrandLink
 import com.reau.app.ui.components.BrandName
 import com.reau.app.ui.components.CreditRow
 import com.reau.app.ui.components.GroupLabel
@@ -107,9 +108,12 @@ fun CreditsScreen(onBack: () -> Unit, onCopy: (String) -> Unit) {
 @Composable
 private fun Header() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            BrandIcon(52.dp, tag = "credits_brand_icon")
-            BrandName(34.sp, re = MaterialTheme.colorScheme.onSurface, au = brandGold(), tag = "credits_brand")
+        // The icon and the name are one button to the project's Instagram.
+        BrandLink(enabled = true, tag = "credits_brand_link") {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BrandIcon(52.dp, tag = "credits_brand_icon")
+                BrandName(34.sp, re = MaterialTheme.colorScheme.onSurface, au = brandGold(), tag = "credits_brand")
+            }
         }
         Text(
             stringResource(R.string.credits_independent), style = MaterialTheme.typography.bodyMedium,

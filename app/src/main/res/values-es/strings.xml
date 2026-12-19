@@ -1403,4 +1403,6 @@
     <string name="donate_no_wallet">No se encontró ninguna billetera de Bitcoin. Copia la dirección y pégala en tu billetera.</string>
     <string name="donate_hint">Al pegarla, comprueba el principio y el final de la dirección.</string>
     <string name="donate_qr_description">Código QR con la dirección de Bitcoin para apoyar a REau</string>
+    <string name="brand_instagram">Instagram de REau (@reau.app)</string>
+    <string name="brand_instagram_none">No se encontró ninguna app para abrir Instagram.</string>
 </resources>

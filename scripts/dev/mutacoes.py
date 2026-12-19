@@ -18533,5 +18533,50 @@ MUTATIONS += [
 ]
 
 
+# 19/12/2026 (Instagram): o logo e o "REau" escrito como marca abrem o Instagram do projeto, só no toque; na tela de bloqueio, no aceite dos Termos e no modo de bloqueio sobre a tela
+# inicial nada abre; botão com descrição nos dez idiomas.
+IG = ["BrandLinkSourceTest"]
+IGFILE = MAIN + "ui/components/BrandLink.kt"
+IGBAR = MAIN + "ui/components/TopBar.kt"
+IGRES = "app/src/main/res/"
+MUTATIONS += [
+    ("Instagram: o endereço aponta para outro perfil", MAIN + "ui/components/BrandLinks.kt",
+     'const val INSTAGRAM_URL = "https://www.instagram.com/reau.app/"', 'const val INSTAGRAM_URL = "https://www.instagram.com/reau/"', IG),
+    ("Instagram: o link desligado ainda desenha o botão", IGFILE,
+     "    if (!enabled) {\n        content()", "    if (false) {\n        content()", IG),
+    ("Instagram: um aplicativo que não abre o link derruba o toque", IGFILE,
+     "runCatching { uri.openUri(BrandLinks.INSTAGRAM_URL) }.onFailure { Toast.makeText(context, none, Toast.LENGTH_LONG).show() }", "uri.openUri(BrandLinks.INSTAGRAM_URL)", IG),
+    ("Instagram: o aviso de nada para abrir some", IGFILE,
+     ".onFailure { Toast.makeText(context, none, Toast.LENGTH_LONG).show() }", ".onFailure { }", IG),
+    ("Instagram: o toque deixa de ser um botão", IGFILE,
+     "clickable(role = Role.Button, onClick = open)", "clickable(onClick = open)", IG),
+    ("Instagram: o botão perde a descrição para quem usa leitor de tela", IGFILE,
+     "semantics(mergeDescendants = true) { contentDescription = description }", "semantics(mergeDescendants = true) { }", IG),
+    ("Instagram: a barra do nome sozinho não é link", IGBAR,
+     'BrandLink(brandLink, tag = "title") { BrandName(28.sp) }', 'BrandLink(false, tag = "title") { BrandName(28.sp) }', IG),
+    ("Instagram: a barra com o logo ao lado do nome não é link", IGBAR,
+     'BrandLink(brandLink, tag = if (brandLink) "brand_link" else null) {', 'BrandLink(false, tag = if (brandLink) "brand_link" else null) {', IG),
+    ("Instagram: a tela inicial deixa de ligar o link", MAIN + "ui/MainScreen.kt",
+     "REauTopBar(brandLink = !extras.screenCovered, actions = {", "REauTopBar(actions = {", IG),
+    ("Instagram: o modo de bloqueio sobre a tela inicial deixa o link ligado", MAIN + "ui/MainScreen.kt",
+     "REauTopBar(brandLink = !extras.screenCovered, actions = {", "REauTopBar(brandLink = true, actions = {", IG),
+    ("Instagram: os Termos lidos depois do aceite não têm o link", MAIN + "ui/TermsScreen.kt",
+     "markBesideName = true, brandLink = !gate)", "markBesideName = true)", IG),
+    ("Instagram: o aceite dos Termos tem o link", MAIN + "ui/TermsScreen.kt",
+     "markBesideName = true, brandLink = !gate)", "markBesideName = true, brandLink = true)", IG),
+    ("Instagram: os Créditos deixam de ter o link no ícone e no nome", MAIN + "ui/CreditsScreen.kt",
+     'BrandLink(enabled = true, tag = "credits_brand_link") {', 'BrandLink(enabled = false, tag = "credits_brand_link") {', IG),
+    ("Instagram: a tela de bloqueio liga o link no REau pequeno", MAIN + "ui/ScreenLockScreen.kt",
+     "brandTitle(stringResource(R.string.app_name), LockInk.brand),",
+     "brandTitle(stringResource(R.string.app_name), LockInk.brand).also { com.reau.app.ui.components.BrandLinks.INSTAGRAM_URL },", IG),
+    ("Instagram: a descrição do botão em coreano perde a conta", IGRES + "values-ko/strings.xml",
+     '<string name="brand_instagram">REau의 Instagram (@reau.app)</string>', '<string name="brand_instagram">REau의 Instagram</string>', IG),
+    ("Instagram: a descrição do botão em português fica em inglês", IGRES + "values-pt/strings.xml",
+     '<string name="brand_instagram">Instagram do REau (@reau.app)</string>', '<string name="brand_instagram">REau on Instagram (@reau.app)</string>', IG),
+    ("Instagram: o aviso de nada para abrir em hindi não cita o Instagram", IGRES + "values-hi/strings.xml",
+     '<string name="brand_instagram_none">Instagram खोलने के लिए कोई ऐप नहीं मिला।</string>', '<string name="brand_instagram_none">कोई ऐप नहीं मिला।</string>', IG),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

@@ -201,7 +201,7 @@ class HelpTest {
     @Test
     fun `the main screen's bar has the question mark and the lightbulb, and the lightbulb opens the Help page`() {
         val main = source("ui/MainScreen.kt")
-        val bar = main.substringAfter("REauTopBar(actions = {").substringBefore("})\n")
+        val bar = main.substringAfter("REauTopBar(brandLink = !extras.screenCovered, actions = {").substringBefore("})\n")
         assertTrue(bar, bar.contains("HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))"))
         assertTrue(bar, bar.contains("extras.onOpenHelp"))
         assertTrue(bar, bar.contains("testTag(\"open_help\")"))

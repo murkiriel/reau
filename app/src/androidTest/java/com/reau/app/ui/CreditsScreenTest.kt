@@ -82,9 +82,10 @@ class CreditsScreenTest {
 
     @Test
     fun theFontsAndTheIconsAreCreditedAndTheNameIsOnTop() {
-        compose.onNodeWithTag("credits_brand").assertIsDisplayed()
+        // The icon and the name are one button (the Instagram link): their own tags are in the unmerged tree.
+        compose.onNodeWithTag("credits_brand", useUnmergedTree = true).assertIsDisplayed()
         // The app's icon sits beside the name.
-        compose.onNodeWithTag("credits_brand_icon").assertIsDisplayed()
+        compose.onNodeWithTag("credits_brand_icon", useUnmergedTree = true).assertIsDisplayed()
         for (name in listOf("Fraunces", "Hanken Grotesk", "JetBrains Mono")) line(name).assertTextContains("OFL-1.1", substring = true)
         line("Material Symbols").assertTextContains("Apache-2.0", substring = true)
     }

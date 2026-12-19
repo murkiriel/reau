@@ -1375,4 +1375,6 @@
     <string name="donate_no_wallet">Aucun portefeuille Bitcoin trouvé. Copiez l\'adresse et collez-la dans votre portefeuille.</string>
     <string name="donate_hint">Au moment de coller, vérifiez le début et la fin de l\'adresse.</string>
     <string name="donate_qr_description">Code QR avec l\'adresse Bitcoin pour soutenir REau</string>
+    <string name="brand_instagram">Instagram de REau (@reau.app)</string>
+    <string name="brand_instagram_none">Aucune application trouvée pour ouvrir Instagram.</string>
 </resources>

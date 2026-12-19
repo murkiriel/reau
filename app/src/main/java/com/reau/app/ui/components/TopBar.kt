@@ -54,7 +54,8 @@ val TopBarHeight = 56.dp
 /**
  * The fixed top bar (only the content under it scrolls). Without [title], the main screen's: "REau" centred (with the
  * launcher mark beside it when [markBesideName], a back button at the start when [onBack] is given, [startAction] at the start (the donation heart; for a bar that has no
- * back button) and [actions] at the end). With it,
+ * back button) and [actions] at the end); [brandLink] makes the name (and the mark) a button to the project's Instagram ([BrandLink]: off on the terms' gate and while the
+ * lock mode covers the screen). With it,
  * an inner screen's: back ([onBack], tag [backTag]) and the title in Fraunces ([titleTag], [titleStyle]), then [actions]. Dark, it sits
  * on Grafite over a thin Ouro suave line; light, on the Carvão chrome with Marfim text.
  */
@@ -66,6 +67,7 @@ fun REauTopBar(
     backTag: String = "back",
     titleStyle: TextStyle = MaterialTheme.typography.headlineSmall,
     markBesideName: Boolean = false,
+    brandLink: Boolean = false,
     startAction: @Composable () -> Unit = {},
     actions: @Composable RowScope.() -> Unit = {},
 ) {
@@ -77,12 +79,14 @@ fun REauTopBar(
         if (title == null) {
             Box(Modifier.fillMaxWidth().heightIn(min = TopBarHeight).padding(top = 6.dp, bottom = 14.dp), contentAlignment = Alignment.Center) {
                 if (markBesideName) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        BrandIcon(36.dp, ink = ink) // the arrow in the bar's own text colour: the bar is dark in both themes
-                        BrandName(28.sp)
+                    BrandLink(brandLink, tag = if (brandLink) "brand_link" else null) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            BrandIcon(36.dp, ink = ink) // the arrow in the bar's own text colour: the bar is dark in both themes
+                            BrandName(28.sp)
+                        }
                     }
                 } else {
-                    BrandName(28.sp)
+                    BrandLink(brandLink, tag = "title") { BrandName(28.sp) } // the button keeps the name's tag
                 }
                 if (onBack != null) {
                     IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart).size(48.dp).testTag(backTag)) {

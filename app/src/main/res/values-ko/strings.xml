@@ -1367,4 +1367,6 @@
     <string name="donate_no_wallet">Bitcoin 지갑을 찾을 수 없습니다. 주소를 복사해 지갑에 붙여 넣으세요.</string>
     <string name="donate_hint">붙여 넣을 때 주소의 시작과 끝을 확인하세요.</string>
     <string name="donate_qr_description">REau 후원용 Bitcoin 주소가 담긴 QR 코드</string>
+    <string name="brand_instagram">REau의 Instagram (@reau.app)</string>
+    <string name="brand_instagram_none">Instagram을 열 수 있는 앱을 찾을 수 없습니다.</string>
 </resources>

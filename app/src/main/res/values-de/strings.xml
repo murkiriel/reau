@@ -1371,4 +1371,6 @@
     <string name="donate_no_wallet">Keine Bitcoin-Wallet gefunden. Kopiere die Adresse und füge sie in deine Wallet ein.</string>
     <string name="donate_hint">Prüfe beim Einfügen den Anfang und das Ende der Adresse.</string>
     <string name="donate_qr_description">QR-Code mit der Bitcoin-Adresse, um REau zu unterstützen</string>
+    <string name="brand_instagram">REau auf Instagram (@reau.app)</string>
+    <string name="brand_instagram_none">Keine App zum Öffnen von Instagram gefunden.</string>
 </resources>

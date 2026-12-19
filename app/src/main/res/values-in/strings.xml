@@ -1367,4 +1367,6 @@
     <string name="donate_no_wallet">Dompet Bitcoin tidak ditemukan. Salin alamatnya, lalu tempel di dompet Anda.</string>
     <string name="donate_hint">Saat menempel, periksa awal dan akhir alamatnya.</string>
     <string name="donate_qr_description">Kode QR berisi alamat Bitcoin untuk mendukung REau</string>
+    <string name="brand_instagram">Instagram REau (@reau.app)</string>
+    <string name="brand_instagram_none">Tidak ada aplikasi untuk membuka Instagram.</string>
 </resources>

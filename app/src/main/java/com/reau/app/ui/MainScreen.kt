@@ -86,7 +86,7 @@ fun MainScreen(
     AppTheme {
         val elapsed = rememberElapsed(p, state.startedAtMs, clock)
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(actions = {
+            REauTopBar(brandLink = !extras.screenCovered, actions = {
                 // The "?" of this screen, and the Help page (all the questions, by screen), one tap from the main screen.
                 HelpAction(HelpScreenId.HOME, PodLook.podSide(p, state.podInUse))
                 IconButton(extras.onOpenHelp, Modifier.size(48.dp).testTag("open_help")) {

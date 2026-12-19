@@ -1348,4 +1348,6 @@
     <string name="donate_no_wallet">ไม่พบกระเป๋าเงิน Bitcoin คัดลอกที่อยู่แล้ววางในกระเป๋าเงินของคุณ</string>
     <string name="donate_hint">ตอนวาง ให้ตรวจตัวอักษรช่วงต้นและช่วงท้ายของที่อยู่</string>
     <string name="donate_qr_description">คิวอาร์โค้ดของที่อยู่ Bitcoin สำหรับสนับสนุน REau</string>
+    <string name="brand_instagram">Instagram ของ REau (@reau.app)</string>
+    <string name="brand_instagram_none">ไม่พบแอปสำหรับเปิด Instagram</string>
 </resources>

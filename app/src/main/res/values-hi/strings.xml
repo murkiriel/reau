@@ -1360,4 +1360,6 @@
     <string name="donate_no_wallet">कोई Bitcoin वॉलेट नहीं मिला। पता कॉपी करें और अपने वॉलेट में पेस्ट करें।</string>
     <string name="donate_hint">पेस्ट करते समय पते की शुरुआत और अंत जाँच लें।</string>
     <string name="donate_qr_description">REau को सहयोग देने के लिए Bitcoin पते का QR कोड</string>
+    <string name="brand_instagram">REau का Instagram (@reau.app)</string>
+    <string name="brand_instagram_none">Instagram खोलने के लिए कोई ऐप नहीं मिला।</string>
 </resources>

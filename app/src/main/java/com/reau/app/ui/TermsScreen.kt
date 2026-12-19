@@ -83,7 +83,8 @@ fun TermsScreen(gate: Boolean, onAccept: () -> Unit, onDecline: () -> Unit, onBa
     LaunchedEffect(Unit) { snapshotFlow { !scroll.canScrollForward }.collect { if (it) readToEnd = true } }
     AppTheme {
         Column(Modifier.fillMaxSize()) {
-            REauTopBar(onBack = if (gate) null else onBack, markBesideName = true)
+            // The logo goes to the project's Instagram only after the terms are accepted (reading them again): on the gate nothing may take the rider away from the text before the choice.
+            REauTopBar(onBack = if (gate) null else onBack, markBesideName = true, brandLink = !gate)
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(scroll)
                     .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 24.dp).testTag("terms_text"),
