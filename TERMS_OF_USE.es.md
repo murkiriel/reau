@@ -6,7 +6,7 @@ Versión 4, de 25 de noviembre de 2026
 
 - REau es una app libre, gratuita e independiente. No tiene ninguna relación con Royal Enfield, Google, Waze, Meta ni con ninguna otra empresa nombrada aquí. Los nombres y las marcas pertenecen a sus dueños.
 - La usas bajo tu propio riesgo. El autor no da garantía de ningún tipo y, en la mayor medida posible, no responde por nada que REau cause o deje de causar: en tu teléfono, en tu tablero, en tu moto, en tus datos, en tus cuentas o en cualquier otra cosa, ni por accidentes, lesiones o multas.
-- REau puede fallar. La imagen puede atrasarse, congelarse, ponerse negra, mostrar algo equivocado o desaparecer. Nunca dependas de ella para manejar con seguridad.
+- REau puede fallar. La imagen puede atrasarse, congelarse, ponerse negra, mostrar algo equivocado o desaparecer. Nunca dependas de él para manejar con seguridad.
 - No uses el teléfono mientras manejas.
 
 ## 1. Qué es REau
@@ -69,11 +69,11 @@ El siguiente pasaje es la sección 16 de la AGPL-3.0, palabra por palabra, y for
 
 En español: ningún autor, titular de derechos o persona que modifique o distribuya REau responde ante ti por daños, sean generales, especiales, incidentales o consecuentes, derivados del uso o de la imposibilidad de usar el programa. Esto incluye la pérdida de datos, datos que queden errados, perjuicios tuyos o de terceros y el fallo del programa al funcionar con otros programas, aunque se haya avisado de la posibilidad de esos daños.
 
-Además, y en la mayor medida posible, el autor tampoco responde por daños al teléfono, al tablero, a la moto, a los accesorios o a cualquier otro equipo, por pérdida de garantía, por acciones de terceros sobre tus cuentas o apps, por accidentes, lesiones, muertes, multas u otras consecuencias de usar REau, ni por ninguna otra cosa relacionada con ella.
+Además, y en la mayor medida posible, el autor tampoco responde por daños al teléfono, al tablero, a la moto, a los accesorios o a cualquier otro equipo, por pérdida de garantía, por acciones de terceros sobre tus cuentas o apps, por accidentes, lesiones, muertes, multas u otras consecuencias de usar REau, ni por ninguna otra cosa relacionada con él.
 
 ## 9. Versiones modificadas
 
-Quien modifica y distribuye REau es responsable de su propia versión y debe dejar claro que está modificada, como exige la AGPL-3.0. El autor de este proyecto no es responsable de las versiones de otras personas, ni de los programas que se hagan pasar por ella.
+Quien modifica y distribuye REau es responsable de su propia versión y debe dejar claro que está modificada, como exige la AGPL-3.0. El autor de este proyecto no es responsable de las versiones de otras personas, ni de los programas que se hagan pasar por él.
 
 ## 10. Cambios y contacto
 

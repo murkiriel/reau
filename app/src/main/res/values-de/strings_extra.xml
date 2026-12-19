@@ -3,7 +3,7 @@
 <resources>
     <string name="caller_private">Privat</string>
     <string name="problem_compositor">der Video-Compositor (OpenGL) ist nicht gestartet: kein Bild für das Dashboard</string>
-    <string name="problem_other_version">ein anderes REau auf diesem Handy projiziert gerade: Schalte es zuerst aus, dann dieses ein</string>
+    <string name="problem_other_version">ein anderer REau auf diesem Handy projiziert gerade: Schalte ihn zuerst aus, dann diesen ein</string>
     <string name="notif_mark_done">Gespeichert um %2$s als Markierung %1$d</string>
     <string name="notif_resumed">Fortgesetzt, nachdem das System REau geschlossen hatte</string>
     <string name="card_legibility_sample">Straße 300 m</string>

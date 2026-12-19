@@ -140,7 +140,7 @@
     <string name="problem_too_small">das Bild wäre zu klein</string>
     <string name="problem_distorted">das Bild wäre gestreckt</string>
     <string name="problem_not_visible">auf dem Glas wäre nichts zu sehen</string>
-    <string name="theme_auto">Das Design von REau ist das Tag-und-Nacht-Signal, das es an Android Auto sendet: Hell und Dunkel legen es fest. Nach der Sonne: hell von Sonnenaufgang bis Sonnenuntergang, nachts dunkel, mit den Sonnenzeiten aus dem Standort des Handys, wenn \"Standort verwenden\" an ist, sonst aus der Zeitzone (etwa 6 und 18 Uhr). Waze und andere Apps folgen nur, wenn ihr Design auf automatisch steht.</string>
+    <string name="theme_auto">Das Design von REau ist das Tag-und-Nacht-Signal, das er an Android Auto sendet: Hell und Dunkel legen es fest. Nach der Sonne: hell von Sonnenaufgang bis Sonnenuntergang, nachts dunkel, mit den Sonnenzeiten aus dem Standort des Handys, wenn \"Standort verwenden\" an ist, sonst aus der Zeitzone (etwa 6 und 18 Uhr). Waze und andere Apps folgen nur, wenn ihr Design auf automatisch steht.</string>
     <string name="theme_day">Hell</string>
     <string name="theme_night">Dunkel</string>
     <string name="auto_join_wifi">Android verbindet sich von selbst mit dem WLAN des Dashboards, sobald es auftaucht, ohne Netzwerkauswahl und ohne dass REau nach dem Netzwerk suchen muss. Android fragt einmal, ob du das von REau vorgeschlagene Netzwerk akzeptierst. Funktioniert erst, wenn der vollständige Name des Dashboards bekannt ist.</string>
@@ -293,7 +293,7 @@
     <string name="credits_dash">Tripper Dash</string>
     <string name="credits_libraries">Bibliotheken und Schriften</string>
     <string name="permissions_ask_all_note">Fragt auf einmal die Berechtigungen ab, die Android abfragt; der Akku hat in seiner Zeile einen eigenen Button. Zeigt Android die Anfrage nicht (du hast früher abgelehnt), nutze \"Berechtigungen von REau in Android öffnen\".</string>
-    <string name="use_location">Standardmäßig an, wirkt aber erst, wenn die Standortberechtigung von Android erteilt ist. REau liest die letzte Position, die Android hat, wenn du es öffnest, und fragt bei eingeschaltetem Wetter eine aktuelle ab, bevor es sie aktualisiert (etwa alle 10 Minuten während der Projektion), für das Sonnen-Design und das Wetter; auf etwa 11 km gerundet verlässt sie das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Diese Berechtigung lässt REau auch WLAN-Netzwerke sehen, um das Dashboard zu finden, ohne deine Position zu lesen; Android zeigt eventuell das Standortsymbol.</string>
+    <string name="use_location">Standardmäßig an, wirkt aber erst, wenn die Standortberechtigung von Android erteilt ist. REau liest die letzte Position, die Android hat, wenn du ihn öffnest, und fragt bei eingeschaltetem Wetter eine aktuelle ab, bevor er sie aktualisiert (etwa alle 10 Minuten während der Projektion), für das Sonnen-Design und das Wetter; auf etwa 11 km gerundet verlässt sie das Handy nur zum Wetterdienst, kommt nie ins Protokoll und wird vergessen, wenn dies aus ist. Diese Berechtigung lässt REau auch WLAN-Netzwerke sehen, um das Dashboard zu finden, ohne deine Position zu lesen; Android zeigt eventuell das Standortsymbol.</string>
     <string name="log_keep_days">Löscht automatisch das Protokoll und die Aufnahmen, die älter als die gewählte Zeit sind (gilt sofort bei der Auswahl und erneut beim Öffnen der App und mit jeder neuen Datei). Ab %1$d MB gehen die ältesten Protokolle zuerst, egal was du wählst; Aufnahmen haben ihre eigene Obergrenze, %2$d MB.</string>
     <plurals name="log_keep_days_n">
         <item quantity="one">%1$d Tag</item>
@@ -311,7 +311,7 @@
     <string name="resume_after_kill">Wenn das System des Handys REau mitten in einer Fahrt schließt und seinen Dienst neu startet, schaltet sich die Projektion von selbst wieder ein, als hättest du auf Einschalten getippt: bis zu 3-mal in 30 Minuten, nie, nachdem du sie selbst ausgeschaltet hast. Nach einem erzwungenen Beenden kann sie nicht zurückkommen (manche Xiaomi-Handys tun das), und beim Fortsetzen hat sie kein Mikrofon (Gemini) und keinen Standort für die WLAN-Liste. Standardmäßig an, aber es ist ein Test und kann in einer späteren Version entfernt werden.</string>
     <string name="quiet_reaction_title">Reaktion auf stilles Dashboard (experimentell)</string>
     <string name="quiet_reaction_sub">Wird das Dashboard still, das Video anhalten und ihm Zeit zum Neustart geben, bevor neu verbunden wird</string>
-    <string name="quiet_reaction">Antwortet das Dashboard nicht mehr, obwohl sein WLAN noch verbunden ist, hört REau nach 2 s auf, Video zu senden (der Herzschlag läuft weiter) und sendet es, wenn sich das Dashboard wieder meldet, erneut mit kleineren ersten Keyframes. Tut es das nicht, hält sich REau nach 10 s heraus, bis 80 s nach seinem letzten Lebenszeichen vergangen sind (keine Verbindung, keine WLAN-Anfrage der App), damit es sich selbst neu starten kann. Aus, verbindet es sich nach 4 s neu, während das Video weiterläuft; dies ist ein Test und kann in einer späteren Version entfernt werden, um beides auf den Fahrten zu vergleichen.</string>
+    <string name="quiet_reaction">Antwortet das Dashboard nicht mehr, obwohl sein WLAN noch verbunden ist, hört REau nach 2 s auf, Video zu senden (der Herzschlag läuft weiter) und sendet es, wenn sich das Dashboard wieder meldet, erneut mit kleineren ersten Keyframes. Tut es das nicht, hält sich REau nach 10 s heraus, bis 80 s nach seinem letzten Lebenszeichen vergangen sind (keine Verbindung, keine WLAN-Anfrage der App), damit es sich selbst neu starten kann. Aus, verbindet er sich nach 4 s neu, während das Video weiterläuft; dies ist ein Test und kann in einer späteren Version entfernt werden, um beides auf den Fahrten zu vergleichen.</string>
     <string name="stronger_video_title">Stärkeres Video (experimentell)</string>
     <string name="stronger_video_sub">Profil A mit 512 kbps, Profil B mit 256 kbps</string>
     <string name="stronger_video">Erhöht das Video zum Dashboard: Profil A von 400 auf 512 kbps und Profil B von 200 auf 256 kbps, egal welches Videotempo gewählt ist; aus ist das Video wie immer. Eine Änderung startet sofort einen neuen Stream, wobei das Dashboard verbunden bleibt, und die Grenze von 50 kB für einen Keyframe gilt in beiden Fällen. Dies ist ein Test und kann in einer späteren Version entfernt werden, um die Aussetzer beider auf den Fahrten zu vergleichen.</string>
@@ -432,7 +432,7 @@
     <string name="warn_alerts_blocked">Android blockiert die Warnungen von REau (alle Benachrichtigungen oder den Kanal „Dashboard-Warnungen“), sodass ein hängendes Dashboard, ein abgelehntes Netzwerk oder ein heißes Handy nicht gemeldet würde. Öffne die Einstellungen und erlaube sie.</string>
     <string name="warn_alerts_blocked_pod">Android blockiert die Warnungen von REau (alle Benachrichtigungen oder den Kanal „Dashboard-Warnungen“), sodass ein eingefrorenes Android Auto, ein heißes Handy oder ein schwacher Akku nicht gemeldet würde. Öffne die Einstellungen und erlaube sie.</string>
     <string name="warn_vpn_title">Ein VPN bremst REau aus</string>
-    <string name="warn_vpn">Ist REau im VPN, lässt Android es das WLAN des Dashboards nicht nutzen. Nimm REau in der VPN-App aus (\"Split-Tunneling\") und verbinde das VPN vollständig neu.</string>
+    <string name="warn_vpn">Ist REau im VPN, lässt Android ihn das WLAN des Dashboards nicht nutzen. Nimm REau in der VPN-App aus (\"Split-Tunneling\") und verbinde das VPN vollständig neu.</string>
     <string name="warn_taken_title">Dashboard belegt</string>
     <string name="warn_name_title">Vollständiger WLAN-Name fehlt</string>
     <string name="action_open_bike_data_short">Motorraddaten öffnen</string>
@@ -467,7 +467,7 @@
     <string name="group_video_profiles">Videoprofile</string>
     <string name="group_card">Hintergrundbild</string>
     <string name="pairing_known_title">Bekanntes Dashboard</string>
-    <string name="pairing_known_info">Dies ist das Dashboard, dessen vollständigen WLAN-Namen REau schon kennt und den es zum Verbinden braucht. \"Vergessen\" löscht diesen Namen, alles, was das Dashboard gemeldet hat (die Motorraddaten unten), und das an Android vorgeschlagene Netzwerk; danach sucht REau das Dashboard erneut (bei geöffnetem REau erscheint der Name von selbst), oder du gibst den vollständigen Namen ein. Nutze es, wenn du Motorrad oder Dashboard wechselst.</string>
+    <string name="pairing_known_info">Dies ist das Dashboard, dessen vollständigen WLAN-Namen REau schon kennt und den er zum Verbinden braucht. \"Vergessen\" löscht diesen Namen, alles, was das Dashboard gemeldet hat (die Motorraddaten unten), und das an Android vorgeschlagene Netzwerk; danach sucht REau das Dashboard erneut (bei geöffnetem REau erscheint der Name von selbst), oder du gibst den vollständigen Namen ein. Nutze es, wenn du Motorrad oder Dashboard wechselst.</string>
     <string name="pairing_unknown_title">Kein bekanntes Dashboard</string>
     <string name="pairing_unknown_sub">Suche nach dem WLAN des Dashboards</string>
     <string name="action_forget">Vergessen</string>
@@ -1169,11 +1169,11 @@
     <string name="permissions_keep_alive">REau am Schließen hindern: Schritte für dein Handy</string>
     <string name="action_keepalive_guide">Schritte ansehen</string>
     <string name="warn_system_closed_title">Das Handy hat REau geschlossen</string>
-    <string name="warn_system_closed">Das System des Handys hat REau während der Fahrt geschlossen (%1$s), während es projizierte. Das kommt vom Handy, nicht vom Dashboard. Sieh nach, wie du die Wahrscheinlichkeit senkst, dass es wieder passiert.</string>
-    <string name="warn_system_closed_pod">Das System des Handys hat REau während der Fahrt geschlossen (%1$s), während es projizierte. Das kommt vom Handy, nicht vom Pod. Sieh nach, wie du die Wahrscheinlichkeit senkst, dass es wieder passiert.</string>
+    <string name="warn_system_closed">Das System des Handys hat REau während der Fahrt geschlossen (%1$s), während er projizierte. Das kommt vom Handy, nicht vom Dashboard. Sieh nach, wie du die Wahrscheinlichkeit senkst, dass es wieder passiert.</string>
+    <string name="warn_system_closed_pod">Das System des Handys hat REau während der Fahrt geschlossen (%1$s), während er projizierte. Das kommt vom Handy, nicht vom Pod. Sieh nach, wie du die Wahrscheinlichkeit senkst, dass es wieder passiert.</string>
     <string name="aa_no_video_warning_pod">Der Android-Auto-Bildschirm ist schwarz: Android Auto ist verbunden, sendet aber kein Bild. Der Pod kann der Route weiter mit seinen Pfeilen folgen. Erzwinge das Beenden von Android Auto (Einstellungen › Apps › Android Auto › Beenden erzwingen) und schalte dann REau aus und wieder ein. Prüfe bei Android Auto 17.4 oder neuer außerdem, ob sein Head-Unit-Server läuft.</string>
     <string name="keepalive_open_autostart">Autostart-Bildschirm öffnen</string>
-    <string name="keepalive_battery_exempt">REau ist schon von der Akku-Optimierung ausgenommen, was es als Erstes verlangt. Die Schritte unten sind die des Handyherstellers, und diese Ausnahme ersetzt sie nicht.</string>
+    <string name="keepalive_battery_exempt">REau ist schon von der Akku-Optimierung ausgenommen, was er als Erstes verlangt. Die Schritte unten sind die des Handyherstellers, und diese Ausnahme ersetzt sie nicht.</string>
     <string name="keepalive_battery_not_exempt">REau ist noch nicht von der Akku-Optimierung ausgenommen: Mach das zuerst (der Startbildschirm fragt danach, und die Berechtigungsseite zeigt es). Dann folge den Schritten unten, den eigenen Schritten des Handyherstellers.</string>
     <string name="keepalive_check_title">Was du getan hast</string>
     <string name="keepalive_check_hint">Hake ab, was du getan hast. REau kann es nicht prüfen: Deine Antwort bleibt auf diesem Handy und kommt ins Fahrtprotokoll, um herauszufinden, warum eine Fahrt beendet wurde.</string>
@@ -1189,7 +1189,7 @@
     <string name="advanced_sub">Identität bei Android Auto und Tests</string>
     <string name="google_head_unit_title">Als Desktop Head Unit von Google auftreten</string>
     <string name="google_head_unit_sub">Ändert den Namen, unter dem sich REau bei Android Auto meldet</string>
-    <string name="google_head_unit">Standardmäßig meldet sich REau bei Android Auto unter seinem eigenen Namen. Eingeschaltet meldet es sich als Desktop Head Unit, der Head-Unit-Emulator von Google, wodurch Android Auto auch Apps zeigen kann, die nicht aus dem Play Store stammen; unter dem Namen von REau erscheinen sie nur, wenn du in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“ einschaltest. Beim ersten Mal mit jedem Namen kann Android Auto am Handy erneut nach den Berechtigungen fragen, und es gilt ab dem nächsten Einschalten.</string>
+    <string name="google_head_unit">Standardmäßig meldet sich REau bei Android Auto unter seinem eigenen Namen. Eingeschaltet meldet er sich als Desktop Head Unit, der Head-Unit-Emulator von Google, wodurch Android Auto auch Apps zeigen kann, die nicht aus dem Play Store stammen; unter dem Namen von REau erscheinen sie nur, wenn du in den Entwicklereinstellungen von Android Auto „Unbekannte Quellen“ einschaltest. Beim ersten Mal mit jedem Namen kann Android Auto am Handy erneut nach den Berechtigungen fragen, und es gilt ab dem nächsten Einschalten.</string>
     <string name="group_on_pod">Auf dem Pod</string>
     <string name="group_voice">Stimme</string>
     <string name="voice_gemini_title">Stimme von Android Auto (Gemini)</string>
@@ -1240,17 +1240,17 @@
     <string name="warn_aa_repair_title">Android Auto hängt</string>
     <string name="aa_repair_warning">Android Auto hat nach dem Wechsel des USB (Kabel oder Ladegerät) nicht mehr geantwortet. Tippe auf den Button, tippe dann in den Entwicklereinstellungen von Android Auto auf ⋮ und wähle \"Server für Infotainmentsystem stoppen\", dann ⋮ und \"Server für Infotainmentsystem starten\" (nicht \"Entwicklermodus beenden\", das steht direkt darunter). REau verbindet sich von selbst neu.</string>
     <string name="lock_aa_repair">Android Auto hängt. Halte das Motorrad an und entsperre, um es zu beheben.</string>
-    <string name="update_dev_newer">Es gibt ein neues REau Dev (%1$s). Du hast %2$s.</string>
-    <string name="update_dev_up_to_date">Du hast das neueste REau Dev (%1$s).</string>
-    <string name="notif_update_dev_title">Es gibt ein neues REau Dev</string>
+    <string name="update_dev_newer">Es gibt einen neuen REau Dev (%1$s). Du hast %2$s.</string>
+    <string name="update_dev_up_to_date">Du hast den neuesten REau Dev (%1$s).</string>
+    <string name="notif_update_dev_title">Es gibt einen neuen REau Dev</string>
     <string name="update_checked_at">Geprüft um %1$s:</string>
     <string name="update_checked_on">Geprüft am %1$s:</string>
     <string name="update_stored_newer">%1$s ist verfügbar.</string>
     <string name="update_stored_up_to_date">du bist auf dem neuesten Stand.</string>
-    <string name="update_stored_dev_newer">es gibt ein neues REau Dev (%1$s).</string>
-    <string name="update_stored_dev_up_to_date">du hast das neueste REau Dev.</string>
+    <string name="update_stored_dev_newer">es gibt einen neuen REau Dev (%1$s).</string>
+    <string name="update_stored_dev_up_to_date">du hast den neuesten REau Dev.</string>
     <string name="update_card_title">Neue Version verfügbar: %1$s</string>
-    <string name="update_card_title_dev">Neues REau Dev</string>
+    <string name="update_card_title_dev">Neuer REau Dev</string>
     <string name="update_card_text">Tippe auf Ansehen, um die Seite der Version zu öffnen. Es wird nichts heruntergeladen oder installiert.</string>
     <string name="update_card_text_apk">Tippe auf Herunterladen, um die APK mit deinem Browser zu holen. REau installiert nichts von selbst: Öffne einfach die heruntergeladene Datei.</string>
     <string name="update_card_download">Herunterladen</string>
@@ -1361,7 +1361,7 @@
     <string name="notif_text_pod_gave_up">REau hat aufgehört, sich mit dem Pod zu verbinden. Schalte REau aus und wieder ein, um es erneut zu versuchen</string>
     <!-- The donation sheet (the heart in the main screen's bar). "Bitcoin" and "Ko-fi" are names and are not translated. -->
     <string name="donate_title">REau unterstützen</string>
-    <string name="donate_intro">REau ist kostenlos, werbefrei und quelloffen. Wenn es dich auf der Straße begleitet, hilft eine Spende in beliebiger Höhe, es zu erhalten.</string>
+    <string name="donate_intro">REau ist kostenlos, werbefrei und quelloffen. Wenn er dich auf der Straße begleitet, hilft eine Spende in beliebiger Höhe, ihn zu erhalten.</string>
     <string name="donate_bitcoin_sub">Kommt direkt an, ohne Vermittler</string>
     <string name="donate_kofi_sub">Karte oder PayPal, im Browser</string>
     <string name="donate_back">Andere Wege</string>

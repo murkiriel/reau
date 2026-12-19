@@ -16,11 +16,11 @@
     <string name="notif_title_unresponsive">Android Auto bloqueado</string>
     <string name="notif_text_unresponsive">Acepta conexiones pero no responde: detén e inicia su servidor de unidad principal en el menú ⋮ de Android Auto</string>
     <string name="notif_title_closing_previous">Android Auto está cerrando la sesión anterior</string>
-    <string name="notif_text_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo sola</string>
+    <string name="notif_text_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo solo</string>
     <string name="notif_title_no_video">Android Auto no tiene imagen</string>
     <string name="notif_text_no_video">El tablero sigue negro: fuerza la detención de Android Auto</string>
     <string name="notif_title_dash_lost">Tablero perdido</string>
-    <string name="notif_text_dash_lost">La conexión con el tablero se cayó. REau vuelve sola; si pasa de un minuto con la moto encendida, apágala y enciéndela con la llave</string>
+    <string name="notif_text_dash_lost">La conexión con el tablero se cayó. REau vuelve solo; si pasa de un minuto con la moto encendida, apágala y enciéndela con la llave</string>
     <string name="notif_alert_channel_name">Avisos del tablero</string>
     <string name="notif_alert_channel_desc">Avisa con sonido y vibración cuando el tablero o el teléfono necesita algo de ti, como apagar y encender el contacto, o que el teléfono esté demasiado caliente</string>
     <string name="notif_update_channel_name">Actualizaciones</string>
@@ -29,7 +29,7 @@
     <string name="notif_update_text">Toca para ver la página de la versión. No se descarga ni se instala nada.</string>
     <string name="notif_update_text_apk">Toca para descargar el APK con el navegador. Tú decides cuándo instalarlo.</string>
     <string name="notif_title_dash_stuck">El Wi-Fi del tablero se trabó</string>
-    <string name="notif_text_dash_stuck">El tablero está encendido pero no acepta la conexión. Apaga el contacto de la moto, espera unos 20 segundos y vuelve a encenderlo (apagar y encender rápido no lo destraba); REau se reconecta sola</string>
+    <string name="notif_text_dash_stuck">El tablero está encendido pero no acepta la conexión. Apaga el contacto de la moto, espera unos 20 segundos y vuelve a encenderlo (apagar y encender rápido no lo destraba); REau se reconecta solo</string>
     <string name="notif_title_phone_hot">El teléfono está caliente</string>
     <string name="notif_text_phone_hot">El teléfono está caliente (%1$d °C). Sácalo del sol o del bolsillo cerrado, o desconecta el cargador, para que no reduzca el rendimiento</string>
     <string name="notif_title_battery_low">Batería baja</string>
@@ -54,7 +54,7 @@
     <string name="notif_title_network_server">Servidor de red</string>
     <string name="notif_text_network_server">Android Auto en el navegador, sin tablero</string>
     <string name="notif_title_dash_taken">Otra app tiene el tablero</string>
-    <string name="notif_text_dash_taken">Apaga la transmisión de la otra app; REau lo intenta de nuevo sola</string>
+    <string name="notif_text_dash_taken">Apaga la transmisión de la otra app; REau lo intenta de nuevo solo</string>
     <string name="notif_text_dash_taken_alert">Otra app está usando la conexión del tablero. Ciérrala para que REau vuelva.</string>
     <string name="notif_title_dash_silent">Tablero sin respuesta</string>
     <string name="notif_text_dash_silent">El tablero dejó de responder. Si no vuelve, apaga el contacto, espera unos 20 segundos y vuelve a encenderlo.</string>
@@ -100,7 +100,7 @@
     <string name="action_start">Encender</string>
     <string name="action_stop">Apagar</string>
     <string name="action_settings">Ajustes</string>
-    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de la unidad principal\". REau se conecta sola en cuanto esté encendido. Una vez encendido, el servidor queda encendido hasta que el teléfono se reinicie (o hasta que Android Auto se actualice): entonces vuelve a encenderlo.</string>
+    <string name="server_warning">Android Auto no acepta la conexión. Enciende a mano su servidor de unidad principal: en los ajustes de Android Auto, toca \"Versión\" unas diez veces para desbloquear la configuración para desarrolladores y, en el menú ⋮, toca \"Iniciar servidor de la unidad principal\". REau se conecta solo en cuanto esté encendido. Una vez encendido, el servidor queda encendido hasta que el teléfono se reinicie (o hasta que Android Auto se actualice): entonces vuelve a encenderlo.</string>
     <string name="aa_screen_title">Pantalla de Android Auto</string>
     <string name="battery_not_exempt">Android puede pausar REau con la pantalla apagada para ahorrar batería. Excluye a REau de la optimización de batería para que la proyección no se caiga.</string>
     <string name="action_battery_exemption">Excluir a REau de la optimización</string>
@@ -125,8 +125,8 @@
     <string name="headline_dash_name_needed">Falta el nombre completo del Wi-Fi del tablero</string>
     <string name="notif_title_dash_name_needed">Falta el nombre completo del Wi-Fi del tablero</string>
     <string name="notif_text_dash_name_needed">Abre REau y escribe el nombre completo en Datos de la moto</string>
-    <string name="dash_name_warning">El tablero solo acepta su nombre completo de Wi-Fi (por ejemplo RE_AB12_345678) y REau no pudo encontrarlo: Android solo deja que las apps busquen redes mientras REau está abierta en pantalla. Abre \"Datos de la moto\" y, en el grupo \"Wi-Fi del tablero\", escribe el nombre completo en el campo \"Nombre completo del Wi-Fi\" (si hay otro tablero guardado, toca \"Olvidar\" primero); o enciende la proyección con REau abierta.</string>
-    <string name="dash_taken_warning">Otra app está usando el tablero. Detén su transmisión; REau lo intenta de nuevo sola.</string>
+    <string name="dash_name_warning">El tablero solo acepta su nombre completo de Wi-Fi (por ejemplo RE_AB12_345678) y REau no pudo encontrarlo: Android solo deja que las apps busquen redes mientras REau está abierto en pantalla. Abre \"Datos de la moto\" y, en el grupo \"Wi-Fi del tablero\", escribe el nombre completo en el campo \"Nombre completo del Wi-Fi\" (si hay otro tablero guardado, toca \"Olvidar\" primero); o enciende la proyección con REau abierto.</string>
+    <string name="dash_taken_warning">Otra app está usando el tablero. Detén su transmisión; REau lo intenta de nuevo solo.</string>
     <string name="action_card">Enviar fondo</string>
 
     <!-- The settings screen (ui/SettingsScreen). -->
@@ -157,22 +157,22 @@
 
     <!-- Dash Wi-Fi errors (DashWifiManager). -->
     <string name="dash_err_ssid_not_found">No se encontró cerca el Wi-Fi del tablero \'%1$s\' — revisa que esté encendido y al alcance</string>
-    <string name="dash_err_auth_failed">El Wi-Fi del tablero \'%1$s\' está al alcance, pero Android no terminó de unirse a él (el teléfono puede tardar en unirse con la pantalla apagada, puede que se haya rechazado el aviso de Android o que la contraseña sea incorrecta). REau lo intenta de nuevo sola</string>
+    <string name="dash_err_auth_failed">El Wi-Fi del tablero \'%1$s\' está al alcance, pero Android no terminó de unirse a él (el teléfono puede tardar en unirse con la pantalla apagada, puede que se haya rechazado el aviso de Android o que la contraseña sea incorrecta). REau lo intenta de nuevo solo</string>
     <string name="dash_err_not_found_or_password">No se pudo conectar a \'%1$s\' — red no encontrada o contraseña incorrecta</string>
-    <string name="dash_err_dash_stuck">El Wi-Fi del tablero \'%1$s\' rechaza la conexión. Si la contraseña sigue siendo la de fábrica del tablero, el tablero se congeló: apaga la moto con la llave, espera unos 20 segundos y vuelve a encenderla; REau sigue intentando sola</string>
+    <string name="dash_err_dash_stuck">El Wi-Fi del tablero \'%1$s\' rechaza la conexión. Si la contraseña sigue siendo la de fábrica del tablero, el tablero se congeló: apaga la moto con la llave, espera unos 20 segundos y vuelve a encenderla; REau sigue intentando solo</string>
     <string name="dash_err_wifi_lost">Se perdió el Wi-Fi del tablero — reconectando…</string>
     <string name="dash_err_link_lost">Se perdió la conexión — reconectando…</string>
     <!-- The joystick page -->
     <string name="link_unresponsive">No responde</string>
     <string name="link_closing_previous">Cerrando la sesión anterior</string>
     <string name="headline_android_auto_closing_previous">Android Auto está cerrando la sesión anterior</string>
-    <string name="aa_closing_previous_warning">Android Auto todavía está cerrando la sesión anterior, o Android lo congeló (batería restringida). Tarda hasta 1 minuto y REau lo intenta de nuevo sola; abrir Android Auto suele despertarlo. Para saltarte la espera, en los ajustes de Android Auto detén y vuelve a iniciar el servidor de unidad principal.</string>
+    <string name="aa_closing_previous_warning">Android Auto todavía está cerrando la sesión anterior, o Android lo congeló (batería restringida). Tarda hasta 1 minuto y REau lo intenta de nuevo solo; abrir Android Auto suele despertarlo. Para saltarte la espera, en los ajustes de Android Auto detén y vuelve a iniciar el servidor de unidad principal.</string>
     <string name="headline_android_auto_unresponsive">Android Auto no responde</string>
     <string name="headline_android_auto_image_stale">Android Auto: imagen congelada</string>
     <string name="headline_android_auto_no_video">Android Auto: sin imagen</string>
     <string name="aa_no_video_warning">Android Auto está conectado pero no envía imagen, y el tablero sigue negro. Fuerza su detención (Ajustes › Apps › Android Auto › Forzar detención) y luego apaga y vuelve a encender REau. Con Android Auto 17.4 o más nuevo, revisa también que su servidor de unidad principal esté encendido.</string>
-    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. En la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\"; REau lo intenta de nuevo sola.</string>
-    <string name="aa_unresponsive_warning_pod">Android Auto acepta la conexión pero no responde. Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau lo intenta de nuevo sola.</string>
+    <string name="aa_unresponsive_warning">Android Auto acepta la conexión pero no responde. En la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\"; REau lo intenta de nuevo solo.</string>
+    <string name="aa_unresponsive_warning_pod">Android Auto acepta la conexión pero no responde. Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau lo intenta de nuevo solo.</string>
     <string name="joystick_title">Joystick del tablero</string>
     <string name="joystick_intro">Elige qué hace cada toque del joystick. Se aplica de inmediato, incluso con la proyección encendida.</string>
     <string name="joystick_music_on">El tablero muestra la canción que suena (tarjeta de música): algún botón tiene un control de música.</string>
@@ -225,7 +225,7 @@
     <string name="permission_optional">Opcional: su interruptor está apagado</string>
     <string name="permission_special_on">Activado</string>
     <string name="permission_special_off">Desactivado</string>
-    <string name="perm_battery_title">Exenta de la optimización de batería</string>
+    <string name="perm_battery_title">Exento de la optimización de batería</string>
     <string name="perm_battery_why">Sin esto, Android puede pausar REau con la pantalla apagada y la proyección se cae. No es un permiso: es la lista de apps que Android deja funcionar en segundo plano.</string>
     <string name="perm_notifications_title">Notificaciones</string>
     <string name="perm_notifications_why">Muestra la notificación fija de la proyección, con su botón Apagar, y se pide al encender la proyección (Android 13 o más nuevo).</string>
@@ -402,14 +402,14 @@
     <string name="sub_network_server">No busca el tablero: abre la dirección en el navegador</string>
     <string name="sub_card">Imagen fija, sin Android Auto</string>
     <string name="sub_server_off">Falta el servidor de unidad principal</string>
-    <string name="sub_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo sola</string>
-    <string name="sub_unresponsive">Detén e inicia su servidor en el menú ⋮; REau lo intenta de nuevo sola</string>
+    <string name="sub_closing_previous">Tarda hasta un minuto; REau lo intenta de nuevo solo</string>
+    <string name="sub_unresponsive">Detén e inicia su servidor en el menú ⋮; REau lo intenta de nuevo solo</string>
     <string name="sub_image_stale">El tablero muestra la última imagen mientras la moto se mueve</string>
     <string name="stale_badge">IMAGEN CONGELADA</string>
     <string name="waiting_badge">Esperando Android Auto</string>
     <string name="sub_no_video">El tablero está negro: fuerza la detención de Android Auto</string>
-    <string name="sub_dash_lost">La conexión con el tablero se cayó. REau vuelve sola cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
-    <string name="sub_dash_lost_for">El tablero dejó de responder hace %1$d s. REau vuelve sola cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
+    <string name="sub_dash_lost">La conexión con el tablero se cayó. REau vuelve solo cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
+    <string name="sub_dash_lost_for">El tablero dejó de responder hace %1$d s. REau vuelve solo cuando él responda de nuevo. Si la moto está encendida y pasa de un minuto, apágala y enciéndela con la llave</string>
     <string name="forget_dash_running_title">¿Olvidar el tablero ahora?</string>
     <string name="forget_dash_running_text">Esto desconecta el tablero ahora y REau volverá a pedir la aprobación de Android. Antes se apaga la proyección.</string>
     <string name="sub_dash_searching">REau sigue intentando unirse al Wi-Fi del tablero</string>
@@ -478,12 +478,12 @@
     <string name="group_video_profiles">Perfiles de video</string>
     <string name="group_card">Fondo</string>
     <string name="pairing_known_title">Tablero conocido</string>
-    <string name="pairing_known_info">Este es el tablero cuyo nombre completo de Wi-Fi REau ya conoce y que necesita para conectarse. \"Olvidar\" borra ese nombre, todo lo que el tablero ha reportado (los datos de la moto de abajo) y la red sugerida a Android; después, REau vuelve a buscar el tablero (con REau abierta, el nombre aparece solo) o tú escribes el nombre completo. Úsalo cuando cambies de moto o de tablero.</string>
+    <string name="pairing_known_info">Este es el tablero cuyo nombre completo de Wi-Fi REau ya conoce y que necesita para conectarse. \"Olvidar\" borra ese nombre, todo lo que el tablero ha reportado (los datos de la moto de abajo) y la red sugerida a Android; después, REau vuelve a buscar el tablero (con REau abierto, el nombre aparece solo) o tú escribes el nombre completo. Úsalo cuando cambies de moto o de tablero.</string>
     <string name="pairing_unknown_title">Ningún tablero conocido</string>
     <string name="pairing_unknown_sub">Buscando el Wi-Fi del tablero</string>
     <string name="action_forget">Olvidar</string>
     <string name="find_dash_help">REau aún no conoce el nombre completo del Wi-Fi de tu tablero y, sin él, el tablero no acepta la conexión. Para encontrarlo automáticamente, Android exige el permiso de ubicación: REau lo usa solo para ver la lista de redes Wi-Fi, nunca tu posición. O escribe el nombre completo abajo. Si hay más de un tablero cerca, revisa el nombre y usa Olvidar.</string>
-    <string name="dash_searching">Buscando el Wi-Fi del tablero… Enciende la moto cerca del teléfono, con REau abierta: el nombre aparecerá aquí solo.</string>
+    <string name="dash_searching">Buscando el Wi-Fi del tablero… Enciende la moto cerca del teléfono, con REau abierto: el nombre aparecerá aquí solo.</string>
     <string name="action_show_name">Mostrar</string>
     <string name="action_hide_name">Ocultar</string>
     <string name="action_allow_wifi_list">Permitir la ubicación (solo para encontrar el Wi-Fi)</string>
@@ -1192,7 +1192,7 @@
     <string name="keepalive_step_xiaomi_performance">Opcional: en los ajustes de Batería del teléfono, elige el modo o plan de rendimiento, que frena menos las apps en segundo plano.</string>
     <string name="keepalive_step_oppo_battery">Abre la información de la app de REau, toca Uso de batería y permite la actividad en segundo plano (\"Permitir actividad en segundo plano\").</string>
     <string name="keepalive_step_oppo_autostart">Activa el Inicio automático para REau (en la información de la app, o en los ajustes del teléfono, en Batería o Apps).</string>
-    <string name="keepalive_step_other_battery">Deja a REau fuera de la optimización de batería: la pantalla principal lo pide, y la página de permisos muestra si ya está hecho (\"Exenta de la optimización de batería\").</string>
+    <string name="keepalive_step_other_battery">Deja a REau fuera de la optimización de batería: la pantalla principal lo pide, y la página de permisos muestra si ya está hecho (\"Exento de la optimización de batería\").</string>
     <string name="keepalive_step_other_lock">Si tu teléfono permite bloquear apps en las apps recientes (un candado en la tarjeta), bloquea REau.</string>
     <string name="keepalive_open_app_info">Abrir la información de la app de REau</string>
     <string name="permissions_keep_alive">Evitar que cierren REau: pasos para tu teléfono</string>
@@ -1202,15 +1202,15 @@
     <string name="warn_system_closed_pod">El sistema del teléfono cerró REau durante el viaje (%1$s), mientras proyectaba. Eso viene del teléfono, no del Pod. Mira cómo reducir la probabilidad de que vuelva a pasar.</string>
     <string name="aa_no_video_warning_pod">La Pantalla de Android Auto está negra: Android Auto está conectado pero no envía imagen. El Pod aún puede seguir la ruta con sus flechas. Fuerza la detención de Android Auto (Ajustes › Apps › Android Auto › Forzar detención) y luego apaga y vuelve a encender REau. Con Android Auto 17.4 o más nuevo, revisa también que su servidor de unidad principal esté encendido.</string>
     <string name="keepalive_open_autostart">Abrir la pantalla de Inicio automático</string>
-    <string name="keepalive_battery_exempt">REau ya está exenta de la optimización de batería, que es lo primero que pide. Los pasos de abajo son los del fabricante del teléfono, y esa exención no los sustituye.</string>
-    <string name="keepalive_battery_not_exempt">REau aún no está exenta de la optimización de batería: haz eso primero (la pantalla principal lo pide, y la página de permisos lo muestra). Después haz los pasos de abajo, que son los del fabricante del teléfono.</string>
+    <string name="keepalive_battery_exempt">REau ya está exento de la optimización de batería, que es lo primero que pide. Los pasos de abajo son los del fabricante del teléfono, y esa exención no los sustituye.</string>
+    <string name="keepalive_battery_not_exempt">REau aún no está exento de la optimización de batería: haz eso primero (la pantalla principal lo pide, y la página de permisos lo muestra). Después haz los pasos de abajo, que son los del fabricante del teléfono.</string>
     <string name="keepalive_check_title">Lo que ya hiciste</string>
     <string name="keepalive_check_hint">Marca lo que hiciste. REau no puede comprobarlo: tu respuesta se queda en este teléfono y va al registro del viaje, para ayudar a saber por qué se cerró un viaje.</string>
     <string name="keepalive_item_autostart">Inicio automático activado</string>
     <string name="keepalive_item_background">Actividad en segundo plano permitida</string>
     <string name="keepalive_item_lock">Candado en REau en las apps recientes</string>
     <string name="keepalive_item_battery">Batería en \"Sin restricciones\"</string>
-    <string name="warn_keepalive_title">Mantén REau activa en este teléfono</string>
+    <string name="warn_keepalive_title">Mantén REau activo en este teléfono</string>
     <string name="warn_keepalive">El fabricante de tu teléfono puede cerrar REau en medio de un viaje. Unos ajustes, hechos una vez, reducen esa probabilidad. Míralos antes del próximo viaje.</string>
     <string name="keepalive_open_failed">No se pudo abrir los ajustes del teléfono. Abre Ajustes, luego Apps, luego REau, y sigue los pasos desde ahí.</string>
     <!-- "Tela acesa com o celular bloqueado" (0.3.90 test build): ScreenKeeper, ui/LockOverHost, ui/SettingsScreenKeep; the pause is on ui/ScreenLockScreen. -->
@@ -1270,19 +1270,19 @@
     <string name="headline_android_auto_repair">Android Auto se bloqueó: reinicia su servidor</string>
     <string name="sub_aa_repair">Abre su configuración y detén, luego inicia, el servidor de unidad principal en el menú ⋮</string>
     <string name="warn_aa_repair_title">Android Auto se bloqueó</string>
-    <string name="aa_repair_warning">Android Auto dejó de responder tras el cambio de USB (el cable o el cargador). Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau se conecta de nuevo sola.</string>
+    <string name="aa_repair_warning">Android Auto dejó de responder tras el cambio de USB (el cable o el cargador). Toca el botón y, en la configuración para desarrolladores de Android Auto, toca ⋮ y elige \"Parar servidor unidad principal\", luego ⋮ y \"Iniciar servidor de la unidad principal\" (no \"Salir de modo de desarrollador\", que está justo debajo). REau se conecta de nuevo solo.</string>
     <string name="lock_aa_repair">Android Auto se bloqueó. Detén la moto y desbloquea para repararlo.</string>
-    <string name="update_dev_newer">Hay una REau Dev nueva (%1$s). Tienes la %2$s.</string>
-    <string name="update_dev_up_to_date">Tienes la REau Dev más reciente (%1$s).</string>
-    <string name="notif_update_dev_title">Hay una REau Dev nueva</string>
+    <string name="update_dev_newer">Hay un REau Dev nuevo (%1$s). Tienes el %2$s.</string>
+    <string name="update_dev_up_to_date">Tienes el REau Dev más reciente (%1$s).</string>
+    <string name="notif_update_dev_title">Hay un REau Dev nuevo</string>
     <string name="update_checked_at">Comprobado a las %1$s:</string>
     <string name="update_checked_on">Comprobado el %1$s:</string>
     <string name="update_stored_newer">está disponible la %1$s.</string>
     <string name="update_stored_up_to_date">estás al día.</string>
-    <string name="update_stored_dev_newer">hay una REau Dev nueva (%1$s).</string>
-    <string name="update_stored_dev_up_to_date">tienes la REau Dev más reciente.</string>
+    <string name="update_stored_dev_newer">hay un REau Dev nuevo (%1$s).</string>
+    <string name="update_stored_dev_up_to_date">tienes el REau Dev más reciente.</string>
     <string name="update_card_title">Nueva versión disponible: %1$s</string>
-    <string name="update_card_title_dev">Nueva REau Dev</string>
+    <string name="update_card_title_dev">Nuevo REau Dev</string>
     <string name="update_card_text">Toca Ver para abrir la página de la versión. No se descarga ni se instala nada.</string>
     <string name="update_card_text_apk">Toca Descargar para bajar el APK con el navegador. REau no instala nada por sí solo: solo abre el archivo descargado.</string>
     <string name="update_card_download">Descargar</string>
@@ -1361,7 +1361,7 @@
     <string name="notif_title_pod_ready">Pod conectado</string>
     <string name="notif_text_pod_ready">Las flechas de giro de Android Auto van al Pod</string>
     <string name="notif_title_pod_lost">Pod perdido</string>
-    <string name="notif_text_pod_lost">El enlace Bluetooth con el Pod se cayó. REau lo intenta de nuevo sola</string>
+    <string name="notif_text_pod_lost">El enlace Bluetooth con el Pod se cayó. REau lo intenta de nuevo solo</string>
     <string name="warn_pod_pin_title">PIN del Pod</string>
     <string name="pod_pin_warning">El Pod muestra un PIN en su pantalla. Escríbelo aquí para emparejarlo con REau.</string>
     <string name="pod_pin_field">PIN</string>

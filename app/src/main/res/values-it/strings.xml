@@ -221,7 +221,7 @@
     <string name="permission_optional">Facoltativa: il suo interruttore è spento</string>
     <string name="permission_special_on">Attivo</string>
     <string name="permission_special_off">Spento</string>
-    <string name="perm_battery_title">Esclusa dall\'ottimizzazione della batteria</string>
+    <string name="perm_battery_title">Escluso dall\'ottimizzazione della batteria</string>
     <string name="perm_battery_why">Senza questo, Android può mettere in pausa REau a schermo spento e la proiezione cade. Non è un\'autorizzazione: è l\'elenco delle app che Android lascia lavorare in background.</string>
     <string name="perm_notifications_title">Notifiche</string>
     <string name="perm_notifications_why">Mostra la notifica fissa della proiezione con il suo pulsante Disattiva; viene chiesta quando attivi la proiezione (Android 13 o successivo).</string>
@@ -1167,7 +1167,7 @@
     <string name="keepalive_step_xiaomi_performance">Facoltativo: nelle impostazioni Batteria del telefono, scegli la modalità o il piano prestazioni, che frena meno le app in background.</string>
     <string name="keepalive_step_oppo_battery">Apri le info dell\'app REau, tocca Utilizzo batteria e consenti l\'attività in background (\"Consenti attività in background\").</string>
     <string name="keepalive_step_oppo_autostart">Attiva l\'Avvio automatico per REau (nelle info dell\'app, o nelle impostazioni del telefono sotto Batteria o App).</string>
-    <string name="keepalive_step_other_battery">Tieni REau fuori dall\'ottimizzazione della batteria: la schermata principale lo chiede, e la pagina delle autorizzazioni mostra se è fatto (\"Esclusa dall\'ottimizzazione della batteria\").</string>
+    <string name="keepalive_step_other_battery">Tieni REau fuori dall\'ottimizzazione della batteria: la schermata principale lo chiede, e la pagina delle autorizzazioni mostra se è fatto (\"Escluso dall\'ottimizzazione della batteria\").</string>
     <string name="keepalive_step_other_lock">Se il tuo telefono può bloccare le app nelle app recenti (un lucchetto sulla scheda), blocca REau.</string>
     <string name="keepalive_open_app_info">Apri le info dell\'app REau</string>
     <string name="permissions_keep_alive">Evita che REau venga chiuso: i passi per il tuo telefono</string>
@@ -1244,7 +1244,7 @@
     <string name="warn_aa_repair_title">Android Auto si è bloccato</string>
     <string name="aa_repair_warning">Android Auto ha smesso di rispondere dopo il cambio dell\'USB (il cavo o il caricabatterie). Tocca il pulsante, poi nelle impostazioni sviluppatore di Android Auto tocca ⋮ e scegli \"Arresta server unità principale\", poi ⋮ e \"Avvia server unità principale\" (non \"Esci da modalità sviluppatore\", che è subito sotto). REau si riconnette da solo.</string>
     <string name="lock_aa_repair">Android Auto si è bloccato. Ferma la moto e sblocca per risolvere.</string>
-    <string name="update_dev_newer">C\'è un nuovo REau Dev (%1$s). Hai la %2$s.</string>
+    <string name="update_dev_newer">C\'è un nuovo REau Dev (%1$s). Hai il %2$s.</string>
     <string name="update_dev_up_to_date">Hai l\'ultimo REau Dev (%1$s).</string>
     <string name="notif_update_dev_title">C\'è un nuovo REau Dev</string>
     <string name="update_checked_at">Controllato alle %1$s:</string>
