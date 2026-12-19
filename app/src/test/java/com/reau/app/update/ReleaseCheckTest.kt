@@ -407,7 +407,7 @@ class ReleaseCheckTest {
             for (name in listOf("update_dev_newer", "update_dev_up_to_date", "notif_update_dev_title")) assertTrue("$folder/$name", Regex("""<string name="$name">[^<]+</string>""").containsMatchIn(xml))
         }
         val pt = java.io.File("src/main/res/values-pt/strings.xml").readText()
-        assertTrue(pt.contains("<string name=\"notif_update_dev_title\">Há uma REau Dev nova</string>"))
-        assertTrue(pt.contains("<string name=\"update_dev_newer\">Há uma REau Dev nova (%1\$s). Você tem a %2\$s.</string>"))
+        assertTrue(pt.contains("<string name=\"notif_update_dev_title\">Há um REau Dev novo</string>"))
+        assertTrue(pt.contains("<string name=\"update_dev_newer\">Há um REau Dev novo (%1\$s). Você tem o %2\$s.</string>"))
     }
 }

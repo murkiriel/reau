@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publica o RASCUNHO que scripts/release.sh --publicar criou, de um jeito que a release saia IMUTÁVEL (08/12/2026).
-# A opção "immutable releases" do repositório fica DESLIGADA no dia a dia (ligada, ela travaria para sempre a pré-release da REau Dev, a dev-build,
+# A opção "immutable releases" do repositório fica DESLIGADA no dia a dia (ligada, ela travaria para sempre a pré-release do REau Dev, a dev-build,
 # que troca de arquivo e de tag a cada versão de teste: scripts/dev/publicar_dev.sh se recusa a escrever com ela ligada). Uma release só nasce imutável
 # se a opção estiver ligada NO MOMENTO em que o rascunho é publicado: por isso a release de produção não se publica com o botão "Publish" do site, e sim aqui.
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
@@ -12,7 +12,7 @@
 #   6. desliga a opção e confere que ficou enabled=false.
 # NÃO cria a release, NÃO cria nem move tag, NÃO mexe em arquivo, não compila nada. Sem segredos: usa o gh já autenticado do mantenedor (que precisa de
 # permissão de administrador do repositório para ligar a opção). Se o script morrer sem conseguir desligar a opção (a rede caiu, por exemplo), ele diz alto:
-# desligue na mão (gh api -X DELETE repos/Murkiriel/reau/immutable-releases) antes de publicar uma REau Dev.
+# desligue na mão (gh api -X DELETE repos/Murkiriel/reau/immutable-releases) antes de publicar um REau Dev.
 #
 # Uso:  scripts/publicar_release.sh <versão> [--ensaio]
 #   <versão>        três números, por exemplo 0.5.0 (sem o "v"): a release v<versão>, já criada como rascunho.
@@ -97,7 +97,7 @@ desligar_ao_sair() {
         else
           echo "ERRO GRAVE: não consegui DESLIGAR a opção \"immutable releases\" do repositório, e não deu para conferir se ela está ligada. Confira e desligue na mão: gh api -X DELETE $OPCAO_API" >&2
         fi
-        echo "  (ligada, ela travaria a REau Dev para sempre; não publique uma REau Dev antes)" >&2
+        echo "  (ligada, ela travaria o REau Dev para sempre; não publique um REau Dev antes)" >&2
         [ "$codigo" -ne 0 ] || codigo=1
       fi
     fi
@@ -136,7 +136,7 @@ fi
 
 # --- 6. desliga a opção ----------------------------------------------------------------------------------------------------------
 passo "6. desligar a opção \"immutable releases\" do repositório"
-fazer "$GH" api -X DELETE "$OPCAO_API" || falha "o gh não desligou a opção: desligue na mão (gh api -X DELETE $OPCAO_API) antes de publicar uma REau Dev"
+fazer "$GH" api -X DELETE "$OPCAO_API" || falha "o gh não desligou a opção: desligue na mão (gh api -X DELETE $OPCAO_API) antes de publicar um REau Dev"
 if [ "$ENSAIO" -eq 1 ]; then
   echo "[ensaio] nada foi escrito: as conferências do passo 1 passaram."
   exit 0

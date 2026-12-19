@@ -5,7 +5,7 @@
 #      se há --notas, o texto cita a versão, e os links dele para arquivos da tag (.../blob/v<versão>/ARQUIVO) são da tag pedida e o arquivo existe nela;
 #   2c. os links de BAIXAR do site (docs/) e dos READMEs levam à página da release, https://github.com/Murkiriel/reau/releases/latest (cada README
 #      e a página inicial e a de instalação de cada idioma o trazem), nenhum promete o download direto (".../releases/latest/download/REau.apk"),
-#      nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o da REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
+#      nenhum preso a uma versão (".../releases/download/vX.Y.Z/..."; o do REau Dev, ".../releases/download/dev-build/...", passa), e nenhum texto
 #      cita o nome de um APK de outra versão (REau-<outra>.apk); as releases do GitHub são imutáveis, então é o commit da tag que tem de trazer os links certos;
 #   3. as quatro variáveis da chave (REAU_KEYSTORE, REAU_KEY_ALIAS, REAU_KEYSTORE_PASSWORD, REAU_KEY_PASSWORD) estão definidas e
 #      REAU_KEYSTORE é um arquivo (só os NOMES das que faltam aparecem na tela; os valores nunca);
@@ -194,7 +194,7 @@ fi
 # O botão "Baixar o APK" do site e dos READMEs leva à página da release mais nova (.../releases/latest), onde o leitor abre Assets e baixa o .apk (17/12/2026):
 # a página não promete um download direto, e o site não precisa de ajuste a cada versão. O link direto ".../releases/latest/download/REau.apk" só funciona
 # a partir de uma release que traga o arquivo REau.apk, e nenhuma página o promete. Um link ".../releases/download/v<versão>/..." fica preso à versão e
-# passa a baixar um APK velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link da REau Dev
+# passa a baixar um APK velho; um nome "REau-<outra versão>.apk" no texto manda o leitor procurar o arquivo errado. O link do REau Dev
 # (.../releases/download/dev-build/REau-Dev.apk, a pré-release fixa) não é de versão e passa. As releases são imutáveis, então é o commit da tag que tem de trazer os links certos.
 passo "2c. links de download do site e dos READMEs"
 ANTES="${#PENDENCIAS[@]}"

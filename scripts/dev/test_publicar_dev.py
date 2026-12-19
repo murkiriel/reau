@@ -129,7 +129,7 @@ class Case(unittest.TestCase):
         self.apk = self.tmp / "app-debug.apk"
         self.apk.write_bytes(b"PK\x03\x04 um apk de mentira")
         self.notes = self.tmp / "notas.md"
-        self.notes.write_text("REau Dev, feita do commit tal.\n", encoding="utf-8")
+        self.notes.write_text("REau Dev, feito do commit tal.\n", encoding="utf-8")
 
     def git(self, *args: str) -> str:
         return subprocess.run([shutil.which("git") or "git", *args], cwd=self.repo, env={**os.environ, **GIT_ENV}, capture_output=True, text=True, check=True).stdout.strip()
@@ -272,9 +272,9 @@ class PublishTest(Case):
         text = self.body.read_text(encoding="utf-8")
         line = self.commit_line()
         self.assertRegex(line, r"^<!-- reau-dev-commit: [0-9a-f]{40} [0-9]{13} -->$")
-        self.assertEqual("REau Dev, feita do commit tal.\n\n" + line + "\n", text)
+        self.assertEqual("REau Dev, feito do commit tal.\n\n" + line + "\n", text)
         self.assertEqual(1, text.count("reau-dev-commit"))
-        self.assertEqual("REau Dev, feita do commit tal.\n", self.notes.read_text(encoding="utf-8"), "the notes file itself is not touched")
+        self.assertEqual("REau Dev, feito do commit tal.\n", self.notes.read_text(encoding="utf-8"), "the notes file itself is not touched")
 
     def test_the_line_is_the_commit_that_was_published_with_its_commit_time_not_the_one_of_the_head_nor_the_author_time(self):
         first = self.commit
@@ -501,7 +501,7 @@ class RefusedTest(Case):
         gh.write_text(gh.read_text(encoding="utf-8").replace('printf \'%s\\t%s\\n\' "$name" "$label"', 'printf \'%s\\t%s\\n\' "$name" "REau-Dev.apk (0123abcd)"'), encoding="utf-8")
         done = self.publish()
         self.assertEqual(1, done.returncode, done.stdout)
-        self.assertIn("a REau Dev leria o commit errado", done.stderr)
+        self.assertIn("o REau Dev leria o commit errado", done.stderr)
 
 
 class RemoteTest(Case):

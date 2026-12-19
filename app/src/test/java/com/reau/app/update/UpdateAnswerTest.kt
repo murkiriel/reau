@@ -457,7 +457,7 @@ class UpdateAnswerTest {
         for (line in listOf(
             "<string name=\"update_checked_at\">Verificado às %1\$s:</string>", "<string name=\"update_stored_newer\">há a %1\$s.</string>",
             "<string name=\"update_stored_up_to_date\">está atualizado.</string>", "<string name=\"update_card_title\">Nova versão disponível: %1\$s</string>",
-            "<string name=\"update_card_title_dev\">Nova REau Dev</string>", "<string name=\"update_card_see\">Ver</string>", "<string name=\"update_card_dismiss\">Dispensar</string>",
+            "<string name=\"update_card_title_dev\">Novo REau Dev</string>", "<string name=\"update_card_see\">Ver</string>", "<string name=\"update_card_dismiss\">Dispensar</string>",
         )) assertTrue(line, pt.contains(line))
     }
 }

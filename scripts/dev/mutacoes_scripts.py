@@ -1116,8 +1116,8 @@ MUTATIONS_SCRIPTS = [
      "Troque por $LINK_RELEASE com:", "Troque por outro com:", ["test_release.py"]),
     ("download/release: o sed do aviso não troca pelo link da página da release", "scripts/release.sh",
      "[^\"<> )]*#'\"$LINK_RELEASE\"'#g'", "[^\"<> )]*#'x'#g'", ["test_release.py"]),
-    # ── 07/12/2026: a conferência 2c: o link fixo nos arquivos que oferecem o APK, e o da REau Dev que passa ──────────────────────────────────────────
-    ('download/release: o link da REau Dev (dev-latest) conta como preso a uma versão', 'scripts/release.sh',
+    # ── 07/12/2026: a conferência 2c: o link fixo nos arquivos que oferecem o APK, e o do REau Dev que passa ──────────────────────────────────────────
+    ('download/release: o link do REau Dev (dev-latest) conta como preso a uma versão', 'scripts/release.sh',
      '/releases/download/v[0-9][^"\'"\'"\' )<>]*\' "${ALVOS[@]}"', '/releases/download/[^"\'"\'"\' )<>]*\' "${ALVOS[@]}"', ["test_release.py"]),
     ('download/release: os READMEs não precisam do link da página da release', 'scripts/release.sh',
      'for oferece in README*.md docs/*/index.html docs/*/install.html; do', 'for oferece in docs/*/index.html docs/*/install.html; do', ["test_release.py"]),
@@ -1131,7 +1131,7 @@ MUTATIONS_SCRIPTS = [
      'pendencia "$oferece não traz o link da página da release', 'echo "$oferece não traz o link da página da release', ["test_release.py"]),
     ('download/release: o link da página da release precisa existir em todo arquivo e não só nos que existem', 'scripts/release.sh',
      'if [ -f "$oferece" ] && ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\\$))" "$oferece"; then', 'if ! grep -qE "$LINK_RELEASE(/?([^/[:alnum:]_.-]|\\$))" "$oferece" 2>/dev/null; then', ["test_release.py"]),
-    # ── 07/12/2026: scripts/dev/publicar_dev.sh, a REau Dev na pré-release fixa dev-latest ────────────────────────────────────────────────────────
+    # ── 07/12/2026: scripts/dev/publicar_dev.sh, o REau Dev na pré-release fixa dev-latest ────────────────────────────────────────────────────────
     ('dev-build/publicar: uma release imutável passa', 'scripts/dev/publicar_dev.sh',
      'if [ "$IMUTAVEL" = "true" ]; then', 'if false; then', ["dev/test_publicar_dev.py"]),
     ('dev-build/publicar: uma resposta sem a palavra imutável passa', 'scripts/dev/publicar_dev.sh',
@@ -1166,7 +1166,7 @@ MUTATIONS_SCRIPTS = [
      '^REau-Dev-[0-9a-f]{7,40}\\.apk$ ]]; then', '^REau-Dev-[0-9a-f]{7,40}\\.apk$ ]] && [ "$nome" != "REau-Dev-$HASH8.apk" ]; then', ["dev/test_publicar_dev.py"]),
     ('dev-build/publicar: qualquer arquivo da release é apagado', 'scripts/dev/publicar_dev.sh',
      'if [[ "$nome" =~ ^REau-Dev-[0-9a-f]{7,40}\\.apk$ ]]; then', 'if true; then', ["dev/test_publicar_dev.py"]),
-    ('dev-build/publicar: o nome de uma Dev com commit de 3 caracteres é apagado', 'scripts/dev/publicar_dev.sh',
+    ('dev-build/publicar: o nome de um Dev com commit de 3 caracteres é apagado', 'scripts/dev/publicar_dev.sh',
      '^REau-Dev-[0-9a-f]{7,40}\\.apk$ ]]; then', '^REau-Dev-[0-9a-f]{3,40}\\.apk$ ]]; then', ["dev/test_publicar_dev.py"]),
     ('dev-build/publicar: o arquivo antigo não é apagado', 'scripts/dev/publicar_dev.sh',
      'fazer "$GH" release delete-asset "$TAG" "$nome" --yes --repo "$REPO" || falha "o gh não apagou $nome: $RECOMECAR"', ':', ["dev/test_publicar_dev.py"]),

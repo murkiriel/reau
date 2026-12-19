@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Publica uma REau Dev (07/12/2026; um arquivo só, com o commit no rótulo, 08/12/2026; rótulo escrito como o nome do arquivo, 09/12/2026) na pré-release FIXA do GitHub, a de tag dev-build e título "REau Dev",
+# Publica um REau Dev (07/12/2026; um arquivo só, com o commit no rótulo, 08/12/2026; rótulo escrito como o nome do arquivo, 09/12/2026) na pré-release FIXA do GitHub, a de tag dev-build e título "REau Dev",
 # que é criada uma vez, à mão, e muda a cada versão de teste. UM arquivo fica nela:
 #   REau-Dev.apk   nome fixo: o link https://github.com/Murkiriel/reau/releases/download/dev-build/REau-Dev.apk baixa sempre a mais nova
-#                  (é o que o site, os testadores e o botão "Baixar" da REau Dev abrem); o commit vai no RÓTULO do arquivo (o "label" que o GitHub
-#                  devolve na API), exatamente "REau-Dev.apk (<hash8>)" (os 8 primeiros caracteres do commit): é de onde a REau Dev tira o commit da
+#                  (é o que o site, os testadores e o botão "Baixar" do REau Dev abrem); o commit vai no RÓTULO do arquivo (o "label" que o GitHub
+#                  devolve na API), exatamente "REau-Dev.apk (<hash8>)" (os 8 primeiros caracteres do commit): é de onde o REau Dev tira o commit da
 #                  versão (DevRelease.kt). O gh define o rótulo com "arquivo#rótulo" no gh release upload.
 # A tag dev-latest das versões até a d7e74fbe ficou IMUTÁVEL (a opção "immutable releases" estava ligada): não se mexe mais nela e este script não a lê.
-# O rótulo antigo, "REau Dev <hash8>" (das Devs até a 71fff794), não é mais lido pela REau Dev: quem a tem instalada precisa da primeira instalação à mão.
+# O rótulo antigo, "REau Dev <hash8>" (dos Devs até o 71fff794), não é mais lido pelo REau Dev: quem tem um deles instalado precisa da primeira instalação à mão.
 # O que faz, nesta ordem, parando no primeiro problema (as conferências vêm antes de qualquer escrita):
 #   1. o hash é de um commit que existe aqui e que já está em algum ramo do remoto (a tag levaria para o GitHub um commit que ninguém publicou);
 #      o remoto (git remote get-url) é o MESMO repositório que o gh usa (Murkiriel/reau, por https ou ssh, com ou sem .git, dono em qualquer caixa):
@@ -20,8 +20,8 @@
 #   5. move a tag dev-build para o commit, com push forçado SÓ da tag (git push --force REMOTO COMMIT:refs/tags/dev-build); nenhum ramo é tocado;
 #   6. troca o texto da release pelo do arquivo das notas (gh release edit --notes-file), com UMA linha a mais no fim, invisível na página (comentário HTML),
 #      de formato fixo: "<!-- reau-dev-commit: <hash completo, 40 caracteres> <hora do commit em milissegundos desde 1970> -->" (a hora vem de git show -s --no-show-signature --format=%ct, para a assinatura do commit não entrar na saída).
-#      É por ela que a REau Dev compara COMMIT com COMMIT (a hora em que o arquivo foi publicado não diz qual commit é mais novo: uma Dev feita na mesa pode ser mais nova
-#      que a publicada). O rótulo do arquivo NÃO muda (as REau Dev já instaladas o leem inteiro, e qualquer texto a mais as faria nunca mais achar atualização);
+#      É por ela que o REau Dev compara COMMIT com COMMIT (a hora em que o arquivo foi publicado não diz qual commit é mais novo: um Dev feito na mesa pode ser mais novo
+#      que o publicado). O rótulo do arquivo NÃO muda (os REau Dev já instalados o leem inteiro, e qualquer texto a mais os faria nunca mais achar atualização);
 #      qualquer linha "reau-dev-commit" que já esteja no arquivo das notas é tirada, para sobrar uma só;
 #   7. confere que a release tem exatamente UM arquivo .apk, REau-Dev.apk, com o rótulo "REau-Dev.apk (<hash8>)", que o texto da release TEM a linha do commit
 #      publicado (hash e hora), e que continua NÃO imutável.
@@ -31,7 +31,7 @@
 #
 # Uso:  scripts/dev/publicar_dev.sh <hash> <apk> --notas ARQUIVO [--ensaio]
 #   <hash>          o commit de que o APK foi montado (7 a 40 caracteres em hexadecimal; vale o que o git resolve para um commit).
-#   <apk>           o APK da REau Dev (a build de debug).
+#   <apk>           o APK do REau Dev (a build de debug).
 #   --notas ARQUIVO o texto da release.
 #   --ensaio        só as conferências (leituras): o que escreveria no GitHub é impresso como "[ensaio] faria: <comando>".
 # Variáveis de ambiente (para teste): GIT e GH (os executáveis), REMOTO (o remoto do git; padrão: origin).
@@ -164,15 +164,15 @@ APKS="$(grep -E "^[^$TAB]*\.apk$TAB" <<< "$DEPOIS" || true)"
 if [ -z "$APKS" ] || [ "$(wc -l <<< "$APKS")" != "1" ]; then
   falha "a release deveria ter UM arquivo .apk e tem: ${APKS:-nenhum}"
 fi
-[ "$APKS" = "REau-Dev.apk$TAB$ROTULO" ] || falha "o arquivo .apk da release deveria ser REau-Dev.apk com o rótulo \"$ROTULO\" e é: $APKS (a REau Dev leria o commit errado)"
+[ "$APKS" = "REau-Dev.apk$TAB$ROTULO" ] || falha "o arquivo .apk da release deveria ser REau-Dev.apk com o rótulo \"$ROTULO\" e é: $APKS (o REau Dev leria o commit errado)"
 TEXTO_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json body --jq .body)" || falha "o gh não leu o texto da release depois"
 if ! tr -d '\r' <<< "$TEXTO_DEPOIS" | grep -Fxq -- "$LINHA_COMMIT"; then
-  falha "o texto da release não tem a linha do commit publicado ($LINHA_COMMIT): a REau Dev compararia pela hora da publicação do arquivo, como antes. $RECOMECAR"
+  falha "o texto da release não tem a linha do commit publicado ($LINHA_COMMIT): o REau Dev compararia pela hora da publicação do arquivo, como antes. $RECOMECAR"
 fi
 IMUTAVEL_DEPOIS="$("$GH" release view "$TAG" --repo "$REPO" --json isImmutable --jq .isImmutable)" || falha "o gh não disse se a release ficou imutável"
 [ "$IMUTAVEL_DEPOIS" = "false" ] || falha "a release $TAG ficou IMUTÁVEL (isImmutable: $IMUTAVEL_DEPOIS): a próxima Dev não poderia trocar o arquivo nem mover a tag. Veja se a opção \"immutable releases\" do repositório está ligada, desligue-a e recrie a release"
 cat <<EOF
-ok: REau Dev $HASH8 publicada em https://github.com/$REPO/releases/tag/$TAG
+ok: REau Dev $HASH8 publicado em https://github.com/$REPO/releases/tag/$TAG
   link fixo: https://github.com/$REPO/releases/download/$TAG/REau-Dev.apk
   linha do commit nas notas: $LINHA_COMMIT
 EOF
