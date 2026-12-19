@@ -137,9 +137,12 @@ class PodSidesTest {
     }
 
     @Test
-    fun `a new maneuver held for its distance brings the loop's next tick forward, and no other tick stays waiting`() {
+    fun `a new maneuver held for its distance asks for one more tick, and never takes a pending one away`() {
         has("wakeIn = { delayMs -> if (podOn) scheduleTick(delayMs) },")
-        has("private fun scheduleTick(delayMs: Long) {\n        handler.removeCallbacks(ticker)\n        handler.postDelayed(ticker, delayMs)\n    }")
+        // Only posted: a nearer tick is not put off, and the periodic one is not lost when maneuvers change fast.
+        has("private fun scheduleTick(delayMs: Long) {\n        handler.postDelayed(ticker, delayMs)\n    }")
+        // Which holds, since the tick that runs first takes the other posts of itself away and asks again by its own wait.
+        has("override fun run() {\n            handler.removeCallbacks(this)\n            if (!podOn) return")
     }
 
     @Test

@@ -54,8 +54,15 @@ class PodRideReplayTest {
             in 89..92 -> g(41, left(89, 250, 40))
             in 93..94 -> g(39, left(93, 60, 30))
             in 95..100 -> NavGuidance.INACTIVE_BY_STATUS
+            // A second, short route that ends at the destination, 4 m away, and then Android Auto goes quiet: no recalculating icon, the compass at once (the first one, lost 30 m away, waited 8 s).
+            in 113..115 -> g(39, left(113, 40, 18))
+            in 116..118 -> NavGuidance.INACTIVE_BY_STATUS
             else -> null
         }
+    }
+
+    private companion object {
+        const val RIDE_END = 120
     }
 
     private fun optionsAt(t: Int) = PodNavOptions(
@@ -78,7 +85,7 @@ class PodRideReplayTest {
         var options = optionsAt(0)
         val start = LocalTime.of(17, 0)
         val adapter = PodNavAdapter({ nowMs }, { start.plusSeconds(nowMs / 1_000) }, { options })
-        return (0..112).map { t ->
+        return (0..RIDE_END).map { t ->
             nowMs = t * 1_000L
             options = optionsAt(t)
             val guidance = guidanceAt(t)
@@ -118,6 +125,18 @@ class PodRideReplayTest {
             assertEquals(line, 20, bytes.size)
             assertTrue(line, PodProtocol.isValid(bytes))
         }
+    }
+
+    @Test
+    fun `the arrival within 20 m goes straight to the compass, and the one 30 m away still waits for the recalculating icon`() {
+        val lines = ride()
+        fun icon(t: Int) = lines[t].split(' ')[3]
+        assertEquals("the last frame of the short route: the arrival, 4 m away", "00", icon(115))
+        assertTrue("the compass the second Android Auto goes quiet: ${lines[116]}", lines[116].contains("10 11 41"))
+        assertTrue("no recalculating icon from there to the end", (116..RIDE_END).none { !lines[it].endsWith("clock") && icon(it) == "1C" })
+        assertEquals("the first route, lost 30 m from the arrival, waits as before", "1C", icon(95))
+        assertEquals("1C", icon(102))
+        assertTrue(lines[103].endsWith("clock"))
     }
 
     @Test

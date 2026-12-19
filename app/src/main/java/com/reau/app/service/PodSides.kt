@@ -186,9 +186,11 @@ internal class PodSides(
         }
     }
 
-    /** The next tick of [ticker] comes in [delayMs] (a new maneuver is held for its distance), and no other one stays waiting. */
+    /**
+     * A tick of [ticker] is also asked for in [delayMs] (a new maneuver is held for its distance). Nothing pending is removed here: a nearer tick (the writer's gap of 80 ms) is not put off,
+     * and the periodic one is not lost when maneuvers change fast; [ticker] starts by taking every other post of itself away, so only the last one that runs goes on.
+     */
     private fun scheduleTick(delayMs: Long) {
-        handler.removeCallbacks(ticker)
         handler.postDelayed(ticker, delayMs)
     }
 

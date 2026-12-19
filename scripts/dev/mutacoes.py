@@ -18411,12 +18411,14 @@ MUTATIONS += [
      "val wait = held?.let { minOf(sessionWait, it.sinceMs + SWITCH_HOLD_MS - now) } ?: sessionWait", "val wait = sessionWait", PODSWITCH),
     ("Pod chegada e troca: o tique da espera conta do começo da espera de outra manobra", PODDRIVEFILE,
      "minOf(sessionWait, it.sinceMs + SWITCH_HOLD_MS - now)", "minOf(sessionWait, SWITCH_HOLD_MS)", PODSWITCH),
-    ("Pod chegada e troca: uma tela que não é manobra espera também", PODDRIVEFILE,
-     "        if (screen == shown) return\n        if (screen is PodScreen.Nav && switchesManeuver(screen)) {", "        if (screen == shown) return\n        if (screen !is PodScreen.Compass && switchesManeuver(screen as? PodScreen.Nav ?: return)) {", PODSWITCH),
+    ("Pod chegada e troca: a tela de status espera a manobra segurada", PODDRIVEFILE,
+     "        held = null\n        if (screen == shown) return\n", "        held = null\n        if (before != null && screen is PodScreen.Status) { held = before; return }\n        if (screen == shown) return\n", PODSWITCH),
     ("Pod chegada e troca: o laço da central não volta antes do fim do tique", MAIN + "service/PodSides.kt",
      "wakeIn = { delayMs -> if (podOn) scheduleTick(delayMs) },", "", ["PodSidesTest"]),
-    ("Pod chegada e troca: o laço da central deixa o tique velho esperando", MAIN + "service/PodSides.kt",
-     "    private fun scheduleTick(delayMs: Long) {\n        handler.removeCallbacks(ticker)\n", "    private fun scheduleTick(delayMs: Long) {\n", ["PodSidesTest"]),
+    ("Pod chegada e troca: o laço da central adia o tique mais próximo", MAIN + "service/PodSides.kt",
+     "    private fun scheduleTick(delayMs: Long) {\n        handler.postDelayed(ticker, delayMs)", "    private fun scheduleTick(delayMs: Long) {\n        handler.removeCallbacks(ticker)\n        handler.postDelayed(ticker, delayMs)", ["PodSidesTest"]),
+    ("Pod chegada e troca: o tique da central não tira os outros pedidos dele ao começar", MAIN + "service/PodSides.kt",
+     "        override fun run() {\n            handler.removeCallbacks(this)\n            if (!podOn) return", "        override fun run() {\n            if (!podOn) return", ["PodSidesTest"]),
 ]
 
 
