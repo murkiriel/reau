@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 원어민 검수를 거치지 않은 번역입니다 (19/12/2026). -->
+<!-- 디버그 빌드 전용 (src/debug). -->
+<resources>
+    <string name="debug_warn_title">경고 테스트</string>
+    <string name="debug_warn_sub">각 버튼은 실제 알림을 띄웁니다. 소리, 화면이 꺼졌을 때와 주머니 안에서의 진동, 채널을 확인하세요.</string>
+    <string name="debug_warn_dash_stuck">계기판 멈춤</string>
+    <string name="debug_warn_phone_hot">휴대전화 뜨거움</string>
+    <string name="debug_warn_no_dash">계기판 없음, 프로젝션 중지됨</string>
+    <string name="debug_warn_channel">경고 채널 열기</string>
+    <string name="debug_fault_title">오류 시뮬레이션</string>
+    <string name="debug_fault_sub">프로젝션이 실행 중일 때 사용합니다. REau가 스스로 복구해야 합니다.</string>
+    <string name="debug_fault_decoder">디코더 멈추기</string>
+    <string name="debug_fault_keyframe">전체 프레임 요청</string>
+    <string name="debug_fault_decoder_what">디코더 멈추기: 감시 기능이 3초 뒤 다시 시작합니다.</string>
+    <string name="debug_fault_keyframe_what">전체 프레임 요청: Android Auto에 키프레임을 요청합니다.</string>
+    <string name="debug_warn_pod_sub">각 버튼은 해당 경우의 알림을 앱의 문구 그대로 경고 채널에 띄웁니다. 음성 경고가 켜져 있으면 \"Pod 연결 끊김\"은 문구도 읽어 줍니다. 소리, 화면이 꺼졌을 때와 주머니 안에서의 진동, 채널을 확인하세요.</string>
+    <string name="debug_pod_lost">Pod 연결 끊김</string>
+    <string name="debug_pod_pin_refused">Pod PIN 거부됨</string>
+    <string name="debug_pod_pin_timeout">Pod PIN 입력 안 됨</string>
+    <string name="debug_pod_not_found">Pod을 찾을 수 없음</string>
+    <string name="debug_fault_pod_what">Pod 버튼: 45초 동안 REau에 Pod 연결이 끊겼다거나, PIN이 거부되었다거나, PIN이 입력되지 않았다거나, Pod을 찾지 못했다고 알리고, 실제 상황처럼 표시합니다(화면, 알림). 그 뒤 실제 상태로 돌아옵니다. 음성은 오토바이가 최근 몇 초 안에 움직였을 때만 \"Pod 연결 끊김\"을 말하므로, 세워 둔 상태에서는 여기서 들리지 않습니다. \"경고 테스트\"를 사용하세요. 연결 자체는 건드리지 않습니다.</string>
+    <string name="debug_pod_arrow_title">Pod 화살표 테스트</string>
+    <string name="debug_pod_arrow_sub_off">Pod이 준비되었을 때만 가능합니다. 프로젝션을 시작하고 Pod을 기다리세요. 거리가 붙은 회전 안내를 하나씩 넘기며 오토바이를 세운 상태에서 Pod을 촬영하세요. 중지를 누르면 실제 안내로 돌아갑니다.</string>
+    <string name="debug_pod_arrow_sub_idle">Pod이 준비되었을 때만 가능합니다. 거리가 붙은 회전 안내를 하나씩 넘기며 오토바이를 세운 상태에서 Pod을 촬영하세요. 중지를 누르면 실제 안내로 돌아갑니다.</string>
+    <string name="debug_arrow_title">계기판 화살표 테스트</string>
+    <string name="debug_arrow_sub_off">계기판이 연결되었을 때만 가능합니다. 프로젝션을 시작하고 계기판을 기다리세요. 회전 화살표를 하나씩 넘기며 오토바이를 세운 상태에서 계기판을 촬영하세요. 중지를 누르면 실제 화살표로 돌아갑니다.</string>
+    <string name="debug_arrow_sub_idle">계기판이 연결되었을 때만 가능합니다. 회전 화살표를 하나씩 넘기며 오토바이를 세운 상태에서 계기판을 촬영하세요. 중지를 누르면 실제 화살표로 돌아갑니다.</string>
+    <string name="debug_arrow_sending">%1$s 전송 중</string>
+    <string name="debug_arrow_previous">이전</string>
+    <string name="debug_arrow_next">다음</string>
+    <string name="debug_arrow_stop">중지</string>
+    <string name="debug_arrow_unnamed">아직 이름 없음: 계기판이 그리는 것을 적어 두세요</string>
+    <string name="debug_arrow_hidden">말풍선을 숨깁니다</string>
+    <string name="debug_brand_title">휴대전화 브랜드 가장하기</string>
+    <string name="debug_brand_sub">앱이 다른 브랜드로 읽게 해서, 잠금 모드의 기본값과 알림, \"REau를 계속 실행하기\" 카드와 페이지를 그 브랜드의 라이더가 보는 대로 확인합니다(계열마다 하나: Redmi와 POCO는 Xiaomi, OPPO와 OnePlus는 realme, iQOO는 vivo, Honor는 Huawei). 카드를 보려면 휴대전화가 계기판에 한 번은 연결된 적이 있어야 합니다. 브랜드를 가장하면 세션마다 로그에 기록됩니다. 선택은 실제 브랜드를 다시 고를 때까지 앱과 휴대전화를 다시 시작해도 유지됩니다.</string>
+    <string name="debug_brand_real">실제 브랜드</string>
+    <string name="debug_brand_xiaomi">Xiaomi로</string>
+    <string name="debug_brand_realme">realme로</string>
+    <string name="debug_brand_vivo">vivo로</string>
+    <string name="debug_brand_huawei">Huawei로</string>
+    <string name="debug_brand_again_title">계속 실행 카드</string>
+    <string name="debug_brand_again_sub">알림에 대한 답변을 지워 카드가 메인 화면에 다시 나타나게 합니다(가장했든 실제든 Xiaomi나 realme 브랜드가 필요합니다). Xiaomi로 가장한 Motorola에서는 자동 시작 버튼이 제조사의 두 화면에서 실패해 앱 세부정보로 넘어갑니다. 이는 체인이 제대로 작동하는 것이며 로그에도 그렇게 기록됩니다.</string>
+    <string name="debug_brand_again">카드 다시 표시</string>
+</resources>
