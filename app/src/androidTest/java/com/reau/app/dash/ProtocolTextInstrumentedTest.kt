@@ -12,7 +12,7 @@ import org.junit.Assert.assertSame
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** [ProtocolText] on the real resources: with the app in Hindi the fixed words of the dash's fields are English; in the other languages they are the app's. */
+/** [ProtocolText] on the real resources: with the app in Hindi, Thai or Korean the fixed words of the dash's fields are English; in the other languages they are the app's. */
 @RunWith(AndroidJUnit4::class)
 class ProtocolTextInstrumentedTest {
     private val target = InstrumentationRegistry.getInstrumentation().targetContext
@@ -37,6 +37,19 @@ class ProtocolTextInstrumentedTest {
         assertEquals(english.getString(R.string.echo_confirm), inField.getString(R.string.echo_confirm))
         assertEquals(english.getString(R.string.caller_private), inField.getString(R.string.caller_private))
         assertNotEquals("the app's own Thai is not the English", english.getString(R.string.echo_confirm), thai.getString(R.string.echo_confirm))
+    }
+
+    @Test
+    fun koreanFieldsAreEnglishToo() {
+        val korean = inLanguage("ko")
+        val english = inLanguage("en")
+        val inField = ProtocolText.context(korean)
+        assertEquals(english.getString(R.string.echo_confirm), inField.getString(R.string.echo_confirm))
+        assertEquals(english.getString(R.string.caller_private), inField.getString(R.string.caller_private))
+        assertEquals(english.getString(R.string.title_rain_now), inField.getString(R.string.title_rain_now))
+        assertNotEquals("the app's own Korean is not the English", english.getString(R.string.echo_confirm), korean.getString(R.string.echo_confirm))
+        // With a region the tag is still Korean.
+        assertEquals(english.getString(R.string.echo_confirm), ProtocolText.context(inLanguage("ko-KR")).getString(R.string.echo_confirm))
     }
 
     @Test

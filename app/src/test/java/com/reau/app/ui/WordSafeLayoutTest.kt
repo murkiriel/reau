@@ -9,11 +9,11 @@ import java.io.File
 
 /**
  * Big system fonts (the banca of 02/12/2026: font scale 2.0 on a 1080 by 2400 phone, 432 dp): the joystick card's name and badge, and the tabs, in the four languages at
- * every scale from 1.0 to 2.0 with a model of the text (a letter is 0.55 em wide, 0.62 in Devanagari, 0.95 in Hangul (a syllable fills its square), the font grows linearly with its scale: wider and bigger than the
+ * every scale from 1.0 to 2.0 with a model of the text (a letter is 0.55 em wide, 0.62 in Devanagari, 1.0 in Hangul (a syllable fills its square: the safe side), the font grows linearly with its scale: wider and bigger than the
  * real one, the safe side; the app does the real measure, and [BesideOrBelowRuleTest] and [TabFitTest] hold the rules themselves).
  */
 class WordSafeLayoutTest {
-    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f, "values-it" to 0.55f, "values-th" to 0.55f, "values-de" to 0.55f, "values-fr" to 0.55f, "values-in" to 0.55f, "values-ko" to 0.95f)
+    private val languages = mapOf("values" to 0.55f, "values-pt" to 0.55f, "values-es" to 0.55f, "values-hi" to 0.62f, "values-it" to 0.55f, "values-th" to 0.55f, "values-de" to 0.55f, "values-fr" to 0.55f, "values-in" to 0.55f, "values-ko" to 1.0f)
     private val scales = listOf(1.0f, 1.15f, 1.3f, 1.5f, 1.75f, 2.0f)
     private val screenDp = 432f
     private val density = 2.5f

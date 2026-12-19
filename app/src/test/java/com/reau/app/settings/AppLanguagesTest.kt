@@ -83,6 +83,22 @@ class AppLanguagesTest {
     }
 
     @Test
+    fun `o codigo do idioma e comparado inteiro, e outro idioma que so comeca pelas mesmas letras fica com o do telefone`() {
+        // Konkani, Kosraean, Central Yupik, Middle English, Hiligaynon, Interlingua, Northern Frisian, Slave and codes that are no language: none is a language of the app.
+        for (tag in listOf("kok", "kok-IN", "kos", "esu", "esu_US", "pto", "ptx", "enm", "hil", "ina", "itx", "thx", "frr", "den", "KOK", "Esu-us")) {
+            assertEquals(tag, AppLanguage.AUTO, AppLanguages.fromTag(tag))
+        }
+        // The code alone decides, whatever comes after its first hyphen or underscore, in any case.
+        val whole = mapOf(
+            "pt" to AppLanguage.PT, "pt-BR" to AppLanguage.PT, "pt_BR" to AppLanguage.PT, "PT" to AppLanguage.PT, "en-US" to AppLanguage.EN, "es-419" to AppLanguage.ES,
+            "es_MX" to AppLanguage.ES, "hi-IN" to AppLanguage.HI, "it_CH" to AppLanguage.IT, "th-TH" to AppLanguage.TH, "DE-at" to AppLanguage.DE, "fr_CA" to AppLanguage.FR,
+            "id" to AppLanguage.ID, "in" to AppLanguage.ID, "IN_id" to AppLanguage.ID, "ko-KR" to AppLanguage.KO, "KO_kr" to AppLanguage.KO, "zh-Hant-TW" to AppLanguage.AUTO,
+            "pt-Latn-BR" to AppLanguage.PT, "-pt" to AppLanguage.AUTO, "_ko" to AppLanguage.AUTO,
+        )
+        for ((tag, language) in whole) assertEquals(tag, language, AppLanguages.fromTag(tag))
+    }
+
+    @Test
     fun `qualquer coreano e coreano`() {
         for (tag in listOf("ko", "ko-KR", "ko-KP", "KO", "ko_KR", "Ko-kr")) {
             assertEquals(tag, AppLanguage.KO, AppLanguages.fromTag(tag))
@@ -167,6 +183,6 @@ class AppLanguagesTest {
         assertTrue("the locale list names Korean", """<locale android:name="ko" />""" in File(res, "xml/locales_config.xml").readText())
         val enum = File("src/main/java/com/reau/app/settings/AppLanguage.kt").readText()
         assertTrue("""ID("id", R.string.language_id)""" in enum)
-        assertTrue("the old code is read too", """in setOf("id", "in")""" in enum)
+        assertTrue("the old code is read too", """"id", "in" -> AppLanguage.ID""" in enum)
     }
 }

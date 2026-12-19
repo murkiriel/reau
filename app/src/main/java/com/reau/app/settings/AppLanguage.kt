@@ -39,27 +39,27 @@ object AppLanguages {
     private const val PREFS = "reau_language"
     private const val KEY = "tag"
 
-    /** The language a tag stands for: anything Portuguese is PT, anything English is EN, anything Spanish is ES, anything Hindi is HI, anything Italian is IT, anything Thai is TH, anything German is DE, anything French is FR, anything Indonesian is ID ("id", and "in", the old code that Android's own `Locale.language` still answers), anything Korean is KO, the rest (and none) AUTO. */
-    fun fromTag(tag: String?): AppLanguage = when {
-        tag.isNullOrBlank() -> AppLanguage.AUTO
-        tag.startsWith("pt", ignoreCase = true) -> AppLanguage.PT
-        tag.startsWith("en", ignoreCase = true) -> AppLanguage.EN
-        tag.startsWith("es", ignoreCase = true) -> AppLanguage.ES
-        tag.startsWith("hi", ignoreCase = true) -> AppLanguage.HI
-        tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT
-        tag.startsWith("th", ignoreCase = true) -> AppLanguage.TH
-        tag.startsWith("de", ignoreCase = true) -> AppLanguage.DE
-        tag.startsWith("fr", ignoreCase = true) -> AppLanguage.FR
-        isIndonesian(tag) -> AppLanguage.ID
-        tag.startsWith("ko", ignoreCase = true) -> AppLanguage.KO
+    /**
+     * The language a tag stands for, by its language code alone (see [languageCode]): Portuguese is PT, English EN, Spanish ES, Hindi HI, Italian IT, Thai TH, German DE, French FR,
+     * Indonesian ID ("id", and "in", the old code that Android's own `Locale.language` still answers, which is also the name of the resource folder `values-in`), Korean KO, the rest
+     * (and none) AUTO. The whole code is compared, so another language whose code merely begins with the same letters ("kok", "esu", "ind") is not one of the app's.
+     */
+    fun fromTag(tag: String?): AppLanguage = when (languageCode(tag)) {
+        "pt" -> AppLanguage.PT
+        "en" -> AppLanguage.EN
+        "es" -> AppLanguage.ES
+        "hi" -> AppLanguage.HI
+        "it" -> AppLanguage.IT
+        "th" -> AppLanguage.TH
+        "de" -> AppLanguage.DE
+        "fr" -> AppLanguage.FR
+        "id", "in" -> AppLanguage.ID
+        "ko" -> AppLanguage.KO
         else -> AppLanguage.AUTO
     }
 
-    /**
-     * Indonesian is "id" in a tag but "in" in what Android's `Locale.language` answers (the old ISO code, which the platform keeps, and which is also the name of the resource folder
-     * `values-in`). Only the language part counts, so "in" does not catch another language that merely begins with those letters.
-     */
-    private fun isIndonesian(tag: String): Boolean = tag.substringBefore('-').substringBefore('_').lowercase() in setOf("id", "in")
+    /** The language code of [tag]: what comes before its first "-" or "_" ("pt-BR", "pt_BR"), in small letters ("PT"); empty when there is no tag. */
+    private fun languageCode(tag: String?): String = tag.orEmpty().substringBefore('-').substringBefore('_').lowercase()
 
     fun current(context: Context): AppLanguage = fromTag(savedTag(context))
 

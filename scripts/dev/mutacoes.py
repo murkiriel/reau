@@ -6539,7 +6539,7 @@ MUTATIONS += [
      'maxOf(burstStartMs, DashReadiness.readyAtMs(first, firstAtMs) ?: burstStartMs)', 'burstStartMs', ["LocalAddressRetryTest", "DashSessionLocalAddressTest"]),
     # P33/D5 (25/11/2026): o app em hindi, os textos fixos dos campos do painel em inglês e o gatilho de debug do nome de rua em devanágari.
     ("p33/D5 Idioma: o hindi deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("hi", ignoreCase = true) -> AppLanguage.HI', 'tag.startsWith("hx", ignoreCase = true) -> AppLanguage.HI', ["AppLanguagesTest"]),
+     '"hi" -> AppLanguage.HI', '"hx" -> AppLanguage.HI', ["AppLanguagesTest"]),
     ("p33/D5 Idioma: a etiqueta gravada do hindi passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'HI("hi", R.string.language_hi),', 'HI("in", R.string.language_hi),', ["AppLanguagesTest"]),
     ("p33/D5 Idioma: o Android deixa de conhecer o hindi pela lista de locais", "app/src/main/res/xml/locales_config.xml",
@@ -16732,7 +16732,7 @@ ITALIANO = ["AppLanguagesTest"]
 ITALIANO_TEXTOS = ["StringsParityTest"]
 MUTATIONS += [
     ("Italiano: o italiano deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("it", ignoreCase = true) -> AppLanguage.IT', 'tag.startsWith("ix", ignoreCase = true) -> AppLanguage.IT', ITALIANO),
+     '"it" -> AppLanguage.IT', '"ix" -> AppLanguage.IT', ITALIANO),
     ("Italiano: a etiqueta gravada do italiano passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'IT("it", R.string.language_it),', 'IT("ita", R.string.language_it),', ITALIANO),
     ("Italiano: o Android deixa de conhecer o italiano pela lista de locais", IT_RES + "xml/locales_config.xml",
@@ -16884,7 +16884,7 @@ TAILANDES_TEXTOS = ["StringsParityTest"]
 TAILANDES_PALAVRAS = ["ThaiWordsTest"]
 MUTATIONS += [
     ("Tailandês: o tailandês deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("th", ignoreCase = true) -> AppLanguage.TH', 'tag.startsWith("tx", ignoreCase = true) -> AppLanguage.TH', TAILANDES),
+     '"th" -> AppLanguage.TH', '"tx" -> AppLanguage.TH', TAILANDES),
     ("Tailandês: a etiqueta gravada do tailandês passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'TH("th", R.string.language_th),', 'TH("tha", R.string.language_th),', TAILANDES),
     ("Tailandês: o Android deixa de conhecer o tailandês pela lista de locais", TH_RES + "xml/locales_config.xml",
@@ -17042,7 +17042,7 @@ ALEMAO_TEXTOS = ["StringsParityTest"]
 TERMS_DE = "app/src/main/assets/terms/bedingungen.de.md"
 MUTATIONS += [
     ("Alemão: o alemão deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("de", ignoreCase = true) -> AppLanguage.DE', 'tag.startsWith("dx", ignoreCase = true) -> AppLanguage.DE', ALEMAO),
+     '"de" -> AppLanguage.DE', '"dx" -> AppLanguage.DE', ALEMAO),
     ("Alemão: a etiqueta gravada do alemão passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'DE("de", R.string.language_de),', 'DE("deu", R.string.language_de),', ALEMAO),
     ("Alemão: o Android deixa de conhecer o alemão pela lista de locais", DE_RES + "xml/locales_config.xml",
@@ -17109,7 +17109,7 @@ FRANCES_TEXTOS = ["StringsParityTest"]
 TERMS_FR = "app/src/main/assets/terms/conditions.fr.md"
 MUTATIONS += [
     ("Francês: o francês deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("fr", ignoreCase = true) -> AppLanguage.FR', 'tag.startsWith("fx", ignoreCase = true) -> AppLanguage.FR', FRANCES),
+     '"fr" -> AppLanguage.FR', '"fx" -> AppLanguage.FR', FRANCES),
     ("Francês: a etiqueta gravada do francês passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'FR("fr", R.string.language_fr),', 'FR("fra", R.string.language_fr),', FRANCES),
     ("Francês: o Android deixa de conhecer o francês pela lista de locais", FR_RES + "xml/locales_config.xml",
@@ -17178,11 +17178,11 @@ INDONESIO_TEXTOS = ["StringsParityTest"]
 TERMS_ID = "app/src/main/assets/terms/ketentuan.id.md"
 MUTATIONS += [
     ("Indonésio: o indonésio deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'isIndonesian(tag) -> AppLanguage.ID', 'tag.startsWith("ix", ignoreCase = true) -> AppLanguage.ID', INDONESIO),
+     '"id", "in" -> AppLanguage.ID', '"ix" -> AppLanguage.ID', INDONESIO),
     ("Indonésio: o código antigo in, que o Locale do Android devolve, deixa de valer como indonésio", MAIN + "settings/AppLanguage.kt",
-     'in setOf("id", "in")', 'in setOf("id")', INDONESIO),
+     '"id", "in" -> AppLanguage.ID', '"id" -> AppLanguage.ID', INDONESIO),
     ("Indonésio: qualquer língua que começa por in vale como indonésio", MAIN + "settings/AppLanguage.kt",
-     'tag.substringBefore(\'-\').substringBefore(\'_\').lowercase() in setOf("id", "in")', 'tag.startsWith("in", ignoreCase = true) || tag.startsWith("id", ignoreCase = true)', INDONESIO),
+     'when (languageCode(tag)) {', 'when (languageCode(tag).take(2)) {', INDONESIO),
     ("Indonésio: a etiqueta gravada do indonésio passa a ser o código antigo", MAIN + "settings/AppLanguage.kt",
      'ID("id", R.string.language_id),', 'ID("in", R.string.language_id),', INDONESIO),
     ("Indonésio: o Android deixa de conhecer o indonésio pela lista de locais", ID_RES + "xml/locales_config.xml",
@@ -17260,7 +17260,17 @@ COREANO_TEXTOS = ["StringsParityTest"]
 TERMS_KO = "app/src/main/assets/terms/yakgwan.ko.md"
 MUTATIONS += [
     ("Coreano: o coreano deixa de ser reconhecido pela etiqueta", MAIN + "settings/AppLanguage.kt",
-     'tag.startsWith("ko", ignoreCase = true) -> AppLanguage.KO', 'tag.startsWith("kx", ignoreCase = true) -> AppLanguage.KO', COREANO),
+     '"ko" -> AppLanguage.KO', '"kx" -> AppLanguage.KO', COREANO),
+    ("Coreano: a caixa da etiqueta passa a contar", MAIN + "settings/AppLanguage.kt",
+     "tag.orEmpty().substringBefore('-').substringBefore('_').lowercase()", "tag.orEmpty().substringBefore('-').substringBefore('_')", COREANO),
+    ("Coreano: o sublinhado deixa de separar o código do idioma da região", MAIN + "settings/AppLanguage.kt",
+     "tag.orEmpty().substringBefore('-').substringBefore('_').lowercase()", "tag.orEmpty().substringBefore('-').lowercase()", COREANO),
+    ("Coreano: o hífen deixa de separar o código do idioma da região", MAIN + "settings/AppLanguage.kt",
+     "tag.orEmpty().substringBefore('-').substringBefore('_').lowercase()", "tag.orEmpty().substringBefore('_').lowercase()", COREANO),
+    ("Coreano: o concani (kok) e outros códigos que só começam por duas letras de um idioma do app valem como ele", MAIN + "settings/AppLanguage.kt",
+     'private fun languageCode(tag: String?): String = tag.orEmpty()', 'private fun languageCode(tag: String?): String = tag.orEmpty().take(2)', COREANO),
+    ("Coreano: o português e o inglês voltam a ser reconhecidos por qualquer etiqueta que comece pelas suas letras", MAIN + "settings/AppLanguage.kt",
+     '    fun fromTag(tag: String?): AppLanguage = when (languageCode(tag)) {\n', '    fun fromTag(tag: String?): AppLanguage = if (tag.orEmpty().startsWith("pt", ignoreCase = true)) AppLanguage.PT else if (tag.orEmpty().startsWith("en", ignoreCase = true)) AppLanguage.EN else when (languageCode(tag)) {\n', COREANO),
     ("Coreano: a etiqueta gravada do coreano passa a ser outra", MAIN + "settings/AppLanguage.kt",
      'KO("ko", R.string.language_ko),', 'KO("kor", R.string.language_ko),', COREANO),
     ("Coreano: o Android deixa de conhecer o coreano pela lista de locais", KO_RES + "xml/locales_config.xml",
