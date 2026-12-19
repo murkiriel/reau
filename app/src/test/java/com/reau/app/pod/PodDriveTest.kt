@@ -220,6 +220,26 @@ class PodDriveTest {
     }
 
     @Test
+    fun `a new route after the end, in the order of the records, writes its arrow with its distance and never the unknown icon`() {
+        val rig = ready()
+        rig.drive.onGuidance(NavGuidance(active = true, maneuverType = 39, distanceToManeuverMeters = 0, distanceRemainingMeters = 0))
+        rig.run(1_500)
+        rig.drive.onGuidance(NavGuidance.INACTIVE_BY_STATUS)
+        rig.run(500)
+        val at = rig.pod.clock.nowMs
+        rig.drive.onGuidance(NavGuidance(active = true))
+        rig.run(40)
+        rig.drive.onGuidance(NavGuidance(active = true, maneuverType = 8))
+        rig.run(60)
+        rig.drive.onGuidance(NavGuidance(active = true, maneuverType = 8, distanceToManeuverMeters = 450, distanceRemainingMeters = 5_000))
+        rig.run(3_000)
+        val frames = rig.nav(at)
+        assertTrue("the arrow of the new route is written: $frames", frames.isNotEmpty())
+        assertEquals(0x15.toByte(), frames.first().bytes[2])
+        assertTrue("no frame with the unknown icon", frames.none { it.bytes[2] == PodManeuverMap.UNKNOWN.toByte() })
+    }
+
+    @Test
     fun `a change of the options reaches the next screen`() {
         val rig = ready()
         rig.drive.onGuidance(left())

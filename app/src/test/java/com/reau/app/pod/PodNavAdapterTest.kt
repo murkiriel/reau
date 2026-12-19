@@ -785,6 +785,24 @@ class PodNavAdapterTest {
     }
 
     @Test
+    fun `a new route after the end comes in the order of the records, status then state then position, and is never the unknown icon`() {
+        nav(guidance(type = 39, meters = 0))
+        now += 3_000
+        adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
+        now += 500
+        // 1. The cluster status ACTIVE: no type, no distance. 2. The state, with the type and no distance yet. 3. The position, with the distance (the receiver keeps the type).
+        assertEquals(PodScreen.Clock, adapter.screen(NavGuidance(active = true)))
+        now += 50
+        assertEquals("the type alone is no screen at an invented 0 m, as it always was", PodScreen.Clock, adapter.screen(NavGuidance(active = true, maneuverType = 8)))
+        now += 50
+        val s = adapter.screen(NavGuidance(active = true, maneuverType = 8, distanceToManeuverMeters = 450, distanceRemainingMeters = 5_000)) as PodScreen.Nav
+        assertEquals(0x15, s.icon)
+        assertEquals(PodDistance(450, PodUnit.METERS), s.distance)
+        now += 1_000
+        assertEquals("the guidance of the route going on, a new position with the type", 0x15, nav(guidance(type = 8, meters = 400)).icon)
+    }
+
+    @Test
     fun `a new route with a maneuver type that has no icon is still a navigation screen, as before`() {
         nav(guidance(type = 39, meters = 0))
         adapter.screen(NavGuidance.INACTIVE_BY_STATUS)
