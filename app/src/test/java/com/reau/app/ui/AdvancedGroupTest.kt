@@ -15,7 +15,7 @@ import org.junit.Test
 
 /**
  * The owner's decision of 18/12/2026: the debug build's section "Experimental" is gone, and everything that was experimental is in a group "Avançado", folded until tapped, right under the wallpaper's group, in every build.
- * The Dev build shows its six keys and starts them all ON; a release shows three (the Google head unit identity, "Vídeo mais forte" and "Conter quadros grandes", the last two still marked experimental) and starts them OFF; the
+ * The Dev build shows its eight keys and starts them all ON; a release shows three (the Google head unit identity, "Vídeo mais forte" and "Conter quadros grandes", the last two still marked experimental) and starts them OFF; the
  * other three ("Retomar sozinho", "Reação ao painel mudo", "Reagir à saída de vídeo parada") are not there and are off whatever a file stored. "Compatibilidade do celular" keeps the lock mode and, under it, the encoder.
  */
 class AdvancedGroupTest {
@@ -23,14 +23,14 @@ class AdvancedGroupTest {
     private fun string(folder: String, name: String) =
         Regex("""<string name="$name">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL).find(File("src/main/res/$folder/strings.xml").readText())!!.groupValues[1]
     private val folders = listOf("values", "values-pt", "values-es", "values-hi", "values-it", "values-th", "values-de", "values-fr", "values-in", "values-ko")
-    private val hidden = listOf("resume_after_kill", "quiet_reaction", "react_stalled_output")
+    private val hidden = listOf("bar_map", "resume_after_kill", "quiet_reaction", "react_stalled_output")
 
     @Test
-    fun `the Dev build shows seven keys in the owner's order and a release shows only four`() {
+    fun `the Dev build shows eight keys in the owner's order and a release shows only four`() {
         val s = REauSettings()
         assertEquals(
             listOf(
-                "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+                "present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
                 "resume_after_kill", "quiet_reaction", "react_stalled_output",
             ),
             advancedRows(s, {}, debugBuild = true).map { it.tag },
@@ -160,7 +160,7 @@ class AdvancedGroupTest {
         SettingsStore(prefs).save(REauSettings(googleHeadUnit = false))
         assertEquals(false, prefs.map["present_as_google_head_unit"])
         val keys = setOf(
-            "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+            "present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
         )
         assertEquals(keys, Advanced.ALL.toSet())

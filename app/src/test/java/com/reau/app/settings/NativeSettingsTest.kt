@@ -69,11 +69,11 @@ class NativeSettingsTest {
     fun `the settings screen has no Android Auto group and the group Avançado has no row of the three, its identity row has a new name`() {
         assertEquals(emptyList<String>(), SettingsSection.entries.map { it.name }.filter { "ANDROID_AUTO" in it })
         val tags = advancedRows(REauSettings(), {}, debugBuild = true).map { it.tag }
-        val seven = listOf(
-            "present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames",
+        val eight = listOf(
+            "present_as_google_head_unit", "auto_crop", "bar_map", "stronger_video", "contain_big_frames",
             "resume_after_kill", "quiet_reaction", "react_stalled_output",
         )
-        assertEquals(seven, tags)
+        assertEquals(eight, tags)
         assertTrue("the new switch has a name of its own, not the old ones", tags.none { it in listOf("dhu_identity", "dhu_identity_on_0_5_0", "announce_motorcycle", "fast_nav_entry") })
         assertFalse(main("ui/SettingsScreen.kt").contains("AndroidAuto"))
     }

@@ -269,10 +269,13 @@ class AaScreenWatch(private val say: (String) -> Unit) {
      * session are not read (a loading screen is no screen). Each change, and the first look that agrees with the screen, is said with what it saw.
      * [seen]: which app the net called the picture when it is an app's ([AaApp.of]); it only tells [app], the screen does not read it.
      * [since]: the [epoch] its listener was made in; a look of an earlier one is dropped, as every look is with the automatic crop off ([pin]).
+     * [appsByBar]: the look is an app's only because the side bar said the screen is not the map ([com.reau.app.video.BarLook]). The bar does not tell the
+     * menu from an app, and the net often reads the menu as a map, so over the menu such a look is an unsure one.
      */
     @Synchronized
-    fun look(kind: PictureLook.Kind, nowMs: Long, seen: AaApp = AaApp.UNKNOWN, since: Int = epoch): AaScreen? {
+    fun look(told: PictureLook.Kind, nowMs: Long, seen: AaApp = AaApp.UNKNOWN, since: Int = epoch, appsByBar: Boolean = false): AaScreen? {
         if (pinned != null || since != epoch) return null
+        val kind = if (appsByBar && current.value == AaScreen.MENU) PictureLook.Kind.UNSURE else told
         lastKind = kind
         if (firstLookMs == 0L) firstLookMs = nowMs
         if (!listening) {

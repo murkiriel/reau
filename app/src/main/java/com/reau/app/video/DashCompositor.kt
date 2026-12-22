@@ -94,6 +94,9 @@ class DashCompositor(private val log: (String) -> Unit) {
     private val lookResult = ScreenNet.Result()
     private val lookAudit = LookAudit()
 
+    /** The colour of Android Auto's side bar over the net's answer of each look ([BarJudge]); switched by the service. */
+    val barJudge = BarJudge(log, SystemClock::uptimeMillis)
+
     /** The net's own class for the look [onLook] is being told of (Spotify or another app, which [PictureLook.Kind] does not say): read inside the listener, on the compositor's thread. */
     val lookedScreen: ScreenNet.Screen get() = lookResult.screen
 
@@ -787,10 +790,11 @@ class DashCompositor(private val log: (String) -> Unit) {
         val startNs = System.nanoTime()
         val pixels = runCatching { gl.look() }.getOrNull()
         val kind = pixels?.let { PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult) }
+        val joined = kind?.let { barJudge.judge(pixels, it, PictureLook.bestKind(lookResult), sourceW, sourceH) }
         lookClock.add(System.nanoTime() - startNs)
         // Debug build only: the net's class and p when the picture changes or the net is not sure, to audit what the offline replica cannot reproduce.
         if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)
-        listener(kind ?: return)
+        listener(joined ?: return)
     }
 
     /**

@@ -76,11 +76,11 @@ class AdvancedDefaultsTest {
     }
 
     @Test
-    fun `a release shows four keys and the Dev build seven, and the four the release shows are the first four`() {
+    fun `a release shows four keys and the Dev build eight, and the four the release shows are the first four`() {
         assertEquals(listOf("present_as_google_head_unit", "auto_crop", "stronger_video", "contain_big_frames"), Advanced.shown(debugBuild = false))
-        assertEquals(7, Advanced.shown(debugBuild = true).size)
-        assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).take(4))
-        assertEquals(setOf("resume_after_kill", "quiet_reaction", "react_stalled_output"), Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
+        assertEquals(8, Advanced.shown(debugBuild = true).size)
+        assertEquals(Advanced.shown(debugBuild = false), Advanced.shown(debugBuild = true).filter { it != Advanced.BAR_MAP }.take(4))
+        assertEquals(setOf("bar_map", "resume_after_kill", "quiet_reaction", "react_stalled_output"), Advanced.ALL.toSet() - Advanced.RELEASE_SHOWN.toSet())
     }
 
     @Test

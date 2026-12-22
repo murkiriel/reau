@@ -71,7 +71,7 @@ class DiagnosticLinesAreWiredTest {
         val take = compositor.substringAfter("private fun takeLook()")
         assertTrue(take.contains("PictureLook.of(it, PictureLook.SAMPLE_W, PictureLook.SAMPLE_H, lookResult)"))
         assertTrue(take.contains("if (kind != null && auditLooks) lookAudit.line(kind, lookResult.confidence, now, PictureLook.bestKind(lookResult))?.let(log)"))
-        assertTrue(take.indexOf("lookAudit.line") < take.indexOf("listener(kind ?: return)"))
+        assertTrue(take.indexOf("lookAudit.line") < take.indexOf("listener(joined ?: return)"))
     }
 
     @Test

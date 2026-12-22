@@ -12,7 +12,7 @@ package com.reau.app.settings
 object SettingsInUse {
     /** Written, by the field's name in [REauSettings]. */
     internal val LOGGED = setOf(
-        "density", "marginW", "marginH", "fit", "cropPercent", "autoCrop", "fixedCrop",
+        "density", "marginW", "marginH", "fit", "cropPercent", "autoCrop", "barMap", "fixedCrop",
         "videoPace", "fpsCeiling", "streamBitrateBps", "bitrateMode", "keyframeSec", "clockSlowPercent",
         "recordVideo", "recordSessions", "cardImage", "mapTheme", "drivingSideMode",
         "maneuverData", "maneuverFpsProfile", "speedFpsProfile", "navProfileMode",

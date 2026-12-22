@@ -76,6 +76,12 @@ data class REauSettings(
      * the projection on ([com.reau.app.service.LiveTuning.Step.AUTO_CROP]).
      */
     val autoCrop: Boolean = true,
+    /**
+     * "Reconhecer o mapa pela barra do Android Auto": with [autoCrop] on, the colour of Android Auto's side bar says map or not map when it is recognised
+     * ([com.reau.app.video.BarLook]). In the group "Avançado" ([Advanced]): on by default in the Dev build, hidden in a release, where what is used is
+     * [barMapInUse], off whatever is stored.
+     */
+    val barMap: Boolean = Advanced.onByDefault(),
     /** The one crop with [autoCrop] off: the tab marked on the fit. */
     val fixedCrop: FixedCrop = FixedCrop.NAV,
     /**
@@ -389,6 +395,9 @@ data class REauSettings(
     val frameSize: DashConfig.FrameSize
         get() = if (videoFrame == DashConfig.VIDEO_FRAME.id) DashConfig.VIDEO_FRAME else DashConfig.FULL_FRAME
 
+    /** Whether the side bar's word is taken: the rider's choice ([barMap]) in a debug build, where the row is; never in a release. */
+    fun barMapInUse(debugBuild: Boolean = com.reau.app.BuildConfig.DEBUG): Boolean = debugBuild && barMap
+
     /**
      * Whether the projection resumes by itself after the system ended the app: the rider's choice ([resumeAfterKill]) in a debug build, where the row is (the group "Avançado");
      * never in a release, whatever an older build left stored (the owner's decision of 03/12/2026).
@@ -577,6 +586,8 @@ data class REauSettings(
             fpsTestCard = fpsTestCard && debugBuild,
             fpsTestCardFps = nearestFpsTestRate(fpsTestCardFps),
             msClock = msClockInUse(debugBuild),
+            // "Reconhecer o mapa pela barra do Android Auto" is a debug build's: a release reads, logs and stores it off.
+            barMap = barMapInUse(debugBuild),
             // "Retomar sozinho" belongs to the debug build only: a release reads, logs and stores it off.
             resumeAfterKill = resumeAfterKillInUse(debugBuild),
             // The reaction to a quiet dash is a debug build's too: a release reads, logs and stores it off.
@@ -644,12 +655,13 @@ data class REauSettings(
 
     companion object {
         /**
-         * The settings a build starts with, as a missing key reads them: the six keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
+         * The settings a build starts with, as a missing key reads them: the seven keys of the group "Avançado" that depend on the build ([Advanced.onByDefault])
          * are all on in the Dev build and all off in a release; the rest is the same in both. `REauSettings()` is this for the build the code runs in.
          */
         fun defaultsOf(debugBuild: Boolean): REauSettings = Advanced.onByDefault(debugBuild).let { on ->
             REauSettings(
                 resumeAfterKill = on, quietReaction = on, strongerVideo = on, containBigFrames = on, reactToStalledOutput = on, googleHeadUnit = on,
+                barMap = on,
             )
         }
 

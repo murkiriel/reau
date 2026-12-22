@@ -31,10 +31,10 @@ import com.reau.app.ui.components.hairline
 
 /**
  * The rows of the group "Avançado" ([AdvancedGroup]), in the order the owner gave (18/12/2026): the Google head unit identity ([GoogleHeadUnit]), "Trocar o
- * recorte automaticamente" ([AutoCropSwitch], 22/12/2026), "Vídeo mais forte" ([StrongerVideo]), "Conter quadros grandes" ([ContainBigFrames]), and the three
- * of the Dev build alone: "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]) and "Reagir à saída de vídeo parada"
- * ([ReactToStalledOutput]). A release shows only the first four ([Advanced.RELEASE_SHOWN]); the other three are not there, and what they do is off whatever a
- * file stored ([REauSettings.resumeAfterKillInUse] and its two sisters). The two video rows of a release keep their "(experimental)" mark in red
+ * recorte automaticamente" ([AutoCropSwitch], 22/12/2026), "Reconhecer o mapa pela barra do Android Auto" ([BarMapSwitch]), "Vídeo mais forte"
+ * ([StrongerVideo]), "Conter quadros grandes" ([ContainBigFrames]), "Retomar sozinho" ([ResumeAfterKill]), "Reação ao painel mudo" ([QuietReaction]) and
+ * "Reagir à saída de vídeo parada" ([ReactToStalledOutput]). A release shows only four ([Advanced.RELEASE_SHOWN]); the bar's row and the last three are not
+ * there, and what they do is off whatever a file stored ([REauSettings.barMapInUse], [REauSettings.resumeAfterKillInUse] and its two sisters). The two video rows of a release keep their "(experimental)" mark in red
  * ([ExperimentalMark]); the identity's row and the crop's have none. In the pod mode ([pod]) the ones that serve both panels (the identity, "Retomar sozinho")
  * are as they are ("Retomar sozinho" says so in its line) and the dash's own are dimmed ([ExperimentalMode]); the identity's line is never replaced.
  */
@@ -45,6 +45,7 @@ internal fun advancedRows(
     val rows = listOf(
         ModeRow(Advanced.GOOGLE_HEAD_UNIT, Serves.BOTH) { GoogleHeadUnit(s, change) },
         ModeRow(Advanced.AUTO_CROP, Serves.DASH) { AutoCropSwitch(s, change, mode(Serves.DASH)) },
+        ModeRow(Advanced.BAR_MAP, Serves.DASH) { BarMapSwitch(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.STRONGER_VIDEO, Serves.DASH) { StrongerVideo(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.CONTAIN_BIG_FRAMES, Serves.DASH) { ContainBigFrames(s, change, mode(Serves.DASH)) },
         ModeRow(Advanced.RESUME_AFTER_KILL, Serves.BOTH) { ResumeAfterKill(s, change, mode(Serves.BOTH)) },

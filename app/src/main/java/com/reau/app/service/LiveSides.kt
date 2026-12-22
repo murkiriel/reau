@@ -982,12 +982,19 @@ internal class LiveSides(
         // A projection with no Android Auto (the wallpaper) has no end that would take the pin back.
         if (setup.card == null) watch.pin(settings.pinnedScreen)
         if (!settings.autoCrop) com.reau.app.aa.AaScreens.cropHeld.value = null
+        followBarMap(settings)
         compositor.onLook = if (settings.autoCrop) pictureLooks(watch.epoch) else null
+    }
+
+    /** "Reconhecer o mapa pela barra do Android Auto" ([REauSettings.barMap]): nothing of it acts with the automatic crop off. */
+    private fun followBarMap(settings: REauSettings) {
+        compositor.barJudge.on = settings.autoCrop && settings.barMapInUse()
     }
 
     /** What the picture looks like says the screen where the displays did not (a select that opened Waze, say). */
     private fun pictureLooks(since: Int): (com.reau.app.video.PictureLook.Kind) -> Unit = { look ->
-        com.reau.app.aa.AaScreens.watch.look(look, android.os.SystemClock.elapsedRealtime(), com.reau.app.aa.AaApp.of(compositor.lookedScreen), since)
+        val now = android.os.SystemClock.elapsedRealtime()
+        com.reau.app.aa.AaScreens.watch.look(look, now, com.reau.app.aa.AaApp.of(compositor.lookedScreen), since, compositor.barJudge.appsByBar)
     }
 
     /** The ride log's line of the automatic crop: at the start of each projection and at each change. */
@@ -1638,6 +1645,7 @@ internal class LiveSides(
                 followAutoCrop(settings)
                 sayAutoCrop(settings)
             }
+            if (LiveTuning.Step.BAR_MAP in steps) followBarMap(settings)
             if (LiveTuning.Step.REFIT in steps) shown.changed(fitOf(settings))
             // A burst of changes opens one session, [SessionSettle.IN_USE_MS] after the last, with its values.
             if (LiveTuning.Step.NEW_ANDROID_AUTO_SESSION in steps) {

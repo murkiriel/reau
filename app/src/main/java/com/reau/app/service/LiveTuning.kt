@@ -36,6 +36,9 @@ object LiveTuning {
          */
         AUTO_CROP,
 
+        /** "Reconhecer o mapa pela barra do Android Auto" on or off: the compositor's looks take the bar's word, or stop taking it, from the next look. */
+        BAR_MAP,
+
         /** The stats text on the dash's video: on or off, its place and size, taken at the next frame. */
         STATS_OVERLAY,
         BUTTON_OVERLAY,
@@ -76,6 +79,7 @@ object LiveTuning {
             before.audioSinks != after.audioSinks
         if (session) add(Step.NEW_ANDROID_AUTO_SESSION) else if (before.refitNeeded(after)) add(Step.REFIT)
         if (before.autoCrop != after.autoCrop || !after.autoCrop && before.fixedCrop != after.fixedCrop) add(Step.AUTO_CROP)
+        if (before.barMap != after.barMap) add(Step.BAR_MAP)
         if (before.stream != after.stream) add(Step.NEW_STREAM)
         if (before.mapTheme != after.mapTheme || before.useLocation != after.useLocation) add(Step.NIGHT_NOW)
         if (before.joystick != after.joystick || before.actionEcho != after.actionEcho || before.joystickLegend != after.joystickLegend) add(Step.JOYSTICK)
