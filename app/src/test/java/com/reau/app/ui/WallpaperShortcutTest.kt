@@ -76,6 +76,7 @@ class WallpaperShortcutTest {
         assertTrue(screen, "REauTopBar(stringResource(R.string.group_card), onBack, titleTag = \"wallpaper_title\")" in screen)
         assertTrue(screen, "val change: (REauSettings) -> Unit = { actions.onSettings(it.sanitized()) }" in screen)
         assertTrue(screen, "CardGroup(settings, change, actions)" in screen)
+        assertTrue("the name is said once, by the bar", "SettingsGroup(null, null, rows, tag = \"group_card\")" in screen)
         for (tag in listOf("group_card", "card_now", "card_pick", "card_adjust", "card_remove", "card_legibility", "card_problem", "card_preview")) {
             assertTrue(tag, "\"$tag\"" in screen)
         }

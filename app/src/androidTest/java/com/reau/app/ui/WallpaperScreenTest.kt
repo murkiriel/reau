@@ -45,7 +45,8 @@ class WallpaperScreenTest {
     }
 
     @Test
-    fun theGroupIsCalledWallpaperAndTheRowHasNoTextUnderIt() {
+    fun theNameIsOnlyInTheBarAndTheRowHasNoTextUnderIt() {
+        compose.onAllNodesWithText("wallpaper", ignoreCase = true).assertCountEquals(1)
         compose.onNodeWithTag("group_card").performScrollTo().assertIsDisplayed()
         compose.onNodeWithTag("card_now").performScrollTo().assertTextContains("Imagem para o painel")
         compose.onAllNodesWithText("imagem escolhida", substring = true).assertCountEquals(0)

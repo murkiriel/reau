@@ -105,7 +105,7 @@ object CardPainter {
     }
 
     /**
-     * What the settings show: the picture of the gallery the rider is looking at ([WallpaperGalleryState.focus]) as the dash will have it, when it has one; else what the dash would be sent
+     * What the wallpaper screen shows: the picture of the gallery the rider is looking at ([WallpaperGalleryState.focus]) as the dash will have it, when it has one; else what the dash would be sent
      * for [image] now (the first picture of [CardChoice.tries] that can exist, the first of the slides for the rider's own); null if nothing could be drawn.
      */
     fun preview(context: Context, gallery: WallpaperGallery, image: String?): Bitmap? {

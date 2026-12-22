@@ -1,7 +1,7 @@
 package com.reau.app.card
 
 /**
- * What the settings' preview of the wallpaper is made of: the picture, nothing to show, or a picture that could not be made (a shortage of memory included). A preview that could not be made
+ * What the wallpaper screen's preview is made of: the picture, nothing to show, or a picture that could not be made (a shortage of memory included). A preview that could not be made
  * is said as such ([Unavailable]); it never stays as the picture that was there before, which would pass for the new one.
  */
 sealed interface WallpaperPreview<out T : Any> {

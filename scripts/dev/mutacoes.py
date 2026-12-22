@@ -18670,6 +18670,9 @@ MUTATIONS += [
     (_WH + "o grupo volta aos Ajustes", MAIN + "ui/SettingsScreen.kt",
      "                                SettingsSection.VIDEO_PROFILES -> VideoProfilesGroup(settings, change)\n",
      "                                SettingsSection.VIDEO_PROFILES -> { VideoProfilesGroup(settings, change); SettingsGroup(R.drawable.ic_ms_image, stringResource(R.string.group_card), listOf(), tag = \"group_card\") }\n", WH),
+    (_WH + "o nome volta a aparecer duas vezes na tela", WHSCREEN,
+     'SettingsGroup(null, null, rows, tag = "group_card")',
+     'SettingsGroup(R.drawable.ic_ms_image, stringResource(R.string.group_card), rows, tag = "group_card")', WH),
     (_WH + "o editor manda procurar nos Ajustes", "app/src/main/res/values-pt/strings.xml",
      "Escolha-a de novo na tela Wallpaper.", "Escolha-a de novo nos Ajustes.", WH),
 ]

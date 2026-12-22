@@ -112,7 +112,8 @@ private fun CardGroup(s: REauSettings, change: (REauSettings) -> Unit, settingsA
             }
         },
     )
-    SettingsGroup(R.drawable.ic_ms_image, stringResource(R.string.group_card), rows, tag = "group_card")
+    // No label over the card: the screen's bar already says "Wallpaper".
+    SettingsGroup(null, null, rows, tag = "group_card")
 }
 
 /**
