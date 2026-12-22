@@ -12,12 +12,13 @@
   <a href="https://github.com/Murkiriel/reau/releases/latest"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=download&color=E1AD01" alt="Latest release"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84" alt="Android 10 or newer">
   <img src="https://img.shields.io/badge/license-AGPL--3.0-blue" alt="AGPL-3.0">
-  <img src="https://img.shields.io/badge/languages-EN%20%C2%B7%20PT%20%C2%B7%20ES%20%C2%B7%20HI-555" alt="English, Portuguese, Spanish, Hindi">
+  <img src="https://img.shields.io/badge/languages-10-555" alt="10 languages">
 </p>
 
 <p align="center">
   <a href="https://murkiriel.github.io/reau/en/"><b>Website</b></a> ·
   <a href="https://github.com/Murkiriel/reau/releases/latest"><b>Download the APK</b></a> ·
+  <a href="https://www.instagram.com/reau.app/"><b>Instagram</b></a> ·
   <a href="README.pt-br.md">Português</a> ·
   <a href="README.es.md">Español</a>
 </p>
@@ -30,7 +31,7 @@
 
 REau draws no map of its own: it repeats on the dash what the navigation app (Waze, Google Maps) draws in Android Auto, and sends the dash the maneuver, the distance, the music, the calls and the weather for its own cards.
 
-> **Compatibility:** verified only with the **Tripper Dash**; on another dash nothing is guaranteed. REau is an independent project, not affiliated with or endorsed by Royal Enfield, Google, Waze or Meta.
+> **Compatibility:** made for the **Tripper Dash** (the round dash) and, from 0.5.0 on, for the **Tripper Pod** (the small display of turn arrows); on another dash nothing is guaranteed. REau is an independent project, not affiliated with or endorsed by Royal Enfield, Google, Waze or Meta.
 
 ## On the phone
 
@@ -58,18 +59,21 @@ REau draws no map of its own: it repeats on the dash what the navigation app (Wa
 ## What it does
 
 - 🗺️ **Android Auto on the dash**, with a fit for navigation apps and another for the other screens.
+- ➡️ **Tripper Pod**: Android Auto's turn arrows on the small display, over Bluetooth, with Android Auto full screen on the phone.
 - 🧭 **Maneuver, distance, arrival time** and time left, on the dash's own cards.
 - 🎵 **Music and calls**: song, artist and buttons on the dash; answer and hang up with the joystick.
-- 🕹️ **Handlebar joystick** for the map, the menu, music, calls and Gemini.
+- 🕹️ **Handlebar joystick** for the map, the menu, music, calls and Gemini, with three ready-made profiles.
 - 🌦️ **Info ring**: rain, wind, UV, air quality, the sun, battery, signal and GPS.
+- 🖼️ **Wallpaper**: your photos on the dash, one fixed or several taking turns, with an editor made for the round glass.
 - 🔒 **Lock mode of its own**, so the phone can ride in the pocket with the screen off.
-- 🌐 Portuguese, English, Spanish and Hindi.
+- ❓ **Help on each screen**, in the "?".
+- 🌐 **10 languages**: English, Portuguese, Spanish, Italian, German, French, Hindi, Thai, Indonesian and Korean.
 
 ## Getting started
 
 1. A phone with **Android 10 or newer** and **Android Auto**.
 2. Turn on Android Auto's developer mode and its **head unit server** (REau opens that screen for you).
-3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` from **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi.
+3. Open the [latest Release](https://github.com/Murkiriel/reau/releases/latest), download the `.apk` from **Assets** and install it (the notes and the other versions are on [Releases](https://github.com/Murkiriel/reau/releases)), tap **Turn on** and pick the dash's Wi-Fi. With the Tripper Pod, choose it on the first opening and type the PIN it shows.
 
 The step-by-step guide, with pictures, is on the [website](https://murkiriel.github.io/reau/en/).
 

@@ -12,12 +12,13 @@
   <a href="https://github.com/Murkiriel/reau/releases/latest"><img src="https://img.shields.io/github/v/release/Murkiriel/reau?label=baixar&color=E1AD01" alt="Última versão"></a>
   <img src="https://img.shields.io/badge/Android-10%2B-3DDC84" alt="Android 10 ou mais novo">
   <img src="https://img.shields.io/badge/licença-AGPL--3.0-blue" alt="AGPL-3.0">
-  <img src="https://img.shields.io/badge/idiomas-PT%20%C2%B7%20EN%20%C2%B7%20ES%20%C2%B7%20HI-555" alt="Português, inglês, espanhol, hindi">
+  <img src="https://img.shields.io/badge/idiomas-10-555" alt="10 idiomas">
 </p>
 
 <p align="center">
   <a href="https://murkiriel.github.io/reau/pt/"><b>Site</b></a> ·
   <a href="https://github.com/Murkiriel/reau/releases/latest"><b>Baixar o APK</b></a> ·
+  <a href="https://www.instagram.com/reau.app/"><b>Instagram</b></a> ·
   <a href="README.md">English</a> ·
   <a href="README.es.md">Español</a>
 </p>
@@ -30,7 +31,7 @@
 
 O REau não desenha mapa próprio: ele repete no painel o que o app de navegação (Waze, Google Maps) desenha no Android Auto, e manda ao painel a manobra, a distância, a música, as chamadas e o clima para os cartões dele.
 
-> **Compatibilidade:** verificado só com o **Tripper Dash**; em outro painel nada é garantido. O REau é um projeto independente, sem vínculo nem aval da Royal Enfield, do Google, do Waze ou da Meta.
+> **Compatibilidade:** feito para o **Tripper Dash** (o painel redondo) e, a partir da 0.5.0, para o **Tripper Pod** (o mostrador pequeno de setas); em outro painel nada é garantido. O REau é um projeto independente, sem vínculo nem aval da Royal Enfield, do Google, do Waze ou da Meta.
 
 ## No celular
 
@@ -58,18 +59,21 @@ O REau não desenha mapa próprio: ele repete no painel o que o app de navegaç�
 ## O que ele faz
 
 - 🗺️ **Android Auto no painel**, com um encaixe para os apps de navegação e outro para as outras telas.
+- ➡️ **Tripper Pod**: as setas do Android Auto no mostrador pequeno, por Bluetooth, com o Android Auto em tela cheia no celular.
 - 🧭 **Manobra, distância, hora de chegada** e tempo restante, nos cartões do próprio painel.
 - 🎵 **Música e chamadas**: música, artista e botões no painel; atender e desligar pelo joystick.
-- 🕹️ **Joystick do guidão** para o mapa, o menu, a música, as chamadas e o Gemini.
+- 🕹️ **Joystick do guidão** para o mapa, o menu, a música, as chamadas e o Gemini, com três perfis prontos.
 - 🌦️ **Anel de informações**: chuva, vento, UV, qualidade do ar, o sol, bateria, sinal e GPS.
+- 🖼️ **Wallpaper**: as suas fotos no painel, uma fixa ou várias se revezando, com um editor feito para o vidro redondo.
 - 🔒 **Modo de bloqueio próprio**, para o celular ir no bolso com a tela apagada.
-- 🌐 Português, inglês, espanhol e hindi.
+- ❓ **Ajuda em cada tela**, no "?".
+- 🌐 **10 idiomas**: português, inglês, espanhol, italiano, alemão, francês, hindi, tailandês, indonésio e coreano.
 
 ## Como começar
 
 1. Um celular com **Android 10 ou mais novo** e o **Android Auto**.
 2. Ligue o modo de desenvolvedor do Android Auto e o **servidor da unidade principal** (o REau abre essa tela para você).
-3. Abra a [Release mais nova](https://github.com/Murkiriel/reau/releases/latest), baixe o `.apk` em **Assets** e instale (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel.
+3. Abra a [Release mais nova](https://github.com/Murkiriel/reau/releases/latest), baixe o `.apk` em **Assets** e instale (as notas e as outras versões estão em [Releases](https://github.com/Murkiriel/reau/releases)), toque em **Ligar** e escolha o Wi-Fi do painel. Com o Tripper Pod, escolha-o na primeira abertura e digite o PIN que ele mostra.
 
 O passo a passo, com imagens, está no [site](https://murkiriel.github.io/reau/pt/).
 
