@@ -18973,5 +18973,22 @@ MUTATIONS += [
 ]
 
 
+# Tripper Pod: dia e noite para o Android Auto.
+_PN = "seis-a/Pod noite: "
+_PNW = MAIN + "service/PodNightWatch.kt"
+_PNS = MAIN + "service/PodSides.kt"
+_PNT = ["PodNightWatchTest"]
+MUTATIONS += [
+    (_PN + "não diz no começo", _PNW, "        watching = true\n        look()\n", "        watching = true\n        callOff = schedule(everyMs) { if (watching) look() }\n", _PNT),
+    (_PN + "olha uma vez só", _PNW, "        callOff = schedule(everyMs) { if (watching) look() }\n", "", _PNT),
+    (_PN + "a troca de ajuste não é dita na hora", _PNW, "if (watching) tell(night())", "Unit", _PNT),
+    (_PN + "a espera sobrevive ao fim", _PNW, "        callOff?.invoke()\n", "", _PNT),
+    (_PN + "a sessão não começa o olhar", _PNS, "        handler.post { nightWatch.start() }\n", "", _PNT),
+    (_PN + "a sessão não termina o olhar", _PNS, "        handler.post { nightWatch.stop() }\n", "", _PNT),
+    (_PN + "o ajuste trocado não é ouvido", _PNS, "                nightWatch.now()\n", "", _PNT),
+    (_PN + "o receptor não é avisado", _PNS, "receiver.setNight(isNight)", "Unit", _PNT),
+    (_PN + "vale a resposta guardada de um minuto", _PNS, "night = { nightAfresh() },", "night = { isNight() },", _PNT),
+]
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

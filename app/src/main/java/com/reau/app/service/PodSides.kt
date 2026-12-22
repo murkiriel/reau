@@ -92,6 +92,18 @@ internal class PodSides(
     private var nightAtMs = NEVER
     private var nightNow = false
 
+    /** Day or night to Android Auto's night sensor while its session is up, as the dash's mode tells it ([PodNightWatch]); on the handler's thread. */
+    private val nightWatch = PodNightWatch(
+        night = { nightAfresh() },
+        tell = { isNight -> runCatching { receiver.setNight(isNight) }.onFailure { note("day/night not known: $it") } },
+        schedule = { delayMs, action ->
+            val run = Runnable(action)
+            handler.postDelayed(run, delayMs)
+            ({ handler.removeCallbacks(run) })
+        },
+        everyMs = NIGHT_EVERY_MS,
+    )
+
     private val noNetwork = NoNetworkWatch(clockMs, online = { phoneOnline() })
     private val drivingSide = DrivingSideSource(
         clockMs = clockMs,
@@ -341,6 +353,8 @@ internal class PodSides(
         dialNumber = AaDialNow.started { receiver.dialSoon() }
         // The Bluetooth sound for the ride log (where the music and the voice go, a helmet's link coming and going): it only observes, kinds and numbers, never a device's name or address.
         audioDeviceWatch.start()
+        // Posted before the start, so a session has day or night when its night sensor begins.
+        handler.post { nightWatch.start() }
         receiver.start()
     }
 
@@ -358,6 +372,7 @@ internal class PodSides(
         }
         // No wait of the grace outlives the session ([PodSilenceGrace]).
         handler.post { silence.cancel() }
+        handler.post { nightWatch.stop() }
     }
 
     // The dash and its video are not part of this mode: the machine never asks for them, and if it did there is nothing to start.
@@ -413,6 +428,13 @@ internal class PodSides(
         // The network server's switches count at once, as in the dash's mode; its sound switch is not the pod's (no sound goes to the browser).
         if (before.webView != settings.webView || before.webTouch != settings.webTouch) web?.apply(settings.webView, settings.webTouch)
         if (before.webView != settings.webView) handler.post { watchedChanged() }
+        // The map theme or the location switch counts at once, as in the dash's mode: the pod's screens and Android Auto.
+        if (LiveTuning.Step.NIGHT_NOW in LiveTuning.steps(before, settings)) {
+            handler.post {
+                nightAtMs = NEVER
+                nightWatch.now()
+            }
+        }
     }
 
     /** Someone looks at the picture: the full screen is open, or the network server is on. */
@@ -572,6 +594,12 @@ internal class PodSides(
             nightAtMs = now
         }
         return nightNow
+    }
+
+    /** [isNight] looked at again now, whatever the age of the last look. */
+    private fun nightAfresh(): Boolean {
+        nightAtMs = NEVER
+        return isNight()
     }
 
     private fun phoneOnline(): Boolean = runCatching {
