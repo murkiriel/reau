@@ -9,7 +9,7 @@ paint();
 if(b)b.addEventListener('click',function(){var n=cur()==='light'?'dark':'light';if(n==='light')r.setAttribute('data-theme','light');else r.removeAttribute('data-theme');try{localStorage.setItem('reau-theme',n);}catch(e){}paint();});
 // ---- troca de idioma sem recarregar: busca a página do outro idioma e troca só os textos (o vídeo em reprodução não é recriado)
 var cache={};var KEEP=['alt','title','aria-label','placeholder','href','hreflang','lang','aria-current'];
-var LANGS=['pt','en','es','it','de','fr','hi','th','id'],LRE='(pt|en|es|it|de|fr|hi|th|id)';
+var LANGS=['pt','en','es','it','de','fr','hi','th','id','ko'],LRE='(pt|en|es|it|de|fr|hi|th|id|ko)';
 function known(g){return LANGS.indexOf(g)>-1?g:'pt';}
 function curLang(){return known((r.getAttribute('lang')||'').slice(0,2));}
 function urlFor(l){return location.pathname.replace(new RegExp('/'+LRE+'/([^/]*)$'),'/'+l+'/$2');}
@@ -24,7 +24,7 @@ while(i<n)out.push([A[i++],null]);while(j<m)out.push([null,B[j++]]);return out;}
 function syncVideo(a,b){var sa=a.querySelector('source'),sb=b.querySelector('source');
 if(!sa||!sb)return;
 var on=[].some.call(a.textTracks,function(t){return t.mode==='showing';});
-// the same file with other subtitles (the English video serves the English, German, Thai and Indonesian pages): only the tracks change and the video goes on
+// the same file with other subtitles (the English video serves the English, German, Thai, Indonesian and Korean pages): only the tracks change and the video goes on
 if(sa.getAttribute('src')===sb.getAttribute('src')){
 var ta=[].map.call(a.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join(),tb=[].map.call(b.querySelectorAll('track'),function(t){return t.getAttribute('src');}).join();
 if(ta!==tb){[].slice.call(a.querySelectorAll('track')).forEach(function(n){a.removeChild(n);});
@@ -92,7 +92,7 @@ var last=document.activeElement;function close(){o.remove();document.removeEvent
 function kd(ev){if(ev.key==='Escape')close();}o.addEventListener('click',close);document.addEventListener('keydown',kd);document.body.appendChild(o);});
 // ---- voltar ao topo
 var up=document.createElement('button');up.id='up';up.type='button';up.textContent='↑';document.body.appendChild(up);
-function upLabel(){var t={en:'Back to top',es:'Volver arriba',it:'Torna su',de:'Nach oben',fr:'Haut de page',hi:'ऊपर जाएँ',th:'กลับขึ้นบน',id:'Kembali ke atas'}[curLang()]||'Voltar ao topo';up.setAttribute('aria-label',t);up.title=t;}upLabel();
+function upLabel(){var t={en:'Back to top',es:'Volver arriba',it:'Torna su',de:'Nach oben',fr:'Haut de page',hi:'ऊपर जाएँ',th:'กลับขึ้นบน',id:'Kembali ke atas',ko:'맨 위로'}[curLang()]||'Voltar ao topo';up.setAttribute('aria-label',t);up.title=t;}upLabel();
 function upShow(){up.classList.toggle('on',window.scrollY>900);}upShow();window.addEventListener('scroll',upShow,{passive:true});
 up.addEventListener('click',function(){window.scrollTo({top:0,behavior:rm?'auto':'smooth'});});
 document.addEventListener('reau:lang',upLabel);

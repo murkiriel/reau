@@ -66,7 +66,9 @@ html{scroll-padding-top:100px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.tw::before,.tw::after{transition:none}}
 .old{font-style:italic;color:var(--muted)}
 
-/* nine languages: the switcher wraps and is tighter */
+/* ten languages: the switcher wraps and is tighter */
 .langs{flex-wrap:wrap;justify-content:center;border-radius:22px;max-width:100%;row-gap:2px}
 nav.main .langs a{padding:7px 10px;gap:6px}
 @media(max-width:600px){nav.main .langs a span{display:none}nav.main .langs a{padding:8px 9px}}
+/* Korean breaks lines between words, not inside them */
+:lang(ko){word-break:keep-all;overflow-wrap:break-word}
