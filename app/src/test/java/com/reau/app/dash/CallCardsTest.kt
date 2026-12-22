@@ -25,9 +25,11 @@ class CallCardsTest {
         calling = string(folder, "call_card_calling"),
         ended = { string(folder, "call_card_ended").replace("%1\$s", it) },
         missed = string(folder, "call_card_missed"),
+        // Asked only of the languages the tests below read it in; every language having it is the parity test's to say.
+        ringing = if (folder == "values" || folder == "values-pt") string(folder, "call_card_ringing") else "",
     )
 
-    private fun line(folder: String, card: CallCard) = CallCards.plain(CallCards.spans(card, words(folder)))
+    private fun line(folder: String, card: CallCard, byJoystick: Boolean = true) = CallCards.plain(CallCards.spans(card, words(folder), byJoystick))
 
     private val ringing = CallCard(CallPhase.RINGING, "Ana")
     private val dialing = CallCard(CallPhase.DIALING, "Ana")
@@ -77,27 +79,49 @@ class CallCardsTest {
     }
 
     @Test
+    fun `when the joystick cannot act on the call no action is written, only where the call is, with no separator left over`() {
+        assertEquals("Chamada recebida", line("values-pt", ringing, byJoystick = false))
+        assertEquals("Em chamada 01:42", line("values-pt", onCall, byJoystick = false))
+        assertEquals("Incoming call", line("values", ringing, byJoystick = false))
+        assertEquals("On call 01:42", line("values", onCall, byJoystick = false))
+        val w = words("values")
+        for (card in listOf(ringing, onCall)) {
+            val notice = CallCards.notice(card, w, byJoystick = false)
+            assertEquals("the card keeps the name", "Ana", notice.card.name)
+            assertEquals(listOf(CallRole.HINT), notice.spans.map { it.role })
+        }
+    }
+
+    @Test
+    fun `the states with no action read the same whether the joystick can act or not`() {
+        val w = words("values")
+        for (card in listOf(dialing, ended, missed)) {
+            assertEquals(card.phase.name, CallCards.spans(card, w, byJoystick = true), CallCards.spans(card, w, byJoystick = false))
+        }
+    }
+
+    @Test
     fun `each piece has its colour role, and the time runs inside the line`() {
         val w = words("values-pt")
         assertEquals(
             listOf(CallSpan("Atender", CallRole.ANSWER), CallSpan(" · ", CallRole.HINT), CallSpan("Recusar", CallRole.DECLINE)),
-            CallCards.spans(ringing, w),
+            CallCards.spans(ringing, w, byJoystick = true),
         )
         assertEquals(
             listOf(CallSpan("Em chamada 01:42 · ", CallRole.HINT), CallSpan("Encerrar", CallRole.END)),
-            CallCards.spans(onCall, w),
+            CallCards.spans(onCall, w, byJoystick = true),
         )
-        assertEquals(listOf(CallSpan("Em chamada 1:02:03 · ", CallRole.HINT), CallSpan("Encerrar", CallRole.END)), CallCards.spans(onCall.copy(seconds = 3_723), w))
-        assertEquals(listOf(CallSpan("Chamando…", CallRole.HINT)), CallCards.spans(dialing, w))
-        assertEquals(listOf(CallSpan("Encerrada · 03:42", CallRole.HINT)), CallCards.spans(ended, w))
-        assertEquals("the missed call's words have their own role (red, no shape)", listOf(CallSpan("Chamada perdida", CallRole.MISSED)), CallCards.spans(missed, w))
+        assertEquals(listOf(CallSpan("Em chamada 1:02:03 · ", CallRole.HINT), CallSpan("Encerrar", CallRole.END)), CallCards.spans(onCall.copy(seconds = 3_723), w, byJoystick = true))
+        assertEquals(listOf(CallSpan("Chamando…", CallRole.HINT)), CallCards.spans(dialing, w, byJoystick = true))
+        assertEquals(listOf(CallSpan("Encerrada · 03:42", CallRole.HINT)), CallCards.spans(ended, w, byJoystick = true))
+        assertEquals("the missed call's words have their own role (red, no shape)", listOf(CallSpan("Chamada perdida", CallRole.MISSED)), CallCards.spans(missed, w, byJoystick = true))
     }
 
     @Test
     fun `the notice is the card with its line, and the same one again is equal (it is not drawn again)`() {
         val w = words("values")
-        assertEquals(CallCards.notice(onCall, w), CallCards.notice(onCall.copy(), w))
-        assertFalse(CallCards.notice(onCall, w) == CallCards.notice(onCall.copy(seconds = 103), w))
+        assertEquals(CallCards.notice(onCall, w, byJoystick = true), CallCards.notice(onCall.copy(), w, byJoystick = true))
+        assertFalse(CallCards.notice(onCall, w, byJoystick = true) == CallCards.notice(onCall.copy(seconds = 103), w, byJoystick = true))
         assertTrue(CallCards.isOver(ended))
         assertTrue("the missed call's card is the grey one too", CallCards.isOver(missed))
         assertFalse(CallCards.isOver(onCall))

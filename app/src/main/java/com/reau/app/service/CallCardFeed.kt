@@ -14,7 +14,7 @@ import kotlinx.coroutines.launch
  * turned on in the middle of a call shows the card with the time already run; [on] only decides whether the card is given to [show] (the compositor draws it) and whether
  * the phase goes to the log. The card is given again at each change of the call and, while a call goes on or has just ended, at each next change by itself
  * ([CallCards.Tracker.nextTickMs]: each whole second, the end of the grey card, 2 s after a call or 5 s after a missed one). [words] is asked at each drawing, so the language is the one of the moment; [log]
- * gets the ride log's lines (no name, no number).
+ * gets the ride log's lines (no name, no number). [byJoystick] is asked at each drawing too: the card only offers what the joystick can do then.
  */
 internal class CallCardFeed(
     private val scope: CoroutineScope,
@@ -22,6 +22,7 @@ internal class CallCardFeed(
     private val words: () -> CallWords,
     private val log: (String) -> Unit,
     private val tracker: CallCards.Tracker = CallCards.Tracker(),
+    private val byJoystick: () -> Boolean,
 ) {
     @Volatile var on = false
         private set
@@ -59,7 +60,7 @@ internal class CallCardFeed(
         tick?.cancel()
         tick = null
         val card = tracker.current()?.takeIf { on }
-        show(card?.let { CallCards.notice(it, words()) })
+        show(card?.let { CallCards.notice(it, words(), byJoystick()) })
         val wait = if (card != null) tracker.nextTickMs() else null
         if (wait != null) {
             tick = scope.launch {

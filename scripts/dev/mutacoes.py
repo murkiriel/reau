@@ -19038,5 +19038,26 @@ MUTATIONS += [
 ]
 
 
+# Cartão de chamada (22/12/2026): só escreve a ação que o joystick consegue fazer (o ajuste e as permissões do telefone).
+MUTATIONS += [
+    ("Cartão sem ação: tocando, atender e recusar aparecem mesmo sem poder", MAIN + "dash/CallCards.kt",
+     "            if (byJoystick) listOf(CallSpan(words.answer", "            if (true) listOf(CallSpan(words.answer", ["CallCardsTest", "CallCardFeedTest"]),
+    ("Cartão sem ação: em chamada, encerrar aparece mesmo sem poder", MAIN + "dash/CallCards.kt",
+     "            if (byJoystick) listOf(CallSpan(words.onCall", "            if (true) listOf(CallSpan(words.onCall", ["CallCardsTest"]),
+    ("Cartão sem ação: tocando fica uma linha vazia", MAIN + "dash/CallCards.kt",
+     "else listOf(CallSpan(words.ringing, CallRole.HINT))", "else emptyList()", ["CallCardsTest", "CallCardFeedTest"]),
+    ("Cartão sem ação: em chamada sobra o separador", MAIN + "dash/CallCards.kt",
+     "else listOf(CallSpan(words.onCall(clock(card.seconds)), CallRole.HINT))", "else listOf(CallSpan(words.onCall(clock(card.seconds)) + SEPARATOR, CallRole.HINT))", ["CallCardsTest"]),
+    ("Cartão sem ação: o cartão não pergunta o que o joystick pode", MAIN + "service/CallCardFeed.kt",
+     "CallCards.notice(it, words(), byJoystick())", "CallCards.notice(it, words(), true)", ["CallCardFeedTest", "CallCardIsWiredTest"]),
+    ("Cartão sem ação: o ajuste de atender pelo joystick não conta", MAIN + "service/LiveSides.kt",
+     "byJoystick = { store.load().answerCalls && phone.permitted() },", "byJoystick = { phone.permitted() },", ["CallCardIsWiredTest"]),
+    ("Cartão sem ação: a permissão do telefone não conta", MAIN + "service/LiveSides.kt",
+     "byJoystick = { store.load().answerCalls && phone.permitted() },", "byJoystick = { store.load().answerCalls },", ["CallCardIsWiredTest"]),
+    ("Cartão sem ação: o cartão da projeção não usa a condição do telefone", MAIN + "service/LiveSides.kt",
+     "byJoystick = { setup.calls.byJoystick() },", "byJoystick = { true },", ["CallCardIsWiredTest"]),
+]
+
+
 if __name__ == "__main__":
     sys.exit(main(sys.argv[1:]))

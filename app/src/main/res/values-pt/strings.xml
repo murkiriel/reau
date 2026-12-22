@@ -1091,6 +1091,7 @@
     <string name="call_card_calling">Chamando…</string>
     <string name="call_card_ended">Encerrada · %1$s</string>
     <string name="call_card_missed">Chamada perdida</string>
+    <string name="call_card_ringing">Chamada recebida</string>
     <string name="battery_pill_level">Bateria %1$d %%</string>
     <string name="battery_pill_hint">Ligue o carregador</string>
     <string name="battery_pill_hint_plugged">Confira o carregador</string>

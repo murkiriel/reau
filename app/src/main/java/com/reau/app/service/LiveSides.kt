@@ -144,6 +144,8 @@ internal class LiveSides(
             val answer: () -> Unit = {},
             val end: () -> Unit = {},
             val volume: (Int) -> com.reau.app.phone.VolumeChange? = { null },
+            /** Whether [answer] and [end] can be asked by the joystick (its switch and the phone permissions): what the call card offers. */
+            val byJoystick: () -> Boolean = { false },
         )
 
         companion object {
@@ -170,6 +172,7 @@ internal class LiveSides(
                     answer = { phone.answer() },
                     end = { phone.end() },
                     volume = { phone.adjustCallVolume(it) },
+                    byJoystick = { store.load().answerCalls && phone.permitted() },
                 )
             }
 
@@ -624,6 +627,7 @@ internal class LiveSides(
     // decides whether it is drawn and whether the dash is still sent the call.
     private val callCard = CallCardFeed(
         scope, ::callCardShown, { com.reau.app.dash.ActionEchoText.callWords(appContext) }, { RideDiagnostics.log("dash", it) },
+        byJoystick = { setup.calls.byJoystick() },
     )
 
     /** What the call card's feed wants on the glass: nothing in the wallpaper mode, else it goes through the pill ([WallpaperOverlays]). */

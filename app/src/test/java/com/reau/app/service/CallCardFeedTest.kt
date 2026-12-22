@@ -24,8 +24,9 @@ class CallCardFeedTest {
     private var now = 10_000L
     private val shown = mutableListOf<CallNotice?>()
     private val logs = mutableListOf<String>()
-    private val words = CallWords("Answer", "Decline", { "On call $it" }, "End", "Calling", { "Ended $it" }, "Missed")
-    private val feed = CallCardFeed(scope, { shown += it }, { words }, { logs += it }, CallCards.Tracker { now }).also { it.switch(true) }
+    private val words = CallWords("Answer", "Decline", { "On call $it" }, "End", "Calling", { "Ended $it" }, "Missed", "Incoming")
+    private var byJoystick = true
+    private val feed = CallCardFeed(scope, { shown += it }, { words }, { logs += it }, CallCards.Tracker { now }) { byJoystick }.also { it.switch(true) }
 
     @After
     fun tearDown() = scope.cancel()
@@ -66,5 +67,14 @@ class CallCardFeedTest {
         feed.heard(null, "Private")
         assertEquals(CallPhase.MISSED, shown.last()!!.card.phase)
         assertEquals("Ana", lastName())
+    }
+
+    @Test
+    fun `what the joystick can do is asked at each drawing`() {
+        feed.heard(AaCaller("Ana"), "Private")
+        assertEquals(listOf("Answer", " · ", "Decline"), shown.last()!!.spans.map { it.text })
+        byJoystick = false
+        feed.heard(AaCaller("Ana"), "Private")
+        assertEquals(listOf("Incoming"), shown.last()!!.spans.map { it.text })
     }
 }

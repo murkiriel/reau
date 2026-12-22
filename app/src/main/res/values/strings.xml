@@ -1132,6 +1132,7 @@
     <string name="call_card_calling">Calling…</string>
     <string name="call_card_ended">Ended · %1$s</string>
     <string name="call_card_missed">Missed call</string>
+    <string name="call_card_ringing">Incoming call</string>
     <string name="battery_pill_level">Battery %1$d %%</string>
     <string name="battery_pill_hint">Plug in the charger</string>
     <string name="battery_pill_hint_plugged">Check the charger</string>

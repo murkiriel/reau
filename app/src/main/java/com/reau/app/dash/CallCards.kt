@@ -21,7 +21,8 @@ enum class CallRole { HINT, ANSWER, DECLINE, END, MISSED }
 data class CallSpan(val text: String, val role: CallRole)
 
 /**
- * The words of the small line, in the rider's language: [answer] and [decline] are one word each, [onCall] and [ended] take the time ("01:42"), [end], [calling] and [missed] stand alone.
+ * The words of the small line, in the rider's language: [answer] and [decline] are one word each, [onCall] and [ended] take the time ("01:42"), [end], [calling], [missed] and
+ * [ringing] (a ringing call the joystick cannot act on) stand alone.
  * The Android side builds it from the resources ([ActionEchoText.callWords]); a test builds it by hand.
  */
 @Suppress("LongParameterList") // one word of the small line each, as the resources give them
@@ -33,6 +34,7 @@ class CallWords(
     val calling: String,
     val ended: (String) -> String,
     val missed: String,
+    val ringing: String,
 )
 
 /**
@@ -74,16 +76,23 @@ object CallCards {
         return if (hours > 0) "%d:%02d:%02d".format(java.util.Locale.ROOT, hours, minutes, rest) else "%02d:%02d".format(java.util.Locale.ROOT, minutes, rest)
     }
 
-    /** The pieces of the small line of [card] in [words]: the joystick's hints while it rings and on the call, the time, the end. */
-    fun spans(card: CallCard, words: CallWords): List<CallSpan> = when (card.phase) {
-        CallPhase.RINGING -> listOf(CallSpan(words.answer, CallRole.ANSWER), CallSpan(SEPARATOR, CallRole.HINT), CallSpan(words.decline, CallRole.DECLINE))
-        CallPhase.IN_CALL -> listOf(CallSpan(words.onCall(clock(card.seconds)) + SEPARATOR, CallRole.HINT), CallSpan(words.end, CallRole.END))
+    /**
+     * The pieces of the small line of [card] in [words]: the joystick's hints while it rings and on the call, the time, the end. [byJoystick]: the joystick can answer,
+     * decline and end (its switch is on and the phone permissions are granted); when it cannot, no action is written, only where the call is.
+     */
+    fun spans(card: CallCard, words: CallWords, byJoystick: Boolean): List<CallSpan> = when (card.phase) {
+        CallPhase.RINGING ->
+            if (byJoystick) listOf(CallSpan(words.answer, CallRole.ANSWER), CallSpan(SEPARATOR, CallRole.HINT), CallSpan(words.decline, CallRole.DECLINE))
+            else listOf(CallSpan(words.ringing, CallRole.HINT))
+        CallPhase.IN_CALL ->
+            if (byJoystick) listOf(CallSpan(words.onCall(clock(card.seconds)) + SEPARATOR, CallRole.HINT), CallSpan(words.end, CallRole.END))
+            else listOf(CallSpan(words.onCall(clock(card.seconds)), CallRole.HINT))
         CallPhase.DIALING -> listOf(CallSpan(words.calling, CallRole.HINT))
         CallPhase.ENDED -> listOf(CallSpan(words.ended(clock(card.seconds)), CallRole.HINT))
         CallPhase.MISSED -> listOf(CallSpan(words.missed, CallRole.MISSED))
     }
 
-    fun notice(card: CallCard, words: CallWords): CallNotice = CallNotice(card, spans(card, words))
+    fun notice(card: CallCard, words: CallWords, byJoystick: Boolean): CallNotice = CallNotice(card, spans(card, words, byJoystick))
 
     /**
      * The pill of the low battery as the call card draws it ([BatteryPill]): [level] ("Battery 10 %") where the name goes and [hint] ("Plug in the charger") in red on the small
