@@ -28,7 +28,7 @@ class ReadableScreensTest {
 
     @Test
     fun `the page's title and the sections of the terms are headings for a screen reader`() {
-        assertTrue(source("ui/components/TopBar.kt").contains("Modifier.weight(1f).semantics { heading() }.testTag(titleTag)"))
+        assertTrue(source("ui/components/TopBar.kt").contains("Modifier.fillMaxWidth().semantics { heading() }.testTag(tag)"))
         val terms = source("ui/TermsScreen.kt")
         assertEquals("the title and each section", 2, Regex("""\.semantics \{ heading\(\) \}""").findAll(terms).count())
     }

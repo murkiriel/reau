@@ -1832,7 +1832,7 @@ MUTATIONS = [
     ("Tela: o vermelho de texto do tema claro volta ao da marca (3,5:1)", MAIN + "ui/theme/Color.kt",
      "    error = ErroTextoNoClaro, onError = Marfim,", "    error = StatusErro, onError = Marfim,", ["BrandContrastTest"]),
     ("Tela: o título da página deixa de ser um título para o leitor de tela", MAIN + "ui/components/TopBar.kt",
-     "Modifier.weight(1f).semantics { heading() }.testTag(titleTag)", "Modifier.weight(1f).testTag(titleTag)", ["ReadableScreensTest"]),
+     "Modifier.fillMaxWidth().semantics { heading() }.testTag(tag)", "Modifier.fillMaxWidth().testTag(tag)", ["ReadableScreensTest"]),
     ("Tela: o aviso que aparece não é anunciado", MAIN + "ui/components/Cards.kt",
      "{ liveRegion = LiveRegionMode.Polite }", "{}", ["ReadableScreensTest"]),
     ("Tela: cada letra do nome do painel grava a senha de novo", MAIN + "MainActivity.kt",
@@ -16555,6 +16555,10 @@ MUTATIONS += [
 NAVSTATUS = MAIN + "aa/AapNavigationStatus.kt"
 ROUTELINE = MAIN + "service/CallRouteLine.kt"
 MUTATIONS += [
+    ("Letra grande 22/12: o título não encolhe", MAIN + "ui/components/TopBar.kt", "TITLE_STEPS.firstOrNull { !breaks(it) }", "TITLE_STEPS.firstOrNull()", ["TitleScaleTest"]),
+    ("Letra grande 22/12: sem tamanho que sirva, fica o maior", MAIN + "ui/components/TopBar.kt", "?: TITLE_STEPS.last()", "?: TITLE_STEPS.first()", ["TitleScaleTest"]),
+    ("Letra grande 22/12: a linha depois do hífen conta como palavra quebrada", MAIN + "ui/components/TopBar.kt", "text[at - 1].inASpacedWord() && text[at]", "text[at]", ["TitleScaleTest"]),
+    ("Letra grande 22/12: o tailandês e o coreano encolhem à toa", MAIN + "ui/components/TopBar.kt", "else -> isDigit()", "else -> isLetterOrDigit()", ["TitleScaleTest"]),
     ("Tipos 43 a 50 22/12: o número novo é descartado", NAVSTATUS, "?.takeIf { it in NEWER_TYPES }?.toInt()", "?.takeIf { false }?.toInt()", ["AapControlNavigationTest"]),
     ("Tipos 43 a 50 22/12: qualquer número desconhecido passa", NAVSTATUS, "?.takeIf { it in NEWER_TYPES }", "", ["AapControlNavigationTest"]),
     ("Tipos 43 a 50 22/12: a manobra seguinte não os lê", NAVSTATUS, "after?.let(::typeOf)", "after?.type?.number", ["AapControlNavigationTest"]),

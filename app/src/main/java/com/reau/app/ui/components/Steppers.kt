@@ -14,8 +14,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -87,6 +88,8 @@ fun FineStepper(
             StepButton(Modifier.size(REauSpace.touch), "${tag}_minus", press(-step), icon = R.drawable.ic_ms_remove, description = R.string.cd_less)
             Text(
                 format(value), maxLines = 1, softWrap = false, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurface,
+                // A big system font: the value shrinks to the room between the buttons, so its unit is never cut ("154 p").
+                autoSize = TextAutoSize.StepBased(minFontSize = SMALLEST_VALUE, maxFontSize = REauCounterValue.fontSize),
                 style = REauCounterValue, modifier = Modifier.weight(1f).testTag("${tag}_value"),
             )
             StepButton(Modifier.size(REauSpace.touch), "${tag}_plus", press(step), icon = R.drawable.ic_ms_add, description = R.string.cd_more)
@@ -94,6 +97,9 @@ fun FineStepper(
         }
     }
 }
+
+/** The smallest a counter's value gets, in the system's own scale. */
+private val SMALLEST_VALUE = 8.sp
 
 /** The −10 and +10 buttons' width: 48 dp tall like every touch target, a little wider for the three characters. */
 private val BIG_STEP_WIDTH = 56.dp

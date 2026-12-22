@@ -6,6 +6,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -32,17 +33,20 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isUnspecified
 import androidx.compose.ui.unit.sp
 import com.reau.app.R
 import com.reau.app.ui.theme.LocalREauDark
@@ -111,13 +115,58 @@ fun REauTopBar(
                         MsIcon(R.drawable.ic_ms_arrow_back, 26.dp, ink, description = stringResource(R.string.action_back))
                     }
                 }
-                Text(brandTitle(title, brandGold()), style = titleStyle, color = ink, modifier = Modifier.weight(1f).semantics { heading() }.testTag(titleTag))
+                PageTitle(title, titleTag, titleStyle, ink, Modifier.weight(1f))
                 // The actions take the bar's ink: Marfim on the Carvão chrome of the light theme too.
                 CompositionLocalProvider(LocalContentColor provides ink) { actions() }
             }
         }
         if (dark) HorizontalDivider(thickness = 1.dp, color = hairline(0.22f))
     }
+}
+
+/** An inner screen's title. A big system font beside the actions leaves less than a word's width: the title shrinks, a step at a time, until no word is broken in two. */
+@Composable
+private fun PageTitle(title: String, tag: String, own: TextStyle, ink: Color, modifier: Modifier) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier) {
+        val room = constraints.maxWidth
+        // Measured, not computed: the system's big fonts are not proportional, so a style at 0.8 is not 0.8 as wide.
+        val style = remember(title, own, room, measurer) {
+            own.scaledBy(
+                titleScale { scale ->
+                    val laid = measurer.measure(title, own.scaledBy(scale), constraints = Constraints(maxWidth = room))
+                    breaksAWord(title, (1 until laid.lineCount).map(laid::getLineStart))
+                },
+            )
+        }
+        Text(
+            brandTitle(title, brandGold()), color = ink,
+            modifier = Modifier.fillMaxWidth().semantics { heading() }.testTag(tag),
+            style = style,
+        )
+    }
+}
+
+/** This style with its letters and its lines at [scale]; itself at 1. */
+private fun TextStyle.scaledBy(scale: Float): TextStyle =
+    if (scale == 1f) this else copy(fontSize = fontSize * scale, lineHeight = if (lineHeight.isUnspecified) lineHeight else lineHeight * scale)
+
+/** The size a title takes, as a share of its own: the largest step at which it [breaks] no word (the whole size when it breaks none), or the smallest one when they all do. */
+internal fun titleScale(breaks: (Float) -> Boolean): Float = TITLE_STEPS.firstOrNull { !breaks(it) } ?: TITLE_STEPS.last()
+
+private val TITLE_STEPS = listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f, 0.75f, 0.7f, 0.65f, 0.6f, 0.55f, 0.5f)
+
+/**
+ * Whether one of the lines of [text] that begin at [starts] begins inside a word. A line after a space or a hyphen does not; nor does one in Thai or Korean, whose lines break between letters
+ * by their own rules.
+ */
+internal fun breaksAWord(text: String, starts: List<Int>): Boolean = starts.any { at ->
+    at in 1 until text.length && text[at - 1].inASpacedWord() && text[at].inASpacedWord()
+}
+
+private fun Char.inASpacedWord(): Boolean = when (Character.UnicodeScript.of(code)) {
+    Character.UnicodeScript.LATIN, Character.UnicodeScript.DEVANAGARI -> true
+    else -> isDigit()
 }
 
 /** A title with the app's name in it ("O REau e os seus dados"): the "au" of every "REau" in [gold], as on the main screen. */

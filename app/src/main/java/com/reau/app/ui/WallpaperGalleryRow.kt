@@ -149,7 +149,7 @@ private fun GalleryThumb(
                 GallerySeal(marked, slide)
             }
         }
-        Text(title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, Modifier.padding(top = 2.dp), style = MaterialTheme.typography.labelSmall, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 

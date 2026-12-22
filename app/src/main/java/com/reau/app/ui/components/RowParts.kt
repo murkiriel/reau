@@ -157,7 +157,7 @@ internal fun Field(value: String, onChange: (String) -> Unit, tag: String, passw
     }
 }
 
-/** A row's outlined button; a [RowAction.danger] one in red. */
+/** A row's outlined button; a [RowAction.danger] one in red. A label wider than the row (a big system font, a long language) goes on to a second line, never cut. */
 @Composable
 internal fun RowButton(action: RowAction) {
     val dark = LocalREauDark.current
@@ -176,7 +176,7 @@ internal fun RowButton(action: RowAction) {
             MsIcon(it, 18.dp, if (action.danger) colors.error else ink)
             Box(Modifier.size(6.dp))
         }
-        Text(action.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium), maxLines = 1, softWrap = false)
+        Text(action.label, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium))
     }
 }
 
